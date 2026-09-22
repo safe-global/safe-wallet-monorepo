@@ -24,7 +24,7 @@ import { HELP_CENTER_URL, PRIVACY_URL, TERMS_URL } from '@safe-global/utils/conf
 import { Button } from '@safe-global/views/components/ui/button'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import { useSupportChat } from '@/features/support-chat/public/hooks/useSupportChat'
+import { useSupportEligibility } from '@/features/support-chat/public/hooks/useSupportEligibility'
 import { useIsSafeProAnnouncementEnabled } from '@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled'
 import { useIsOfficialHost } from '@/hooks/useIsOfficialHost'
 import { useIsSafeProEnabled } from '@/hooks/useIsSafeProEnabled'
@@ -32,7 +32,7 @@ import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import SpaceSettingsSection, {
   SpaceSettingsSectionTitle,
 } from '@safe-global/views/features/spaces/components/SpaceSettings/SpaceSettingsSection'
-import SupportChatDrawer from '@/features/support-chat/public/components/SupportChatDrawer'
+import WorkspaceSupportChat from '@/features/support-chat/public/components/WorkspaceSupportChat'
 
 const STATUS_PAGE_URL = 'https://status.safe.global'
 const RELEASE_URL = `${APP_HOMEPAGE}/releases/tag/web-v${APP_VERSION}`
@@ -146,13 +146,13 @@ const AboutPage = () => {
   const dispatch = useAppDispatch()
   const [isSupportOpen, setSupportOpen] = useState(false)
   const isSupportChatDisabled = useHasFeature(FEATURES.SUPPORT_CHAT) === false
-  const { config, user } = useSupportChat()
   const isOfficialHost = useIsOfficialHost()
   const showSupport = !isSupportChatDisabled && isOfficialHost
   const isAnnounced = useIsSafeProAnnouncementEnabled()
   const isSafePro = useIsSafeProEnabled()
   const showSafeProLinks = isAnnounced || isSafePro
   const legalLinks = showSafeProLinks ? [...SAFE_PRO_LEGAL_LINKS, ...LEGAL_LINKS] : LEGAL_LINKS
+  const isSupportEligible = useSupportEligibility(showSupport)
 
   const handleContactSupportClick = useCallback(() => {
     setSupportOpen(true)
@@ -199,8 +199,19 @@ const AboutPage = () => {
                 >
                   Contact Support
                 </Typography>
-                <Typography variant="paragraph-mini" color="muted" className="block mt-0.5">
-                  Get help from our team
+                <Typography variant="paragraph-mini" color="muted" className="inline-flex items-center gap-1.5 mt-0.5">
+                  Live chat with{' '}
+                  <Badge
+                    variant={isSupportEligible ? 'success' : 'secondary'}
+                    title={isSupportEligible ? 'Premium support active' : 'Live chat requires Safe Pro'}
+                    style={{
+                      boxShadow: isSupportEligible
+                        ? '0 0 8px color-mix(in srgb, var(--color-success-main) 24%, transparent)'
+                        : undefined,
+                    }}
+                  >
+                    Safe Pro
+                  </Badge>
                 </Typography>
               </span>
               <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 transition-colors group-hover:text-accent-success" />
@@ -283,9 +294,7 @@ const AboutPage = () => {
         </div>
       </SpaceSettingsSection>
 
-      {showSupport && (
-        <SupportChatDrawer open={isSupportOpen} onClose={handleSupportClose} config={config} user={user} />
-      )}
+      {showSupport && <WorkspaceSupportChat open={isSupportOpen} onClose={handleSupportClose} />}
     </div>
   )
 }
