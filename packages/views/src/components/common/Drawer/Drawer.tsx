@@ -5,6 +5,12 @@ import { Sheet, SheetContent } from '@safe-global/views/components/ui/sheet'
 import { useIsMobile } from '@safe-global/views/hooks/use-mobile'
 import { cn } from '@safe-global/views/utils/cn'
 import { DrawerContext } from '@safe-global/views/components/common/Drawer/components/DrawerContext'
+import { DrawerResizeHandle } from '@safe-global/views/components/common/Drawer/components/DrawerResizeHandle'
+
+const WIDTHS = { md: 440, lg: 700 } as const
+const MIN_WIDTH = 360
+// Matches the floating panel's 12px inset on each side
+const VIEWPORT_GUTTER = 24
 
 export type DrawerProps = {
   open: boolean
@@ -12,6 +18,8 @@ export type DrawerProps = {
   size?: 'md' | 'lg'
   /** Adds an expand button to the header that fills the screen. Phones are always full screen. */
   expandable?: boolean
+  /** Adds a drag handle on the left edge. The width resets when the drawer closes. */
+  resizable?: boolean
   ariaLabel?: string
   children?: ReactNode
 }
@@ -31,6 +39,19 @@ const panelLayout = (fullScreen: boolean, size: 'md' | 'lg') =>
   fullScreen
     ? { size: 'full' as const, variant: 'default' as const, dataFullScreen: true }
     : { size, variant: 'floating' as const, dataFullScreen: undefined }
+
+const maxDrawerWidth = (): number =>
+  typeof window === 'undefined' ? WIDTHS.lg : Math.max(MIN_WIDTH, window.innerWidth - VIEWPORT_GUTTER)
+
+const useDrawerWidth = (size: 'md' | 'lg') => {
+  const [width, setWidth] = useState<number | null>(null)
+  const maxWidth = maxDrawerWidth()
+  const currentWidth = Math.min(width ?? WIDTHS[size], maxWidth)
+  return { width, setWidth, maxWidth, currentWidth }
+}
+
+const panelStyle = (showResizeHandle: boolean, width: number | null) =>
+  showResizeHandle && width !== null ? { width } : undefined
 
 const DrawerFrame = ({ fullScreen, children }: { fullScreen: boolean; children?: ReactNode }): ReactElement => (
   <div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-hidden', fullScreen && SAFE_AREA_PADDING)}>
@@ -52,16 +73,22 @@ export const Drawer = ({
   onClose,
   size = 'md',
   expandable = false,
+  resizable = false,
   ariaLabel,
   children,
 }: DrawerProps): ReactElement => {
   const isMobile = useIsMobile()
   const [headerCount, setHeaderCount] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const { width, setWidth, maxWidth, currentWidth } = useDrawerWidth(size)
 
-  useResetOnOpen(open, () => setExpanded(false))
+  useResetOnOpen(open, () => {
+    setExpanded(false)
+    setWidth(null)
+  })
 
   const fullScreen = isMobile || expanded
+  const showResizeHandle = resizable && !fullScreen
   const canExpand = expandable && !isMobile
   const layout = panelLayout(fullScreen, size)
 
@@ -99,7 +126,12 @@ export const Drawer = ({
         showCloseButton={false}
         aria-label={ariaLabel}
         data-full-screen={layout.dataFullScreen}
+        style={panelStyle(showResizeHandle, width)}
       >
+        {showResizeHandle && (
+          <DrawerResizeHandle width={currentWidth} min={MIN_WIDTH} max={maxWidth} onResize={setWidth} />
+        )}
+
         <DrawerContext.Provider value={context}>
           <DrawerFrame fullScreen={fullScreen}>{children}</DrawerFrame>
         </DrawerContext.Provider>
