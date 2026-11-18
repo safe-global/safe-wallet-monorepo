@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { ArrowLeft, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, Maximize2, Minimize2, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { ButtonGroup } from '@safe-global/views/components/ui/button-group'
 import { Kbd } from '@safe-global/views/components/ui/kbd'
@@ -114,6 +114,17 @@ const navigationButtons = (navigation?: DrawerHeaderNavigation): DrawerHeaderAct
   ]
 }
 
+// A stable key per button, so the expand button keeps focus when its label flips
+type KeyedAction = DrawerHeaderAction & { key?: string }
+
+const fullScreenButton = (drawer: DrawerContextValue | null): KeyedAction[] => {
+  if (!drawer?.toggleFullScreen) return []
+  const onClick = drawer.toggleFullScreen
+  return drawer.fullScreen
+    ? [{ key: 'full-screen', label: 'Exit full screen', icon: <Minimize2 />, onClick }]
+    : [{ key: 'full-screen', label: 'Expand to full screen', icon: <Maximize2 />, onClick }]
+}
+
 const closeButton = (drawer: DrawerContextValue | null): DrawerHeaderAction[] =>
   drawer ? [{ label: 'Close', icon: <X />, onClick: drawer.onClose }] : []
 
@@ -128,18 +139,24 @@ const HeaderText = ({ title, secondLine }: { title: ReactNode; secondLine?: Reac
   </div>
 )
 
-const PositionAnnouncement = ({ position }: { position?: string }): ReactElement | null =>
+const PositionAnnouncement = ({
+  position,
+  isVisible,
+}: {
+  position?: string
+  isVisible?: boolean
+}): ReactElement | null =>
   position ? (
-    <span className="sr-only" aria-live="polite">
+    <span className={isVisible ? 'shrink-0 text-xs text-muted-foreground tabular-nums' : 'sr-only'} aria-live="polite">
       {position}
     </span>
   ) : null
 
-const HeaderButtons = ({ buttons }: { buttons: DrawerHeaderAction[] }): ReactElement | null =>
+const HeaderButtons = ({ buttons }: { buttons: KeyedAction[] }): ReactElement | null =>
   buttons.length > 0 ? (
     <ButtonGroup aria-label="Drawer actions" className="shrink-0">
-      {buttons.map((button) => (
-        <HeaderButton key={button.label} {...button} />
+      {buttons.map(({ key, ...button }) => (
+        <HeaderButton key={key ?? button.label} {...button} />
       ))}
     </ButtonGroup>
   ) : null
@@ -160,7 +177,13 @@ export const DrawerHeader = ({
   // Layout effect, so the Drawer drops its fallback close before the first paint
   useLayoutEffect(() => registerHeader?.(), [registerHeader])
 
-  const buttons = [...backButton(onBack), ...navigationButtons(navigation), ...actions, ...closeButton(drawer)]
+  const buttons = [
+    ...backButton(onBack),
+    ...navigationButtons(navigation),
+    ...actions,
+    ...fullScreenButton(drawer),
+    ...closeButton(drawer),
+  ]
 
   return (
     <header data-slot="drawer-header" className="flex items-center gap-3 px-6 pt-6">
@@ -168,7 +191,7 @@ export const DrawerHeader = ({
 
       <HeaderText title={title} secondLine={status ?? subtitle} />
 
-      <PositionAnnouncement position={navigation?.position} />
+      <PositionAnnouncement position={navigation?.position} isVisible={drawer?.fullScreen} />
 
       <HeaderButtons buttons={buttons} />
     </header>
