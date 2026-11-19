@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Sheet, SheetContent } from '@safe-global/views/components/ui/sheet'
@@ -40,18 +40,28 @@ const panelLayout = (fullScreen: boolean, size: 'md' | 'lg') =>
     ? { size: 'full' as const, variant: 'default' as const, dataFullScreen: true }
     : { size, variant: 'floating' as const, dataFullScreen: undefined }
 
-const maxDrawerWidth = (): number =>
-  typeof window === 'undefined' ? WIDTHS.lg : Math.max(MIN_WIDTH, window.innerWidth - VIEWPORT_GUTTER)
+const maxDrawerWidth = (viewportWidth: number | null): number =>
+  viewportWidth === null ? WIDTHS.lg : Math.max(MIN_WIDTH, viewportWidth - VIEWPORT_GUTTER)
 
-const useDrawerWidth = (size: 'md' | 'lg') => {
+const useDrawerWidth = (size: 'md' | 'lg', open: boolean, showResizeHandle: boolean) => {
   const [width, setWidth] = useState<number | null>(null)
-  const maxWidth = maxDrawerWidth()
+  const [viewportWidth, setViewportWidth] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!open || !showResizeHandle) return
+    const update = () => setViewportWidth(window.innerWidth)
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [open, showResizeHandle])
+
+  const maxWidth = maxDrawerWidth(viewportWidth)
   const currentWidth = Math.min(width ?? WIDTHS[size], maxWidth)
   return { width, setWidth, maxWidth, currentWidth }
 }
 
-const panelStyle = (showResizeHandle: boolean, width: number | null) =>
-  showResizeHandle && width !== null ? { width } : undefined
+const panelStyle = (showResizeHandle: boolean, width: number | null, currentWidth: number) =>
+  showResizeHandle && width !== null ? { width: currentWidth } : undefined
 
 const DrawerFrame = ({ fullScreen, children }: { fullScreen: boolean; children?: ReactNode }): ReactElement => (
   <div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-hidden', fullScreen && SAFE_AREA_PADDING)}>
@@ -80,15 +90,14 @@ export const Drawer = ({
   const isMobile = useIsMobile()
   const [headerCount, setHeaderCount] = useState(0)
   const [expanded, setExpanded] = useState(false)
-  const { width, setWidth, maxWidth, currentWidth } = useDrawerWidth(size)
+  const fullScreen = isMobile || expanded
+  const showResizeHandle = resizable && !fullScreen
+  const { width, setWidth, maxWidth, currentWidth } = useDrawerWidth(size, open, showResizeHandle)
 
   useResetOnOpen(open, () => {
     setExpanded(false)
     setWidth(null)
   })
-
-  const fullScreen = isMobile || expanded
-  const showResizeHandle = resizable && !fullScreen
   const canExpand = expandable && !isMobile
   const layout = panelLayout(fullScreen, size)
 
@@ -126,7 +135,7 @@ export const Drawer = ({
         showCloseButton={false}
         aria-label={ariaLabel}
         data-full-screen={layout.dataFullScreen}
-        style={panelStyle(showResizeHandle, width)}
+        style={panelStyle(showResizeHandle, width, currentWidth)}
       >
         {showResizeHandle && (
           <DrawerResizeHandle width={currentWidth} min={MIN_WIDTH} max={maxWidth} onResize={setWidth} />
