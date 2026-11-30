@@ -5,6 +5,7 @@ import type {
   Policy,
   PolicyAllowance,
   PolicySafe,
+  SpendingLimitPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getSpendingLimitTokens, toSpendingLimitTokenOption } from '../spendingLimitTokens'
 
@@ -21,7 +22,7 @@ const makeSpendingLimit = (
   safe: PolicySafe,
   spenders: { spender: string; isActive?: boolean; allowances: PolicyAllowance[] }[],
   enabled = true,
-): Policy => ({
+): SpendingLimitPolicy & { status: 'active' } => ({
   id: faker.string.uuid(),
   type: 'spending-limit',
   status: 'active',
@@ -63,6 +64,19 @@ describe('getSpendingLimitTokens', () => {
     const policies = [makeSpendingLimit(safe, [{ spender: faker.finance.ethereumAddress(), allowances: [allowance] }])]
 
     expect(getSpendingLimitTokens(policies, safe)).toEqual([allowance.token])
+  })
+
+  it('should, when the allowlist in force blocks the spending limit, still return its tokens, which the edit can add back', () => {
+    const allowance = makeAllowance(usdc)
+    const spendingLimit = makeSpendingLimit(safe, [
+      { spender: faker.finance.ethereumAddress(), allowances: [allowance] },
+    ])
+    const blocked: Policy = {
+      ...spendingLimit,
+      allowlistBlock: { allowlistId: faker.string.uuid(), tokens: [allowance.token], blocksAll: true },
+    }
+
+    expect(getSpendingLimitTokens([blocked], safe)).toEqual([allowance.token])
   })
 
   it('should, when several allowances share a token, return the token once', () => {

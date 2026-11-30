@@ -20,12 +20,14 @@ import {
   mockAllowlistAwaitingGuardRemoval,
   mockAllowlistChangePending,
   mockAllowlistRemovalScheduled,
+  mockBlockedSpendingLimit,
   mockCgwAllowlist,
   mockCgwUnenforcedAllowlist,
   mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
   mockFullySignedPendingAllowlist,
+  mockPartiallyBlockedSpendingLimit,
   mockPendingAllowlist,
   mockProcessingAllowlist,
   mockReadyToApplyAllowlist,
@@ -136,6 +138,18 @@ export const AllowlistStatuses: Story = {
       mockProcessingAllowlist({ id: 'processing', operation: 'update', step: 'apply' }),
       mockExpiredPendingAllowlist(),
       mockFailedAllowlist(),
+    ],
+  },
+}
+
+/** The allowlist leaves out every token of one spending limit and one token of another, which sort with the failed rows. */
+export const BlockedSpendingLimits: Story = {
+  args: {
+    policies: [
+      activeAllowlist,
+      mockActiveSpendingLimit(),
+      mockPartiallyBlockedSpendingLimit(),
+      mockBlockedSpendingLimit(),
     ],
   },
 }

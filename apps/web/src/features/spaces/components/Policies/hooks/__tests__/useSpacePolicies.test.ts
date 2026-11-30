@@ -9,7 +9,11 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import { isAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
+import {
+  getPolicyStatus,
+  isAllowlistPolicy,
+  isSpendingLimitPolicy,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 import { POLLING_INTERVAL } from '@/config/constants'
 import { TxEvent, txDispatch } from '@/services/tx/txEvents'
 import { chainBuilder } from '@/tests/builders/chains'
@@ -506,6 +510,26 @@ describe('useSpacePolicies', () => {
         symbol: 'ETH',
         decimals: 18,
         logoUri: 'eth.png',
+      })
+    })
+
+    it('should mark a spending limit with the tokens that the allowlist in force on its Safe leaves out', () => {
+      mockPoliciesQuery.mockReturnValue({
+        ...idle,
+        currentData: [
+          mockNativeTransferDto(undefined, { safe: MOCK_SAFES.grants }),
+          mockSpendingLimitDto({ safe: MOCK_SAFES.grants }),
+        ],
+      })
+
+      const { result } = renderHook(() => useSpacePolicies())
+      const spendingLimit = result.current.policies.find(isSpendingLimitPolicy)
+
+      expect(spendingLimit && getPolicyStatus(spendingLimit)).toBe('blocked')
+      expect(spendingLimit?.status === 'active' && spendingLimit.allowlistBlock).toEqual({
+        allowlistId: ALLOWLIST_ID,
+        tokens: [MOCK_TOKENS.usdc],
+        blocksAll: true,
       })
     })
 

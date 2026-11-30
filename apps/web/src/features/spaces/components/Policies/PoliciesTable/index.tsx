@@ -14,7 +14,7 @@ import AllowlistRuleCell from './components/AllowlistRuleCell'
 import AllowlistStatusCell from './components/AllowlistStatusCell'
 import PolicyStatusCell from '@safe-global/views/features/spaces/components/Policies/PoliciesTable/components/PolicyStatusCell'
 import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Policies/utils/policyLabel'
-import { getPendingStatusDetail } from '../utils/policyStatusDetail'
+import { getPolicyStatusDetail } from '../utils/policyStatusDetail'
 import { resolveAllowlistChange } from '../utils/allowlistStatus'
 import { ALLOWLIST_CHANGE_LABEL } from '@safe-global/views/features/spaces/components/Policies/allowlistStatus'
 import { AppRoutes } from '@/config/routes'
@@ -175,7 +175,7 @@ const PoliciesTable = ({ policies, matchedSpenderNames, onSelect }: PoliciesTabl
         isAllowlistPolicy(policy) ? (
           <AllowlistStatusCell policy={policy} />
         ) : (
-          <PolicyStatusCell chip={{ status: getPolicyStatus(policy) }} detail={getPendingStatusDetail(policy)} />
+          <PolicyStatusCell chip={{ status: getPolicyStatus(policy) }} detail={getPolicyStatusDetail(policy)} />
         ),
     },
     {

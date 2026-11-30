@@ -12,6 +12,8 @@ const BADGE_BY_STATUS: Record<PolicyStatus, { label: string; variant: PolicyStat
   unenforced: { label: 'Not enforced', variant: 'secondary' },
   'not-activated': { label: 'Not activated', variant: 'destructive' },
   failed: { label: 'Failed', variant: 'destructive' },
+  blocked: { label: 'Blocked', variant: 'destructive' },
+  'partially-blocked': { label: 'Partially blocked', variant: 'warning' },
 }
 
 export type PolicyStatusChipProps = { status: PolicyStatus } | { badge: AllowlistStatusBadge }

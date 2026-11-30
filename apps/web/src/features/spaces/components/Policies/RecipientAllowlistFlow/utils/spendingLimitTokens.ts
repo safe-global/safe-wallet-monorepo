@@ -1,6 +1,5 @@
 import uniqBy from 'lodash/uniqBy'
 import {
-  getPolicyStatus,
   isSamePolicySafe,
   isSpendingLimitPolicy,
   type Policy,
@@ -11,7 +10,8 @@ import type { TokenOption } from '@/utils/tokenOptions'
 
 const isActiveOrQueued = (policy: Policy): policy is Extract<Policy, { type: 'spending-limit' }> =>
   isSpendingLimitPolicy(policy) &&
-  (policy.status === 'pending' ? policy.enabled && policy.operation !== 'remove' : getPolicyStatus(policy) === 'active')
+  policy.enabled &&
+  (policy.status === 'pending' ? policy.operation !== 'remove' : policy.status === 'active')
 
 /** The tokens of the active and queued spending limits on `safe`, each once. */
 export const getSpendingLimitTokens = (policies: readonly Policy[], safe: PolicySafe): PolicyTokenInfo[] =>

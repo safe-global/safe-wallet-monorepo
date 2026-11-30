@@ -28,6 +28,8 @@ const STATUS_ORDER = {
   unenforced: 2,
   'not-activated': 2,
   failed: 2,
+  blocked: 2,
+  'partially-blocked': 2,
   active: 3,
 } as const
 

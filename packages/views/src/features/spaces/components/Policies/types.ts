@@ -143,7 +143,20 @@ type PolicyBase = {
   enabled: boolean
 }
 
-export type SpendingLimitPolicy = PolicyBase & { type: 'spending-limit'; data: SpendingLimitPolicyData }
+/** The tokens of a spending limit that the recipient allowlist in force on its Safe blocks, as they are not its tokens. */
+export type SpendingLimitAllowlistBlock = {
+  /** The row of that allowlist, which the panel links to. */
+  allowlistId: string
+  tokens: PolicyTokenInfo[]
+  /** Every token of the spending limit is blocked, so it can't be used at all. */
+  blocksAll: boolean
+}
+
+export type SpendingLimitPolicy = PolicyBase & {
+  type: 'spending-limit'
+  data: SpendingLimitPolicyData
+  allowlistBlock?: SpendingLimitAllowlistBlock
+}
 export type RecoveryPolicy = PolicyBase & { type: 'recovery'; data: RecoveryPolicyData }
 export type ProposerPolicy = PolicyBase & { type: 'proposer'; data: ProposerPolicyData }
 export type AllowlistPolicy = PolicyBase & {
@@ -200,7 +213,8 @@ export type QueuedSpendingLimitPolicy = PendingSpendingLimitPolicy & { status: '
 export type QueuedAllowlistPolicy = PendingAllowlistPolicy & { status: 'pending' }
 export type FailedAllowlistPolicy = PendingAllowlistPolicy & { status: 'failed' }
 
-export type PolicyStatus = 'active' | 'pending' | 'activating' | 'unenforced' | 'not-activated' | 'failed'
+export type PolicyStatus =
+  'active' | 'pending' | 'activating' | 'unenforced' | 'not-activated' | 'failed' | 'blocked' | 'partially-blocked'
 
 /** One table row: an active or a pending policy. */
 export type Policy = (ActivePolicy & { status: 'active' }) | PendingPolicy
@@ -229,6 +243,9 @@ export const hasRecoveryData = (policy: Policy): policy is Extract<Policy, { typ
  */
 export const getPolicyStatus = (policy: Policy): PolicyStatus => {
   if (isPendingPolicy(policy)) return policy.status
+  if (policy.enabled && policy.type === 'spending-limit' && policy.allowlistBlock) {
+    return policy.allowlistBlock.blocksAll ? 'blocked' : 'partially-blocked'
+  }
   if (policy.enabled) return 'active'
 
   // A proposer grant has no module to switch on, so one that is not in force was never activated.

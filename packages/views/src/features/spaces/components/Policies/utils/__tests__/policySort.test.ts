@@ -11,6 +11,8 @@ import {
 import {
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
+  mockBlockedSpendingLimit,
+  mockPartiallyBlockedSpendingLimit,
   mockAllowlistChangePending,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
@@ -49,6 +51,18 @@ describe('sortPolicies', () => {
     const sorted = sortPolicies([recovery, proposer, pending, unenforced], 'status', context)
 
     expect(sorted.map(getPolicyStatus)).toEqual(['pending', 'unenforced', 'active', 'active'])
+  })
+
+  it('should, when sorting by status, put blocked and partially blocked spending limits with the failed rows', () => {
+    const active = asActivePolicy(mockSpendingLimitPolicy())
+    const pending = mockPendingPolicy()
+    const blocked = mockBlockedSpendingLimit()
+    const partiallyBlocked = mockPartiallyBlockedSpendingLimit()
+    const unenforced = asActivePolicy(mockUnenforcedPolicy())
+
+    const sorted = sortPolicies([active, blocked, pending, partiallyBlocked, unenforced], 'status', context)
+
+    expect(sorted.map(getPolicyStatus)).toEqual(['pending', 'blocked', 'partially-blocked', 'unenforced', 'active'])
   })
 
   it('should read a proposer grant that never took effect as not activated, and sort it with the unenforced', () => {

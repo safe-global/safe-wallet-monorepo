@@ -19,9 +19,11 @@ import {
   mockActiveAllowlist,
   mockAllowlistChangePending,
   mockAllowlistRemovalScheduled,
+  mockBlockedSpendingLimit,
   mockExpiredPendingAllowlist,
   mockFailedAllowlist,
   mockPendingAllowlist,
+  mockPartiallyBlockedSpendingLimit,
   mockPendingAllowlistUpdate,
   mockProcessingAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
@@ -153,6 +155,26 @@ describe('PoliciesTable', () => {
     act(() => jest.runOnlyPendingTimers())
 
     expect(screen.getByTestId('policy-status-detail')).toHaveTextContent('1 of 2 signatures')
+  })
+
+  it('should, when the recipient allowlist blocks every token of a spending limit, show it as blocked and name them', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    render(<PoliciesTable policies={[mockBlockedSpendingLimit()]} />)
+
+    await user.hover(screen.getByTestId('policy-status-blocked'))
+    act(() => jest.runOnlyPendingTimers())
+
+    expect(screen.getByTestId('policy-status-blocked')).toHaveTextContent('Blocked')
+    expect(screen.getByTestId('policy-status-detail')).toHaveTextContent(
+      'The recipient allowlist blocks every token of this spending limit: UNKNOWN.',
+    )
+  })
+
+  it('should, when the recipient allowlist blocks some tokens of a spending limit, show it as partially blocked', () => {
+    render(<PoliciesTable policies={[mockPartiallyBlockedSpendingLimit()]} />)
+
+    expect(screen.getByTestId('policy-status-partially-blocked')).toHaveTextContent('Partially blocked')
+    expect(screen.queryByTestId('policy-status-active')).not.toBeInTheDocument()
   })
 
   it('should, when an allowlist edit waits out the delay, show edit and in delay and say from when it can be applied', async () => {

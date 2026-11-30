@@ -30,6 +30,7 @@ import { mergeDelayedGuardRequests, type GuardRemovalCleanup } from '../utils/ma
 import { mapImmediateGuardPolicies } from '../utils/mapImmediateGuardPolicies'
 import { mergeGuardRemovals } from '../utils/mapGuardRemovals'
 import { applyTxOutcome } from '../utils/allowlistStatus'
+import { withAllowlistBlocks } from '../utils/spendingLimitBlocks'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { useActivatingPolicies, type QueuedPolicy } from './useActivatingPolicies'
 import { useQueuedTxSignals, type QueuedTxSignals } from './useQueuedTxSignals'
@@ -279,10 +280,10 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   const policies = useMemo(() => {
     const held = new Map<string, Policy>(activatingRows.map((policy) => [policy.id, policy]))
     const listedIds = new Set(listed.map((policy) => policy.id))
-    return [
+    return withAllowlistBlocks([
       ...listed.map((policy) => held.get(policy.id) ?? withCachedTx(policy, signals)),
       ...activatingRows.filter((policy) => !listedIds.has(policy.id)),
-    ]
+    ])
   }, [listed, activatingRows, signals])
 
   // RTK's isLoading stays false on a refetch after an error, so it would hide a retry of the active rows.

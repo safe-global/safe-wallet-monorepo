@@ -11,6 +11,7 @@ import {
   type Policy,
   type PolicyTokenInfo,
   type QueuedAllowlistPolicy,
+  type SpendingLimitPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { mapActivePolicies } from '../../components/Policies/utils/mapActivePolicies'
 import {
@@ -18,7 +19,7 @@ import {
   TRANSACTION_GUARD_ONLY,
   mockTreasuryAllowlistDtos,
 } from '../../components/Policies/mocks/activePolicies'
-import { MOCK_ADDRESSES, MOCK_SAFES, MOCK_TOKENS, asActivePolicy } from './policies'
+import { MOCK_ADDRESSES, MOCK_SAFES, MOCK_TOKENS, asActivePolicy, mockMultiSpenderPolicy } from './policies'
 import { mockNow } from '@/stories/mocks/now'
 
 const POLICY_GUARD = '0x1a4F7b8C9d0E1f2A3b4C5d6E7f8091A2b3C4c802'
@@ -235,3 +236,23 @@ export const mockFailedAllowlist = (): FailedAllowlistPolicy => ({
   id: '0xallowlist-failed',
   status: 'failed',
 })
+
+/** The treasury's spending limit on USDC, USDT and a token its allowlist leaves out, which the allowlist blocks. */
+export const mockPartiallyBlockedSpendingLimit = (): SpendingLimitPolicy & { status: 'active' } =>
+  asActivePolicy({
+    ...mockMultiSpenderPolicy(),
+    id: '0xspending-limit-partially-blocked',
+    allowlistBlock: { allowlistId: mockActiveAllowlist().id, tokens: [MOCK_TOKENS.unknown], blocksAll: false },
+  })
+
+/** The treasury's spending limit on a single token its allowlist leaves out, so none of it can be used. */
+export const mockBlockedSpendingLimit = (): SpendingLimitPolicy & { status: 'active' } => {
+  const { data } = mockMultiSpenderPolicy()
+
+  return asActivePolicy({
+    ...mockMultiSpenderPolicy(),
+    id: '0xspending-limit-blocked',
+    data: { spenders: data.spenders.filter(({ spender }) => spender === MOCK_ADDRESSES.unresolved) },
+    allowlistBlock: { allowlistId: mockActiveAllowlist().id, tokens: [MOCK_TOKENS.unknown], blocksAll: true },
+  })
+}
