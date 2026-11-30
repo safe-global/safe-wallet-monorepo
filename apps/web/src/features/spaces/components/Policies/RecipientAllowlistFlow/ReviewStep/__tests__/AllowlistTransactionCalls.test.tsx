@@ -295,6 +295,24 @@ describe('AllowlistTransactionCalls', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('should, when the allowlist flag is off, render nothing', () => {
+    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+    const safeTx = safeTxOf(encoders.createApplyConfigurationTx(GUARD, [configurationFor([RECIPIENT])]))
+
+    const { container } = render(<AllowlistTransactionCalls safeTx={safeTx} />)
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('should, when no Safe is in scope, render nothing', () => {
+    jest.mocked(useSafeScope).mockReturnValue(undefined)
+    const safeTx = safeTxOf(encoders.createApplyConfigurationTx(GUARD, [configurationFor([RECIPIENT])]))
+
+    const { container } = render(<AllowlistTransactionCalls safeTx={safeTx} />)
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('should, when a guard function is called on an address that is not one of our guards, not name it the policy guard nor list rules', () => {
     const otherContract = checksumAddress(faker.finance.ethereumAddress())
     const configurations = [configurationFor([RECIPIENT])]
