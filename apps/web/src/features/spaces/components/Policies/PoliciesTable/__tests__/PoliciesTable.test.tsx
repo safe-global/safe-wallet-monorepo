@@ -177,7 +177,6 @@ describe('PoliciesTable', () => {
   })
 
   it('should, when an allowlist edit waits out the delay, show edit and in delay and say from when it can be applied', async () => {
-    jest.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
     render(<PoliciesTable policies={[mockAllowlistChangePending()]} />)
 
@@ -187,12 +186,11 @@ describe('PoliciesTable', () => {
     expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Edit')
     expect(screen.getByTestId('policy-status-edit-in-delay')).toHaveTextContent('In delay')
     expect(screen.getByTestId('policy-status-detail')).toHaveTextContent(
-      /^Can be applied in (1 day|23 hours 5[7-9] minutes), from .+ UTC\. Expires on .+ UTC\.$/,
+      'Can be applied in 23 hours 58 minutes, from Jan 16, 10:29 UTC. Expires on Jan 23, 10:29 UTC.',
     )
   })
 
   it('should, when an allowlist edit waits for signatures, show edit and pending with the signatures it has', async () => {
-    jest.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
     render(<PoliciesTable policies={[mockPendingAllowlistUpdate()]} />)
 
