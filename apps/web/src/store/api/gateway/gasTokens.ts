@@ -1,15 +1,6 @@
-import type { fakeBaseQuery } from '@reduxjs/toolkit/query/react'
-import { type EndpointBuilder } from '@reduxjs/toolkit/query/react'
-
 import { GATEWAY_URL } from '@/config/gateway'
 import { Errors, logError } from '@/services/exceptions'
-
-// Local copy of payFromSafeFeePreview.ts's alias, so this module needs no import from the barrel it joins.
-type GatewayEndpointBuilder = EndpointBuilder<
-  ReturnType<typeof fakeBaseQuery<Error>>,
-  'Submissions' | 'SafeOverviews',
-  'gatewayApi'
->
+import type { GatewayEndpointBuilder } from './tagTypes'
 
 /** An ERC-20 the fee service accepts as a gas token on a given chain. */
 export type GasToken = {
