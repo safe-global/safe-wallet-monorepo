@@ -19,51 +19,52 @@ const PASTED_ADDRESS = /^(?:[a-z0-9-]+:)?0x[0-9a-f]{40}$/i
 const isListed = (items: readonly HasAddress[], address: string): boolean =>
   items.some((item) => sameAddress(item.address, address))
 
-/** The held tokens among the picked ones come first, in the Safe's order, then the others as they were picked. */
+const pickedTokens = ({ entries }: RecipientAllowlistFormValues): AllowlistToken[] =>
+  entries.flatMap(({ token }) => (token ? [token] : []))
+
+/** The held tokens among the picked ones come first, in the Safe's order, then the others in card order. */
 export const getAllowedTokenAddresses = (
   heldTokens: readonly string[],
   values: RecipientAllowlistFormValues,
-): string[] =>
-  uniqBy(
-    [...heldTokens.filter((token) => isListed(values.tokens, token)), ...values.tokens.map(({ address }) => address)],
+): string[] => {
+  const tokens = pickedTokens(values)
+  return uniqBy(
+    [...heldTokens.filter((token) => isListed(tokens, token)), ...tokens.map(({ address }) => address)],
     (address) => address.toLowerCase(),
   )
+}
 
-export const getUniqueRecipients = (values: RecipientAllowlistFormValues): AllowlistFormRecipient[] =>
-  uniqBy(values.recipients, ({ address }) => address.toLowerCase())
+/** The recipients of every card, each address once, as first picked. */
+export const getAllRecipients = ({ entries }: RecipientAllowlistFormValues): AllowlistFormRecipient[] =>
+  uniqBy(
+    entries.flatMap(({ recipients }) => recipients),
+    ({ address }) => address.toLowerCase(),
+  )
 
-export const isAllowlistComplete = (values: RecipientAllowlistFormValues): boolean =>
-  values.tokens.length > 0 && values.recipients.length > 0
+/** Every card has a token and at least one recipient. */
+export const isAllowlistComplete = ({ entries }: RecipientAllowlistFormValues): boolean =>
+  entries.length > 0 && entries.every(({ token, recipients }) => token !== undefined && recipients.length > 0)
 
+/** One rule per picked token, listing the recipients of its card; a token with no recipient has no rule. */
 export const buildAllowlistRules = (
   heldTokens: readonly string[],
   values: RecipientAllowlistFormValues,
-): AllowlistRule[] => {
-  const recipients = uniqBy(
-    values.recipients.map(({ address }) => checksumAddress(address)),
-    (address) => address.toLowerCase(),
-  )
-  if (recipients.length === 0) return []
-
-  return getAllowedTokenAddresses(heldTokens, values).map((token) => ({
-    tokenAddress: checksumAddress(token),
-    recipients: [...recipients],
-  }))
-}
+): AllowlistRule[] =>
+  getAllowedTokenAddresses(heldTokens, values)
+    .map((tokenAddress) => ({
+      tokenAddress: checksumAddress(tokenAddress),
+      recipients: uniqBy(
+        values.entries
+          .filter(({ token }) => token && sameAddress(token.address, tokenAddress))
+          .flatMap(({ recipients }) => recipients.map(({ address }) => checksumAddress(address))),
+        (address) => address.toLowerCase(),
+      ),
+    }))
+    .filter(({ recipients }) => recipients.length > 0)
 
 /** Adds the item, or takes it out when one with its address is listed already, whatever the case. */
 export const toggleByAddress = <T extends HasAddress>(items: readonly T[], item: T): T[] =>
   isListed(items, item.address) ? items.filter(({ address }) => !sameAddress(address, item.address)) : [...items, item]
-
-/** Picks every listed token that isn't picked yet, or unpicks every listed one, leaving the unlisted ones as they are. */
-export const selectAllowlistTokens = (
-  tokens: readonly AllowlistToken[],
-  listed: readonly AllowlistToken[],
-  isSelecting: boolean,
-): AllowlistToken[] =>
-  isSelecting
-    ? [...tokens, ...listed.filter(({ address }) => !isListed(tokens, address))]
-    : tokens.filter(({ address }) => !isListed(listed, address))
 
 export const validateAllowlistRecipient = (
   address: string,

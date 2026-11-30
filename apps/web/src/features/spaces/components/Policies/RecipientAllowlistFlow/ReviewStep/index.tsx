@@ -79,13 +79,14 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
     [baseline],
   )
 
-  const pickedTokens = data?.tokens
+  const entries = data?.entries
+  const pickedTokens = useMemo(() => (entries ?? []).flatMap(({ token }) => (token ? [token] : [])), [entries])
   const tokens = useMemo(
     () =>
       toAllowlistTokens(
         (rules ?? []).map(({ tokenAddress }) => tokenAddress),
         tokenOptions,
-        [...(pickedTokens ?? []), ...liveTokens],
+        [...pickedTokens, ...liveTokens],
       ),
     [rules, tokenOptions, pickedTokens, liveTokens],
   )

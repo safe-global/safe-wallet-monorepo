@@ -1,12 +1,13 @@
 import { faker } from '@faker-js/faker'
-import { getAddress } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import {
   RECIPIENT_DUPLICATE_ERROR,
   RECIPIENT_IS_SAFE_ERROR,
   RECIPIENT_RESERVED_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
+  createAllowlistEntry,
   createDefaultAllowlistValues,
   type AllowlistFormRecipient,
   type AllowlistToken,
@@ -15,15 +16,14 @@ import {
 import {
   buildAllowlistRules,
   getAllowedTokenAddresses,
-  getUniqueRecipients,
+  getAllRecipients,
   isAllowlistComplete,
   parsePastedRecipient,
-  selectAllowlistTokens,
   toggleByAddress,
   validateAllowlistRecipient,
 } from '../allowlistForm'
 
-const address = () => getAddress(faker.finance.ethereumAddress())
+const address = fakerChecksummedAddress
 const token = (overrides: Partial<AllowlistToken> = {}): AllowlistToken => ({
   address: address(),
   symbol: faker.finance.currencyCode(),
@@ -33,15 +33,18 @@ const recipient = (overrides: Partial<AllowlistFormRecipient> = {}): AllowlistFo
   address: address(),
   ...overrides,
 })
-const values = (overrides: Partial<RecipientAllowlistFormValues> = {}): RecipientAllowlistFormValues => ({
-  ...createDefaultAllowlistValues(),
-  ...overrides,
-})
+const card = (picked?: AllowlistToken, recipients: AllowlistFormRecipient[] = []) =>
+  createAllowlistEntry(picked, recipients)
+const values = (...entries: ReturnType<typeof card>[]): RecipientAllowlistFormValues => ({ entries })
 
 describe('allowlistForm', () => {
   describe('createDefaultAllowlistValues', () => {
-    it('should, when a form starts, pick no token and no recipient', () => {
-      expect(createDefaultAllowlistValues()).toEqual({ tokens: [], recipients: [] })
+    it('should, when a form starts, hold one card with no token and no recipient', () => {
+      expect(createDefaultAllowlistValues()).toEqual({ entries: [{ id: expect.any(String), recipients: [] }] })
+    })
+
+    it('should, when two cards are created, key them apart', () => {
+      expect(card().id).not.toBe(card().id)
     })
   })
 
@@ -52,63 +55,65 @@ describe('allowlistForm', () => {
 
       const result = getAllowedTokenAddresses(
         [firstHeld, notPicked, secondHeld],
-        values({ tokens: [custom, token({ address: secondHeld }), token({ address: firstHeld })] }),
+        values(card(custom), card(token({ address: secondHeld })), card(token({ address: firstHeld }))),
       )
 
       expect(result).toEqual([firstHeld, secondHeld, custom.address])
     })
 
-    it('should, when a token is picked twice in different cases, list it once', () => {
+    it('should, when a card has no token yet, leave it out', () => {
       const picked = token()
 
-      const result = getAllowedTokenAddresses(
-        [],
-        values({ tokens: [picked, { ...picked, address: picked.address.toLowerCase() }] }),
-      )
-
-      expect(result).toEqual([picked.address])
+      expect(getAllowedTokenAddresses([], values(card(picked), card()))).toEqual([picked.address])
     })
   })
 
-  describe('getUniqueRecipients', () => {
-    it('should, when recipients differ only in address case, keep the first', () => {
+  describe('getAllRecipients', () => {
+    it('should, when cards share a recipient in different cases, list it once as first picked', () => {
       const first = recipient({ name: 'Alice' })
       const second = recipient({ address: first.address.toLowerCase(), name: 'Alice (old)' })
       const other = recipient()
 
-      expect(getUniqueRecipients(values({ recipients: [first, other, second] }))).toEqual([first, other])
+      expect(getAllRecipients(values(card(token(), [first, other]), card(token(), [second])))).toEqual([first, other])
     })
   })
 
   describe('buildAllowlistRules', () => {
-    it('should, when tokens and recipients are picked, return one rule per token listing every recipient, native included', () => {
-      const erc20 = token()
-      const [r1, r2] = [recipient(), recipient()]
+    it("should, when each card has its own recipients, give each token only its card's recipients", () => {
+      const [usdc, dai] = [token(), token()]
+      const [alice, bob] = [recipient(), recipient()]
 
-      const rules = buildAllowlistRules(
-        [ZERO_ADDRESS, erc20.address],
-        values({ tokens: [erc20, token({ address: ZERO_ADDRESS })], recipients: [r1, r2] }),
-      )
+      const rules = buildAllowlistRules([], values(card(usdc, [alice, bob]), card(dai, [bob])))
 
       expect(rules).toEqual([
-        { tokenAddress: ZERO_ADDRESS, recipients: [r1.address, r2.address] },
-        { tokenAddress: erc20.address, recipients: [r1.address, r2.address] },
+        { tokenAddress: usdc.address, recipients: [alice.address, bob.address] },
+        { tokenAddress: dai.address, recipients: [bob.address] },
       ])
     })
 
-    it('should, when a held token is not picked, leave it out', () => {
-      const picked = token()
+    it('should, when the native token has several recipients, return one native rule listing them all', () => {
+      const [r1, r2] = [recipient(), recipient()]
 
-      const rules = buildAllowlistRules(
-        [address(), picked.address],
-        values({ tokens: [picked], recipients: [recipient()] }),
-      )
+      const rules = buildAllowlistRules([ZERO_ADDRESS], values(card(token({ address: ZERO_ADDRESS }), [r1, r2])))
 
-      expect(rules.map(({ tokenAddress }) => tokenAddress)).toEqual([picked.address])
+      expect(rules).toEqual([{ tokenAddress: ZERO_ADDRESS, recipients: [r1.address, r2.address] }])
     })
 
-    it('should, when no recipient is picked, return no rules', () => {
-      expect(buildAllowlistRules([], values({ tokens: [token()] }))).toEqual([])
+    it('should, when a held token is picked after another, list the held one first', () => {
+      const [other, held] = [token(), token()]
+      const r = recipient()
+
+      const rules = buildAllowlistRules([held.address], values(card(other, [r]), card(held, [r])))
+
+      expect(rules.map(({ tokenAddress }) => tokenAddress)).toEqual([held.address, other.address])
+    })
+
+    it('should, when a card has no recipient, give its token no rule', () => {
+      const kept = token()
+
+      const rules = buildAllowlistRules([], values(card(kept, [recipient()]), card(token())))
+
+      expect(rules.map(({ tokenAddress }) => tokenAddress)).toEqual([kept.address])
     })
 
     it('should, when addresses are lowercase, checksum them', () => {
@@ -117,10 +122,9 @@ describe('allowlistForm', () => {
 
       const rules = buildAllowlistRules(
         [],
-        values({
-          tokens: [{ ...picked, address: picked.address.toLowerCase() }],
-          recipients: [{ ...r, address: r.address.toLowerCase() }],
-        }),
+        values(
+          card({ ...picked, address: picked.address.toLowerCase() }, [{ ...r, address: r.address.toLowerCase() }]),
+        ),
       )
 
       expect(rules).toEqual([{ tokenAddress: picked.address, recipients: [r.address] }])
@@ -129,33 +133,27 @@ describe('allowlistForm', () => {
     it('should, when a recipient is listed twice in different cases, list it once', () => {
       const r = recipient()
 
-      const rules = buildAllowlistRules(
-        [],
-        values({ tokens: [token()], recipients: [r, { ...r, address: r.address.toLowerCase() }] }),
-      )
+      const rules = buildAllowlistRules([], values(card(token(), [r, { ...r, address: r.address.toLowerCase() }])))
 
       expect(rules[0].recipients).toEqual([r.address])
-    })
-
-    it('should, when there are several rules, give each its own recipients array', () => {
-      const rules = buildAllowlistRules([], values({ tokens: [token(), token()], recipients: [recipient()] }))
-
-      expect(rules[0].recipients).toEqual(rules[1].recipients)
-      expect(rules[0].recipients).not.toBe(rules[1].recipients)
     })
   })
 
   describe('isAllowlistComplete', () => {
-    it('should, when no token is picked, be false', () => {
-      expect(isAllowlistComplete(values({ recipients: [recipient()] }))).toBe(false)
+    it('should, when a card has no token, be false', () => {
+      expect(isAllowlistComplete(values(card(token(), [recipient()]), card(undefined, [recipient()])))).toBe(false)
     })
 
-    it('should, when no recipient is picked, be false', () => {
-      expect(isAllowlistComplete(values({ tokens: [token()] }))).toBe(false)
+    it('should, when a card has no recipient, be false', () => {
+      expect(isAllowlistComplete(values(card(token(), [recipient()]), card(token())))).toBe(false)
     })
 
-    it('should, when a token and a recipient are picked, be true', () => {
-      expect(isAllowlistComplete(values({ tokens: [token()], recipients: [recipient()] }))).toBe(true)
+    it('should, when there is no card, be false', () => {
+      expect(isAllowlistComplete(values())).toBe(false)
+    })
+
+    it('should, when every card has a token and a recipient, be true', () => {
+      expect(isAllowlistComplete(values(card(token(), [recipient()]), card(token(), [recipient()])))).toBe(true)
     })
   })
 
@@ -172,21 +170,6 @@ describe('allowlistForm', () => {
       const other = recipient()
 
       expect(toggleByAddress([listed, other], { address: listed.address.toLowerCase() })).toEqual([other])
-    })
-  })
-
-  describe('selectAllowlistTokens', () => {
-    it('should, when selecting, append only the listed tokens not picked yet', () => {
-      const picked = token()
-      const listed = token()
-
-      expect(selectAllowlistTokens([picked], [{ ...picked, symbol: 'OTHER' }, listed], true)).toEqual([picked, listed])
-    })
-
-    it('should, when unselecting, take out only the listed tokens', () => {
-      const [unlisted, listed] = [token(), token()]
-
-      expect(selectAllowlistTokens([unlisted, listed], [listed], false)).toEqual([unlisted])
     })
   })
 

@@ -16,7 +16,7 @@ import {
   POLICY_LABELS,
   RULE_REVOKED_RECIPIENTS_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import type { AllowlistFormRecipient, RecipientAllowlistFlowData } from '../../types'
+import { createAllowlistEntry, type AllowlistFormRecipient, type RecipientAllowlistFlowData } from '../../types'
 import type { PolicyGuardState } from '@/features/policy-guard/public/types'
 import {
   buildAllowlistChangeConfigurations,
@@ -36,7 +36,7 @@ import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfiguration'
-import { toAllowlistRules, toFormBaseline } from '../../utils/allowlistEdit'
+import { toAllowlistRules } from '../../utils/allowlistEdit'
 import ReviewRecipientAllowlist from '..'
 import RecipientAllowlistFlow from '../..'
 
@@ -188,7 +188,7 @@ const renderReview = (
         value={
           {
             ...initialContext,
-            data: { ...flowData, recipients: flowRecipients },
+            data: { entries: [createAllowlistEntry(undefined, flowRecipients)], ...flowData },
             setIsSubmitLoading,
             setIsSubmitDisabled,
           } as unknown as TxFlowContextType
@@ -394,7 +394,7 @@ describe('ReviewRecipientAllowlist', () => {
     built({ status: 'none' })
     renderReview({}, recipients, {
       rules: [{ tokenAddress: custom, recipients: [RECIPIENT] }],
-      tokens: [{ address: custom, symbol: 'SAFE', logoUri: 'https://safe.png' }],
+      entries: [createAllowlistEntry({ address: custom, symbol: 'SAFE', logoUri: 'https://safe.png' }, recipients)],
     })
 
     const token = within(screen.getByTestId('allowlist-review-summary')).getByTestId(`allowlist-review-token-${custom}`)
@@ -652,7 +652,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
   ]
   const editedRules = [{ tokenAddress: USDC, recipients: [RECIPIENT, NEWBIE] }]
   const editedRecipients: AllowlistFormRecipient[] = [{ address: RECIPIENT }, { address: NEWBIE }]
-  const changeSet = buildAllowlistChangeConfigurations(SEPOLIA, toFormBaseline(toAllowlistRules(baseline)), editedRules)
+  const changeSet = buildAllowlistChangeConfigurations(SEPOLIA, toAllowlistRules(baseline), editedRules)
   const guardState: PolicyGuardState = { status: 'known', guardAddress: INSTALLED_GUARD }
 
   const renderEdit = () => {
@@ -781,6 +781,6 @@ describe('RecipientAllowlistFlow review round trip', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^back$/i }))
 
-    expect(await screen.findByTestId('allowlist-recipients-section')).toHaveTextContent('Alice')
+    expect(await screen.findByTestId('allowlist-token-card')).toHaveTextContent('Alice')
   })
 })

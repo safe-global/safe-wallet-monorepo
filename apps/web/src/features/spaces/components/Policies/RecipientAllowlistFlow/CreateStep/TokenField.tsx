@@ -1,10 +1,8 @@
 import { useMemo, useState, type ReactElement } from 'react'
+import { isAddress } from 'ethers'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { Button } from '@safe-global/views/components/ui/button'
-import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import TokenIcon from '@/components/common/TokenIcon'
-import { AllowlistSection } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSection'
 import PickerGroupHeader from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/PickerGroupHeader'
 import SearchPicker, {
   type SearchPickerGroup,
@@ -14,7 +12,6 @@ import SelectableChip from '@safe-global/views/features/spaces/components/Polici
 import SpendingLimitTokenMark from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/SpendingLimitTokenMark'
 import {
   NO_TOKENS_FOUND_TEXT,
-  POPULAR_LOAD_ERROR_TEXT,
   TOKEN_ICON_SIZE,
   TOKEN_LOOKUP_ERROR_TEXT,
   UNTRUSTED_TOKEN_WARNING,
@@ -22,30 +19,28 @@ import {
 import {
   NOT_ERC20_TOKEN_TEXT,
   OTHER_TOKENS_GROUP_LABEL,
-  RETRY_LABEL,
   SPENDING_LIMIT_TOKENS_GROUP_LABEL,
-  SPENDING_LIMITS_LOAD_ERROR_TEXT,
-  TOKENS_LOAD_ERROR_TEXT,
+  TOKEN_ALREADY_ADDED_TEXT,
   TOKENS_SEARCH_PLACEHOLDER,
-  TOKENS_SECTION_DESCRIPTION,
-  TOKENS_SECTION_TITLE,
   UNKNOWN_TOKEN_DETAIL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import useCustomTokenLookup from '@/components/common/TokenSelector/useCustomTokenLookup'
 import { findTokenOption, tokenOptionLabel, type TokenOption } from '@/utils/tokenOptions'
 import type { HeldTokenAddresses } from '../hooks/useHeldTokenAddresses'
 import type { SpendingLimitTokensResult } from '../hooks/useSpendingLimitTokens'
-import type { AllowlistToken, RecipientAllowlistFormValues } from '../types'
+import type { AllowlistToken } from '../types'
 import { toAllowlistTokens } from '../utils/allowlistDisplay'
-import { selectAllowlistTokens, toggleByAddress } from '../utils/allowlistForm'
 
-type TokensSectionProps = {
-  values: RecipientAllowlistFormValues
-  onChange: (next: RecipientAllowlistFormValues) => void
+type TokenFieldProps = {
+  token?: AllowlistToken
+  /** `undefined` when the picked token is taken out, so the card offers the search again. */
+  onChange: (token: AllowlistToken | undefined) => void
   heldTokens: HeldTokenAddresses
   /** Their tokens are suggested first and marked, since the allowlist blocks a spending limit on a token it leaves out. */
   spendingLimits: SpendingLimitTokensResult
-  hasAccount: boolean
+  /** The tokens of the other cards, which this one does not offer again. */
+  excluded: readonly string[]
+  disabled: boolean
 }
 
 const toAllowlistToken = (option: TokenOption): AllowlistToken => ({
@@ -76,6 +71,9 @@ const toUnknownTokenOption = (address: string): TokenOption => ({
 const isListed = (tokens: readonly { address: string }[], address: string): boolean =>
   tokens.some((token) => sameAddress(token.address, address))
 
+const includesAddress = (addresses: readonly string[], address: string): boolean =>
+  addresses.some((listed) => sameAddress(listed, address))
+
 const toPickerItem = (option: TokenOption, isInSpendingLimit = false): SearchPickerItem => {
   const token = toAllowlistToken(option)
   return {
@@ -88,42 +86,29 @@ const toPickerItem = (option: TokenOption, isInSpendingLimit = false): SearchPic
   }
 }
 
-const LoadErrorAlert = ({
-  message,
-  onRetry,
-  'data-testid': testId,
-}: {
-  message: string
-  onRetry: () => void
-  'data-testid': string
-}): ReactElement => (
-  <StatusAlert
-    tone="error"
-    description={message}
-    action={
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        {RETRY_LABEL}
-      </Button>
-    }
-    data-testid={testId}
-  />
-)
-
-/** The tokens of the Safe's spending limits first, then its other tokens and the popular ones, plus any pasted ERC-20. */
-const TokensSection = ({
-  values,
+/** A card's token: spending limit tokens first, then the Safe's others and the popular ones, or a pasted ERC-20. */
+const TokenField = ({
+  token,
   onChange,
   heldTokens,
   spendingLimits,
-  hasAccount,
-}: TokensSectionProps): ReactElement => {
-  const { options, isLoading, isError, refetch, isPopularLoading, isPopularError, refetchPopular } = heldTokens
+  excluded,
+  disabled,
+}: TokenFieldProps): ReactElement => {
+  const { options: allOptions, isLoading, isPopularLoading } = heldTokens
   const [query, setQuery] = useState('')
-  const lookup = useCustomTokenLookup(query, options)
+  const trimmed = query.trim()
+  const isTakenAddress = isAddress(trimmed) && includesAddress(excluded, trimmed)
+  const lookup = useCustomTokenLookup(isTakenAddress ? '' : query, allOptions)
   const pastedOption =
     lookup.option ?? (lookup.address && lookup.isNotFound ? toUnknownTokenOption(lookup.address) : undefined)
 
   const isInSpendingLimit = (address: string) => isListed(spendingLimits.tokens, address)
+
+  const options = useMemo(
+    () => allOptions.filter(({ address }) => !includesAddress(excluded, address)),
+    [allOptions, excluded],
+  )
 
   const groups = useMemo<SearchPickerGroup[]>(() => {
     const inSpendingLimits = options.filter(({ address }) => isListed(spendingLimits.tokens, address))
@@ -143,94 +128,51 @@ const TokensSection = ({
       },
     ]
   }, [options, spendingLimits.tokens])
-  const selectedIds = useMemo(() => values.tokens.map(({ address }) => address.toLowerCase()), [values.tokens])
-  const chips = useMemo(
-    () =>
-      toAllowlistTokens(
-        values.tokens.map(({ address }) => address),
-        options,
-        values.tokens,
-      ),
-    [values.tokens, options],
-  )
 
-  const setTokens = (tokens: AllowlistToken[]) => onChange({ ...values, tokens })
-
-  const toggle = (token: AllowlistToken) => setTokens(toggleByAddress(values.tokens, token))
+  if (token) {
+    const [shown] = toAllowlistTokens([token.address], allOptions, [token])
+    return (
+      <div className="flex flex-wrap gap-2">
+        <SelectableChip
+          selected
+          onToggle={() => onChange(undefined)}
+          aria-label={`Allow ${shown.symbol}`}
+          icon={tokenIcon(shown)}
+          label={shown.symbol}
+          labelSuffix={isInSpendingLimit(shown.address) ? <SpendingLimitTokenMark /> : undefined}
+        />
+      </div>
+    )
+  }
 
   const pick = ({ id }: SearchPickerItem) => {
     const option = findTokenOption(pastedOption ? [...options, pastedOption] : options, id)
-    if (option) toggle(toAllowlistToken(option))
+    if (option) onChange(toAllowlistToken(option))
   }
 
-  const selectAll = (ids: string[], isSelecting: boolean) =>
-    setTokens(
-      selectAllowlistTokens(
-        values.tokens,
-        options.filter(({ address }) => ids.includes(address.toLowerCase())).map(toAllowlistToken),
-        isSelecting,
-      ),
-    )
+  const emptyLabel = isTakenAddress
+    ? TOKEN_ALREADY_ADDED_TEXT
+    : lookup.address
+      ? NOT_ERC20_TOKEN_TEXT
+      : NO_TOKENS_FOUND_TEXT
 
   return (
-    <AllowlistSection
-      title={TOKENS_SECTION_TITLE}
-      description={TOKENS_SECTION_DESCRIPTION}
-      data-testid="allowlist-tokens-section"
-    >
-      <SearchPicker
-        placeholder={TOKENS_SEARCH_PLACEHOLDER}
-        groups={groups}
-        selected={selectedIds}
-        onToggle={pick}
-        onSelectAll={selectAll}
-        query={query}
-        onQueryChange={setQuery}
-        emptyLabel={lookup.address ? NOT_ERC20_TOKEN_TEXT : NO_TOKENS_FOUND_TEXT}
-        extraItem={pastedOption && toPickerItem(pastedOption, isInSpendingLimit(pastedOption.address))}
-        notice={lookup.isError ? { text: TOKEN_LOOKUP_ERROR_TEXT, onRetry: lookup.refetch } : undefined}
-        isLoading={isLoading || isPopularLoading || lookup.isLoading}
-        disabled={!hasAccount}
-        data-testid="allowlist-tokens-search"
-      />
-
-      {hasAccount && isError && (
-        <LoadErrorAlert message={TOKENS_LOAD_ERROR_TEXT} onRetry={refetch} data-testid="allowlist-tokens-error" />
-      )}
-
-      {hasAccount && isPopularError && (
-        <LoadErrorAlert
-          message={POPULAR_LOAD_ERROR_TEXT}
-          onRetry={refetchPopular}
-          data-testid="allowlist-popular-tokens-error"
-        />
-      )}
-
-      {hasAccount && spendingLimits.isError && (
-        <LoadErrorAlert
-          message={SPENDING_LIMITS_LOAD_ERROR_TEXT}
-          onRetry={spendingLimits.refetch}
-          data-testid="allowlist-spending-limits-error"
-        />
-      )}
-
-      {chips.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {chips.map((token) => (
-            <SelectableChip
-              key={token.address}
-              selected
-              onToggle={() => toggle(token)}
-              aria-label={`Allow ${token.symbol}`}
-              icon={tokenIcon(token)}
-              label={token.symbol}
-              labelSuffix={isInSpendingLimit(token.address) ? <SpendingLimitTokenMark /> : undefined}
-            />
-          ))}
-        </div>
-      )}
-    </AllowlistSection>
+    <SearchPicker
+      placeholder={TOKENS_SEARCH_PLACEHOLDER}
+      groups={groups}
+      selected={[]}
+      onToggle={pick}
+      multiple={false}
+      query={query}
+      onQueryChange={setQuery}
+      emptyLabel={emptyLabel}
+      extraItem={pastedOption && toPickerItem(pastedOption, isInSpendingLimit(pastedOption.address))}
+      notice={lookup.isError ? { text: TOKEN_LOOKUP_ERROR_TEXT, onRetry: lookup.refetch } : undefined}
+      isLoading={isLoading || isPopularLoading || lookup.isLoading}
+      disabled={disabled}
+      data-testid="allowlist-token-search"
+    />
   )
 }
 
-export default TokensSection
+export default TokenField

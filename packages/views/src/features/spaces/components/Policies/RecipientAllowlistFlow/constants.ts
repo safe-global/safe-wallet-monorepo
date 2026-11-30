@@ -26,8 +26,12 @@ export const RECIPIENT_RESERVED_ERROR = 'This recipient address is not valid'
 
 export const SUMMARY_DETAILS_LABEL = 'When this takes effect'
 
-export const TOKENS_SECTION_TITLE = 'Which tokens can be sent'
-export const TOKENS_SECTION_DESCRIPTION = 'Only transfers of the tokens selected below will be allowed.'
+export const TOKEN_FIELD_LABEL = 'Token'
+export const RECIPIENTS_FIELD_LABEL = 'Recipients'
+export const RECIPIENTS_FIELD_DESCRIPTION = 'Only transfers of this token to these recipients will be allowed.'
+export const ADD_TOKEN_LABEL = 'Add token'
+export const REMOVE_TOKEN_LABEL = 'Remove token'
+export const TOKEN_ALREADY_ADDED_TEXT = 'This token is already in the allowlist. Add the recipients to its card.'
 export const TOKENS_SEARCH_PLACEHOLDER = 'Search tokens by name or address'
 export const TOKENS_LOAD_ERROR_TEXT = 'Could not load the tokens in this account.'
 export const SPENDING_LIMITS_LOAD_ERROR_TEXT =
@@ -41,8 +45,6 @@ export const SELECT_ALL_LABEL = 'Select all'
 export const UNKNOWN_TOKEN_DETAIL = 'Unknown token'
 export const NOT_ERC20_TOKEN_TEXT = 'Only ERC-20 tokens can be added.'
 
-export const RECIPIENTS_SECTION_TITLE = 'Who can receive funds'
-export const RECIPIENTS_SECTION_DESCRIPTION = 'Only transfers to the recipients selected below will be allowed.'
 export const RECIPIENTS_SEARCH_PLACEHOLDER = 'Search contacts or paste an address'
 export const RECIPIENTS_NOT_FOUND_TEXT = 'No contacts found. Paste an address or ENS name to add it.'
 export const IN_ADDRESS_BOOK_LABEL = 'In your address book'

@@ -5,13 +5,7 @@ import type { AllowlistEntry } from '@safe-global/views/features/spaces/componen
 import { mockAllowlistPolicy } from '../../../../../public/utils/allowlistPolicies'
 import { MOCK_ADDRESSES, MOCK_TOKENS } from '../../../../../public/utils/policies'
 import { buildAllowlistRules, getAllowedTokenAddresses } from '../allowlistForm'
-import {
-  hasAllowlistChanges,
-  markAllowlistChanges,
-  toAllowlistEditValues,
-  toAllowlistRules,
-  toFormBaseline,
-} from '../allowlistEdit'
+import { hasAllowlistChanges, markAllowlistChanges, toAllowlistEditValues, toAllowlistRules } from '../allowlistEdit'
 
 const { alice, bob, unresolved } = MOCK_ADDRESSES
 const usdc = MOCK_TOKENS.usdc
@@ -37,10 +31,10 @@ describe('allowlistEdit', () => {
   })
 
   describe('toAllowlistEditValues', () => {
-    it('should, when editing, pick every live token with its symbol and logo', () => {
+    it('should, when editing, give every live token its own card with its symbol and logo', () => {
       const entries = [entry(usdc, [alice]), entry({ ...usdt, logoUri: null }, [alice])]
 
-      expect(toAllowlistEditValues(entries).tokens).toEqual([
+      expect(toAllowlistEditValues(entries).entries.map(({ token }) => token)).toEqual([
         { address: usdc.address, symbol: usdc.symbol, logoUri: usdc.logoUri },
         { address: usdt.address, symbol: usdt.symbol, logoUri: undefined },
       ])
@@ -49,18 +43,19 @@ describe('allowlistEdit', () => {
     it('should, when a live token has no symbol, label it by its short address', () => {
       const nameless = { ...usdc, symbol: '' }
 
-      expect(toAllowlistEditValues([entry(nameless, [alice])]).tokens[0].symbol).toBe(shortenAddress(usdc.address))
+      expect(toAllowlistEditValues([entry(nameless, [alice])]).entries[0].token?.symbol).toBe(
+        shortenAddress(usdc.address),
+      )
     })
 
-    it('should, when the live tokens share recipients, pick each recipient once, ignoring case', () => {
+    it("should, when the live tokens have different recipients, put only each token's own recipients in its card", () => {
       const entries = [entry(usdc, [alice, bob]), entry(usdt, [alice.toLowerCase(), unresolved])]
 
-      const { recipients } = toAllowlistEditValues(entries)
+      const cards = toAllowlistEditValues(entries).entries
 
-      expect(recipients).toEqual([
-        { address: checksumAddress(alice) },
-        { address: checksumAddress(bob) },
-        { address: checksumAddress(unresolved) },
+      expect(cards.map(({ recipients }) => recipients)).toEqual([
+        [{ address: checksumAddress(alice) }, { address: checksumAddress(bob) }],
+        [{ address: checksumAddress(alice) }, { address: checksumAddress(unresolved) }],
       ])
     })
 
@@ -68,17 +63,6 @@ describe('allowlistEdit', () => {
       const values = toAllowlistEditValues([entry(usdc, [alice]), entry(usdt, [alice])])
 
       expect(getAllowedTokenAddresses([usdt.address], values)).toEqual([usdt.address, usdc.address])
-    })
-  })
-
-  describe('toFormBaseline', () => {
-    it('gives every live token the union of the live recipients, once each, ignoring case', () => {
-      const uneven = [entry(usdc, [alice, bob]), entry(usdt, [alice.toLowerCase(), unresolved])]
-
-      expect(toFormBaseline(toAllowlistRules(uneven))).toEqual([
-        { tokenAddress: usdc.address, recipients: [alice, bob, unresolved] },
-        { tokenAddress: usdt.address, recipients: [alice, bob, unresolved] },
-      ])
     })
   })
 
@@ -110,21 +94,28 @@ describe('allowlistEdit', () => {
       expect(hasAllowlistChanges(toAllowlistRules(uneven), desired)).toBe(false)
     })
 
-    it('should, when a recipient is removed, find a change', () => {
+    it('should, when a recipient of one token is given to another token, find a change', () => {
+      const uneven = toAllowlistRules([entry(usdc, [alice, bob]), entry(usdt, [alice])])
+      const widened = [uneven[0], { ...uneven[1], recipients: [alice, bob] }]
+
+      expect(hasAllowlistChanges(uneven, widened)).toBe(true)
+    })
+
+    it('should, when a recipient is removed from one token, find a change', () => {
       const values = toAllowlistEditValues(entries)
-      values.recipients = values.recipients.filter((r) => r.address !== bob)
+      values.entries[0].recipients = values.entries[0].recipients.filter(({ address }) => address !== bob)
 
       expect(hasAllowlistChanges(baseline, buildAllowlistRules([], values))).toBe(true)
     })
 
     it('should, when a token is removed, find a change', () => {
       const values = toAllowlistEditValues(entries)
-      values.tokens = values.tokens.filter((t) => t.address !== usdt.address)
+      values.entries = values.entries.filter(({ token }) => token?.address !== usdt.address)
 
       expect(hasAllowlistChanges(baseline, buildAllowlistRules([], values))).toBe(true)
     })
 
-    it('is false when only the address case differs', () => {
+    it('should, when only the address case differs, find no change', () => {
       const even = [entry(usdc, [alice, bob]), entry(usdt, [alice, bob])]
       const evenRules = toAllowlistRules(even)
       const lower = evenRules.map(({ tokenAddress, recipients }) => ({

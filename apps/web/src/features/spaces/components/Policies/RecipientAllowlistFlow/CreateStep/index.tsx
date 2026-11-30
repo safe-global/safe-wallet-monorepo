@@ -24,7 +24,7 @@ import {
   type RecipientAllowlistFlowData,
   type RecipientAllowlistFormValues,
 } from '../types'
-import { buildAllowlistRules, isAllowlistComplete } from '../utils/allowlistForm'
+import { buildAllowlistRules, getAllRecipients, isAllowlistComplete } from '../utils/allowlistForm'
 import { hasAllowlistChanges, toAllowlistRules } from '../utils/allowlistEdit'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
@@ -52,10 +52,9 @@ const CreateRecipientAllowlistPolicy = (): ReactElement => {
   const router = useRouter()
   const isEditMode = useIsEditMode()
   const baseline = data?.baseline
-  const [values, setValues] = useState<RecipientAllowlistFormValues>(() => {
-    const { tokens, recipients } = data ?? createDefaultAllowlistValues()
-    return { tokens, recipients }
-  })
+  const [values, setValues] = useState<RecipientAllowlistFormValues>(() => ({
+    entries: (data ?? createDefaultAllowlistValues()).entries,
+  }))
   const { accounts, isLoading, isError, refetch, hasWallet, hasSelectableAccount } = useRecipientAllowlistSafeAccounts()
   const { setScope } = useSafeScopeControls()
   const spaceId = useUrlSpaceId()
@@ -75,7 +74,7 @@ const CreateRecipientAllowlistPolicy = (): ReactElement => {
   )
   const heldTokens = useHeldTokenAddresses(spendingLimitOptions)
 
-  useSafeShieldForAddressPoisoning(values.recipients.map((recipient) => recipient.address))
+  useSafeShieldForAddressPoisoning(getAllRecipients(values).map((recipient) => recipient.address))
 
   // Reset during render, not in an effect, so the remounted recipients section never sees the old Safe's values.
   const [trackedScopeKey, setTrackedScopeKey] = useState(scopeKey)

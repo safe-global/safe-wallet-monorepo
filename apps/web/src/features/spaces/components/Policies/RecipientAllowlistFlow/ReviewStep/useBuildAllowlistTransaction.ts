@@ -14,7 +14,6 @@ import { hasPolicyGuardOnChain } from '@/features/policy-guard/public/services/p
 import { useHasFeature } from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { useHeldRequests } from '../../hooks/useHeldRequests'
-import { toFormBaseline } from '../utils/allowlistEdit'
 import { buildAllowlistSetup } from './buildAllowlistSetup'
 
 type BuiltAllowlist = AllowlistSetup & { guardState: PolicyGuardState }
@@ -66,7 +65,7 @@ export const useBuildAllowlistTransaction = (
   const stableRules = useMemo(() => rules, [rulesKey])
   const baselineKey = baseline ? JSON.stringify(baseline) : undefined
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value, as the rules are
-  const rulesInForce = useMemo(() => (baseline ? toFormBaseline(baseline) : undefined), [baselineKey])
+  const rulesInForce = useMemo(() => baseline, [baselineKey])
 
   const planned = useMemo((): PlannedSetup => {
     if (!guardState) {

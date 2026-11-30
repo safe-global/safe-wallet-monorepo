@@ -1,12 +1,12 @@
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import { render, screen, fireEvent } from '@/tests/test-utils'
+import { fakerChecksummedAddress, render, screen, fireEvent, within } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import { TxModalContext } from '@/components/tx-flow'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/hooks/useSafeShield'
-import type { RecipientAllowlistFormValues } from '../../types'
+import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../../types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import type { GuardStatus } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
@@ -94,8 +94,7 @@ const holdNative = (overrides: Partial<ReturnType<typeof useHeldTokenAddresses>>
   })
 
 const completeValues = (): RecipientAllowlistFormValues => ({
-  tokens: [{ address: ZERO_ADDRESS, symbol: 'ETH' }],
-  recipients: [{ address: RECIPIENT, name: 'Dave' }],
+  entries: [createAllowlistEntry({ address: ZERO_ADDRESS, symbol: 'ETH' }, [{ address: RECIPIENT, name: 'Dave' }])],
 })
 
 const pickToken = (symbol: string) => {
@@ -219,7 +218,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
     expect(screen.getByTestId('next-btn')).toBeDisabled()
-    expect(screen.queryByTestId('allowlist-recipients-section')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-token-card')).not.toBeInTheDocument()
   })
 
   it.each<GuardStatus>([
@@ -232,7 +231,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     guard(status)
     const { onNext } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
-    expect(screen.getByTestId('allowlist-recipients-section')).toBeInTheDocument()
+    expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
     expect(screen.getByTestId('next-btn')).toBeDisabled()
 
     pickToken('ETH')
@@ -243,10 +242,63 @@ describe('CreateRecipientAllowlistPolicy', () => {
 
     fireEvent.click(screen.getByTestId('next-btn'))
     expect(onNext).toHaveBeenCalledWith({
-      tokens: [{ address: ZERO_ADDRESS, symbol: 'ETH' }],
-      recipients: [{ address: RECIPIENT }],
+      entries: [
+        {
+          id: expect.any(String),
+          token: { address: ZERO_ADDRESS, symbol: 'ETH' },
+          recipients: [{ address: RECIPIENT }],
+        },
+      ],
       rules: [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }],
     })
+  })
+
+  it("should, when two tokens get different recipients, send each token's own recipients to the review", () => {
+    const usdc = fakerChecksummedAddress()
+    const other = fakerChecksummedAddress()
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    holdNative({
+      addresses: [ZERO_ADDRESS, usdc],
+      options: [
+        { address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', decimals: 18, group: 'held' },
+        { address: usdc, symbol: 'USDC', name: 'USD Coin', decimals: 6, group: 'held' },
+      ],
+    })
+    const { onNext } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    pickToken('ETH')
+    pasteRecipient(RECIPIENT)
+    fireEvent.click(screen.getByRole('button', { name: 'Add token' }))
+    const second = within(screen.getAllByTestId('allowlist-token-card')[1])
+    fireEvent.change(second.getByRole('combobox', { name: 'Search tokens by name or address' }), {
+      target: { value: 'USDC' },
+    })
+    fireEvent.click(screen.getByRole('option', { name: /USDC/ }))
+    fireEvent.change(second.getByRole('combobox', { name: 'Search contacts or paste an address' }), {
+      target: { value: other },
+    })
+    fireEvent.click(screen.getByRole('option', { name: /New recipient/ }))
+    fireEvent.click(screen.getByTestId('next-btn'))
+
+    expect(onNext).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rules: [
+          { tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] },
+          { tokenAddress: usdc, recipients: [other] },
+        ],
+      }),
+    )
+  })
+
+  it('should, when a second card has no token yet, keep Next disabled', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add token' }))
+
+    expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
 
   it('should, when the Safe has a spending limit, go on to the review on Next', () => {
@@ -291,6 +343,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
 
     expect(mockPoisoning).toHaveBeenLastCalledWith([])
 
+    pickToken('ETH')
     pasteRecipient(RECIPIENT)
 
     expect(mockPoisoning).toHaveBeenLastCalledWith([RECIPIENT])
@@ -317,7 +370,9 @@ describe('CreateRecipientAllowlistPolicy', () => {
   it('should, when no token is picked, keep Next disabled', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
-    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), { ...completeValues(), tokens: [] })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), {
+      entries: [createAllowlistEntry(undefined, [{ address: RECIPIENT }])],
+    })
 
     expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
@@ -373,8 +428,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     guard({ status: 'none' })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
-    expect(screen.getByTestId('allowlist-tokens-section')).toBeInTheDocument()
-    expect(screen.getByTestId('allowlist-recipients-section')).toBeInTheDocument()
+    expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
@@ -395,7 +449,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
     expect(screen.getByTestId('guard-status-warning')).toHaveTextContent('The Safe policy guard is only partly enabled')
-    expect(screen.getByTestId('allowlist-recipients-section')).toBeInTheDocument()
+    expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
   })
 
   it('shows the guard banner when the guard blocks an allowlist', () => {
@@ -406,12 +460,11 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent('This Safe account needs an update')
   })
 
-  it('shows both sections before a Safe is picked', () => {
+  it('should, before a Safe is picked, show the token card', () => {
     accounts([option(SAFE_A)])
     renderStep()
 
-    expect(screen.getByTestId('allowlist-tokens-section')).toBeInTheDocument()
-    expect(screen.getByTestId('allowlist-recipients-section')).toBeInTheDocument()
+    expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
     expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
 
@@ -461,8 +514,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     accounts([option(SAFE_A, { ineligibleReason: 'unsupported-safe-version' }), option(SAFE_B)])
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
-    expect(screen.queryByTestId('allowlist-tokens-section')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('allowlist-recipients-section')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-token-card')).not.toBeInTheDocument()
     expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
 

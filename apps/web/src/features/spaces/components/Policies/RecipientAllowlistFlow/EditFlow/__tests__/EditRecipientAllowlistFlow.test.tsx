@@ -1,5 +1,6 @@
 import { Children, useState, type ReactNode } from 'react'
-import { fakerChecksummedAddress, render, renderWithUserEvent, screen, fireEvent } from '@/tests/test-utils'
+import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import { fakerChecksummedAddress, render, renderWithUserEvent, screen, fireEvent, within } from '@/tests/test-utils'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { TxFlowType } from '@/services/analytics/types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
@@ -123,16 +124,18 @@ const treasury: SafeAccountOption = {
   chain: { chainId, chainName: 'Ethereum', chainLogoUri: null, shortName: 'eth' },
 }
 
-const chip = (name: string) => screen.getByRole('button', { name: `Allow ${name}` })
 const recipientChips = () => screen.getAllByRole('button', { name: /^Allow 0x/ })
 const next = () => screen.getByTestId('next-btn')
+const card = (index: number) => within(screen.getAllByTestId('allowlist-token-card')[index])
 
-const pick = (search: string, value: string, option: RegExp) => {
-  fireEvent.change(screen.getByRole('combobox', { name: search }), { target: { value } })
+const pick = (index: number, search: string, value: string, option: RegExp) => {
+  fireEvent.change(card(index).getByRole('combobox', { name: search }), { target: { value } })
   fireEvent.click(screen.getByRole('option', { name: option }))
 }
-const pickToken = (symbol: string) => pick('Search tokens by name or address', symbol, new RegExp(symbol))
-const pasteRecipient = (address: string) => pick('Search contacts or paste an address', address, /New recipient/)
+const pickToken = (index: number, symbol: string) =>
+  pick(index, 'Search tokens by name or address', symbol, new RegExp(symbol))
+const pasteRecipient = (index: number, address: string) =>
+  pick(index, 'Search contacts or paste an address', address, /New recipient/)
 
 const renderFlow = () => render(<EditRecipientAllowlistFlow policy={policy} />)
 
@@ -193,15 +196,16 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(screen.getByTestId('recipient-allowlist-create-step')).toBeInTheDocument()
   })
 
-  it('should open titled Edit policy, with the live tokens and recipients as chips on its fixed Safe', () => {
+  it('should open titled Edit policy, with a card per live token holding its own recipients, on its fixed Safe', () => {
     renderFlow()
 
     expect(screen.getByTestId('modal-title')).toHaveTextContent('Edit policy')
     expect(mockFlowProps.mock.calls[0][0].eventCategory).toBe(TxFlowType.EDIT_SPACE_RECIPIENT_ALLOWLIST)
-    expect(chip('USDC')).toHaveAttribute('aria-pressed', 'true')
-    expect(chip('USDT')).toHaveAttribute('aria-pressed', 'true')
+    expect(card(0).getByRole('button', { name: 'Allow USDC' })).toHaveAttribute('aria-pressed', 'true')
+    expect(card(1).getByRole('button', { name: 'Allow USDT' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByRole('button', { name: 'Allow DAI' })).not.toBeInTheDocument()
-    expect(recipientChips()).toHaveLength(3)
+    expect(card(0).getAllByRole('button', { name: /^Allow 0x/ })).toHaveLength(3)
+    expect(card(1).getAllByRole('button', { name: /^Allow 0x/ })).toHaveLength(2)
     recipientChips().forEach((recipient) => expect(recipient).toHaveAttribute('aria-pressed', 'true'))
     expect(screen.getByTestId('safe-account-readonly')).toBeInTheDocument()
     expect(screen.queryByTestId('safe-account-selector')).not.toBeInTheDocument()
@@ -226,15 +230,14 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(screen.queryAllByRole('option')).toHaveLength(0)
   })
 
-  it('should show the edit copy in the summary and the section descriptions', () => {
+  it('should show the edit copy in the summary and on each card', () => {
     renderFlow()
 
     expect(screen.getByRole('status')).toHaveTextContent("You're editing the allowlist on Treasury on Ethereum.")
     expect(screen.getByRole('status')).toHaveTextContent(
       'Anything you deselect will be blocked once the change applies.',
     )
-    expect(screen.getByText('Only transfers of the tokens selected below will be allowed.')).toBeInTheDocument()
-    expect(screen.getByText('Only transfers to the recipients selected below will be allowed.')).toBeInTheDocument()
+    expect(screen.getAllByText('Only transfers of this token to these recipients will be allowed.')).toHaveLength(2)
   })
 
   it('should say the Safe could not be loaded and retry loading it, when the Safe read fails', () => {
@@ -256,11 +259,35 @@ describe('EditRecipientAllowlistFlow', () => {
     fireEvent.click(recipientChips()[1])
     expect(next()).toBeEnabled()
 
-    pasteRecipient(MOCK_ADDRESSES.bob)
+    pasteRecipient(0, MOCK_ADDRESSES.bob)
     expect(next()).toBeDisabled()
 
-    pickToken('DAI')
+    fireEvent.click(screen.getByRole('button', { name: 'Add token' }))
+    pickToken(2, 'DAI')
+    expect(next()).toBeDisabled()
+
+    pasteRecipient(2, MOCK_ADDRESSES.bob)
     expect(next()).toBeEnabled()
+  })
+
+  it("should, when a recipient is added to one token, keep the other token's recipients as they are", () => {
+    renderFlow()
+
+    pasteRecipient(1, MOCK_ADDRESSES.unresolved)
+    fireEvent.click(next())
+
+    const data = JSON.parse(screen.getByTestId('review-data').textContent ?? '') as RecipientAllowlistFlowData
+    const { alice, bob, unresolved } = MOCK_ADDRESSES
+    expect(data.rules).toEqual([
+      {
+        tokenAddress: checksumAddress(MOCK_TOKENS.usdc.address),
+        recipients: [alice, bob, unresolved].map(checksumAddress),
+      },
+      {
+        tokenAddress: checksumAddress(MOCK_TOKENS.usdt.address),
+        recipients: [alice, bob, unresolved].map(checksumAddress),
+      },
+    ])
   })
 
   it('should keep Next disabled, when every recipient is removed', () => {

@@ -8,9 +8,9 @@ import { createMockStory } from '@/stories/mocks/createMockStory'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import type { SafeScopeTarget } from '@safe-global/views/components/tx-flow/safe-scope'
 import {
+  createAllowlistEntry,
   createDefaultAllowlistValues,
   type AllowlistFormRecipient,
-  type AllowlistToken,
   type RecipientAllowlistFormValues,
 } from '../types'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
@@ -62,16 +62,16 @@ const spaceAddressBookHandler = http.get(/\/v1\/spaces\/[^/]+\/address-book$/, (
   HttpResponse.json({ spaceUuid: '1', data: spaceContacts }),
 )
 
+const nicole: AllowlistFormRecipient = { address: NICOLE, name: 'Nicole', fromAddressBook: true }
+const dev: AllowlistFormRecipient = { address: DEV, name: 'Dev', fromAddressBook: true }
+const coldStorage: AllowlistFormRecipient = { address: LOCAL_CONTACT, name: 'Cold storage', fromAddressBook: true }
+
+const usdcCard = (recipients: AllowlistFormRecipient[] = []) =>
+  createAllowlistEntry({ address: USDC, symbol: 'USDC' }, recipients)
+
+/** USDC to two contacts, USDT to cold storage only: each token has its own recipients. */
 const filledValues: RecipientAllowlistFormValues = {
-  tokens: [
-    { address: USDC, symbol: 'USDC' },
-    { address: USDT, symbol: 'USDT' },
-  ],
-  recipients: [
-    { address: NICOLE, name: 'Nicole', fromAddressBook: true },
-    { address: DEV, name: 'Dev', fromAddressBook: true },
-    { address: LOCAL_CONTACT, name: 'Cold storage', fromAddressBook: true },
-  ],
+  entries: [usdcCard([nicole, dev]), createAllowlistEntry({ address: USDT, symbol: 'USDT' }, [coldStorage])],
 }
 
 faker.seed(3079)
@@ -79,10 +79,17 @@ const manyRecipients: AllowlistFormRecipient[] = Array.from({ length: 20 }, (_, 
   address: faker.finance.ethereumAddress(),
   name: index % 2 === 0 ? faker.person.firstName() : undefined,
 }))
-const manyTokens: AllowlistToken[] = Array.from({ length: 20 }, () => ({
-  address: faker.finance.ethereumAddress(),
-  symbol: faker.finance.currencyCode(),
-}))
+const manyCards: RecipientAllowlistFormValues = {
+  entries: [
+    usdcCard(manyRecipients),
+    ...Array.from({ length: 4 }, (_, index) =>
+      createAllowlistEntry(
+        { address: faker.finance.ethereumAddress(), symbol: faker.finance.currencyCode() },
+        manyRecipients.slice(0, index + 1),
+      ),
+    ),
+  ],
+}
 
 const NO_SPENDING_LIMIT_TOKENS: PolicyTokenInfo[] = []
 const usdcLimit: PolicyTokenInfo = { address: USDC, symbol: 'USDC', decimals: 6, logoUri: null }
@@ -173,7 +180,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Nothing picked yet: both search fields and no chips. */
+/** Nothing picked yet: one card with the token search, and the recipient search disabled until a token is picked. */
 export const CreateEmpty: Story = {}
 
 const openSearch = async (canvasElement: HTMLElement, name: string) => {
@@ -183,28 +190,40 @@ const openSearch = async (canvasElement: HTMLElement, name: string) => {
   return field
 }
 
-/** The token search focused: the Safe's tokens listed under it, with Select all. */
+/** The token search focused: the Safe's tokens and the popular ones, to pick one for the card. */
 export const CreatePickingTokens: Story = {
   play: async ({ canvasElement }) => {
     await openSearch(canvasElement, TOKENS_SEARCH_PLACEHOLDER)
-    await expect(await screen.findByRole('button', { name: 'Select all' }, { timeout: 30000 })).toBeVisible()
+    await expect(await screen.findByRole('option', { name: /USDT/ }, { timeout: 30000 })).toBeVisible()
   },
 }
 
-/** The Safe has a spending limit on USDC: the token search lists it first, marked, and its chip keeps the mark. */
+/** The Safe has a spending limit on USDC: the token search lists it first, marked. */
 export const CreateWithSpendingLimits: Story = {
-  args: {
-    spendingLimitTokens: [usdcLimit],
-    initialValues: { tokens: [{ address: USDC, symbol: 'USDC' }], recipients: [] },
-  },
+  args: { spendingLimitTokens: [usdcLimit] },
   play: async ({ canvasElement }) => {
     await openSearch(canvasElement, TOKENS_SEARCH_PLACEHOLDER)
     await expect(await screen.findByText(SPENDING_LIMIT_TOKENS_GROUP_LABEL, {}, { timeout: 30000 })).toBeVisible()
   },
 }
 
-/** The recipient search focused: the Workspace's contacts, then the local ones, each under its header. */
+/** USDC, the token of a spending limit, picked in its card: the chip keeps the mark. */
+export const CreateSpendingLimitTokenPicked: Story = {
+  args: { spendingLimitTokens: [usdcLimit], initialValues: { entries: [usdcCard()] } },
+}
+
+/** USDC in the first card: the second card's token search no longer offers it. */
+export const CreateSecondCard: Story = {
+  args: { initialValues: { entries: [usdcCard([nicole]), createAllowlistEntry()] } },
+  play: async ({ canvasElement }) => {
+    await openSearch(canvasElement, TOKENS_SEARCH_PLACEHOLDER)
+    await expect(await screen.findByRole('option', { name: /USDT/ }, { timeout: 30000 })).toBeVisible()
+  },
+}
+
+/** The USDC card's recipient search focused: the Workspace's contacts, then the local ones, each under its header. */
 export const CreatePickingRecipients: Story = {
+  args: { initialValues: { entries: [usdcCard()] } },
   play: async ({ canvasElement }) => {
     await openSearch(canvasElement, RECIPIENTS_SEARCH_PLACEHOLDER)
     await expect(await screen.findByRole('option', { name: /Nicole/ }, { timeout: 30000 })).toBeVisible()
@@ -213,6 +232,7 @@ export const CreatePickingRecipients: Story = {
 
 /** An address no contact has, pasted: offered as a new recipient. */
 export const CreatePastedRecipient: Story = {
+  args: { initialValues: { entries: [usdcCard()] } },
   play: async ({ canvasElement }) => {
     await openSearch(canvasElement, RECIPIENTS_SEARCH_PLACEHOLDER)
     await userEvent.paste(faker.finance.ethereumAddress())
@@ -222,6 +242,7 @@ export const CreatePastedRecipient: Story = {
 
 /** The Safe's own address, pasted: its error instead of an option. */
 export const CreatePastedInvalidRecipient: Story = {
+  args: { initialValues: { entries: [usdcCard()] } },
   play: async ({ canvasElement }) => {
     await openSearch(canvasElement, RECIPIENTS_SEARCH_PLACEHOLDER)
     await userEvent.paste(EF_SAFE)
@@ -229,17 +250,17 @@ export const CreatePastedInvalidRecipient: Story = {
   },
 }
 
+/** Two cards, each token with its own recipients, and the remove button on each. */
 export const CreateFilled: Story = {
   args: { initialValues: filledValues },
 }
 
-export const CreateTwentyTokensTwentyRecipients: Story = {
-  args: {
-    initialValues: { tokens: manyTokens, recipients: manyRecipients },
-  },
+/** Five cards, the first with twenty recipients. */
+export const CreateFiveTokensTwentyRecipients: Story = {
+  args: { initialValues: manyCards },
 }
 
-/** Editing: the live allowlist's tokens and recipients start as chips, under the edit summary. */
+/** Editing: a card per live token, its recipients as chips, under the edit summary. */
 export const Edit: Story = {
   args: { initialValues: filledValues },
   decorators: [

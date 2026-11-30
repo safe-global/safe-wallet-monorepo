@@ -15,8 +15,8 @@ export class RecipientAllowlistPage {
   /** The policies list's button, shown once the Workspace has policies */
   readonly addPolicyButton: Locator
   readonly safeAccountSelector: Locator
-  readonly tokensSection: Locator
-  readonly recipientsSection: Locator
+  /** One card per token, holding the recipients of that token */
+  readonly tokenCards: Locator
   readonly nextButton: Locator
   /** One row per call of the reviewed transaction, in execution order: "<n> <target>: <method>" */
   readonly setupCalls: Locator
@@ -33,8 +33,7 @@ export class RecipientAllowlistPage {
     this.setPolicyButton = page.getByRole('button', { name: 'Set policy: Recipient allowlist' })
     this.addPolicyButton = page.getByRole('button', { name: 'Add policy', exact: true })
     this.safeAccountSelector = page.getByTestId('safe-account-selector')
-    this.tokensSection = page.getByTestId('allowlist-tokens-section')
-    this.recipientsSection = page.getByTestId('allowlist-recipients-section')
+    this.tokenCards = page.getByTestId('allowlist-token-card')
     this.nextButton = page.getByTestId('recipient-allowlist-create-step').getByTestId('next-btn')
     this.setupCalls = page.getByTestId('allowlist-setup-actions').getByTestId('action-item')
     this.rules = page.getByTestId('allowlist-setup-actions').getByTestId('allowlist-rule')
@@ -76,22 +75,25 @@ export class RecipientAllowlistPage {
     return this.page.getByRole('button', { name: `Allow ${label}`, exact: true })
   }
 
-  /** Waits until the form lists the Safe's tokens, then allows `symbol` from the token search */
+  /** The card that allows `symbol`, once its token is picked */
+  tokenCard(symbol: string): Locator {
+    return this.tokenCards.filter({ has: this.allowChip(symbol) })
+  }
+
+  /** Waits until the form lists the Safe's tokens, then picks `symbol` in the last card, the one without a token */
   async pickToken(symbol: string): Promise<void> {
-    const search = this.tokensSection.getByRole('combobox', { name: 'Search tokens by name or address' })
+    const search = this.tokenCards.last().getByRole('combobox', { name: 'Search tokens by name or address' })
     await search.click({ timeout: FORM_LOAD_TIMEOUT_MS })
     await search.fill(symbol)
     await this.page
       .getByRole('option')
       .filter({ has: this.page.getByText(symbol, { exact: true }) })
       .click({ timeout: FORM_LOAD_TIMEOUT_MS })
-    // The open list would cover the recipients below it
-    await search.press('Escape')
   }
 
-  /** Allows `address` by pasting it in the recipient search and choosing it as a new recipient */
-  async addRecipient(address: string): Promise<void> {
-    const search = this.recipientsSection.getByRole('combobox', { name: 'Search contacts or paste an address' })
+  /** Allows `address` for the token `symbol` by pasting it in the recipient search of its card */
+  async addRecipient(symbol: string, address: string): Promise<void> {
+    const search = this.tokenCard(symbol).getByRole('combobox', { name: 'Search contacts or paste an address' })
     await search.click({ timeout: FORM_LOAD_TIMEOUT_MS })
     await search.fill(address)
     await this.page.getByRole('option', { name: /New recipient/ }).click()

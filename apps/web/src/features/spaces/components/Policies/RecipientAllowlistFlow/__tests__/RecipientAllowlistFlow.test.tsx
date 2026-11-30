@@ -2,7 +2,6 @@ import { Children } from 'react'
 import { render, screen } from '@/tests/test-utils'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import { TxFlowType } from '@/services/analytics/types'
-import { createDefaultAllowlistValues } from '../types'
 import ReviewRecipientAllowlist from '../ReviewStep'
 import RecipientAllowlistFlow from '..'
 
@@ -51,10 +50,13 @@ describe('RecipientAllowlistFlow', () => {
     expect(Children.toArray(mockTxFlow.mock.calls[0][0].children)).toHaveLength(1)
   })
 
-  it('seeds the flow with an empty allowlist form', () => {
+  it('should, when it starts, seed the flow with one empty token card and no rules', () => {
     render(<RecipientAllowlistFlow />)
 
-    expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ initialData: createDefaultAllowlistValues() })
+    expect(mockTxFlow.mock.calls[0][0].initialData).toEqual({
+      entries: [{ id: expect.any(String), recipients: [] }],
+      rules: [],
+    })
   })
 
   it('names the policy in the subtitle', () => {

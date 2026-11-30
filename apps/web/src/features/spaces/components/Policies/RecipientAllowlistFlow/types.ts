@@ -1,3 +1,4 @@
+import uniqueId from 'lodash/uniqueId'
 import type { AllowlistEntry } from '@safe-global/views/features/spaces/components/Policies/types'
 
 /** A token as its chip and the review show it, so one no token list names keeps its symbol and logo. */
@@ -9,14 +10,25 @@ export type AllowlistFormRecipient = {
   fromAddressBook?: boolean
 }
 
-export type RecipientAllowlistFormValues = {
-  tokens: AllowlistToken[]
+/** One card of the form: a token and the recipients it can be sent to. */
+export type AllowlistTokenEntry = {
+  /** Keys the card, which has no token until one is picked. */
+  id: string
+  token?: AllowlistToken
   recipients: AllowlistFormRecipient[]
 }
 
+export type RecipientAllowlistFormValues = {
+  entries: AllowlistTokenEntry[]
+}
+
+export const createAllowlistEntry = (
+  token?: AllowlistToken,
+  recipients: AllowlistFormRecipient[] = [],
+): AllowlistTokenEntry => ({ id: uniqueId('allowlist-entry-'), token, recipients })
+
 export const createDefaultAllowlistValues = (): RecipientAllowlistFormValues => ({
-  tokens: [],
-  recipients: [],
+  entries: [createAllowlistEntry()],
 })
 
 /** `tokenAddress` is `ZERO_ADDRESS` for the native currency. */

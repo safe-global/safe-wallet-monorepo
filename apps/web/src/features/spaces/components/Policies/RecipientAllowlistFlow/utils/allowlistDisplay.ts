@@ -6,7 +6,7 @@ import { chainLabel } from '../../SafeAccountSelector/utils'
 import { spenderDisplayName } from '../../SpendingLimitFlow/Summary/describePolicy'
 import { findTokenOption, tokenOptionLabel, type TokenOption } from '@/utils/tokenOptions'
 import type { AllowlistToken, RecipientAllowlistFormValues } from '../types'
-import { getUniqueRecipients } from './allowlistForm'
+import { getAllRecipients } from './allowlistForm'
 
 export type AllowlistRecipientDisplay = { address: string; name?: string; isInAddressBook: boolean }
 
@@ -31,7 +31,7 @@ export const toAllowlistRecipients = (
   values: RecipientAllowlistFormValues,
   resolveName: (address: string) => string,
 ): AllowlistRecipientDisplay[] =>
-  getUniqueRecipients(values).map(({ address, name, fromAddressBook }) => {
+  getAllRecipients(values).map(({ address, name, fromAddressBook }) => {
     const bookName = resolveName(address)
     return { address, name: name || bookName || undefined, isInAddressBook: Boolean(fromAddressBook || bookName) }
   })

@@ -72,7 +72,7 @@ async function fillAllowlist(allowlist: RecipientAllowlistPage, recipients: Reci
   // The native transfer policy the wallet names is not one the indexer serves, so the allowlist covers USDC only.
   await allowlist.pickToken(SEPOLIA_USDC.symbol)
   await expect(allowlist.allowChip(SEPOLIA_USDC.symbol)).toHaveAttribute('aria-pressed', 'true')
-  for (const { address } of recipients) await allowlist.addRecipient(address)
+  for (const { address } of recipients) await allowlist.addRecipient(SEPOLIA_USDC.symbol, address)
   await allowlist.nextButton.click()
 }
 

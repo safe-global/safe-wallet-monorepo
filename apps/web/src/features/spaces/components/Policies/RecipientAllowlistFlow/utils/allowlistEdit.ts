@@ -3,7 +3,7 @@ import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { AllowlistEntry, AllowlistItemChange } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getAllowlistPairKeys } from '@/features/policy-guard/public/services/allowlistPairs'
-import type { AllowlistRule, RecipientAllowlistFormValues } from '../types'
+import { createAllowlistEntry, type AllowlistRule, type RecipientAllowlistFormValues } from '../types'
 
 export type ListChange = AllowlistItemChange
 
@@ -13,16 +13,21 @@ export const toAllowlistRules = (entries: AllowlistEntry[]): AllowlistRule[] =>
     recipients: recipients.map(({ account }) => account),
   }))
 
+/** One card per live token, holding that token's own recipients. */
 export const toAllowlistEditValues = (entries: AllowlistEntry[]): RecipientAllowlistFormValues => ({
-  tokens: entries.map(({ token }) => ({
-    address: token.address,
-    symbol: token.symbol || shortenAddress(token.address),
-    logoUri: token.logoUri ?? undefined,
-  })),
-  recipients: uniqBy(
-    entries.flatMap(({ recipients }) => recipients.map(({ account }) => account)),
-    (address) => address.toLowerCase(),
-  ).map((address) => ({ address: checksumAddress(address) })),
+  entries: entries.map(({ token, recipients }) =>
+    createAllowlistEntry(
+      {
+        address: token.address,
+        symbol: token.symbol || shortenAddress(token.address),
+        logoUri: token.logoUri ?? undefined,
+      },
+      uniqBy(
+        recipients.map(({ account }) => account),
+        (address) => address.toLowerCase(),
+      ).map((address) => ({ address: checksumAddress(address) })),
+    ),
+  ),
 })
 
 export const getLiveRecipients = (baseline: AllowlistRule[]): string[] =>
@@ -31,14 +36,9 @@ export const getLiveRecipients = (baseline: AllowlistRule[]): string[] =>
     (address) => address.toLowerCase(),
   )
 
-/** The form holds one recipient set for every token, so the live rules are widened to that shape before comparing. */
-export const toFormBaseline = (baseline: AllowlistRule[]): AllowlistRule[] => {
-  const recipients = getLiveRecipients(baseline)
-  return baseline.map(({ tokenAddress }) => ({ tokenAddress, recipients }))
-}
-
+/** Whether the token-recipient pairs differ, ignoring case. */
 export const hasAllowlistChanges = (baseline: AllowlistRule[], desired: AllowlistRule[]): boolean => {
-  const before = getAllowlistPairKeys(toFormBaseline(baseline))
+  const before = getAllowlistPairKeys(baseline)
   const after = getAllowlistPairKeys(desired)
 
   return before.size !== after.size || [...after].some((key) => !before.has(key))

@@ -23,7 +23,7 @@ export type AllowlistSetupInput = {
   guardState: PolicyGuardState
   /** The rules the user chose in the form. */
   rules: AllowlistRule[]
-  /** Only for an edit: the rules in force, as the form shows them, and the guard that holds them. */
+  /** Only for an edit: the rules in force, each token with its own recipients, and the guard that holds them. */
   edit?: { rulesInForce: AllowlistRule[]; guardAddress?: string }
   currentFallbackHandler?: string
   /** The roots of the requests that the guard holds for the Safe. */

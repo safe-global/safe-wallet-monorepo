@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
 import Identicon from '@safe-global/views/components/common/Identicon'
-import { AllowlistSection } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSection'
 import ContactsHeader, {
   type ContactsSource,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ContactsHeader'
@@ -16,8 +15,6 @@ import {
   RECIPIENT_FALLBACK_NAME,
   RECIPIENTS_NOT_FOUND_TEXT,
   RECIPIENTS_SEARCH_PLACEHOLDER,
-  RECIPIENTS_SECTION_DESCRIPTION,
-  RECIPIENTS_SECTION_TITLE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import useWorkspaceName from '@/components/common/AddressBookInput/useWorkspaceName'
 import useNameResolver from '@/components/common/AddressInput/useNameResolver'
@@ -25,16 +22,18 @@ import { ContactSource, useMergedAddressBooks, type ExtendedContact } from '@/ho
 import { useChain } from '@/hooks/useChains'
 import { isDomain } from '@/services/ens'
 import { spenderDisplayName } from '../../SpendingLimitFlow/Summary/describePolicy'
-import type { AllowlistFormRecipient, RecipientAllowlistFormValues } from '../types'
+import type { AllowlistFormRecipient } from '../types'
 import { parsePastedRecipient, toggleByAddress, validateAllowlistRecipient } from '../utils/allowlistForm'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 
-type RecipientsSectionProps = {
-  values: RecipientAllowlistFormValues
-  onChange: (next: RecipientAllowlistFormValues) => void
+type RecipientsFieldProps = {
+  recipients: AllowlistFormRecipient[]
+  onChange: (recipients: AllowlistFormRecipient[]) => void
   safeAddress?: string
   chainId?: string
+  /** Until the card has its token. */
+  disabled?: boolean
 }
 
 const CONTACT_SOURCES: { source: ContactSource; header: ContactsSource }[] = [
@@ -52,9 +51,14 @@ const toPickerItem = (label: string, address: string): SearchPickerItem => ({
   icon: avatar(address),
 })
 
-/** The address book's contacts on the Safe's chain to pick from, plus any address that is pasted. */
-const RecipientsSection = ({ values, onChange, safeAddress, chainId }: RecipientsSectionProps): ReactElement => {
-  const { recipients } = values
+/** A card's recipients, then the search that adds one: from the address book on the Safe's chain, or pasted. */
+const RecipientsField = ({
+  recipients,
+  onChange,
+  safeAddress,
+  chainId,
+  disabled = false,
+}: RecipientsFieldProps): ReactElement => {
   const isEditMode = useIsEditMode()
   const addressBook = useMergedAddressBooks(chainId)
   const workspaceName = useWorkspaceName()
@@ -112,8 +116,7 @@ const RecipientsSection = ({ values, onChange, safeAddress, chainId }: Recipient
 
   const contactName = (address: string) => (chainId ? addressBook.get(address, chainId)?.name : undefined)
 
-  const toggle = (recipient: AllowlistFormRecipient) =>
-    onChange({ ...values, recipients: toggleByAddress(recipients, recipient) })
+  const toggle = (recipient: AllowlistFormRecipient) => onChange(toggleByAddress(recipients, recipient))
 
   const pick = ({ id }: SearchPickerItem) => {
     const contact = findContact(id)
@@ -126,26 +129,7 @@ const RecipientsSection = ({ values, onChange, safeAddress, chainId }: Recipient
   }
 
   return (
-    <AllowlistSection
-      title={RECIPIENTS_SECTION_TITLE}
-      description={RECIPIENTS_SECTION_DESCRIPTION}
-      data-testid="allowlist-recipients-section"
-    >
-      <SearchPicker
-        placeholder={RECIPIENTS_SEARCH_PLACEHOLDER}
-        groups={groups}
-        selected={recipients.map(({ address }) => address.toLowerCase())}
-        onToggle={pick}
-        query={query}
-        onQueryChange={setQuery}
-        emptyLabel={RECIPIENTS_NOT_FOUND_TEXT}
-        extraItem={pastedItem}
-        notice={noticeText ? { text: noticeText } : undefined}
-        isLoading={!!ensName && resolving && !ensAddress}
-        disabled={!safeAddress || !chainId}
-        data-testid="allowlist-recipients-search"
-      />
-
+    <>
       {recipients.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {recipients.map((recipient) => {
@@ -165,8 +149,23 @@ const RecipientsSection = ({ values, onChange, safeAddress, chainId }: Recipient
           })}
         </div>
       )}
-    </AllowlistSection>
+
+      <SearchPicker
+        placeholder={RECIPIENTS_SEARCH_PLACEHOLDER}
+        groups={groups}
+        selected={recipients.map(({ address }) => address.toLowerCase())}
+        onToggle={pick}
+        query={query}
+        onQueryChange={setQuery}
+        emptyLabel={RECIPIENTS_NOT_FOUND_TEXT}
+        extraItem={pastedItem}
+        notice={noticeText ? { text: noticeText } : undefined}
+        isLoading={!!ensName && resolving && !ensAddress}
+        disabled={disabled || !safeAddress || !chainId}
+        data-testid="allowlist-recipients-search"
+      />
+    </>
   )
 }
 
-export default RecipientsSection
+export default RecipientsField

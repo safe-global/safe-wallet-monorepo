@@ -47,6 +47,8 @@ export type SearchPickerProps = {
   notice?: SearchPickerNotice
   /** Adds a Select all row over the listed items; `isSelecting` is false when they're all picked already. */
   onSelectAll?: (ids: string[], isSelecting: boolean) => void
+  /** False picks one item: no checkboxes, and the list closes on a pick. */
+  multiple?: boolean
   isLoading?: boolean
   disabled?: boolean
   'data-testid'?: string
@@ -71,6 +73,7 @@ const SearchPicker = ({
   extraItem,
   notice,
   onSelectAll,
+  multiple = true,
   isLoading = false,
   disabled = false,
   'data-testid': testId,
@@ -99,10 +102,11 @@ const SearchPicker = ({
 
   const pick = (item: SearchPickerItem) => {
     onToggle(item)
-    if (item !== extraItem) return
-    // A typed option is done once picked, so the field is ready for the next search
+    if (multiple && item !== extraItem) return
+    // A typed option, or a single pick, is done once picked, so the field is ready for the next search
     onQueryChange('')
     setActiveIndex(-1)
+    if (!multiple) setIsOpen(false)
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -146,7 +150,7 @@ const SearchPicker = ({
         onClick={() => pick(item)}
         className={cn(OPTION_ROW, item === activeOption && 'bg-muted')}
       >
-        <Checkbox checked={isPicked} tabIndex={-1} className="pointer-events-none" />
+        {multiple && <Checkbox checked={isPicked} tabIndex={-1} className="pointer-events-none" />}
         <span className="flex size-6 shrink-0 overflow-hidden rounded-full">{item.icon}</span>
         <span className="flex min-w-0 flex-col">
           <span className="flex min-w-0 items-center gap-1">
@@ -203,7 +207,7 @@ const SearchPicker = ({
         </button>
       )}
 
-      <div id={listId} role="listbox" aria-multiselectable aria-label={placeholder}>
+      <div id={listId} role="listbox" aria-multiselectable={multiple} aria-label={placeholder}>
         {extraItem && <div className="pt-1">{renderOption(extraItem)}</div>}
         {results.map(({ id, header, items }) => (
           <div key={id} role="group" aria-labelledby={header ? `${listId}-${id}` : undefined}>

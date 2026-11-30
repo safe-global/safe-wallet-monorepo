@@ -295,12 +295,13 @@ export const CreateNoAccount: Story = {
   },
 }
 
-/** Waits for a search field the picked Safe enables, as the sections show once its guard is read. */
-const enabledSearch = async (canvasElement: HTMLElement, name: string) => {
+/** Waits for a search field of the card that the picked Safe, or the card's token, enables. */
+const enabledSearch = async (canvasElement: HTMLElement, name: string, cardIndex = 0) => {
   const canvas = within(canvasElement)
   return waitFor(
     () => {
-      const field = canvas.getByRole('combobox', { name })
+      const card = canvas.getAllByTestId('allowlist-token-card')[cardIndex]
+      const field = within(card).getByRole('combobox', { name })
       expectEnabled(field)
       return field
     },
@@ -317,34 +318,29 @@ export const CreateNoRecipients: Story = {
   },
 }
 
-const pickFromSearch = async (canvasElement: HTMLElement, search: string, options: RegExp[]) => {
-  await userEvent.click(await enabledSearch(canvasElement, search))
-  for (const option of options) {
-    await userEvent.click(await screen.findByRole('option', { name: option }, { timeout: 30000 }))
+const pickToken = async (canvasElement: HTMLElement, cardIndex: number, symbol: string) => {
+  await userEvent.click(await enabledSearch(canvasElement, TOKENS_SEARCH_PLACEHOLDER, cardIndex))
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(`\\b${symbol}\\b`) }, { timeout: 30000 }))
+}
+
+const pickRecipients = async (canvasElement: HTMLElement, cardIndex: number, names: string[]) => {
+  await userEvent.click(await enabledSearch(canvasElement, RECIPIENTS_SEARCH_PLACEHOLDER, cardIndex))
+  for (const name of names) {
+    await userEvent.click(await screen.findByRole('option', { name: new RegExp(name) }, { timeout: 30000 }))
   }
   await userEvent.keyboard('{Escape}')
-}
-
-const RECIPIENT_NAMES = ['Payroll — Deel', 'Contractor — M. Ito', 'Ops wallet', 'Coinbase Prime']
-
-const pickRecipients = async (canvasElement: HTMLElement) => {
-  await pickFromSearch(
-    canvasElement,
-    RECIPIENTS_SEARCH_PLACEHOLDER,
-    RECIPIENT_NAMES.map((name) => new RegExp(name)),
-  )
-  const canvas = within(canvasElement)
-  for (const name of RECIPIENT_NAMES) {
-    await expect(await canvas.findByRole('button', { name: `Allow ${name}` })).toHaveAttribute('aria-pressed', 'true')
+  const card = within(within(canvasElement).getAllByTestId('allowlist-token-card')[cardIndex])
+  for (const name of names) {
+    await expect(await card.findByRole('button', { name: `Allow ${name}` })).toHaveAttribute('aria-pressed', 'true')
   }
 }
 
-const pickTokens = (canvasElement: HTMLElement, symbols: string[]) =>
-  pickFromSearch(
-    canvasElement,
-    TOKENS_SEARCH_PLACEHOLDER,
-    symbols.map((symbol) => new RegExp(`\\b${symbol}\\b`)),
-  )
+/** Adds a card, then picks its token and its recipients. */
+const addTokenCard = async (canvasElement: HTMLElement, cardIndex: number, symbol: string, names: string[]) => {
+  if (cardIndex > 0) await userEvent.click(within(canvasElement).getByRole('button', { name: 'Add token' }))
+  await pickToken(canvasElement, cardIndex, symbol)
+  await pickRecipients(canvasElement, cardIndex, names)
+}
 
 const goToReview = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
@@ -356,11 +352,11 @@ const goToReview = async (canvasElement: HTMLElement) => {
 
 const createAllowlist = async (canvasElement: HTMLElement) => {
   await pickSafe(canvasElement)
-  await pickTokens(canvasElement, ['USDT', 'ETH'])
-  await pickRecipients(canvasElement)
+  await addTokenCard(canvasElement, 0, 'USDT', ['Payroll — Deel', 'Contractor — M. Ito', 'Coinbase Prime'])
+  await addTokenCard(canvasElement, 1, 'ETH', ['Ops wallet', 'Coinbase Prime'])
 }
 
-/** USDT and ETH picked, and four recipients picked from the address book. */
+/** A USDT card with three recipients from the address book, and an ETH card with two. */
 export const Create: Story = {
   play: ({ canvasElement }) => createAllowlist(canvasElement),
 }
@@ -391,12 +387,13 @@ export const ReviewMissingModuleGuard: Story = {
   play: Review.play,
 }
 
-/** USDC, USDT and ETH picked: two ERC-20 rules and one native rule per recipient. */
+/** USDC, USDT and ETH, each with its own recipients: two ERC-20 rules and one native rule per recipient. */
 export const ReviewMixedTokens: Story = {
   play: async ({ canvasElement }) => {
     await pickSafe(canvasElement)
-    await pickTokens(canvasElement, ['USDC', 'USDT', 'ETH'])
-    await pickRecipients(canvasElement)
+    await addTokenCard(canvasElement, 0, 'USDC', ['Payroll — Deel', 'Coinbase Prime'])
+    await addTokenCard(canvasElement, 1, 'USDT', ['Contractor — M. Ito'])
+    await addTokenCard(canvasElement, 2, 'ETH', ['Ops wallet', 'Coinbase Prime'])
     await goToReview(canvasElement)
   },
 }
@@ -423,11 +420,9 @@ export const CreateOldVersion: Story = {
   },
 }
 
-const liveRecipients = [PAYROLL, CONTRACTOR, OPS_WALLET, COINBASE].map((account) => ({
-  account,
-  permission: 'ALWAYS' as const,
-}))
+const live = (...accounts: string[]) => accounts.map((account) => ({ account, permission: 'ALWAYS' as const }))
 
+/** Each live token has its own recipients. */
 const editPolicy = asActivePolicy(
   mockAllowlistPolicy({
     safe: { address: EF_SAFE, chainId: CHAIN_ID },
@@ -436,15 +431,15 @@ const editPolicy = asActivePolicy(
       entries: [
         {
           token: { address: SEPOLIA_USDC, symbol: 'USDC', decimals: 6, logoUri: USDC_LOGO },
-          recipients: liveRecipients,
+          recipients: live(PAYROLL, CONTRACTOR, OPS_WALLET, COINBASE),
         },
         {
           token: { address: SEPOLIA_USDT, symbol: 'USDT', decimals: 6, logoUri: USDT_LOGO },
-          recipients: liveRecipients,
+          recipients: live(PAYROLL, CONTRACTOR),
         },
         {
           token: { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: chain.nativeCurrency.logoUri },
-          recipients: liveRecipients,
+          recipients: live(OPS_WALLET),
         },
       ],
     },
@@ -453,7 +448,7 @@ const editPolicy = asActivePolicy(
 
 const renderEdit = () => <EditRecipientAllowlistFlow policy={editPolicy} />
 
-/** The live Payments allowlist, opened from its side panel: every live token and recipient as a chip. */
+/** The live Payments allowlist, opened from its side panel: a card per live token with its own recipients. */
 export const EditCreate: Story = {
   name: 'Edit · Create',
   render: renderEdit,
@@ -463,19 +458,19 @@ export const EditCreate: Story = {
   },
 }
 
-/** Coinbase Prime and USDT removed: the review lists them as removed beside the unchanged rest. */
+const COINBASE_CHIP = new RegExp(`^Allow (Coinbase Prime|${shortenAddress(checksumAddress(COINBASE))})$`)
+
+/** The USDT card removed and Coinbase Prime taken off USDC: the review marks both removed beside the rest. */
 export const EditReviewTwoChanges: Story = {
   name: 'Edit · Review (2 changes)',
   render: renderEdit,
   parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }) } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Allow USDT' }, { timeout: 30000 }))
-    await userEvent.click(
-      await canvas.findByRole('button', {
-        name: new RegExp(`^Allow (Coinbase Prime|${shortenAddress(checksumAddress(COINBASE))})$`),
-      }),
-    )
+    await canvas.findByRole('button', { name: 'Allow USDT' }, { timeout: 30000 })
+    const [usdcCard, usdtCard] = canvas.getAllByTestId('allowlist-token-card')
+    await userEvent.click(within(usdtCard).getByRole('button', { name: 'Remove token' }))
+    await userEvent.click(within(usdcCard).getByRole('button', { name: COINBASE_CHIP }))
     await goToReview(canvasElement)
     await expect(canvas.getAllByText('Removed').length).toBeGreaterThan(0)
   },

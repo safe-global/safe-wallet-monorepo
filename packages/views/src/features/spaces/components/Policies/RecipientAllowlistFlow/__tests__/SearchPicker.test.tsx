@@ -250,4 +250,26 @@ describe('SearchPicker', () => {
     expect(field()).toBeDisabled()
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
+
+  it('should, when it picks a single item, list the items without checkboxes', async () => {
+    const { user } = renderWithUserEvent(<Picker multiple={false} />)
+
+    await user.click(field())
+
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'false')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('should, when it picks a single item, close the list and clear the search once one is picked', async () => {
+    const onToggle = jest.fn()
+    const { user } = renderWithUserEvent(<Picker multiple={false} onToggle={onToggle} />)
+
+    await user.click(field())
+    await user.type(field(), 'DA')
+    await user.click(screen.getByRole('option', { name: /DAI/ }))
+
+    expect(onToggle).toHaveBeenCalledWith(DAI)
+    expect(field()).toHaveValue('')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
 })

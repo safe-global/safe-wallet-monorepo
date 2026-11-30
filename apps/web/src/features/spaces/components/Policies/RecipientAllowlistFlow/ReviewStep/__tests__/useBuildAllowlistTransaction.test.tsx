@@ -436,23 +436,23 @@ describe('useBuildAllowlistTransaction', () => {
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     })
 
-    it('adds to a token only what the form adds, when the live tokens have different recipients', async () => {
+    it('should, when the live tokens have different recipients, change only the pairs the form changes', async () => {
       const uneven: AllowlistRule[] = [
         { tokenAddress: TOKEN, recipients: [RECIPIENT, KEPT] },
         { tokenAddress: DAI, recipients: [RECIPIENT] },
       ]
-      const widened: AllowlistRule[] = [
-        { tokenAddress: TOKEN, recipients: [RECIPIENT, KEPT, ADDED] },
-        { tokenAddress: DAI, recipients: [RECIPIENT, KEPT, ADDED] },
-      ]
+      const edited: AllowlistRule[] = [uneven[0], { tokenAddress: DAI, recipients: [RECIPIENT, ADDED] }]
       mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
-      const { result } = renderHook(() => useBuildAllowlistTransaction(widened, uneven, GUARD_180), { wrapper })
+      const { result } = renderHook(() => useBuildAllowlistTransaction(edited, uneven, GUARD_180), { wrapper })
 
       await waitFor(() => expect(result.current.configurations).toBeDefined())
-      const daiConfigurations = result.current.configurations!.filter(({ target }) => target.toLowerCase() === DAI)
-      expect(daiConfigurations.map(({ data }) => mockServices.decodeErc20TransferPolicyData(data).recipients)).toEqual([
-        [{ account: checksumAddress(ADDED), permission: 'ALWAYS' }],
-      ])
+      expect(result.current.configurations).toHaveLength(1)
+      expect(
+        result.current.configurations!.map(({ target, data }) => [
+          target.toLowerCase(),
+          mockServices.decodeErc20TransferPolicyData(data).recipients,
+        ]),
+      ).toEqual([[DAI, [{ account: checksumAddress(ADDED), permission: 'ALWAYS' }]]])
     })
   })
 })

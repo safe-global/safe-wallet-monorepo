@@ -1,24 +1,55 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
-import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
-import { render, screen } from '@/tests/test-utils'
-import { createDefaultAllowlistValues } from '../../types'
+import { fakerChecksummedAddress, renderWithUserEvent, screen, within } from '@/tests/test-utils'
+import {
+  createAllowlistEntry,
+  createDefaultAllowlistValues,
+  type AllowlistToken,
+  type RecipientAllowlistFormValues,
+} from '../../types'
 import type { HeldTokenAddresses } from '../../hooks/useHeldTokenAddresses'
+import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
 import RecipientAllowlistForm from '../RecipientAllowlistForm'
 
-jest.mock('../TokensSection', () => ({
+jest.mock('../TokenField', () => ({
   __esModule: true,
-  default: () => <div data-testid="tokens-section" />,
+  default: ({
+    token,
+    excluded,
+    disabled,
+    onChange,
+  }: {
+    token?: AllowlistToken
+    excluded: string[]
+    disabled: boolean
+    onChange: (token?: AllowlistToken) => void
+  }) => (
+    <div
+      data-testid="token-field"
+      data-token={token?.address ?? ''}
+      data-excluded={excluded.join(',')}
+      data-disabled={String(disabled)}
+    >
+      <button type="button" onClick={() => onChange({ address: fakerChecksummedAddress(), symbol: 'DAI' })}>
+        pick token
+      </button>
+    </div>
+  ),
 }))
-jest.mock('../RecipientsSection', () => ({
+jest.mock('../RecipientsField', () => ({
   __esModule: true,
-  default: () => <div data-testid="recipients-section" />,
+  default: ({ recipients, disabled }: { recipients: unknown[]; disabled: boolean }) => (
+    <div data-testid="recipients-field" data-count={recipients.length} data-disabled={String(disabled)} />
+  ),
 }))
 
-const ACCOUNT = { chainId: '1', address: checksumAddress(faker.finance.ethereumAddress()), label: 'Treasury' }
-const HELD_TOKENS: HeldTokenAddresses = {
+const ACCOUNT = { chainId: '1', address: fakerChecksummedAddress(), label: 'Treasury' }
+const USDC: AllowlistToken = { address: fakerChecksummedAddress(), symbol: 'USDC' }
+const ETH: AllowlistToken = { address: ZERO_ADDRESS, symbol: 'ETH' }
+
+const heldTokens = (overrides: Partial<HeldTokenAddresses> = {}): HeldTokenAddresses => ({
   addresses: [ZERO_ADDRESS],
   options: [{ address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', decimals: 18, group: 'held' }],
   isLoading: false,
@@ -28,48 +59,159 @@ const HELD_TOKENS: HeldTokenAddresses = {
   isPopularError: false,
   refetchPopular: jest.fn(),
   identityKey: '1:0x1',
-}
+  ...overrides,
+})
+
+const spendingLimits = (overrides: Partial<SpendingLimitTokensResult> = {}): SpendingLimitTokensResult => ({
+  tokens: [],
+  isLoading: false,
+  isError: false,
+  refetch: jest.fn(),
+  ...overrides,
+})
 
 const Form = ({
+  initialValues = createDefaultAllowlistValues(),
   showSections = true,
   hasAccount = true,
+  held = heldTokens(),
+  limits = spendingLimits(),
   children,
 }: {
+  initialValues?: RecipientAllowlistFormValues
   showSections?: boolean
   hasAccount?: boolean
+  held?: HeldTokenAddresses
+  limits?: SpendingLimitTokensResult
   children?: ReactNode
-}) => (
-  <RecipientAllowlistForm
-    values={createDefaultAllowlistValues()}
-    onChange={jest.fn()}
-    heldTokens={HELD_TOKENS}
-    spendingLimits={{ tokens: [], isLoading: false, isError: false, refetch: jest.fn() }}
-    account={hasAccount ? ACCOUNT : undefined}
-    showSections={showSections}
-  >
-    {children}
-  </RecipientAllowlistForm>
-)
+}) => {
+  const [values, setValues] = useState(initialValues)
+  return (
+    <RecipientAllowlistForm
+      values={values}
+      onChange={setValues}
+      heldTokens={held}
+      spendingLimits={limits}
+      account={hasAccount ? ACCOUNT : undefined}
+      showSections={showSections}
+    >
+      {children}
+    </RecipientAllowlistForm>
+  )
+}
+
+const cards = () => screen.queryAllByTestId('allowlist-token-card')
+const recipient = () => ({ address: fakerChecksummedAddress(), name: faker.person.firstName() })
 
 describe('RecipientAllowlistForm', () => {
-  it('renders both sections and no summary when creating an allowlist', () => {
-    render(<Form />)
+  it('should, when creating, show one empty card and no summary', () => {
+    renderWithUserEvent(<Form />)
 
-    expect(screen.getByTestId('tokens-section')).toBeInTheDocument()
-    expect(screen.getByTestId('recipients-section')).toBeInTheDocument()
+    expect(cards()).toHaveLength(1)
+    expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-token', '')
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('renders both sections and no summary before a Safe is picked', () => {
-    render(<Form hasAccount={false} />)
+  it('should, when a card has no token yet, disable its recipients field', () => {
+    renderWithUserEvent(<Form />)
 
-    expect(screen.getByTestId('tokens-section')).toBeInTheDocument()
-    expect(screen.getByTestId('recipients-section')).toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByTestId('recipients-field')).toHaveAttribute('data-disabled', 'true')
   })
 
-  it('shows the edit summary when editing an allowlist', () => {
-    render(
+  it('should, when a card has its token, enable its recipients field', () => {
+    renderWithUserEvent(<Form initialValues={{ entries: [createAllowlistEntry(USDC)] }} />)
+
+    expect(screen.getByTestId('recipients-field')).toHaveAttribute('data-disabled', 'false')
+  })
+
+  it('should, before a Safe is picked, disable the token field and Add token', () => {
+    renderWithUserEvent(<Form hasAccount={false} />)
+
+    expect(screen.getByTestId('token-field')).toHaveAttribute('data-disabled', 'true')
+    expect(screen.getByRole('button', { name: 'Add token' })).toBeDisabled()
+  })
+
+  it('should, when Add token is clicked, add an empty card at the bottom', async () => {
+    const { user } = renderWithUserEvent(<Form initialValues={{ entries: [createAllowlistEntry(USDC)] }} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add token' }))
+
+    expect(cards()).toHaveLength(2)
+    expect(within(cards()[1]).getByTestId('token-field')).toHaveAttribute('data-token', '')
+  })
+
+  it("should, when there are several cards, not offer a card the other cards' tokens", () => {
+    renderWithUserEvent(
+      <Form
+        initialValues={{ entries: [createAllowlistEntry(USDC), createAllowlistEntry(ETH), createAllowlistEntry()] }}
+      />,
+    )
+
+    expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-excluded', ETH.address)
+    expect(within(cards()[2]).getByTestId('token-field')).toHaveAttribute(
+      'data-excluded',
+      `${USDC.address},${ETH.address}`,
+    )
+  })
+
+  it('should, when a token is picked in a card, keep it in that card only', async () => {
+    const { user } = renderWithUserEvent(
+      <Form initialValues={{ entries: [createAllowlistEntry(USDC), createAllowlistEntry()] }} />,
+    )
+
+    await user.click(within(cards()[1]).getByRole('button', { name: 'pick token' }))
+
+    expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-token', USDC.address)
+    expect(within(cards()[1]).getByTestId('token-field')).not.toHaveAttribute('data-token', '')
+  })
+
+  it('should, when there is a single card, offer no way to remove it', () => {
+    renderWithUserEvent(<Form />)
+
+    expect(screen.queryByRole('button', { name: 'Remove token' })).not.toBeInTheDocument()
+  })
+
+  it('should, when a card is removed, keep the other cards with their recipients', async () => {
+    const kept = createAllowlistEntry(ETH, [recipient(), recipient()])
+    const { user } = renderWithUserEvent(
+      <Form initialValues={{ entries: [createAllowlistEntry(USDC, [recipient()]), kept] }} />,
+    )
+
+    await user.click(within(cards()[0]).getByRole('button', { name: 'Remove token' }))
+
+    expect(cards()).toHaveLength(1)
+    expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-token', ETH.address)
+    expect(within(cards()[0]).getByTestId('recipients-field')).toHaveAttribute('data-count', '2')
+  })
+
+  it.each<[string, (refetch: () => void) => { held?: HeldTokenAddresses; limits?: SpendingLimitTokensResult }, string]>(
+    [
+      ['tokens', (refetch) => ({ held: heldTokens({ isError: true, refetch }) }), 'Could not load the tokens'],
+      [
+        'popular tokens',
+        (refetch) => ({ held: heldTokens({ isPopularError: true, refetchPopular: refetch }) }),
+        "Couldn't load popular tokens",
+      ],
+      [
+        'spending limits',
+        (refetch) => ({ limits: spendingLimits({ isError: true, refetch }) }),
+        'Could not load the spending limits',
+      ],
+    ],
+  )('should, when the %s fail to load, say so once above the cards and offer a retry', async (_, failing, text) => {
+    const refetch = jest.fn()
+    const { user } = renderWithUserEvent(
+      <Form initialValues={{ entries: [createAllowlistEntry(USDC), createAllowlistEntry()] }} {...failing(refetch)} />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(screen.getAllByText(new RegExp(text))).toHaveLength(1)
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('should, when editing, show the edit summary', () => {
+    renderWithUserEvent(
       <EditModeProvider>
         <Form />
       </EditModeProvider>,
@@ -81,20 +223,20 @@ describe('RecipientAllowlistForm', () => {
     )
   })
 
-  it('hides the edit summary and the sections when blocked with an account', () => {
-    render(
+  it('should, when the Safe cannot take an allowlist, hide the edit summary and the cards', () => {
+    renderWithUserEvent(
       <EditModeProvider>
         <Form showSections={false} />
       </EditModeProvider>,
     )
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('tokens-section')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('recipients-section')).not.toBeInTheDocument()
+    expect(cards()).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Add token' })).not.toBeInTheDocument()
   })
 
-  it('renders its children between the edit summary and the sections', () => {
-    render(
+  it('should, when given children, render them between the edit summary and the cards', () => {
+    renderWithUserEvent(
       <EditModeProvider>
         <Form>
           <div data-testid="account-field" />
@@ -104,8 +246,7 @@ describe('RecipientAllowlistForm', () => {
 
     const summary = screen.getByRole('status')
     const field = screen.getByTestId('account-field')
-    const sections = screen.getByTestId('tokens-section')
     expect(summary.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(field.compareDocumentPosition(sections) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(field.compareDocumentPosition(cards()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

@@ -3,7 +3,7 @@ import { getAddress } from 'ethers'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { TokenOption } from '@/utils/tokenOptions'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
-import { createDefaultAllowlistValues, type AllowlistFormRecipient } from '../../types'
+import { createAllowlistEntry, type AllowlistFormRecipient } from '../../types'
 import { getAllowlistSafeLabel, toAllowlistRecipients, toAllowlistTokens } from '../allowlistDisplay'
 
 const CHAIN_ID = '11155111'
@@ -41,12 +41,14 @@ describe('allowlistDisplay', () => {
   })
 
   describe('toAllowlistRecipients', () => {
-    it('lists each recipient once, named from the form or else the resolved address book name', () => {
+    it('should, when cards share a recipient, list it once, named from the form or else the address book', () => {
       const named = recipient({ name: 'Alice' })
       const contact = recipient()
       const values = {
-        ...createDefaultAllowlistValues(),
-        recipients: [named, contact, { ...named, address: named.address.toLowerCase() }],
+        entries: [
+          createAllowlistEntry(undefined, [named, contact]),
+          createAllowlistEntry(undefined, [{ ...named, address: named.address.toLowerCase() }]),
+        ],
       }
 
       expect(toAllowlistRecipients(values, resolverWith({ [contact.address]: 'Bob' }))).toEqual([
@@ -57,7 +59,7 @@ describe('allowlistDisplay', () => {
 
     it('leaves a recipient the address book does not resolve unnamed and unmarked', () => {
       const contact = recipient()
-      const values = { ...createDefaultAllowlistValues(), recipients: [contact] }
+      const values = { entries: [createAllowlistEntry(undefined, [contact])] }
 
       expect(toAllowlistRecipients(values, resolverWith({}))).toEqual([
         { address: contact.address, name: undefined, isInAddressBook: false },
