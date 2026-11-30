@@ -3,8 +3,14 @@ import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { act, renderHook } from '@/tests/test-utils'
+import { Errors, logError } from '@/services/exceptions'
 import { mockActiveAllowlist } from '../../../../../public/utils/allowlistPolicies'
 import { useDiscardAllowlistRequest } from '../useDiscardAllowlistRequest'
+
+jest.mock('@/services/exceptions', () => ({
+  ...jest.requireActual('@/services/exceptions'),
+  logError: jest.fn(),
+}))
 
 const SPACE_ID = faker.string.uuid()
 const DAY = 86_400
@@ -61,5 +67,16 @@ describe('useDiscardAllowlistRequest', () => {
 
     expect(deletedRoots).toEqual([root])
     expect(result.current).toEqual(expect.any(Function))
+  })
+
+  it('should, when the discard fails, log the error', async () => {
+    answerDelete(500)
+    const { result } = renderDiscard(faker.string.hexadecimal({ length: 64, casing: 'lower' }))
+
+    await act(async () => {
+      await result.current?.()
+    })
+
+    expect(logError).toHaveBeenCalledWith(Errors._660, expect.anything())
   })
 })

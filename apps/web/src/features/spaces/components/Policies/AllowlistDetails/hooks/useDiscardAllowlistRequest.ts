@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { usePoliciesDeleteConfigurationRequestV1Mutation } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { DISCARD_ERROR } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import { Errors, logError } from '@/services/exceptions'
 import { useAppDispatch } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
@@ -22,7 +23,8 @@ export const useDiscardAllowlistRequest = (policy: ActiveAllowlistPolicy): (() =
     discardedRoot.current = root
     try {
       await deleteRequest({ spaceId, chainId, safeAddress, root }).unwrap()
-    } catch {
+    } catch (e) {
+      logError(Errors._660, e)
       discardedRoot.current = undefined
       dispatch(showNotification({ variant: 'error', message: DISCARD_ERROR, groupKey: 'allowlist-discard' }))
     }
