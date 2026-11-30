@@ -428,33 +428,76 @@ describe('ReviewRecipientAllowlist', () => {
     expect(actionLabels()).toEqual(labels.map((label, index) => `${index + 1}${label}`))
   })
 
-  it('lists every rule with its policy when the configuring action is expanded', () => {
+  const expandFirstSetupRules = () => {
     built({ status: 'none' })
     renderReview()
-
     fireEvent.click(screen.getAllByTestId('action-item')[0])
-
     const rules = screen.getAllByTestId('allowlist-rule')
+    const [native, token, ...defaults] = rules
+    const [reject, callFallback, delegateCallFallback] = defaults.slice(-3)
+    return { rules, native, token, batches: defaults.slice(0, -3), reject, callFallback, delegateCallFallback }
+  }
+
+  it("should, when a first setup's rules are expanded, number every rule the setup sets", () => {
+    const { rules } = expandFirstSetupRules()
+
     const count = setupFor({ status: 'none' }).configurations.length
     expect(rules.map((rule) => within(rule).getByText(/^Rule \d+ of \d+$/).textContent)).toEqual(
       Array.from({ length: count }, (_, index) => `Rule ${index + 1} of ${count}`),
     )
-    const [native, token, ...defaults] = rules
+  })
+
+  it("should, when a first setup's rules are expanded, show the native rule as native transfers without a recipient list", () => {
+    const { native } = expandFirstSetupRules()
+
     expect(within(native).getByText('Native transfers')).toBeInTheDocument()
     expect(within(native).queryByText('Allowed recipients')).not.toBeInTheDocument()
+  })
+
+  it("should, when a first setup's rules are expanded, show the token rule as a token withdraw allowlist with its recipients", () => {
+    const { token } = expandFirstSetupRules()
+
     expect(within(token).getByText('Token withdraw allowlist')).toBeInTheDocument()
     expect(within(token).getByText('Allowed recipients')).toBeInTheDocument()
-    const [reject, ...fallbacks] = defaults.slice(-3)
-    defaults.slice(0, -3).forEach((rule) => expect(within(rule).getByText('Batched transactions')).toBeInTheDocument())
+  })
+
+  it("should, when a first setup's rules are expanded, show every MultiSend binding as batched transactions", () => {
+    const { batches } = expandFirstSetupRules()
+
+    batches.forEach((rule) => expect(within(rule).getByText('Batched transactions')).toBeInTheDocument())
+  })
+
+  it("should, when a first setup's rules are expanded, show the reject rule on this Safe account", () => {
+    const { reject } = expandFirstSetupRules()
+
     expect(within(reject).getByText('Reject transactions')).toBeInTheDocument()
     expect(within(reject).getByText('This Safe account')).toBeInTheDocument()
-    fallbacks.forEach((rule) => {
+  })
+
+  it.each([
+    ['CALL', 'callFallback'],
+    ['DELEGATECALL', 'delegateCallFallback'],
+  ] as const)(
+    "should, when a first setup's rules are expanded, show the %s fallback as blocking everything else on any address",
+    (_, fallback) => {
+      const rule = expandFirstSetupRules()[fallback]
+
       expect(within(rule).getByText('Block everything else')).toBeInTheDocument()
       expect(within(rule).getByText('Any address')).toBeInTheDocument()
       expect(within(rule).queryByText('ETH')).not.toBeInTheDocument()
-    })
-    expect(fallbacks[0]).not.toHaveTextContent('Delegate call')
-    expect(fallbacks[1]).toHaveTextContent('Delegate call')
+    },
+  )
+
+  it("should, when a first setup's rules are expanded, mark the DELEGATECALL fallback as a delegate call", () => {
+    const { delegateCallFallback } = expandFirstSetupRules()
+
+    expect(delegateCallFallback).toHaveTextContent('Delegate call')
+  })
+
+  it("should, when a first setup's rules are expanded, not mark the CALL fallback as a delegate call", () => {
+    const { callFallback } = expandFirstSetupRules()
+
+    expect(callFallback).not.toHaveTextContent('Delegate call')
   })
 
   it('names only the catch-all access "Any address", whatever policy a rule binds', () => {
@@ -596,14 +639,21 @@ describe('ReviewRecipientAllowlist', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('marks the submit as loading only while the save runs', () => {
+  it('should, while the save runs, mark the submit as loading', () => {
     built({ status: 'none' })
     mockUseSave.mockReturnValue({ save: mockSave, isSaving: true })
-    renderReview()
-    expect(setIsSubmitLoading).toHaveBeenLastCalledWith(true)
 
-    mockUseSave.mockReturnValue({ save: mockSave, isSaving: false })
     renderReview()
+
+    expect(setIsSubmitLoading).toHaveBeenLastCalledWith(true)
+  })
+
+  it('should, when no save runs, not mark the submit as loading', () => {
+    built({ status: 'none' })
+    mockUseSave.mockReturnValue({ save: mockSave, isSaving: false })
+
+    renderReview()
+
     expect(setIsSubmitLoading).toHaveBeenLastCalledWith(false)
   })
 
@@ -629,13 +679,19 @@ describe('ReviewRecipientAllowlist', () => {
     expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(true)
   })
 
-  it('disables the submit without configurations and enables it with them', () => {
+  it('should, when the setup has no configurations yet, disable the submit', () => {
     built()
-    renderReview()
-    expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(true)
 
-    built({ status: 'none' })
     renderReview()
+
+    expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(true)
+  })
+
+  it('should, when the setup has its configurations, enable the submit', () => {
+    built({ status: 'none' })
+
+    renderReview()
+
     expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(false)
   })
 
