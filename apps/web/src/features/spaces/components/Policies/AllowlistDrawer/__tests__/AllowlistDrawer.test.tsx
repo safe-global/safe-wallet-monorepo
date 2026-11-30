@@ -218,7 +218,7 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByTestId('policy-status-edit-apply-ready-to-execute')).toHaveTextContent('Apply ready to execute')
   })
 
-  it('should, while it is unknown whether a fully signed transaction waits for a lower nonce, disable Review transaction without linking to the queue', async () => {
+  it('should, while the Safe nonce loads, disable Review transaction, say the queue is being checked and not tell to execute', async () => {
     const policy = mockPendingAllowlist({ step: 'apply', operation: 'update', confirmationsSubmitted: 2 })
     const chain = chainBuilder().with({ chainId: policy.safe.chainId }).build()
     server.use(
@@ -233,13 +233,31 @@ describe('AllowlistDrawer', () => {
         policy={policy}
         viewer={MOCK_VIEWERS.signer}
         onReviewTransaction={jest.fn()}
-        isBehindLowerNonce={undefined}
+        isBehindLowerNonce="loading"
       />,
     )
 
     expect(await screen.findByRole('link', { name: 'Treasury' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Open queue' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent("Checking the Safe's queue…")
+    expect(screen.queryByText(/^Execute the transaction/)).not.toBeInTheDocument()
+  })
+
+  it('should, when the Safe nonce fails to load, disable Review transaction and say to reload', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockPendingAllowlist({ step: 'apply', operation: 'update', confirmationsSubmitted: 2 })}
+        viewer={MOCK_VIEWERS.signer}
+        onReviewTransaction={jest.fn()}
+        isBehindLowerNonce="failed"
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent("Couldn't check the Safe's queue. Reload to try again.")
+    expect(screen.queryByText(/^Execute the transaction/)).not.toBeInTheDocument()
   })
 
   it('should, when a fully signed transaction is next in the queue, let the viewer review it to execute', async () => {

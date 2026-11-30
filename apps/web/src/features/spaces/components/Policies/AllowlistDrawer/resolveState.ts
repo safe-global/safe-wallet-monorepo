@@ -87,8 +87,14 @@ export type UnenforcedAllowlistDrawerState = {
   bannerLine2: string
 }
 
+/** Whether a lower-nonce transaction must execute first; `loading` and `failed` while the Safe's nonce is unknown. */
+export type LowerNonceCheck = boolean | 'loading' | 'failed'
+
 /** Every signature is in, but a lower-nonce transaction in the Safe's queue has to execute first, or may have to. */
-export type AllowlistPendingDrawerState = PendingDrawerState & { waitsForLowerNonce?: true; nonceUnknown?: true }
+export type AllowlistPendingDrawerState = PendingDrawerState & {
+  waitsForLowerNonce?: true
+  nonceUnknown?: Exclude<LowerNonceCheck, boolean>
+}
 
 export type AllowlistDrawerState =
   | ActiveDrawerState
@@ -164,11 +170,12 @@ const resolvePending = (
   policy: PendingAllowlistPolicy,
   viewer: Viewer,
   safeName: string,
-  isBehindLowerNonce: boolean | undefined,
+  isBehindLowerNonce: LowerNonceCheck | undefined,
 ): AllowlistPendingDrawerState => {
   const isFullySigned = policy.confirmationsSubmitted >= policy.confirmationsRequired
   const waitsForLowerNonce = isFullySigned && isBehindLowerNonce === true
-  const nonceUnknown = isFullySigned && isBehindLowerNonce === undefined
+  const nonceUnknown =
+    isFullySigned && typeof isBehindLowerNonce !== 'boolean' ? (isBehindLowerNonce ?? 'loading') : undefined
   const base = {
     kind: 'pending',
     operation: policy.operation,
@@ -191,8 +198,12 @@ const resolvePending = (
 
   // Anyone can execute a fully signed Safe transaction, so this outranks the signer checks below.
   if (isFullySigned) {
-    return waitsForLowerNonce
-      ? { ...base, action: 'review', bannerLine2: lowerNonceLine(safeName), helper: LOWER_NONCE_HELPER }
+    if (waitsForLowerNonce) {
+      return { ...base, action: 'review', bannerLine2: lowerNonceLine(safeName), helper: LOWER_NONCE_HELPER }
+    }
+
+    return nonceUnknown
+      ? { ...base, action: 'review' }
       : { ...base, action: 'review', bannerLine2: executeLine(policy.operation) }
   }
 
@@ -237,7 +248,7 @@ export const resolveAllowlistDrawerState = (
   outcome: AllowlistTxOutcome | undefined = getAllowlistOutcome(policy, Date.now()),
   nowMs: number = Date.now(),
   changeDelay: string = POLICY_CHANGE_DELAY,
-  isBehindLowerNonce?: boolean,
+  isBehindLowerNonce?: LowerNonceCheck,
 ): AllowlistDrawerState => {
   if (policy.status !== 'active') {
     return outcome

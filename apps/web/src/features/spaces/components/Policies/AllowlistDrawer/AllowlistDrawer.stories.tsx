@@ -111,6 +111,26 @@ export const PendingBehindLowerNonce: Story = {
   },
 }
 
+/** Every signature is in, but the Safe's nonce is still loading, so it is not known yet whether a lower nonce goes first. */
+export const PendingCheckingNonce: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: mockFullySignedPendingAllowlist(),
+    viewer: MOCK_VIEWERS.signer,
+    isBehindLowerNonce: 'loading',
+  },
+}
+
+/** Every signature is in, but the Safe's nonce failed to load. */
+export const PendingNonceCheckFailed: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: mockFullySignedPendingAllowlist(),
+    viewer: MOCK_VIEWERS.signer,
+    isBehindLowerNonce: 'failed',
+  },
+}
+
 export const PendingUpdate: Story = {
   args: { ...PENDING_ARGS, policy: mockPendingAllowlistUpdate(), viewer: MOCK_VIEWERS.signer },
 }

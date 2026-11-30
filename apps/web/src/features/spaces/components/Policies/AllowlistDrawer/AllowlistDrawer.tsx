@@ -31,7 +31,12 @@ import PolicyOverview from '../SpendingLimitDrawer/components/PolicyOverview/Pol
 import { getAllowlistOutcome } from '../utils/allowlistStatus'
 import { useAllowlistStatus } from '../hooks/useAllowlistStatus'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
-import { resolveAllowlistDrawerState, type ActiveAllowlistPolicy, type AllowlistDrawerState } from './resolveState'
+import {
+  resolveAllowlistDrawerState,
+  type ActiveAllowlistPolicy,
+  type AllowlistDrawerState,
+  type LowerNonceCheck,
+} from './resolveState'
 import AllowlistActions from './components/AllowlistActions'
 import AllowlistRecipients from './components/AllowlistRecipients'
 import AllowlistTokens from './components/AllowlistTokens'
@@ -80,8 +85,8 @@ type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   onReviewTransaction?: () => void
   /** Why a failed transaction can no longer execute, once its details have loaded. */
   failureReason?: Extract<AllowlistTxOutcome, 'replaced' | 'deleted'>
-  /** A lower-nonce transaction is still in the Safe's queue, so this one cannot execute yet. Unset while unknown. */
-  isBehindLowerNonce?: boolean
+  /** A lower-nonce transaction is still in the Safe's queue, so this one cannot execute yet. Unset reads as loading. */
+  isBehindLowerNonce?: LowerNonceCheck
 }
 
 export type AllowlistDrawerProps = ActiveAllowlistDrawerProps | PendingAllowlistDrawerProps

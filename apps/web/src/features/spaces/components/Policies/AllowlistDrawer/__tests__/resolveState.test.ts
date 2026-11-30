@@ -128,8 +128,47 @@ describe('resolveAllowlistDrawerState', () => {
 
   it('should let anyone execute a fully signed transaction', () => {
     expect(
-      resolveAllowlistDrawerState(mockFullySignedPendingAllowlist(), MOCK_VIEWERS.nonSigner, 'Payroll'),
+      resolveAllowlistDrawerState(
+        mockFullySignedPendingAllowlist(),
+        MOCK_VIEWERS.nonSigner,
+        'Payroll',
+        undefined,
+        Date.now(),
+        '1 minute',
+        false,
+      ),
     ).toMatchObject({ action: 'review', bannerLine2: 'Execute the transaction to activate.' })
+  })
+
+  it.each(['loading', 'failed'] as const)(
+    'should, when the nonce of the Safe is %s, hold the review of a fully signed transaction without telling to execute it',
+    (nonceCheck) => {
+      const state = resolveAllowlistDrawerState(
+        mockFullySignedPendingAllowlist(),
+        MOCK_VIEWERS.signer,
+        'Payroll',
+        undefined,
+        Date.now(),
+        '1 minute',
+        nonceCheck,
+      )
+
+      expect(state).toEqual({
+        kind: 'pending',
+        operation: 'create',
+        action: 'review',
+        bannerTitle: 'The allowlist is not active as the transaction is not yet executed.',
+        signed: 2,
+        required: 2,
+        nonceUnknown: nonceCheck,
+      })
+    },
+  )
+
+  it('should, when nobody says whether a fully signed transaction waits for a lower nonce, read the nonce as loading', () => {
+    expect(
+      resolveAllowlistDrawerState(mockFullySignedPendingAllowlist(), MOCK_VIEWERS.signer, 'Payroll'),
+    ).toMatchObject({ action: 'review', nonceUnknown: 'loading' })
   })
 
   it('should, when a fully signed transaction waits for a lower nonce, tell to execute those first and hold the review', () => {

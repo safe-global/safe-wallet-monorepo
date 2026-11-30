@@ -4,6 +4,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { EDIT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
   DISCARD_LABEL,
+  NONCE_CHECK_NOTE,
   REMOVE_GUARD_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import type { AllowlistDrawerState } from '../resolveState'
@@ -102,7 +103,8 @@ const AllowlistActions = ({
           actionLabel="Review transaction"
           onClick={onReviewTransaction}
           hint={state.helper}
-          disabled={state.waitsForLowerNonce || state.nonceUnknown || !onReviewTransaction}
+          note={state.nonceUnknown && NONCE_CHECK_NOTE[state.nonceUnknown]}
+          disabled={state.waitsForLowerNonce || !!state.nonceUnknown || !onReviewTransaction}
         />
       )
 

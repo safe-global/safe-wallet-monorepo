@@ -222,3 +222,9 @@ export const applyInLabel = (appliesAt: number, nowMs: number): string =>
 /** `23 hours 59 minutes left` within the last day, else `6 days left`. Takes unix SECONDS. */
 export const timeLeftLabel = (until: number, nowMs: number): string =>
   `${isLastDay(until, nowMs) ? formatTimeUntil(until, nowMs) : daysLeft(until, nowMs)} left`
+
+/** Under the disabled review button, while it is unknown whether a lower nonce goes first. */
+export const NONCE_CHECK_NOTE: Record<'loading' | 'failed', string> = {
+  loading: "Checking the Safe's queue…",
+  failed: "Couldn't check the Safe's queue. Reload to try again.",
+}

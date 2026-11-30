@@ -120,6 +120,28 @@ describe('PendingAllowlistDetails', () => {
     expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
   })
 
+  it("should, when the Safe's nonce fails to load for a fully signed transaction, disable Review transaction and say to reload", async () => {
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/nonces`, () =>
+        HttpResponse.json(null, { status: 500 }),
+      ),
+    )
+
+    renderDetails(false, mockFullySignedPendingAllowlist())
+
+    expect(await screen.findByText("Couldn't check the Safe's queue. Reload to try again.")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+  })
+
+  it("should, while the Safe's nonce loads for a fully signed transaction, say the queue is being checked", () => {
+    serveSafeNonce(faker.number.int({ min: 1, max: 5 }))
+
+    renderDetails(false, mockFullySignedPendingAllowlist())
+
+    expect(screen.getByRole('status')).toHaveTextContent("Checking the Safe's queue…")
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+  })
+
   it("should, while the row is listed, show the row's status rather than one read from its transaction", () => {
     mockLinks.mockReturnValue({
       viewer: MOCK_VIEWERS.signer,
