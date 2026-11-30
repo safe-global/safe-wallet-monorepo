@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { isAddress } from 'ethers'
 import type { Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import useAsync from '@safe-global/utils/hooks/useAsync'
+import useDebounce from '@safe-global/utils/hooks/useDebounce'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { TokenTransferParams } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
@@ -11,6 +12,9 @@ import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/po
 import { useSafeShieldForDraftTx } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { createMultiTokenTransferParams } from '@/services/tx/tokenTransferParams'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
+
+// Each build reads the Safe's nonce, so the draft waits for a pause in typing
+const DRAFT_DEBOUNCE_MS = 500
 
 export const useDraftTransferGuardCheck = (recipients: TokenTransferParams[], tokens: Balance[]): void => {
   const scope = useSafeScope()
@@ -28,10 +32,11 @@ export const useDraftTransferGuardCheck = (recipients: TokenTransferParams[], to
         : [],
     [isGuardCheckNeeded, recipients, tokens],
   )
+  const debouncedTransfers = useDebounce(transfers, DRAFT_DEBOUNCE_MS)
   const [draftTx] = useAsync(() => {
-    if (!transfers.length || (scope && !scope.sdk)) return
-    return createMultiSendCallOnlyTx(transfers, scope)
-  }, [transfers, scope])
+    if (!debouncedTransfers.length || (scope && !scope.sdk)) return
+    return createMultiSendCallOnlyTx(debouncedTransfers, scope)
+  }, [debouncedTransfers, scope])
 
   useSafeShieldForDraftTx(draftTx)
 }

@@ -4,7 +4,7 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import type { TokenTransferParams } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
-import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
+import { act, advanceClock, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { balanceBuilder } from '@/tests/builders/balances'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
@@ -46,12 +46,15 @@ const transferRow = (overrides: Partial<TokenTransferParams> = {}): TokenTransfe
   ...overrides,
 })
 
+const inScope = (scope: SafeScopeContextValue) => {
+  const ScopeWrapper = ({ children }: PropsWithChildren) => (
+    <SafeScopeContext.Provider value={scope}>{children}</SafeScopeContext.Provider>
+  )
+  return ScopeWrapper
+}
+
 const renderDraftInScope = (scope: SafeScopeContextValue, recipients: TokenTransferParams[] = [transferRow()]) =>
-  renderHook(() => useDraftTransferGuardCheck(recipients, tokens), {
-    wrapper: ({ children }: PropsWithChildren) => (
-      <SafeScopeContext.Provider value={scope}>{children}</SafeScopeContext.Provider>
-    ),
-  })
+  renderHook(() => useDraftTransferGuardCheck(recipients, tokens), { wrapper: inScope(scope) })
 
 describe('useDraftTransferGuardCheck', () => {
   beforeEach(() => {
@@ -93,6 +96,31 @@ describe('useDraftTransferGuardCheck', () => {
         ],
         expect.anything(),
       ),
+    )
+  })
+
+  it('should, when the rows change twice within half a second, build one draft from the last rows', async () => {
+    const lastRow = transferRow()
+    const { rerender } = renderHook(({ recipients }) => useDraftTransferGuardCheck(recipients, tokens), {
+      initialProps: { recipients: [] as TokenTransferParams[] },
+      wrapper: inScope(guardedScope({} as Safe)),
+    })
+
+    rerender({ recipients: [transferRow()] })
+    rerender({ recipients: [lastRow] })
+    await advanceClock(500)
+
+    expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledTimes(1)
+    expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith(
+      [
+        createTokenTransferParams(
+          lastRow.recipient,
+          lastRow.amount,
+          balance.tokenInfo.decimals,
+          balance.tokenInfo.address,
+        ),
+      ],
+      expect.anything(),
     )
   })
 
