@@ -9,11 +9,16 @@ import GroupedAddress from './GroupedAddress'
 
 const COPIED_MS = 1500
 
-// Avatar, full address in monospace, copy and explorer buttons
-export const CONTACT_CELL_MIN_WIDTH = 445
-
 export const CONTACT_AVATAR_SIZE = 32
 
+// Full address in monospace + copy + explorer, with a few px to spare
+const ADDRESS_ROW_WIDTH = 389
+// gap-x-3
+const AVATAR_GAP = 12
+// Table cell padding, left + right
+const CELL_PADDING = 24
+
+export const CONTACT_CELL_MIN_WIDTH = CONTACT_AVATAR_SIZE + AVATAR_GAP + ADDRESS_ROW_WIDTH + CELL_PADDING
 /** A neutral stand-in for the identicon, derived from the address so rows stay distinguishable. */
 export const AddressAvatar = ({ address, size = CONTACT_AVATAR_SIZE }: { address: string; size?: number }) => {
   const hue = parseInt(address.slice(2, 6), 16) % 360
