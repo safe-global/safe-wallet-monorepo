@@ -93,8 +93,6 @@ const mockHeld = useHeldTokenAddresses as jest.MockedFunction<typeof useHeldToke
 const mockPoisoning = useSafeShieldForAddressPoisoning as jest.MockedFunction<typeof useSafeShieldForAddressPoisoning>
 const mockSpendingLimits = useSpendingLimitTokens as jest.MockedFunction<typeof useSpendingLimitTokens>
 
-const ETH_LIMIT = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
-
 const spendingLimits = (...args: Parameters<typeof spendingLimitTokensResult>) =>
   mockSpendingLimits.mockReturnValue(spendingLimitTokensResult(...args))
 
@@ -371,10 +369,10 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
 
-  it('should, when the Safe has a spending limit, go on to the review on Next', () => {
+  it("should, when the Safe has a spending limit on a token left out, go on to the review with only the picked token's rules", () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
-    spendingLimits([ETH_LIMIT])
+    spendingLimits([{ address: fakerChecksummedAddress(), symbol: 'DAI', decimals: 18, logoUri: null }])
     const { onNext } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
     fireEvent.click(screen.getByTestId('next-btn'))
