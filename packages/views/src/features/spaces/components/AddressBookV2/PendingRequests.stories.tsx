@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { fn } from 'storybook/test'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import TableCard from '@safe-global/views/components/common/TableCard'
+import { CONTACT_AVATAR_SIZE } from './ContactCell'
 import PendingRequests from './PendingRequests'
 import { PENDING_REQUESTS } from './mocks/fixtures'
 
@@ -15,7 +16,7 @@ const meta = {
     canReview: true,
     onApprove: fn(),
     onReject: fn(),
-    renderAvatar: (address: string) => <Identicon address={address} size={24} />,
+    renderAvatar: (address: string) => <Identicon address={address} size={CONTACT_AVATAR_SIZE} />,
     getExplorerLink: (address: string) => ({
       href: `https://etherscan.io/address/${address}`,
       title: 'View on etherscan.io',
