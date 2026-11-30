@@ -44,7 +44,8 @@ const TokenLine = ({ token: { address, symbol, logoUri, change } }: Pick<Allowli
     </span>
     <Typography
       variant="paragraph-small-medium"
-      className={cn(change === 'removed' && 'text-muted-foreground opacity-50')}
+      color={change === 'removed' ? 'muted' : 'default'}
+      className={cn(change === 'removed' && 'opacity-50')}
     >
       {symbol}
     </Typography>
