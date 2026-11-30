@@ -3,6 +3,7 @@ import {
   EMPTY_ALLOWLIST_ERROR,
   GUARD_NOT_SUPPORTED_ERROR,
   GUARD_UNAVAILABLE_ERROR,
+  RECIPIENT_IS_SAFE_ERROR,
   REMOVAL_TOO_LARGE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistSetup, PolicyGuardState } from '@/features/policy-guard/public/types'
@@ -42,6 +43,11 @@ export const buildAllowlistSetup = ({
   currentFallbackHandler,
   heldRoots,
 }: AllowlistSetupInput): AllowlistSetup => {
+  // A rule to the Safe itself would replace the rule that lets the signers reject a transaction
+  if (rules.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, safeAddress)))) {
+    throw new Error(RECIPIENT_IS_SAFE_ERROR)
+  }
+
   // An edit only requests a change on the guard that holds the rules in force.
   if (
     edit &&

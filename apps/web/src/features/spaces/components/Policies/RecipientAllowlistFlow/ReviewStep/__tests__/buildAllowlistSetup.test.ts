@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker'
 import {
   GUARD_NOT_SUPPORTED_ERROR,
   GUARD_UNAVAILABLE_ERROR,
+  RECIPIENT_IS_SAFE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
   createInvalidateRootTx,
@@ -49,6 +50,15 @@ describe('buildAllowlistSetup', () => {
     const edit = { rulesInForce: rules, guardAddress: faker.finance.ethereumAddress() }
 
     expect(() => buildAllowlistSetup(input({ edit }))).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+  })
+
+  it.each([
+    ['a first setup', { guardState: { status: 'none' as const } }],
+    ['an edit', { edit: { rulesInForce: rules, guardAddress: INSTALLED_GUARD } }],
+  ])('should, when a rule of %s has the Safe as a recipient, throw the Safe-recipient error', (_, overrides) => {
+    const withSafe = [{ tokenAddress: rules[0].tokenAddress, recipients: [SAFE.toLowerCase()] }]
+
+    expect(() => buildAllowlistSetup(input({ ...overrides, rules: withSafe }))).toThrow(RECIPIENT_IS_SAFE_ERROR)
   })
 
   it('should, when the chain has no guard to install, throw the unavailable error', () => {
