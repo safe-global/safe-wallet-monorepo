@@ -640,7 +640,7 @@ describe('ReviewRecipientAllowlist', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('should, while the save runs, mark the submit as loading', () => {
+  it('should, when the save is running, mark the submit as loading', () => {
     built({ status: 'none' })
     mockUseSave.mockReturnValue({ save: mockSave, isSaving: true })
 
