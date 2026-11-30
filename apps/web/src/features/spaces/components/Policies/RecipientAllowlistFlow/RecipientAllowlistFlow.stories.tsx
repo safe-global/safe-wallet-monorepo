@@ -25,7 +25,7 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { safeFixtures } from '@safe-global/test/msw/fixtures'
+import { SAFE_ADDRESSES, safeFixtures } from '@safe-global/test/msw/fixtures'
 import { MOCK_SPACE_ID } from '@/stories/mocks/ids'
 import { createChainData, createChainsPageData } from '@/stories/mocks/chains'
 import { createMockStory } from '@/stories/mocks/createMockStory'
@@ -59,10 +59,10 @@ import AllowlistTransactionCalls from './ReviewStep/AllowlistTransactionCalls'
 
 /** The policy guard is only deployed on Sepolia. */
 const CHAIN_ID = '11155111'
-/** `SAFE_ADDRESSES.efSafe` in config/test/msw/fixtures. */
-const EF_SAFE = '0x9fC3dc011b461664c835F2527fffb1169b3C213e'
-/** efSafe fixture's `owners[0].value` — what `wallet: 'owner'` resolves to. */
-const WALLET = '0x5eD8Cee6b63b1c6AFce3AD7c92f4fD7E1B8fAd9F'
+const EF_SAFE = SAFE_ADDRESSES.efSafe.address
+const OWNERS = safeFixtures.efSafe.owners.slice(0, 3).map(({ value }) => value)
+/** What `wallet: 'owner'` resolves to. */
+const WALLET = OWNERS[0]
 const RPC_URL = 'https://rpc.recipient-allowlist.story'
 const FOREIGN_GUARD = '0x1a4F7b8C9d0E1f2a3B4c5D6e7F8091A2b3C4c802'
 const POLICY_GUARD = getPolicyGuardAddress(CHAIN_ID)!
@@ -105,7 +105,6 @@ const spacePoliciesHandlers = ({ active = [], pending = [] }: SpacePolicies) => 
 ]
 
 const owner = (value: string) => ({ value, name: null, logoUri: null })
-const OWNERS = [WALLET, '0x1De7F5cc55653C581d1c842AD155f88cE389E0B2', '0x24BBC568dC89E4e57bAF23b759989F3D6113BBaA']
 
 const safeOverviewHandler = http.get(/\/v2\/safes$/, () =>
   HttpResponse.json([
