@@ -1,23 +1,36 @@
 import { toCsv, toCsvRows, REPORT_CSV_COLUMNS } from './reportCsv'
-import { buildSnapshot, groupTotals, isComparable, safeKey, totalUsd } from './reportSnapshots'
-import { toBalanceStatement, toReportBars, toReportRows } from './reportView'
-import { SAMPLE_MONTHS, SAMPLE_SAFES, SAMPLE_UNREADABLE_SAFE, type SampleSafe } from './sampleData'
+import { buildSnapshot, groupTotals, isComparable, safeKey, totalValue } from './reportSnapshots'
+import { toBalanceStatement, toCopyValue, toReportBars, toReportRows } from './reportView'
+import {
+  SAMPLE_CURRENCIES,
+  SAMPLE_MONTHS,
+  SAMPLE_SAFES,
+  SAMPLE_UNREADABLE_SAFE,
+  type SampleCurrency,
+  type SampleSafe,
+} from './sampleData'
 
-const snapshots = SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES))
+const currencyOf = (code: string): SampleCurrency => SAMPLE_CURRENCIES.find((currency) => currency.code === code)!
+const USD = currencyOf('USD')
+const EUR = currencyOf('EUR')
+const JPY = currencyOf('JPY')
+const BTC = currencyOf('BTC')
+
+const snapshots = SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES, USD))
 const [now, november] = snapshots
-const unreadNow = buildSnapshot(SAMPLE_MONTHS[0], SAMPLE_SAFES, SAMPLE_UNREADABLE_SAFE)
+const unreadNow = buildSnapshot(SAMPLE_MONTHS[0], SAMPLE_SAFES, USD, SAMPLE_UNREADABLE_SAFE)
 
 describe('report snapshots', () => {
   it('sums the total from the Safe account subtotals', () => {
-    const subtotals = groupTotals(now, safeKey).reduce((sum, group) => sum + group.valueUsd, 0)
+    const subtotals = groupTotals(now, safeKey).reduce((sum, group) => sum + group.value, 0)
 
-    expect(totalUsd(now)).toBeCloseTo(subtotals, 2)
+    expect(totalValue(now)).toBeCloseTo(subtotals, 2)
   })
 
   it('leaves an unread Safe account out of the total', () => {
     const unread = groupTotals(now, safeKey).find((group) => group.holding.safeName === SAMPLE_UNREADABLE_SAFE)
 
-    expect(totalUsd(unreadNow)).toBeCloseTo(totalUsd(now) - (unread?.valueUsd ?? 0), 2)
+    expect(totalValue(unreadNow)).toBeCloseTo(totalValue(now) - (unread?.value ?? 0), 2)
   })
 
   it('does not compare a date on which a Safe account was unread', () => {
@@ -60,14 +73,44 @@ describe('report view', () => {
   })
 })
 
+describe('report currency', () => {
+  it('converts every value with the rate of its own month end', () => {
+    const [nowEur, novemberEur] = SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES, EUR))
+
+    expect(totalValue(nowEur) / totalValue(now)).not.toBeCloseTo(totalValue(novemberEur) / totalValue(november), 4)
+  })
+
+  it('formats the row total and its copy value in the selected currency', () => {
+    const [row] = toReportRows(SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES, EUR)))
+
+    expect(row.total).toMatch(/^€[\d,]+\.\d{2}$/)
+    expect(row.totalCopyValue).toMatch(/^\d+\.\d{2}$/)
+  })
+
+  it.each([
+    [USD, '1234.50'],
+    [JPY, '1235'],
+    [BTC, '1234.5000'],
+  ])('copies %o as a plain number with its own decimals', (currency, copied) => {
+    expect(toCopyValue(1234.5, currency)).toBe(copied)
+  })
+
+  it('writes the selected currency code on every CSV row', () => {
+    const rows = toCsvRows(buildSnapshot(SAMPLE_MONTHS[0], SAMPLE_SAFES, EUR))
+
+    expect(new Set(rows.map((row) => row.currency))).toEqual(new Set(['EUR']))
+  })
+})
+
 describe('report CSV', () => {
-  it('writes the 14 columns and one row per Safe account, network and asset', () => {
+  it('writes the 15 columns and one row per Safe account, network and asset', () => {
     const [header, ...lines] = toCsv(now).split('\n')
 
     expect(header.split(',')).toHaveLength(REPORT_CSV_COLUMNS.length)
+    expect(REPORT_CSV_COLUMNS).toHaveLength(15)
     expect(lines).toHaveLength(toCsvRows(now).length)
     expect(toCsvRows(now).filter((row) => row.safe_name === 'Legacy 2023')).toEqual([
-      expect.objectContaining({ quantity: '0', value_usd: '0.00', status: 'ok' }),
+      expect.objectContaining({ quantity: '0', currency: 'USD', value: '0.00', status: 'ok' }),
     ])
   })
 
@@ -75,13 +118,13 @@ describe('report CSV', () => {
     const rows = toCsvRows(unreadNow).filter((row) => row.safe_name === SAMPLE_UNREADABLE_SAFE)
 
     expect(rows.map((row) => row.status)).toEqual(['unavailable', 'unavailable'])
-    expect(rows.every((row) => row.value_usd === '')).toBe(true)
+    expect(rows.every((row) => row.value === '')).toBe(true)
   })
 
   it.each(['=HYPERLINK("x")', '+1', '-1', '@sum'])('stops %s in a Safe name from running as a formula', (name) => {
     const safe: SampleSafe = { ...SAMPLE_SAFES[0], name }
 
-    const csv = toCsv(buildSnapshot(SAMPLE_MONTHS[0], [safe]))
+    const csv = toCsv(buildSnapshot(SAMPLE_MONTHS[0], [safe], USD))
 
     expect(csv).toContain(`"'${name.replace(/"/g, '""')}"`)
   })

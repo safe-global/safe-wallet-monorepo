@@ -1,16 +1,19 @@
 import { useState, type ReactElement } from 'react'
 
-import { Typography } from '@safe-global/views/components/ui/typography'
-
 import { BalanceStatementDialog } from '../BalanceStatementDialog'
 import { BalanceSummaryCard } from '../BalanceSummaryCard'
+import { ReportsHeader } from '../ReportsHeader'
 import { ReportsNotices } from '../ReportsNotices'
 import { ReportsTable } from '../ReportsTable'
 import { ReportsUnavailable } from '../ReportsUnavailable'
-import type { BalanceStatement, ReportBar, ReportRow, ReportsNotice } from '../types'
+import type { BalanceStatement, ReportBar, ReportCurrencyOption, ReportRow, ReportsNotice } from '../types'
 
 export type ReportsPageProps = {
+  currency: string
+  currencies: ReportCurrencyOption[]
   total: string
+  totalCopyValue: string
+  copiedValue?: string
   bars: ReportBar[]
   rows: ReportRow[]
   unavailable?: { title: string; description: string; actionLabel?: string }
@@ -19,6 +22,8 @@ export type ReportsPageProps = {
   unreadNotice?: ReportsNotice
   exportingRowId?: string
   statement?: BalanceStatement
+  onCurrencyChange: (currency: string) => void
+  onCopy: (value: string) => void
   onExport: (id: string) => void
   onCloseStatement: () => void
   onDownload: () => void
@@ -28,7 +33,11 @@ export type ReportsPageProps = {
 }
 
 export const ReportsPage = ({
+  currency,
+  currencies,
   total,
+  totalCopyValue,
+  copiedValue,
   bars,
   rows,
   unavailable,
@@ -37,6 +46,8 @@ export const ReportsPage = ({
   unreadNotice,
   exportingRowId,
   statement,
+  onCurrencyChange,
+  onCopy,
   onExport,
   onCloseStatement,
   onDownload,
@@ -48,16 +59,11 @@ export const ReportsPage = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <Typography variant="h2" className="font-bold leading-[1] tracking-tight">
-          Reports
-        </Typography>
-        {!unavailable && (
-          <Typography variant="paragraph-small" color="muted">
-            Month-end prices are taken at midnight UTC.
-          </Typography>
-        )}
-      </div>
+      <ReportsHeader
+        currency={unavailable ? undefined : currency}
+        currencies={currencies}
+        onCurrencyChange={onCurrencyChange}
+      />
 
       {unavailable ? (
         <ReportsUnavailable {...unavailable} onAction={onUnavailableAction} />
@@ -70,15 +76,30 @@ export const ReportsPage = ({
             onChoosePlan={onChoosePlan}
             onRetry={onRetry}
           />
-          <BalanceSummaryCard total={total} bars={bars} onSelectBar={setOpenRowId} />
+          <BalanceSummaryCard
+            total={total}
+            totalCopyValue={totalCopyValue}
+            copiedValue={copiedValue}
+            bars={bars}
+            onSelectBar={setOpenRowId}
+            onCopy={onCopy}
+          />
           <ReportsTable
             rows={rows}
             openRowId={openRowId}
             exportingRowId={exportingRowId}
+            copiedValue={copiedValue}
             onToggleRow={(id) => setOpenRowId(id === openRowId ? undefined : id)}
             onExport={onExport}
+            onCopy={onCopy}
           />
-          <BalanceStatementDialog statement={statement} onClose={onCloseStatement} onDownload={onDownload} />
+          <BalanceStatementDialog
+            statement={statement}
+            copiedValue={copiedValue}
+            onClose={onCloseStatement}
+            onDownload={onDownload}
+            onCopy={onCopy}
+          />
         </>
       )}
     </div>

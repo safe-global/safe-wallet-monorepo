@@ -16,6 +16,15 @@ export type SampleSafe = {
   chains: { name: string; chainId: number; assets: SampleAsset[] }[]
 }
 
+export type SampleCurrency = {
+  code: string
+  name: string
+  /** Units of this currency per US dollar. Absent for a crypto denomination, which is priced by its own asset. */
+  perUsd?: number
+  /** US dollar price of one unit, for a crypto denomination. */
+  usdPrice?: number
+}
+
 export type SampleMonth = {
   id: string
   label: string
@@ -63,6 +72,27 @@ const position = (
   quantity: number,
   priceUsd: number,
 ): SampleAsset => ({ type: 'position', protocol, symbol, name, tokenAddress, quantity, priceUsd })
+
+/** The 16 currencies the price provider supports. Rates are sample values. */
+export const SAMPLE_CURRENCIES: SampleCurrency[] = [
+  { code: 'USD', name: 'US dollar', perUsd: 1 },
+  { code: 'EUR', name: 'Euro', perUsd: 0.92 },
+  { code: 'GBP', name: 'British pound', perUsd: 0.79 },
+  { code: 'CHF', name: 'Swiss franc', perUsd: 0.88 },
+  { code: 'JPY', name: 'Japanese yen', perUsd: 151.2 },
+  { code: 'CNY', name: 'Chinese yuan', perUsd: 7.24 },
+  { code: 'KRW', name: 'South Korean won', perUsd: 1385 },
+  { code: 'INR', name: 'Indian rupee', perUsd: 84.3 },
+  { code: 'CAD', name: 'Canadian dollar', perUsd: 1.39 },
+  { code: 'AUD', name: 'Australian dollar', perUsd: 1.53 },
+  { code: 'NZD', name: 'New Zealand dollar', perUsd: 1.68 },
+  { code: 'TRY', name: 'Turkish lira', perUsd: 34.5 },
+  { code: 'ZAR', name: 'South African rand', perUsd: 18.1 },
+  { code: 'RUB', name: 'Russian ruble', perUsd: 97.5 },
+  { code: 'ETH', name: 'Ether', usdPrice: ETH_USD },
+  { code: 'BTC', name: 'Bitcoin', usdPrice: BTC_USD },
+]
+export const SAMPLE_DEFAULT_CURRENCY = SAMPLE_CURRENCIES[0]
 
 export const SAMPLE_WORKSPACE_NAME = 'Acme Treasury'
 export const SAMPLE_WORKSPACE_SLUG = 'acme-treasury'

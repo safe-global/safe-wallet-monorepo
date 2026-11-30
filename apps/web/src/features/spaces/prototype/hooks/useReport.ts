@@ -3,9 +3,15 @@ import { useMemo, useState } from 'react'
 import type { ReportsPageProps } from '@safe-global/views/features/spaces/components/Reports/ReportsPage'
 
 import type { ReportScenario } from '../reportScenario'
-import { buildSnapshot, totalUsd, type Snapshot } from '../reportSnapshots'
-import { formatUsd, toReportBars, toReportRows } from '../reportView'
-import { SAMPLE_MONTHS, SAMPLE_SAFES, SAMPLE_TRIAL_END, SAMPLE_UNREADABLE_SAFE } from '../sampleData'
+import { buildSnapshot, totalValue, type Snapshot } from '../reportSnapshots'
+import { formatMoney, toCopyValue, toReportBars, toReportRows } from '../reportView'
+import {
+  SAMPLE_MONTHS,
+  SAMPLE_SAFES,
+  SAMPLE_TRIAL_END,
+  SAMPLE_UNREADABLE_SAFE,
+  type SampleCurrency,
+} from '../sampleData'
 
 const ASK_ADMIN = 'Ask an admin to choose a plan.'
 
@@ -29,10 +35,10 @@ const unavailableFor = (scenario: ReportScenario, isAdmin: boolean): ReportsPage
 
 type Report = Pick<
   ReportsPageProps,
-  'total' | 'bars' | 'rows' | 'unavailable' | 'planNotice' | 'unreadNotice' | 'onRetry'
+  'total' | 'totalCopyValue' | 'bars' | 'rows' | 'unavailable' | 'planNotice' | 'unreadNotice' | 'onRetry'
 > & { snapshots: Snapshot[] }
 
-export const useReport = (scenario: ReportScenario, isAdmin: boolean): Report => {
+export const useReport = (scenario: ReportScenario, isAdmin: boolean, currency: SampleCurrency): Report => {
   const [hasRetried, setHasRetried] = useState(false)
   const isUnread = scenario === 'unreadableSafe' && !hasRetried
 
@@ -42,15 +48,17 @@ export const useReport = (scenario: ReportScenario, isAdmin: boolean): Report =>
         buildSnapshot(
           month,
           SAMPLE_SAFES,
+          currency,
           isUnread && month.id === SAMPLE_MONTHS[0].id ? SAMPLE_UNREADABLE_SAFE : undefined,
         ),
       ),
-    [isUnread],
+    [isUnread, currency],
   )
 
   return {
     snapshots,
-    total: formatUsd(totalUsd(snapshots[0])),
+    total: formatMoney(totalValue(snapshots[0]), currency),
+    totalCopyValue: toCopyValue(totalValue(snapshots[0]), currency),
     bars: useMemo(() => toReportBars(snapshots), [snapshots]),
     rows: useMemo(() => toReportRows(snapshots), [snapshots]),
     unavailable: unavailableFor(scenario, isAdmin),

@@ -1,4 +1,5 @@
 import type { Snapshot } from './reportSnapshots'
+import { toCopyValue } from './reportView'
 
 export const REPORT_CSV_COLUMNS = [
   'as_of_utc',
@@ -12,15 +13,16 @@ export const REPORT_CSV_COLUMNS = [
   'asset_name',
   'token_address',
   'quantity',
-  'price_usd',
-  'value_usd',
+  'currency',
+  'price',
+  'value',
   'status',
 ] as const
 
 type CsvColumn = (typeof REPORT_CSV_COLUMNS)[number]
 type CsvRow = Record<CsvColumn, string>
 
-const NUMERIC_COLUMNS: ReadonlySet<CsvColumn> = new Set(['chain_id', 'quantity', 'price_usd', 'value_usd'])
+const NUMERIC_COLUMNS: ReadonlySet<CsvColumn> = new Set(['chain_id', 'quantity', 'price', 'value'])
 const FORMULA_START = /^[=+\-@\t\r]/
 
 // A spreadsheet runs a text cell that starts with = + - @ as a formula; Safe names are user input.
@@ -39,15 +41,17 @@ export const toCsvRows = (snapshot: Snapshot): CsvRow[] =>
         safe_address: safe.address,
         network: chain.name,
         chain_id: String(chain.chainId),
+        currency: snapshot.currency.code,
       }
-      const empty = { type: '', protocol: '', asset_symbol: '', asset_name: '', token_address: '', price_usd: '' }
+      const empty = { type: '', protocol: '', asset_symbol: '', asset_name: '', token_address: '', price: '' }
       if (snapshot.unreadAddresses.includes(safe.address)) {
-        return [{ ...base, ...empty, quantity: '', value_usd: '', status: 'unavailable' }]
+        return [{ ...base, ...empty, quantity: '', value: '', status: 'unavailable' }]
       }
       const holdings = snapshot.holdings.filter(
         (holding) => holding.safeAddress === safe.address && holding.chainId === chain.chainId,
       )
-      if (holdings.length === 0) return [{ ...base, ...empty, quantity: '0', value_usd: '0.00', status: 'ok' }]
+      if (holdings.length === 0)
+        return [{ ...base, ...empty, quantity: '0', value: toCopyValue(0, snapshot.currency), status: 'ok' }]
       return holdings.map((holding) => ({
         ...base,
         type: holding.type,
@@ -56,8 +60,8 @@ export const toCsvRows = (snapshot: Snapshot): CsvRow[] =>
         asset_name: holding.name,
         token_address: holding.tokenAddress,
         quantity: String(holding.quantity),
-        price_usd: holding.priceUsd.toFixed(2),
-        value_usd: holding.valueUsd.toFixed(2),
+        price: toCopyValue(holding.price, snapshot.currency),
+        value: toCopyValue(holding.value, snapshot.currency),
         status: 'ok',
       }))
     }),

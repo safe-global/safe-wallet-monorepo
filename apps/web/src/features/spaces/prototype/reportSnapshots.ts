@@ -1,4 +1,4 @@
-import type { SampleAsset, SampleMonth, SampleSafe } from './sampleData'
+import type { SampleAsset, SampleCurrency, SampleMonth, SampleSafe } from './sampleData'
 
 export type Holding = {
   safeName: string
@@ -11,18 +11,19 @@ export type Holding = {
   name: string
   tokenAddress: string
   quantity: number
-  priceUsd: number
-  valueUsd: number
+  price: number
+  value: number
 }
 
 export type Snapshot = {
   month: SampleMonth
+  currency: SampleCurrency
   safes: SampleSafe[]
   unreadAddresses: string[]
   holdings: Holding[]
 }
 
-export type GroupTotal = { key: string; holding: Holding; quantity: number; valueUsd: number }
+export type GroupTotal = { key: string; holding: Holding; quantity: number; value: number }
 
 // Sample quantities move a few percent per month so the change column has something to show.
 const quantityAt = (safeIndex: number, safe: SampleSafe, chainId: number, asset: SampleAsset, step: number): number => {
@@ -31,8 +32,21 @@ const quantityAt = (safeIndex: number, safe: SampleSafe, chainId: number, asset:
   return Number((asset.quantity * (1 + 0.03 * drift)).toFixed(4))
 }
 
-export const buildSnapshot = (month: SampleMonth, safes: SampleSafe[], unreadSafeName?: string): Snapshot => {
+// A month end converts with that month's rate, so a past total does not move with today's rate.
+const rateAt = (month: SampleMonth, currency: SampleCurrency): number => {
+  if (currency.usdPrice) return 1 / (currency.usdPrice * month.priceScale)
+  if (!currency.perUsd || currency.perUsd === 1) return 1
+  return currency.perUsd * (1 + 0.008 * (((month.step * 3) % 5) - 2))
+}
+
+export const buildSnapshot = (
+  month: SampleMonth,
+  safes: SampleSafe[],
+  currency: SampleCurrency,
+  unreadSafeName?: string,
+): Snapshot => {
   const unread = safes.filter((safe) => safe.name === unreadSafeName)
+  const rate = rateAt(month, currency)
   const holdings = safes.flatMap((safe, safeIndex) =>
     unread.includes(safe)
       ? []
@@ -51,17 +65,17 @@ export const buildSnapshot = (month: SampleMonth, safes: SampleSafe[], unreadSaf
               name: asset.name,
               tokenAddress: asset.tokenAddress,
               quantity,
-              priceUsd,
-              valueUsd: Number((quantity * priceUsd).toFixed(2)),
+              price: priceUsd * rate,
+              value: Number((quantity * priceUsd).toFixed(2)) * rate,
             }
           }),
         ),
   )
-  return { month, safes, unreadAddresses: unread.map((safe) => safe.address), holdings }
+  return { month, currency, safes, unreadAddresses: unread.map((safe) => safe.address), holdings }
 }
 
-export const totalUsd = (snapshot: Snapshot): number =>
-  snapshot.holdings.reduce((sum, holding) => sum + holding.valueUsd, 0)
+export const totalValue = (snapshot: Snapshot): number =>
+  snapshot.holdings.reduce((sum, holding) => sum + holding.value, 0)
 
 export const safeKey = (holding: Holding): string => holding.safeAddress
 export const assetKey = (holding: Holding): string => `${holding.symbol}|${holding.type}|${holding.protocol}`
@@ -70,12 +84,12 @@ export const groupTotals = (snapshot: Snapshot, keyOf: (holding: Holding) => str
   const groups = new Map<string, GroupTotal>()
   for (const holding of snapshot.holdings) {
     const key = keyOf(holding)
-    const group = groups.get(key) ?? { key, holding, quantity: 0, valueUsd: 0 }
+    const group = groups.get(key) ?? { key, holding, quantity: 0, value: 0 }
     group.quantity += holding.quantity
-    group.valueUsd += holding.valueUsd
+    group.value += holding.value
     groups.set(key, group)
   }
-  return [...groups.values()].sort((a, b) => b.valueUsd - a.valueUsd)
+  return [...groups.values()].sort((a, b) => b.value - a.value)
 }
 
 /** Two dates compare only when every Safe account was read on both. */

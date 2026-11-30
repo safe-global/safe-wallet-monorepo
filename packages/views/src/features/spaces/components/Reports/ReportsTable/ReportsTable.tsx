@@ -6,6 +6,7 @@ import { Spinner } from '@safe-global/views/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
+import { CopyValueButton } from '../CopyValueButton'
 import { ReportBreakdown } from '../ReportBreakdown'
 import type { ReportRow } from '../types'
 
@@ -13,14 +14,18 @@ export const ReportsTable = ({
   rows,
   openRowId,
   exportingRowId,
+  copiedValue,
   onToggleRow,
   onExport,
+  onCopy,
 }: {
   rows: ReportRow[]
   openRowId?: string
   exportingRowId?: string
+  copiedValue?: string
   onToggleRow: (id: string) => void
   onExport: (id: string) => void
+  onCopy: (value: string) => void
 }): ReactElement => (
   <div className="rounded-xl bg-card pb-1">
     <Table variant="panel">
@@ -58,7 +63,19 @@ export const ReportsTable = ({
                 {row.change}
                 {row.changePercent && <span className="ml-1.5 text-muted-foreground">{row.changePercent}</span>}
               </TableCell>
-              <TableCell className="text-right tabular-nums">{row.total}</TableCell>
+              <TableCell className="text-right tabular-nums">
+                <div className="flex items-center justify-end gap-1">
+                  <span className="cursor-text select-all" onClick={(event) => event.stopPropagation()}>
+                    {row.total}
+                  </span>
+                  <CopyValueButton
+                    value={row.totalCopyValue}
+                    label={`Copy balance, ${row.label}`}
+                    copiedValue={copiedValue}
+                    onCopy={onCopy}
+                  />
+                </div>
+              </TableCell>
               <TableCell className="text-right">
                 <Button
                   variant="outline"

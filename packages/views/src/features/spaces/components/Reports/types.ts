@@ -1,3 +1,5 @@
+export type ReportCurrencyOption = { value: string; label: string }
+
 export type ReportBar = {
   id: string
   label: string
@@ -25,6 +27,7 @@ export type ReportRow = {
   change: string
   changePercent?: string
   total: string
+  totalCopyValue: string
   bySafeAccount: ReportBreakdownLine[]
   byAsset: ReportBreakdownLine[]
 }
@@ -52,6 +55,7 @@ export type BalanceStatement = {
   workspaceName: string
   asOf: string
   total: string
+  totalCopyValue: string
   fileName: string
   groups: StatementGroup[]
 }

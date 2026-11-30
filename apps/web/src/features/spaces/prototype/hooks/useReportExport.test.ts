@@ -1,10 +1,10 @@
 import { act, renderHook } from '@/tests/test-utils'
 
 import { buildSnapshot } from '../reportSnapshots'
-import { SAMPLE_MONTHS, SAMPLE_SAFES } from '../sampleData'
+import { SAMPLE_DEFAULT_CURRENCY, SAMPLE_MONTHS, SAMPLE_SAFES } from '../sampleData'
 import { useReportExport } from './useReportExport'
 
-const snapshots = SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES))
+const snapshots = SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES, SAMPLE_DEFAULT_CURRENCY))
 const NOVEMBER = '2026-11'
 const PREPARE_MS = 900
 

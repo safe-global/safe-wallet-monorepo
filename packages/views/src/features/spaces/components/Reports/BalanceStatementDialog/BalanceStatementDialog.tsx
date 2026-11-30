@@ -14,16 +14,21 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
+import { CopyValueButton } from '../CopyValueButton'
 import type { BalanceStatement } from '../types'
 
 export const BalanceStatementDialog = ({
   statement,
+  copiedValue,
   onClose,
   onDownload,
+  onCopy,
 }: {
   statement?: BalanceStatement
+  copiedValue?: string
   onClose: () => void
   onDownload: () => void
+  onCopy: (value: string) => void
 }): ReactElement => (
   <Dialog open={statement !== undefined} onOpenChange={(open) => !open && onClose()}>
     {statement && (
@@ -41,9 +46,17 @@ export const BalanceStatementDialog = ({
               <Typography variant="paragraph-small" color="muted">
                 Total balance
               </Typography>
-              <Typography variant="h2" as="p">
-                {statement.total}
-              </Typography>
+              <div className="flex items-center gap-1">
+                <Typography variant="h2" as="p" className="select-all">
+                  {statement.total}
+                </Typography>
+                <CopyValueButton
+                  value={statement.totalCopyValue}
+                  label="Copy total balance"
+                  copiedValue={copiedValue}
+                  onCopy={onCopy}
+                />
+              </div>
             </div>
           </div>
         </DialogHeader>

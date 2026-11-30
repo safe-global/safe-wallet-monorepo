@@ -1,6 +1,8 @@
 import { ReportsPage } from '@safe-global/views/features/spaces/components/Reports/ReportsPage'
 
+import { useCopyValue } from './hooks/useCopyValue'
 import { useReport } from './hooks/useReport'
+import { useReportCurrency } from './hooks/useReportCurrency'
 import { useReportExport } from './hooks/useReportExport'
 import type { ReportScenario } from './reportScenario'
 
@@ -19,10 +21,19 @@ export const ReportsPrototype = ({
   onChoosePlan = noop,
   onUnavailableAction = noop,
 }: ReportsPrototypeProps) => {
-  const { snapshots, ...report } = useReport(scenario, isAdmin)
+  const { selected, ...currency } = useReportCurrency()
+  const { snapshots, ...report } = useReport(scenario, isAdmin, selected)
+  const copy = useCopyValue()
   const reportExport = useReportExport(scenario, snapshots)
 
   return (
-    <ReportsPage {...report} {...reportExport} onChoosePlan={onChoosePlan} onUnavailableAction={onUnavailableAction} />
+    <ReportsPage
+      {...currency}
+      {...report}
+      {...reportExport}
+      {...copy}
+      onChoosePlan={onChoosePlan}
+      onUnavailableAction={onUnavailableAction}
+    />
   )
 }
