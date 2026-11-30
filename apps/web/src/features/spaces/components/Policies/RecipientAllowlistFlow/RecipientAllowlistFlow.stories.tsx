@@ -5,6 +5,10 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import type { Erc20TokenMetadata } from '@safe-global/store/gateway/AUTO_GENERATED/tokens'
+import type {
+  ActivePolicyDto,
+  SpacePoliciesGetPendingPoliciesV1ApiResponse,
+} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -65,7 +69,12 @@ const spaceSafesHandler = http.get(/\/v1\/spaces\/[^/]+\/safes$/, () =>
   HttpResponse.json({ safes: { [CHAIN_ID]: [EF_SAFE] } }),
 )
 
-const spacePoliciesHandler = http.get(/\/v1\/spaces\/[^/]+\/policies\/(active|pending)$/, () => HttpResponse.json([]))
+type SpacePolicies = { active?: ActivePolicyDto[]; pending?: SpacePoliciesGetPendingPoliciesV1ApiResponse }
+
+const spacePoliciesHandlers = ({ active = [], pending = [] }: SpacePolicies) => [
+  http.get(/\/v1\/spaces\/[^/]+\/policies\/active$/, () => HttpResponse.json(active)),
+  http.get(/\/v1\/spaces\/[^/]+\/policies\/pending$/, () => HttpResponse.json(pending)),
+]
 
 const owner = (value: string) => ({ value, name: null, logoUri: null })
 const OWNERS = [WALLET, '0x1De7F5cc55653C581d1c842AD155f88cE389E0B2', '0x24BBC568dC89E4e57bAF23b759989F3D6113BBaA']
@@ -232,7 +241,7 @@ const rpcHandler = (moduleGuard: string) =>
     return HttpResponse.json(Array.isArray(body) ? body.map(respond) : respond(body))
   })
 
-type HandlerOptions = { version?: string; moduleGuard?: string; txGuard?: string }
+type HandlerOptions = { version?: string; moduleGuard?: string; txGuard?: string; policies?: SpacePolicies }
 
 const setup = createMockStory({
   scenario: 'efSafe',
@@ -245,10 +254,10 @@ const setup = createMockStory({
   store: { addressBook: { [CHAIN_ID]: LOCAL_CONTACTS } },
 })
 
-const handlers = ({ version = '1.5.0', moduleGuard = ZERO_ADDRESS, txGuard }: HandlerOptions = {}) => [
+const handlers = ({ version = '1.5.0', moduleGuard = ZERO_ADDRESS, txGuard, policies = {} }: HandlerOptions = {}) => [
   ...chainHandlers,
   spaceSafesHandler,
-  spacePoliciesHandler,
+  ...spacePoliciesHandlers(policies),
   safeOverviewHandler,
   safeInfoHandler(version, txGuard),
   balancesHandler,
@@ -417,6 +426,87 @@ export const CreateOldVersion: Story = {
     await waitFor(() => expectEnabled(trigger), { timeout: 30000 })
     await userEvent.click(trigger)
     await expect(await screen.findByRole('option', { name: /Payments/ })).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+/** The live allowlist of the Payments Safe, as CGW serves it: USDC to the payroll and the contractor. */
+const liveAllowlistDto: ActivePolicyDto = {
+  type: 'erc20-transfer',
+  enforcement: {
+    via: 'guard',
+    guards: {
+      transactionGuard: { policyContract: POLICY_GUARD, safePolicyGuard: POLICY_GUARD },
+      moduleGuard: { policyContract: POLICY_GUARD, safePolicyGuard: POLICY_GUARD },
+    },
+    access: { target: SEPOLIA_USDC, selector: '0xa9059cbb', operation: 'CALL' },
+  },
+  enabled: true,
+  safe: { chainId: CHAIN_ID, address: EF_SAFE },
+  data: {
+    tokenAddress: SEPOLIA_USDC,
+    tokenMetadata: { ...token(SEPOLIA_USDC, 'USDC', 'USD Coin', USDC_LOGO), type: 'ERC20', trusted: true },
+    recipients: [PAYROLL, CONTRACTOR].map((account) => ({ account, permission: 'ALWAYS' as const })),
+  },
+}
+
+/** A first setup of the Payments Safe, queued and waiting for a second signature. */
+const queuedSetup: SpacePoliciesGetPendingPoliciesV1ApiResponse = [
+  {
+    kind: 'immediate-guard-policies',
+    status: 'in-signing',
+    safe: { chainId: CHAIN_ID, address: EF_SAFE },
+    guard: POLICY_GUARD,
+    configurations: [
+      {
+        target: SEPOLIA_USDC,
+        selector: '0xa9059cbb',
+        operation: 0,
+        policy: POLICY_GUARD,
+        data: AbiCoder.defaultAbiCoder().encode(['tuple(address recipient, uint8 permission)[]'], [[[PAYROLL, 2]]]),
+      },
+    ],
+    transaction: {
+      safeTxHash: id('queued-setup'),
+      nonce: 12,
+      confirmations: 1,
+      confirmationsRequired: 2,
+      proposedAt: 1_781_300_000,
+      proposer: WALLET,
+    },
+  },
+]
+
+/** The Payments Safe has a live allowlist: picking it turns the setup into its edit, filled with USDC and its recipients. */
+export const CreateSafeWithAllowlist: Story = {
+  parameters: {
+    msw: {
+      handlers: handlers({
+        txGuard: POLICY_GUARD,
+        moduleGuard: POLICY_GUARD,
+        policies: { active: [liveAllowlistDto] },
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await pickSafe(canvasElement)
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: 'Allow USDC' }, { timeout: 30000 })).toBeVisible()
+    await expect(await canvas.findByTestId('safe-account-readonly', {}, { timeout: 30000 })).toBeVisible()
+  },
+}
+
+/** The Payments Safe has a first setup waiting for signatures: the selector lists it as not selectable. */
+export const CreateSafeWithAllowlistWaiting: Story = {
+  parameters: { msw: { handlers: handlers({ policies: { pending: queuedSetup } }) } },
+  play: async ({ canvasElement }) => {
+    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, { timeout: 30000 })
+    await waitFor(() => expectEnabled(trigger), { timeout: 30000 })
+    await userEvent.click(trigger)
+    await waitFor(
+      async () =>
+        expect(await screen.findByRole('option', { name: /Payments/ })).toHaveAttribute('aria-disabled', 'true'),
+      { timeout: 30000 },
+    )
   },
 }
 

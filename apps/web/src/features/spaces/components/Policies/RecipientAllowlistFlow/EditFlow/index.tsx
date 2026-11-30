@@ -103,11 +103,16 @@ const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactEleme
   )
 }
 
+/** The edit inside a scope already on the policy's Safe, as the setup has once it picks a Safe with an allowlist. */
+export const EditRecipientAllowlistInScope = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => (
+  <EditModeProvider>
+    <EditFlowBody policy={policy} />
+  </EditModeProvider>
+)
+
 const EditRecipientAllowlistFlow = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => (
   <SafeScopeProvider initial={{ chainId: policy.safe.chainId, safeAddress: policy.safe.address }}>
-    <EditModeProvider>
-      <EditFlowBody policy={policy} />
-    </EditModeProvider>
+    <EditRecipientAllowlistInScope policy={policy} />
   </SafeScopeProvider>
 )
 

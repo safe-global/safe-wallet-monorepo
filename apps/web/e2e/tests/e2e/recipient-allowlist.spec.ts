@@ -16,7 +16,7 @@ import { TxReviewPage } from '../../src/pages/tx-review.page'
 import {
   ERC20_TRANSFER_POLICY,
   POLICY_GUARD,
-  configurationRootOf,
+  changeRootOf,
   installPolicyEngine,
   registerAllowlist,
   seedAllowlist,
@@ -71,6 +71,14 @@ async function fillAllowlist(allowlist: RecipientAllowlistPage, recipients: Reci
   await allowlist.selectSafe(SAFE_NAME)
   // The native transfer policy the wallet names is not one the indexer serves, so the allowlist covers USDC only.
   await allowlist.pickToken(SEPOLIA_USDC.symbol)
+  await expect(allowlist.allowChip(SEPOLIA_USDC.symbol)).toHaveAttribute('aria-pressed', 'true')
+  for (const { address } of recipients) await allowlist.addRecipient(SEPOLIA_USDC.symbol, address)
+  await allowlist.nextButton.click()
+}
+
+/** Picks the Safe of a live allowlist in the open setup, which turns into its edit, and allows USDC to `recipients` too */
+async function extendAllowlist(allowlist: RecipientAllowlistPage, recipients: Recipient[]): Promise<void> {
+  await allowlist.selectSafe(SAFE_NAME)
   await expect(allowlist.allowChip(SEPOLIA_USDC.symbol)).toHaveAttribute('aria-pressed', 'true')
   for (const { address } of recipients) await allowlist.addRecipient(SEPOLIA_USDC.symbol, address)
   await allowlist.nextButton.click()
@@ -206,13 +214,14 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       await policies.goto(workspaceId)
       await expect(allowlist.row(safe.address)).toContainText('1 recipient')
 
-      // The panel has no Edit, so the change starts from Add policy, as the guard is already set.
+      // The setup of a Safe that has an allowlist is the edit of that allowlist, which requests only the change.
       await allowlist.startFromAddPolicy()
-      await fillAllowlist(allowlist, [current, added])
+      await extendAllowlist(allowlist, [added])
       await expectReviewedCalls(allowlist, REQUEST_CALLS)
       await signAndExecute(safePage, signing, REQUEST_CALLS)
 
-      const request = { guard: POLICY_GUARD, safe: safe.address, root: configurationRootOf(changed, safe.address) }
+      const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added.address] })
+      const request = { guard: POLICY_GUARD, safe: safe.address, root }
       await expect.poll(() => readConfigurationRequest(env, request)).toBeGreaterThan(0)
       const readyAt = await readConfigurationRequest(env, request)
       await registerAllowlist(safe, {

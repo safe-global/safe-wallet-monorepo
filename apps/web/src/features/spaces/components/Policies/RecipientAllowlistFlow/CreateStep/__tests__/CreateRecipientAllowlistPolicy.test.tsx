@@ -8,9 +8,16 @@ import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvid
 import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../../types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
-import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
+import type {
+  SafeAccountEntry,
+  SafeAccountOption,
+} from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
+import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
+import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { mockActiveAllowlist, mockPendingAllowlist } from '../../../../../public/utils/allowlistPolicies'
+import { useSpacePolicies } from '../../../hooks/useSpacePolicies'
 import type { GuardStatus } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
-import { buildSafeAccountId, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
+import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
 import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
@@ -34,6 +41,7 @@ jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
 
 jest.mock('../../hooks/useHeldTokenAddresses')
 jest.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: jest.fn() }))
+jest.mock('../../../hooks/useSpacePolicies', () => ({ useSpacePolicies: jest.fn() }))
 jest.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
   useMergedAddressBooks: () => ({ list: [], has: () => false, get: () => undefined }),
@@ -44,15 +52,27 @@ jest.mock('@/hooks/useAllAddressBooks', () => ({
 jest.mock('../../../SafeAccountSelector', () => ({
   __esModule: true,
   default: ({
+    accounts,
     value,
     onChange,
     autoFocus,
+    isLoading,
   }: {
+    accounts: SafeAccountEntry[]
     value?: string
     onChange: (id: string) => void
     autoFocus?: boolean
+    isLoading?: boolean
   }) => (
-    <div data-testid="selector" data-value={value ?? ''} data-autofocus={autoFocus || undefined}>
+    <div
+      data-testid="selector"
+      data-value={value ?? ''}
+      data-autofocus={autoFocus || undefined}
+      data-loading={isLoading || undefined}
+    >
+      {flattenSafeAccounts(accounts).map(({ id, ineligibleReason }) => (
+        <span key={id} data-testid="selector-account" data-id={id} data-reason={ineligibleReason ?? ''} />
+      ))}
       <button type="button" onClick={() => onChange(buildSafeAccountId(SEPOLIA, SAFE_B))}>
         pick safe
       </button>
@@ -138,9 +158,27 @@ const accounts = (
 
 const guard = (status?: GuardStatus, retry = jest.fn()) => mockUseGuardStatus.mockReturnValue({ guard: status, retry })
 
-const renderStep = (scopeKey?: string, data?: RecipientAllowlistFormValues) => {
+const spacePolicies = (policies: Policy[] = [], isLoading = false) =>
+  jest.mocked(useSpacePolicies).mockReturnValue({
+    policies,
+    allowlistApplyRequests: new Map(),
+    guardRemovalCleanups: new Map(),
+    isLoading,
+    isError: false,
+    refetch: jest.fn(),
+  })
+
+const onSafe = <T extends Policy>(policy: T, address: string): T => ({ ...policy, safe: { chainId: SEPOLIA, address } })
+
+const renderStep = (
+  scopeKey?: string,
+  data?: RecipientAllowlistFormValues,
+  { isEditMode = false }: { isEditMode?: boolean } = {},
+) => {
   const setScope = jest.fn()
   const onNext = jest.fn()
+  const onEditAllowlist = jest.fn()
+  const step = <CreateRecipientAllowlistPolicy onEditAllowlist={onEditAllowlist} />
   const tree = (key?: string) => (
     <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() }}>
       <TxFlowContext.Provider value={{ ...initialContext, data: data && { ...data, rules: [] }, onNext }}>
@@ -159,7 +197,7 @@ const renderStep = (scopeKey?: string, data?: RecipientAllowlistFormValues) => {
             clearScope: jest.fn(),
           }}
         >
-          <CreateRecipientAllowlistPolicy />
+          {isEditMode ? <EditModeProvider>{step}</EditModeProvider> : step}
         </SafeScopeContext.Provider>
       </TxFlowContext.Provider>
     </TxModalContext.Provider>
@@ -168,6 +206,7 @@ const renderStep = (scopeKey?: string, data?: RecipientAllowlistFormValues) => {
   return {
     setScope,
     onNext,
+    onEditAllowlist,
     switchTo: (key?: string) => rerender(tree(key)),
     rerender: () => rerender(tree(scopeKey)),
   }
@@ -179,6 +218,59 @@ describe('CreateRecipientAllowlistPolicy', () => {
     guard(undefined)
     holdNative()
     spendingLimits()
+    spacePolicies()
+  })
+
+  it('should, when the Safe picked in a setup has a live allowlist, hand that allowlist over to be edited', () => {
+    const live = onSafe(mockActiveAllowlist(), SAFE_A)
+    accounts([option(SAFE_A)])
+    guard({ status: 'known' })
+    spacePolicies([live])
+
+    const { onEditAllowlist } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(onEditAllowlist).toHaveBeenCalledWith(live)
+  })
+
+  it('should, when another Safe has a live allowlist, keep the setup', () => {
+    accounts([option(SAFE_A), option(SAFE_B)])
+    guard({ status: 'none' })
+    spacePolicies([onSafe(mockActiveAllowlist(), SAFE_B)])
+
+    const { onEditAllowlist } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(onEditAllowlist).not.toHaveBeenCalled()
+    screen.getAllByTestId('selector-account').forEach((safe) => expect(safe).toHaveAttribute('data-reason', ''))
+  })
+
+  it('should, when editing, not hand the allowlist over again', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'known' })
+    spacePolicies([onSafe(mockActiveAllowlist(), SAFE_A)])
+
+    const { onEditAllowlist } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues(), { isEditMode: true })
+
+    expect(onEditAllowlist).not.toHaveBeenCalled()
+  })
+
+  it('should, when a Safe has an allowlist waiting to be set up, offer it as not selectable', () => {
+    accounts([option(SAFE_A), option(SAFE_B)])
+    spacePolicies([onSafe(mockPendingAllowlist(), SAFE_B)])
+
+    renderStep()
+
+    const [safeA, safeB] = screen.getAllByTestId('selector-account')
+    expect(safeA).toHaveAttribute('data-reason', '')
+    expect(safeB).toHaveAttribute('data-reason', 'allowlist-setup-pending')
+  })
+
+  it("should, while the Space's policies load, show the Safe selector loading", () => {
+    accounts([option(SAFE_A)])
+    spacePolicies([], true)
+
+    renderStep()
+
+    expect(screen.getByTestId('selector')).toHaveAttribute('data-loading', 'true')
   })
 
   it('scopes the flow to the picked Safe', () => {

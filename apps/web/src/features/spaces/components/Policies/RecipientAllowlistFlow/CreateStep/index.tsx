@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactElement } from 'react'
+import { useContext, useEffect, useMemo, useState, type ReactElement } from 'react'
 import { useRouter } from 'next/router'
 import { parseSafeScopeKey, useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope'
 import { TxModalContext } from '@/components/tx-flow'
@@ -12,6 +12,8 @@ import { useUrlSpaceId, withSpaceIdInUrl } from '@/hooks/useUrlSpaceId'
 import SafeAccountSelector from '../../SafeAccountSelector'
 import { findSafeAccount } from '../../SafeAccountSelector/utils'
 import SafeIdentity from '../../../../public/components/SafeIdentity'
+import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
+import { useSpacePolicies } from '../../hooks/useSpacePolicies'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
@@ -26,6 +28,7 @@ import {
 } from '../types'
 import { buildAllowlistRules, getAllRecipients, isAllowlistComplete } from '../utils/allowlistForm'
 import { hasAllowlistChanges, toAllowlistRules } from '../utils/allowlistEdit'
+import { findEditableAllowlist, markExistingAllowlists } from '../utils/existingAllowlists'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
   type GuardStatus,
@@ -46,7 +49,12 @@ const renderGuardAddress = (address: string, name: string) => <SafeIdentity addr
 /** The guard states an allowlist can be set up on. */
 const READY_GUARD_STATES: GuardStatus['status'][] = ['none', 'known', 'partial']
 
-const CreateRecipientAllowlistPolicy = (): ReactElement => {
+export type CreateRecipientAllowlistPolicyProps = {
+  /** In a setup, called with the live allowlist of the Safe picked, which the flow then edits instead. */
+  onEditAllowlist?: (policy: ActiveAllowlistPolicy) => void
+}
+
+const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllowlistPolicyProps): ReactElement => {
   const { data, onNext } = useContext<TxFlowContextType<RecipientAllowlistFlowData>>(TxFlowContext)
   const { setTxFlow } = useContext(TxModalContext)
   const router = useRouter()
@@ -55,10 +63,27 @@ const CreateRecipientAllowlistPolicy = (): ReactElement => {
   const [values, setValues] = useState<RecipientAllowlistFormValues>(() => ({
     entries: (data ?? createDefaultAllowlistValues()).entries,
   }))
-  const { accounts, isLoading, isError, refetch, hasWallet, hasSelectableAccount } = useRecipientAllowlistSafeAccounts()
+  const eligible = useRecipientAllowlistSafeAccounts()
+  const { isError, refetch, hasWallet, hasSelectableAccount } = eligible
   const { setScope } = useSafeScopeControls()
   const spaceId = useUrlSpaceId()
-  const scopeKey = useSafeScope()?.scopeKey
+  const scope = useSafeScope()
+  const scopeKey = scope?.scopeKey
+
+  // A Safe has one allowlist: the setup offers no Safe whose allowlist it can't edit, and edits the one it can
+  const spacePolicies = useSpacePolicies()
+  const accounts = useMemo(
+    () => (isEditMode ? eligible.accounts : markExistingAllowlists(eligible.accounts, spacePolicies.policies)),
+    [isEditMode, eligible.accounts, spacePolicies.policies],
+  )
+  const isLoading = eligible.isLoading || (!isEditMode && spacePolicies.isLoading)
+  const existingAllowlist =
+    !isEditMode && scope
+      ? findEditableAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
+      : undefined
+  useEffect(() => {
+    if (existingAllowlist) onEditAllowlist?.(existingAllowlist)
+  }, [existingAllowlist, onEditAllowlist])
 
   const selectedSafe = findSafeAccount(accounts, scopeKey)
   const target =
@@ -67,7 +92,7 @@ const CreateRecipientAllowlistPolicy = (): ReactElement => {
       : undefined
   const { guard, retry } = useGuardStatus(target)
 
-  const spendingLimits = useSpendingLimitTokens()
+  const spendingLimits = useSpendingLimitTokens(spacePolicies)
   const spendingLimitOptions = useMemo(
     () => spendingLimits.tokens.map(toSpendingLimitTokenOption),
     [spendingLimits.tokens],

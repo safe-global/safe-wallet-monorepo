@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
-import { useSpacePolicies } from '../../hooks/useSpacePolicies'
+import type { SpacePoliciesResult } from '../../hooks/useSpacePolicies'
 import { getSpendingLimitTokens } from '../utils/spendingLimitTokens'
 
 export type SpendingLimitTokensResult = {
@@ -12,9 +12,13 @@ export type SpendingLimitTokensResult = {
   refetch: () => void
 }
 
-/** The tokens of the spending limits, active or queued, of the Safe picked in the flow. */
-export const useSpendingLimitTokens = (): SpendingLimitTokensResult => {
-  const { policies, isLoading, isError, refetch } = useSpacePolicies()
+/** The tokens of the spending limits, active or queued, of the Safe picked in the flow, from the Space's policies. */
+export const useSpendingLimitTokens = ({
+  policies,
+  isLoading,
+  isError,
+  refetch,
+}: Pick<SpacePoliciesResult, 'policies' | 'isLoading' | 'isError' | 'refetch'>): SpendingLimitTokensResult => {
   const scope = useSafeScope()
   const chainId = scope?.chainId
   const safeAddress = scope?.safeAddress

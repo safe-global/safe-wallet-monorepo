@@ -1,8 +1,10 @@
 import { Children } from 'react'
-import { render, screen } from '@/tests/test-utils'
+import { act, render, screen } from '@/tests/test-utils'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import { TxFlowType } from '@/services/analytics/types'
 import ReviewRecipientAllowlist from '../ReviewStep'
+import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
+import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
 import RecipientAllowlistFlow from '..'
 
 jest.mock('@/components/tx-flow/TxFlow', () => ({
@@ -17,8 +19,18 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
 }))
 jest.mock('../CreateStep', () => ({
   __esModule: true,
-  default: () => <div data-testid="create-step" />,
+  default: ({ onEditAllowlist }: { onEditAllowlist: (policy: ActiveAllowlistPolicy) => void }) => {
+    mockEditAllowlist = onEditAllowlist
+    return <div data-testid="create-step" />
+  },
 }))
+jest.mock('../EditFlow', () => ({
+  EditRecipientAllowlistInScope: ({ policy }: { policy: ActiveAllowlistPolicy }) => (
+    <div data-testid="edit-flow" data-policy={policy.id} />
+  ),
+}))
+
+let mockEditAllowlist: (policy: ActiveAllowlistPolicy) => void
 
 const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
 
@@ -57,6 +69,17 @@ describe('RecipientAllowlistFlow', () => {
       entries: [{ id: expect.any(String), recipients: [] }],
       rules: [],
     })
+  })
+
+  it('should, when the Safe picked has a live allowlist, turn into the edit of that allowlist in the same Safe scope', () => {
+    const live = mockActiveAllowlist()
+    render(<RecipientAllowlistFlow />)
+
+    act(() => mockEditAllowlist(live))
+
+    expect(screen.getByTestId('edit-flow')).toHaveAttribute('data-policy', live.id)
+    expect(screen.queryByTestId('create-step')).not.toBeInTheDocument()
+    expect(screen.getByTestId('safe-scope')).toContainElement(screen.getByTestId('edit-flow'))
   })
 
   it('names the policy in the subtitle', () => {

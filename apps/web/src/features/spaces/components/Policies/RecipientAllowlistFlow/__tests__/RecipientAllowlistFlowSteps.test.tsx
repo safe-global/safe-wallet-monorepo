@@ -1,12 +1,17 @@
 import { faker } from '@faker-js/faker'
 import type { Balances, Erc20Token } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
-import type { ActivePolicyDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type {
+  ActivePolicyDto,
+  PendingImmediateGuardPoliciesDto,
+} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import useWallet from '@/hooks/wallets/useWallet'
 import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
-import { mockSpendingLimitDto } from '../../mocks/activePolicies'
+import { mockErc20TransferDto, mockSpendingLimitDto } from '../../mocks/activePolicies'
 import {
   buildAllowlistWorkspace,
+  erc20TransferConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -57,6 +62,42 @@ const spendingLimitOn = (workspace: AllowlistWorkspace, token: Erc20Token, spend
       ],
     },
   })
+
+const liveAllowlistOn = (workspace: AllowlistWorkspace, token: Erc20Token, recipients: string[]): ActivePolicyDto => {
+  const dto = mockErc20TransferDto()
+  return {
+    ...dto,
+    safe: { chainId: workspace.safe.chainId, address: workspace.safe.address.value },
+    enforcement:
+      dto.enforcement.via === 'guard'
+        ? { ...dto.enforcement, access: { ...dto.enforcement.access, target: token.address } }
+        : dto.enforcement,
+    data: {
+      tokenAddress: token.address,
+      tokenMetadata: { ...token, trusted: true },
+      recipients: recipients.map((account) => ({ account, permission: 'ALWAYS' as const })),
+    },
+  }
+}
+
+const queuedSetupOn = (
+  { safe, guardAddress }: AllowlistWorkspace,
+  token: Erc20Token,
+): PendingImmediateGuardPoliciesDto & { kind: 'immediate-guard-policies' } => ({
+  kind: 'immediate-guard-policies',
+  status: 'in-signing',
+  safe: { chainId: safe.chainId, address: safe.address.value },
+  guard: guardAddress,
+  configurations: [erc20TransferConfiguration(token.address, [fakerChecksummedAddress()])],
+  transaction: {
+    safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+    nonce: safe.nonce,
+    confirmations: 1,
+    confirmationsRequired: safe.threshold,
+    proposedAt: Math.floor(Date.now() / 1_000),
+    proposer: null,
+  },
+})
 
 const renderFlow = (workspace: AllowlistWorkspace) => {
   window.history.replaceState(null, '', `/spaces/policies?spaceId=${workspace.spaceId}`)
@@ -145,5 +186,37 @@ describe('RecipientAllowlistFlow steps', () => {
 
     expect(await screen.findByTestId('recipient-allowlist-create-step')).toBeInTheDocument()
     expect(stepTitle()).toHaveTextContent('Create new policy')
+  })
+
+  it('should, when the Safe picked already has a live allowlist, fill in its tokens and recipients and edit it', async () => {
+    const recipient = fakerChecksummedAddress()
+    serveAllowlistWorkspace(workspace, {
+      balances: heldBalances(token),
+      active: [liveAllowlistOn(workspace, token, [recipient])],
+    })
+    const { user } = renderFlow(workspace)
+
+    await user.click(await screen.findByTestId('safe-account-selector'))
+    await user.click(await screen.findByRole('option'))
+
+    const card = within(await screen.findByTestId('allowlist-token-card', {}, { timeout: 10_000 }))
+    expect(stepTitle()).toHaveTextContent('Edit policy')
+    expect(card.getByRole('button', { name: 'Allow USDC' })).toHaveAttribute('aria-pressed', 'true')
+    expect(card.getByRole('button', { name: `Allow ${shortenAddress(recipient)}` })).toBeInTheDocument()
+    expect(await screen.findByTestId('safe-account-readonly', {}, { timeout: 10_000 })).toBeInTheDocument()
+  })
+
+  it('should, when a Safe has an allowlist waiting to be set up, list it as not selectable and say why', async () => {
+    serveAllowlistWorkspace(workspace, { balances: heldBalances(token), pending: [queuedSetupOn(workspace, token)] })
+    const { user } = renderFlow(workspace)
+
+    await user.click(await screen.findByTestId('safe-account-selector'))
+    const option = await screen.findByRole('option')
+    await waitFor(() => expect(option).toHaveAttribute('aria-disabled', 'true'), { timeout: 10_000 })
+    await user.hover(option)
+
+    expect(
+      await screen.findByText('This Safe account already has an allowlist waiting to be set up'),
+    ).toBeInTheDocument()
   })
 })
