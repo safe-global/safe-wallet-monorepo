@@ -260,11 +260,17 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(setScope).toHaveBeenCalledWith(SEPOLIA, SAFE_B)
   })
 
-  it('checks the guards of the picked Safe', () => {
+  it('should, when a Safe is picked, show it in the Safe selector', () => {
     accounts([option(SAFE_A)])
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
     expect(screen.getByTestId('selector')).toHaveAttribute('data-value', buildSafeAccountId(SEPOLIA, SAFE_A))
+  })
+
+  it('should, when a Safe is picked, check its guards', () => {
+    accounts([option(SAFE_A)])
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
     expect(mockUseGuardStatus).toHaveBeenLastCalledWith({ chainId: SEPOLIA, safeAddress: SAFE_A })
   })
 
@@ -546,12 +552,18 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
 
-  it('should, before a Safe is picked, disable the token and recipient fields and mark the Safe selector for focus', () => {
+  it('should, before a Safe is picked, disable the token and recipient fields', () => {
     accounts([option(SAFE_A)])
     renderStep()
 
     expect(screen.getByRole('combobox', { name: TOKENS_SEARCH_PLACEHOLDER })).toBeDisabled()
     expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toBeDisabled()
+  })
+
+  it('should, before a Safe is picked, mark the Safe selector for focus', () => {
+    accounts([option(SAFE_A)])
+    renderStep()
+
     expect(screen.getByTestId('selector')).toHaveAttribute('data-autofocus', 'true')
   })
 
