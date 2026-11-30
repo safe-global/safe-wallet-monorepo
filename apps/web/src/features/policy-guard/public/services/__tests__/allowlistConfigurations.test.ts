@@ -16,7 +16,6 @@ import {
   buildAllowlistChangeConfigurations,
   buildAllowlistConfigurations,
   buildAllowlistRemovalConfigurations,
-  getAllowlistPairKeys,
   clearGuardExitConfigurations,
   decodeErc20TransferPolicyData,
   encodeErc20TransferPolicyData,
@@ -383,22 +382,5 @@ describe('buildAllowlistChangeConfigurations', () => {
       'native',
       'removal',
     ])
-  })
-})
-
-describe('getAllowlistPairKeys', () => {
-  it('should key each token and recipient pair in lowercase', () => {
-    expect([...getAllowlistPairKeys([{ tokenAddress: TOKEN, recipients: [ALICE, BOB] }])]).toEqual([
-      `${TOKEN}:${ALICE.toLowerCase()}`,
-      `${TOKEN}:${BOB.toLowerCase()}`,
-    ])
-  })
-
-  it('should key the native token as the zero address', () => {
-    expect(
-      getAllowlistPairKeys([{ tokenAddress: ZERO_ADDRESS, recipients: [ALICE] }]).has(
-        `${ZERO_ADDRESS}:${ALICE.toLowerCase()}`,
-      ),
-    ).toBe(true)
   })
 })

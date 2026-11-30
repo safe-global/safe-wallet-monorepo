@@ -17,8 +17,6 @@ import { SET_FALLBACK_HANDLER_SELECTOR, SET_GUARD_SELECTOR, SET_MODULE_GUARD_SEL
 import { getAllowlistPairKeys, pairKey } from './allowlistPairs'
 import { getPolicyEngineAddress, type PolicyEngineContract } from './policyEngineDeployments'
 
-export { getAllowlistPairKeys }
-
 export const MAX_POLICY_CONFIGURATIONS = 100
 
 export const ERC20_TRANSFER_SELECTOR = ERC20_INTERFACE.getFunction('transfer').selector
