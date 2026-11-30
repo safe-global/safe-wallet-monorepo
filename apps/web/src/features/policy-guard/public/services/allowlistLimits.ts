@@ -10,6 +10,7 @@ import {
   encodeErc20TransferPolicyData,
   MAX_POLICY_CONFIGURATIONS,
 } from './allowlistConfigurations'
+import { SAFE_SETTER_SELECTORS } from './guardExit'
 
 /** What the gateway stores for one rule. */
 export const MAX_CONFIGURATION_DATA_BYTES = 65_536
@@ -21,8 +22,7 @@ const BASE_GAS = 406_000
 const GAS_PER_RULE = 119_000
 const GAS_PER_RECIPIENT = 112_000
 
-// setGuard, setModuleGuard and setFallbackHandler, which the removal allows
-const REMOVAL_SETTER_RULES = 3
+const REMOVAL_SETTER_RULES = SAFE_SETTER_SELECTORS.length
 
 const dataBytes = (data: string): number => (data.length - 2) / 2
 

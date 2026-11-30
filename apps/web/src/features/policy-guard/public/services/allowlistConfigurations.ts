@@ -13,7 +13,7 @@ import {
   ZERO_ADDRESS_RECIPIENT_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistRule, PolicyConfiguration } from '../types'
-import { SET_FALLBACK_HANDLER_SELECTOR, SET_GUARD_SELECTOR, SET_MODULE_GUARD_SELECTOR } from './guardExit'
+import { SAFE_SETTER_SELECTORS } from './guardExit'
 import { getAllowlistPairKeys, pairKey } from './allowlistPairs'
 import { getPolicyEngineAddress, type PolicyEngineContract } from './policyEngineDeployments'
 
@@ -61,23 +61,14 @@ const unbind = (target: string, selector: string): PolicyConfiguration => ({
   data: '0x',
 })
 
-const guardExitConfigurations = (safeAddress: string, allowPolicy: string): PolicyConfiguration[] => [
-  { target: safeAddress, selector: SET_GUARD_SELECTOR, operation: OperationType.Call, policy: allowPolicy, data: '0x' },
-  {
+const guardExitConfigurations = (safeAddress: string, allowPolicy: string): PolicyConfiguration[] =>
+  SAFE_SETTER_SELECTORS.map((selector) => ({
     target: safeAddress,
-    selector: SET_MODULE_GUARD_SELECTOR,
+    selector,
     operation: OperationType.Call,
     policy: allowPolicy,
     data: '0x',
-  },
-  {
-    target: safeAddress,
-    selector: SET_FALLBACK_HANDLER_SELECTOR,
-    operation: OperationType.Call,
-    policy: allowPolicy,
-    data: '0x',
-  },
-]
+  }))
 
 /** Unbinds what a removal leaves behind, so a new allowlist can't be taken off without waiting out the delay. */
 export const clearGuardExitConfigurations = (safeAddress: string): PolicyConfiguration[] =>
