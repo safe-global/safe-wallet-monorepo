@@ -1,0 +1,155 @@
+PR safe-global/safe-wallet-monorepo#9849 aggregated review findings (u01-u15)
+
+Total parsed (raw findings, 126 finding files): 614
+Dropped as fixed by ed60ccaf5: 2 (u10-repo-guides:BUG-r2, u10-rules-all:BUG-U10-3, ReviewRemoveGuard stalls without fallback handler)
+Total after dedupe: 421
+By priority: P0=0, P1=0, P2=1, P2-candidate=1, P3=241, Nit=178
+By section: finding=311, house-rules=110
+Posted (already on the PR): 153   New (posted=false): 268
+Line null: 3
+With alsoInClosedSplit set: 190
+Max words in a new comment: 74
+Posted findings whose priority changed after merge (comment text kept as posted): SEC-002 P3->P2-candidate, TST-042 Nit->P3
+
+Dropped as fixed by commit ed60ccaf5:
+  u10-repo-guides:BUG-r2 (Remove guard review stalls with no message when no default fallback handler)
+  u10-rules-all:BUG-U10-3 (Remove-guard review waits forever when no fallback handler exists)
+
+Special groups:
+  SEC-002 (P2-candidate, trust-the-gateway) <- u04-rules-p1:SEC-001, u05-rules-p1:SEC-03, u10-rules-all:SEC-U10-1, u13-rules-all:SEC-U13-1
+  months bug (formatTimeUntil / formatPolicyChangeDelay) <- u13-repo-guides:BUG-001, u13-bugs:BUG-002, u14-bugs:BUG-001, u15-bugs:BUG-001, u13-testing (deferral)
+
+Merged groups (id <- sources):
+ARC-002 <- u02-rules-p2:ARC-001, u02-conventions:CNV-003, u02-repo-guides:CNV-001
+ARC-003 <- u02-repo-guides:ARC-001, u02-architecture:ARC-001
+ARC-004 <- u02-architecture:ARC-002, u02-rules-p1:DRY-002
+ARC-006 <- u04-rules-p1:ARC-001, u04-conventions:CNV-001
+ARC-007 <- u06-architecture:ARC-002, u06-rules-p2:ARC-001
+ARC-010 <- u08-repo-guides:ARC-R1, u08-rules-all:ARC-001
+ARC-014 <- u15-repo-guides:ARC-01, u15-rules-all:ARC-001
+BUG-003 <- u03-rules-p1:BUG-001, u03-repo-guides:BUG-001, u03-bugs:BUG-001
+BUG-007 <- u04-bugs:BUG-001, u04-repo-guides:BUG-u04-1
+BUG-011 <- u07-repo-guides:BUG-A, u07-conventions:CNV-003
+BUG-026 <- u11-repo-guides:BUG-B, u11-bugs:BUG-U11-007
+BUG-027 <- u11-repo-guides:BUG-A, u11-bugs:BUG-U11-001, u11-rules-all:BUG-001
+BUG-032 <- u13-repo-guides:BUG-001, u13-bugs:BUG-002, u14-bugs:BUG-001, u15-bugs:BUG-001, u13-testing:deferral(formatTimeUntil months)
+BUG-037 <- u14-rules-all:BUG-U14-2, u14-bugs:BUG-006
+CNV-003 <- u02-conventions:CNV-002, u02-kiss:KIS-001, u02-repo-guides:CNV-003, u02-rules-p1:KIS-001
+CNV-004 <- u02-repo-guides:CNV-002, u02-conventions:CNV-001, u02-rules-p1:CNV-001
+CNV-009 <- u04-conventions:CNV-002, u04-repo-guides:CNV-u04-2
+CNV-013 <- u05-repo-guides:CNV-001, u05-conventions:CNV-002
+CNV-017 <- u06-conventions:CNV-003, u06-repo-guides:CNV-002
+CNV-018 <- u07-conventions:CNV-005, u07-repo-guides:CNV-B
+CNV-019 <- u07-conventions:CNV-001, u07-repo-guides:CNV-A
+CNV-031 <- u09-conventions:CNV-005, u09-repo-guides:CNV-1
+CNV-033 <- u09-conventions:CNV-003, u09-repo-guides:CNV-2
+CNV-034 <- u09-conventions:CNV-001, u09-repo-guides:ARC-1
+CNV-035 <- u09-conventions:CNV-004, u09-repo-guides:TST-1, u09-rules-all:RUL-09-012
+CNV-037 <- u01-repo-guides:CNV-002, u01-rules-p1:CNV-R1-001
+CNV-041 <- u06-rules-p1:CNV-001, u06-kiss:KIS-001
+CNV-053 <- u10-conventions:CNV-005, u10-rules-all:TST-U10-6
+CNV-055 <- u10-conventions:CNV-001, u10-repo-guides:CNV-r4, u10-rules-all:CNV-U10-2
+CNV-056 <- u10-conventions:CNV-007, u10-rules-all:CNV-U10-6
+CNV-057 <- u10-repo-guides:CNV-r3, u10-conventions:CNV-004
+CNV-064 <- u11-rules-all:CNV-001, u11-conventions:CNV-006, u11-repo-guides:CNV-A
+CNV-065 <- u12-conventions:CNV-006, u12-repo-guides:RG-009
+CNV-069 <- u12-conventions:CNV-002, u12-dry-kiss:DRY-001, u12-rules-all:DRY-002
+CNV-070 <- u13-conventions:CNV-002, u13-repo-guides:CNV-001, u13-rules-all:CNV-U13-2
+CNV-071 <- u13-conventions:CNV-001, u13-repo-guides:CNV-002, u13-rules-all:TST-U13-2
+CNV-073 <- u13-conventions:CNV-003, u13-repo-guides:CNV-003
+CNV-074 <- u14-conventions:CNV-001, u14-rules-all:TST-U14-9
+CNV-076 <- u15-conventions:CNV-001, u15-repo-guides:CNV-01, u14-conventions:CNV-003
+CNV-077 <- u15-conventions:CNV-003, u15-repo-guides:CNV-02
+CNV-085 <- u11-repo-guides:CNV-C, u11-conventions:CNV-005
+CNV-086 <- u11-repo-guides:CNV-B, u11-conventions:CNV-004
+CNV-091 <- u12-repo-guides:RG-010, u12-conventions:CNV-003, u12-rules-all:TST-004
+DRY-001 <- u02-dry:DRY-002, u02-rules-p1:DRY-001
+DRY-003 <- u04-dry:DRY-001, u11-dry-kiss:DRY-002
+DRY-009 <- u05-dry:DRY-001, u10-rules-all:DRY-U10-1, u09-dry-kiss:DRY-004, u10-dry-kiss:DRY-006
+DRY-013 <- u06-rules-p1:DRY-001, u06-dry:DRY-005
+DRY-014 <- u07-dry-kiss:DRY-003, u07-rules-all:DRY-001
+DRY-019 <- u07-dry-kiss:DRY-002, u07-repo-guides:DRY-A, u07-rules-all:DRY-002
+DRY-020 <- u09-rules-all:RUL-09-002, u09-dry-kiss:DRY-003
+DRY-022 <- u09-repo-guides:DRY-1, u09-dry-kiss:DRY-005, u10-repo-guides:DRY-r2
+DRY-025 <- u11-dry-kiss:DRY-001, u11-rules-all:DRY-002
+DRY-026 <- u11-dry-kiss:DRY-006, u11-repo-guides:DRY-B, u11-rules-all:DRY-003
+DRY-027 <- u11-dry-kiss:DRY-003, u11-rules-all:DRY-001, u11-repo-guides:DRY-A, u11-dry-kiss:DRY-004
+DRY-029 <- u12-repo-guides:RG-004, u12-dry-kiss:DRY-004, u12-rules-all:DRY-001, u12-dry-kiss:DRY-003
+DRY-030 <- u13-dry-kiss:DRY-007, u13-rules-all:DRY-U13-3
+DRY-035 <- u09-dry-kiss:DRY-001, u14-dry-kiss:DRY-003
+DRY-036 <- u09-dry-kiss:DRY-007, u10-dry-kiss:DRY-008
+DRY-040 <- u10-dry-kiss:DRY-003, u10-repo-guides:DRY-r1, u10-rules-all:CNV-U10-1
+DRY-047 <- u12-dry-kiss:DRY-006, u12-rules-all:DRY-003, u12-repo-guides:RG-005
+DRY-050 <- u13-rules-all:DRY-U13-4, u13-dry-kiss:DRY-008
+DRY-052 <- u13-rules-all:DRY-U13-1, u13-dry-kiss:DRY-002
+DRY-060 <- u14-dry-kiss:DRY-002, u14-conventions:CNV-008
+DRY-061 <- u14-rules-all:DRY-U14-4, u14-dry-kiss:DRY-001
+DRY-062 <- u14-rules-all:DRY-U14-6, u14-dry-kiss:DRY-005
+DRY-063 <- u14-rules-all:DRY-U14-10, u14-conventions:CNV-011, u14-dry-kiss:DRY-004
+DRY-068 <- u15-dry-kiss:DRY-001, u15-rules-all:DRY-005
+KIS-001 <- u04-kiss:KIS-001, u04-rules-p1:KIS-001
+KIS-002 <- u05-kiss:KIS-001, u05-rules-p1:CNV-001
+KIS-003 <- u07-dry-kiss:KIS-002, u07-rules-all:CNV-001
+KIS-004 <- u07-dry-kiss:KIS-001, u09-dry-kiss:KIS-003
+KIS-007 <- u09-dry-kiss:KIS-002, u09-repo-guides:KIS-1, u09-rules-all:RUL-09-007
+KIS-011 <- u11-dry-kiss:KIS-001, u11-rules-all:KIS-001
+KIS-014 <- u13-dry-kiss:KIS-001, u13-repo-guides:KIS-001, u13-rules-all:KIS-U13-3
+KIS-016 <- u13-rules-all:KIS-U13-2, u13-repo-guides:KIS-002
+KIS-017 <- u14-dry-kiss:KIS-001, u14-rules-all:KIS-U14-13
+KIS-019 <- u15-rules-all:KIS-001, u15-dry-kiss:KIS-001
+KIS-030 <- u12-dry-kiss:KIS-005, u12-repo-guides:RG-013
+KIS-031 <- u12-dry-kiss:KIS-004, u12-repo-guides:RG-008, u12-rules-all:TST-005, u12-testing:TST-015
+KIS-035 <- u13-rules-all:KIS-U13-1, u13-dry-kiss:KIS-003, u13-repo-guides:KIS-003
+PRF-001 <- u01-performance:PRF-001, u01-repo-guides:PRF-001, u01-rules-p2:PRF-001
+PRF-006 <- u11-rules-all:PRF-001, u11-repo-guides:PRF-A
+PRF-007 <- u13-rules-all:PRF-U13-1, u13-repo-guides:PRF-001
+SEC-001 <- u02-security:SEC-001, u07-repo-guides:SEC-A
+SEC-002 <- u04-rules-p1:SEC-001, u05-rules-p1:SEC-03, u10-rules-all:SEC-U10-1, u13-rules-all:SEC-U13-1
+TST-001 <- u01-testing:TST-004, u01-conventions:CNV-002
+TST-003 <- u01-repo-guides:TST-001, u01-rules-p2:TST-001, u01-testing:TST-002
+TST-004 <- u01-repo-guides:TST-002, u01-rules-p2:TST-002, u01-testing:TST-001
+TST-006 <- u02-rules-p2:TST-001, u02-testing:TST-003
+TST-007 <- u02-rules-p2:TST-002, u02-testing:TST-004
+TST-011 <- u03-rules-p2:TST-001, u03-testing:TST-001
+TST-014 <- u03-rules-p2:TST-002, u03-testing:TST-002
+TST-015 <- u04-repo-guides:TST-u04-1, u04-testing:TST-002, u04-rules-p2:TST-P2-003
+TST-017 <- u04-rules-p2:TST-P2-001, u04-testing:TST-003
+TST-019 <- u05-rules-p2:TST-U05-1, u05-testing:TST-002
+TST-020 <- u05-repo-guides:TST-001, u05-testing:TST-001
+TST-024 <- u06-testing:TST-004, u06-repo-guides:TST-002, u06-rules-p2:TST-002
+TST-028 <- u06-repo-guides:TST-001, u06-testing:TST-001, u06-rules-p2:TST-003
+TST-029 <- u06-repo-guides:TST-003, u06-testing:TST-008, u06-rules-p2:TST-004
+TST-030 <- u06-testing:TST-011, u06-repo-guides:TST-004
+TST-032 <- u07-testing:TST-004, u08-testing:TST-005
+TST-034 <- u07-testing:TST-003, u07-repo-guides:TST-A, u08-testing:TST-003
+TST-035 <- u07-testing:TST-002, u08-testing:TST-004
+TST-036 <- u08-testing:TST-002, u09-testing:TST-005
+TST-037 <- u08-testing:TST-001, u09-testing:TST-001
+TST-042 <- u07-testing:TST-006, u07-rules-all:TST-001
+TST-044 <- u08-testing:TST-009, u08-rules-all:TST-001
+TST-045 <- u08-testing:TST-008, u08-bugs:BUG-001
+TST-058 <- u10-repo-guides:TST-r1, u10-testing:TST-005, u10-rules-all:TST-U10-1
+TST-060 <- u10-testing:TST-007, u10-rules-all:TST-U10-2, u10-repo-guides:TST-r4
+TST-063 <- u10-testing:TST-011, u10-rules-all:TST-U10-5
+TST-067 <- u11-rules-all:TST-002, u11-testing:TST-004
+TST-068 <- u11-rules-all:TST-001, u11-testing:TST-007
+TST-070 <- u11-testing:TST-009, u11-rules-all:TST-005
+TST-074 <- u11-rules-all:TST-003, u11-repo-guides:TST-A, u11-testing:TST-011
+TST-076 <- u12-rules-all:TST-001, u12-testing:TST-007, u13-testing:TST-011
+TST-077 <- u12-testing:TST-006, u13-testing:TST-010
+TST-080 <- u12-testing:TST-009, u12-rules-all:TST-003
+TST-081 <- u12-testing:TST-004, u12-repo-guides:RG-002, u12-testing:TST-005, u13-testing:TST-009
+TST-082 <- u12-repo-guides:RG-003, u12-testing:TST-008
+TST-083 <- u12-testing:TST-001, u12-rules-all:TST-002, u12-dry-kiss:KIS-001, u12-repo-guides:RG-006
+TST-084 <- u13-testing:TST-003, u12-testing:TST-002, u12-repo-guides:RG-001
+TST-085 <- u13-testing:TST-008, u12-testing:TST-003
+TST-087 <- u13-repo-guides:TST-002, u13-rules-all:TST-U13-1, u13-testing:TST-005, u13-testing:TST-006
+TST-089 <- u13-testing:TST-001, u13-repo-guides:TST-001
+TST-092 <- u14-rules-all:TST-U14-7, u14-testing:TST-003
+TST-094 <- u14-testing:TST-002, u14-rules-all:TST-U14-8
+TST-095 <- u15-rules-all:TST-001, u12-testing:TST-013, u15-testing:TST-001
+TST-097 <- u15-repo-guides:TST-01, u15-testing:TST-003, u15-testing:TST-002
+TST-105 <- u09-rules-all:RUL-09-010, u09-repo-guides:TST-2
+TST-107 <- u09-testing:TST-007, u09-rules-all:RUL-09-011
+TST-109 <- u09-testing:TST-006, u10-testing:TST-003
+TST-110 <- u10-repo-guides:TST-r2, u10-rules-all:KIS-U10-1, u10-testing:TST-012, u10-bugs:BUG-002
