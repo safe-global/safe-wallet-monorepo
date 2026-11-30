@@ -1,10 +1,11 @@
 import { Interface, type JsonRpcProvider } from 'ethers'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
+import { POLICY_GUARD_ABI } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import { getRpcErrorContext } from '@/hooks/wallets/rpcEndpointInfo'
 import { logError } from '@/services/exceptions'
 import { isRateLimitError } from '@/utils/transaction-errors'
 
-const guardInterface = new Interface(['function DELAY() view returns (uint256)'])
+const guardInterface = new Interface(POLICY_GUARD_ABI)
 
 /** The guard's root-activation delay, in seconds */
 export const readGuardDelay = async (provider: JsonRpcProvider, guardAddress: string): Promise<number> => {
