@@ -65,6 +65,7 @@ describe('GasPayerSelector view', () => {
     ['SET_AT_SIGNING', "Set at signing and can't be changed."],
     ['SPONSORED', 'Covered by your Pro plan.'],
     ['ONLY_TOKEN', 'ETH is the only token in this Safe account that can pay fees.'],
+    ['SAFE_PAYS', 'This Safe account pays the fees in ETH.'],
     [undefined, 'Fees will be paid from the connected signer wallet when executing this transaction.'],
   ] as const)('explains a fee token locked for %s', (lockedReason, text) => {
     renderCard({ view: view({ gasToken: { tokens: [ETH], selected: ZERO, locked: true, lockedReason } }) })

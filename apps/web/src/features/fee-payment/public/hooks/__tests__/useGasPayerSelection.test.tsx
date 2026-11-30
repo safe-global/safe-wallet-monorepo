@@ -201,13 +201,13 @@ describe('useGasPayerSelection', () => {
     expect(result.current.view?.gasToken.lockedReason).toBe('ONLY_TOKEN')
   })
 
-  it("doesn't say the token is the only one that can pay fees without the gas tokens list", () => {
+  it('says the Safe account pays, not that the token is the only one, without the gas tokens list', () => {
     mockHasGasTokenList = false
 
     const { result } = renderSelection(preference('PAY_FROM_SAFE'))
 
     expect(result.current.isPayFromSafe).toBe(true)
-    expect(result.current.view?.gasToken.lockedReason).toBeUndefined()
+    expect(result.current.view?.gasToken.lockedReason).toBe('SAFE_PAYS')
   })
 
   it('falls back to Signer wallet without forgetting Safe account while the Safe cannot pay', () => {

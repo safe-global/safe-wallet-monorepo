@@ -61,6 +61,7 @@ const gasTokenLockTooltip = (
   if (reason === 'SPONSORED')
     return sponsorKind === 'free' ? 'Covered by a sponsored transaction.' : 'Covered by your Pro plan.'
   if (reason === 'ONLY_TOKEN') return `${token?.symbol} is the only token in this Safe account that can pay fees.`
+  if (reason === 'SAFE_PAYS') return `This Safe account pays the fees in ${token?.symbol}.`
   return undefined
 }
 

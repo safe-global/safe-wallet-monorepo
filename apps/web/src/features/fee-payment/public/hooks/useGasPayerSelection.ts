@@ -158,8 +158,8 @@ export const useGasPayerSelection = ({
           tokens,
           selected: fees.selectedGasToken ?? nativeToken?.address ?? ZERO_ADDRESS,
           locked: isLocked,
-          // Without the gas tokens list we can't tell the native token is the only one that pays.
-          lockedReason: isLocked ? 'SET_AT_SIGNING' : hasGasTokenList ? 'ONLY_TOKEN' : undefined,
+          // Without the gas tokens list we can't tell the token is the only one that pays.
+          lockedReason: isLocked ? 'SET_AT_SIGNING' : hasGasTokenList ? 'ONLY_TOKEN' : 'SAFE_PAYS',
         }
       : {
           tokens: nativeToken ? [nativeToken] : [],
