@@ -5,13 +5,20 @@ import type { AllowlistItemChange } from '@safe-global/views/features/spaces/com
 
 type ChangeBadgeProps = {
   change: AllowlistItemChange
+  /** `status` matches the status badges next to it, as in the review's summary. */
+  size?: 'default' | 'status'
   /** In a list row, reserves the summary card's chevron width so every badge lines up. */
   alignWithChevron?: boolean
 }
 
-const ChangeBadge = ({ change, alignWithChevron = false }: ChangeBadgeProps): ReactElement => (
+const ChangeBadge = ({ change, size = 'default', alignWithChevron = false }: ChangeBadgeProps): ReactElement => (
   <>
-    <Badge variant={CHANGE_BADGE[change].variant} className="w-20 shrink-0 justify-center">
+    <Badge
+      variant={CHANGE_BADGE[change].variant}
+      size={size}
+      shape={size === 'status' ? 'status' : 'pill'}
+      className="w-20 shrink-0 justify-center"
+    >
       {CHANGE_BADGE[change].label}
     </Badge>
     {alignWithChevron && <span className="size-4 shrink-0" aria-hidden />}
