@@ -154,6 +154,12 @@ describe('mapDelayedGuardRequest edits', () => {
     expect(entry.recipients).toEqual([{ account: getAddress(kept), permission: 'ALWAYS' }])
   })
 
+  it('should, when the request posts the transfer selector in upper case, list its recipients', () => {
+    const [entry] = entriesOf([{ ...erc20Config([[kept, 2]]), selector: '0xA9059CBB' }]) ?? []
+
+    expect(entry.recipients).toEqual([{ account: getAddress(kept), permission: 'ALWAYS' }])
+  })
+
   it('should list no recipient for a native unbind', () => {
     const entries = entriesOf([
       { target: nativeRecipient, selector: '0x00000000', operation: 0, policy: ZERO_ADDRESS, data: '0x' },

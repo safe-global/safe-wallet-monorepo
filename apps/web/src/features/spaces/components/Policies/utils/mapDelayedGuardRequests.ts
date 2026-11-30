@@ -43,11 +43,11 @@ export const toAllowlistData = (
   }
 
   for (const { target, selector, policy, data } of configurations) {
-    if (selector === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
+    if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0 || revoked.length === 0) entryFor(target).recipients.push(...recipients)
     } else if (
-      selector === NATIVE_TRANSFER_SELECTOR &&
+      selector.toLowerCase() === NATIVE_TRANSFER_SELECTOR &&
       !sameAddress(target, ZERO_ADDRESS) &&
       !sameAddress(policy, ZERO_ADDRESS)
     ) {

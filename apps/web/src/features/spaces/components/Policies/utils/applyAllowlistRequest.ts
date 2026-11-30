@@ -48,7 +48,7 @@ export const applyAllowlistRequest = (
 
   for (const { target, selector, policy, data } of configurations) {
     const isUnbind = sameAddress(policy, ZERO_ADDRESS)
-    if (selector === ERC20_TRANSFER_SELECTOR) {
+    if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR) {
       if (isUnbind) {
         entries = entries.filter(({ token }) => !sameAddress(token.address, target))
         continue
@@ -56,7 +56,7 @@ export const applyAllowlistRequest = (
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0) allow(target, recipients)
       revoke(target, revoked)
-    } else if (selector === NATIVE_TRANSFER_SELECTOR && !sameAddress(target, ZERO_ADDRESS)) {
+    } else if (selector.toLowerCase() === NATIVE_TRANSFER_SELECTOR && !sameAddress(target, ZERO_ADDRESS)) {
       if (isUnbind) revoke(ZERO_ADDRESS, [target])
       else allow(ZERO_ADDRESS, [{ account: target, permission: 'ALWAYS' }])
     }
