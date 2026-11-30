@@ -14,6 +14,7 @@ import type { PendingSpendingLimitPolicy, Policy } from '@safe-global/views/feat
 import { TxEvent, txDispatch } from '@/services/tx/txEvents'
 import { getPendingTxId } from '../../utils/mapPendingPolicies'
 import { MAX_HOLD_MS, useActivatingPolicies, type QueuedPolicy } from '../useActivatingPolicies'
+import { POLICIES_CLOCK_TICK_MS } from '../usePoliciesClock'
 
 const mockGetTransaction = jest.fn()
 
@@ -183,12 +184,12 @@ describe('useActivatingPolicies', () => {
     expect(result.current).toHaveLength(1)
   })
 
-  it('should, after the hold limit without the indexer catching up, release the held row', async () => {
+  it('should, at the first clock tick after the hold limit without the indexer catching up, release the held row', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
     await waitFor(() => expect(result.current).toHaveLength(1))
 
-    act(() => jest.advanceTimersByTime(MAX_HOLD_MS))
+    act(() => jest.advanceTimersByTime(MAX_HOLD_MS + POLICIES_CLOCK_TICK_MS))
 
     expect(result.current).toEqual([])
   })
@@ -343,7 +344,7 @@ describe('useActivatingPolicies', () => {
     it('should, once its hold ran out, not hold it again while the signal stays on', () => {
       const { result, rerender, initialProps, row } = setup()
       rerender({ ...initialProps, signals: executedSignals(row) })
-      act(() => jest.advanceTimersByTime(MAX_HOLD_MS))
+      act(() => jest.advanceTimersByTime(MAX_HOLD_MS + POLICIES_CLOCK_TICK_MS))
 
       rerender({ ...initialProps, signals: executedSignals(row) })
 
