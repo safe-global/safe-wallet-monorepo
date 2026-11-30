@@ -51,7 +51,7 @@ describe('useAllowlistAddressInfo', () => {
     withOptions([])
   })
 
-  it('should return the token symbol and logo, when the address is a token option in another case', () => {
+  it('should, when the address is a token option in another case, return the token symbol and logo', () => {
     const token = tokenOption()
     withOptions([token])
 
@@ -60,7 +60,7 @@ describe('useAllowlistAddressInfo', () => {
     expect(result.current(token.address.toLowerCase())).toEqual({ name: 'USDC', logoUri: token.logoUri })
   })
 
-  it('should return the token name, when the token option has no symbol', () => {
+  it('should, when the token option has no symbol, return the token name', () => {
     const token = tokenOption({ symbol: '' })
     withOptions([token])
 
@@ -69,7 +69,7 @@ describe('useAllowlistAddressInfo', () => {
     expect(result.current(token.address).name).toBe('USD Coin')
   })
 
-  it('should return the given name, when the address is named and not a token', () => {
+  it('should, when the address is named and not a token, return the given name', () => {
     const address = faker.finance.ethereumAddress()
     mockResolveName.mockReturnValue('Address book name')
 
@@ -78,7 +78,7 @@ describe('useAllowlistAddressInfo', () => {
     expect(result.current(address)).toEqual({ name: 'Treasury' })
   })
 
-  it("should return the address book name on the Safe's chain, when the named entry has no name", () => {
+  it("should, when the named entry has no name, return the address book name on the Safe's chain", () => {
     const address = faker.finance.ethereumAddress()
     mockResolveName.mockReturnValue('Address book name')
 
@@ -88,7 +88,7 @@ describe('useAllowlistAddressInfo', () => {
     expect(mockResolveName).toHaveBeenCalledWith(address, CHAIN_ID)
   })
 
-  it('should return no name, when neither the tokens nor the address book know the address', () => {
+  it('should, when neither the tokens nor the address book know the address, return no name', () => {
     const { result } = renderHook(() => useAllowlistAddressInfo())
 
     expect(result.current(faker.finance.ethereumAddress())).toEqual({ name: undefined })

@@ -158,7 +158,7 @@ describe('EditRecipientAllowlistFlow', () => {
     })
   })
 
-  it('should wait for the Safe and its tokens before opening the form', () => {
+  it('should, when the Safe or its tokens are still loading, wait before opening the form', () => {
     mockScope.safeLoaded = false
     const { rerender } = renderFlow()
 
@@ -173,7 +173,7 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(mockFlowProps).not.toHaveBeenCalled()
   })
 
-  it("should show the tokens load error, when the Safe's tokens cannot be read", () => {
+  it("should, when the Safe's tokens cannot be read, show the tokens load error", () => {
     holdTokens({ isError: true, addresses: [] })
     renderFlow()
 
@@ -192,7 +192,7 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(mockRefetchSafe).not.toHaveBeenCalled()
   })
 
-  it('should keep the form open, when a later token refetch fails', () => {
+  it('should, when a later token refetch fails, keep the form open', () => {
     const { rerender } = renderFlow()
 
     holdTokens({ isError: true })
@@ -257,7 +257,7 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(screen.queryAllByRole('option')).toHaveLength(0)
   })
 
-  it('should show the edit copy in the summary and on each card', () => {
+  it('should, when opened, show the edit copy in the summary and on each card', () => {
     renderFlow()
 
     expect(screen.getByRole('status')).toHaveTextContent("You're editing the allowlist on Treasury on Ethereum.")
@@ -267,7 +267,7 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(screen.getAllByText('Only transfers of this token to these recipients will be allowed.')).toHaveLength(2)
   })
 
-  it('should say the Safe could not be loaded and retry loading it, when the Safe read fails', () => {
+  it('should, when the Safe read fails, say the Safe could not be loaded and retry loading it', () => {
     mockScope.safeLoaded = false
     mockScope.safeError = 'Failed to load safe info'
     renderFlow()
@@ -279,7 +279,7 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(mockFlowProps).not.toHaveBeenCalled()
   })
 
-  it('should enable Next only while the allowlist differs from the live one', () => {
+  it('should, when the allowlist is edited, enable Next only while it differs from the live one', () => {
     renderFlow()
     expect(next()).toBeDisabled()
 
@@ -316,7 +316,7 @@ describe('EditRecipientAllowlistFlow', () => {
     ])
   })
 
-  it('should keep Next disabled, when every recipient is removed', () => {
+  it('should, when every recipient is removed, keep Next disabled', () => {
     renderFlow()
 
     recipientChips().forEach((recipient) => fireEvent.click(recipient))

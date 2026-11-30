@@ -31,7 +31,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 )
 
 describe('useSaveBeforeSubmit', () => {
-  it('should save every request and then continue to sign, when all saves succeed', async () => {
+  it('should, when all saves succeed, save every request and then continue to sign', async () => {
     const save = jest.fn().mockResolvedValue(true)
     jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, isSaving: false })
     const onSubmit: SubmitCallback = jest.fn()
@@ -48,7 +48,7 @@ describe('useSaveBeforeSubmit', () => {
     expect(save).toHaveBeenCalledWith(cleanup)
   })
 
-  it('should not continue to sign, when one of the saves fails', async () => {
+  it('should, when one of the saves fails, not continue to sign', async () => {
     const save = jest.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
     jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, isSaving: false })
     const onSubmit: SubmitCallback = jest.fn()

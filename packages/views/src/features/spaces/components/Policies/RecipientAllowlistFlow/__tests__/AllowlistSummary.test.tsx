@@ -10,7 +10,7 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
 }))
 
 describe('AllowlistSummary', () => {
-  it('should show the title and the description, and the details behind the info icon', () => {
+  it('should, when given details, show the title and the description, and the details behind the info icon', () => {
     render(
       <AllowlistSummary
         title="You're editing the allowlist on Payments."

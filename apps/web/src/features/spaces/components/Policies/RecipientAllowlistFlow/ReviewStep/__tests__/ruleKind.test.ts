@@ -33,7 +33,7 @@ describe('getRuleKind', () => {
     expect(getRuleKind(CHAIN_ID, entry({ policy: policy(contract).toLowerCase() }), SAFE)).toBe(kind)
   })
 
-  it('should label the catch-all allow, when the allow policy is the fallback', () => {
+  it('should, when the allow policy is the fallback, label the catch-all allow', () => {
     expect(getRuleKind(CHAIN_ID, fallback('AllowPolicy'), SAFE)).toBe('allow')
   })
 
@@ -55,17 +55,17 @@ describe('getRuleKind', () => {
     )
   })
 
-  it('should label a removal, when the configuration binds the zero policy', () => {
+  it('should, when the configuration binds the zero policy, label a removal', () => {
     expect(getRuleKind(CHAIN_ID, entry({ policy: ZERO_ADDRESS }), SAFE)).toBe('removal')
   })
 
-  it('should label an allowed call, when the allow policy is bound to one access rather than the catch-all', () => {
+  it('should, when the allow policy is bound to one access rather than the catch-all, label an allowed call', () => {
     expect(getRuleKind(CHAIN_ID, entry({ selector: '0xe19a9dd9', policy: policy('AllowPolicy') }), SAFE)).toBe(
       'allowCall',
     )
   })
 
-  it('should label a revocation, when the ERC-20 rule sets every recipient to no permission', () => {
+  it('should, when the ERC-20 rule sets every recipient to no permission, label a revocation', () => {
     const data = AbiCoder.defaultAbiCoder().encode(
       ['tuple(address recipient, uint8 permission)[]'],
       [[['0x3333333333333333333333333333333333333333', 0]]],
@@ -74,7 +74,7 @@ describe('getRuleKind', () => {
     expect(getRuleKind(CHAIN_ID, entry({ data }), SAFE)).toBe('erc20Revoke')
   })
 
-  it('should label an ERC-20 allowlist, when one recipient keeps a permission', () => {
+  it('should, when one recipient keeps a permission, label an ERC-20 allowlist', () => {
     const data = AbiCoder.defaultAbiCoder().encode(
       ['tuple(address recipient, uint8 permission)[]'],
       [

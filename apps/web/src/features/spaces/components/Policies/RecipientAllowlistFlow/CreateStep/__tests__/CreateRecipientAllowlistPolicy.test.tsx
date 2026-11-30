@@ -394,7 +394,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(refetch).toHaveBeenCalled()
   })
 
-  it('should keep Next disabled, when the spending limits are still loading', () => {
+  it('should, when the spending limits are still loading, keep Next disabled', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
     spendingLimits([], { isLoading: true })

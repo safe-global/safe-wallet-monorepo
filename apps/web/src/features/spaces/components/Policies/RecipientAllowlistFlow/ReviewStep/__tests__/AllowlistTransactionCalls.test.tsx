@@ -88,7 +88,7 @@ describe('AllowlistTransactionCalls', () => {
       .mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE } as unknown as ReturnType<typeof useSafeScope>)
   })
 
-  it('should list every call of the setup and its rules, when the setup is a MultiSend that configures immediately', () => {
+  it('should, when the setup is a MultiSend that configures immediately, list every call of the setup and its rules', () => {
     const configurations = [configurationFor([RECIPIENT])]
     const safeTx = multiSendOf(encoders.createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations }))
     render(<AllowlistTransactionCalls safeTx={safeTx} />)
@@ -149,7 +149,7 @@ describe('AllowlistTransactionCalls', () => {
     expect(within(reject).getByText('Lets the signers reject a queued transaction.')).toBeInTheDocument()
   })
 
-  it('should list the rules being applied, when the transaction applies a configuration', () => {
+  it('should, when the transaction applies a configuration, list the rules being applied', () => {
     const configurations = [configurationFor([RECIPIENT, OTHER])]
     render(<AllowlistTransactionCalls safeTx={safeTxOf(encoders.createApplyConfigurationTx(GUARD, configurations))} />)
 
@@ -196,7 +196,7 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByTestId('rule-allowed-recipients')).not.toBeInTheDocument()
   })
 
-  it('should list the requested rules, when they hash to the root of the request', () => {
+  it('should, when the requested rules hash to the root of the request, list them', () => {
     const configurations = [configurationFor([RECIPIENT])]
     const request = encoders.createRequestConfigurationTx(GUARD, encoders.getConfigurationRoot(configurations))
     render(<AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[configurations]} />)
@@ -206,7 +206,7 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.getByTestId('allowlist-rule')).toHaveTextContent('Rule 1 of 1')
   })
 
-  it('should list no rules, when the requested configurations do not hash to the root of the request', () => {
+  it('should, when the requested configurations do not hash to the root of the request, list no rules', () => {
     const request = encoders.createRequestConfigurationTx(
       GUARD,
       encoders.getConfigurationRoot([configurationFor([RECIPIENT])]),
@@ -260,7 +260,7 @@ describe('AllowlistTransactionCalls', () => {
     )
   })
 
-  it('should label each rule of a removal by what it does, when the transaction applies a removal', () => {
+  it('should, when the transaction applies a removal, label each of its rules by what it does', () => {
     const configurations = buildAllowlistRemovalConfigurations({
       chainId: CHAIN_ID,
       safeAddress: SAFE,
@@ -278,7 +278,7 @@ describe('AllowlistTransactionCalls', () => {
     expect(allowSetModuleGuard).toHaveTextContent('Always allowed')
   })
 
-  it('should list the rules of each request with its own root, when a removal requests two roots', () => {
+  it('should, when a removal requests two roots, list the rules of each request with its own root', () => {
     const deletion = [configurationFor([RECIPIENT])]
     const cleanup = buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE)
     const safeTx = multiSendOf(
@@ -298,7 +298,7 @@ describe('AllowlistTransactionCalls', () => {
     expect(rules[1]).toHaveTextContent(`Rule 1 of ${cleanup.length}`)
   })
 
-  it('should not name the zero address the guard, when the batch takes the guard off', () => {
+  it('should, when the batch takes the guard off, not name the zero address the guard', () => {
     const handler = checksumAddress(faker.finance.ethereumAddress())
     render(
       <AllowlistTransactionCalls
@@ -316,7 +316,7 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByText('SafePolicyGuard')).not.toBeInTheDocument()
   })
 
-  it('should render nothing, when the transaction has not been built yet', () => {
+  it('should, when the transaction has not been built yet, render nothing', () => {
     const { container } = render(<AllowlistTransactionCalls />)
 
     expect(container).toBeEmptyDOMElement()

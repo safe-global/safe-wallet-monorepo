@@ -319,7 +319,7 @@ describe('ReviewRecipientAllowlist', () => {
     expect(review).toHaveAttribute('data-with-multisend', 'false')
   })
 
-  it('should show the details under Confirm policy without a summary banner, when creating an allowlist', () => {
+  it('should, when creating an allowlist, show the details under Confirm policy without a summary banner', () => {
     built({ status: 'none' })
     renderReview()
 
@@ -596,7 +596,7 @@ describe('ReviewRecipientAllowlist', () => {
     expect(document.body.textContent).not.toContain(request.data)
   })
 
-  it('should name the TokenCallbackHandler the first setup sets as fallback handler, when the setter is expanded', () => {
+  it('should, when the setter is expanded, name the TokenCallbackHandler the first setup sets as fallback handler', () => {
     built({ status: 'none' })
     renderReview()
 
@@ -830,7 +830,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     expect(within(tokenItem(USDC)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
   })
 
-  it('should show the edit summary as info, naming the Safe, when editing an allowlist', () => {
+  it('should, when editing an allowlist, show the edit summary as info, naming the Safe', () => {
     renderEdit()
 
     expect(screen.getByRole('status')).toHaveTextContent("You're editing the allowlist on Treasury on Sepolia.")

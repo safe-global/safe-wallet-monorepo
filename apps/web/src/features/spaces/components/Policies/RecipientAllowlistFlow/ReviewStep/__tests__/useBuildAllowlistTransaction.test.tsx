@@ -123,7 +123,7 @@ describe('useBuildAllowlistTransaction', () => {
     expect(useHeldRequests).toHaveBeenLastCalledWith(CHAIN_ID, SAFE, undefined)
   })
 
-  it('should set the read error and no transaction, when the requests that the guard holds cannot be read', () => {
+  it('should, when the requests that the guard holds cannot be read, set the read error and no transaction', () => {
     mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
     jest.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
@@ -133,7 +133,7 @@ describe('useBuildAllowlistTransaction', () => {
     expect(result.current.configurations).toBeUndefined()
   })
 
-  it('should set neither a transaction nor an error, while the requests that the guard holds are loading', () => {
+  it('should, when the requests that the guard holds are loading, set neither a transaction nor an error', () => {
     mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
     jest.mocked(useHeldRequests).mockReturnValue({})
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
@@ -165,7 +165,7 @@ describe('useBuildAllowlistTransaction', () => {
     expect(result.current.txs).toEqual(sentBatch())
   })
 
-  it('should leave the fallback handler change out, when the Safe already uses the TokenCallbackHandler', async () => {
+  it('should, when the Safe already uses the TokenCallbackHandler, leave the fallback handler change out', async () => {
     ;(useSafeScope as jest.Mock).mockReturnValue({
       ...scope,
       safe: { fallbackHandler: { value: OFFICIAL_TOKEN_CALLBACK_HANDLER } },
@@ -177,7 +177,7 @@ describe('useBuildAllowlistTransaction', () => {
     expect(sentTargets()).toEqual([CONFIGURED_GUARD, SAFE, SAFE])
   })
 
-  it('should return the exit clean-up and the allowlist configurations, when the guard is already known', async () => {
+  it('should, when the guard is already known, return the exit clean-up and the allowlist configurations', async () => {
     mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
@@ -310,7 +310,7 @@ describe('useBuildAllowlistTransaction', () => {
     expect(result.current.configurations).toBeUndefined()
   })
 
-  it('should set the error and no transaction, when the allowlist would be too large to remove later', () => {
+  it('should, when the allowlist would be too large to remove later, set the error and no transaction', () => {
     const manyTokens: AllowlistRule[] = Array.from({ length: 49 }, (_, index) => ({
       tokenAddress: checksumAddress(`0x${(index + 1).toString(16).padStart(40, '0')}`),
       recipients: [RECIPIENT],
