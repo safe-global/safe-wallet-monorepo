@@ -3,7 +3,7 @@ import PolicyRule from '@safe-global/views/features/spaces/components/Policies/P
 import type { AllowlistRow } from '../../utils/allowlistStatus'
 import { useAllowlistStatus } from '../../hooks/useAllowlistStatus'
 
-/** The allowlist's name and recipient count, with the change it is in tagged beside them. */
+/** The allowlist's name, with the change it is in tagged beside it. */
 const AllowlistRuleCell = ({ policy }: { policy: AllowlistRow }): ReactElement => {
   const { change, variant } = useAllowlistStatus(policy)
 

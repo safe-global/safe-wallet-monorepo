@@ -183,7 +183,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       expect(await permissionOf(journey, safe, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
       await registerAllowlist(safe, { allowlist: { token: SEPOLIA_USDC.address, recipients: [recipient.address] } })
-      await expectServedRow(safePage, workspaceId, safe, '1 recipient')
+      await expectServedRow(safePage, workspaceId, safe, 'Active')
       await allowlist.openPanel(safe.address)
       await expect(allowlist.panel).toContainText('1 recipient')
       await expect(allowlist.panel.getByRole('button', { name: 'Remove' })).toBeEnabled()
@@ -212,7 +212,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       const policies = new PoliciesPage(safePage)
       const allowlist = new RecipientAllowlistPage(safePage)
       await policies.goto(workspaceId)
-      await expect(allowlist.row(safe.address)).toContainText('1 recipient')
+      await expect(allowlist.row(safe.address)).toContainText('Active')
 
       // The setup of a Safe that has an allowlist is the edit of that allowlist, which requests only the change.
       await allowlist.startFromAddPolicy()
@@ -262,7 +262,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       expect(await permissionOf(journey, safe, added)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
       await registerAllowlist(safe, { allowlist: changed, roots: [{ root: request.root, readyAt, status: 'APPLIED' }] })
-      await expectServedRow(safePage, workspaceId, safe, '2 recipients')
+      await expectServedRow(safePage, workspaceId, safe, 'Active')
       await allowlist.openPanel(safe.address)
       await expect(allowlist.panel).toContainText('2 recipients')
     })

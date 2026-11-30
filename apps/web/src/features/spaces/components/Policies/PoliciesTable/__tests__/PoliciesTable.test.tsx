@@ -201,12 +201,11 @@ describe('PoliciesTable', () => {
     expect(screen.getByTestId('policy-status-edit-expired')).toHaveTextContent('Expired')
   })
 
-  it('should, when the policy is an allowlist, show its label, recipient count and tokens', () => {
+  it('should, when the policy is an allowlist, show its name without a recipient count, and its tokens', () => {
     render(<PoliciesTable policies={[mockActiveAllowlist()]} />)
 
     const rule = screen.getByTestId('policy-cell-rule')
-    expect(within(rule).getByText('Allowlist')).toBeInTheDocument()
-    expect(within(rule).getByText('3 recipients')).toBeInTheDocument()
+    expect(rule).toHaveTextContent(/^Allowlist$/)
     expect(screen.getByTestId('policy-tokens')).toBeInTheDocument()
     expect(screen.getByTestId('policy-status-active')).toBeInTheDocument()
   })
@@ -225,12 +224,11 @@ describe('PoliciesTable', () => {
     expect(screen.getByTestId('policy-status-pending')).toHaveTextContent('Pending')
   })
 
-  it('should, when an allowlist is in a change, tag the change beside its name and recipient count', () => {
+  it('should, when an allowlist is in a change, tag the change beside its name', () => {
     render(<PoliciesTable policies={[mockPendingAllowlistUpdate()]} />)
 
     const rule = screen.getByTestId('policy-cell-rule')
-    expect(within(rule).getByText('Allowlist')).toBeInTheDocument()
-    expect(within(rule).getByText('3 recipients')).toBeInTheDocument()
+    expect(rule).toHaveTextContent(/^AllowlistEdit$/)
     expect(within(rule).getByTestId('policy-change-edit')).toHaveTextContent('Edit')
   })
 

@@ -54,7 +54,7 @@ const PoliciesTable = ({ policies, matchedSpenderNames, onSelect }: PoliciesTabl
       header: 'RULE',
       width: 'fit',
       sticky: true,
-      // Fits an allowlist's name and recipient count beside "Guard removal", the longest change tag
+      // Fits an allowlist's name beside "Guard removal", the longest change tag
       minWidth: 280,
       cellTestId: 'policy-cell-rule',
       cell: (policy) =>
