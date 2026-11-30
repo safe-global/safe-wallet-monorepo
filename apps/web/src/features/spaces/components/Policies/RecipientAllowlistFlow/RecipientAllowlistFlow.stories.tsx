@@ -563,7 +563,6 @@ const renderEdit = () => <EditRecipientAllowlistFlow policy={editPolicy} />
 
 /** The live Payments allowlist, opened from its side panel: a card per live token with its own recipients. */
 export const EditCreate: Story = {
-  name: 'Edit · Create',
   render: renderEdit,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -575,7 +574,6 @@ const COINBASE_CHIP = new RegExp(`^Allow (Coinbase Prime|${shortenAddress(checks
 
 /** The USDT card removed and Coinbase Prime taken off USDC: the review marks both removed beside the rest. */
 export const EditReviewTwoChanges: Story = {
-  name: 'Edit · Review (2 changes)',
   render: renderEdit,
   parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }) } },
   play: async ({ canvasElement }) => {
@@ -623,7 +621,6 @@ const expectSetupActions = async (canvasElement: HTMLElement) => {
 
 /** The guard's delay is over: the second transaction replays the requested rules on the guard. */
 export const ApplyReview: Story = {
-  name: 'Apply · Review',
   render: () => (
     <ApplyAllowlistFlow
       chainId={CHAIN_ID}
@@ -638,7 +635,6 @@ export const ApplyReview: Story = {
 
 /** A removal's delay is over: applying it revokes every recipient and lets the guard be taken off. */
 export const ApplyRemovalReview: Story = {
-  name: 'Apply removal · Review',
   render: () => (
     <ApplyAllowlistFlow
       chainId={CHAIN_ID}
@@ -657,7 +653,6 @@ export const ApplyRemovalReview: Story = {
 
 /** The last transaction of a removal: both guard slots emptied, the fallback handler set back and the clean-up applied. */
 export const RemoveGuardReview: Story = {
-  name: 'Remove guard · Review',
   render: () => (
     <RemoveGuardFlow
       chainId={CHAIN_ID}
@@ -731,7 +726,6 @@ const queuedTxDetailsHandler = http.get(/\/v1\/chains\/\d+\/transactions\/[^/]+$
 
 /** A queued edit opened from the allowlist panel: the requested rules from the server, beside the request they hash to. */
 export const ConfirmQueuedReview: Story = {
-  name: 'Confirm queued · Review',
   render: () => (
     <ConfirmAllowlistFlow
       chainId={CHAIN_ID}
@@ -770,7 +764,6 @@ const firstSetupTx = new EthSafeTransaction({
 
 /** The calls of a first setup, each expanded: the rules configureImmediately sets, then the setters. */
 export const TransactionCallsFirstSetup: Story = {
-  name: 'Transaction calls · First setup',
   render: () => (
     <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>
       <AllowlistTransactionCalls safeTx={firstSetupTx} />
