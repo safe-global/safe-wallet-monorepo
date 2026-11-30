@@ -5,6 +5,7 @@ import { AbiCoder, Interface } from 'ethers'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { fireEvent, render, screen, within } from '@/tests/test-utils'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
+import { POLICY_GUARD_NAME } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
   buildAllowlistRemovalConfigurations,
@@ -300,8 +301,9 @@ describe('AllowlistTransactionCalls', () => {
     const apply = encoders.createApplyConfigurationTx(GUARD, configurations)
     render(<AllowlistTransactionCalls safeTx={safeTxOf({ to: otherContract, data: apply.data })} />)
 
-    expect(screen.queryByText('Policy guard')).not.toBeInTheDocument()
     fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(document.body).not.toHaveTextContent(POLICY_GUARD_NAME)
     expect(screen.queryByTestId('rule-allowed-recipients')).not.toBeInTheDocument()
   })
 
@@ -332,7 +334,25 @@ describe('AllowlistTransactionCalls', () => {
     render(<AllowlistTransactionCalls safeTx={safeTxOf(setGuard)} />)
 
     fireEvent.click(screen.getByTestId('action-item'))
-    expect(screen.queryByText('Policy guard')).not.toBeInTheDocument()
+
+    expect(screen.queryByText(POLICY_GUARD_NAME)).not.toBeInTheDocument()
+  })
+
+  it('should, when setGuard sets one of our guards, name it the policy guard beside the value', () => {
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(encoders.createSetGuardTx(SAFE, GUARD))} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.getByText(POLICY_GUARD_NAME)).toBeInTheDocument()
+  })
+
+  it('should, when setFallbackHandler sets a contact, name the handler by the contact', () => {
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(encoders.createSetFallbackHandlerTx(SAFE, RECIPIENT))} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.getByText('handler')).toBeInTheDocument()
+    expect(screen.getByText('Alice')).toBeInTheDocument()
   })
 
   it('should, when a batch is not sent to an official MultiSendCallOnly, show it as one call', () => {
