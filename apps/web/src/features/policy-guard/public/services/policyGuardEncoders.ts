@@ -2,17 +2,13 @@ import { AbiCoder, Interface, keccak256, type Result } from 'ethers'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { Safe__factory } from '@safe-global/utils/types/contracts/factories/@safe-global/safe-deployments/dist/assets/v1.5.0/Safe__factory'
+import {
+  POLICY_CONFIGURATION_TUPLE,
+  POLICY_GUARD_CONFIGURATION_ABI,
+} from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import type { PolicyConfiguration, SetupCallDescription } from '../types'
 
-// Hand-written from SafePolicyGuard.sol until the WA-3034 artifact package is published
-const CONFIGURATION_TUPLE = 'tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)'
-
-const policyGuardInterface = new Interface([
-  `function configureImmediately(${CONFIGURATION_TUPLE}[] configurations)`,
-  'function requestConfiguration(bytes32 configureRoot)',
-  'function invalidateRoot(bytes32 configureRoot)',
-  `function applyConfiguration(${CONFIGURATION_TUPLE}[] configurations)`,
-])
+const policyGuardInterface = new Interface(POLICY_GUARD_CONFIGURATION_ABI)
 
 const safeInterface = Safe__factory.createInterface()
 const SAFE_SETUP_METHODS = ['setGuard', 'setModuleGuard', 'setFallbackHandler']
@@ -128,7 +124,7 @@ export const createApplyConfigurationTx = (
 })
 
 export const getConfigurationRoot = (configurations: PolicyConfiguration[]): string =>
-  keccak256(AbiCoder.defaultAbiCoder().encode([`${CONFIGURATION_TUPLE}[]`], [configurations]))
+  keccak256(AbiCoder.defaultAbiCoder().encode([`${POLICY_CONFIGURATION_TUPLE}[]`], [configurations]))
 
 const toPolicyConfiguration = (configuration: Result): PolicyConfiguration => {
   const { target, selector, operation, policy, data } = configuration.toObject()

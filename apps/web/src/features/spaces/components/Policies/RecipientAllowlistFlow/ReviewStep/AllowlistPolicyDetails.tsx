@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
-import { Badge } from '@safe-global/views/components/ui/badge'
 import { Card } from '@safe-global/views/components/ui/card'
 import { Separator } from '@safe-global/views/components/ui/separator'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -21,9 +20,9 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { BlockedBadge } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/BlockedBadge'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
-import { CHANGE_BADGE } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/Summary/constants'
 import { cn } from '@safe-global/views/utils/cn'
 import TokenIcon from '@/components/common/TokenIcon'
+import ChangeBadge from '../../AllowlistDrawer/components/ChangeBadge'
 import { SafeAccountSummary } from '../../SafeAccountSelector/components/SafeAccountRow'
 import RecipientIdentity from '../components/RecipientIdentity'
 import type { AllowlistRecipientDisplay } from '../utils/allowlistDisplay'
@@ -43,12 +42,6 @@ type AllowlistPolicyDetailsProps = {
   hasNativeRule: boolean
   isEdit?: boolean
 }
-
-const ChangeBadge = ({ change }: { change: ListChange }): ReactElement => (
-  <Badge variant={CHANGE_BADGE[change].variant} size="status" shape="status" className="w-20 shrink-0 justify-center">
-    {CHANGE_BADGE[change].label}
-  </Badge>
-)
 
 /** The account on its own card, then the tokens and recipients as one card, since they are one policy. */
 const AllowlistPolicyDetails = ({
@@ -83,7 +76,7 @@ const AllowlistPolicyDetails = ({
                 >
                   {symbol}
                 </Typography>
-                {change && <ChangeBadge change={change} />}
+                {change && <ChangeBadge change={change} size="status" />}
               </span>
             ))}
           </SummaryLine>
@@ -106,7 +99,7 @@ const AllowlistPolicyDetails = ({
                 </span>
                 {change && (
                   <span className="ml-2 flex shrink-0">
-                    <ChangeBadge change={change} />
+                    <ChangeBadge change={change} size="status" />
                   </span>
                 )}
               </div>
