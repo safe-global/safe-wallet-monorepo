@@ -9,6 +9,10 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import type { Erc20TokenMetadata } from '@safe-global/store/gateway/AUTO_GENERATED/tokens'
 import type {
+  CounterpartyAnalysisDto,
+  ThreatAnalysisResponseDto,
+} from '@safe-global/store/gateway/AUTO_GENERATED/safe-shield'
+import type {
   CustomTransactionInfo,
   Transaction,
   TransactionDetails,
@@ -589,7 +593,29 @@ export const EditReviewTwoChanges: Story = {
   },
 }
 
-const guardInstalledHandlers = handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD })
+const safeShieldHandlers = [
+  http.post(/\/v1\/chains\/\d+\/security\/0x[a-fA-F0-9]+\/counterparty-analysis$/, () =>
+    HttpResponse.json<CounterpartyAnalysisDto>({ recipient: {}, contract: {}, deadlock: {} }),
+  ),
+  http.post(/\/v1\/chains\/\d+\/security\/0x[a-fA-F0-9]+\/threat-analysis$/, () =>
+    HttpResponse.json<ThreatAnalysisResponseDto>({
+      THREAT: [
+        {
+          severity: 'OK',
+          type: 'NO_THREAT',
+          title: 'No threat detected',
+          description: 'Threat analysis found no issues',
+        },
+      ],
+      BALANCE_CHANGE: [],
+    }),
+  ),
+]
+
+const guardInstalledHandlers = [
+  ...safeShieldHandlers,
+  ...handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }),
+]
 
 /** USDC to the payroll and the contractor. */
 const allowlistRules = [{ tokenAddress: SEPOLIA_USDC, recipients: [PAYROLL, CONTRACTOR].map(checksumAddress) }]
