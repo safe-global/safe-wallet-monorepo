@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { encodeGuardCheck } from '@safe-global/utils/services/policy-guard'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import { getRpcErrorContext } from '@/hooks/wallets/rpcEndpointInfo'
@@ -120,6 +120,23 @@ describe('useGuardPolicyChecks', () => {
     await waitFor(() =>
       expect(logError).toHaveBeenCalledWith(ErrorCodes._656, error, getRpcErrorContext(provider as never)),
     )
+    expect(result.current).toEqual({ blocked: undefined, isAllowed: false })
+  })
+
+  it('should, when the RPC rate-limits the guard check, give no verdict and log nothing', async () => {
+    mockSafe(POLICY_GUARD)
+    const rateLimit = Object.assign(new Error('Too Many Requests'), {
+      code: 'SERVER_ERROR',
+      response: { statusCode: 429 },
+    })
+    const call = jest.fn().mockRejectedValue(rateLimit)
+    mockProvider(call)
+
+    const { result } = renderHook(() => useGuardPolicyChecks([TRANSFER]))
+    await waitFor(() => expect(call).toHaveBeenCalled())
+    await act(() => Promise.resolve())
+
+    expect(logError).not.toHaveBeenCalled()
     expect(result.current).toEqual({ blocked: undefined, isAllowed: false })
   })
 
