@@ -1,10 +1,12 @@
-import { act, renderHook } from '@/tests/test-utils'
+import { faker } from '@faker-js/faker'
+import { act, fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { OperationType } from '@safe-global/types-kit'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { SAVE_CONFIGURATION_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import { getStoreInstance } from '@/store'
 import { usePoliciesCreateConfigurationRequestV1Mutation } from '@/store/api/gateway/spacePolicies'
-import { showNotification } from '@/store/notificationsSlice'
+import { selectNotifications } from '@/store/notificationsSlice'
 import { useCurrentSpaceId } from '../../../../../public/hooks/useCurrentSpaceId'
 import { Errors, logError } from '@/services/exceptions'
 import { useSaveAllowlistConfiguration } from '../useSaveAllowlistConfiguration'
@@ -19,20 +21,18 @@ jest.mock('@/services/exceptions', () => ({
   logError: jest.fn(),
 }))
 jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
-jest.mock('@/store/notificationsSlice', () => ({
-  ...jest.requireActual('@/store/notificationsSlice'),
-  showNotification: jest.fn((payload: unknown) => ({ type: 'notifications/show', payload })),
-}))
 
-const SAFE = '0x0000000000000000000000000000000000000001'
-const ROOT = '0xroot'
+const CHAIN_ID = '11155111'
+const SPACE_ID = faker.string.numeric(4)
+const SAFE = fakerChecksummedAddress()
+const ROOT = faker.string.hexadecimal({ length: 64, casing: 'lower' })
 const configurations: PolicyConfiguration[] = [
   {
-    target: '0x0000000000000000000000000000000000000def',
-    selector: '0xa9059cbb',
+    target: fakerChecksummedAddress(),
+    selector: faker.string.hexadecimal({ length: 8, casing: 'lower' }),
     operation: OperationType.Call,
-    policy: '0x0000000000000000000000000000000000000abc',
-    data: '0x1234',
+    policy: fakerChecksummedAddress(),
+    data: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
   },
 ]
 
@@ -45,8 +45,8 @@ describe('useSaveAllowlistConfiguration', () => {
     unwrap.mockResolvedValue({})
     mutate.mockReturnValue({ unwrap })
     ;(usePoliciesCreateConfigurationRequestV1Mutation as jest.Mock).mockReturnValue([mutate, { isLoading: false }])
-    ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: '11155111', safeAddress: SAFE })
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue('42')
+    ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE })
+    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)
   })
 
   it('posts root and configurations for the scoped Safe in the current space', async () => {
@@ -59,14 +59,14 @@ describe('useSaveAllowlistConfiguration', () => {
 
     expect(saved).toBe(true)
     expect(mutate).toHaveBeenCalledWith({
-      spaceId: '42',
-      chainId: '11155111',
+      spaceId: SPACE_ID,
+      chainId: CHAIN_ID,
       safeAddress: SAFE,
       createPolicyConfigurationRequestDto: { root: ROOT, configurations },
     })
   })
 
-  it('shows SAVE_CONFIGURATION_ERROR and resolves false when the request fails', async () => {
+  it('should, when the request fails, show the save error and resolve false', async () => {
     unwrap.mockRejectedValue(new Error('boom'))
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 
@@ -77,9 +77,9 @@ describe('useSaveAllowlistConfiguration', () => {
 
     expect(saved).toBe(false)
     expect(logError).toHaveBeenCalledWith(Errors._655, expect.any(Error))
-    expect(showNotification).toHaveBeenCalledWith(
+    expect(selectNotifications(getStoreInstance().getState())).toEqual([
       expect.objectContaining({ variant: 'error', message: SAVE_CONFIGURATION_ERROR }),
-    )
+    ])
   })
 
   it('resolves false without a space id and posts nothing', async () => {
