@@ -10,15 +10,17 @@ import type { PolicyConfiguration } from '../../types'
 import { encodeErc20TransferPolicyData } from '../allowlistConfigurations'
 import { estimateConfigurationGas, getConfigurationLimitError, isAllowlistRemovable } from '../allowlistLimits'
 
+const PERMISSION_NONE = 0
+
 const addresses = (count: number): string[] =>
   Array.from({ length: count }, () => getAddress(faker.finance.ethereumAddress()))
 
-const tokenRule = (recipients: string[]): PolicyConfiguration => ({
+const tokenRule = (recipients: string[], permission?: number): PolicyConfiguration => ({
   target: getAddress(faker.finance.ethereumAddress()),
   selector: '0xa9059cbb',
   operation: OperationType.Call,
   policy: getAddress(faker.finance.ethereumAddress()),
-  data: encodeErc20TransferPolicyData(recipients),
+  data: encodeErc20TransferPolicyData(recipients, permission),
 })
 
 const ruleWithoutData = (): PolicyConfiguration => ({
@@ -34,6 +36,12 @@ describe('estimateConfigurationGas', () => {
     const configurations = [tokenRule(addresses(2)), ruleWithoutData()]
 
     expect(estimateConfigurationGas(configurations)).toBe(406_000 + 2 * 119_000 + 2 * 112_000)
+  })
+
+  it('should, when a token rule revokes its recipients, count each revoked recipient', () => {
+    const configurations = [tokenRule(addresses(2), PERMISSION_NONE)]
+
+    expect(estimateConfigurationGas(configurations)).toBe(406_000 + 119_000 + 2 * 112_000)
   })
 })
 
