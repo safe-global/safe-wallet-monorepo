@@ -21,9 +21,9 @@ const setup = createMockStory({
   handlers: [http.get(SPACE_QUEUE_URL, () => HttpResponse.json(toQueuePage(QUEUE_SECTIONS)))],
 })
 
-// Prototype: the Workspace queue with private notes, in the app's full page with its sidebar.
+// Prototype: step 3 of 3, the Workspace queue with private notes, in the app's full page with its sidebar.
 const meta = {
-  title: 'Pages/Spaces/Transactions',
+  title: 'Pages/Private notes/Workspace queue',
   component: SpaceTransactionsPage,
   args: { spaceId: SPACE_ID },
   parameters: { layout: 'fullscreen', ...setup.parameters, msw: { handlers: [TX_DETAILS_HANDLER, ...setup.handlers] } },
@@ -36,7 +36,7 @@ type Story = StoryObj<typeof meta>
 const NOTED = ['a-1-56', 'a-1-57a', 'b-1-4']
 
 /** Three of five transactions carry a note */
-export const PrivateNotes: Story = {
+export const WithNotes: Story = {
   decorators: [
     withPrivateNotes(() => ({
       notes: { [NOTED[0]]: STORY_NOTES.invoice(), [NOTED[1]]: STORY_NOTES.pressure(), [NOTED[2]]: STORY_NOTES.long() },
@@ -45,6 +45,6 @@ export const PrivateNotes: Story = {
 }
 
 /** After a downgrade or the end of a trial: the notes are kept, members cannot read them */
-export const PrivateNotesHidden: Story = {
+export const Hidden: Story = {
   decorators: [withPrivateNotes({ notes: Object.fromEntries(NOTED.map((txId) => [txId, HIDDEN_STORY_NOTE])) })],
 }
