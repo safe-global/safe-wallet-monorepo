@@ -4,6 +4,8 @@ import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { getPolicyEngineAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { buildAllowlistChangeConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { getInstalledFallback, getRuleKind } from '../ruleKind'
 
 const CHAIN_ID = '11155111'
@@ -86,6 +88,26 @@ describe('getRuleKind', () => {
     )
 
     expect(getRuleKind(CHAIN_ID, entry({ data }), SAFE)).toBe('erc20')
+  })
+
+  it('should, when an edit adds, revokes and removes rules, give every configuration it builds a known rule kind', () => {
+    const [usdc, dai, alice, bob, carol] = Array.from({ length: 5 }, fakerChecksummedAddress)
+    const configurations = buildAllowlistChangeConfigurations(
+      CHAIN_ID,
+      [
+        { tokenAddress: usdc, recipients: [alice, bob] },
+        { tokenAddress: dai, recipients: [alice] },
+        { tokenAddress: ZERO_ADDRESS, recipients: [alice] },
+      ],
+      [
+        { tokenAddress: usdc, recipients: [alice, carol] },
+        { tokenAddress: ZERO_ADDRESS, recipients: [carol] },
+      ],
+    )
+
+    const kinds = configurations.map((configuration) => getRuleKind(CHAIN_ID, configuration, SAFE))
+
+    expect(kinds).toEqual(['erc20', 'erc20Revoke', 'erc20Revoke', 'removal', 'native', 'removal'])
   })
 })
 
