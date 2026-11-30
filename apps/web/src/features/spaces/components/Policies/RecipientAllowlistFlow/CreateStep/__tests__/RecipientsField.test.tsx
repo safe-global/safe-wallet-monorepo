@@ -38,6 +38,7 @@ jest.mock('@/hooks/useChains', () => ({
 
 const CHAIN_ID = '11155111'
 const OTHER_CHAIN_ID = '1'
+const OTHER_CHAIN_SHORT_NAME = 'eth'
 const SAFE_ADDRESS = fakerChecksummedAddress()
 
 const contact = (name: string, source: ContactSource, chainIds = [CHAIN_ID]): ExtendedContact => ({
@@ -161,6 +162,27 @@ describe('RecipientsField', () => {
 
     expect(onChange).toHaveBeenCalledWith([{ address: pasted }])
     expect(search()).toHaveValue('')
+  })
+
+  it("should, when an address is pasted with the Safe's chain prefix, add it checksummed without the prefix", async () => {
+    const pasted = fakerChecksummedAddress()
+    const { user, onChange } = renderField()
+
+    await user.click(search())
+    await user.paste(`${CHAIN.shortName}:${pasted.toLowerCase()}`)
+    await user.click(screen.getByRole('option', { name: new RegExp(RECIPIENT_FALLBACK_NAME) }))
+
+    expect(onChange).toHaveBeenCalledWith([{ address: pasted }])
+  })
+
+  it("should, when an address is pasted with another chain's prefix, show the mismatch instead of an option", async () => {
+    const { user } = renderField()
+
+    await user.click(search())
+    await user.paste(`${OTHER_CHAIN_SHORT_NAME}:${fakerChecksummedAddress()}`)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(`"${OTHER_CHAIN_SHORT_NAME}" doesn't match the current chain`)
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
   })
 
   it("should, when a contact's address is pasted, offer the contact", async () => {
