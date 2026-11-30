@@ -16,7 +16,7 @@ import type { AllowlistRule } from '../../types'
 import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
-import { useHeldRootsReader } from '@/features/policy-guard/public/hooks/useHeldRootsReader'
+import { useHeldRequests } from '../../../hooks/useHeldRequests'
 import {
   createInvalidateRootTx,
   createRequestConfigurationTx,
@@ -46,7 +46,7 @@ jest.mock('@/features/policy-guard/public/services/policyEngineDeployments', () 
   return { ...actual, getPolicyGuardAddress: (chainId: string) => mockConfiguredGuard(chainId) }
 })
 jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
-jest.mock('@/features/policy-guard/public/hooks/useHeldRootsReader', () => ({ useHeldRootsReader: jest.fn() }))
+jest.mock('../../../hooks/useHeldRequests', () => ({ useHeldRequests: jest.fn() }))
 
 const CHAIN_ID = '11155111'
 const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
@@ -59,7 +59,6 @@ const erc20Rules: AllowlistRule[] = [{ tokenAddress: TOKEN, recipients: [RECIPIE
 const nativeRules: AllowlistRule[] = [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }]
 const builtTx = { data: { to: SAFE } }
 
-const heldRoots = jest.fn()
 const setSafeTx = jest.fn()
 const setSafeTxError = jest.fn()
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -87,19 +86,21 @@ describe('useBuildAllowlistTransaction', () => {
     mockBuildConfigurations.mockImplementation(mockServices.buildAllowlistConfigurations)
     ;(useSafeScope as jest.Mock).mockReturnValue(scope)
     ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue(builtTx)
-    jest.mocked(useHeldRootsReader).mockReturnValue(heldRoots)
-    heldRoots.mockResolvedValue([])
+    jest.mocked(useHeldRequests).mockReturnValue({ roots: [] })
     mockFeature()
   })
 
   it('should, when the guard still holds the root of an identical request, withdraw it before requesting it again', async () => {
     mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
-    heldRoots.mockImplementation((_guard: string, _safe: string, roots: string[]) => Promise.resolve(roots))
-    const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
-
+    const { result, rerender } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
     await waitFor(() => expect(result.current.root).toBeDefined())
     const root = result.current.root as string
-    expect(heldRoots).toHaveBeenCalledWith(GUARD_180, SAFE, [root])
+
+    jest.mocked(useHeldRequests).mockReturnValue({ roots: [root] })
+    rerender()
+
+    expect(useHeldRequests).toHaveBeenLastCalledWith(CHAIN_ID, SAFE, GUARD_180)
+    await waitFor(() => expect(result.current.txs).toHaveLength(2))
     expect(sentBatch()).toEqual([
       createInvalidateRootTx(GUARD_180, root),
       createRequestConfigurationTx(GUARD_180, root),
@@ -107,12 +108,31 @@ describe('useBuildAllowlistTransaction', () => {
     expect(result.current.txs).toEqual(sentBatch())
   })
 
-  it('should, when no guard is set up yet, not read the held roots', async () => {
+  it('should, when no guard is set up yet, not read the requests that a guard holds', async () => {
     mockGuard({ state: { status: 'none' } })
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(heldRoots).not.toHaveBeenCalled()
+    expect(useHeldRequests).toHaveBeenLastCalledWith(CHAIN_ID, SAFE, undefined)
+  })
+
+  it('should set the read error and no transaction, when the requests that the guard holds cannot be read', () => {
+    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    jest.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
+    const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
+
+    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_READ_ERROR }))
+    expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
+    expect(result.current.configurations).toBeUndefined()
+  })
+
+  it('should set neither a transaction nor an error, while the requests that the guard holds are loading', () => {
+    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    jest.mocked(useHeldRequests).mockReturnValue({})
+    renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
+
+    expect(setSafeTxError).not.toHaveBeenCalledWith(expect.anything())
+    expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
   })
 
   it('sets a multisend of 4 calls when no guard is set up', async () => {

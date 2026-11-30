@@ -6,6 +6,7 @@ import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/comp
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import {
   ALLOWLIST_UNAVAILABLE_ERROR,
+  GUARD_READ_ERROR,
   TOO_MANY_RECIPIENTS_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
@@ -15,7 +16,7 @@ import {
   createRequestConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import { useHeldRootsReader } from '@/features/policy-guard/public/hooks/useHeldRootsReader'
+import { useHeldRequests } from '../../hooks/useHeldRequests'
 import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { useBuildRemoveAllowlistTransaction } from '../useBuildRemoveAllowlistTransaction'
@@ -25,7 +26,7 @@ jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   useSafeScope: jest.fn(),
 }))
 jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
-jest.mock('@/features/policy-guard/public/hooks/useHeldRootsReader', () => ({ useHeldRootsReader: jest.fn() }))
+jest.mock('../../hooks/useHeldRequests', () => ({ useHeldRequests: jest.fn() }))
 
 const CHAIN_ID = '11155111'
 const SAFE = faker.finance.ethereumAddress()
@@ -37,7 +38,6 @@ const rules = [
 const scope = { chainId: CHAIN_ID, safeAddress: SAFE, sdk: {} }
 const builtTx = { data: { to: GUARD } }
 
-const heldRoots = jest.fn()
 const setSafeTx = jest.fn()
 const setSafeTxError = jest.fn()
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -52,18 +52,17 @@ describe('useBuildRemoveAllowlistTransaction', () => {
     ;(useSafeScope as jest.Mock).mockReturnValue(scope)
     jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
     ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue(builtTx)
-    jest.mocked(useHeldRootsReader).mockReturnValue(heldRoots)
-    heldRoots.mockResolvedValue([])
+    jest.mocked(useHeldRequests).mockReturnValue({ roots: [] })
   })
 
   it('should, when the guard still holds the clean-up of an earlier removal, withdraw it before requesting both roots', async () => {
     const deletion = buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules })
     const cleanupRoot = getConfigurationRoot(buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE))
-    heldRoots.mockResolvedValue([cleanupRoot])
+    jest.mocked(useHeldRequests).mockReturnValue({ roots: [cleanupRoot] })
     renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(heldRoots).toHaveBeenCalledWith(GUARD, SAFE, [getConfigurationRoot(deletion), cleanupRoot])
+    expect(useHeldRequests).toHaveBeenLastCalledWith(CHAIN_ID, SAFE, GUARD)
     expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(
       [
         createInvalidateRootTx(GUARD, cleanupRoot),
@@ -99,6 +98,24 @@ describe('useBuildRemoveAllowlistTransaction', () => {
     ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, sdk: undefined })
     const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
+    expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
+    expect(result.current).toBeUndefined()
+  })
+
+  it('should set the read error and return nothing, when the requests that the guard holds cannot be read', () => {
+    jest.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
+    const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
+
+    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_READ_ERROR }))
+    expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
+    expect(result.current).toBeUndefined()
+  })
+
+  it('should not build, while the requests that the guard holds are loading', () => {
+    jest.mocked(useHeldRequests).mockReturnValue({})
+    const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
+
+    expect(setSafeTxError).not.toHaveBeenCalledWith(expect.anything())
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     expect(result.current).toBeUndefined()
   })

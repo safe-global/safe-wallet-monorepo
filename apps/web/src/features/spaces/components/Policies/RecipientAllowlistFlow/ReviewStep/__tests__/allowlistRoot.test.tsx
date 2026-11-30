@@ -24,7 +24,11 @@ jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
   usePolicyGuard: jest.fn(),
 }))
 jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
-jest.mock('@/store/api/gateway/spacePolicies', () => ({ usePoliciesCreateConfigurationRequestV1Mutation: jest.fn() }))
+const mockNoPendingChanges = { currentData: [] }
+jest.mock('@/store/api/gateway/spacePolicies', () => ({
+  usePoliciesCreateConfigurationRequestV1Mutation: jest.fn(),
+  useSpacePoliciesGetPendingPoliciesV1Query: () => mockNoPendingChanges,
+}))
 jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
 
 const CHAIN_ID = '11155111'
