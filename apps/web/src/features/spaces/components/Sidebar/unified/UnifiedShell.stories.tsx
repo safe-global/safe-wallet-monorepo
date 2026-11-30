@@ -9,9 +9,16 @@ import { createMockStory } from '@/stories/mocks/createMockStory'
 import { createChainData, createChainsPageDataV2 } from '@/stories/mocks/chains'
 import { createMockRouter } from '@/stories/routerDecorator'
 import { AppRoutes } from '@/config/routes'
-import { getMockSafes, getPersonalSafes, hasWorkspace, MOCK_SPACE_ID } from './fixtures'
+import { getMockSafes, getPersonalSafes, getSafeAddress, hasWorkspace, MOCK_SPACE_ID } from './fixtures'
 import { ProPreview } from './ProPreview'
-import { SafeOverview, WorkspaceHome } from './HomePages'
+import { PAGE_MAIN_CLASS, SafeOverview, WorkspaceHome } from './HomePages'
+import { WorkspaceTransactions } from './WorkspaceTransactions'
+import {
+  QUEUE_SECTIONS,
+  SPACE_QUEUE_URL,
+  TX_DETAILS_HANDLER,
+  toQueuePage,
+} from '../../SpaceTransactions/SpaceTransactionQueue.storyData'
 import { useShell } from './useShell'
 import { DEFAULT_SCENARIO, PLAN_OPTIONS, PREVIEW_ROUTE, SCENARIO_KEY, SWITCH_KEY, type Scenario } from './scenario'
 import { getShellPageKey, SHELL_PAGES } from './shellPages'
@@ -69,11 +76,12 @@ const Canvas = (): ReactElement => {
   const key = getShellPageKey(pathname, query.feature)
   const shell = useShell()
 
+  if (pathname === AppRoutes.spaces.transactions) return <WorkspaceTransactions shell={shell} />
   if (pathname === PREVIEW_ROUTE || pathname.startsWith(AppRoutes.spaces.index)) return <ProPreview />
   if (key === 'overview') return shell.safe ? <SafeOverview shell={shell} /> : <WorkspaceHome shell={shell} />
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-2 p-6 md:p-10" data-testid="story-canvas">
+    <main className={PAGE_MAIN_CLASS} data-testid="story-canvas">
       <h1 className="text-2xl font-bold">{key ? SHELL_PAGES[key].label : 'Page'}</h1>
       <p className="text-muted-foreground">
         Today&apos;s page renders here, unchanged. This prototype is the app bar and the sidebar only.
@@ -109,7 +117,27 @@ const setup = createMockStory({ scenario: 'efSafe', wallet: 'owner', layout: 'fu
 
 // Earn is off in the mock networks. It is on here, as it is for a Safe that has Earn in its sidebar today.
 // First in the list, because the first matching handler wins.
-const handlers = [http.get(/\/v2\/chains$/, () => HttpResponse.json(chainsWithEarn)), ...setup.handlers]
+// The shipped Transactions page's own mock queue, on the prototype's Treasury and Ops payroll. Filters by Safe.
+const [TREASURY, OPS_PAYROLL] = getMockSafes(3).map(({ safe }) => getSafeAddress(safe))
+const [QUEUE_SAFE_A, QUEUE_SAFE_B] = [...new Set(QUEUE_SECTIONS.map(({ safeAddress }) => safeAddress))]
+const PROTOTYPE_QUEUE: typeof QUEUE_SECTIONS = JSON.parse(
+  JSON.stringify(QUEUE_SECTIONS).replaceAll(QUEUE_SAFE_A, TREASURY).replaceAll(QUEUE_SAFE_B, OPS_PAYROLL),
+)
+const queueHandler = http.get(SPACE_QUEUE_URL, ({ request }) => {
+  const safes = new URL(request.url).searchParams.get('safes')
+  const wanted = safes?.split(',').map((entry) => entry.split(':')[1]?.toLowerCase())
+  const sections = wanted
+    ? PROTOTYPE_QUEUE.filter(({ safeAddress }) => wanted.includes(safeAddress.toLowerCase()))
+    : PROTOTYPE_QUEUE
+  return HttpResponse.json(toQueuePage(sections))
+})
+
+const handlers = [
+  http.get(/\/v2\/chains$/, () => HttpResponse.json(chainsWithEarn)),
+  queueHandler,
+  TX_DETAILS_HANDLER,
+  ...setup.handlers,
+]
 
 const meta = {
   title: 'Prototypes/Unified shell',

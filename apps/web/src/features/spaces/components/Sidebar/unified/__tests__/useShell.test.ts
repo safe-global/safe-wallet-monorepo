@@ -84,8 +84,8 @@ describe('useShell', () => {
     act(() => void result.current.pickSafe('business', OPS))
 
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/transactions/history',
-      query: { safe: OPS, spaceId: MOCK_SPACE_ID },
+      pathname: '/spaces/transactions',
+      query: { spaceId: MOCK_SPACE_ID, safe: OPS },
     })
   })
 

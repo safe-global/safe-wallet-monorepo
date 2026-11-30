@@ -29,6 +29,10 @@ import type { Shell } from './useShell'
 
 // Every figure, name and date on these pages is made up for the demo.
 
+/** Every page in the shell: the same column, so its title sits level with the Workspace row in the sidebar. */
+export const PAGE_MAIN_CLASS =
+  'mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10'
+
 const usd = (value: number): string =>
   new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -207,10 +211,7 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
   ]
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10"
-      data-testid="unified-workspace-home"
-    >
+    <main className={PAGE_MAIN_CLASS} data-testid="unified-workspace-home">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">{shell.workspace.name}</h1>
         <WorkspaceTags shell={shell} />
@@ -354,12 +355,9 @@ export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
   const transactions = hrefOf(shell, 'transactions')
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10"
-      data-testid="unified-safe-overview"
-    >
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Overview</h1>
+    <main className={PAGE_MAIN_CLASS} data-testid="unified-safe-overview">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-bold">{safe?.name ?? 'Overview'}</h1>
         {safe && (
           <div className="flex flex-wrap items-center gap-1.5" data-testid="unified-overview-tags">
             {chain && (

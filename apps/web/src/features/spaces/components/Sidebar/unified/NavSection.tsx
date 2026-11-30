@@ -6,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { ChevronDown, CircleDollarSign, Radar, Vault } from 'lucide-react'
+import { Cable, ChevronDown, CircleDollarSign, Radar, Vault } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@safe-global/views/components/ui/collapsible'
 import {
@@ -22,16 +22,18 @@ import { cn } from '@safe-global/views/utils/cn'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import css from '../styles.module.css'
 
-export type SectionId = 'safes' | 'monitor' | 'defi'
+export type SectionId = 'safes' | 'monitor' | 'defi' | 'connect'
 
 const SECTIONS: Record<SectionId, { label: string; icon: ComponentType<{ className?: string }> }> = {
   safes: { label: 'Safes', icon: Vault },
   monitor: { label: 'Monitor', icon: Radar },
   defi: { label: 'Defi', icon: CircleDollarSign },
+  connect: { label: 'Connect', icon: Cable },
 }
 
 // Kept outside React, so a section stays as the user left it when the sidebar swaps levels or the drawer closes.
-const closedSections = new Set<SectionId>()
+// Connect starts folded away; the rest start open.
+const closedSections = new Set<SectionId>(['connect'])
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => {
   listeners.add(listener)

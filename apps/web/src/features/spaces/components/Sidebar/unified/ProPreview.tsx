@@ -8,7 +8,7 @@ import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import { TRIAL_CTA } from './fixtures'
 import { PREVIEW_ROUTE, useIsPrototypeOn, useScenario } from './scenario'
 import { getIntendedUrl, getShellPageKey, SHELL_PAGES } from './shellPages'
-import { WorkspaceHome } from './HomePages'
+import { PAGE_MAIN_CLASS, WorkspaceHome } from './HomePages'
 import { useShell } from './useShell'
 
 const PLAN_ROWS = [
@@ -71,8 +71,9 @@ export const ProPreview = (): ReactElement => {
     )
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 md:p-10" data-testid="unified-stand-in">
+    <main className={PAGE_MAIN_CLASS} data-testid="unified-stand-in">
       <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-bold">{(!shell.safe && page.workspaceLabel) || page.label}</h1>
         {(isLocked || isNarrowed) && (
           <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {isLocked && (
@@ -83,7 +84,6 @@ export const ProPreview = (): ReactElement => {
             {isNarrowed && <Badge variant="outline">Filter: {shell.pickedSafe?.name}</Badge>}
           </span>
         )}
-        <h1 className="text-2xl font-bold">{(!shell.safe && page.workspaceLabel) || page.label}</h1>
         {page.what && <p className="text-muted-foreground">{page.what}</p>}
       </header>
 

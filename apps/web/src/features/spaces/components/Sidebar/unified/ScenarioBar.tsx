@@ -33,7 +33,7 @@ const Segment = <T extends string | number>({
 }): ReactElement => (
   <>
     <span className="text-[11px] text-muted-foreground">{label}</span>
-    <div role="radiogroup" aria-label={label} className="flex w-fit flex-wrap gap-0.5 rounded-md bg-muted p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex w-fit flex-wrap gap-0.5 rounded-[7px] bg-muted p-0.5">
       {options.map((option) => {
         const isSelected = option.value === value
         return (

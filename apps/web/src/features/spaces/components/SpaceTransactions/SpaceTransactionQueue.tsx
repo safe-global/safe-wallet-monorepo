@@ -52,8 +52,27 @@ const QueueBody = memo(function QueueBody({
   )
 })
 
-const SpaceTransactionQueue = ({ spaceId }: { spaceId: string }): ReactElement => {
-  const [filters, setFilters] = useState<SpaceQueueFilters>(NO_SPACE_QUEUE_FILTERS)
+type SpaceTransactionQueueProps = {
+  spaceId: string
+  /** The filters to start with, such as one Safe. */
+  initialFilters?: SpaceQueueFilters
+  /** Called instead of widening the list when the Safe filter is cleared. */
+  onSafeFilterCleared?: () => void
+}
+
+const SpaceTransactionQueue = ({
+  spaceId,
+  initialFilters = NO_SPACE_QUEUE_FILTERS,
+  onSafeFilterCleared,
+}: SpaceTransactionQueueProps): ReactElement => {
+  const [filters, setFiltersState] = useState<SpaceQueueFilters>(initialFilters)
+  const setFilters = useCallback(
+    (next: SpaceQueueFilters) => {
+      if (onSafeFilterCleared && filters.safes.length > 0 && next.safes.length === 0) return onSafeFilterCleared()
+      setFiltersState(next)
+    },
+    [filters.safes.length, onSafeFilterCleared],
+  )
   const [search, setSearch] = useState('')
   // Remounts the toolbar so the search box, which holds its own text, empties too
   const [toolbarKey, setToolbarKey] = useState(0)
@@ -75,7 +94,7 @@ const SpaceTransactionQueue = ({ spaceId }: { spaceId: string }): ReactElement =
     setFilters(NO_SPACE_QUEUE_FILTERS)
     setSearch('')
     setToolbarKey((key) => key + 1)
-  }, [])
+  }, [setFilters])
 
   return (
     <div className="flex flex-col gap-6">

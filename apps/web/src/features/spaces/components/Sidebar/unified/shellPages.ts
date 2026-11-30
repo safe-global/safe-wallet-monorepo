@@ -326,6 +326,13 @@ const getAllSafesLink = (page: ShellPage, context: ShellContext): ShellLink => {
 /** Where a nav item goes for the open workspace and the picked Safe. Safe pages keep their existing URL. */
 export const getShellLink = (key: ShellPageKey, context: ShellContext): ShellLink => {
   const page = SHELL_PAGES[key]
+  // Inside a Workspace, a Safe's Transactions is the Workspace's page filtered to that Safe, on every plan.
+  if (key === 'transactions' && context.isWorkspace && context.safe) {
+    return {
+      kind: 'page',
+      href: { pathname: AppRoutes.spaces.transactions, query: { spaceId: MOCK_SPACE_ID, safe: context.safe } },
+    }
+  }
   if (isWorkspacePage(page)) return getWorkspacePageLink(page, context)
   if (!context.safe || !page.safeRoute) return getAllSafesLink(page, context)
   return {

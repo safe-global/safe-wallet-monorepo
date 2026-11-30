@@ -1,6 +1,6 @@
 import { useRef, type MouseEvent, type ReactElement } from 'react'
 import Link from 'next/link'
-import { PanelLeft, Search } from 'lucide-react'
+import { ArrowLeft, PanelLeft, Search } from 'lucide-react'
 import IconAction from '@safe-global/views/components/common/IconAction'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import { useSidebar } from '@safe-global/views/components/ui/sidebar'
@@ -31,6 +31,8 @@ export const ShellBrand = ({ isRail, onToggle, onSearch, className }: ShellBrand
     event.preventDefault()
     void shell.pickSafe('accounts', null, 'overview')
   }
+  // Inside a Safe the logo gives way to the way back to its Workspace.
+  const hasBack = !!shell.safe && shell.hasAllSafes
 
   return (
     <div className={cn('flex min-w-0 shrink-0 items-center justify-between gap-2', css.refinedBar, className)}>
@@ -50,23 +52,36 @@ export const ShellBrand = ({ isRail, onToggle, onSearch, className }: ShellBrand
         </button>
       ) : (
         <>
-          <Link
-            href={AppRoutes.welcome.accounts}
-            onClick={goToAccounts}
-            aria-label={`Safe ${shell.hasPro ? 'Pro' : 'Free'}, all Safe Accounts`}
-            className={cn('flex shrink-0 items-center pl-2.5 text-foreground', css.brandLockup)}
-            data-testid="logo-container"
-          >
-            <LogoMark />
-            <SafeWordmark className={css.brandWordmark} aria-hidden />
-            <span
-              className={cn(css.brandTier, shell.hasPro && css.brandTierPro)}
-              aria-hidden
-              data-testid="unified-tier-badge"
+          {hasBack ? (
+            <button
+              type="button"
+              onClick={() => void shell.pickSafe(shell.workspace.id, null)}
+              aria-label={`Back to ${shell.workspace.name}`}
+              className={css.brandBack}
+              data-testid="unified-safe-back"
             >
-              {shell.hasPro ? 'Pro' : 'Free'}
-            </span>
-          </Link>
+              <ArrowLeft aria-hidden />
+              <span className="truncate">{shell.workspace.name}</span>
+            </button>
+          ) : (
+            <Link
+              href={AppRoutes.welcome.accounts}
+              onClick={goToAccounts}
+              aria-label={`Safe ${shell.hasPro ? 'Pro' : 'Free'}, all Safe Accounts`}
+              className={cn('flex shrink-0 items-center pl-2.5 text-foreground', css.brandLockup)}
+              data-testid="logo-container"
+            >
+              <LogoMark />
+              <SafeWordmark className={css.brandWordmark} aria-hidden />
+              <span
+                className={cn(css.brandTier, shell.hasPro && css.brandTierPro)}
+                aria-hidden
+                data-testid="unified-tier-badge"
+              >
+                {shell.hasPro ? 'Pro' : 'Free'}
+              </span>
+            </Link>
+          )}
           <span className={cn('flex items-center', css.brandTools)}>
             <IconAction onClick={onSearch} aria-label="Search">
               <Search className="size-5" strokeWidth={ICON_STROKE} />

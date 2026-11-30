@@ -22,6 +22,7 @@ import { useAppDispatch } from '@/store'
 import { openGlobalSearch } from '@/features/global-search/public/store/globalSearchSlice'
 import css from '../styles.module.css'
 import { NavItem } from '../variants/NavItem/NavItem'
+import { ConnectRows } from './ConnectRows'
 import { NavSection } from './NavSection'
 import { getNewLabel, NewMenu } from './NewMenu'
 import { ProNavItem } from './ProNavItem'
@@ -91,7 +92,7 @@ const ShellNavItem = ({ pageKey, shell, rules, isMain }: ItemProps): ReactElemen
   const isSafePage = link.href.pathname === page.safeRoute
   if (isSafePage && rules.isHidden(page.safeRoute)) return null
 
-  const hasQueue = isSafePage && pageKey === 'transactions' && !!rules.queueSize
+  const hasQueue = !!shell.safe && pageKey === 'transactions' && !!rules.queueSize
   const queueCount = Number(rules.queueSize)
 
   return (
@@ -100,7 +101,7 @@ const ShellNavItem = ({ pageKey, shell, rules, isMain }: ItemProps): ReactElemen
         icon,
         label,
         href: link.href.pathname,
-        link: hasQueue ? { ...link.href, pathname: AppRoutes.transactions.queue } : link.href,
+        link: hasQueue && isSafePage ? { ...link.href, pathname: AppRoutes.transactions.queue } : link.href,
         isActive,
         disabled: isSafePage && rules.isDisabled(page.safeRoute),
         badge: hasQueue ? queueCount || rules.queueSize : undefined,
@@ -162,6 +163,11 @@ export const ShellSidebarContent = (): ReactElement => {
   const safeLists = (
     <>
       <NavGroup>
+        {safe && (
+          <SidebarMenuItem>
+            <SafeItem shell={shell} />
+          </SidebarMenuItem>
+        )}
         {items(FREE_MAIN)}
         {newRow}
       </NavGroup>
@@ -171,11 +177,18 @@ export const ShellSidebarContent = (): ReactElement => {
     </>
   )
 
+  const connect = (
+    <NavSection id="connect">
+      <ConnectRows />
+    </NavSection>
+  )
+
   const lists = (): ReactElement =>
     isSafeLevel ? (
       <>
         {safeLists}
         {!isWorkspace && monitor}
+        {connect}
       </>
     ) : (
       <>
@@ -190,6 +203,7 @@ export const ShellSidebarContent = (): ReactElement => {
         <NavSection id="safes" count={shell.workspace.safes.length}>
           <SafeRows shell={shell} />
         </NavSection>
+        {connect}
       </>
     )
 
@@ -198,7 +212,7 @@ export const ShellSidebarContent = (): ReactElement => {
       {isRail && <RailTooltips />}
       <motion.div key={isSafeLevel ? 'safe' : 'top'} variants={containerVariants} initial={false} animate="visible">
         {/* At the top level the Workspace row sits in the main list; this group is for the rail's search and a Safe's own rows. */}
-        {(isRail || isSafeLevel) && (
+        {(isRail || (isSafeLevel && !hasBack)) && (
           <motion.div variants={itemVariants} className="mb-4">
             <SidebarGroup className={css.sidebarGroup}>
               <SidebarMenu className="gap-2">
@@ -221,7 +235,8 @@ export const ShellSidebarContent = (): ReactElement => {
                     <WorkspaceSwitcher shell={shell} />
                   </SidebarMenuItem>
                 )}
-                {hasBack && (
+                {/* The way back sits in the logo's place, except on the rail, which has no room for it there. */}
+                {hasBack && isRail && (
                   <NavItem
                     item={{
                       id: 'back',
@@ -233,11 +248,6 @@ export const ShellSidebarContent = (): ReactElement => {
                       onSelect: () => void shell.pickSafe(shell.workspace.id, null),
                     }}
                   />
-                )}
-                {safe && (
-                  <SidebarMenuItem>
-                    <SafeItem shell={shell} />
-                  </SidebarMenuItem>
                 )}
               </SidebarMenu>
             </SidebarGroup>

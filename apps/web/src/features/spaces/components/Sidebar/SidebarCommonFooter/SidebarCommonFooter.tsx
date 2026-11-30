@@ -45,6 +45,7 @@ export const SidebarCommonFooter = ({
   hideIndexingStatus = false,
   hideDeveloperTools = false,
   hasWhatsNewRow = false,
+  hideApi = false,
 }: {
   isSafeSidebar?: boolean
   /** Shown first in the footer, above the developer toggles and the API and Help links. */
@@ -58,6 +59,8 @@ export const SidebarCommonFooter = ({
   hideDeveloperTools?: boolean
   /** The unified shell's footer: What's new as its own row above Help, and outline icons on every row. */
   hasWhatsNewRow?: boolean
+  /** The API link lives elsewhere, as in the unified shell's Connect section. */
+  hideApi?: boolean
 }): ReactElement => {
   const dispatch = useAppDispatch()
   const isDarkMode = useDarkMode()
@@ -147,7 +150,7 @@ export const SidebarCommonFooter = ({
           </SidebarMenuItem>
         )}
 
-        <ApiCtaSidebar hasLineIcon={hasWhatsNewRow} />
+        {!hideApi && <ApiCtaSidebar hasLineIcon={hasWhatsNewRow} />}
 
         {hasWhatsNewRow && (
           <SidebarMenuItem>

@@ -62,17 +62,28 @@ describe('getShellLink with a Safe picked', () => {
     expect(getShellLink(key, free(SAFE))).toEqual({ kind: 'page', href: { pathname, query: { safe: SAFE } } })
   })
 
-  it.each(SAFE_PAGES)('%s opens the same URL plus spaceId in a Workspace', (key, pathname) => {
-    expect(getShellLink(key, pro(SAFE))).toEqual({
+  it.each(SAFE_PAGES.filter(([key]) => key !== 'transactions'))(
+    '%s opens the same URL plus spaceId in a Workspace',
+    (key, pathname) => {
+      expect(getShellLink(key, pro(SAFE))).toEqual({
+        kind: 'page',
+        href: { pathname, query: { safe: SAFE, spaceId: MOCK_SPACE_ID } },
+      })
+    },
+  )
+
+  it("opens the Workspace's Transactions filtered to the Safe in a Workspace", () => {
+    expect(getShellLink('transactions', pro(SAFE))).toEqual({
       kind: 'page',
-      href: { pathname, query: { safe: SAFE, spaceId: MOCK_SPACE_ID } },
+      href: { pathname: '/spaces/transactions', query: { spaceId: MOCK_SPACE_ID, safe: SAFE } },
     })
   })
 
   it('keeps every Safe page open when the trial has ended', () => {
     SAFE_PAGES.forEach(([key, pathname]) => {
       const link = getShellLink(key, lapsed(SAFE))
-      expect(link).toMatchObject({ kind: 'page', href: { pathname } })
+      const expected = key === 'transactions' ? '/spaces/transactions' : pathname
+      expect(link).toMatchObject({ kind: 'page', href: { pathname: expected } })
     })
   })
 

@@ -75,6 +75,7 @@ export const EnhancedSidebar = ({
           top={<ShellFooterTop />}
           className={cn(css.refined, css.refinedFooter, hasStatusBar && css.footerAboveStatus)}
           hasWhatsNewRow
+          hideApi
           hideIndexingStatus={hasStatusBar}
           hideDeveloperTools={hasStatusBar}
         />
