@@ -28,7 +28,7 @@ const EMPTY_BOOK = {
   },
 }
 
-// Workspace contacts also have tags and the Filters dropdown
+// Workspace contacts also have tags and the Filter dropdown
 const NO_RESULTS = {
   workspace: { description: 'Try another name, address or tag, or clear the filters.', clearLabel: 'Clear filters' },
   local: { description: 'Try another name or address.', clearLabel: 'Clear search' },
