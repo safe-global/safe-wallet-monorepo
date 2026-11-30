@@ -117,8 +117,6 @@ export const ACCOUNTS_NAME = 'My accounts'
 /** Made up: no Workspace has this id. */
 export const MOCK_SPACE_ID = '00000000-0000-4000-8000-000000000042'
 
-export const REASSURANCE = 'Your Safe Accounts stay free and fully yours.'
-
 export const TRIAL_CTA = 'Try Pro free for 30 days, no card'
 
 const TRIAL_ENDS: Partial<Record<PlanState, string>> = {

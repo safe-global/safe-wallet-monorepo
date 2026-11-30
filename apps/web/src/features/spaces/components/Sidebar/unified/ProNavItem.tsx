@@ -5,7 +5,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@safe-global/view
 import { cn } from '@safe-global/views/utils/cn'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import css from '../styles.module.css'
-import { REASSURANCE, TRIAL_CTA } from './fixtures'
+import { TRIAL_CTA } from './fixtures'
 import type { Role } from './scenario'
 import type { ShellHref, ShellPage } from './shellPages'
 
@@ -85,7 +85,6 @@ export const ProNavItem = ({
           <p className="text-xs font-semibold text-green-500">
             {role === 'admin' ? TRIAL_CTA : 'Ask an admin to start a free 30-day trial'}
           </p>
-          <p className="text-xs text-muted-foreground">{REASSURANCE}</p>
         </HoverCardContent>
       </HoverCard>
     </SidebarMenuItem>

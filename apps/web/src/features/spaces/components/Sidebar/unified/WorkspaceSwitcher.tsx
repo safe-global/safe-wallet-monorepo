@@ -9,7 +9,7 @@ import { Separator } from '@safe-global/views/components/ui/separator'
 import { cn } from '@safe-global/views/utils/cn'
 import { getDeterministicColor } from '@/utils/colors'
 import css from '../styles.module.css'
-import { formatSafeCount, REASSURANCE, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
+import { formatSafeCount, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
 import { MENU_ROW_CLASS, SafeList } from './SafeList'
 import { PREVIEW_ROUTE, type WorkspaceId } from './scenario'
 import { SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
@@ -180,8 +180,6 @@ export const WorkspaceMenu = ({
             {role === 'admin' ? TRIAL_CTA : 'See what Pro adds'}
           </Link>
         )}
-
-        <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">{REASSURANCE}</p>
       </PopoverContent>
     </Popover>
   )

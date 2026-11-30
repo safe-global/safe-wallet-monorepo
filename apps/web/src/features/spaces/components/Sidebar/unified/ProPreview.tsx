@@ -5,7 +5,7 @@ import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
-import { REASSURANCE, TRIAL_CTA } from './fixtures'
+import { TRIAL_CTA } from './fixtures'
 import { PREVIEW_ROUTE, useIsPrototypeOn, useScenario } from './scenario'
 import { getIntendedUrl, getShellPageKey, isWorkspacePage, SHELL_PAGES } from './shellPages'
 import { useShell } from './useShell'
@@ -137,10 +137,7 @@ export const ProPreview = (): ReactElement => {
             )
           )}
 
-          <div className="flex flex-col items-start gap-2">
-            {cta}
-            <p className="text-sm font-semibold">{REASSURANCE}</p>
-          </div>
+          <div className="flex flex-col items-start gap-2">{cta}</div>
         </>
       ) : link.kind === 'placeholder' ? (
         <Note icon={<Route className="size-4" aria-hidden />}>
