@@ -192,7 +192,10 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
         : [],
     [isGuardCheckNeeded, recipientsWatched, balancesItems],
   )
-  const [draftTx] = useAsync(() => (transfers.length ? createMultiSendCallOnlyTx(transfers) : undefined), [transfers])
+  const [draftTx] = useAsync(() => {
+    if (!transfers.length || (scope && !scope.sdk)) return
+    return createMultiSendCallOnlyTx(transfers, scope)
+  }, [transfers, scope])
 
   useSafeShieldForDraftTx(draftTx)
 

@@ -6,7 +6,7 @@ import CreateTokenTransfer, {
 import * as tokenUtils from '@/components/tx-flow/flows/TokenTransfer/utils'
 import * as useHasPermission from '@/permissions/hooks/useHasPermission'
 import { Permission } from '@/permissions/config'
-import { render } from '@/tests/test-utils'
+import { fakerChecksummedAddress, render } from '@/tests/test-utils'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { TokenType } from '@safe-global/store/gateway/types'
 import TxFlowProvider from '@/components/tx-flow/TxFlowProvider'
@@ -27,6 +27,14 @@ import { server } from '@/tests/server'
 import { AbiCoder } from 'ethers'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { safeScopeContextFor } from '@/tests/mocks/safeScope'
+import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
+import type Safe from '@safe-global/protocol-kit'
+import * as txSender from '@/services/tx/tx-sender/create'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
+import { balanceBuilder } from '@/tests/builders/balances'
+import { safeTxBuilder } from '@/tests/builders/safeTx'
+import { GATEWAY_URL } from '@/config/gateway'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 
@@ -77,6 +85,23 @@ jest.mock('@/features/spending-limits/public/components/SpendingLimitRow', () =>
 }))
 
 const USDC_ADDRESS = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+
+const mockSanctionsOracle = () => {
+  const sanctionsCheck = { done: false }
+  server.use(
+    http.post('https://ethereum.publicnode.com/', async ({ request }) => {
+      const body = (await request.json()) as { id: number } | Array<{ id: number }>
+      const answer = ({ id }: { id: number }) => ({
+        jsonrpc: '2.0',
+        id,
+        result: AbiCoder.defaultAbiCoder().encode(['bool'], [false]),
+      })
+      sanctionsCheck.done = true
+      return HttpResponse.json(Array.isArray(body) ? body.map(answer) : answer(body))
+    }),
+  )
+  return sanctionsCheck
+}
 
 describe('CreateTokenTransfer', () => {
   const mockParams = {
@@ -242,19 +267,7 @@ describe('CreateTokenTransfer', () => {
       loading: false,
       error: undefined,
     })
-    const sanctionsCheck = { done: false }
-    server.use(
-      http.post('https://ethereum.publicnode.com/', async ({ request }) => {
-        const body = (await request.json()) as { id: number } | Array<{ id: number }>
-        const answer = ({ id }: { id: number }) => ({
-          jsonrpc: '2.0',
-          id,
-          result: AbiCoder.defaultAbiCoder().encode(['bool'], [false]),
-        })
-        sanctionsCheck.done = true
-        return HttpResponse.json(Array.isArray(body) ? body.map(answer) : answer(body))
-      }),
-    )
+    const sanctionsCheck = mockSanctionsOracle()
     const scope = safeScopeContextFor({
       chainId: faker.string.numeric(5),
       safeAddress: faker.finance.ethereumAddress(),
@@ -1066,6 +1079,73 @@ describe('CreateTokenTransfer', () => {
 
       await waitFor(() => expect(getByTestId('insufficient-balance-error')).toBeInTheDocument())
       await waitFor(() => expect(getAllByText('Insufficient funds')).toHaveLength(2))
+    })
+  })
+
+  describe('Safe Shield draft in a Safe scope', () => {
+    const CHAIN_ID = '11155111'
+    const balance = balanceBuilder().build()
+    const createMultiSendCallOnlyTxSpy = jest.spyOn(txSender, 'createMultiSendCallOnlyTx')
+
+    const guardedScope = (sdk?: Safe): SafeScopeContextValue => {
+      const context = safeScopeContextFor({ chainId: CHAIN_ID, safeAddress: fakerChecksummedAddress() })
+      const safe = extendedSafeInfoBuilder()
+        .with({ chainId: CHAIN_ID, guard: { value: getPolicyGuardAddress(CHAIN_ID) ?? '' } })
+        .build()
+      return { ...context, scope: context.scope && { ...context.scope, safe, sdk } }
+    }
+
+    const renderTransferInScope = (scope: SafeScopeContextValue) => {
+      const transfer = {
+        recipients: [{ recipient: fakerChecksummedAddress(), tokenAddress: balance.tokenInfo.address, amount: '1' }],
+        type: TokenTransferType.multiSig,
+      }
+      render(
+        <SafeScopeContext.Provider value={scope}>
+          <SafeShieldProvider>
+            <TxFlowProvider step={0} data={transfer} prevStep={() => {}} nextStep={jest.fn()}>
+              <CreateTokenTransfer />
+            </TxFlowProvider>
+          </SafeShieldProvider>
+        </SafeScopeContext.Provider>,
+      )
+    }
+
+    beforeEach(() => {
+      jest
+        .spyOn(chainHooks, 'useHasFeature')
+        .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+      jest
+        .spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
+        .mockReturnValue([{ fiatTotal: '0', items: [balance] }, undefined, false])
+      createMultiSendCallOnlyTxSpy.mockResolvedValue(safeTxBuilder().build())
+      mockSanctionsOracle()
+      server.use(
+        http.get(`${GATEWAY_URL}/v2/chains/:chainId/delegates`, () =>
+          HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+        ),
+      )
+    })
+
+    it('should, when the scoped Safe is behind the policy guard, build the draft with the scope', async () => {
+      const scope = guardedScope({} as Safe)
+
+      renderTransferInScope(scope)
+
+      await waitFor(() =>
+        expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith(
+          [expect.objectContaining({ to: balance.tokenInfo.address })],
+          scope.scope,
+        ),
+      )
+    })
+
+    it('should, while the scoped Safe SDK loads, not build the draft', async () => {
+      renderTransferInScope(guardedScope())
+
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+
+      expect(createMultiSendCallOnlyTxSpy).not.toHaveBeenCalled()
     })
   })
 })
