@@ -98,7 +98,16 @@ export const ScenarioBar = (): ReactElement | null => {
   // Today's Workspace pages need sign-in, so Today opens the first Safe on its own, in today's Safe sidebar.
   const openView = (layout: Scenario['layout']) => {
     update({ layout })
-    if (layout !== 'today' || !router.pathname.startsWith(AppRoutes.spaces.index)) return
+    if (layout === 'filter') {
+      // Updated opens on the Workspace's Home, or My accounts' Home, where the new shell starts.
+      void router.push(
+        isInWorkspace(scenario)
+          ? { pathname: AppRoutes.spaces.index, query: { spaceId: MOCK_SPACE_ID } }
+          : { pathname: AppRoutes.welcome.accounts, query: {} },
+      )
+      return
+    }
+    if (!router.pathname.startsWith(AppRoutes.spaces.index)) return
     // eslint-disable-next-line no-restricted-syntax -- today's Safe page without the Workspace, which would ask to sign in
     void router.push({ pathname: AppRoutes.home, query: { safe: getMockSafes(scenario.safes)[0].safe } })
   }
