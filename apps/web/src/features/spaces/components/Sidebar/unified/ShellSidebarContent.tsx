@@ -63,6 +63,7 @@ const ShellNavItem = ({ pageKey, shell, rules, isInLockedGroup, isMain }: ItemPr
   const page = SHELL_PAGES[pageKey]
   const link = shell.getLink(pageKey)
   const label = (isMain && page.workspaceLabel) || page.label
+  const icon = (isMain && page.workspaceIcon) || page.icon
   const isActive = shell.pageKey === pageKey
 
   if (link.kind === 'pickSafe') {
@@ -70,7 +71,7 @@ const ShellNavItem = ({ pageKey, shell, rules, isInLockedGroup, isMain }: ItemPr
       <NavItem
         item={{
           id: pageKey,
-          icon: page.icon,
+          icon,
           label,
           isActive: false,
           disabled: false,
@@ -103,7 +104,7 @@ const ShellNavItem = ({ pageKey, shell, rules, isInLockedGroup, isMain }: ItemPr
   return (
     <NavItem
       item={{
-        icon: page.icon,
+        icon,
         label,
         href: link.href.pathname,
         link: hasQueue ? { ...link.href, pathname: AppRoutes.transactions.queue } : link.href,
@@ -228,7 +229,7 @@ export const ShellSidebarContent = (): ReactElement => {
               )}
               {safe && (
                 <SidebarMenuItem>
-                  <SafeItem shell={shell} isClearable={!hasBack} />
+                  <SafeItem shell={shell} />
                 </SidebarMenuItem>
               )}
             </SidebarMenu>

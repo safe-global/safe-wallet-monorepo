@@ -45,9 +45,8 @@ describe('Workspace grouping', () => {
 })
 
 describe('Free keeps today', () => {
-  it('lists the items in the production order with the production labels', () => {
+  it('lists the items in the production order with the production labels, Overview being the Safe itself', () => {
     expect(FREE_MAIN.map((key) => SHELL_PAGES[key].label)).toEqual([
-      'Overview',
       'Assets',
       'Transactions',
       'Address book',

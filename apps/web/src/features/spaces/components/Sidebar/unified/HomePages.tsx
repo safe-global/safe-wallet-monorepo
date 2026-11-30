@@ -19,8 +19,10 @@ import Identicon from '@safe-global/views/components/common/Identicon'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { cn } from '@safe-global/views/utils/cn'
+import { useCurrentChain } from '@/hooks/useChains'
+import useSafeInfo from '@/hooks/useSafeInfo'
 import { useVisibleBalances } from '@/hooks/useVisibleBalances'
-import { getSafeAddress, type MockSafe } from './fixtures'
+import { formatSafeAddress, getSafeAddress, type MockSafe } from './fixtures'
 import type { ShellPageKey } from './shellPages'
 import type { Shell } from './useShell'
 
@@ -265,6 +267,8 @@ export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
   const safe = shell.pickedSafe
   // The same total as the Safe card in the sidebar, so the two never disagree.
   const { balances } = useVisibleBalances()
+  const { safe: safeInfo, safeLoaded } = useSafeInfo()
+  const chain = useCurrentChain()
   const balance = Number(balances.fiatTotal) || (safe && Number.isFinite(safe.balance) ? safe.balance : 0)
   const swap = hrefOf(shell, 'swap')
   const treasury = hrefOf(shell, 'earn')
@@ -274,7 +278,30 @@ export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6 md:p-10" data-testid="unified-safe-overview">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">Overview</h1>
-        <p className="text-sm text-muted-foreground">{safe?.name ?? 'This Safe'} at a glance.</p>
+        {safe && (
+          <div className="flex flex-wrap items-center gap-1.5" data-testid="unified-overview-tags">
+            <Badge variant="outline" size="sm" className="font-mono">
+              {formatSafeAddress(safe.safe)}
+            </Badge>
+            {chain && (
+              <Badge variant="outline" size="sm">
+                {chain.chainName}
+              </Badge>
+            )}
+            {safeLoaded && (
+              <>
+                <Badge variant="outline" size="sm">
+                  {safeInfo.threshold}/{safeInfo.owners.length} signers
+                </Badge>
+                {safeInfo.version && (
+                  <Badge variant="outline" size="sm">
+                    Safe {safeInfo.version}
+                  </Badge>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </header>
 
       <Panel className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">

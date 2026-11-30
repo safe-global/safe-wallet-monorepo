@@ -538,7 +538,15 @@
 }
 
 .refined [data-sidebar='menu-action'] {
-  top: 6px;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.refined [data-sidebar='menu-action']:is(:hover, [aria-expanded='true']) {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
 }
 
 .refined .sectionGroup {
@@ -676,24 +684,24 @@
 }
 
 .crumbChips :is([class*='min-h-10'], [data-testid='space-chain-selector']) {
-  min-height: 32px;
-  height: 32px;
-  border-radius: 8px;
+  min-height: 24px;
+  height: 24px;
+  border-radius: 6px;
 }
 
-/* Copy, network and nested Safes: the same 32px buttons, 18px icons and soft hover as the bar's own icon buttons. */
+/* Copy, network and nested Safes: small 24px buttons with 16px icons and the bar's soft hover. */
 :is(
   .crumbChips [data-testid='space-chain-navigation-button'],
   .crumbChips [data-testid='nested-safes-button'],
   [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
 ) {
   width: auto;
-  min-width: 32px;
-  height: 32px;
+  min-width: 24px;
+  height: 24px;
   justify-content: center;
   gap: 2px;
-  padding-inline: 7px;
-  border-radius: 8px;
+  padding-inline: 4px;
+  border-radius: 6px;
   color: var(--sidebar-muted, #737373);
   background-color: transparent;
   transition:
@@ -712,8 +720,8 @@
 
 [data-testid='unified-breadcrumbs'] [data-testid='copy-btn-icon'],
 .crumbChips [data-testid='nested-safes-button'] svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: inherit;
   stroke-width: 1.5;
 }
@@ -721,10 +729,10 @@
 .crumbChips [data-testid='space-chain-navigation-button'] > span:first-child,
 .crumbChips [data-testid='chain-logo'],
 .crumbChips [data-testid='chain-indicator-network-logo-img'] {
-  width: 18px !important;
-  min-width: 18px;
-  max-width: 18px;
-  height: 18px !important;
+  width: 16px !important;
+  min-width: 16px;
+  max-width: 16px;
+  height: 16px !important;
 }
 
 .crumbChips [data-testid='chain-indicator-network-logo-img'] {
@@ -732,16 +740,16 @@
 }
 
 .crumbChips [data-testid='space-chain-navigation-button'] svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   color: inherit;
 }
 
 .crumbChips [data-testid='nested-safes-button'] span[class*='size-[14px]'] {
-  left: 11px;
-  top: -5px;
-  width: 13px;
-  height: 13px;
+  left: 9px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
   font-size: 9px;
 }
 
@@ -749,17 +757,6 @@
 .crumbChips > *,
 .crumbChips [class*='order-'] {
   order: 0 !important;
-}
-
-/* The open Safe at the top of its sidebar: a quiet row, with the same soft hover as the nav rows. */
-.safeCard {
-  transition: background-color 100ms ease-out;
-}
-
-.safeCard:hover,
-.safeCard:focus-visible,
-.safeCard[aria-expanded='true'] {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
 }
 
 /* Menus that open from the sidebar: grey items that darken on hover, like the Refined nav rows. */

@@ -15,7 +15,8 @@ import {
   Shield,
   TrendingUp,
   UsersRound,
-  Wallet,
+  House,
+  LayoutDashboard,
   WalletCards,
 } from 'lucide-react'
 import { AppRoutes } from '@/config/routes'
@@ -56,6 +57,8 @@ export type ShellPage = {
   proposedRoute?: string
   /** The name in the workspace's main list, where the page covers every Safe. */
   workspaceLabel?: string
+  /** The icon in the workspace's main list, where the page goes by its workspace name. */
+  workspaceIcon?: ComponentType<{ className?: string }>
   /** Locked-item copy: what it does, an example with the user's own Safe, and the read-only preview rows. */
   what?: string
   example?: (safeName: string) => string
@@ -67,7 +70,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     key: 'overview',
     label: 'Overview',
     workspaceLabel: 'Home',
-    icon: Wallet,
+    icon: LayoutDashboard,
+    workspaceIcon: House,
     scope: 'follows',
     safeRoute: AppRoutes.home,
     workspaceRoute: AppRoutes.spaces.index,
@@ -204,7 +208,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
 export const isWorkspacePage = ({ scope }: ShellPage): boolean => scope === 'workspace' || scope === 'workspaceOnly'
 
 /** Today's Free order and labels, for a Safe's own sidebar. */
-export const FREE_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', 'addressBook', 'apps', 'settings']
+/** The Safe's own list. Its Overview is the Safe itself, at the top of the sidebar. */
+export const FREE_MAIN: ShellPageKey[] = ['assets', 'transactions', 'addressBook', 'apps', 'settings']
 export const FREE_DEFI: ShellPageKey[] = ['swap', 'bridge', 'earn', 'stake']
 
 /** Grouped by job: operate in the main list, watch under Monitor, and run the workspace from its menu. */
