@@ -44,6 +44,11 @@ const ContextAvatar = ({ workspace, small }: { workspace: MockWorkspace; small?:
   )
 }
 
+/** A 24px slot, the avatar's width, so action icons line up under the workspace avatar. */
+const IconSlot = ({ children }: { children: ReactNode }): ReactElement => (
+  <span className="flex size-6 shrink-0 items-center justify-center">{children}</span>
+)
+
 type WorkspaceMenuProps = {
   shell: Shell
   /** The button that opens the menu, as a render element. Its content is `children`. */
@@ -166,7 +171,9 @@ export const WorkspaceMenu = ({
                     onClick={close}
                     data-testid={`unified-menu-${key}`}
                   >
-                    <page.icon className={cn('size-4 shrink-0', css.dropdownIcon)} aria-hidden />
+                    <IconSlot>
+                      <page.icon className={cn('size-4', css.dropdownIcon)} aria-hidden />
+                    </IconSlot>
                     <span className="flex-1">{page.label}</span>
                     {link.kind === 'preview' && <span className="text-xs text-muted-foreground">Pro</span>}
                     {role === 'member' && READ_ONLY_FOR_MEMBERS.includes(key) && (
@@ -191,7 +198,9 @@ export const WorkspaceMenu = ({
               ].map(({ key, label, icon: Icon, href }) =>
                 href ? (
                   <Link key={key} href={href} className={ROW_CLASS} onClick={close} data-testid={`unified-menu-${key}`}>
-                    <Icon className={cn('size-4 shrink-0', css.dropdownIcon)} aria-hidden />
+                    <IconSlot>
+                      <Icon className={cn('size-4', css.dropdownIcon)} aria-hidden />
+                    </IconSlot>
                     <span className="flex-1">{label}</span>
                   </Link>
                 ) : null,
@@ -207,7 +216,9 @@ export const WorkspaceMenu = ({
               onClick={close}
               data-testid="unified-trial-cta"
             >
-              <Sparkles className="size-4 shrink-0 text-green-500" aria-hidden />
+              <IconSlot>
+                <Sparkles className="size-4 text-green-500" aria-hidden />
+              </IconSlot>
               {role === 'admin' ? TRIAL_CTA : 'See what Pro adds'}
             </Link>
           )}
