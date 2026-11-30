@@ -14,7 +14,7 @@ import { buildAllowlistSetup, type AllowlistSetupInput } from '../buildAllowlist
 const SEPOLIA = '11155111'
 const CHAIN_WITHOUT_GUARD = '999999'
 const SAFE = faker.finance.ethereumAddress()
-const INSTALLED_GUARD = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
+const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
 const rules: AllowlistRule[] = [
   { tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] },
 ]
@@ -22,7 +22,7 @@ const rules: AllowlistRule[] = [
 const input = (overrides: Partial<AllowlistSetupInput>): AllowlistSetupInput => ({
   chainId: SEPOLIA,
   safeAddress: SAFE,
-  guardState: { status: 'known', guardAddress: INSTALLED_GUARD },
+  guardState: { status: 'known', guardAddress: GUARD_180 },
   rules,
   heldRoots: [],
   ...overrides,
@@ -32,7 +32,7 @@ describe('buildAllowlistSetup', () => {
   it('should, when the guard holds no request with the same root, only request it', () => {
     const setup = buildAllowlistSetup(input({ heldRoots: [] }))
 
-    expect(setup.txs).toEqual([createRequestConfigurationTx(INSTALLED_GUARD, setup.root)])
+    expect(setup.txs).toEqual([createRequestConfigurationTx(GUARD_180, setup.root)])
   })
 
   it('should, when the guard still holds a request with the same root, withdraw it before requesting it again', () => {
@@ -40,10 +40,7 @@ describe('buildAllowlistSetup', () => {
 
     const setup = buildAllowlistSetup(input({ heldRoots: [root] }))
 
-    expect(setup.txs).toEqual([
-      createInvalidateRootTx(INSTALLED_GUARD, root),
-      createRequestConfigurationTx(INSTALLED_GUARD, root),
-    ])
+    expect(setup.txs).toEqual([createInvalidateRootTx(GUARD_180, root), createRequestConfigurationTx(GUARD_180, root)])
   })
 
   it('should, when an edit targets another guard than the one holding the rules in force, throw the not-supported error', () => {
@@ -54,7 +51,7 @@ describe('buildAllowlistSetup', () => {
 
   it.each([
     ['a first setup', { guardState: { status: 'none' as const } }],
-    ['an edit', { edit: { rulesInForce: rules, guardAddress: INSTALLED_GUARD } }],
+    ['an edit', { edit: { rulesInForce: rules, guardAddress: GUARD_180 } }],
   ])('should, when a rule of %s has the Safe as a recipient, throw the Safe-recipient error', (_, overrides) => {
     const withSafe = [{ tokenAddress: rules[0].tokenAddress, recipients: [SAFE.toLowerCase()] }]
 

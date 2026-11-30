@@ -667,7 +667,7 @@ describe('ReviewRecipientAllowlist', () => {
 describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
   const NEWBIE = checksumAddress(faker.finance.ethereumAddress())
   const DAI = checksumAddress(faker.finance.ethereumAddress())
-  const INSTALLED_GUARD = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
+  const GUARD_600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
   const token = (address: string, symbol: string, logoUri: string | null = null) => ({
     address,
     symbol,
@@ -685,13 +685,13 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
   const editedRules = [{ tokenAddress: USDC, recipients: [RECIPIENT, NEWBIE] }]
   const editedRecipients: AllowlistFormRecipient[] = [{ address: RECIPIENT }, { address: NEWBIE }]
   const changeSet = buildAllowlistChangeConfigurations(SEPOLIA, toAllowlistRules(baseline), editedRules)
-  const guardState: PolicyGuardState = { status: 'known', guardAddress: INSTALLED_GUARD }
+  const guardState: PolicyGuardState = { status: 'known', guardAddress: GUARD_600 }
 
   const renderEdit = () => {
     const setup = createAllowlistSetupTxs({
       chainId: SEPOLIA,
       safeAddress: SAFE,
-      guardAddress: INSTALLED_GUARD,
+      guardAddress: GUARD_600,
       guardState,
       configurations: changeSet,
     })
@@ -699,7 +699,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     return renderReview({}, editedRecipients, {
       rules: editedRules,
       baseline,
-      baselineGuard: INSTALLED_GUARD,
+      baselineGuard: GUARD_600,
     })
   }
 
@@ -713,7 +713,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
   it('builds the edit from the live rules on the guard holding them', () => {
     renderEdit()
 
-    expect(mockBuild).toHaveBeenCalledWith(editedRules, toAllowlistRules(baseline), INSTALLED_GUARD)
+    expect(mockBuild).toHaveBeenCalledWith(editedRules, toAllowlistRules(baseline), GUARD_600)
   })
 
   it('should, when editing, mark on its token an added pair Added and a removed one Removed and faded, counting the kept ones', () => {
@@ -745,7 +745,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
       { tokenAddress: DAI, recipients: [RECIPIENT] },
     ]
     mockBuild.mockReturnValue({ guardState, ...setupFor(guardState) })
-    renderReview({}, recipients, { rules, baseline: kept, baselineGuard: INSTALLED_GUARD })
+    renderReview({}, recipients, { rules, baseline: kept, baselineGuard: GUARD_600 })
 
     expect(within(recipientRow(USDC, OTHER)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
     expect(within(recipientRow(DAI, OTHER)).getByText('Removed')).toBeInTheDocument()
@@ -759,7 +759,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
       { tokenAddress: ZERO_ADDRESS, recipients: [OTHER] },
     ]
     mockBuild.mockReturnValue({ guardState, ...setupFor(guardState) })
-    renderReview({}, recipients, { rules, baseline, baselineGuard: INSTALLED_GUARD })
+    renderReview({}, recipients, { rules, baseline, baselineGuard: GUARD_600 })
 
     expect(within(tokenItem(ZERO_ADDRESS)).getByText('Added')).toBeInTheDocument()
     expect(within(recipientRow(ZERO_ADDRESS, OTHER)).getByText('Added')).toBeInTheDocument()
@@ -794,7 +794,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     mockGuardDelay(600)
     renderEdit()
 
-    expect(mockPolicyGuardDelay).toHaveBeenCalledWith(SEPOLIA, INSTALLED_GUARD)
+    expect(mockPolicyGuardDelay).toHaveBeenCalledWith(SEPOLIA, GUARD_600)
     const summary = screen.getByRole('status')
     expect(summary).toHaveTextContent(/This starts a 10-minute wait/)
     expect(within(summary).getByTestId('tooltip-content')).toHaveTextContent(
