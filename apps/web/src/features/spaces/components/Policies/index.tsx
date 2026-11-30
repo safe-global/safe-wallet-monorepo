@@ -28,6 +28,7 @@ import AllowlistDetails from './AllowlistDetails'
 import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
 import type { GuardRemovalCleanup } from './utils/mapDelayedGuardRequests'
+import { toAllowlistId } from './utils/mapAllowlists'
 import ProposerDetails from './ProposerDetails'
 import ProposerRoleFlow from './ProposerRoleFlow'
 import SpendingLimitDetails from './SpendingLimitDetails'
@@ -136,6 +137,15 @@ const Policies = ({
     () => (openPolicy ? policies.find((policy) => policy.id === openPolicy.id) : undefined),
     [policies, openPolicy],
   )
+  // An applied setup or change leaves the list for the allowlist in force; a request's row comes back or says why it left.
+  const allowlistInForce =
+    openPolicy &&
+    !listedPolicy &&
+    isAllowlistPolicy(openPolicy) &&
+    !(isPendingPolicy(openPolicy) && openPolicy.step === 'request')
+      ? policies.find((policy) => policy.id === toAllowlistId(openPolicy.safe))
+      : undefined
+  if (allowlistInForce) setOpenPolicy(allowlistInForce)
   const openedPolicy = listedPolicy ?? (openPolicy && isPendingPolicy(openPolicy) ? openPolicy : null)
   const isSpendingLimitLocked = locked?.lockedPolicies.includes('spending-limit')
 

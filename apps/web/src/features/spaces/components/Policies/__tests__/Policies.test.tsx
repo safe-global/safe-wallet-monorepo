@@ -22,10 +22,12 @@ import {
   mockUnenforcedPolicy,
 } from '../../../public/utils/policies'
 import {
+  asAllowlistChangeRow,
   mockActiveAllowlist,
   mockBlockedSpendingLimit,
   mockPendingAllowlist,
 } from '../../../public/utils/allowlistPolicies'
+import { toAllowlistId } from '../utils/mapAllowlists'
 import { usePendingPolicyTransaction } from '../SpendingLimitDetails/hooks/usePendingPolicyTransaction'
 import ProposerRoleFlow from '../ProposerRoleFlow'
 import { mockWallet } from '@/tests/mocks/hooks'
@@ -671,6 +673,32 @@ describe('Policies', () => {
       fireEvent.click(screen.getAllByTestId('policy-open-button')[0])
 
       expect(screen.getByRole('dialog', { name: 'Allowlist' })).toBeInTheDocument()
+    })
+
+    it('should, when the row of an executed apply leaves the list, show the allowlist in force in its panel', () => {
+      mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], outcome: 'executed' })
+      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe) }
+      const apply = asAllowlistChangeRow(live, mockPendingAllowlist({ operation: 'update', step: 'apply' }))
+      const { rerender } = render(<Policies policies={[live, apply]} />)
+      fireEvent.click(screen.getByRole('button', { name: /^Open Allowlist edit/ }))
+
+      rerender(<Policies policies={[live]} />)
+
+      expect(
+        within(screen.getByRole('dialog', { name: 'Allowlist' })).getByTestId('allowlist-status-tags'),
+      ).toHaveTextContent(/^Active$/)
+    })
+
+    it('should, when the row of a deleted request leaves the list, keep its panel to say why', () => {
+      mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], outcome: 'deleted' })
+      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe) }
+      const request = asAllowlistChangeRow(live, mockPendingAllowlist({ operation: 'update', step: 'request' }))
+      const { rerender } = render(<Policies policies={[live, request]} />)
+      fireEvent.click(screen.getByRole('button', { name: /^Open Allowlist edit/ }))
+
+      rerender(<Policies policies={[live]} />)
+
+      expect(screen.getByText('The transaction was deleted.')).toBeInTheDocument()
     })
 
     it('should hold one open panel at a time, so a second row replaces the first', () => {

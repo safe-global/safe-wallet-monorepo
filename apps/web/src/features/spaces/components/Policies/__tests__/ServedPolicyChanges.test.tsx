@@ -18,7 +18,15 @@ import { getStoreInstance } from '@/store'
 import { PendingStatus, setPendingTx } from '@/store/pendingTxsSlice'
 import { server } from '@/tests/server'
 import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { act, advanceClock, fakerChecksummedAddress, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import {
+  act,
+  advanceClock,
+  fakerChecksummedAddress,
+  renderWithUserEvent,
+  screen,
+  waitFor,
+  within,
+} from '@/tests/test-utils'
 import { mockErc20TransferDto, mockGuardExitDto, mockSpendingLimitDto } from '../mocks/activePolicies'
 import { mockEthMetadata, mockPendingDto, PENDING_MOCK_DELEGATE } from '../mocks/pendingPolicies'
 import {
@@ -268,6 +276,15 @@ const statuses = () => screen.queryAllByTestId('policy-cell-status').map((cell) 
 
 const waitForStatuses = (expected: string[]) => waitFor(() => expect(statuses()).toEqual(expected))
 
+const openRowWithStatus = async ({ user }: ReturnType<typeof renderPage>, status: string) => {
+  const row = (await screen.findAllByTestId('table-row')).find(
+    (candidate) => within(candidate).getByTestId('policy-cell-status').textContent === status,
+  )
+  if (!row) throw new Error(`No row with status ${status}`)
+  await user.click(within(row).getByTestId('policy-open-button'))
+  return screen.findByRole('dialog')
+}
+
 describe('Policies page after a policy transaction executes', () => {
   let workspace: AllowlistWorkspace
 
@@ -450,5 +467,44 @@ describe('Policies page after a policy transaction executes', () => {
     await advanceClock(POLLING_INTERVAL)
 
     await waitForStatuses(['Active'])
+  })
+
+  describe('with the panel of the change open', () => {
+    it('should, when the apply of an edit executes, show the rules in force in the panel once CGW serves them', async () => {
+      const root = randomRoot()
+      const apply = fullySignedTx(workspace)
+      const cgw: Cgw = { active: [liveAllowlist(workspace)], pending: [queuedApply(workspace, root, apply)] }
+      servePolicies(workspace, cgw)
+      const view = renderPage(workspace)
+      const drawer = await openRowWithStatus(view, 'Apply ready to execute')
+      executeInThisBrowser(workspace, apply)
+      await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
+
+      cgw.active = [liveAllowlist(workspace)]
+      cgw.pending = []
+      await advanceClock(POLLING_INTERVAL)
+
+      await waitFor(() =>
+        expect(within(screen.getByRole('dialog')).getByTestId('allowlist-status-tags')).toHaveTextContent('Active'),
+      )
+    })
+
+    it('should, when a first setup executes, show the allowlist in force in the panel once CGW serves it', async () => {
+      const setup = fullySignedTx(workspace)
+      const cgw: Cgw = { active: [], pending: [queuedSetup(workspace, setup)] }
+      servePolicies(workspace, cgw)
+      const view = renderPage(workspace)
+      const drawer = await openRowWithStatus(view, 'Ready to execute')
+      executeInThisBrowser(workspace, setup)
+      await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
+
+      cgw.active = [liveAllowlist(workspace)]
+      cgw.pending = []
+      await advanceClock(POLLING_INTERVAL)
+
+      await waitFor(() =>
+        expect(within(screen.getByRole('dialog')).getByTestId('allowlist-status-tags')).toHaveTextContent('Active'),
+      )
+    })
   })
 })
