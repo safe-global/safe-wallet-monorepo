@@ -1,17 +1,21 @@
 import { http, HttpResponse } from 'msw'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import { fakerChecksummedAddress, renderWithUserEvent, screen, within } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { erc20TokenMetadataBuilder, erc721TokenMetadataBuilder } from '@/tests/builders/tokens'
 import {
   NOT_ERC20_TOKEN_TEXT,
+  RETRY_LABEL,
   TOKEN_ALREADY_ADDED_TEXT,
   TOKENS_SEARCH_PLACEHOLDER,
   UNKNOWN_TOKEN_DETAIL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { UNTRUSTED_TOKEN_WARNING } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/TokenSelector/constants'
+import {
+  TOKEN_LOOKUP_ERROR_TEXT,
+  UNTRUSTED_TOKEN_WARNING,
+} from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/TokenSelector/constants'
 import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
 import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import type { TokenOption } from '@/utils/tokenOptions'
@@ -210,6 +214,25 @@ describe('TokenField', () => {
     await user.click(option)
 
     expect(onChange).toHaveBeenCalledWith({ address: pasted, symbol: shortenAddress(pasted), logoUri: undefined })
+  })
+
+  it('should, when the lookup of a pasted address fails, say so and look it up again on retry', async () => {
+    let lookups = 0
+    server.use(
+      http.get(TOKEN_URL, () => {
+        lookups += 1
+        return new HttpResponse(null, { status: 500 })
+      }),
+    )
+    const { user } = renderField()
+
+    await user.click(search())
+    await user.paste(fakerChecksummedAddress())
+    expect(await screen.findByRole('alert')).toHaveTextContent(TOKEN_LOOKUP_ERROR_TEXT)
+
+    await user.click(screen.getByRole('button', { name: RETRY_LABEL }))
+
+    await waitFor(() => expect(lookups).toBe(2))
   })
 
   it('should, when the pasted address is an NFT, say only ERC-20 tokens can be added', async () => {
