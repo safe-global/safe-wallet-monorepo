@@ -32,7 +32,7 @@ const ROW_CLASS = cn(MENU_ROW_CLASS, 'aria-expanded:bg-accent')
 
 const READ_ONLY_FOR_MEMBERS: ShellPageKey[] = ['members', 'plan', 'workspaceSettings']
 
-export const ContextAvatar = ({ context, small }: { context: Context; small?: boolean }): ReactElement => (
+const ContextAvatar = ({ context, small }: { context: Context; small?: boolean }): ReactElement => (
   <Avatar className={small ? css.spaceSelectorItemAvatar : css.spaceSelectorAvatar}>
     <AvatarFallback
       className={cn(

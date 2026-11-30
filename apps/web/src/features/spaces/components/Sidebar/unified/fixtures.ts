@@ -102,15 +102,6 @@ export const formatSafeAddress = (safe: string, isFull = false): string => {
   return prefix ? `${prefix}:${short}` : short
 }
 
-const usd = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  maximumFractionDigits: 1,
-})
-
-export const formatBalance = (amount: number): string => usd.format(amount)
-
 export const WORKSPACE_NAME = 'Acme'
 
 export const ACCOUNTS_NAME = 'My accounts'

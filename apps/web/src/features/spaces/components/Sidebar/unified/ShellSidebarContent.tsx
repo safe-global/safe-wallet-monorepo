@@ -5,10 +5,8 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
-  SidebarSeparator,
 } from '@safe-global/views/components/ui/sidebar'
 import { Button } from '@safe-global/views/components/ui/button'
 import { containerVariants, itemVariants } from '@safe-global/views/features/spaces/components/Sidebar/constants'
@@ -19,10 +17,10 @@ import { useIsBelowMd } from '@/hooks/useMediaQuery'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useQueuedTxsLength } from '@/hooks/useTxQueue'
 import { isRouteEnabled } from '@/utils/chains'
-import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import css from '../styles.module.css'
 import { NavItem } from '../variants/NavItem/NavItem'
 import { SidebarDeveloperGroup } from '../variants/SidebarDeveloperGroup/SidebarDeveloperGroup'
+import { NavSection } from './NavSection'
 import { getNewLabel, NewMenu } from './NewMenu'
 import { ProNavItem } from './ProNavItem'
 import { SafeItem } from './SafeItem'
@@ -129,32 +127,12 @@ const ShellNavItem = ({ pageKey, shell, rules, also, isInLockedGroup }: ItemProp
   )
 }
 
-const NavGroup = ({
-  label,
-  isLocked = false,
-  children,
-}: {
-  label?: string
-  isLocked?: boolean
-  children: ReactNode
-}): ReactElement => (
+/** The rows that are always there, above the sections that fold away. */
+const NavGroup = ({ children }: { children: ReactNode }): ReactElement => (
   <motion.div variants={itemVariants}>
     <SidebarGroup className={css.sidebarGroup}>
-      {label && (
-        <>
-          <SidebarGroupLabel className="gap-2 group-data-[collapsible=icon]:hidden">
-            {label}
-            {isLocked && (
-              <span className="block h-3.5 w-6 shrink-0" role="img" aria-label="Safe Pro">
-                <ProChip className="size-full" />
-              </span>
-            )}
-          </SidebarGroupLabel>
-          <SidebarSeparator className={css.collapsedSeparator} />
-        </>
-      )}
       <SidebarGroupContent>
-        <SidebarMenu className={label ? 'gap-0' : 'gap-0.5'}>{children}</SidebarMenu>
+        <SidebarMenu className="gap-0.5">{children}</SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
   </motion.div>
@@ -179,8 +157,10 @@ export const ShellSidebarContent = (): ReactElement => {
       <ShellNavItem key={key} pageKey={key} shell={shell} rules={rules} isInLockedGroup={isInLockedGroup} />
     ))
 
+  const holdsPage = (keys: ShellPageKey[]) => !!shell.pageKey && keys.includes(shell.pageKey)
+
   const lockedWorkspace = (
-    <NavGroup label="Workspace" isLocked>
+    <NavSection id="workspace" isLocked hasActive={holdsPage([...FREE_WORKSPACE, ...FREE_WORKSPACE_COMBINED])}>
       {items(FREE_WORKSPACE, true)}
       <ShellNavItem
         isInLockedGroup
@@ -189,19 +169,21 @@ export const ShellSidebarContent = (): ReactElement => {
         shell={shell}
         rules={rules}
       />
-    </NavGroup>
+    </NavSection>
   )
   const workspaceGroup = isWorkspace ? (
-    <NavGroup label="Workspace" isLocked={!hasPro}>
+    <NavSection id="workspace" isLocked={!hasPro} hasActive={holdsPage(PRO_WORKSPACE)}>
       {items(PRO_WORKSPACE, !hasPro)}
-    </NavGroup>
+    </NavSection>
   ) : (
     lockedWorkspace
   )
   const safeLists = (
     <>
       <NavGroup>{items(FREE_MAIN)}</NavGroup>
-      <NavGroup label="Defi">{items(FREE_DEFI)}</NavGroup>
+      <NavSection id="defi" hasActive={holdsPage(FREE_DEFI)}>
+        {items(FREE_DEFI)}
+      </NavSection>
     </>
   )
 
@@ -218,9 +200,9 @@ export const ShellSidebarContent = (): ReactElement => {
       return (
         <>
           <NavGroup>{items(PRO_MAIN)}</NavGroup>
-          <NavGroup label="Safes">
+          <NavSection id="safes" count={shell.workspace.safes.length}>
             <SafeRows shell={shell} />
-          </NavGroup>
+          </NavSection>
           {workspaceGroup}
         </>
       )
@@ -230,7 +212,11 @@ export const ShellSidebarContent = (): ReactElement => {
         <>
           <NavGroup>{items(PRO_MAIN)}</NavGroup>
           {workspaceGroup}
-          {safe && <NavGroup label="This Safe">{items(PRO_THIS_SAFE)}</NavGroup>}
+          {safe && (
+            <NavSection id="thisSafe" hasActive={holdsPage(PRO_THIS_SAFE)}>
+              {items(PRO_THIS_SAFE)}
+            </NavSection>
+          )}
         </>
       )
     }

@@ -1,54 +1,26 @@
 import { useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Check, ChevronDown, Layers2, Menu, PanelLeft, Plus, Search } from 'lucide-react'
+import { ChevronDown, Layers2, Menu, PanelLeft, Plus, Search } from 'lucide-react'
 import IconAction from '@safe-global/views/components/common/IconAction'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import { Badge } from '@safe-global/views/components/ui/badge'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@safe-global/views/components/ui/breadcrumb'
-import { Button } from '@safe-global/views/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@safe-global/views/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
 import { cn } from '@safe-global/views/utils/cn'
-import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
-import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { AppRoutes } from '@/config/routes'
 import CopyButton from '@/components/common/CopyButton'
 import { LogoMark } from '@/components/common/SafeLogo'
 import { useIsBelowMd, useMediaQuery } from '@/hooks/useMediaQuery'
-import useSafeInfo from '@/hooks/useSafeInfo'
-import { useVisibleBalances } from '@/hooks/useVisibleBalances'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import SafeWordmark from '@/public/images/safe-wordmark.svg'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
-import {
-  formatBalance,
-  formatSafeAddress,
-  formatSafeCount,
-  getSafeAddress,
-  type MockWorkspace,
-  type PlanSummary,
-} from './fixtures'
+import { formatSafeAddress, formatSafeCount, getSafeAddress, type PlanSummary } from './fixtures'
 import { NewMenu } from './NewMenu'
 import { SafeList } from './SafeList'
 import { SafeRequestDialog } from './SafeRequestDialog'
-import { SHELL_PAGES } from './shellPages'
 import { useShell, type Shell } from './useShell'
-import { ContextAvatar, WorkspaceMenu } from './WorkspaceSwitcher'
+import { WorkspaceMenu } from './WorkspaceSwitcher'
 
-/** The address shows in full from this width up, where it fits beside the other crumbs. */
+/** The address shows in full from this width up, where it fits beside the tools. */
 const FULL_ADDRESS_QUERY = '(min-width:1280px)'
 
 export type AppBarToolsOptions = {
@@ -66,83 +38,8 @@ export type UnifiedAppBarProps = {
   renderTools: (options: AppBarToolsOptions) => ReactNode
 }
 
-/** Threshold and balance for the picked Safe, or the Safe count and total for All Safes. */
-const useSafeFigures = ({ pickedSafe, workspace }: Shell): { chip: string; chipLabel: string; balance?: string } => {
-  const { safe, safeLoaded } = useSafeInfo()
-  const { balances, loaded } = useVisibleBalances()
-  const currency = useAppSelector(selectCurrency)
-
-  if (!pickedSafe) {
-    const count = workspace.safes.length
-    const total = workspace.safes.reduce((sum, s) => sum + s.balance, 0)
-    return { chip: formatSafeCount(count), chipLabel: formatSafeCount(count), balance: formatBalance(total) }
-  }
-
-  // The page's own data wins once it has loaded for this Safe, so the bar never disagrees with the page.
-  const isLoadedSafe = safeLoaded && sameAddress(safe.address.value, getSafeAddress(pickedSafe.safe))
-  const threshold = isLoadedSafe ? safe.threshold : pickedSafe.threshold
-  const owners = isLoadedSafe ? safe.owners.length : pickedSafe.owners
-  const mockBalance = Number.isNaN(pickedSafe.balance) ? undefined : formatBalance(pickedSafe.balance)
-
-  return {
-    chip: owners ? `${threshold}/${owners}` : '',
-    chipLabel: `Threshold: ${threshold} of ${owners} signers`,
-    balance: isLoadedSafe && loaded ? formatCurrency(balances.fiatTotal, currency) : mockBalance,
-  }
-}
-
-const Figures = ({ shell, showBalance = true }: { shell: Shell; showBalance?: boolean }): ReactElement => {
-  const { chip, chipLabel, balance } = useSafeFigures(shell)
-  return (
-    <span className="flex shrink-0 items-center gap-2" data-testid="unified-safe-figures">
-      {chip && (
-        <Badge variant="outline" aria-label={chipLabel}>
-          {chip}
-        </Badge>
-      )}
-      {showBalance && balance && <span className="text-sm font-semibold tabular-nums text-foreground">{balance}</span>}
-    </span>
-  )
-}
-
-/** The caret on the workspace crumb: switch workspace from the bar. A Safe that is in both stays open. */
-const WorkspaceCrumbMenu = ({ shell }: { shell: Shell }): ReactElement => {
-  const switchTo = (target: MockWorkspace) => {
-    if (target.context === shell.workspace.context) return
-    const isInTarget = target.safes.some((s) => s.safe.toLowerCase() === shell.safe?.toLowerCase())
-    const fallback = target.context === 'workspace' ? null : (target.safes[0]?.safe ?? null)
-    void shell.pickSafe(target.context, isInTarget && shell.safe ? shell.safe : fallback)
-  }
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="ghost" size="icon-xs" aria-label="Switch workspace" data-testid="unified-crumb-caret" />
-        }
-      >
-        <ChevronDown aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
-        {shell.workspaces.map((w) => (
-          <DropdownMenuItem key={w.context} className="min-h-9 cursor-pointer gap-3" onClick={() => switchTo(w)}>
-            <ContextAvatar context={w.context} small />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-semibold">{w.name}</span>
-              <span className="truncate text-xs text-muted-foreground">{w.summary.short ?? w.summary.label}</span>
-            </span>
-            <Badge variant="secondary" size="sm" aria-label={formatSafeCount(w.safes.length)}>
-              {w.safes.length}
-            </Badge>
-            {w.context === shell.workspace.context && <Check className="size-4 shrink-0" aria-hidden />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-const AddressCrumb = ({ safe, isFullByDefault }: { safe: string; isFullByDefault: boolean }): ReactElement => {
+/** The open Safe's address, the only thing between the logo and the tools. Click to shorten or lengthen it. */
+const SafeAddress = ({ safe, isFullByDefault }: { safe: string; isFullByDefault: boolean }): ReactElement => {
   const [isFullChoice, setIsFullChoice] = useState<boolean | null>(null)
   const isFull = isFullChoice ?? isFullByDefault
 
@@ -160,30 +57,6 @@ const AddressCrumb = ({ safe, isFullByDefault }: { safe: string; isFullByDefault
       </button>
       <CopyButton text={getSafeAddress(safe)} initialToolTipText="Copy address" />
     </span>
-  )
-}
-
-type CrumbsProps = {
-  shell: Shell
-  isFullAddress: boolean
-  /** The workspace already sits beside the logo, so the crumbs start at the Safe. */
-  isWorkspaceInBrand: boolean
-}
-
-const WorkspaceName = ({ shell }: { shell: Shell }): ReactElement => {
-  const { workspace, safe, hasAllSafes } = shell
-  if (!hasAllSafes) return <span className="truncate px-1 font-semibold text-foreground">{workspace.name}</span>
-  return (
-    <button
-      type="button"
-      className="min-w-0 cursor-pointer truncate rounded-sm px-1 py-0.5 text-sm font-semibold text-foreground outline-hidden hover:bg-accent focus-visible:bg-accent"
-      aria-label={`${workspace.name}, all Safes`}
-      title={workspace.name}
-      onClick={() => safe && void shell.pickSafe(workspace.context, null)}
-      data-testid="unified-crumb-workspace"
-    >
-      {workspace.name}
-    </button>
   )
 }
 
@@ -217,39 +90,6 @@ const WorkspaceBrand = ({ shell }: { shell: Shell }): ReactElement => {
       </Badge>
       <ChevronDown className="size-4 shrink-0" aria-hidden />
     </WorkspaceMenu>
-  )
-}
-
-const Crumbs = ({ shell, isFullAddress, isWorkspaceInBrand }: CrumbsProps): ReactElement => {
-  const { safe, pageKey } = shell
-
-  return (
-    <Breadcrumb className="min-w-0" data-testid="unified-breadcrumbs">
-      <BreadcrumbList className="flex-nowrap gap-1 sm:gap-1">
-        {!isWorkspaceInBrand && (
-          <BreadcrumbItem className="shrink-0 gap-0.5">
-            <WorkspaceName shell={shell} />
-            {shell.workspaces.length > 1 && <WorkspaceCrumbMenu shell={shell} />}
-          </BreadcrumbItem>
-        )}
-        {safe && (
-          <>
-            {!isWorkspaceInBrand && <BreadcrumbSeparator>/</BreadcrumbSeparator>}
-            <BreadcrumbItem className="min-w-0">
-              <AddressCrumb key={safe} safe={safe} isFullByDefault={isFullAddress} />
-            </BreadcrumbItem>
-          </>
-        )}
-        {pageKey && (
-          <>
-            {(safe || !isWorkspaceInBrand) && <BreadcrumbSeparator>/</BreadcrumbSeparator>}
-            <BreadcrumbItem className="shrink-0">
-              <BreadcrumbPage className="px-1">{SHELL_PAGES[pageKey].label}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </>
-        )}
-      </BreadcrumbList>
-    </Breadcrumb>
   )
 }
 
@@ -298,7 +138,7 @@ const SafeSwitcher = ({ shell }: { shell: Shell }): ReactElement => {
   )
 }
 
-/** One bar across the whole app: logo and search, where you are with threshold and balance, then tools and wallet. */
+/** One bar across the whole app: logo and search, the open Safe's address, then tools and wallet. */
 export const UnifiedAppBar = ({
   isSidebarOpen,
   onSidebarToggle,
@@ -333,7 +173,6 @@ export const UnifiedAppBar = ({
           )}
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <SafeSwitcher shell={shell} />
-            <Figures shell={shell} showBalance={false} />
           </div>
           <NewMenu shell={shell} align="end" trigger={<IconAction aria-label="New" data-testid="unified-new-icon" />}>
             <Plus className="size-5" strokeWidth={ICON_STROKE} />
@@ -385,8 +224,7 @@ export const UnifiedAppBar = ({
               )}
             </span>
           </div>
-          <Crumbs shell={shell} isFullAddress={isWide} isWorkspaceInBrand={isWorkspaceInBrand} />
-          <Figures shell={shell} />
+          {shell.safe && <SafeAddress key={shell.safe} safe={shell.safe} isFullByDefault={isWide} />}
           <span className="flex-1" />
           {renderTools({ showSafeTools: !!shell.safe && isWide, isCompact: false })}
         </>
