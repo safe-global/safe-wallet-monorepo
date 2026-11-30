@@ -103,6 +103,33 @@ describe('AllowlistTransactionCalls', () => {
     expect(within(rule).getByText('Alice')).toBeInTheDocument()
   })
 
+  it('should, when Expand all is clicked on a first setup, show the rules of the configuring call', () => {
+    const configurations = [configurationFor([RECIPIENT])]
+    render(
+      <AllowlistTransactionCalls
+        safeTx={multiSendOf(encoders.createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations }))}
+      />,
+    )
+
+    fireEvent.click(screen.getByTestId('expande-all-btn'))
+
+    expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
+  })
+
+  it('should, when Collapse all is clicked after Expand all, hide the rules again', () => {
+    const configurations = [configurationFor([RECIPIENT])]
+    render(
+      <AllowlistTransactionCalls
+        safeTx={multiSendOf(encoders.createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations }))}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('expande-all-btn'))
+
+    fireEvent.click(screen.getByTestId('collapse-all-btn'))
+
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  })
+
   it('should, when the setup lets the signers reject, label that rule as reject transactions', () => {
     const rejectRule: PolicyConfiguration = {
       target: SAFE,
