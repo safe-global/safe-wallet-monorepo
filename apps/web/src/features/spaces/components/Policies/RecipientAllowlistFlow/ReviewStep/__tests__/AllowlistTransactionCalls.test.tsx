@@ -267,6 +267,27 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByTestId('rule-allowed-recipients')).not.toBeInTheDocument()
   })
 
+  it('should, when a delegate call goes to our guard, not name it the policy guard nor list rules', () => {
+    const configurations = [configurationFor([RECIPIENT])]
+    const apply = encoders.createApplyConfigurationTx(GUARD, configurations)
+    render(<AllowlistTransactionCalls safeTx={safeTxOf({ ...apply, operation: OperationType.DelegateCall })} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(actionLabels()).toEqual([`1${apply.data.slice(0, 10)}`])
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  })
+
+  it('should, when a delegate call goes to the Safe, not describe it as a Safe setter', () => {
+    const setGuard = encoders.createSetGuardTx(SAFE, GUARD)
+    render(<AllowlistTransactionCalls safeTx={safeTxOf({ ...setGuard, operation: OperationType.DelegateCall })} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(actionLabels()).toEqual([`1${setGuard.data.slice(0, 10)}`])
+    expect(screen.queryByText('guard')).not.toBeInTheDocument()
+  })
+
   it('should, when setGuard sets a contract that is not one of our guards, not name that contract the policy guard', () => {
     const otherGuard = checksumAddress(faker.finance.ethereumAddress())
     const setGuard = encoders.createSetGuardTx(SAFE, otherGuard)

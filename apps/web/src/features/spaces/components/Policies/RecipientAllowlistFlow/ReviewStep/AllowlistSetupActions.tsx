@@ -225,9 +225,10 @@ const AllowlistSetupActions = ({
             <div className="flex flex-col divide-y divide-border overflow-hidden rounded-sm">
               {calls.map((call, index) => {
                 const described = describeCall(call)
-                // A call counts as a guard call or a Safe setter only when it goes to one of our guards or to the Safe
-                const isGuardCall = described?.target === 'guard' && isPolicyGuardOnChain(chainId, call.to)
-                const isSafeSetter = described?.target === 'safe' && sameAddress(call.to, safeAddress)
+                const isCall = (call.operation ?? OperationType.Call) === OperationType.Call
+                // A call counts as a guard call or a Safe setter only when it is a plain call to one of our guards or to the Safe
+                const isGuardCall = isCall && described?.target === 'guard' && isPolicyGuardOnChain(chainId, call.to)
+                const isSafeSetter = isCall && described?.target === 'safe' && sameAddress(call.to, safeAddress)
                 const description = isGuardCall || isSafeSetter ? described : undefined
                 const configurations = isGuardCall ? getConfigurations(call) : undefined
                 const method = description?.method ?? call.data.slice(0, 10)
