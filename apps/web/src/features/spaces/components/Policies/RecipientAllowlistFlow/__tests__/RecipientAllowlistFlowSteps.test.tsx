@@ -24,7 +24,6 @@ import {
 } from '../../mocks/allowlistWorkspace'
 import RecipientAllowlistFlow from '..'
 
-// The connected wallet comes from web3-onboard, which has no network equivalent.
 jest.mock('@/hooks/wallets/useWallet', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -32,8 +31,9 @@ jest.mock('@/hooks/wallets/useWallet', () => ({
   useWalletContext: () => null,
 }))
 
-// Each test drives the whole Create step against the network mocks, which takes a few seconds.
-jest.setTimeout(30_000)
+const FLOW_TEST_TIMEOUT_MS = 30_000
+
+jest.setTimeout(FLOW_TEST_TIMEOUT_MS)
 
 const heldBalances = (token: Erc20Token): Balances => ({
   fiatTotal: '0',
