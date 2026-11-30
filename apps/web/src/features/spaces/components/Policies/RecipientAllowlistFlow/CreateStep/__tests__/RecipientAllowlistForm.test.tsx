@@ -10,6 +10,7 @@ import {
   type RecipientAllowlistFormValues,
 } from '../../types'
 import type { HeldTokenAddresses } from '../../hooks/useHeldTokenAddresses'
+import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
 import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import RecipientAllowlistForm from '../RecipientAllowlistForm'
@@ -51,15 +52,8 @@ const USDC: AllowlistToken = { address: fakerChecksummedAddress(), symbol: 'USDC
 const ETH: AllowlistToken = { address: ZERO_ADDRESS, symbol: 'ETH' }
 
 const heldTokens = (overrides: Partial<HeldTokenAddresses> = {}): HeldTokenAddresses => ({
+  ...tokenOptionsResult([{ address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', decimals: 18, group: 'held' }]),
   addresses: [ZERO_ADDRESS],
-  options: [{ address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', decimals: 18, group: 'held' }],
-  isLoading: false,
-  isError: false,
-  refetch: jest.fn(),
-  isPopularLoading: false,
-  isPopularError: false,
-  refetchPopular: jest.fn(),
-  identityKey: '1:0x1',
   ...overrides,
 })
 

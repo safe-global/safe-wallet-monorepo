@@ -25,6 +25,7 @@ import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../.
 import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
+import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import { useSpendingLimitTokens } from '../../hooks/useSpendingLimitTokens'
 import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import { pasteRecipient, pickToken } from '../allowlistForm.testData'
@@ -101,15 +102,8 @@ const spendingLimits = (...args: Parameters<typeof spendingLimitTokensResult>) =
 
 const holdNative = (overrides: Partial<ReturnType<typeof useHeldTokenAddresses>> = {}) =>
   mockHeld.mockReturnValue({
+    ...tokenOptionsResult([{ address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', decimals: 18, group: 'held' }]),
     addresses: [ZERO_ADDRESS],
-    options: [{ address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', decimals: 18, group: 'held' }],
-    isLoading: false,
-    isError: false,
-    refetch: jest.fn(),
-    isPopularLoading: false,
-    isPopularError: false,
-    refetchPopular: jest.fn(),
-    identityKey: '1:0x1',
     ...overrides,
   })
 

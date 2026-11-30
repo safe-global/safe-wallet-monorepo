@@ -11,6 +11,7 @@ import { buildSafeAccountId, groupSafeAccounts } from '../../../SafeAccountSelec
 import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
+import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import { useSpendingLimitTokens } from '../../hooks/useSpendingLimitTokens'
 import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import type { RecipientAllowlistFlowData } from '../../types'
@@ -101,19 +102,15 @@ const { chainId, address: safeAddress } = policy.safe
 
 const holdTokens = (overrides: Partial<ReturnType<typeof useHeldTokenAddresses>> = {}) =>
   mockHeld.mockReturnValue({
+    ...tokenOptionsResult(
+      [
+        { ...MOCK_TOKENS.usdc, name: 'USD Coin', group: 'held' },
+        { address: DAI, symbol: 'DAI', name: 'Dai', decimals: 18, group: 'held' },
+        { ...MOCK_TOKENS.usdt, name: 'Tether', group: 'popular' },
+      ],
+      { chainId, safeAddress },
+    ),
     addresses: [MOCK_TOKENS.usdc.address, DAI],
-    options: [
-      { ...MOCK_TOKENS.usdc, name: 'USD Coin', group: 'held' },
-      { address: DAI, symbol: 'DAI', name: 'Dai', decimals: 18, group: 'held' },
-      { ...MOCK_TOKENS.usdt, name: 'Tether', group: 'popular' },
-    ],
-    isLoading: false,
-    isError: false,
-    refetch: jest.fn(),
-    isPopularLoading: false,
-    isPopularError: false,
-    refetchPopular: jest.fn(),
-    identityKey: `${chainId}:${safeAddress}`,
     ...overrides,
   })
 

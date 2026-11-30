@@ -12,6 +12,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
+import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import type { TokenOption } from '@/utils/tokenOptions'
 import type { HeldTokenAddresses } from '../../hooks/useHeldTokenAddresses'
 import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
@@ -28,15 +29,8 @@ const DAI = tokenOptionBuilder().with({ symbol: 'DAI', name: 'Dai Stablecoin', g
 const asToken = ({ address, symbol, logoUri }: TokenOption): AllowlistToken => ({ address, symbol, logoUri })
 
 const held = (overrides: Partial<HeldTokenAddresses> = {}): HeldTokenAddresses => ({
+  ...tokenOptionsResult([ETH, USDC, DAI]),
   addresses: [ETH.address, USDC.address],
-  options: [ETH, USDC, DAI],
-  isLoading: false,
-  isError: false,
-  refetch: jest.fn(),
-  isPopularLoading: false,
-  isPopularError: false,
-  refetchPopular: jest.fn(),
-  identityKey: '1:0x1',
   ...overrides,
 })
 
