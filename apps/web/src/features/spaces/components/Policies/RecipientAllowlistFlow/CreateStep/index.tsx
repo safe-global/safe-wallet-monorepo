@@ -101,7 +101,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
 
   useSafeShieldForAddressPoisoning(getAllRecipients(values).map((recipient) => recipient.address))
 
-  // Reset during render, not in an effect, so the remounted recipients section never sees the old Safe's values.
+  // Reset during render, not in an effect, so the remounted cards never see the old Safe's values.
   const [trackedScopeKey, setTrackedScopeKey] = useState(scopeKey)
   if (!isEditMode && trackedScopeKey !== scopeKey) {
     setTrackedScopeKey(scopeKey)
