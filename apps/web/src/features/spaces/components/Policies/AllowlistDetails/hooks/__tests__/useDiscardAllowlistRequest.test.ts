@@ -4,6 +4,8 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { act, renderHook } from '@/tests/test-utils'
 import { Errors, logError } from '@/services/exceptions'
+import { getStoreInstance } from '@/store'
+import { DISCARD_ERROR } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { mockActiveAllowlist } from '../../../../../public/utils/allowlistPolicies'
 import { useDiscardAllowlistRequest } from '../useDiscardAllowlistRequest'
 
@@ -78,5 +80,27 @@ describe('useDiscardAllowlistRequest', () => {
     })
 
     expect(logError).toHaveBeenCalledWith(Errors._660, expect.anything())
+  })
+
+  it('should, when the discard fails, show the discard error', async () => {
+    answerDelete(500)
+    const { result } = renderDiscard(faker.string.hexadecimal({ length: 64, casing: 'lower' }))
+
+    await act(async () => {
+      await result.current?.()
+    })
+
+    expect(getStoreInstance().getState().notifications).toEqual([
+      expect.objectContaining({ variant: 'error', message: DISCARD_ERROR }),
+    ])
+  })
+
+  it('should, when the policy has no stored change request, offer no discard', () => {
+    const { result } = renderHook(
+      () => useDiscardAllowlistRequest({ ...mockActiveAllowlist(), scheduledChange: undefined }),
+      { routerProps: { query: { spaceId: SPACE_ID } } },
+    )
+
+    expect(result.current).toBeUndefined()
   })
 })
