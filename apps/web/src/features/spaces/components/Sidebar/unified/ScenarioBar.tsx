@@ -9,7 +9,7 @@ import { useDarkMode } from '@/hooks/useDarkMode'
 import { useRouter } from 'next/router'
 import { AppRoutes } from '@/config/routes'
 import { getPersonalSafes, hasWorkspace, isInWorkspace, MOCK_SPACE_ID } from './fixtures'
-import { PLAN_OPTIONS, turnPrototypeOff, useScenario, type Scenario } from './scenario'
+import { PLAN_OPTIONS, turnPrototypeOff, useScenario, type Scenario, type WorkspaceId } from './scenario'
 
 type Option<T> = { value: T; label: string }
 
@@ -53,14 +53,12 @@ const SAFE_NAV_OPTIONS: Option<Scenario['safeNav']>[] = [
   { value: 'sidebar', label: 'Own sidebar' },
   { value: 'filter', label: 'Filters the sidebar' },
 ]
-const TIER_OPTIONS: Option<Scenario['tier']>[] = [
+const WORKSPACE_OPTIONS: Option<WorkspaceId>[] = [
+  { value: 'accounts', label: 'My accounts' },
+  { value: 'free', label: 'Free' },
   { value: 'pro', label: 'Pro' },
   { value: 'business', label: 'Business' },
   { value: 'enterprise', label: 'Enterprise' },
-]
-const CONTEXT_OPTIONS: Option<Scenario['context']>[] = [
-  { value: 'accounts', label: 'My accounts' },
-  { value: 'workspace', label: 'Pro workspace' },
 ]
 const SAFE_OPTIONS: Option<Scenario['safes']>[] = [
   { value: 1, label: '1' },
@@ -101,10 +99,15 @@ export const ScenarioBar = (): ReactElement | null => {
   const router = useRouter()
 
   // Each side opens where it starts: the Workspace on All Safes, My accounts on its first Safe.
-  const openContext = (context: Scenario['context']) => {
-    update({ context })
+  const openWorkspace = (id: WorkspaceId) => {
+    const isWorkspace = id !== 'accounts'
+    update(
+      isWorkspace
+        ? { context: 'workspace', tier: id, ...(hasWorkspace(scenario.plan) ? {} : { plan: 'paid' as const }) }
+        : { context: 'accounts' },
+    )
     void router.push(
-      context === 'workspace' && hasWorkspace(scenario.plan)
+      isWorkspace
         ? { pathname: AppRoutes.spaces.index, query: { spaceId: MOCK_SPACE_ID } }
         : // eslint-disable-next-line no-restricted-syntax -- My accounts is outside the Workspace, so the link drops spaceId
           { pathname: AppRoutes.home, query: { safe: getPersonalSafes(scenario.safes)[0].safe } },
@@ -147,9 +150,9 @@ export const ScenarioBar = (): ReactElement | null => {
           />
           <Segment
             label="Workspace"
-            options={CONTEXT_OPTIONS}
-            value={isInWorkspace(scenario) ? 'workspace' : 'accounts'}
-            onChange={openContext}
+            options={WORKSPACE_OPTIONS}
+            value={isInWorkspace(scenario) ? scenario.tier : 'accounts'}
+            onChange={openWorkspace}
           />
           <Segment
             label="Logo"
@@ -164,7 +167,6 @@ export const ScenarioBar = (): ReactElement | null => {
             onChange={(safeNav) => update({ safeNav })}
           />
           <Segment label="Plan" options={PLAN_OPTIONS} value={scenario.plan} onChange={(plan) => update({ plan })} />
-          <Segment label="Tier" options={TIER_OPTIONS} value={scenario.tier} onChange={(tier) => update({ tier })} />
           <Segment
             label="Safes"
             options={SAFE_OPTIONS}

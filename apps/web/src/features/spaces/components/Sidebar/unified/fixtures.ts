@@ -1,4 +1,4 @@
-import type { Context, PlanState, SafeCount, Scenario, Tier } from './scenario'
+import type { Context, PlanState, SafeCount, Scenario, Tier, WorkspaceId } from './scenario'
 
 /** `safe` is the URL form, `<chain>:<address>`. Threshold, owners and balance are made up. */
 export type MockSafe = { name: string; safe: string; threshold: number; owners: number; balance: number }
@@ -102,7 +102,15 @@ export const formatSafeAddress = (safe: string, isFull = false): string => {
   return prefix ? `${prefix}:${short}` : short
 }
 
-export const WORKSPACE_NAME = 'Acme'
+export const TIERS: Tier[] = ['free', 'pro', 'business', 'enterprise']
+
+/** One made-up Workspace per tier. */
+export const WORKSPACE_NAMES: Record<Tier, string> = {
+  free: 'Side project',
+  pro: 'Studio',
+  business: 'Acme',
+  enterprise: 'Foundation',
+}
 
 export const ACCOUNTS_NAME = 'My accounts'
 
@@ -133,9 +141,20 @@ export type PlanSummary = {
   detail: string
 }
 
-const TIER_NAMES: Record<Tier, string> = { pro: 'Pro', business: 'Business', enterprise: 'Enterprise' }
+const TIER_NAMES: Record<Tier, string> = { free: 'Free', pro: 'Pro', business: 'Business', enterprise: 'Enterprise' }
+
+/** A Workspace on the Free tier: like a trial that ended, the Workspace items are locked. */
+const getFreeWorkspaceSummary = (safeCount: SafeCount): PlanSummary => ({
+  label: `Free · ${formatSafeCount(safeCount)}`,
+  short: 'Free',
+  badge: 'Free',
+  hasPro: false,
+  tone: 'neutral',
+  detail: 'Free plan. Workspace features start on Pro.',
+})
 
 export const getPlanSummary = (plan: PlanState, safeCount: SafeCount, tier: Tier = 'business'): PlanSummary => {
+  if (tier === 'free' && plan !== 'free') return getFreeWorkspaceSummary(safeCount)
   const badge = TIER_NAMES[tier]
   switch (plan) {
     case 'free':
@@ -173,7 +192,7 @@ export const getPlanSummary = (plan: PlanState, safeCount: SafeCount, tier: Tier
     case 'paid':
       return {
         label: `${badge} · ${Math.max(safeCount, 10)} Safes`,
-        short: tier === 'pro' ? 'Pro' : `Pro · ${badge}`,
+        short: badge,
         badge,
         hasPro: true,
         tone: 'pro',
@@ -207,19 +226,25 @@ export const isInWorkspace = ({ plan, context }: Scenario): boolean => hasWorksp
 export const getActiveSummary = (scenario: Scenario): PlanSummary =>
   isInWorkspace(scenario) ? getPlanSummary(scenario.plan, scenario.safes, scenario.tier) : ACCOUNTS_SUMMARY
 
-/** A row of the workspace switcher: My accounts (the free workspace) or the Workspace. */
-export type MockWorkspace = { context: Context; name: string; summary: PlanSummary; safes: MockSafe[] }
+/** A row of the workspace switcher: My accounts, or the example Workspace of one tier. */
+export type MockWorkspace = { id: WorkspaceId; context: Context; name: string; summary: PlanSummary; safes: MockSafe[] }
 
+/** My accounts, then one Workspace per tier. The Plan state applies to the open Workspace; the others are paid. */
 export const getMockWorkspaces = ({ plan, safes, tier }: Scenario): MockWorkspace[] => [
-  { context: 'accounts', name: ACCOUNTS_NAME, summary: ACCOUNTS_SUMMARY, safes: getPersonalSafes(safes) },
+  {
+    id: 'accounts',
+    context: 'accounts',
+    name: ACCOUNTS_NAME,
+    summary: ACCOUNTS_SUMMARY,
+    safes: getPersonalSafes(safes),
+  },
   ...(hasWorkspace(plan)
-    ? [
-        {
-          context: 'workspace' as const,
-          name: WORKSPACE_NAME,
-          summary: getPlanSummary(plan, safes, tier),
-          safes: getMockSafes(safes),
-        },
-      ]
+    ? TIERS.map((id) => ({
+        id,
+        context: 'workspace' as const,
+        name: WORKSPACE_NAMES[id],
+        summary: getPlanSummary(id === tier ? plan : 'paid', safes, id),
+        safes: getMockSafes(safes),
+      }))
     : []),
 ]

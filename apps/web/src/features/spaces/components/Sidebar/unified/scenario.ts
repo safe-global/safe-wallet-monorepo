@@ -10,8 +10,10 @@ export type Layout = 'today' | 'filter'
 
 /** What sits beside the logo in the app bar: the Safe wordmark, or the workspace's name and plan. */
 export type Brand = 'wordmark' | 'workspace'
-/** The paid plan a Workspace is on, or is trialling. */
-export type Tier = 'pro' | 'business' | 'enterprise'
+/** The plan a Workspace is on. Each tier has one example Workspace. */
+export type Tier = 'free' | 'pro' | 'business' | 'enterprise'
+/** A row of the workspace switcher: My accounts, or the example Workspace of a tier. */
+export type WorkspaceId = 'accounts' | Tier
 /** What a picked Safe does to the sidebar: narrows the one list, or swaps it for the Safe's own list with a Back row. */
 export type SafeNav = 'filter' | 'sidebar'
 
@@ -24,6 +26,7 @@ export type Scenario = {
   context: Context
   layout: Layout
   brand: Brand
+  /** Which Workspace is open, or was last open when `context` is My accounts. */
   tier: Tier
   safeNav: SafeNav
 }
@@ -42,11 +45,11 @@ export const DEFAULT_SCENARIO: Scenario = {
 }
 
 export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [
-  { value: 'free', label: 'Free' },
+  { value: 'free', label: 'No workspace' },
   { value: 'trial', label: 'Trial, 8 days' },
   { value: 'trial-3', label: 'Trial, 3 days' },
   { value: 'trial-last', label: 'Trial, last day' },
-  { value: 'paid', label: 'Pro paid' },
+  { value: 'paid', label: 'Paid' },
   { value: 'trial-ended', label: 'Trial ended' },
 ]
 

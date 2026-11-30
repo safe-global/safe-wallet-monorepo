@@ -127,6 +127,7 @@ describe('getPlanSummary', () => {
     ['paid', 'business', 'Business'],
     ['paid', 'enterprise', 'Enterprise'],
     ['trial-ended', 'enterprise', 'Free'],
+    ['paid', 'free', 'Free'],
   ] as const)('%s on the %s tier has the "%s" badge', (plan, tier, badge) => {
     expect(getPlanSummary(plan, 3, tier).badge).toBe(badge)
   })
@@ -134,9 +135,14 @@ describe('getPlanSummary', () => {
   it('names the paid plan after its tier', () => {
     expect(getPlanSummary('paid', 3, 'enterprise')).toMatchObject({
       label: 'Enterprise · 10 Safes',
-      short: 'Pro · Enterprise',
+      short: 'Enterprise',
     })
     expect(getPlanSummary('paid', 3, 'pro').short).toBe('Pro')
+  })
+
+  it('keeps a Free Workspace on Free, with the Workspace items locked, whatever the Plan state', () => {
+    expect(getPlanSummary('paid', 3, 'free')).toMatchObject({ badge: 'Free', hasPro: false, label: 'Free · 3 Safes' })
+    expect(getPlanSummary('trial', 3, 'free').hasPro).toBe(false)
   })
 
   it('sizes the paid plan to the Safe count above 10', () => {
@@ -202,12 +208,21 @@ describe('mock workspaces', () => {
     expect(getPersonalSafes(12)).toHaveLength(12)
   })
 
-  it('has only My accounts on Free, and the Workspace once a trial has started', () => {
-    expect(getMockWorkspaces({ ...DEFAULT_SCENARIO, plan: 'free' }).map((w) => w.name)).toEqual(['My accounts'])
-    expect(getMockWorkspaces({ ...DEFAULT_SCENARIO, plan: 'trial-ended' }).map((w) => w.name)).toEqual([
-      'My accounts',
-      'Acme',
+  it('has only My accounts with no workspace, and one Workspace per tier once there is one', () => {
+    expect(getMockWorkspaces({ ...DEFAULT_SCENARIO, plan: 'free' }).map((w) => w.id)).toEqual(['accounts'])
+    expect(getMockWorkspaces({ ...DEFAULT_SCENARIO, plan: 'paid' }).map((w) => [w.id, w.summary.badge])).toEqual([
+      ['accounts', 'Free'],
+      ['free', 'Free'],
+      ['pro', 'Pro'],
+      ['business', 'Business'],
+      ['enterprise', 'Enterprise'],
     ])
+  })
+
+  it('applies the Plan state to the open Workspace only', () => {
+    const workspaces = getMockWorkspaces({ ...DEFAULT_SCENARIO, plan: 'trial-ended', tier: 'pro' })
+    expect(workspaces.find((w) => w.id === 'pro')?.summary.label).toBe('Free · trial ended')
+    expect(workspaces.find((w) => w.id === 'business')?.summary).toMatchObject({ badge: 'Business', hasPro: true })
   })
 })
 

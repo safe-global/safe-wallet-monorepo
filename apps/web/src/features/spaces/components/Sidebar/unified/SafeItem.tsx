@@ -25,7 +25,7 @@ export const SafeItem = ({ shell, isClearable = true }: SafeItemProps): ReactEle
   const pick = (safe: string | null) => {
     setIsOpen(false)
     if (isMobile) setOpenMobile(false)
-    void shell.pickSafe(workspace.context, safe)
+    void shell.pickSafe(workspace.id, safe)
   }
 
   return (

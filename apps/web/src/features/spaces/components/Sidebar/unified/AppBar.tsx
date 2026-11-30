@@ -12,7 +12,6 @@ import CopyButton from '@/components/common/CopyButton'
 import { LogoMark } from '@/components/common/SafeLogo'
 import { useIsBelowMd, useMediaQuery } from '@/hooks/useMediaQuery'
 import SafeWordmark from '@/public/images/safe-wordmark.svg'
-import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import { formatSafeAddress, formatSafeCount, getSafeAddress, type PlanSummary } from './fixtures'
 import { NewMenu } from './NewMenu'
 import { SafeList } from './SafeList'
@@ -130,7 +129,7 @@ const SafeSwitcher = ({ shell }: { shell: Shell }): ReactElement => {
           hasAllSafes={hasAllSafes}
           onPick={(safe) => {
             setIsOpen(false)
-            void shell.pickSafe(workspace.context, safe)
+            void shell.pickSafe(workspace.id, safe)
           }}
         />
       </PopoverContent>
@@ -150,6 +149,7 @@ export const UnifiedAppBar = ({
   const isWide = useMediaQuery(FULL_ADDRESS_QUERY)
   const sidebarLabel = isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'
   const isWorkspaceInBrand = shell.scenario.brand === 'workspace'
+  const tier = shell.workspace.summary
 
   const goToAccounts = (event: MouseEvent) => {
     event.preventDefault()
@@ -184,8 +184,8 @@ export const UnifiedAppBar = ({
           <div
             className={cn(
               'flex min-w-0 shrink-0 items-center justify-between gap-2',
-              // The name and its badge need more room than the wordmark, so this side may grow past the sidebar.
-              isSidebarOpen && (isWorkspaceInBrand ? 'max-w-[420px] min-w-[214px]' : 'w-[214px]'),
+              // A long tier badge or workspace name may push this side past the sidebar's edge.
+              isSidebarOpen && 'max-w-[420px] min-w-[214px]',
             )}
           >
             <span className="flex min-w-0 items-center gap-1.5 pl-2">
@@ -193,17 +193,17 @@ export const UnifiedAppBar = ({
                 href={AppRoutes.welcome.accounts}
                 onClick={goToAccounts}
                 aria-label={
-                  shell.hasPro && !isWorkspaceInBrand ? 'Safe Pro, all Safe Accounts' : 'Safe, all Safe Accounts'
+                  isWorkspaceInBrand ? 'Safe, all Safe Accounts' : `Safe, ${tier.badge} plan, all Safe Accounts`
                 }
                 className="flex shrink-0 items-center gap-2 text-foreground"
                 data-testid="logo-container"
               >
                 <LogoMark />
                 {!isWorkspaceInBrand && <SafeWordmark className="h-4 w-auto" aria-hidden />}
-                {!isWorkspaceInBrand && shell.hasPro && (
-                  <span className="block h-4 w-6 shrink-0" aria-hidden data-testid="unified-pro-lockup">
-                    <ProChip className="size-full" />
-                  </span>
+                {!isWorkspaceInBrand && (
+                  <Badge variant={BADGE_VARIANT[tier.tone]} size="sm" aria-hidden data-testid="unified-tier-badge">
+                    {tier.badge}
+                  </Badge>
                 )}
               </Link>
               {isWorkspaceInBrand && <WorkspaceBrand shell={shell} />}

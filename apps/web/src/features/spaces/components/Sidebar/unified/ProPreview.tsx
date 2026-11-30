@@ -60,7 +60,10 @@ export const ProPreview = (): ReactElement => {
 
   const cta =
     shell.role === 'admin' ? (
-      <Button onClick={() => update({ plan: 'trial', context: 'workspace' })} data-testid="unified-trial-start">
+      <Button
+        onClick={() => update({ plan: 'trial', context: 'workspace', tier: 'pro' })}
+        data-testid="unified-trial-start"
+      >
         {TRIAL_CTA}
       </Button>
     ) : (

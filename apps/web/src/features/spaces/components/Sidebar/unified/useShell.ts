@@ -9,7 +9,7 @@ import {
   type MockSafe,
   type MockWorkspace,
 } from './fixtures'
-import { useScenario, type Context, type Role, type Scenario } from './scenario'
+import { useScenario, type Role, type Scenario, type WorkspaceId } from './scenario'
 import {
   getPickSafeHref,
   getShellLink,
@@ -62,7 +62,7 @@ export type Shell = {
   context: ShellContext
   getLink: (key: ShellPageKey) => ShellLink
   /** Opens a Safe, or All Safes with `null`, in the given workspace. Returns once the page has changed. */
-  pickSafe: (target: Context, safe: string | null, page?: ShellPageKey) => Promise<boolean>
+  pickSafe: (target: WorkspaceId, safe: string | null, page?: ShellPageKey) => Promise<boolean>
 }
 
 /** Everything the app bar and the sidebar need: the open workspace, the picked Safe and where items go. */
@@ -74,7 +74,7 @@ export const useShell = (): Shell => {
 
   const workspaces = useMemo(() => getMockWorkspaces(scenario), [scenario])
   const isWorkspace = isInWorkspace(scenario)
-  const workspace = workspaces.find((w) => w.context === (isWorkspace ? 'workspace' : 'accounts')) ?? workspaces[0]
+  const workspace = workspaces.find((w) => w.id === (isWorkspace ? scenario.tier : 'accounts')) ?? workspaces[0]
   const hasPro = workspace.summary.hasPro
   const pageKey = getShellPageKey(pathname, query.feature)
   const context = useMemo<ShellContext>(() => ({ isWorkspace, hasPro, safe }), [isWorkspace, hasPro, safe])
@@ -87,9 +87,10 @@ export const useShell = (): Shell => {
   const getLink = useCallback((key: ShellPageKey) => getShellLink(key, context), [context])
 
   const pickSafe = useCallback(
-    (target: Context, nextSafe: string | null, page?: ShellPageKey) => {
-      const next = workspaces.find((w) => w.context === target) ?? workspaces[0]
-      if (next.context !== scenario.context) update({ context: next.context })
+    (target: WorkspaceId, nextSafe: string | null, page?: ShellPageKey) => {
+      const next = workspaces.find((w) => w.id === target) ?? workspaces[0]
+      if (next.id !== workspace.id)
+        update(next.id === 'accounts' ? { context: 'accounts' } : { context: 'workspace', tier: next.id })
       const current = page ?? pageKey
       // A Safe's own sidebar has no Workspace pages, so opening a Safe from one lands on its Overview.
       const leavesWorkspacePage =
@@ -102,7 +103,7 @@ export const useShell = (): Shell => {
         }),
       )
     },
-    [workspaces, scenario.context, scenario.safeNav, update, router, pageKey],
+    [workspaces, workspace.id, scenario.safeNav, update, router, pageKey],
   )
 
   return {

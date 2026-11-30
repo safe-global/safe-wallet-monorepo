@@ -32,7 +32,33 @@ describe('useShell', () => {
 
     expect(result.current).toMatchObject({ isWorkspace: true, hasPro: true, hasAllSafes: true, pageKey: 'overview' })
     expect(result.current.pickedSafe).toMatchObject({ name: 'Treasury', safe: TREASURY })
-    expect(result.current.workspaces.map((w) => w.name)).toEqual(['My accounts', 'Acme'])
+    expect(result.current.workspaces.map((w) => w.name)).toEqual([
+      'My accounts',
+      'Side project',
+      'Studio',
+      'Acme',
+      'Foundation',
+    ])
+    expect(result.current.workspace).toMatchObject({ id: 'business', name: 'Acme' })
+  })
+
+  it('opens another Workspace and takes on its tier', () => {
+    const { result } = renderHook(() => [useShell(), useScenario()[0]] as const)
+
+    act(() => void result.current[0].pickSafe('enterprise', OPS))
+
+    expect(result.current[1]).toMatchObject({ context: 'workspace', tier: 'enterprise' })
+    expect(result.current[0].workspace).toMatchObject({ name: 'Foundation', summary: { badge: 'Enterprise' } })
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/home', query: { safe: OPS, spaceId: MOCK_SPACE_ID } })
+  })
+
+  it('locks the Workspace items in the Free Workspace', () => {
+    const { result } = renderHook(() => useShell())
+
+    act(() => void result.current.pickSafe('free', null))
+
+    expect(result.current).toMatchObject({ isWorkspace: true, hasPro: false })
+    expect(result.current.workspace.summary.badge).toBe('Free')
   })
 
   it('has no picked Safe on a Workspace page, which is All Safes', () => {
@@ -55,7 +81,7 @@ describe('useShell', () => {
     open('/transactions/queue', { safe: TREASURY, spaceId: MOCK_SPACE_ID })
     const { result } = renderHook(() => useShell())
 
-    act(() => void result.current.pickSafe('workspace', OPS))
+    act(() => void result.current.pickSafe('business', OPS))
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/transactions/history',
@@ -66,7 +92,7 @@ describe('useShell', () => {
   it('opens a requested page for the picked Safe instead of the current one', () => {
     const { result } = renderHook(() => useShell())
 
-    act(() => void result.current.pickSafe('workspace', OPS, 'swap'))
+    act(() => void result.current.pickSafe('business', OPS, 'swap'))
 
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/swap', query: { safe: OPS, spaceId: MOCK_SPACE_ID } })
   })
@@ -76,7 +102,7 @@ describe('useShell', () => {
     const { result } = renderHook(() => [useShell(), useScenario()[1]] as const)
 
     act(() => result.current[1]({ safeNav: 'filter' }))
-    act(() => void result.current[0].pickSafe('workspace', OPS))
+    act(() => void result.current[0].pickSafe('business', OPS))
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/spaces/policies',
@@ -88,7 +114,7 @@ describe('useShell', () => {
     open('/spaces/policies', { spaceId: MOCK_SPACE_ID })
     const { result } = renderHook(() => useShell())
 
-    act(() => void result.current.pickSafe('workspace', OPS))
+    act(() => void result.current.pickSafe('business', OPS))
 
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/home', query: { safe: OPS, spaceId: MOCK_SPACE_ID } })
   })

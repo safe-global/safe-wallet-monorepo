@@ -15,7 +15,7 @@ export const SafeRequestDialog = ({ shell }: { shell: Shell }): ReactElement | n
 
   const pick = (safe: string | null) => {
     setRequest(null)
-    void shell.pickSafe(shell.workspace.context, safe, request.page).then(() => {
+    void shell.pickSafe(shell.workspace.id, safe, request.page).then(() => {
       if (request.thenSend) setTxFlow(<TokenTransferFlow />)
     })
   }

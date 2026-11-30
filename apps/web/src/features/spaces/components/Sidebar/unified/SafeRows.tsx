@@ -22,7 +22,7 @@ export const SafeRows = ({ shell }: { shell: Shell }): ReactElement => {
     setIsListOpen(false)
     if (!safe) return
     if (isMobile) setOpenMobile(false)
-    void shell.pickSafe(workspace.context, safe)
+    void shell.pickSafe(workspace.id, safe)
   }
 
   return (

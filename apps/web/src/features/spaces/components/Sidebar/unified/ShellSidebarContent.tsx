@@ -248,7 +248,7 @@ export const ShellSidebarContent = (): ReactElement => {
                     isActive: false,
                     disabled: false,
                     testId: 'unified-safe-back',
-                    onSelect: () => void shell.pickSafe(shell.workspace.context, null),
+                    onSelect: () => void shell.pickSafe(shell.workspace.id, null),
                   }}
                 />
               )}

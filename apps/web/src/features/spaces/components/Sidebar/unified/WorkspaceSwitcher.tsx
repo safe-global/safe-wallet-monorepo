@@ -9,16 +9,9 @@ import { Separator } from '@safe-global/views/components/ui/separator'
 import { cn } from '@safe-global/views/utils/cn'
 import { getDeterministicColor } from '@/utils/colors'
 import css from '../styles.module.css'
-import {
-  formatSafeCount,
-  REASSURANCE,
-  TRIAL_CTA,
-  WORKSPACE_NAME,
-  type MockWorkspace,
-  type PlanSummary,
-} from './fixtures'
+import { formatSafeCount, REASSURANCE, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
 import { MENU_ROW_CLASS, SafeList } from './SafeList'
-import { PREVIEW_ROUTE, type Context } from './scenario'
+import { PREVIEW_ROUTE, type WorkspaceId } from './scenario'
 import { SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
 import type { Shell } from './useShell'
 
@@ -32,19 +25,22 @@ const ROW_CLASS = cn(MENU_ROW_CLASS, 'aria-expanded:bg-accent')
 
 const READ_ONLY_FOR_MEMBERS: ShellPageKey[] = ['members', 'plan', 'workspaceSettings']
 
-const ContextAvatar = ({ context, small }: { context: Context; small?: boolean }): ReactElement => (
-  <Avatar className={small ? css.spaceSelectorItemAvatar : css.spaceSelectorAvatar}>
-    <AvatarFallback
-      className={cn(
-        small ? css.spaceSelectorItemAvatarFallback : css.spaceSelectorAvatarFallback,
-        context === 'accounts' && 'bg-primary text-primary-foreground',
-      )}
-      style={context === 'workspace' ? { backgroundColor: getDeterministicColor(WORKSPACE_NAME) } : undefined}
-    >
-      {context === 'workspace' ? WORKSPACE_NAME.charAt(0) : <UserRound className="size-4" aria-hidden />}
-    </AvatarFallback>
-  </Avatar>
-)
+const ContextAvatar = ({ workspace, small }: { workspace: MockWorkspace; small?: boolean }): ReactElement => {
+  const isWorkspace = workspace.context === 'workspace'
+  return (
+    <Avatar className={small ? css.spaceSelectorItemAvatar : css.spaceSelectorAvatar}>
+      <AvatarFallback
+        className={cn(
+          small ? css.spaceSelectorItemAvatarFallback : css.spaceSelectorAvatarFallback,
+          !isWorkspace && 'bg-primary text-primary-foreground',
+        )}
+        style={isWorkspace ? { backgroundColor: getDeterministicColor(workspace.name) } : undefined}
+      >
+        {isWorkspace ? workspace.name.charAt(0) : <UserRound className="size-4" aria-hidden />}
+      </AvatarFallback>
+    </Avatar>
+  )
+}
 
 type WorkspaceMenuProps = {
   shell: Shell
@@ -68,13 +64,13 @@ export const WorkspaceMenu = ({
 }: WorkspaceMenuProps): ReactElement => {
   const { workspace, workspaces, isWorkspace, role, scenario } = shell
   const [isOpen, setIsOpen] = useState(false)
-  const [listed, setListed] = useState<Context | null>(null)
+  const [listed, setListed] = useState<WorkspaceId | null>(null)
   const [isSearchFocused, setIsSearchFocused] = useState(false)
   const currentRow = useRef<HTMLButtonElement>(null)
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
-    setListed(open ? workspace.context : null)
+    setListed(open ? workspace.id : null)
     setIsSearchFocused(false)
   }
 
@@ -85,7 +81,7 @@ export const WorkspaceMenu = ({
 
   const pick = (target: MockWorkspace, safe: string | null) => {
     close()
-    void shell.pickSafe(target.context, safe)
+    void shell.pickSafe(target.id, safe)
   }
 
   return (
@@ -101,22 +97,22 @@ export const WorkspaceMenu = ({
       >
         <div className={cn(css.groupLabel, 'px-2 pt-1')}>Workspaces</div>
         {workspaces.map((w) => (
-          <div key={w.context} className="relative">
+          <div key={w.id} className="relative">
             <button
-              ref={w.context === workspace.context ? currentRow : undefined}
+              ref={w.id === workspace.id ? currentRow : undefined}
               type="button"
               className={ROW_CLASS}
-              aria-expanded={listed === w.context}
+              aria-expanded={listed === w.id}
               aria-label={`${w.name}, ${w.summary.short ?? w.summary.label}, ${formatSafeCount(w.safes.length)}`}
-              onMouseEnter={() => setListed(w.context)}
-              onFocus={() => setListed(w.context)}
+              onMouseEnter={() => setListed(w.id)}
+              onFocus={() => setListed(w.id)}
               onClick={() => {
-                setListed(w.context)
+                setListed(w.id)
                 setIsSearchFocused(true)
               }}
-              data-testid={`unified-context-${w.context}`}
+              data-testid={`unified-context-${w.id}`}
             >
-              <ContextAvatar context={w.context} small />
+              <ContextAvatar workspace={w} small />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-semibold">{w.name}</span>
                 <span className={cn('truncate text-xs', TONE_CLASS[w.summary.tone])}>
@@ -128,7 +124,7 @@ export const WorkspaceMenu = ({
               </Badge>
               <ChevronRight className="size-4 shrink-0" aria-hidden />
             </button>
-            {listed === w.context && (
+            {listed === w.id && (
               <div
                 className={
                   isStacked
@@ -139,7 +135,7 @@ export const WorkspaceMenu = ({
                 <SafeList
                   key={String(isSearchFocused)}
                   workspace={w}
-                  selected={w.context === workspace.context ? (shell.safe ?? null) : undefined}
+                  selected={w.id === workspace.id ? (shell.safe ?? null) : undefined}
                   hasAllSafes={w.context === 'workspace' || w.safes.length > 1}
                   onPick={(safe) => pick(w, safe)}
                   autoFocus={isSearchFocused}
@@ -210,7 +206,7 @@ export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => 
         />
       }
     >
-      <ContextAvatar context={workspace.context} />
+      <ContextAvatar workspace={workspace} />
       <div className={css.spaceSelectorText}>
         <span className={css.spaceSelectorName}>{workspace.name}</span>
         <span className={cn(css.spaceSelectorSubtitle, 'block truncate', TONE_CLASS[workspace.summary.tone])}>

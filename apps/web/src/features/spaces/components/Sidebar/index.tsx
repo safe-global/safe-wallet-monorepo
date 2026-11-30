@@ -11,7 +11,7 @@ import { ShellSidebarContent } from './unified/ShellSidebarContent'
 import { ScenarioBar } from './unified/ScenarioBar'
 import { syncSwitchFromUrl, useIsPrototypeOn, useScenario } from './unified/scenario'
 import { useIsUnifiedShell } from '../../public/hooks/useIsUnifiedShell'
-import { isInWorkspace, MOCK_SPACE_ID, WORKSPACE_NAME } from './unified/fixtures'
+import { isInWorkspace, MOCK_SPACE_ID, WORKSPACE_NAMES } from './unified/fixtures'
 
 interface SidebarProps extends SpaceSelectorProps {
   type: SidebarVariantType
@@ -66,11 +66,11 @@ export const EnhancedSidebar = ({
   // Today in the prototype's Workspace: the mock Workspace stands in for the signed-in one.
   const mockSpace =
     isPrototype && isInWorkspace(scenario)
-      ? { uuid: MOCK_SPACE_ID, name: WORKSPACE_NAME, safeCount: scenario.safes }
+      ? { uuid: MOCK_SPACE_ID, name: WORKSPACE_NAMES[scenario.tier], safeCount: scenario.safes }
       : undefined
   const space = mockSpace ?? selectedSpace
   const variantProps = {
-    spaceInitial: mockSpace ? WORKSPACE_NAME.charAt(0) : spaceInitial,
+    spaceInitial: mockSpace ? mockSpace.name.charAt(0) : spaceInitial,
     selectedSpace: space,
     spaces: mockSpace ? [mockSpace] : spaces,
     isLoading,

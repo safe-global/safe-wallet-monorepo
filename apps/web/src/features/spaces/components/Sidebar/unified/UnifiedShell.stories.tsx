@@ -127,7 +127,7 @@ const meta = {
       options: ['today', 'filter'],
     },
     context: {
-      control: { type: 'inline-radio', labels: { accounts: 'My accounts', workspace: 'Pro workspace' } },
+      control: { type: 'inline-radio', labels: { accounts: 'My accounts', workspace: 'Workspace' } },
       options: ['accounts', 'workspace'],
     },
     plan: {
@@ -140,7 +140,7 @@ const meta = {
       control: { type: 'inline-radio', labels: { wordmark: 'Safe wordmark', workspace: 'Workspace and plan' } },
       options: ['wordmark', 'workspace'],
     },
-    tier: { control: 'inline-radio', options: ['pro', 'business', 'enterprise'] },
+    tier: { control: 'inline-radio', options: ['free', 'pro', 'business', 'enterprise'] },
     safeNav: {
       control: { type: 'inline-radio', labels: { sidebar: 'Own sidebar', filter: 'Filters the sidebar' } },
       options: ['sidebar', 'filter'],
@@ -176,28 +176,44 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Where the demo starts: a paid Workspace on All Safes, with its pages, its Safes and the Workspace group. */
-export const ProWorkspace: Story = {}
+/** One example Workspace per tier, on All Safes and on a Safe. The badge beside the logo names the open tier. */
+export const FreeWorkspace: Story = { args: { tier: 'free' } }
 
 /** A Safe opened in the Workspace: a Back row, the Safe, then the Safe's own list. The address is in the bar. */
-export const ProWorkspaceSafePicked: Story = { args: { start: 'safe' } }
+export const FreeSafeView: Story = { args: { tier: 'free', start: 'safe' } }
 
-export const ProWorkspaceTwelveSafes: Story = { args: { safes: 12, start: 'safe' } }
+export const ProWorkspace: Story = { args: { tier: 'pro' } }
+
+export const ProSafeView: Story = { args: { tier: 'pro', start: 'safe' } }
+
+/** Where the demo starts. */
+export const BusinessWorkspace: Story = { args: { tier: 'business' } }
+
+export const BusinessSafeView: Story = { args: { tier: 'business', start: 'safe' } }
+
+export const EnterpriseWorkspace: Story = { args: { tier: 'enterprise', safes: 12 } }
+
+export const EnterpriseSafeView: Story = { args: { tier: 'enterprise', safes: 12, start: 'safe' } }
+
+/** My accounts beside the Workspaces: always Free. */
+export const MyAccounts: Story = { args: { context: 'accounts' } }
+
+export const TwelveSafes: Story = { args: { safes: 12, start: 'safe' } }
 
 /** Members get the same list. Members, Plan and Workspace settings are view only in the switcher menu. */
-export const ProWorkspaceMember: Story = { args: { role: 'member', start: 'safe' } }
+export const Member: Story = { args: { role: 'member', start: 'safe' } }
 
-/** Free with one Safe: today's list in today's order, "New transaction", no All Safes and no Back row. */
-export const FreeOneSafe: Story = { args: { plan: 'free', context: 'accounts', safes: 1, start: 'safe' } }
+/** No workspace, one Safe: today's list in today's order, "New transaction", no All Safes and no Back row. */
+export const NoWorkspaceOneSafe: Story = { args: { plan: 'free', context: 'accounts', safes: 1, start: 'safe' } }
 
-/** Free with several Safes: Back leads to My accounts, the button reads "New" and the Workspace group is locked. */
-export const FreeSeveralSafes: Story = { args: { plan: 'free', context: 'accounts', start: 'safe' } }
+/** No workspace, several Safes: Back leads to My accounts, the button reads "New" and the Workspace group is locked. */
+export const NoWorkspaceSeveralSafes: Story = { args: { plan: 'free', context: 'accounts', start: 'safe' } }
 
-/** All Safes on Free is the account list. Views across Safes are locked previews, the rest ask which Safe. */
-export const FreeAllSafes: Story = { args: { plan: 'free', context: 'accounts', start: 'allSafes' } }
+/** All Safes with no workspace is the account list. Views across Safes are locked previews, the rest ask which Safe. */
+export const NoWorkspaceAllSafes: Story = { args: { plan: 'free', context: 'accounts', start: 'allSafes' } }
 
-/** My accounts stays Free while the Workspace is on Pro. */
-export const MyAccountsBesideProWorkspace: Story = { args: { context: 'accounts', start: 'safe' } }
+/** My accounts stays Free whatever the Workspace's tier. */
+export const MyAccountsSafeView: Story = { args: { context: 'accounts', start: 'safe' } }
 
 export const Trial: Story = { args: { plan: 'trial', start: 'safe' } }
 
