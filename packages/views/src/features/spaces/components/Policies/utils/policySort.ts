@@ -85,5 +85,11 @@ const getComparator = (
   }
 }
 
-export const sortPolicies = (policies: Policy[], sort: PolicySortOption, context: PolicySortContext): Policy[] =>
-  [...policies].sort(getComparator(sort, context))
+const isProcessing = (policy: Policy): boolean => policy.status === 'activating'
+
+/** Rows whose transaction is processing stay on top whatever the sort, so the user sees what they just did. */
+export const sortPolicies = (policies: Policy[], sort: PolicySortOption, context: PolicySortContext): Policy[] => {
+  const compare = getComparator(sort, context)
+
+  return [...policies].sort((a, b) => Number(isProcessing(b)) - Number(isProcessing(a)) || compare(a, b))
+}

@@ -61,15 +61,31 @@ describe('sortPolicies', () => {
     expect(sorted.map(getPolicyStatus)).toEqual(['pending', 'not-activated', 'active'])
   })
 
-  it('should, when sorting by status, put an activating row between pending and active', () => {
+  it('should, when sorting by status, put an activating row on top, before the pending ones', () => {
     const active = asActivePolicy(mockSpendingLimitPolicy())
     const activating = mockActivatingPolicy({ id: 'activating' })
     const pending = mockPendingPolicy()
 
-    const sorted = sortPolicies([active, activating, pending], 'status', context)
+    const sorted = sortPolicies([active, pending, activating], 'status', context)
 
-    expect(sorted).toEqual([pending, activating, active])
+    expect(sorted).toEqual([activating, pending, active])
   })
+
+  it.each(['rule', 'appliesTo', 'network'] as const)(
+    'should, when sorting by %s, keep the processing rows of every type on top',
+    (sort) => {
+      const recovery = asActivePolicy(mockRecoveryPolicy({ safe: MOCK_SAFES.payroll }))
+      const activatingSpendingLimit = mockActivatingPolicy({ id: 'activating', safe: MOCK_SAFES.grants })
+      const processingAllowlist: PendingAllowlistPolicy = {
+        ...mockPendingAllowlist({ safe: MOCK_SAFES.grants }),
+        status: 'activating',
+      }
+
+      const sorted = sortPolicies([recovery, processingAllowlist, activatingSpendingLimit], sort, context)
+
+      expect(sorted).toEqual([processingAllowlist, activatingSpendingLimit, recovery])
+    },
+  )
 
   it('should, when two policies share a status, keep the order they arrived in', () => {
     const recovery = asActivePolicy(mockRecoveryPolicy())
@@ -143,7 +159,7 @@ describe('sortPolicies with allowlist statuses', () => {
     expect(sorted).toEqual([readyToApply, inDelay, expired, active])
   })
 
-  it('should, when sorting by status, put a guard removal with the pending rows and a processing allowlist with the activating ones', () => {
+  it('should, when sorting by status, put a processing allowlist on top with the activating rows, and a guard removal with the pending ones', () => {
     const awaitingGuardRemoval = mockAllowlistAwaitingGuardRemoval()
     const processing: PendingAllowlistPolicy = { ...mockPendingAllowlist(), status: 'activating' }
     const activeSpendingLimit = asActivePolicy(mockSpendingLimitPolicy())
@@ -163,6 +179,6 @@ describe('sortPolicies with allowlist statuses', () => {
       },
     )
 
-    expect(sorted).toEqual([awaitingGuardRemoval, pending, processing, activating, activeSpendingLimit])
+    expect(sorted).toEqual([processing, activating, awaitingGuardRemoval, pending, activeSpendingLimit])
   })
 })
