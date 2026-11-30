@@ -19,7 +19,6 @@ export type UsePolicyGuardResult = {
   refetch: () => void
 }
 
-/** Reads the open Safe by default; pass a target to read any other Safe */
 export const usePolicyGuard = (target?: PolicyGuardTarget): UsePolicyGuardResult => {
   const { safe, safeAddress, safeLoaded, safeLoading, error: safeError, refetch: refetchSafe } = useGuardedSafe(target)
   const chain = useChain(safe.chainId)

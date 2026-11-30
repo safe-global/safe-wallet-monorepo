@@ -5,7 +5,6 @@ import { CONFIG_SERVICE_KEY } from '@/config/constants'
 import type { RootState } from '@/store'
 import { getReadOnlyProvider } from '@/hooks/wallets/getReadOnlyProvider'
 
-/** Runs `read` against a read-only provider of `chainId`, shaped as an RTK Query `queryFn` result */
 export const readWithChainProvider = async <T>(
   state: RootState,
   chainId: string,

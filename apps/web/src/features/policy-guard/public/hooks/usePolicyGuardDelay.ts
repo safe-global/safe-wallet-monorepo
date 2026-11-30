@@ -5,7 +5,7 @@ import { selectRpc } from '@/store/settingsSlice'
 import { getPolicyGuardAddress, getPolicyGuardDelay } from '../services/policyEngineDeployments'
 import { useGetGuardDelayQuery } from '../../store/guardDelayApi'
 
-/** The delay of `guardAddress`, or of the guard the setup installs, read from the chain; the deployment's known delay until then */
+/** The deployment's known delay stands in until the chain read settles */
 export const usePolicyGuardDelay = (chainId: string, guardAddress?: string): number => {
   const customRpc = useAppSelector(selectRpc)[chainId]
   const address = guardAddress || getPolicyGuardAddress(chainId)
