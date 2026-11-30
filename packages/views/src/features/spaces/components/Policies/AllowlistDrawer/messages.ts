@@ -24,6 +24,10 @@ export const QUEUE_LINK_LABEL = 'Open queue'
 
 export const NOT_A_SIGNER_EDIT_HELPER = 'Only signers of this Safe account can edit this allowlist.'
 
+/** On the rules in force, while the row of a change to them stands beside them in the table. */
+export const CHANGE_IN_PROGRESS_HELPER =
+  "A change to this allowlist is in progress. Wait until it's done to make another."
+
 // Every change to the allowlist waits out the guard's delay after execution.
 const EXECUTED_LINE: Record<PendingPolicyOperation, (changeDelay: string) => string> = {
   create: (changeDelay) => `After ${changeDelay}, a second transaction needs to be executed to activate the allowlist.`,

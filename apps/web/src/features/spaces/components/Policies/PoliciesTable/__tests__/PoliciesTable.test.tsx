@@ -15,8 +15,10 @@ import {
   mockUnenforcedPolicy,
 } from '../../../../public/utils/policies'
 import {
+  asAllowlistChangeRow,
   mockActiveAllowlist,
   mockAllowlistChangePending,
+  mockAllowlistRemovalScheduled,
   mockExpiredPendingAllowlist,
   mockFailedAllowlist,
   mockPendingAllowlist,
@@ -300,6 +302,36 @@ describe('PoliciesTable', () => {
 
     expect(screen.getByRole('button', { name: 'Open Proposer for 0x8675...a19b' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open Spending limit for 0x8675...a19b' })).toBeInTheDocument()
+  })
+
+  it('should, when an edit changes an active allowlist, show the rules in force and the edit on two rows, each opened by its own button', () => {
+    const active = mockActiveAllowlist()
+    const edit = asAllowlistChangeRow(active, mockPendingAllowlistUpdate())
+    const onSelect = jest.fn()
+    render(<PoliciesTable policies={[active, edit]} onSelect={onSelect} />)
+
+    const [activeRule, editRule] = screen.getAllByTestId('policy-cell-rule')
+    const [activeStatus, editStatus] = screen.getAllByTestId('policy-cell-status')
+    expect(activeRule).toHaveTextContent(/^Allowlist$/)
+    expect(activeStatus).toHaveTextContent('Active')
+    expect(within(editRule).getByTestId('policy-change-edit')).toHaveTextContent('Edit')
+    expect(editStatus).toHaveTextContent('Pending · 1/2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Allowlist edit for 0x8675...a19b' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open Allowlist for 0x8675...a19b' }))
+
+    expect(onSelect.mock.calls).toEqual([[edit], [active]])
+  })
+
+  it('should, when a removal changes an active allowlist, show on its row that it removes everything', () => {
+    const active = mockActiveAllowlist()
+    const removal = asAllowlistChangeRow(active, mockAllowlistRemovalScheduled())
+    render(<PoliciesTable policies={[active, removal]} />)
+
+    const [activeTokens, removalTokens] = screen.getAllByTestId('policy-tokens')
+
+    expect(activeTokens).not.toHaveTextContent('Removes everything')
+    expect(removalTokens).toHaveTextContent('Removes everything')
   })
 
   it('should, when rows are selectable, keep them table rows rather than buttons', () => {

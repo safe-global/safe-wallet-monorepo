@@ -7,8 +7,9 @@ import type {
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
 import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
-import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
+import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
 import { getApplicableCleanup, mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
+import { toAllowlistChangeId } from '../mapAllowlists'
 
 const encodeErc20TransferPolicyData = (recipients: string[]): string =>
   AbiCoder.defaultAbiCoder().encode(
@@ -66,7 +67,7 @@ const queuedTransaction = () => ({
 })
 
 describe('mergeDelayedGuardRequests', () => {
-  it('should, when the Safe has a live allowlist, show a waiting request on its row with the resulting entries and its changes', () => {
+  it('should, when the Safe has a live allowlist, show a waiting request on a row of its own after the live one, with the resulting entries and its changes', () => {
     const live = mockActiveAllowlist()
     const recipient = faker.finance.ethereumAddress()
     const token = faker.finance.ethereumAddress()
@@ -85,8 +86,9 @@ describe('mergeDelayedGuardRequests', () => {
     const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
 
     expect(policies).toEqual([
+      live,
       expect.objectContaining({
-        id: live.id,
+        id: toAllowlistChangeId(live.safe),
         status: 'active',
         data: {
           entries: [
@@ -109,10 +111,10 @@ describe('mergeDelayedGuardRequests', () => {
         },
       }),
     ])
-    expect(applyRequests.get(live.id)).toMatchObject({ guardAddress: request.guard })
+    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ guardAddress: request.guard })
   })
 
-  it("should, when a waiting request binds the Safe's setGuard, show the removal on the live row with its entries", () => {
+  it("should, when a waiting request binds the Safe's setGuard, show the removal on a row of its own with the live entries", () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
@@ -121,8 +123,9 @@ describe('mergeDelayedGuardRequests', () => {
     const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
 
     expect(policies).toEqual([
+      live,
       expect.objectContaining({
-        id: live.id,
+        id: toAllowlistChangeId(live.safe),
         status: 'active',
         data: live.data,
         scheduledChange: {
@@ -133,10 +136,10 @@ describe('mergeDelayedGuardRequests', () => {
         },
       }),
     ])
-    expect(applyRequests.get(live.id)).toMatchObject({ guardAddress: request.guard })
+    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ guardAddress: request.guard })
   })
 
-  it('should, when a removal is still in signing, show it as a queued request on the live row with the live entries', () => {
+  it('should, when a removal is still in signing, show it as a queued request on a row of its own with the live entries', () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
       status: 'configuration-in-signing',
@@ -147,8 +150,9 @@ describe('mergeDelayedGuardRequests', () => {
     const { policies } = mergeDelayedGuardRequests([request], [live], resolveToken)
 
     expect(policies).toEqual([
+      live,
       expect.objectContaining({
-        id: live.id,
+        id: toAllowlistChangeId(live.safe),
         status: 'pending',
         operation: 'remove',
         step: 'request',
@@ -158,7 +162,7 @@ describe('mergeDelayedGuardRequests', () => {
     ])
   })
 
-  it("should, when a removal's cleanup root waits, leave the live row as it is and keep the root for the guard removal", () => {
+  it("should, when a removal's cleanup root waits, leave the live row as it is and keep the root for the removal's guard removal", () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
       configurations: buildGuardRemovalCleanupConfigurations(live.safe.chainId, live.safe.address),
@@ -168,10 +172,24 @@ describe('mergeDelayedGuardRequests', () => {
 
     expect(policies).toEqual([live])
     expect(applyRequests.size).toBe(0)
-    expect(guardRemovalCleanups.get(live.id)).toEqual({
+    expect(guardRemovalCleanups.get(toAllowlistChangeId(live.safe))).toEqual({
       configurations: request.configurations,
       readyAt: 1_800_000_000,
       expiresAt: 1_800_604_800,
+    })
+  })
+
+  it("should, when the applied removal waits for its guard removal, keep the cleanup root on the removal's row", () => {
+    const awaiting = mockAllowlistAwaitingGuardRemoval()
+    const request = makeRequest(awaiting.safe, {
+      configurations: buildGuardRemovalCleanupConfigurations(awaiting.safe.chainId, awaiting.safe.address),
+    })
+
+    const { policies, guardRemovalCleanups } = mergeDelayedGuardRequests([request], [awaiting], resolveToken)
+
+    expect(policies).toEqual([awaiting])
+    expect(guardRemovalCleanups.get(toAllowlistChangeId(awaiting.safe))).toMatchObject({
+      configurations: request.configurations,
     })
   })
 
@@ -205,7 +223,7 @@ describe('mergeDelayedGuardRequests', () => {
     expect(applyRequests.get(policies[0].id)).toBeDefined()
   })
 
-  it('should, when an expired request and a new one in signing wait on the same Safe, show the new one on the live row', () => {
+  it('should, when an expired request and a new one in signing wait on the same Safe, show the new one on the change row', () => {
     const live = mockActiveAllowlist()
     const expired = makeRequest(live.safe, { status: 'expired', readyAt: 1_700_000_000, expiresAt: 1_700_604_800 })
     const requestedAgain = makeRequest(live.safe, {
@@ -218,7 +236,13 @@ describe('mergeDelayedGuardRequests', () => {
     const { policies } = mergeDelayedGuardRequests([expired, requestedAgain], [live], resolveToken)
 
     expect(policies).toEqual([
-      expect.objectContaining({ id: live.id, status: 'pending', step: 'request', root: requestedAgain.root }),
+      live,
+      expect.objectContaining({
+        id: toAllowlistChangeId(live.safe),
+        status: 'pending',
+        step: 'request',
+        root: requestedAgain.root,
+      }),
     ])
   })
 
@@ -253,8 +277,9 @@ describe('mergeDelayedGuardRequests', () => {
     const { policies } = mergeDelayedGuardRequests([request], [live], resolveToken)
 
     expect(policies).toEqual([
+      live,
       expect.objectContaining({
-        id: live.id,
+        id: toAllowlistChangeId(live.safe),
         status: 'pending',
         operation: 'update',
         data: {
@@ -272,7 +297,7 @@ describe('mergeDelayedGuardRequests', () => {
     ])
   })
 
-  it('should, when the Safe has a live allowlist, show a queued apply as a pending update on its row', () => {
+  it('should, when the Safe has a live allowlist, show a queued apply as a pending update on the change row', () => {
     const live = mockActiveAllowlist()
 
     const { policies } = mergeDelayedGuardRequests(
@@ -282,7 +307,13 @@ describe('mergeDelayedGuardRequests', () => {
     )
 
     expect(policies).toEqual([
-      expect.objectContaining({ id: live.id, status: 'pending', operation: 'update', step: 'apply' }),
+      live,
+      expect.objectContaining({
+        id: toAllowlistChangeId(live.safe),
+        status: 'pending',
+        operation: 'update',
+        step: 'apply',
+      }),
     ])
   })
 

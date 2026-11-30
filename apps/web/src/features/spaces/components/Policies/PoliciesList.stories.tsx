@@ -14,6 +14,7 @@ import {
   mockUnenforcedPolicy,
 } from '../../public/utils/policies'
 import {
+  asAllowlistChangeRow,
   mockActivatingAllowlist,
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
@@ -30,6 +31,9 @@ import {
   mockReadyToApplyAllowlist,
 } from '../../public/utils/allowlistPolicies'
 import PoliciesList from './PoliciesList'
+
+const cgwAllowlist = mockCgwAllowlist()
+const activeAllowlist = mockActiveAllowlist()
 
 const meta = {
   title: 'Features/Spaces/Policies/PoliciesList',
@@ -97,9 +101,14 @@ export const AllowlistActivating: Story = {
   args: { policies: [mockActivatingAllowlist()] },
 }
 
-/** The executed edit waits out the delay on the allowlist's own row. */
+/** The executed edit waits out the delay on a row of its own, beside the row of the rules in force. */
 export const AllowlistChangePending: Story = {
-  args: { policies: [mockAllowlistChangePending()] },
+  args: { policies: [activeAllowlist, asAllowlistChangeRow(activeAllowlist, mockAllowlistChangePending())] },
+}
+
+/** The executed removal waits out the delay on a row of its own, which removes every token and recipient. */
+export const AllowlistRemovalPending: Story = {
+  args: { policies: [activeAllowlist, asAllowlistChangeRow(activeAllowlist, mockAllowlistRemovalScheduled())] },
 }
 
 /** One allowlist in each change and status, sorted with the ones that need the user first; the change is tagged beside the name. */
@@ -139,11 +148,11 @@ export const WithAllowlists: Story = {
   args: {
     policies: [
       ...mockPolicies(),
-      mockCgwAllowlist(),
+      cgwAllowlist,
+      asAllowlistChangeRow(cgwAllowlist, mockAllowlistChangePending()),
       mockPendingAllowlist(),
       mockFullySignedPendingAllowlist(),
       mockActivatingAllowlist(),
-      mockAllowlistChangePending(),
       mockFailedAllowlist(),
     ],
   },

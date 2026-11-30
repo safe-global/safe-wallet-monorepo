@@ -125,6 +125,25 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByRole('button', { name: 'Show recipient details' })).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('should, when the row of a change stands beside the rules in force, disable Edit and say why', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+        onEdit={mockEdit}
+        onRemove={jest.fn()}
+        isChangeInProgress
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+    expect(
+      screen.getByText("A change to this allowlist is in progress. Wait until it's done to make another."),
+    ).toBeInTheDocument()
+  })
+
   it('should offer a signer Edit above Remove, when the allowlist is active', async () => {
     const { user } = setup(mockActiveAllowlist())
 

@@ -275,7 +275,7 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     setIsAwaitingServe(activatingRows.length > 0)
   }, [activatingRows])
 
-  // An allowlist keeps one row: while its executed transaction is processed, the held row stands in for it.
+  // A row keeps its id while its executed transaction is processed, so the held row stands in for it.
   const policies = useMemo(() => {
     const held = new Map<string, Policy>(activatingRows.map((policy) => [policy.id, policy]))
     const listedIds = new Set(listed.map((policy) => policy.id))

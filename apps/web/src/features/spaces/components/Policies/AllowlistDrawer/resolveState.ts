@@ -19,6 +19,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/messages'
 import {
   APPLIED_ON_EXECUTION_LINE,
+  CHANGE_IN_PROGRESS_HELPER,
   LOWER_NONCE_HELPER,
   NOT_A_SIGNER_EDIT_HELPER,
   OUTCOME_TITLE,
@@ -110,7 +111,8 @@ export type ActiveAllowlistPolicy = AllowlistPolicy & { status: 'active' }
 
 export type AllowlistDrawerPolicy = ActiveAllowlistPolicy | PendingAllowlistPolicy
 
-const resolveActive = (viewer: Viewer): ActiveDrawerState => {
+const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawerState => {
+  if (isChangeInProgress) return { kind: 'active', action: 'manage', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
   if (!viewer.address) return { kind: 'active', action: 'connect', disabled: false, helper: ACTIVE_CONNECT_HELPER }
   if (!viewer.isSigner) return { kind: 'active', action: 'manage', disabled: true, helper: NOT_A_SIGNER_EDIT_HELPER }
 
@@ -249,6 +251,7 @@ export const resolveAllowlistDrawerState = (
   nowMs: number = Date.now(),
   changeDelay: string = POLICY_CHANGE_DELAY,
   isBehindLowerNonce?: LowerNonceCheck,
+  isChangeInProgress = false,
 ): AllowlistDrawerState => {
   if (policy.status !== 'active') {
     return outcome
@@ -259,5 +262,5 @@ export const resolveAllowlistDrawerState = (
   if (policy.awaitingGuardRemoval) return resolveRemoveGuard(viewer)
   if (policy.scheduledChange) return resolveScheduled(policy.scheduledChange, viewer, nowMs)
 
-  return policy.enabled ? resolveActive(viewer) : UNENFORCED_STATE
+  return policy.enabled ? resolveActive(viewer, isChangeInProgress) : UNENFORCED_STATE
 }

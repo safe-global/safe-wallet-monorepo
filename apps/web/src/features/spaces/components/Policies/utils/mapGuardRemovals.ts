@@ -14,10 +14,13 @@ const clearsSlot = (dto: PendingGuardInstallationDto, kind: PendingGuardInstalla
 const isGuardRemoval = (dto: PendingGuardInstallationDto): boolean =>
   clearsSlot(dto, 'set-guard') && clearsSlot(dto, 'set-module-guard')
 
-/** A queued guard removal shows on the row of the Safe's allowlist, which keeps its id; other guard changes do not. */
+/**
+ * A queued guard removal shows on the row of the applied removal, which keeps its id. Other guard changes do not, nor
+ * does one queued while rules are in force: the guard would refuse it.
+ */
 export const mergeGuardRemovals = (dtos: readonly PendingGuardInstallationDto[], policies: Policy[]): Policy[] =>
   policies.map((policy) => {
-    if (!isActiveAllowlistPolicy(policy)) return policy
+    if (!isActiveAllowlistPolicy(policy) || !policy.awaitingGuardRemoval) return policy
 
     const dto = dtos.find((candidate) => isGuardRemoval(candidate) && isSamePolicySafe(candidate.safe, policy.safe))
     if (!dto) return policy

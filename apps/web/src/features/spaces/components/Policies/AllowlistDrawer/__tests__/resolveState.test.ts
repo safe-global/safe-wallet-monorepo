@@ -126,6 +126,32 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
+  it.each([
+    ['a signer', MOCK_VIEWERS.signer],
+    ['nobody', MOCK_VIEWERS.disconnected],
+  ])(
+    'should, when %s looks at rules that have the row of a change beside them, hold the edit until that change is done',
+    (_, viewer) => {
+      const state = resolveAllowlistDrawerState(
+        mockActiveAllowlist(),
+        viewer,
+        'Treasury',
+        undefined,
+        Date.now(),
+        '1 minute',
+        undefined,
+        true,
+      )
+
+      expect(state).toEqual({
+        kind: 'active',
+        action: 'manage',
+        disabled: true,
+        helper: "A change to this allowlist is in progress. Wait until it's done to make another.",
+      })
+    },
+  )
+
   it('should let anyone execute a fully signed transaction', () => {
     expect(
       resolveAllowlistDrawerState(

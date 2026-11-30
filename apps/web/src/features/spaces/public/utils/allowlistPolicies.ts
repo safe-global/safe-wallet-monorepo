@@ -6,6 +6,7 @@ import {
   type AllowlistRecipient,
   type FailedAllowlistPolicy,
   type PendingAllowlistPolicy,
+  type Policy,
   type PolicyTokenInfo,
   type QueuedAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
@@ -47,6 +48,12 @@ export const mockAllowlistPolicy = (overrides: Partial<AllowlistPolicy> = {}): A
 })
 
 export const mockActiveAllowlist = (): AllowlistPolicy & { status: 'active' } => asActivePolicy(mockAllowlistPolicy())
+
+/** `change` as the row of a change to `allowlist`, which the table lists beside the row of the rules in force. */
+export const asAllowlistChangeRow = <T extends Extract<Policy, { type: 'allowlist' }>>(
+  allowlist: Pick<AllowlistPolicy, 'id' | 'safe'>,
+  change: T,
+): T => ({ ...change, id: `${allowlist.id}:change`, safe: allowlist.safe })
 
 const MOCK_ETH: PolicyTokenInfo = {
   address: ZERO_ADDRESS,

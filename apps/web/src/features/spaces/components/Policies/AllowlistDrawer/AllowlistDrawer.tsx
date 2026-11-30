@@ -75,6 +75,8 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   justActivated?: boolean
   /** The Safe's spending limits that bypass the allowlist because the guard is not in the module slot. */
   uncoveredSpendingLimitCount?: number
+  /** The row of a change to these rules stands beside them in the table, so they can't be changed again yet. */
+  isChangeInProgress?: boolean
 }
 
 type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
@@ -121,6 +123,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     now,
     changeDelay,
     pendingProps?.isBehindLowerNonce,
+    activeProps?.isChangeInProgress,
   )
   const Icon = getPolicyIcon(policy.type)
   const scheduledChange = policy.status === 'active' ? policy.scheduledChange : undefined

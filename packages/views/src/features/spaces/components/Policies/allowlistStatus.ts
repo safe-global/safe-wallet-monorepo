@@ -36,6 +36,9 @@ export const ALLOWLIST_CHANGE_LABEL: Record<AllowlistChange, string> = {
   'guard-removal': 'Guard removal',
 }
 
+/** Beside the tokens on the row of a removal, which leaves no token and no recipient. */
+export const REMOVES_EVERYTHING_LABEL = 'Removes everything'
+
 type AllowlistStatusCopy = {
   /** The status of the change, the second tag; the only tag of an allowlist that is in no change. */
   label: string

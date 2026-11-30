@@ -58,6 +58,17 @@ describe('existingAllowlists', () => {
     ])('should, when %s, return nothing', (_, build) => {
       expect(findEditableAllowlist([onSafe(build())], SAFE)).toBeUndefined()
     })
+
+    it.each([
+      ['an edit waits for signatures', mockPendingAllowlistUpdate],
+      ['an edit waits out the delay', mockAllowlistChangePending],
+      ['an edit is processed', () => mockProcessingAllowlist({ operation: 'update' })],
+    ])(
+      'should, when the row of the rules in force has the row of a change beside it, as %s, return nothing',
+      (_, build) => {
+        expect(findEditableAllowlist([onSafe(mockActiveAllowlist()), onSafe(build())], SAFE)).toBeUndefined()
+      },
+    )
   })
 
   describe('getExistingAllowlistReason', () => {
@@ -84,6 +95,12 @@ describe('existingAllowlists', () => {
       ['the removal waits for the guard to come off', mockAllowlistAwaitingGuardRemoval],
     ])('should, when %s, say its allowlist has a change in progress', (_, build) => {
       expect(getExistingAllowlistReason([onSafe(build())], SAFE)).toBe('allowlist-change-pending')
+    })
+
+    it('should, when the live allowlist has the row of an edit beside it, say its allowlist has a change in progress', () => {
+      expect(
+        getExistingAllowlistReason([onSafe(mockActiveAllowlist()), onSafe(mockPendingAllowlistUpdate())], SAFE),
+      ).toBe('allowlist-change-pending')
     })
 
     it('should, when its first setup failed, give no reason', () => {

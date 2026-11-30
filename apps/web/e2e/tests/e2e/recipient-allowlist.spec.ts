@@ -11,7 +11,7 @@ import {
 } from '../../src/chain/policy-guard'
 import { test, expect, type Journey, type OwnerName } from '../../src/fixtures/journey.fixture'
 import { PoliciesPage } from '../../src/pages/policies.page'
-import { RecipientAllowlistPage } from '../../src/pages/recipient-allowlist.page'
+import { type AllowlistRowChange, RecipientAllowlistPage } from '../../src/pages/recipient-allowlist.page'
 import { TxReviewPage } from '../../src/pages/tx-review.page'
 import {
   ERC20_TRANSFER_POLICY,
@@ -93,9 +93,14 @@ async function expectReviewedCalls(allowlist: RecipientAllowlistPage, calls: Reg
 
 /**
  * Signs the reviewed transaction as the connected owner: on a 1/n Safe it executes at once; on a 2/n Safe the owner
- * only proposes it, and Bob confirms and executes it from the Policies table.
+ * only proposes it, and Bob confirms and executes it from the row of its `change` in the Policies table.
  */
-async function signAndExecute(page: Page, context: SigningContext, calls: RegExp[]): Promise<void> {
+async function signAndExecute(
+  page: Page,
+  context: SigningContext,
+  calls: RegExp[],
+  change: AllowlistRowChange,
+): Promise<void> {
   const { safeApiClient, safe, setup } = context
   const review = new TxReviewPage(page)
   // Safe Shield trusts a Safe in the user's Workspace, so no review asks to confirm a risk.
@@ -105,7 +110,7 @@ async function signAndExecute(page: Page, context: SigningContext, calls: RegExp
   }
   await review.sign()
   await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([1])
-  await confirmFromPoliciesAsSecondOwner(page, context, calls)
+  await confirmFromPoliciesAsSecondOwner(page, context, calls, change)
 }
 
 type SigningContext = {
@@ -117,18 +122,19 @@ type SigningContext = {
 }
 
 /**
- * Bob finds the queued allowlist transaction in the Policies table; its panel opens the review, where they check
- * the decoded calls, then confirm and execute it.
+ * Bob finds the queued allowlist transaction on the row of its `change` in the Policies table; its panel opens the
+ * review, where they check the decoded calls, then confirm and execute it.
  */
 async function confirmFromPoliciesAsSecondOwner(
   page: Page,
   { journey, safe, workspaceId }: Pick<SigningContext, 'journey' | 'safe' | 'workspaceId'>,
   calls: RegExp[],
+  change: AllowlistRowChange,
 ): Promise<void> {
   const allowlist = new RecipientAllowlistPage(page)
   await journey.connectAs('bob')
   await new PoliciesPage(page).goto(workspaceId)
-  await allowlist.openPanel(safe.address)
+  await allowlist.openPanel(safe.address, change)
   await expect(allowlist.panel).toContainText('1 of 2 signatures')
   await allowlist.reviewTransactionButton.click()
   await expectReviewedCalls(allowlist, calls)
@@ -137,13 +143,17 @@ async function confirmFromPoliciesAsSecondOwner(
   await review.waitForExecution()
 }
 
-/** Reloads until CGW serves the registered change; it can serve its cached policy state for up to a minute */
-async function expectServedRow(page: Page, workspaceId: string, safe: SeededSafe, text: string): Promise<void> {
+/**
+ * Reloads until CGW serves the registered change: the rules in force are active and no row of a change is left. CGW
+ * can serve its cached policy state for up to a minute.
+ */
+async function expectServedAllowlist(page: Page, workspaceId: string, safe: SeededSafe): Promise<void> {
   const policies = new PoliciesPage(page)
   const allowlist = new RecipientAllowlistPage(page)
   await expect(async () => {
     await policies.goto(workspaceId)
-    await expect(allowlist.row(safe.address)).toContainText(text, { timeout: 5_000 })
+    await expect(allowlist.row(safe.address)).toContainText('Active', { timeout: 5_000 })
+    await expect(allowlist.changeRows(safe.address)).toHaveCount(0)
   }).toPass({ timeout: 90_000 })
 }
 
@@ -175,7 +185,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       await fillAllowlist(allowlist, [recipient])
 
       await expectReviewedCalls(allowlist, SETUP_CALLS)
-      await signAndExecute(safePage, { journey, safeApiClient, safe, setup, workspaceId }, SETUP_CALLS)
+      await signAndExecute(safePage, { journey, safeApiClient, safe, setup, workspaceId }, SETUP_CALLS, 'setup')
 
       await expect
         .poll(() => readGuardSlots(journey.env, safe.address))
@@ -183,7 +193,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       expect(await permissionOf(journey, safe, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
       await registerAllowlist(safe, { allowlist: { token: SEPOLIA_USDC.address, recipients: [recipient.address] } })
-      await expectServedRow(safePage, workspaceId, safe, 'Active')
+      await expectServedAllowlist(safePage, workspaceId, safe)
       await allowlist.openPanel(safe.address)
       await expect(allowlist.panel).toContainText('1 recipient')
       await expect(allowlist.panel.getByRole('button', { name: 'Remove' })).toBeEnabled()
@@ -218,7 +228,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       await allowlist.startFromAddPolicy()
       await extendAllowlist(allowlist, [added])
       await expectReviewedCalls(allowlist, REQUEST_CALLS)
-      await signAndExecute(safePage, signing, REQUEST_CALLS)
+      await signAndExecute(safePage, signing, REQUEST_CALLS, 'edit')
 
       const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added.address] })
       const request = { guard: POLICY_GUARD, safe: safe.address, root }
@@ -234,7 +244,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       // CGW can still serve the policies it cached before the request was registered, so reload until it doesn't.
       await expect(async () => {
         await policies.goto(workspaceId)
-        await allowlist.openPanel(safe.address)
+        await allowlist.openPanel(safe.address, 'edit')
         await expect(allowlist.disabledPanelAction).toBeVisible({ timeout: 5_000 })
       }).toPass({ timeout: 90_000 })
       await expect(allowlist.reviewTransactionButton).toHaveCount(0)
@@ -243,7 +253,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       // Fakes the browser clock from here on; the panel reads the time when it renders, so it is opened again.
       await safePage.clock.setSystemTime(new Date((readyAt + 1) * 1000))
       await allowlist.closePanel()
-      await allowlist.openPanel(safe.address)
+      await allowlist.openPanel(safe.address, 'edit')
       await expect(allowlist.reviewTransactionButton).toBeEnabled()
       await expect(allowlist.disabledPanelAction).toHaveCount(0)
 
@@ -254,15 +264,15 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       } else {
         await new TxReviewPage(safePage).sign()
         await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([1])
-        // The queued apply shows on the allowlist's row until it executes, with the signatures it still needs.
-        await confirmFromPoliciesAsSecondOwner(safePage, signing, APPLY_CALLS)
+        // The queued apply shows on the row of the edit until it executes, with the signatures it still needs.
+        await confirmFromPoliciesAsSecondOwner(safePage, signing, APPLY_CALLS, 'edit')
       }
 
       await expect.poll(() => readConfigurationRequest(env, request)).toBe(0)
       expect(await permissionOf(journey, safe, added)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
       await registerAllowlist(safe, { allowlist: changed, roots: [{ root: request.root, readyAt, status: 'APPLIED' }] })
-      await expectServedRow(safePage, workspaceId, safe, 'Active')
+      await expectServedAllowlist(safePage, workspaceId, safe)
       await allowlist.openPanel(safe.address)
       await expect(allowlist.panel).toContainText('2 recipients')
     })

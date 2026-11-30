@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import type { PendingGuardInstallationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import { mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
+import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
 import { mergeGuardRemovals } from '../mapGuardRemovals'
 
 const queuedTransaction = (): PendingGuardInstallationDto['transaction'] => ({
@@ -13,7 +13,7 @@ const queuedTransaction = (): PendingGuardInstallationDto['transaction'] => ({
 })
 
 describe('mergeGuardRemovals', () => {
-  it("should, when a queued transaction clears both guard slots, show it on the row of the Safe's allowlist", () => {
+  it('should, when a queued transaction clears both guard slots, show it on the row of the applied removal', () => {
     const awaiting = mockAllowlistAwaitingGuardRemoval()
     const transaction = queuedTransaction()
     const guardRemoval: PendingGuardInstallationDto = {
@@ -47,6 +47,24 @@ describe('mergeGuardRemovals', () => {
         proposedAt: 1_800_000_000,
       },
     ])
+  })
+
+  it("should, when the Safe's allowlist still has its rules in force, leave its row as it is", () => {
+    const active = mockActiveAllowlist()
+    const guardRemoval: PendingGuardInstallationDto = {
+      kind: 'guard-installation',
+      status: 'in-signing',
+      safe: active.safe,
+      changes: [
+        { kind: 'set-guard', from: faker.finance.ethereumAddress(), to: null },
+        { kind: 'set-module-guard', from: faker.finance.ethereumAddress(), to: null },
+      ],
+      transaction: queuedTransaction(),
+    }
+
+    const policies = mergeGuardRemovals([guardRemoval], [active])
+
+    expect(policies).toEqual([active])
   })
 
   it('should, when a queued transaction only clears the transaction guard, leave the row as it is', () => {

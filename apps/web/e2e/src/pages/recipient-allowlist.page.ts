@@ -9,6 +9,9 @@ import { short } from '../../environment/scenarios/chain.mjs'
 // The flow reads the Safe's guard slots and its tokens from the RPC and CGW before it offers the sections
 const FORM_LOAD_TIMEOUT_MS = 30_000
 
+/** The change a row of an allowlist is in, as the tag beside its name says; the row of the rules in force has none */
+export type AllowlistRowChange = 'setup' | 'edit' | 'removal' | 'guard-removal'
+
 export class RecipientAllowlistPage {
   /** The catalogue's tile, shown while the Workspace has no policies */
   readonly setPolicyButton: Locator
@@ -100,16 +103,28 @@ export class RecipientAllowlistPage {
     await search.press('Escape')
   }
 
-  /** The table row of the Safe's allowlist, found by the Safe's short address that it shows */
-  row(safeAddress: string): Locator {
+  /** The rows of the Safe's allowlist, found by the Safe's short address that they show */
+  private rowsOf(safeAddress: string): Locator {
     return this.page
       .getByRole('row')
       .filter({ hasText: 'Allowlist' })
       .filter({ hasText: short(safeAddress) })
   }
 
-  async openPanel(safeAddress: string): Promise<void> {
-    await this.page.getByRole('button', { name: `Open Allowlist for ${short(safeAddress)}` }).click()
+  /** The table row of the rules the Safe's allowlist has in force */
+  row(safeAddress: string): Locator {
+    return this.rowsOf(safeAddress).filter({ hasNot: this.page.getByTestId(/^policy-change-/) })
+  }
+
+  /** The table rows of a change to the Safe's allowlist, such as its setup or an edit, listed beside the rules in force */
+  changeRows(safeAddress: string): Locator {
+    return this.rowsOf(safeAddress).filter({ has: this.page.getByTestId(/^policy-change-/) })
+  }
+
+  /** Opens the panel of the rules in force, or with `change` the panel of the row of that change */
+  async openPanel(safeAddress: string, change?: AllowlistRowChange): Promise<void> {
+    const rule = change ? `Allowlist ${change.replace('-', ' ')}` : 'Allowlist'
+    await this.page.getByRole('button', { name: `Open ${rule} for ${short(safeAddress)}` }).click()
   }
 
   async closePanel(): Promise<void> {

@@ -24,6 +24,7 @@ import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
 import { getApplyStage } from './allowlistStatus'
+import { toAllowlistChangeId } from './mapAllowlists'
 
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
@@ -154,15 +155,15 @@ export const getApplicableCleanup = (
     : undefined
 
 export type MergedDelayedGuardRequests = {
-  /** The active rows, each live allowlist showing the change it waits for, then a first allowlist's rows. */
+  /** The active rows, each live allowlist followed by the row of the change it waits for, then a first allowlist's rows. */
   policies: Policy[]
   /** What the apply flow replays, keyed by the row id that offers it. */
   applyRequests: ReadonlyMap<string, ApplyAllowlistFlowData>
-  /** A removal's second root, keyed by the row id of the allowlist it removes. */
+  /** A removal's second root, keyed by the id of the removal's row, which offers the guard removal. */
   guardRemovalCleanups: ReadonlyMap<string, GuardRemovalCleanup>
 }
 
-// When a Safe has several requests, the one closest to running on chain is the change its row shows.
+// When a Safe has several requests, its change row shows the one closest to running on chain.
 const STATUS_RANK: Record<PendingDelayedGuardPoliciesDto['status'], number> = {
   'application-ready': 5,
   'application-in-signing': 4,
@@ -182,22 +183,24 @@ export const mergeDelayedGuardRequests = (
   active: readonly Policy[],
   resolveToken: (chainId: string, address: string) => PolicyTokenInfo,
 ): MergedDelayedGuardRequests => {
-  const changed = new Map<string, Policy>()
+  const changeRows = new Map<string, Policy>()
   const added: Policy[] = []
   const applyRequests = new Map<string, ApplyAllowlistFlowData>()
   const guardRemovalCleanups = new Map<string, GuardRemovalCleanup>()
 
   for (const dto of [...dtos].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status])) {
-    const live = active.find(
+    const allowlist = active.find(
       (policy): policy is ActiveAllowlistPolicy =>
         isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
     )
     if (dto.configurations && isGuardRemovalCleanup(dto.configurations, dto.safe.address)) {
       const cleanup = toGuardRemovalCleanup(dto)
-      if (live && cleanup) guardRemovalCleanups.set(live.id, cleanup)
+      if (allowlist && cleanup) guardRemovalCleanups.set(toAllowlistChangeId(dto.safe), cleanup)
       continue
     }
-    if (live && changed.has(live.id)) continue
+    // An applied removal left no rule in force to change.
+    const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
+    if (live && changeRows.has(live.id)) continue
 
     const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
     const resolveRequestToken = (address: string) => resolveToken(dto.safe.chainId, address)
@@ -212,18 +215,27 @@ export const mergeDelayedGuardRequests = (
       // A removal's configurations name no recipients, so its row lists the live ones it takes away.
       data = isRemoval ? live.data : applyAllowlistRequest(live.data, dto.configurations, resolveRequestToken)
     }
-    let merged: Policy = { ...row, data }
-    if (live && row.status === 'active') merged = { ...live, data, scheduledChange: row.scheduledChange }
-    if (live && row.status === 'pending') merged = { ...row, id: live.id, data }
-
-    if (live) changed.set(live.id, merged)
-    else added.push(merged)
+    let shown: Policy = { ...row, data }
+    if (live) {
+      const id = toAllowlistChangeId(live.safe)
+      shown =
+        row.status === 'active' ? { ...live, id, data, scheduledChange: row.scheduledChange } : { ...row, id, data }
+      changeRows.set(live.id, shown)
+    } else {
+      added.push(shown)
+    }
     const request = getApplyAllowlistRequest(dto)
-    if (request) applyRequests.set(merged.id, request)
+    if (request) applyRequests.set(shown.id, request)
   }
 
   return {
-    policies: [...active.map((policy) => changed.get(policy.id) ?? policy), ...added],
+    policies: [
+      ...active.flatMap((policy) => {
+        const change = changeRows.get(policy.id)
+        return change ? [policy, change] : [policy]
+      }),
+      ...added,
+    ],
     applyRequests,
     guardRemovalCleanups,
   }

@@ -6,7 +6,12 @@ import { server } from '@/tests/server'
 import { renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
-import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
+import {
+  mockActiveAllowlist,
+  mockAllowlistAwaitingGuardRemoval,
+  mockPendingAllowlistUpdate,
+} from '../../../../public/utils/allowlistPolicies'
+import { mockActiveSpendingLimit } from '../../../../public/utils/policies'
 import EditRecipientAllowlistFlow from '../../RecipientAllowlistFlow/EditFlow'
 import RemoveGuardFlow from '../../RemoveGuardFlow'
 import AllowlistDetails from '..'
@@ -20,13 +25,15 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
     onEdit,
     onRemoveGuard,
     onDiscard,
+    isChangeInProgress,
   }: {
     onEdit?: () => void
     onRemoveGuard?: () => void
     onDiscard?: () => void
+    isChangeInProgress?: boolean
   }) => (
     <>
-      <button type="button" onClick={onEdit}>
+      <button type="button" onClick={onEdit} disabled={isChangeInProgress}>
         Edit
       </button>
       <button type="button" onClick={onRemoveGuard}>
@@ -65,6 +72,24 @@ describe('AllowlistDetails', () => {
     const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ policy: unknown }>
     expect(flow.type).toBe(EditRecipientAllowlistFlow)
     expect(flow.props.policy).toBe(policy)
+  })
+
+  it('should, when the row of a change to the allowlist is listed beside it, keep its rules from being edited', () => {
+    const policy = mockActiveAllowlist()
+    const change = { ...mockPendingAllowlistUpdate(), safe: policy.safe }
+
+    renderWithUserEvent(<AllowlistDetails policy={policy} policies={[policy, change]} onClose={jest.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+  })
+
+  it('should, when only other policies of the Safe are listed beside it, let its rules be edited', () => {
+    const policy = mockActiveAllowlist()
+    const spendingLimit = { ...mockActiveSpendingLimit(), safe: policy.safe }
+
+    renderWithUserEvent(<AllowlistDetails policy={policy} policies={[policy, spendingLimit]} onClose={jest.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
   })
 
   it("should, when the removal's cleanup root can be applied, hand its configurations to the guard removal", async () => {

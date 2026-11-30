@@ -13,7 +13,7 @@ import { flattenSafeAccounts, groupSafeAccounts } from '../../SafeAccountSelecto
 
 type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
 
-/** The state in which the allowlist's panel offers Edit. */
+/** The state in which the allowlist's panel offers Edit, as long as no row of a change stands beside it. */
 const isEditable = (policy: AllowlistRow): policy is ActiveAllowlistPolicy =>
   policy.status === 'active' &&
   policy.enabled &&
@@ -35,21 +35,27 @@ const isUnenforced = (policy: AllowlistRow): boolean =>
 const isLeftover = (policy: AllowlistRow): boolean => policy.status === 'failed' && policy.operation === 'create'
 
 const allowlistsOf = (policies: readonly Policy[], safe: PolicySafe): AllowlistRow[] =>
-  policies.filter((policy): policy is AllowlistRow => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, safe))
+  policies.filter(
+    (policy): policy is AllowlistRow =>
+      isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, safe) && !isLeftover(policy),
+  )
 
 /** The Safe's allowlist when it can be edited now: a setup on that Safe becomes its edit. */
 export const findEditableAllowlist = (
   policies: readonly Policy[],
   safe: PolicySafe,
-): ActiveAllowlistPolicy | undefined => allowlistsOf(policies, safe).find(isEditable)
+): ActiveAllowlistPolicy | undefined => {
+  const [allowlist, ...changes] = allowlistsOf(policies, safe)
+  return allowlist && changes.length === 0 && isEditable(allowlist) ? allowlist : undefined
+}
 
 /** Why the setup can't take the Safe: it has an allowlist that is not in force yet, or one that can't be edited now. */
 export const getExistingAllowlistReason = (
   policies: readonly Policy[],
   safe: PolicySafe,
 ): SafeAccountIneligibility | undefined => {
-  const rows = allowlistsOf(policies, safe).filter((policy) => !isLeftover(policy))
-  if (rows.length === 0 || rows.some(isEditable)) return undefined
+  const rows = allowlistsOf(policies, safe)
+  if (rows.length === 0 || findEditableAllowlist(policies, safe)) return undefined
   if (rows.some(isWaitingSetup)) return 'allowlist-setup-pending'
   if (rows.every(isUnenforced)) return undefined
   return 'allowlist-change-pending'

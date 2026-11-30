@@ -46,7 +46,12 @@ const openOnlyRow = async ({ user }: ReturnType<typeof renderPage>) => {
   return screen.findByRole('dialog')
 }
 
-const openRowWithStatus = async ({ user }: ReturnType<typeof renderPage>, change: string, status: string) => {
+/** `change` unset finds the row of the rules in force, which is in no change. */
+const openRowWithStatus = async (
+  { user }: ReturnType<typeof renderPage>,
+  change: string | undefined,
+  status: string,
+) => {
   const row = (await screen.findAllByTestId('table-row')).find(
     (candidate) =>
       within(candidate).queryByTestId(/^policy-change-/)?.textContent === change &&
@@ -188,7 +193,7 @@ describe('Policies page with delayed allowlist requests', () => {
     expect(within(drawer).getByRole('button', { name: 'Review transaction' })).toBeDisabled()
   })
 
-  it("should show the request on the Safe's one allowlist row as an edit in delay, when the Safe already has an allowlist", async () => {
+  it('should, when the Safe already has an allowlist, show the request as an edit in delay on a row of its own', async () => {
     serveAllowlistWorkspace(workspace, {
       active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
       pending: [
@@ -197,12 +202,28 @@ describe('Policies page with delayed allowlist requests', () => {
     })
     const view = renderPage(workspace)
 
-    const drawer = await openOnlyRow(view)
+    const drawer = await openRowWithStatus(view, 'Edit', 'In delay')
 
-    expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Edit')
-    expect(screen.getByTestId('policy-cell-status')).toHaveTextContent('In delay')
     expect(within(drawer).getByText(/^Your changes can be applied in (9|10) minutes$/)).toBeInTheDocument()
     expect(within(drawer).getByRole('button', { name: /^Apply in (9|10) minutes$/ })).toBeDisabled()
+  })
+
+  it('should, while an edit of the allowlist is in delay, keep the row of the rules in force active, with Edit held', async () => {
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+      pending: [
+        delayedGuardRequest(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+
+    expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent(/^Active$/)
+    expect(within(drawer).getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(
+      within(drawer).getByText("A change to this allowlist is in progress. Wait until it's done to make another."),
+    ).toBeInTheDocument()
   })
 
   it("should strike through the live recipients on the allowlist's row, when the request removes the allowlist", async () => {

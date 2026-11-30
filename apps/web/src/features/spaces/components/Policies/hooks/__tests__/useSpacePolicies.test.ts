@@ -2,6 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
 import { AbiCoder } from 'ethers'
 import type {
+  ActivePolicyDto,
+  PendingDelayedGuardPoliciesDto,
   PendingGuardInstallationDto,
   PendingImmediateGuardPoliciesDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -14,6 +16,7 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { SPACE_REFRESH_OPTIONS } from '../../../../hooks/refreshOptions'
 import {
   mockErc20TransferDto,
+  mockGuardExitDto,
   mockNativeTransferDto,
   mockProposerDto,
   mockSpendingLimitDto,
@@ -108,6 +111,49 @@ const mockQueuedGuardSetup = (
     proposer: null,
   },
 })
+
+const ALLOWLIST_ID = `allowlist:${MOCK_SAFES.grants.chainId}:${MOCK_SAFES.grants.address.toLowerCase()}`
+
+const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'delayed-guard-policies' } => ({
+  kind: 'delayed-guard-policies',
+  status: 'configuration-in-signing',
+  safe: MOCK_SAFES.grants,
+  guard: faker.finance.ethereumAddress(),
+  root: faker.string.hexadecimal({ length: 64 }),
+  configurations: [
+    {
+      target: MOCK_TOKENS.usdc.address,
+      selector: '0xa9059cbb',
+      operation: 0,
+      policy: faker.finance.ethereumAddress(),
+      data: AbiCoder.defaultAbiCoder().encode(
+        ['tuple(address recipient, uint8 permission)[]'],
+        [[[faker.finance.ethereumAddress(), 2]]],
+      ),
+    },
+  ],
+  readyAt: null,
+  expiresAt: null,
+  createdAt: null,
+  transaction: {
+    safeTxHash: faker.string.hexadecimal({ length: 64 }),
+    nonce: 3,
+    confirmations: 1,
+    confirmationsRequired: 2,
+    proposedAt: 1_800_000_000,
+    proposer: null,
+  },
+})
+
+/** The rule an applied removal leaves on the Safe's own setGuard. */
+const guardExitOnGrants = (): ActivePolicyDto => {
+  const dto = mockGuardExitDto({ safe: MOCK_SAFES.grants })
+  if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
+  return {
+    ...dto,
+    enforcement: { ...dto.enforcement, access: { ...dto.enforcement.access, target: MOCK_SAFES.grants.address } },
+  }
+}
 
 const idle = { currentData: undefined, isLoading: false, isFetching: false, isError: false, refetch: jest.fn() }
 
@@ -505,16 +551,30 @@ describe('useSpacePolicies', () => {
       )
     })
 
-    it("should, while an executed allowlist change is processed, show its held row in place of the allowlist's row", () => {
+    it('should, when an edit of a live allowlist waits for signatures, show it on a row of its own after the rules in force', () => {
       mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+
+      expect(result.current.policies).toEqual([
+        expect.objectContaining({ id: ALLOWLIST_ID, status: 'active' }),
+        expect.objectContaining({ id: `${ALLOWLIST_ID}:change`, status: 'pending', operation: 'update' }),
+      ])
+      expect(result.current.policies[0]).not.toHaveProperty('scheduledChange')
+    })
+
+    it('should, while an executed edit is processed, show its held row in place of the row of the edit, beside the rules in force', () => {
+      mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
       const { result: before } = renderHook(() => useSpacePolicies())
-      const [live] = before.current.policies
-      const held = { ...live, status: 'activating' }
+      const [live, edit] = before.current.policies
+      const held = { ...edit, status: 'activating' }
       mockUseActivatingPolicies.mockReturnValue([held])
 
       const { result } = renderHook(() => useSpacePolicies())
 
-      expect(result.current.policies).toEqual([held])
+      expect(result.current.policies).toEqual([live, held])
     })
 
     it("should, when CGW's details say a queued setup failed, show its row as failed", () => {
@@ -530,8 +590,8 @@ describe('useSpacePolicies', () => {
       expect(result.current.policies).toEqual([{ ...queued, status: 'failed' }])
     })
 
-    it("should, when a queued transaction takes the guard off both slots, show it on the allowlist's row", () => {
-      mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
+    it("should, when a queued transaction takes the guard off both slots, show it on the applied removal's row", () => {
+      mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [guardExitOnGrants()] })
       const guardRemoval: PendingGuardInstallationDto & { kind: 'guard-installation' } = {
         kind: 'guard-installation',
         status: 'ready',
@@ -555,6 +615,7 @@ describe('useSpacePolicies', () => {
 
       expect(result.current.policies).toEqual([
         expect.objectContaining({
+          id: `${ALLOWLIST_ID}:change`,
           type: 'allowlist',
           status: 'pending',
           step: 'remove-guard',

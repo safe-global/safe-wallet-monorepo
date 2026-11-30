@@ -336,11 +336,12 @@ describe('mapActivePolicies', () => {
       expect(policy.enabled).toBe(false)
     })
 
-    it('should keep a row waiting for the guard to come off, when an applied removal left only the setGuard rule', () => {
+    it('should keep the row of the removal waiting for the guard to come off, when an applied removal left only the setGuard rule', () => {
       const [policy, ...rest] = toAllowlists([mockGuardExitDto()])
 
       expect(rest).toEqual([])
       expect(policy).toMatchObject({
+        id: `allowlist:${MOCK_SAFES.treasury.chainId}:${MOCK_SAFES.treasury.address.toLowerCase()}:change`,
         safe: MOCK_SAFES.treasury,
         enabled: true,
         awaitingGuardRemoval: true,

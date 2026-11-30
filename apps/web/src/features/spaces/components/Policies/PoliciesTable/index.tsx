@@ -15,6 +15,8 @@ import AllowlistStatusCell from './components/AllowlistStatusCell'
 import PolicyStatusCell from '@safe-global/views/features/spaces/components/Policies/PoliciesTable/components/PolicyStatusCell'
 import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Policies/utils/policyLabel'
 import { getPendingStatusDetail } from '../utils/policyStatusDetail'
+import { resolveAllowlistChange } from '../utils/allowlistStatus'
+import { ALLOWLIST_CHANGE_LABEL } from '@safe-global/views/features/spaces/components/Policies/allowlistStatus'
 import { AppRoutes } from '@/config/routes'
 import { buildSafeHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
@@ -32,13 +34,23 @@ export type PoliciesTableProps = {
   onSelect?: (policy: Policy) => void
 }
 
-/** Every row needs its own name: a screen reader lists them side by side. */
-const getOpenPolicyLabel = (policy: Policy): string =>
-  `Open ${getPolicyLabel(policy)} for ${shortenAddress(policy.safe.address)}`
+const getAllowlistRowChange = (policy: Policy) =>
+  isAllowlistPolicy(policy) ? resolveAllowlistChange(policy) : undefined
+
+/** Every row needs its own name: a screen reader lists them side by side, as the rows of an allowlist and its change. */
+const getOpenPolicyLabel = (policy: Policy): string => {
+  const change = getAllowlistRowChange(policy)
+  const name = change
+    ? `${getPolicyLabel(policy)} ${ALLOWLIST_CHANGE_LABEL[change].toLowerCase()}`
+    : getPolicyLabel(policy)
+
+  return `Open ${name} for ${shortenAddress(policy.safe.address)}`
+}
 
 /**
  * One row per Safe, chain and policy. A spending-limit policy holds every spender for its Safe, so
- * a Safe with five spenders is a single row and the spenders are listed in the detail panel.
+ * a Safe with five spenders is a single row and the spenders are listed in the detail panel. An allowlist that an
+ * edit or a removal changes has a second row, for the change.
  *
  * Revoked policies are not in the CGW response, so nothing here has to filter them out.
  */
@@ -97,7 +109,7 @@ const PoliciesTable = ({ policies, matchedSpenderNames, onSelect }: PoliciesTabl
 
           return (
             <div className="flex min-w-0 flex-col gap-1">
-              <PolicyTokens policy={policy} />
+              <PolicyTokens policy={policy} isRemoved={getAllowlistRowChange(policy) === 'removal'} />
               {matchedSpender && (
                 <Typography
                   variant="paragraph-small"

@@ -1,5 +1,9 @@
-import { useContext, type ReactElement } from 'react'
-import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { useContext, useMemo, type ReactElement } from 'react'
+import {
+  isAllowlistPolicy,
+  isSamePolicySafe,
+  type Policy,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
@@ -13,7 +17,7 @@ import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
-  /** The Space's policies, to find the Safe's spending limits. */
+  /** The Space's policies, to find the Safe's spending limits and the row of a change to this allowlist. */
   policies: Policy[]
   onClose: () => void
   justActivated?: boolean
@@ -33,6 +37,13 @@ const AllowlistDetails = ({
   guardRemovalCleanup,
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
+  const isChangeInProgress = useMemo(
+    () =>
+      policies.some(
+        (other) => isAllowlistPolicy(other) && other.id !== policy.id && isSamePolicySafe(other.safe, policy.safe),
+      ),
+    [policies, policy.id, policy.safe],
+  )
   const onDiscard = useDiscardAllowlistRequest(policy)
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const { chainId, address: safeAddress } = policy.safe
@@ -58,6 +69,7 @@ const AllowlistDetails = ({
       policy={policy}
       {...content}
       justActivated={justActivated}
+      isChangeInProgress={isChangeInProgress}
       onApply={onApply}
       onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} />)}
       onRemove={onRemove}

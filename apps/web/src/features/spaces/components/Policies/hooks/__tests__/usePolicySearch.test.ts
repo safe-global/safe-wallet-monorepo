@@ -10,7 +10,11 @@ import {
   mockProposerPolicy,
   mockSpendingLimitPolicy,
 } from '../../../../public/utils/policies'
-import { mockAllowlistPolicy } from '../../../../public/utils/allowlistPolicies'
+import {
+  asAllowlistChangeRow,
+  mockAllowlistPolicy,
+  mockPendingAllowlistUpdate,
+} from '../../../../public/utils/allowlistPolicies'
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 
 const mockChains = [
@@ -241,5 +245,40 @@ describe('usePolicySearch', () => {
     const { result } = renderHook(() => usePolicySearch([allowlist, proposer], 'Payroll provider'))
 
     expect(result.current.policies).toEqual([allowlist])
+  })
+
+  it('should, when the query is a recipient that an edit removes, return the rules in force and the row of the edit', () => {
+    const kept = '0x7E3a9C1b5D2f4A6c8E0b1D3f5A7c9E2b4D6f8A1c'
+    const removed = '0x2C5e7A9b1D3f6E8a0C2b4D6f8A1c3E5b7D9f2A4e'
+    const active = asActivePolicy(
+      mockAllowlistPolicy({
+        data: {
+          entries: [
+            {
+              token: MOCK_TOKENS.usdc,
+              recipients: [
+                { account: kept, permission: 'ALWAYS' },
+                { account: removed, permission: 'ALWAYS' },
+              ],
+            },
+          ],
+        },
+      }),
+    )
+    const edit = asAllowlistChangeRow(active, {
+      ...mockPendingAllowlistUpdate(),
+      data: {
+        entries: [{ token: MOCK_TOKENS.usdc, recipients: [{ account: kept, permission: 'ALWAYS' }] }],
+        changes: {
+          recipients: [{ address: kept }, { address: removed, change: 'removed' }],
+          tokens: [MOCK_TOKENS.usdc],
+        },
+      },
+    })
+    const proposer = asActivePolicy(mockProposerPolicy())
+
+    const { result } = renderHook(() => usePolicySearch([active, edit, proposer], removed))
+
+    expect(result.current.policies).toEqual([active, edit])
   })
 })

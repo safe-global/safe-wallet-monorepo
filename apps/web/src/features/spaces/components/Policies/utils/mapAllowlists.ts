@@ -22,6 +22,13 @@ export type NativeTokenResolver = (chainId: string) => PolicyTokenInfo | undefin
 
 const toChainAddressKey = (chainId: string, address: string): string => `${chainId}:${address.toLowerCase()}`
 
+/** The row of the allowlist in force on a Safe. */
+export const toAllowlistId = ({ chainId, address }: PolicySafe): string =>
+  `allowlist:${toChainAddressKey(chainId, address)}`
+
+/** The row of a change to the Safe's allowlist, beside the row of the rules in force; the guard removal ends it. */
+export const toAllowlistChangeId = (safe: PolicySafe): string => `${toAllowlistId(safe)}:change`
+
 type GuardEnforcement = Extract<ActivePolicyDto['enforcement'], { via: 'guard' }>
 
 type Erc20AllowlistDto = ActivePolicyDto & {
@@ -84,23 +91,19 @@ const addToGroup = (group: AllowlistGroup, dto: AllowlistDto): void => {
   group.tokens.set(key, { ...entry, recipients: addRecipients(entry.recipients, recipients) })
 }
 
-const toAllowlist = (
-  key: string,
-  group: AllowlistGroup,
-  resolveNativeToken: NativeTokenResolver,
-): AllowlistPolicy[] => {
+const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResolver): AllowlistPolicy[] => {
   const { chainId } = group.safe
   const nativeToken = group.nativeRecipients.length > 0 ? resolveNativeToken(chainId) : undefined
   const entries = [
     ...(nativeToken ? [{ token: nativeToken, recipients: group.nativeRecipients }] : []),
     ...group.tokens.values(),
   ]
-  // A removal deleted every rule, but the row stays to offer taking the guard off.
+  // A removal deleted every rule, but its row stays to offer taking the guard off.
   if (entries.length === 0 && !group.awaitingGuardRemoval) return []
 
   return [
     {
-      id: `allowlist:${key}`,
+      id: group.awaitingGuardRemoval ? toAllowlistChangeId(group.safe) : toAllowlistId(group.safe),
       type: 'allowlist',
       safe: group.safe,
       enforcement: {
@@ -143,5 +146,5 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
     else if (isAllowlistDto(dto)) addToGroup(groupFor(dto), dto)
   }
 
-  return [...bySafe].flatMap(([key, group]) => toAllowlist(key, group, resolveNativeToken))
+  return [...bySafe.values()].flatMap((group) => toAllowlist(group, resolveNativeToken))
 }
