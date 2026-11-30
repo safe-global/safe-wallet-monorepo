@@ -247,5 +247,14 @@ describe('TxNoteInput', () => {
       expect(screen.getByRole('textbox', { name: 'Private note' })).toBeDisabled()
       expect(screen.getByRole('link', { name: 'Explore Safe Pro' })).toBeInTheDocument()
     })
+
+    it.each(['lockedPlan', 'noWorkspace'] as const)(
+      'says public notes already written stay readable when access is %s',
+      (access) => {
+        renderWith({ access })
+
+        expect(screen.getByTestId('tx-note-alert')).toHaveTextContent('Public notes already written stay readable.')
+      },
+    )
   })
 })

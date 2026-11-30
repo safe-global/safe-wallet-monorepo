@@ -38,9 +38,12 @@ type LockedCopy = {
   /** What the disabled field says, where the note would go */
   line: string
   help: (args: { workspaceName: string; planName: string }) => string
+  oldNotes?: boolean
   action: ReactElement
   pro: boolean
 }
+
+const OLD_NOTES = 'Public notes already written stay readable.'
 
 const LOCKED: Record<Exclude<PrivateNoteAccess, 'ready'>, LockedCopy> = {
   signedOut: {
@@ -59,6 +62,7 @@ const LOCKED: Record<Exclude<PrivateNoteAccess, 'ready'>, LockedCopy> = {
     line: 'Tell your signers why this transaction exists',
     help: ({ workspaceName, planName }) =>
       `Notes are now private and part of Safe Pro. ${workspaceName} is on ${planName}.`,
+    oldNotes: true,
     action: (
       <Button size="sm" render={<Link href={AppRoutes.spaces.plans} />}>
         Upgrade to Pro
@@ -71,6 +75,7 @@ const LOCKED: Record<Exclude<PrivateNoteAccess, 'ready'>, LockedCopy> = {
     testId: 'tx-note-locked',
     line: 'Tell your signers why this transaction exists',
     help: () => 'Notes are now private and part of Safe Pro, for Safes in a Workspace.',
+    oldNotes: true,
     action: (
       <Button size="sm" render={<Link href={AppRoutes.welcome.spaces} />}>
         Explore Safe Pro
@@ -91,6 +96,7 @@ const LockedField = ({ copy, help }: { copy: LockedCopy; help: string }): ReactE
     </InputGroup>
     <Typography id="tx-note-help" data-testid="tx-note-alert" variant="paragraph-small" color="muted">
       {help}
+      {copy.oldNotes && <span className="block">{OLD_NOTES}</span>}
     </Typography>
   </div>
 )
