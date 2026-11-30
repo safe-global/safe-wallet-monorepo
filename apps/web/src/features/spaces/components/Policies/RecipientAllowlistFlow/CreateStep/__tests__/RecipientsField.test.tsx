@@ -13,6 +13,7 @@ import {
   RECIPIENT_DUPLICATE_ERROR,
   RECIPIENT_FALLBACK_NAME,
   RECIPIENT_IS_SAFE_ERROR,
+  RECIPIENTS_NOT_FOUND_TEXT,
   RECIPIENTS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistFormRecipient } from '../../types'
@@ -128,6 +129,15 @@ describe('RecipientsField', () => {
       `Bob${BOB.address}`,
     )
     expect(screen.getAllByRole('option')).toHaveLength(2)
+  })
+
+  it('should, when the address book has no contact to list, say no contact was found', async () => {
+    mockBooks([])
+    const { user } = renderField()
+
+    await user.click(search())
+
+    expect(screen.getByText(RECIPIENTS_NOT_FOUND_TEXT)).toBeInTheDocument()
   })
 
   it('should, when a contact is at the zero or the sentinel address, leave it out of the list', async () => {

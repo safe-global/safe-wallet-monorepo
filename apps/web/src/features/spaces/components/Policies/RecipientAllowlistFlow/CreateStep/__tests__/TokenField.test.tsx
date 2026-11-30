@@ -13,6 +13,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import {
+  NO_TOKENS_FOUND_TEXT,
   TOKEN_LOOKUP_ERROR_TEXT,
   UNTRUSTED_TOKEN_WARNING,
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/TokenSelector/constants'
@@ -252,6 +253,22 @@ describe('TokenField', () => {
     renderField({ heldTokens: held({ options: [], addresses: [] }), disabled: true })
 
     expect(search()).toBeDisabled()
+  })
+
+  it('should, when there is no token to list, say no token was found', async () => {
+    const { user } = renderField({ heldTokens: held({ options: [], addresses: [] }) })
+
+    await user.click(search())
+
+    expect(screen.getByText(NO_TOKENS_FOUND_TEXT)).toBeInTheDocument()
+  })
+
+  it('should, while the popular tokens load, show skeleton rows in the list', async () => {
+    const { user } = renderField({ heldTokens: held({ isPopularLoading: true }) })
+
+    await user.click(search())
+
+    expect(screen.getByTestId('search-picker-loading')).toBeInTheDocument()
   })
 
   it('should, while the tokens load, show skeleton rows in the list', async () => {
