@@ -53,7 +53,6 @@ jest.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => () => '',
 }))
 
-// The selector has its own suite; here only what the step does with a pick is under test.
 jest.mock('../../../SafeAccountSelector', () => ({
   __esModule: true,
   default: ({

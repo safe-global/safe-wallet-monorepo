@@ -50,7 +50,6 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   ),
 }))
 
-// A stepper with TxFlow's contract: steps in order, data replaced by `onNext`, then the review.
 jest.mock('@/components/tx-flow/TxFlow', () => ({
   TxFlow: (props: { initialData: RecipientAllowlistFlowData; children: ReactNode; eventCategory: string }) => {
     mockFlowProps(props)
