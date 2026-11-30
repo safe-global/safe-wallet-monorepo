@@ -32,7 +32,7 @@ import { groupSafeAccounts } from '../../../SafeAccountSelector/utils'
 import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
-import useSpendingLimitTokenOptions from '../../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions'
+import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfiguration'
 import { toAllowlistRules, toFormBaseline } from '../../utils/allowlistEdit'
@@ -74,7 +74,7 @@ jest.mock('../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlist
 jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
 jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
 jest.mock('../../hooks/useHeldTokenAddresses')
-jest.mock('../../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions', () => ({
+jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   __esModule: true,
   default: jest.fn(),
 }))

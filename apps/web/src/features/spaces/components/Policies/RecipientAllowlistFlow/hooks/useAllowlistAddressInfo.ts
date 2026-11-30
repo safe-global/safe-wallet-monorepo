@@ -3,8 +3,8 @@ import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/tran
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
-import useSpendingLimitTokenOptions from '../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions'
-import { findTokenOption, tokenOptionLabel } from '../../SpendingLimitFlow/utils/tokenOptions'
+import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
+import { findTokenOption, tokenOptionLabel } from '@/utils/tokenOptions'
 
 export type AllowlistAddressInfo = Omit<AddressInfo, 'value'>
 

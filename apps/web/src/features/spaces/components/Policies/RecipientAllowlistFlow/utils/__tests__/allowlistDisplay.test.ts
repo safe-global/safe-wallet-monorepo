@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import type { TokenOption } from '../../../SpendingLimitFlow/utils/tokenOptions'
+import type { TokenOption } from '@/utils/tokenOptions'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { createDefaultAllowlistValues, type AllowlistFormRecipient } from '../../types'
 import { getAllowlistSafeLabel, toAllowlistRecipients, toAllowlistTokens } from '../allowlistDisplay'

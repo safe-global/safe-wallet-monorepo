@@ -1,11 +1,11 @@
 import { renderHook } from '@/tests/test-utils'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import useSpendingLimitTokenOptions from '../../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions'
-import type { TokenOption } from '../../../SpendingLimitFlow/utils/tokenOptions'
+import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
+import type { TokenOption } from '@/utils/tokenOptions'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import useHeldTokenAddresses from '../useHeldTokenAddresses'
 
-jest.mock('../../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions')
+jest.mock('@/hooks/useSpendingLimitTokenOptions')
 jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
   useSafeScope: jest.fn(),

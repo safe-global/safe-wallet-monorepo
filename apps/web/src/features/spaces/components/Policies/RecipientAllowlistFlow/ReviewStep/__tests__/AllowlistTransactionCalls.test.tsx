@@ -33,7 +33,7 @@ jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
   useSafeScope: jest.fn(),
 }))
-jest.mock('../../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions', () => ({
+jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   __esModule: true,
   default: () => ({ options: [] }),
 }))

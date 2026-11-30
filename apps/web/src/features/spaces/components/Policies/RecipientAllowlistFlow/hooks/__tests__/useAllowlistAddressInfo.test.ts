@@ -1,13 +1,13 @@
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
-import useSpendingLimitTokenOptions from '../../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions'
-import type { TokenOption } from '../../../SpendingLimitFlow/utils/tokenOptions'
+import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
+import type { TokenOption } from '@/utils/tokenOptions'
 import { useAllowlistAddressInfo } from '../useAllowlistAddressInfo'
 
 const mockResolveName = jest.fn()
 
-jest.mock('../../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions')
+jest.mock('@/hooks/useSpendingLimitTokenOptions')
 jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
   useSafeScope: jest.fn(),

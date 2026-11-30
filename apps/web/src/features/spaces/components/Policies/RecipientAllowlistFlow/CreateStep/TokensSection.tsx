@@ -31,8 +31,8 @@ import {
   TOKENS_SECTION_TITLE,
   UNKNOWN_TOKEN_DETAIL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import useCustomTokenLookup from '../../SpendingLimitFlow/hooks/useCustomTokenLookup'
-import { findTokenOption, tokenOptionLabel, type TokenOption } from '../../SpendingLimitFlow/utils/tokenOptions'
+import useCustomTokenLookup from '@/components/common/TokenSelector/useCustomTokenLookup'
+import { findTokenOption, tokenOptionLabel, type TokenOption } from '@/utils/tokenOptions'
 import type { HeldTokenAddresses } from '../hooks/useHeldTokenAddresses'
 import type { SpendingLimitTokensResult } from '../hooks/useSpendingLimitTokens'
 import type { AllowlistToken, RecipientAllowlistFormValues } from '../types'

@@ -3,10 +3,8 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { getPolicyEngineAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import useSpendingLimitTokenOptions, {
-  type TokenOptionsResult,
-} from '../../SpendingLimitFlow/hooks/useSpendingLimitTokenOptions'
-import type { TokenOption } from '../../SpendingLimitFlow/utils/tokenOptions'
+import useSpendingLimitTokenOptions, { type TokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions'
+import type { TokenOption } from '@/utils/tokenOptions'
 
 export type HeldTokenAddresses = TokenOptionsResult & {
   addresses: string[]

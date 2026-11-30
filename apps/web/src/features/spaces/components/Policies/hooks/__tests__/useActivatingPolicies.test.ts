@@ -59,11 +59,9 @@ const setup = (refetch = jest.fn()) => {
 describe('useActivatingPolicies', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    jest.useFakeTimers()
+    jest.useFakeTimers({ advanceTimers: false })
     mockGetTransaction.mockResolvedValue({ data: { txStatus: 'SUCCESS' } })
   })
-
-  afterEach(() => jest.useRealTimers())
 
   it('should, when a pending row leaves the queue because it executed, hold it as activating', async () => {
     const { result, rerender, initialProps } = setup()

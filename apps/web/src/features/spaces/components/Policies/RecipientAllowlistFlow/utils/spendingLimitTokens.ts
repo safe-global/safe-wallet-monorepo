@@ -6,7 +6,7 @@ import {
   type PolicySafe,
   type PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
-import type { TokenOption } from '../../SpendingLimitFlow/utils/tokenOptions'
+import type { TokenOption } from '@/utils/tokenOptions'
 
 const isActiveOrQueued = (policy: Policy): policy is Extract<Policy, { type: 'spending-limit' }> =>
   isSpendingLimitPolicy(policy) &&

@@ -11,8 +11,8 @@ import {
   UNKNOWN_TOKEN_DETAIL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { tokenOptionBuilder } from '../../../SpendingLimitFlow/utils/tokenOptions.testData'
-import type { TokenOption } from '../../../SpendingLimitFlow/utils/tokenOptions'
+import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
+import type { TokenOption } from '@/utils/tokenOptions'
 import type { HeldTokenAddresses } from '../../hooks/useHeldTokenAddresses'
 import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
 import { createDefaultAllowlistValues, type AllowlistToken, type RecipientAllowlistFormValues } from '../../types'

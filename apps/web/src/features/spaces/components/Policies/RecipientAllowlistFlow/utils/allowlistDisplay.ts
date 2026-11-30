@@ -4,7 +4,7 @@ import { getAllowlistAccountLabel } from '@safe-global/views/features/spaces/com
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { chainLabel } from '../../SafeAccountSelector/utils'
 import { spenderDisplayName } from '../../SpendingLimitFlow/Summary/describePolicy'
-import { findTokenOption, tokenOptionLabel, type TokenOption } from '../../SpendingLimitFlow/utils/tokenOptions'
+import { findTokenOption, tokenOptionLabel, type TokenOption } from '@/utils/tokenOptions'
 import type { AllowlistToken, RecipientAllowlistFormValues } from '../types'
 import { getUniqueRecipients } from './allowlistForm'
 
