@@ -6,7 +6,7 @@ import CreateTokenTransfer, {
 import * as tokenUtils from '@/components/tx-flow/flows/TokenTransfer/utils'
 import * as useHasPermission from '@/permissions/hooks/useHasPermission'
 import { Permission } from '@/permissions/config'
-import { fakerChecksummedAddress, render } from '@/tests/test-utils'
+import { render } from '@/tests/test-utils'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { TokenType } from '@safe-global/store/gateway/types'
 import TxFlowProvider from '@/components/tx-flow/TxFlowProvider'
@@ -28,13 +28,6 @@ import { server } from '@/tests/server'
 import { AbiCoder } from 'ethers'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { safeScopeContextFor } from '@/tests/mocks/safeScope'
-import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
-import type Safe from '@safe-global/protocol-kit'
-import * as txSender from '@/services/tx/tx-sender/create'
-import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
-import { safeTxBuilder } from '@/tests/builders/safeTx'
-import { GATEWAY_URL } from '@/config/gateway'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 
@@ -1107,85 +1100,6 @@ describe('CreateTokenTransfer', () => {
 
       await waitFor(() => expect(getByTestId('insufficient-balance-error')).toBeInTheDocument())
       await waitFor(() => expect(getAllByText('Insufficient funds')).toHaveLength(2))
-    })
-  })
-
-  describe('Safe Shield draft in a Safe scope', () => {
-    const CHAIN_ID = '11155111'
-    const POLYGON_AND_SEPOLIA_GUARD = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
-    const balance = balanceBuilder().build()
-    const createMultiSendCallOnlyTxSpy = jest.spyOn(txSender, 'createMultiSendCallOnlyTx')
-
-    const guardedScope = (
-      sdk?: Safe,
-      { chainId = CHAIN_ID, guard = getPolicyGuardAddress(CHAIN_ID) ?? '' } = {},
-    ): SafeScopeContextValue => {
-      const context = safeScopeContextFor({ chainId, safeAddress: fakerChecksummedAddress() })
-      const safe = extendedSafeInfoBuilder()
-        .with({ chainId, guard: { value: guard } })
-        .build()
-      return { ...context, scope: context.scope && { ...context.scope, safe, sdk } }
-    }
-
-    const renderTransferInScope = (scope: SafeScopeContextValue) => {
-      const transfer = {
-        recipients: [{ recipient: fakerChecksummedAddress(), tokenAddress: balance.tokenInfo.address, amount: '1' }],
-        type: TokenTransferType.multiSig,
-      }
-      render(
-        <SafeScopeContext.Provider value={scope}>
-          <SafeShieldProvider>
-            <TxFlowProvider step={0} data={transfer} prevStep={() => {}} nextStep={jest.fn()}>
-              <CreateTokenTransfer />
-            </TxFlowProvider>
-          </SafeShieldProvider>
-        </SafeScopeContext.Provider>,
-      )
-    }
-
-    beforeEach(() => {
-      jest
-        .spyOn(chainHooks, 'useHasFeature')
-        .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
-      jest
-        .spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
-        .mockReturnValue([{ fiatTotal: '0', items: [balance] }, undefined, false])
-      createMultiSendCallOnlyTxSpy.mockResolvedValue(safeTxBuilder().build())
-      mockSanctionsOracle()
-      server.use(
-        http.get(`${GATEWAY_URL}/v2/chains/:chainId/delegates`, () =>
-          HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
-        ),
-      )
-    })
-
-    it('should, when the scoped Safe is behind the policy guard, build the draft with the scope', async () => {
-      const scope = guardedScope({} as Safe)
-
-      renderTransferInScope(scope)
-
-      await waitFor(() =>
-        expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith(
-          [expect.objectContaining({ to: balance.tokenInfo.address })],
-          scope.scope,
-        ),
-      )
-    })
-
-    it('should, when the scoped Safe has a policy guard of other chains only, not build the draft', async () => {
-      renderTransferInScope(guardedScope({} as Safe, { chainId: '1', guard: POLYGON_AND_SEPOLIA_GUARD }))
-
-      await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
-
-      expect(createMultiSendCallOnlyTxSpy).not.toHaveBeenCalled()
-    })
-
-    it('should, while the scoped Safe SDK loads, not build the draft', async () => {
-      renderTransferInScope(guardedScope())
-
-      await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
-
-      expect(createMultiSendCallOnlyTxSpy).not.toHaveBeenCalled()
     })
   })
 })

@@ -36,21 +36,16 @@ import RecipientRow from './RecipientRow'
 import { SafeAppsName } from '@/config/constants'
 import { useRemoteSafeApps } from '@/hooks/safe-apps/useRemoteSafeApps'
 import CSVAirdropAppModal from './CSVAirdropAppModal'
+import { useDraftTransferGuardCheck } from './useDraftTransferGuardCheck'
 import { InsufficientFundsValidationError } from '@/components/common/TokenAmountInput'
 import { useHasFeature } from '@/hooks/useChains'
-import useSafeInfo from '@/hooks/useSafeInfo'
-import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import Track from '@/components/common/Track'
 import { MODALS_EVENTS } from '@/services/analytics/events/modals'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { TxFlowContext, type TxFlowContextType } from '../../TxFlowProvider'
 import { useNoFeeCampaignEligibility } from '@/features/no-fee-campaign/public/hooks/useNoFeeCampaignEligibility'
 import { useIsNoFeeCampaignEnabled } from '@/features/no-fee-campaign/public/hooks/useIsNoFeeCampaignEnabled'
-import { useSafeShieldForDraftTx, useSafeShieldForRecipients } from '@/features/safe-shield/public/hooks/useSafeShield'
-import { createMultiTokenTransferParams } from '@/services/tx/tokenTransferParams'
-import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
-import useAsync from '@safe-global/utils/hooks/useAsync'
-import { isAddress } from 'ethers'
+import { useSafeShieldForRecipients } from '@/features/safe-shield/public/hooks/useSafeShield'
 import uniq from 'lodash/uniq'
 import NoFeeCampaignTransactionCard from '@/features/no-fee-campaign/public/components/NoFeeCampaignTransactionCard'
 
@@ -177,27 +172,7 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
   )
 
   useSafeShieldForRecipients(recipientAddresses)
-
-  const { safe } = useSafeInfo()
-  const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
-  // Only a Safe behind the policy guard needs the draft, for Safe Shield to check it against the guard's rules.
-  const isGuardCheckNeeded = isAllowlistEnabled && isPolicyGuardOnChain(safe.chainId, safe.guard?.value)
-  const transfers = useMemo(
-    () =>
-      isGuardCheckNeeded
-        ? createMultiTokenTransferParams(
-            recipientsWatched.filter((recipient) => isAddress(recipient.recipient) && Number(recipient.amount) > 0),
-            balancesItems,
-          )
-        : [],
-    [isGuardCheckNeeded, recipientsWatched, balancesItems],
-  )
-  const [draftTx] = useAsync(() => {
-    if (!transfers.length || (scope && !scope.sdk)) return
-    return createMultiSendCallOnlyTx(transfers, scope)
-  }, [transfers, scope])
-
-  useSafeShieldForDraftTx(draftTx)
+  useDraftTransferGuardCheck(recipientsWatched, balancesItems)
 
   return (
     <TxCard>
