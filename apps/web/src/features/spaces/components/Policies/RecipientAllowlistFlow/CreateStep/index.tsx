@@ -111,14 +111,9 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   )
 
   const canContinue = guard !== undefined && READY_GUARD_STATES.includes(guard.status)
-  const canGoNext =
-    canContinue &&
-    !heldTokens.isLoading &&
-    !heldTokens.isError &&
-    !spendingLimits.isLoading &&
-    !spendingLimits.isError &&
-    isAllowlistComplete(values) &&
-    !isUnchangedEdit
+  const areTokensReady =
+    !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
+  const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
 
   const isSettled = !isLoading && !isError
   const settingsHref = selectedSafe?.chain
@@ -128,6 +123,10 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
       )
     : undefined
   const safeName = selectedSafe && spenderDisplayName(selectedSafe)
+  const account =
+    selectedSafe && target
+      ? { chainId: selectedSafe.chainId, address: selectedSafe.address, label: getAllowlistSafeLabel(selectedSafe) }
+      : undefined
 
   return (
     <TxCard>
@@ -137,15 +136,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
           onChange={setValues}
           heldTokens={heldTokens}
           spendingLimits={spendingLimits}
-          account={
-            selectedSafe && target
-              ? {
-                  chainId: selectedSafe.chainId,
-                  address: selectedSafe.address,
-                  label: getAllowlistSafeLabel(selectedSafe),
-                }
-              : undefined
-          }
+          account={account}
           showSections={!selectedSafe || canContinue}
         >
           <SafeAccountSelector
