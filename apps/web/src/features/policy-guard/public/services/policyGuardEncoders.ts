@@ -1,4 +1,4 @@
-import { AbiCoder, Interface, keccak256, type Result } from 'ethers'
+import { AbiCoder, Interface, keccak256, type Result, type TransactionDescription } from 'ethers'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { Safe__factory } from '@safe-global/utils/types/contracts/factories/@safe-global/safe-deployments/dist/assets/v1.5.0/Safe__factory'
@@ -18,7 +18,12 @@ export const describeSetupCall = ({ data }: Pick<MetaTransactionData, 'data'>): 
   const guardFunction = policyGuardInterface.getFunction(selector)
   if (guardFunction) return { method: guardFunction.name, target: 'guard' }
 
-  const safeCall = safeInterface.parseTransaction({ data })
+  let safeCall: TransactionDescription | null
+  try {
+    safeCall = safeInterface.parseTransaction({ data })
+  } catch {
+    return undefined
+  }
   if (!safeCall || !SAFE_SETUP_METHODS.includes(safeCall.name)) return undefined
   return {
     method: safeCall.name,

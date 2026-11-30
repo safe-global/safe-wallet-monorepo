@@ -253,6 +253,12 @@ describe('describeSetupCall', () => {
       describeSetupCall({ data: Safe__factory.createInterface().encodeFunctionData('changeThreshold', [1]) }),
     ).toBeUndefined()
   })
+
+  it('should return nothing, when the calldata of a Safe setter is cut off', () => {
+    const { data } = createSetGuardTx(safeAddress, guardAddress)
+
+    expect(describeSetupCall({ data: data.slice(0, 16) })).toBeUndefined()
+  })
 })
 
 describe('getCallConfigurations', () => {
