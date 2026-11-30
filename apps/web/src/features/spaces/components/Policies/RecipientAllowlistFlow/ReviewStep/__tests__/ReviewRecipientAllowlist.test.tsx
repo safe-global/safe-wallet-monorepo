@@ -3,7 +3,6 @@ import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { defaultSafeInfo } from '@safe-global/store/slices/SafeInfo/utils'
 import { fireEvent, render, screen, waitFor, within } from '@/tests/test-utils'
 import { chainBuilder } from '@/tests/builders/chains'
 import * as useChainsModule from '@/hooks/useChains'
@@ -28,8 +27,7 @@ import { getConfigurationRoot } from '@/features/policy-guard/public/services/po
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { getDefaultFallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { POLICY_GUARD_DELAY_SECONDS } from '@safe-global/utils/features/policy-guard/constants'
-import useSafeInfo from '@/hooks/useSafeInfo'
-import useWallet from '@/hooks/wallets/useWallet'
+import { mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
 import { groupSafeAccounts } from '../../../SafeAccountSelector/utils'
 import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../../hooks/useGuardStatus'
@@ -222,18 +220,7 @@ const built = (guardState?: PolicyGuardState) => {
 }
 
 const mockOwners = (owners: string[], threshold = 2) =>
-  (useSafeInfo as jest.Mock).mockReturnValue({
-    safe: {
-      ...defaultSafeInfo,
-      address: { value: SAFE },
-      chainId: SEPOLIA,
-      owners: owners.map((value) => ({ value })),
-      threshold,
-    },
-    safeAddress: SAFE,
-    safeLoaded: true,
-    safeLoading: false,
-  })
+  mockSafeInfo({ address: { value: SAFE }, chainId: SEPOLIA, owners: owners.map((value) => ({ value })), threshold })
 
 const mockGuardDelay = (delay = POLICY_GUARD_DELAY_SECONDS) => mockPolicyGuardDelay.mockReturnValue(delay)
 
@@ -244,7 +231,7 @@ beforeEach(() => {
   mockGuardDelay()
   mockSave.mockResolvedValue(true)
   mockOwners([WALLET, TOM, PRIYA])
-  ;(useWallet as jest.Mock).mockReturnValue({ address: WALLET })
+  mockWallet({ address: WALLET })
   mockUseSave.mockReturnValue({ save: mockSave, isSaving: false })
   jest.spyOn(useChainsModule, 'useChain').mockReturnValue(chainBuilder().with({ chainId: SEPOLIA }).build())
   mockUseAccounts.mockReturnValue({
@@ -373,6 +360,8 @@ describe('ReviewRecipientAllowlist', () => {
 
   it('names the other owners who sign next', () => {
     built({ status: 'none' })
+    mockWallet({ address: WALLET })
+    mockOwners([WALLET, TOM, PRIYA], 2)
     renderReview()
 
     expect(screen.getByTestId('allowlist-next-signers')).toHaveTextContent(
