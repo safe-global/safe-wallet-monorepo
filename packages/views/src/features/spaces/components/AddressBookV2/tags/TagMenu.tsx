@@ -52,7 +52,7 @@ export type TagMenuProps = {
   heading?: string
 }
 
-/** What the Filters and the tag picker share: search, tick, create, rename and delete, in a popover. */
+/** What the Filter and the tag picker share: search, tick, create, rename and delete, in a popover. */
 const TagMenu = ({
   trigger,
   triggerContent,

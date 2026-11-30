@@ -17,7 +17,7 @@ export type TagFilterDropdownProps = {
   onFiltersChanged?: (tagIds: number[]) => void
 }
 
-/** The Filters dropdown: tick any number of tags; a tag created here isn't ticked, as it has no contacts yet. */
+/** The Filter dropdown: tick any number of tags; a tag created here isn't ticked, as it has no contacts yet. */
 const TagFilterDropdown = ({
   tags,
   value,

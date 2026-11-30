@@ -40,7 +40,7 @@ const SectionHeading = ({ children }: { children: string }) => (
   <p className="text-muted-foreground px-2 pt-2 pb-1 text-xs font-medium">{children}</p>
 )
 
-/** The tag list the Filters dropdown and the tag picker share: search, tick, rename and delete. */
+/** The tag list the Filter dropdown and the tag picker share: search, tick, rename and delete. */
 function TagOptionList<T>({ options, value, onChange, onCreate, tagEditing, heading }: TagOptionListProps<T>) {
   const optionOf = (optionValue: string) => options.find((option) => option.value === optionValue)
 
