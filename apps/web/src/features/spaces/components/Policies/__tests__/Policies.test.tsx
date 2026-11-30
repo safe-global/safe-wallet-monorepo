@@ -21,7 +21,11 @@ import {
   mockProposerPolicy,
   mockUnenforcedPolicy,
 } from '../../../public/utils/policies'
-import { mockActiveAllowlist, mockPendingAllowlist } from '../../../public/utils/allowlistPolicies'
+import {
+  mockActiveAllowlist,
+  mockBlockedSpendingLimit,
+  mockPendingAllowlist,
+} from '../../../public/utils/allowlistPolicies'
 import { usePendingPolicyTransaction } from '../SpendingLimitDetails/hooks/usePendingPolicyTransaction'
 import ProposerRoleFlow from '../ProposerRoleFlow'
 import { mockWallet } from '@/tests/mocks/hooks'
@@ -681,6 +685,16 @@ describe('Policies', () => {
 
       expect(screen.getByRole('dialog', { name: 'Spending limit' })).toBeInTheDocument()
       expect(screen.queryByRole('dialog', { name: 'Proposer role' })).not.toBeInTheDocument()
+    })
+
+    it('should, when View allowlist is clicked in the panel of a blocked spending limit, open the panel of that allowlist', async () => {
+      const { user } = renderWithUserEvent(<Policies policies={[mockActiveAllowlist(), mockBlockedSpendingLimit()]} />)
+      await user.click(screen.getByRole('button', { name: /^Open Spending limit/ }))
+
+      await user.click(screen.getByRole('button', { name: 'View allowlist' }))
+
+      expect(screen.getByRole('dialog', { name: 'Allowlist' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Spending limit' })).not.toBeInTheDocument()
     })
 
     it('should refresh the open panel when the policy is refetched', () => {

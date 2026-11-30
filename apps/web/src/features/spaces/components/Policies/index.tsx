@@ -118,6 +118,12 @@ const Policies = ({
       setOpenPolicy(policy)
     }
   }, [])
+  const openRow = onSelectPolicy ?? selectPolicy
+
+  const openAllowlist = (allowlistId: string | undefined): (() => void) | undefined => {
+    const allowlist = allowlistId ? policies.find((policy) => policy.id === allowlistId) : undefined
+    return allowlist ? () => openRow(allowlist) : undefined
+  }
 
   const closeDetails = useCallback(() => {
     if (openPolicy) dismissNewAllowlist(openPolicy.id)
@@ -257,7 +263,7 @@ const Policies = ({
             <PoliciesList
               policies={policies}
               onAddPolicy={onAddPolicy ?? (() => setIsAddPolicyOpen(true))}
-              onSelectPolicy={onSelectPolicy ?? selectPolicy}
+              onSelectPolicy={openRow}
             />
           ) : (
             <PolicyCatalogue onSelect={handleSelect} locked={locked} isAllowlistAvailable={canCreateAllowlist} />
@@ -321,6 +327,9 @@ const Policies = ({
           onClose={closeDetails}
           onEdit={isSpendingLimitLocked ? undefined : () => editSpendingLimit(openedPolicy.safe)}
           onEnableModule={isSpendingLimitLocked ? undefined : () => enableSpendingLimitModule(openedPolicy)}
+          onOpenAllowlist={
+            openedPolicy.status === 'active' ? openAllowlist(openedPolicy.allowlistBlock?.allowlistId) : undefined
+          }
         />
       )}
     </div>
