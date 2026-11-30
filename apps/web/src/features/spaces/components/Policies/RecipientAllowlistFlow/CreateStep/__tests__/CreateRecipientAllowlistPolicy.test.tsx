@@ -487,6 +487,20 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
 
+  it('should, when the Safe changes, clear the text typed in the recipient search', () => {
+    accounts([option(SAFE_A), option(SAFE_B)])
+    guard({ status: 'none' })
+    const { switchTo } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+    pickToken('ETH')
+    fireEvent.change(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER }), {
+      target: { value: RECIPIENT },
+    })
+
+    switchTo(buildSafeAccountId(SEPOLIA, SAFE_B))
+
+    expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toHaveValue('')
+  })
+
   it('should show no summary and no callouts, when a token and a recipient are selected', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
