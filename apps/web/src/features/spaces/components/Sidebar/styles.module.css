@@ -561,30 +561,35 @@
 }
 
 .refined .sectionChevron {
-  order: 1;
-  width: 12px;
-  height: 12px;
-  margin-left: 0;
-  opacity: 0;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 6px;
+  color: var(--sidebar-muted, #737373);
   transform: none;
-  rotate: -90deg;
+  rotate: 0deg;
   transition:
     rotate 150ms ease-out,
-    opacity 100ms ease-out;
+    background-color 100ms ease-out;
 }
 
 .refined .sectionChevron[data-open] {
-  rotate: 0deg;
+  rotate: 180deg;
 }
 
 .refined .sectionHeader:hover .sectionChevron,
 .refined .sectionHeader:focus-visible .sectionChevron {
-  opacity: 1;
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 8%, transparent);
 }
 
 .refined .sectionChip {
-  order: 2;
   margin-left: auto;
+}
+
+.refined .sectionChip + .sectionChevron {
+  margin-left: 4px;
 }
 
 .refined .sectionList {
@@ -621,4 +626,113 @@
 .refined .spaceSelectorSubtitle,
 .refined .switcherCount {
   display: none;
+}
+
+/* Refined app bar: quiet icon buttons and a wallet chip without grey wells, matching the Refined sidebar rows. */
+.refinedBar [data-slot='button'] {
+  border-radius: 8px;
+  color: var(--sidebar-muted, #737373);
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.refinedBar [data-slot='button']:hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.refinedBar [data-slot='button'] svg:global(.lucide) {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
+  color: inherit;
+}
+
+.refinedBar [data-testid='notifications-center'],
+.refinedBar [class~='bg-muted'],
+.refinedBar div:has(> [data-testid='open-account-center']) {
+  background-color: transparent;
+}
+
+.refinedBar [data-testid='open-account-center'] {
+  height: 32px;
+  gap: 6px;
+  padding-inline: 6px;
+}
+
+.refinedBar [data-testid='open-account-center'] > div:first-child,
+.refinedBar [data-testid='open-account-center'] > div:first-child :is(img, canvas, svg) {
+  width: 20px;
+  height: 20px;
+}
+
+/* Today's network and nested Safes chips, sized to sit inside the breadcrumbs. */
+.crumbChips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.crumbChips :is([class*='min-h-10'], [data-testid='space-chain-selector']) {
+  min-height: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+/* The same 24px box and 16px icons as the copy button beside them. */
+.crumbChips :is([data-testid='space-chain-navigation-button'], [data-testid='nested-safes-button']) {
+  width: auto;
+  height: 24px;
+  gap: 2px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  transition: background-color 100ms ease-out;
+}
+
+.crumbChips :is([data-testid='space-chain-navigation-button'], [data-testid='nested-safes-button']):hover {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
+}
+
+.crumbChips [data-testid='space-chain-navigation-button'] > span:first-child,
+.crumbChips [data-testid='chain-logo'],
+.crumbChips [data-testid='chain-indicator-network-logo-img'] {
+  width: 16px;
+  height: 16px;
+}
+
+.crumbChips [data-testid='space-chain-navigation-button'] svg {
+  width: 12px;
+  height: 12px;
+}
+
+.crumbChips [data-testid='nested-safes-button'] svg {
+  width: 16px;
+  height: 16px;
+}
+
+.crumbChips [data-testid='nested-safes-button'] span[class*='size-[14px]'] {
+  left: 10px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  font-size: 9px;
+}
+
+/* Today's chips carry their own order for the Safe bar; here the network comes first, as in the markup. */
+.crumbChips > *,
+.crumbChips [class*='order-'] {
+  order: 0 !important;
+}
+
+/* The open Safe at the top of its sidebar: a quiet row, with the same soft hover as the nav rows. */
+.safeCard {
+  transition: background-color 100ms ease-out;
+}
+
+.safeCard:hover,
+.safeCard:focus-visible,
+.safeCard[aria-expanded='true'] {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
 }

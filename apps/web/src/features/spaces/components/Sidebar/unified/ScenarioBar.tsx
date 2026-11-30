@@ -6,7 +6,7 @@ import { ShadcnProvider } from '@safe-global/views/components/ui/ShadcnProvider'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import { useRouter } from 'next/router'
 import { AppRoutes } from '@/config/routes'
-import { getPersonalSafes, hasWorkspace, isInWorkspace, MOCK_SPACE_ID } from './fixtures'
+import { getMockSafes, getPersonalSafes, hasWorkspace, isInWorkspace, MOCK_SPACE_ID } from './fixtures'
 import { PLAN_OPTIONS, turnPrototypeOff, useScenario, type Scenario, type WorkspaceId } from './scenario'
 
 type Option<T> = { value: T; label: string }
@@ -41,11 +41,7 @@ const Segment = <T extends string | number>({
 
 const LAYOUT_OPTIONS: Option<Scenario['layout']>[] = [
   { value: 'today', label: 'Today' },
-  { value: 'filter', label: 'New shell' },
-]
-const SIDEBAR_STYLE_OPTIONS: Option<Scenario['sidebarStyle']>[] = [
-  { value: 'current', label: 'Current' },
-  { value: 'refined', label: 'Refined' },
+  { value: 'filter', label: 'Updated' },
 ]
 const WORKSPACE_OPTIONS: Option<WorkspaceId>[] = [
   { value: 'accounts', label: 'My accounts' },
@@ -88,6 +84,14 @@ export const ScenarioBar = (): ReactElement | null => {
     )
   }
 
+  // Today's Workspace pages need sign-in, so Today opens the first Safe on its own, in today's Safe sidebar.
+  const openView = (layout: Scenario['layout']) => {
+    update({ layout })
+    if (layout !== 'today' || !router.pathname.startsWith(AppRoutes.spaces.index)) return
+    // eslint-disable-next-line no-restricted-syntax -- today's Safe page without the Workspace, which would ask to sign in
+    void router.push({ pathname: AppRoutes.home, query: { safe: getMockSafes(scenario.safes)[0].safe } })
+  }
+
   useEffect(() => {
     setIsMounted(true)
     // On phones the open sidebar sheet is modal, so a full bar on top of it couldn't be used anyway.
@@ -115,23 +119,12 @@ export const ScenarioBar = (): ReactElement | null => {
           className="fixed bottom-3 left-1/2 z-[var(--z-overlay)] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-border bg-popover px-3 py-2 text-popover-foreground shadow-md"
           data-testid="unified-scenario-bar"
         >
-          <Segment
-            label="Layout"
-            options={LAYOUT_OPTIONS}
-            value={scenario.layout}
-            onChange={(layout) => update({ layout })}
-          />
+          <Segment label="View" options={LAYOUT_OPTIONS} value={scenario.layout} onChange={openView} />
           <Segment
             label="Workspace"
             options={WORKSPACE_OPTIONS}
             value={isInWorkspace(scenario) ? scenario.tier : 'accounts'}
             onChange={openWorkspace}
-          />
-          <Segment
-            label="Sidebar"
-            options={SIDEBAR_STYLE_OPTIONS}
-            value={scenario.sidebarStyle}
-            onChange={(sidebarStyle) => update({ sidebarStyle })}
           />
           <Segment label="Plan" options={PLAN_OPTIONS} value={scenario.plan} onChange={(plan) => update({ plan })} />
           <Segment

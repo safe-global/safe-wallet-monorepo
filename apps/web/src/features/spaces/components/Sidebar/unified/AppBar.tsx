@@ -7,6 +7,7 @@ import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
 import { cn } from '@safe-global/views/utils/cn'
+import css from '../styles.module.css'
 import { AppRoutes } from '@/config/routes'
 import CopyButton from '@/components/common/CopyButton'
 import { LogoMark } from '@/components/common/SafeLogo'
@@ -15,7 +16,11 @@ import { useIsBelowMd, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useAppDispatch } from '@/store'
 import { setDarkMode } from '@/store/settingsSlice'
 import SafeWordmark from '@/public/images/safe-wordmark.svg'
-import { formatSafeAddress, getSafeAddress } from './fixtures'
+import { getSafeAddress } from './fixtures'
+import SpaceChainSelector from '@/components/common/SpaceSafeBar/SpaceChainSelector'
+import SpaceNestedSafesButton from '@/components/common/SpaceSafeBar/SpaceNestedSafesButton'
+import useSafeInfo from '@/hooks/useSafeInfo'
+import { useOwnersGetSafesByOwnerV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/owners'
 import { NewMenu } from './NewMenu'
 import { SHELL_PAGES } from './shellPages'
 import { SafeList } from './SafeList'
@@ -60,6 +65,10 @@ const Breadcrumbs = ({ shell }: { shell: Shell }): ReactElement => {
             {pickedSafe.name}
           </button>
           <SafeAddress key={pickedSafe.safe} safe={pickedSafe.safe} isFullByDefault={false} />
+          <span className={css.crumbChips}>
+            <SpaceChainSelector />
+            <NestedSafes />
+          </span>
         </>
       )}
       {pageLabel && (
@@ -104,11 +113,40 @@ const SafeAddress = ({ safe, isFullByDefault }: { safe: string; isFullByDefault:
         onClick={() => setIsFullChoice(!isFull)}
         data-testid="unified-crumb-address"
       >
-        {formatSafeAddress(safe, isFull)}
+        <AddressText safe={safe} isFull={isFull} />
       </button>
       <CopyButton text={getSafeAddress(safe)} initialToolTipText="Copy address" />
     </span>
   )
+}
+
+/**
+ * The address with its first and last characters in bold, as today's Safe bar shows it, so people can check it.
+ * No chain prefix: the network logo sits right beside it.
+ */
+const AddressText = ({ safe, isFull }: { safe: string; isFull: boolean }): ReactElement => {
+  const address = getSafeAddress(safe)
+  const head = address.slice(0, 6)
+  const tail = address.slice(-4)
+  const middle = isFull ? address.slice(6, -4) : '…'
+  return (
+    <>
+      <span className="font-semibold">{head}</span>
+      <span className="text-muted-foreground">{middle}</span>
+      <span className="font-semibold">{tail}</span>
+    </>
+  )
+}
+
+/** Today's nested Safes button, shown only when the open Safe owns other Safes. */
+const NestedSafes = (): ReactElement | null => {
+  const { safe } = useSafeInfo()
+  const ownerAddress = safe.address.value
+  const { currentData } = useOwnersGetSafesByOwnerV1Query(
+    { chainId: safe.chainId, ownerAddress },
+    { skip: !ownerAddress },
+  )
+  return currentData?.safes?.length ? <SpaceNestedSafesButton /> : null
 }
 
 /** Light or dark, from the app bar. The sidebar footer no longer holds the switch. */
@@ -198,6 +236,7 @@ export const UnifiedAppBar = ({
       className={cn(
         'flex h-14 items-center border-b border-border bg-sidebar px-2 text-sidebar-foreground',
         isNarrow ? 'gap-0.5' : 'gap-2',
+        css.refinedBar,
       )}
       data-testid="unified-app-bar"
     >

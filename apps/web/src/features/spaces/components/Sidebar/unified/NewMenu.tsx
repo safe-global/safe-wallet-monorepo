@@ -10,6 +10,7 @@ import {
   Repeat2,
   SquareTerminal,
   TrendingUp,
+  UserRoundPlus,
   UsersRound,
   WalletCards,
 } from 'lucide-react'
@@ -90,18 +91,18 @@ export const NewMenu = ({ shell, trigger, children, align = 'start' }: NewMenuPr
           data-testid="unified-new-send"
         >
           <ArrowUpRight aria-hidden />
-          Send tokens
+          Send
         </DropdownMenuItem>
       )}
     </CheckWallet>
   ) : (
     <DropdownMenuItem
       className={ITEM_CLASS}
-      onClick={() => setSafeRequest({ page: 'overview', label: 'Send tokens', thenSend: true })}
+      onClick={() => setSafeRequest({ page: 'overview', label: 'Send', thenSend: true })}
       data-testid="unified-new-send"
     >
       <ArrowUpRight aria-hidden />
-      Send tokens
+      Send
     </DropdownMenuItem>
   )
 
@@ -137,17 +138,28 @@ export const NewMenu = ({ shell, trigger, children, align = 'start' }: NewMenuPr
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>Add</DropdownMenuLabel>
-          <DropdownMenuItem className={ITEM_CLASS} onClick={() => void router.push(AppRoutes.newSafe.create)}>
-            <WalletCards aria-hidden />
-            Safe account
-          </DropdownMenuItem>
-          {pageItem('addressBook', 'Contact', BookUser)}
-          {pageItem('policies', 'Policy', Landmark)}
-          {pageItem('members', 'Member', UsersRound)}
-          <DropdownMenuItem className={ITEM_CLASS} onClick={() => void router.push(AppRoutes.welcome.createSpace)}>
-            <Building2 aria-hidden />
-            Workspace
-          </DropdownMenuItem>
+          {pickedSafe ? (
+            // Inside a Safe, Add keeps to that Safe. New Safes, members and workspaces are workspace jobs.
+            <>
+              {pageItem('addressBook', 'Contact', BookUser)}
+              {pageItem('policies', `Policy for ${pickedSafe.name}`, Landmark)}
+              {pageItem('settings', 'Signer', UserRoundPlus)}
+            </>
+          ) : (
+            <>
+              <DropdownMenuItem className={ITEM_CLASS} onClick={() => void router.push(AppRoutes.newSafe.create)}>
+                <WalletCards aria-hidden />
+                Safe account
+              </DropdownMenuItem>
+              {pageItem('addressBook', 'Contact', BookUser)}
+              {pageItem('policies', 'Policy', Landmark)}
+              {pageItem('members', 'Member', UsersRound)}
+              <DropdownMenuItem className={ITEM_CLASS} onClick={() => void router.push(AppRoutes.welcome.createSpace)}>
+                <Building2 aria-hidden />
+                Workspace
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

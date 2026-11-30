@@ -131,7 +131,6 @@ export const ShellSidebarContent = (): ReactElement => {
   const shell = useShell()
   const { isWorkspace, hasPro, safe } = shell
   const rules = useSafeItemRules(!!safe)
-  const isRefined = shell.scenario.sidebarStyle === 'refined'
   const isSafeLevel = !!safe
   const hasBack = isSafeLevel && shell.hasAllSafes
   const items = (keys: ShellPageKey[], isInLockedGroup = false, isMain = false) =>
@@ -204,13 +203,8 @@ export const ShellSidebarContent = (): ReactElement => {
     )
 
   return (
-    <SidebarContent className={cn('pt-2', isRefined && css.refined)}>
-      <motion.div
-        key={isSafeLevel ? 'safe' : 'top'}
-        variants={containerVariants}
-        initial={isRefined ? false : 'hidden'}
-        animate="visible"
-      >
+    <SidebarContent className={cn('pt-2', css.refined)}>
+      <motion.div key={isSafeLevel ? 'safe' : 'top'} variants={containerVariants} initial={false} animate="visible">
         <motion.div variants={itemVariants} className="mb-4">
           <SidebarGroup className={css.sidebarGroup}>
             <SidebarMenu className="gap-2">

@@ -79,10 +79,7 @@ const Canvas = (): ReactElement => {
   )
 }
 
-type Args = Pick<
-  Scenario,
-  'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'sidebarStyle' | 'pinnedSafes'
-> & {
+type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'pinnedSafes'> & {
   /** Where the story opens: every Safe of the workspace, or its first Safe. */
   start: 'allSafes' | 'safe'
 }
@@ -120,13 +117,12 @@ const meta = {
     safes: DEFAULT_SCENARIO.safes,
     role: DEFAULT_SCENARIO.role,
     tier: DEFAULT_SCENARIO.tier,
-    sidebarStyle: DEFAULT_SCENARIO.sidebarStyle,
     pinnedSafes: DEFAULT_SCENARIO.pinnedSafes,
     start: 'allSafes',
   },
   argTypes: {
     layout: {
-      control: { type: 'inline-radio', labels: { today: 'Today', filter: 'New shell' } },
+      control: { type: 'inline-radio', labels: { today: 'Today', filter: 'Updated' } },
       options: ['today', 'filter'],
     },
     context: {
@@ -140,7 +136,6 @@ const meta = {
     safes: { control: 'inline-radio', options: [1, 3, 12] },
     role: { control: 'inline-radio', options: ['admin', 'member'] },
     tier: { control: 'inline-radio', options: ['free', 'pro', 'business', 'enterprise'] },
-    sidebarStyle: { control: 'inline-radio', options: ['current', 'refined'] },
     start: {
       control: { type: 'inline-radio', labels: { allSafes: 'All Safes', safe: 'First Safe' } },
       options: ['allSafes', 'safe'],
@@ -191,9 +186,6 @@ export const EnterpriseWorkspace: Story = { args: { tier: 'enterprise', safes: 1
 
 export const EnterpriseSafeView: Story = { args: { tier: 'enterprise', safes: 12, start: 'safe' } }
 
-/** The sidebar as built before the Refined style, for comparison. */
-export const CurrentSidebarStyle: Story = { args: { sidebarStyle: 'current' } }
-
 /** Pinned Safes sit at the top of Safes, with their pin showing. */
 export const PinnedSafes: Story = {
   args: { safes: 12, pinnedSafes: [getMockSafes(12)[9].safe, getMockSafes(12)[4].safe] },
@@ -237,8 +229,8 @@ export const TrialEnded: Story = { args: { plan: 'trial-ended', start: 'safe' } 
 /** Production, for comparison: the Safe sidebar and today's header. */
 export const TodayMyAccounts: Story = { args: { layout: 'today', context: 'accounts', start: 'safe' } }
 
-/** Production, for comparison: the Workspace sidebar and today's header. */
-export const TodayProWorkspace: Story = { args: { layout: 'today', start: 'allSafes' } }
+/** Production, for comparison: a Workspace Safe in today's sidebar and header. */
+export const TodayProWorkspace: Story = { args: { layout: 'today', start: 'safe' } }
 
 /** Below 900 the sidebar is a drawer and the bar keeps the Safe's name, a one-tap Safe switch and New. */
 export const Mobile: Story = { args: { start: 'safe' }, parameters: { viewport: { defaultViewport: 'mobile' } } }

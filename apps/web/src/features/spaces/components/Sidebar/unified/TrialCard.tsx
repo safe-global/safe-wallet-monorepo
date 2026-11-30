@@ -67,7 +67,7 @@ export const TrialCard = ({ shell }: { shell: Shell }): ReactElement | null => {
       aria-label="Trial"
       className={cn(
         'relative flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-xs shadow-lg',
-        stage !== 'line' && 'h-full justify-end',
+        stage !== 'line' && 'h-full',
       )}
       data-testid={`unified-trial-card-${stage}`}
       onMouseEnter={() => setIsActive(true)}
@@ -76,15 +76,28 @@ export const TrialCard = ({ shell }: { shell: Shell }): ReactElement | null => {
       onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setIsActive(false)}
     >
       {stage === 'line' ? (
-        <div className="flex items-center gap-3">
-          <span className="truncate text-muted-foreground">{getTitle(stage, daysLeft, tierName)}</span>
+        <>
+          <div className="flex items-center gap-2">
+            <span className="truncate text-muted-foreground">{getTitle(stage, daysLeft, tierName)}</span>
+            {dismiss}
+          </div>
           {isAdmin && (
-            <Link href={href} className="shrink-0 font-medium hover:underline">
-              Upgrade
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href={href}
+                className={cn(
+                  'text-muted-foreground transition-opacity hover:underline focus-visible:opacity-100',
+                  isActive ? 'opacity-100' : 'opacity-0',
+                )}
+              >
+                Compare plans
+              </Link>
+              <Link href={href} className="font-medium hover:underline">
+                Upgrade
+              </Link>
+            </div>
           )}
-          {dismiss}
-        </div>
+        </>
       ) : (
         <>
           <div className="flex items-center gap-2">
@@ -101,7 +114,16 @@ export const TrialCard = ({ shell }: { shell: Shell }): ReactElement | null => {
           )}
           {body && <p className="text-muted-foreground">{body}</p>}
           {isAdmin ? (
-            <div className="flex flex-col items-center gap-2">
+            <div className="mt-auto flex flex-col items-center gap-2">
+              <Link
+                href={href}
+                className={cn(
+                  'text-muted-foreground transition-opacity hover:underline focus-visible:opacity-100',
+                  isActive ? 'opacity-100' : 'opacity-0',
+                )}
+              >
+                Compare plans
+              </Link>
               <Button
                 size="2xs"
                 variant={isActive ? 'default' : 'secondary'}
@@ -112,14 +134,9 @@ export const TrialCard = ({ shell }: { shell: Shell }): ReactElement | null => {
               >
                 Upgrade
               </Button>
-              {stage === 'lastDay' && (
-                <Link href={href} className="text-muted-foreground hover:underline">
-                  Compare plans
-                </Link>
-              )}
             </div>
           ) : (
-            <p className="font-medium">Ask an admin to upgrade.</p>
+            <p className="mt-auto font-medium">Ask an admin to upgrade.</p>
           )}
         </>
       )}
@@ -131,7 +148,7 @@ export const TrialCard = ({ shell }: { shell: Shell }): ReactElement | null => {
 export const ShellFooterTop = (): ReactElement => {
   const shell = useShell()
   return (
-    <div className={cn(css.hideGroupLabel, shell.scenario.sidebarStyle === 'refined' && css.refined)}>
+    <div className={cn(css.hideGroupLabel, css.refined)}>
       <SidebarDeveloperGroup />
       <div className={cn('absolute inset-x-1 bottom-1 z-20 group-data-[collapsible=icon]:hidden', css.trialOverlay)}>
         <TrialCard shell={shell} />

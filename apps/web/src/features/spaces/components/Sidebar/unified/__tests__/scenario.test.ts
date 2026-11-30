@@ -84,13 +84,12 @@ describe('useScenario', () => {
     expect(result.current[0]).toEqual(DEFAULT_SCENARIO)
   })
 
-  it('starts in the Pro Workspace on the new shell, with a Safe opening its own sidebar', () => {
+  it('starts in the Business Workspace on a trial, on the new shell, with a Safe opening its own sidebar', () => {
     expect(DEFAULT_SCENARIO).toMatchObject({
       layout: 'filter',
       context: 'workspace',
-      plan: 'paid',
+      plan: 'trial',
       tier: 'business',
-      sidebarStyle: 'refined',
       pinnedSafes: [],
     })
   })
@@ -165,7 +164,7 @@ describe('getTrialStatus', () => {
   })
 
   it('has no trial once paid, in My accounts or in the Free Workspace', () => {
-    expect(getTrialStatus(DEFAULT_SCENARIO)).toBeNull()
+    expect(getTrialStatus({ ...DEFAULT_SCENARIO, plan: 'paid' })).toBeNull()
     expect(getTrialStatus({ ...DEFAULT_SCENARIO, plan: 'trial', context: 'accounts' })).toBeNull()
     expect(getTrialStatus({ ...DEFAULT_SCENARIO, plan: 'trial', tier: 'free' })).toBeNull()
   })
