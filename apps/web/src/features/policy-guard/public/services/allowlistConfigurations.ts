@@ -1,4 +1,5 @@
 import { AbiCoder, getAddress } from 'ethers'
+import uniqBy from 'lodash/uniqBy'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
@@ -175,14 +176,11 @@ const erc20TransferConfiguration = (
   ),
 })
 
-const uniqueRecipients = (rules: AllowlistRule[], tokenAddress: string): string[] => {
-  const recipients = new Map<string, string>()
-  for (const rule of rules) {
-    if (!sameAddress(rule.tokenAddress, tokenAddress)) continue
-    for (const recipient of rule.recipients) recipients.set(recipient.toLowerCase(), recipient)
-  }
-  return [...recipients.values()]
-}
+const uniqueRecipients = (rules: AllowlistRule[], tokenAddress: string): string[] =>
+  uniqBy(
+    rules.filter((rule) => sameAddress(rule.tokenAddress, tokenAddress)).flatMap(({ recipients }) => recipients),
+    (recipient) => recipient.toLowerCase(),
+  )
 
 /** Builds only the configurations that turn the baseline's token-recipient pairs into the desired ones. */
 export const buildAllowlistChangeConfigurations = (
@@ -197,9 +195,11 @@ export const buildAllowlistChangeConfigurations = (
   const baselineKeys = getAllowlistPairKeys(baseline)
   const desiredKeys = getAllowlistPairKeys(desired)
   const isNative = (tokenAddress: string) => sameAddress(tokenAddress, ZERO_ADDRESS)
-  const tokens = (rules: AllowlistRule[]) => [
-    ...new Map(rules.map(({ tokenAddress }) => [tokenAddress.toLowerCase(), tokenAddress])).values(),
-  ]
+  const tokens = (rules: AllowlistRule[]) =>
+    uniqBy(
+      rules.map(({ tokenAddress }) => tokenAddress),
+      (token) => token.toLowerCase(),
+    )
   const desiredTokens = tokens(desired).filter((token) => uniqueRecipients(desired, token).length > 0)
   const desiredTokenKeys = new Set(desiredTokens.map((token) => token.toLowerCase()))
 

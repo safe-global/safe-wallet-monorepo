@@ -1,7 +1,11 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import type { PendingGuardInstallationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import { isActiveAllowlistPolicy, type Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import {
+  isActiveAllowlistPolicy,
+  isSamePolicySafe,
+  type Policy,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 
 const clearsSlot = (dto: PendingGuardInstallationDto, kind: PendingGuardInstallationDto['changes'][number]['kind']) =>
   dto.changes.some((change) => change.kind === kind && (change.to === null || sameAddress(change.to, ZERO_ADDRESS)))
@@ -15,12 +19,7 @@ export const mergeGuardRemovals = (dtos: readonly PendingGuardInstallationDto[],
   policies.map((policy) => {
     if (!isActiveAllowlistPolicy(policy)) return policy
 
-    const dto = dtos.find(
-      (candidate) =>
-        isGuardRemoval(candidate) &&
-        candidate.safe.chainId === policy.safe.chainId &&
-        sameAddress(candidate.safe.address, policy.safe.address),
-    )
+    const dto = dtos.find((candidate) => isGuardRemoval(candidate) && isSamePolicySafe(candidate.safe, policy.safe))
     if (!dto) return policy
 
     return {

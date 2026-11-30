@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { sameAddress } from '@safe-global/utils/utils/addresses'
-import { isActiveAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { isActiveAllowlistPolicy, isSamePolicySafe } from '@safe-global/views/features/spaces/components/Policies/types'
 import useChains from '@/hooks/useChains'
 import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
@@ -25,8 +24,7 @@ export const useIsCoveredByAllowlist = (chainId?: string, safeAddress?: string):
       (policy) =>
         isActiveAllowlistPolicy(policy) &&
         policy.spendingLimitsCovered &&
-        policy.safe.chainId === chainId &&
-        sameAddress(policy.safe.address, safeAddress),
+        isSamePolicySafe(policy.safe, { chainId, address: safeAddress }),
     )
   }, [currentData, chains, chainId, safeAddress])
 }

@@ -1,4 +1,5 @@
 import type { Erc20TransferRecipientDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 
 /**
  * The resolved policy shape the UI consumes. It mirrors the CGW response, except that
@@ -25,6 +26,9 @@ export type PolicySafe = {
   address: string
   chainId: string
 }
+
+export const isSamePolicySafe = (a: PolicySafe, b: PolicySafe): boolean =>
+  a.chainId === b.chainId && sameAddress(a.address, b.address)
 
 export type PolicyTokenInfo = {
   address: string

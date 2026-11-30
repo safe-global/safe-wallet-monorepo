@@ -7,6 +7,7 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   isActiveAllowlistPolicy,
+  isSamePolicySafe,
   type AllowlistEntry,
   type AllowlistPolicyData,
   type Policy,
@@ -189,9 +190,7 @@ export const mergeDelayedGuardRequests = (
   for (const dto of [...dtos].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status])) {
     const live = active.find(
       (policy): policy is ActiveAllowlistPolicy =>
-        isActiveAllowlistPolicy(policy) &&
-        policy.safe.chainId === dto.safe.chainId &&
-        sameAddress(policy.safe.address, dto.safe.address),
+        isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
     )
     if (dto.configurations && isGuardRemovalCleanup(dto.configurations, dto.safe.address)) {
       const cleanup = toGuardRemovalCleanup(dto)

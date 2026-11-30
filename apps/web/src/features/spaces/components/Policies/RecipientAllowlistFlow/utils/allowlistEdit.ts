@@ -1,4 +1,5 @@
-import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
+import uniqBy from 'lodash/uniqBy'
+import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { AllowlistEntry, AllowlistItemChange } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getAllowlistPairKeys } from '@/features/policy-guard/public/services/allowlistPairs'
@@ -12,22 +13,23 @@ export const toAllowlistRules = (entries: AllowlistEntry[]): AllowlistRule[] =>
     recipients: recipients.map(({ account }) => account),
   }))
 
-const uniqueByAddress = (addresses: string[]): string[] =>
-  addresses.filter((address, index) => addresses.findIndex((other) => sameAddress(other, address)) === index)
-
 export const toAllowlistEditValues = (entries: AllowlistEntry[]): RecipientAllowlistFormValues => ({
   tokens: entries.map(({ token }) => ({
     address: token.address,
     symbol: token.symbol || shortenAddress(token.address),
     logoUri: token.logoUri ?? undefined,
   })),
-  recipients: uniqueByAddress(entries.flatMap(({ recipients }) => recipients.map(({ account }) => account))).map(
-    (address) => ({ address: checksumAddress(address) }),
-  ),
+  recipients: uniqBy(
+    entries.flatMap(({ recipients }) => recipients.map(({ account }) => account)),
+    (address) => address.toLowerCase(),
+  ).map((address) => ({ address: checksumAddress(address) })),
 })
 
 export const getLiveRecipients = (baseline: AllowlistRule[]): string[] =>
-  uniqueByAddress(baseline.flatMap((rule) => rule.recipients))
+  uniqBy(
+    baseline.flatMap((rule) => rule.recipients),
+    (address) => address.toLowerCase(),
+  )
 
 /** The form holds one recipient set for every token, so the live rules are widened to that shape before comparing. */
 export const toFormBaseline = (baseline: AllowlistRule[]): AllowlistRule[] => {
