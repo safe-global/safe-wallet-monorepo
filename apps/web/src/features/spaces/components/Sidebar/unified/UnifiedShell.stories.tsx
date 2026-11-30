@@ -178,8 +178,11 @@ type Story = StoryObj<typeof meta>
  */
 export const Demo: Story = {}
 
-/** The same, with the sidebar and app bar on grey around a white page. */
+/** Same as Demo, kept so earlier links still open: grey chrome around a white page. */
 export const DemoWhitePage: Story = { args: { surface: 'whitePage' } }
+
+/** The earlier surface: white chrome around a grey page. */
+export const DemoGreyPage: Story = { args: { surface: 'greyPage' } }
 
 /** One example Workspace per tier, on All Safes and on a Safe. The badge beside the logo names the open tier. */
 export const FreeWorkspace: Story = { args: { tier: 'free' } }

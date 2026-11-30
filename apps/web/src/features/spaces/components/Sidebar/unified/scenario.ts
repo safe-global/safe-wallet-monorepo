@@ -36,7 +36,7 @@ export const DEFAULT_SCENARIO: Scenario = {
   context: 'workspace',
   layout: 'filter',
   tier: 'business',
-  surface: 'greyPage',
+  surface: 'whitePage',
   pinnedSafes: [],
 }
 
@@ -52,7 +52,7 @@ export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [
 
 /** The switch and the scenario live in localStorage, so the mobile frame (same origin) follows the outer bar. */
 export const SWITCH_KEY = 'unifiedSidebarPrototype'
-export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v5'
+export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v6'
 const CHANGE_EVENT = 'unified-sidebar-prototype-change'
 
 /** The stand-in page for locked items and pages with no route yet. */

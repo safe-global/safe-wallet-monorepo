@@ -51,8 +51,8 @@ export const SafeRows = ({ shell }: { shell: Shell }): ReactElement => {
               onClick={() => open(s.safe)}
               data-testid="unified-safe-nav-row"
             >
-              <span className="-mx-0.5 shrink-0">
-                <Identicon address={getSafeAddress(s.safe)} size={20} />
+              <span className="shrink-0">
+                <Identicon address={getSafeAddress(s.safe)} size={16} />
               </span>
               <span className={LABEL_CLASS}>{s.name}</span>
             </SidebarMenuButton>

@@ -217,6 +217,11 @@
   z-index: 1151;
 }
 
+/* Prototype's White page: the bar spans the sidebar's logo block, so clicks pass through to it. */
+:global(html[data-shell-surface='whitePage']) .topbarShell {
+  pointer-events: none;
+}
+
 @media (max-width: 899.95px) {
   .topbarShell {
     position: sticky;

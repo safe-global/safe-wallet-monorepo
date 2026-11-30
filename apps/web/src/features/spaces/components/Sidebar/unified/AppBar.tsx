@@ -255,7 +255,9 @@ export const UnifiedAppBar = ({
         'flex h-14 items-center bg-sidebar px-2 text-sidebar-foreground',
         isNarrow ? 'gap-0.5' : 'gap-2',
         css.refinedBar,
-        isWhitePage && !isNarrow ? 'pointer-events-none gap-0 bg-transparent px-0' : 'border-b border-border',
+        isWhitePage && !isNarrow
+          ? 'pointer-events-none gap-0 bg-transparent px-0'
+          : 'pointer-events-auto border-b border-border',
       )}
       data-testid="unified-app-bar"
     >
