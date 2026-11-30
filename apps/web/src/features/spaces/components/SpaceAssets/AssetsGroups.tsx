@@ -30,8 +30,11 @@ const AssetsGroups = ({ groups, isCollapsed, onToggle }: AssetsGroupsProps): Rea
   const chainsOf = (chainIds: string[]) => toChainInfos(chainIds, configs)
   // Weights are shares of what is held, so they add up to 100% and a debt shows as a negative share
   const positiveTotal = (values: number[]) => values.reduce((sum, value) => sum + Math.max(value, 0), 0)
-  const weightOf = (fiat: number, base: number) =>
-    base > 0 ? `${fiat < 0 ? '-' : ''}${formatPercentage(Math.abs(fiat) / base)}` : undefined
+  const weightOf = (fiat: number, base: number) => {
+    if (base <= 0) return undefined
+    const share = formatPercentage(Math.abs(fiat) / base)
+    return fiat < 0 && share !== formatPercentage(0) ? `-${share}` : share
+  }
   const bandsBase = positiveTotal(groups.map((group) => group.fiat))
 
   const subtitleOf = (row: HoldingsRow) =>
@@ -58,6 +61,7 @@ const AssetsGroups = ({ groups, isCollapsed, onToggle }: AssetsGroupsProps): Rea
     <>
       {groups.map((group) => {
         const collapsed = isCollapsed(group.id)
+        const rowsBase = positiveTotal(group.rows.map(({ fiat }) => fiat))
         return (
           <Fragment key={group.id}>
             <AssetsGroupRow
@@ -82,7 +86,7 @@ const AssetsGroups = ({ groups, isCollapsed, onToggle }: AssetsGroupsProps): Rea
                   subtitle={subtitleOf(row)}
                   chains={chainsOf(row.chainIds)}
                   balance={`${formatAmount(row.amount)} ${row.symbol}`}
-                  weight={weightOf(row.fiat, positiveTotal(group.rows.map(({ fiat }) => fiat)))}
+                  weight={weightOf(row.fiat, rowsBase)}
                   value={<FiatValue value={row.fiat} precise />}
                   change={row.change === undefined ? undefined : <FiatChange change={String(row.change)} inline />}
                   owners={ownersOf(row)}

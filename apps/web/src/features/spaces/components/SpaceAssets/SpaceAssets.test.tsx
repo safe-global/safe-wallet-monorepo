@@ -295,6 +295,64 @@ describe('SpaceAssets', () => {
     expect(within(loan).getByText(`-${formatPercentage(0.2)}`)).toBeInTheDocument()
   })
 
+  it('shows a debt too small to round to a share as 0%, without a minus', () => {
+    givenSpaceSafes({ address: treasury, chainId: '1' })
+    givenAssets({
+      [`1:${treasury}`]: {
+        ...loaded(),
+        protocols: [
+          {
+            protocol: 'lending',
+            protocol_metadata: { name: 'Lending', icon: { url: null } },
+            fiatTotal: '1000000',
+            items: [
+              {
+                name: 'Lending',
+                items: [
+                  {
+                    balance: '1000000',
+                    fiatBalance: '1000000',
+                    fiatConversion: '1',
+                    fiatBalance24hChange: null,
+                    position_type: 'deposit',
+                    tokenInfo: {
+                      address: faker.finance.ethereumAddress(),
+                      decimals: 6,
+                      logoUri: '',
+                      name: 'USDC',
+                      symbol: 'USDC',
+                      type: 'ERC20',
+                    },
+                  },
+                  {
+                    balance: '10000',
+                    fiatBalance: '-0.01',
+                    fiatConversion: '1',
+                    fiatBalance24hChange: null,
+                    position_type: 'loan',
+                    tokenInfo: {
+                      address: faker.finance.ethereumAddress(),
+                      decimals: 6,
+                      logoUri: '',
+                      name: 'GHO',
+                      symbol: 'GHO',
+                      type: 'ERC20',
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    render(<SpaceAssets />)
+
+    const [, loan] = screen.getAllByTestId('space-assets-row')
+    expect(within(loan).getByText(formatPercentage(0))).toBeInTheDocument()
+  })
+
   it('leaves a failed network out of the totals and reloads it from the alert', async () => {
     const refetch = jest.fn()
     givenSpaceSafes({ address: treasury, chainId: '1' }, { address: treasury, chainId: '100' })
