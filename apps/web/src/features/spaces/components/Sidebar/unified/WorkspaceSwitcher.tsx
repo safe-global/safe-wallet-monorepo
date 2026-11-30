@@ -65,13 +65,11 @@ export const WorkspaceMenu = ({
   const { workspace, workspaces, isWorkspace, role, scenario } = shell
   const [isOpen, setIsOpen] = useState(false)
   const [listed, setListed] = useState<WorkspaceId | null>(null)
-  const [isSearchFocused, setIsSearchFocused] = useState(false)
   const currentRow = useRef<HTMLButtonElement>(null)
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
     setListed(open ? workspace.id : null)
-    setIsSearchFocused(false)
   }
 
   const close = () => {
@@ -103,13 +101,10 @@ export const WorkspaceMenu = ({
               type="button"
               className={ROW_CLASS}
               aria-expanded={listed === w.id}
-              aria-label={`${w.name}, ${w.summary.short ?? w.summary.label}, ${formatSafeCount(w.safes.length)}`}
+              aria-label={`Open ${w.name}, ${w.summary.short ?? w.summary.label}, ${formatSafeCount(w.safes.length)}`}
               onMouseEnter={() => setListed(w.id)}
               onFocus={() => setListed(w.id)}
-              onClick={() => {
-                setListed(w.id)
-                setIsSearchFocused(true)
-              }}
+              onClick={() => pick(w, null)}
               data-testid={`unified-context-${w.id}`}
             >
               <ContextAvatar workspace={w} small />
@@ -138,12 +133,10 @@ export const WorkspaceMenu = ({
                 }
               >
                 <SafeList
-                  key={String(isSearchFocused)}
                   workspace={w}
                   selected={w.id === workspace.id ? (shell.safe ?? null) : undefined}
                   hasAllSafes={w.context === 'workspace' || w.safes.length > 1}
                   onPick={(safe) => pick(w, safe)}
-                  autoFocus={isSearchFocused}
                 />
               </div>
             )}
