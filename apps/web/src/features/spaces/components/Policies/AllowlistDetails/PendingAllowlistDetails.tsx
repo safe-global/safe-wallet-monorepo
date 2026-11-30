@@ -8,7 +8,7 @@ import { usePendingTransactionLinks } from '../SpendingLimitDetails/hooks/usePen
 import { usePolicyDetailsBase } from '../hooks/usePolicyDetailsBase'
 import { useIsBehindLowerNonce } from './hooks/useIsBehindLowerNonce'
 import { applyTxOutcome } from '../utils/allowlistStatus'
-import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
+import { getAllowlistRowRecipients } from '../utils/allowlistIslands'
 
 const ENFORCED_BY = 'Safe policy contract'
 
@@ -28,11 +28,8 @@ const PendingAllowlistDetails = ({
   requestedConfigurations,
   onClose,
 }: PendingAllowlistDetailsProps): ReactElement => {
-  // An edit's removed recipients are listed too, so they need names as well.
-  const recipients = useMemo(
-    () => policy.data.changes?.recipients.map(({ address }) => address) ?? getAllowlistRecipients(policy.data),
-    [policy.data],
-  )
+  // A change's removed recipients are listed too, so they need names as well.
+  const recipients = useMemo(() => getAllowlistRowRecipients(policy.data), [policy.data])
   const base = usePolicyDetailsBase(policy.safe, recipients)
   const { confirmationsSubmitted, viewer, transactionLink, txSummary, outcome } = usePendingTransactionLinks(
     policy,

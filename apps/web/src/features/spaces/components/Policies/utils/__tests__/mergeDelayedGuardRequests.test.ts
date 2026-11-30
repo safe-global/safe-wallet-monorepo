@@ -5,7 +5,6 @@ import type {
   PolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
-import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
 import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
 import { getApplicableCleanup, mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
@@ -95,13 +94,7 @@ describe('mergeDelayedGuardRequests', () => {
             ...live.data.entries,
             { token: resolveToken('', token), recipients: [{ account: getAddress(recipient), permission: 'ALWAYS' }] },
           ],
-          changes: {
-            recipients: [
-              ...getAllowlistRecipients(live.data).map((address) => ({ address })),
-              { address: getAddress(recipient), change: 'added' },
-            ],
-            tokens: [...live.data.entries.map((entry) => entry.token), { ...resolveToken('', token), change: 'added' }],
-          },
+          baseline: live.data.entries,
         },
         scheduledChange: {
           operation: 'update',
@@ -114,7 +107,7 @@ describe('mergeDelayedGuardRequests', () => {
     expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ guardAddress: request.guard })
   })
 
-  it("should, when a waiting request binds the Safe's setGuard, show the removal on a row of its own with the live entries", () => {
+  it("should, when a waiting request binds the Safe's setGuard, show the removal on a row of its own that leaves no entry of the live ones", () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
@@ -127,7 +120,7 @@ describe('mergeDelayedGuardRequests', () => {
       expect.objectContaining({
         id: toAllowlistChangeId(live.safe),
         status: 'active',
-        data: live.data,
+        data: { entries: [], baseline: live.data.entries },
         scheduledChange: {
           operation: 'remove',
           appliesAt: 1_800_000_000,
@@ -139,7 +132,7 @@ describe('mergeDelayedGuardRequests', () => {
     expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ guardAddress: request.guard })
   })
 
-  it('should, when a removal is still in signing, show it as a queued request on a row of its own with the live entries', () => {
+  it('should, when a removal is still in signing, show it as a queued request on a row of its own that leaves no entry of the live ones', () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
       status: 'configuration-in-signing',
@@ -157,7 +150,7 @@ describe('mergeDelayedGuardRequests', () => {
         operation: 'remove',
         step: 'request',
         root: request.root,
-        data: live.data,
+        data: { entries: [], baseline: live.data.entries },
       }),
     ])
   })
@@ -246,10 +239,9 @@ describe('mergeDelayedGuardRequests', () => {
     ])
   })
 
-  it('should mark the recipients a queued update revokes as removed, when the Safe has a live allowlist', () => {
+  it('should, when a queued update unbinds a token of the live allowlist, leave it out of the entries and keep it in the baseline', () => {
     const live = mockActiveAllowlist()
     const [usdc, usdt] = live.data.entries
-    const [alice, bob] = usdt.recipients
     const request = makeRequest(live.safe, {
       status: 'configuration-in-signing',
       transaction: queuedTransaction(),
@@ -282,17 +274,7 @@ describe('mergeDelayedGuardRequests', () => {
         id: toAllowlistChangeId(live.safe),
         status: 'pending',
         operation: 'update',
-        data: {
-          entries: [usdt],
-          changes: {
-            recipients: [
-              { address: alice.account },
-              { address: bob.account },
-              { address: usdc.recipients[2].account, change: 'removed' },
-            ],
-            tokens: [usdt.token, { ...usdc.token, change: 'removed' }],
-          },
-        },
+        data: { entries: [usdt], baseline: live.data.entries },
       }),
     ])
   })

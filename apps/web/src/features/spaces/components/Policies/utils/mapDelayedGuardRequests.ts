@@ -212,8 +212,9 @@ export const mergeDelayedGuardRequests = (
 
     let data = row.data
     if (live && dto.configurations) {
-      // A removal's configurations name no recipients, so its row lists the live ones it takes away.
-      data = isRemoval ? live.data : applyAllowlistRequest(live.data, dto.configurations, resolveRequestToken)
+      data = isRemoval
+        ? { entries: [], baseline: live.data.entries }
+        : applyAllowlistRequest(live.data, dto.configurations, resolveRequestToken)
     }
     let shown: Policy = { ...row, data }
     if (live) {

@@ -232,3 +232,6 @@ export const NONCE_CHECK_NOTE: Record<'loading' | 'failed', string> = {
   loading: "Checking the Safe's queue…",
   failed: "Couldn't check the Safe's queue. Reload to try again.",
 }
+
+/** Above the islands of the panel, one per token with its recipients. */
+export const TOKENS_AND_RECIPIENTS_TITLE = 'Tokens and recipients'

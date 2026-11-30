@@ -22,6 +22,7 @@ import {
   seedAllowlist,
 } from '../../src/seed/policy-guard'
 import { type SeededSafe, seedSafe } from '../../src/seed/safe'
+import { short } from '../../environment/scenarios/chain.mjs'
 import { SEPOLIA_USDC, seedTokenBalance, waitForNativeBalance } from '../../src/seed/tokens'
 import { seedBusinessWorkspace } from '../../src/seed/workspace'
 
@@ -195,7 +196,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       await registerAllowlist(safe, { allowlist: { token: SEPOLIA_USDC.address, recipients: [recipient.address] } })
       await expectServedAllowlist(safePage, workspaceId, safe)
       await allowlist.openPanel(safe.address)
-      await expect(allowlist.panel).toContainText('1 recipient')
+      await expect(allowlist.islandRecipients(SEPOLIA_USDC.symbol)).toHaveCount(1)
+      await expect(allowlist.tokenIsland(SEPOLIA_USDC.symbol)).toContainText(short(recipient.address))
       await expect(allowlist.panel.getByRole('button', { name: 'Remove' })).toBeEnabled()
     })
   }
@@ -274,7 +276,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       await registerAllowlist(safe, { allowlist: changed, roots: [{ root: request.root, readyAt, status: 'APPLIED' }] })
       await expectServedAllowlist(safePage, workspaceId, safe)
       await allowlist.openPanel(safe.address)
-      await expect(allowlist.panel).toContainText('2 recipients')
+      await expect(allowlist.islandRecipients(SEPOLIA_USDC.symbol)).toHaveCount(2)
+      await expect(allowlist.tokenIsland(SEPOLIA_USDC.symbol)).toContainText(short(added.address))
     })
   }
 })

@@ -8,16 +8,12 @@ import type {
   AllowlistRecipient,
   PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
-import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
 import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { markAllowlistChanges } from '../RecipientAllowlistFlow/utils/allowlistEdit'
 
-const tokensOf = ({ entries }: AllowlistPolicyData): PolicyTokenInfo[] => entries.map(({ token }) => token)
-
-/** The live allowlist as it will be once the request applies, with each recipient and token marked against it. */
+/** The live allowlist as it will be once the request applies, with the live entries as its baseline. */
 export const applyAllowlistRequest = (
   live: AllowlistPolicyData,
   configurations: readonly PolicyConfigurationDto[],
@@ -64,14 +60,5 @@ export const applyAllowlistRequest = (
     }
   }
 
-  const result = { entries: entries.filter(({ recipients }) => recipients.length > 0) }
-  const asItems = (data: AllowlistPolicyData) => getAllowlistRecipients(data).map((address) => ({ address }))
-
-  return {
-    ...result,
-    changes: {
-      recipients: markAllowlistChanges(asItems(result), asItems(live), ({ address }) => address.toLowerCase()),
-      tokens: markAllowlistChanges(tokensOf(result), tokensOf(live), ({ address }) => address.toLowerCase()),
-    },
-  }
+  return { entries: entries.filter(({ recipients }) => recipients.length > 0), baseline: live.entries }
 }

@@ -226,7 +226,7 @@ describe('Policies page with delayed allowlist requests', () => {
     ).toBeInTheDocument()
   })
 
-  it("should strike through the live recipients on the allowlist's row, when the request removes the allowlist", async () => {
+  it('should, when the request removes the allowlist, strike through the live recipients in the panel of the removal', async () => {
     const recipient = fakerChecksummedAddress()
     serveAllowlistWorkspace(workspace, {
       active: [liveAllowlistDto(workspace, recipient)],
@@ -249,7 +249,6 @@ describe('Policies page with delayed allowlist requests', () => {
     const view = renderPage(workspace)
 
     const drawer = await openRowWithStatus(view, 'Removal', 'In delay')
-    await view.user.click(within(drawer).getByRole('button', { name: 'Show recipient details' }))
     const [listed, ...others] = within(drawer).getAllByTestId('allowlist-recipient')
 
     expect(others).toHaveLength(0)

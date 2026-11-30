@@ -3,7 +3,7 @@ import Fuse from 'fuse.js'
 import useChains from '@/hooks/useChains'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import { getPolicyTokens } from '../utils/policyTokens'
-import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
+import { getAllowlistRowRecipients } from '../utils/allowlistIslands'
 import {
   isAllowlistPolicy,
   isSpendingLimitPolicy,
@@ -36,10 +36,8 @@ const getProposers = (policy: Policy): string[] =>
   policy.type === 'proposer' ? policy.data.proposers.map((proposer) => proposer.proposer) : []
 
 // A change's recipients include the ones it removes, which the panel still lists.
-const getRecipients = (policy: Policy): string[] => {
-  if (!isAllowlistPolicy(policy)) return []
-  return policy.data.changes?.recipients.map(({ address }) => address) ?? getAllowlistRecipients(policy.data)
-}
+const getRecipients = (policy: Policy): string[] =>
+  isAllowlistPolicy(policy) ? getAllowlistRowRecipients(policy.data) : []
 
 const getProposerLabels = (policy: Policy): string[] => {
   if (policy.type !== 'proposer') return []

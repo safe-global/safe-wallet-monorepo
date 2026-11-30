@@ -127,6 +127,18 @@ export class RecipientAllowlistPage {
     await this.page.getByRole('button', { name: `Open ${rule} for ${short(safeAddress)}` }).click()
   }
 
+  /** The panel's island of the token `symbol`, which lists the recipients the token can be sent to */
+  tokenIsland(symbol: string): Locator {
+    return this.panel
+      .getByTestId('allowlist-token-island')
+      .filter({ has: this.page.getByTestId('allowlist-token-symbol').getByText(symbol, { exact: true }) })
+  }
+
+  /** The recipients in the panel's island of the token `symbol` */
+  islandRecipients(symbol: string): Locator {
+    return this.tokenIsland(symbol).getByTestId('allowlist-recipient')
+  }
+
   async closePanel(): Promise<void> {
     await this.page.keyboard.press('Escape')
   }

@@ -1,11 +1,13 @@
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { POLICY_GUARD_DELAY_SECONDS } from '@safe-global/utils/features/policy-guard/constants'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { chainBuilder } from '@/tests/builders/chains'
 import { render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
-import { MOCK_ADDRESSES, MOCK_TOKENS, MOCK_VIEWERS } from '../../../../public/utils/policies'
+import { MOCK_ADDRESSES, MOCK_VIEWERS } from '../../../../public/utils/policies'
 import {
   mockActiveAllowlist,
   mockActivatingAllowlist,
@@ -81,24 +83,30 @@ const setup = (policy: AllowlistDrawerPolicy, viewer: Viewer = MOCK_VIEWERS.sign
 describe('AllowlistDrawer', () => {
   beforeEach(() => mockGuardDelay.mockReturnValue(POLICY_GUARD_DELAY_SECONDS))
 
-  it('summarises the distinct recipients and tokens', () => {
+  it('should, when the allowlist is active, show one island per token with the recipients of that token', () => {
     setup(mockActiveAllowlist())
 
-    expect(screen.getByText('3 recipients')).toBeInTheDocument()
-    expect(screen.getByText('2 tokens')).toBeInTheDocument()
+    const islands = screen.getAllByTestId('allowlist-token-island')
+
+    expect(islands.map((island) => within(island).getByTestId('allowlist-token-symbol').textContent)).toEqual([
+      'USDC',
+      'USDT',
+    ])
+    expect(islands.map((island) => within(island).getAllByTestId('allowlist-recipient').length)).toEqual([3, 2])
   })
 
-  it('lists each recipient with its address book name once expanded', async () => {
-    const { user } = setup(mockActiveAllowlist())
+  it('should show each recipient with its address book name, its address and a copy button', () => {
+    setup(mockActiveAllowlist())
 
-    await user.click(screen.getByRole('button', { name: 'Show recipient details' }))
+    const [alice] = within(screen.getAllByTestId('allowlist-token-island')[0]).getAllByTestId('allowlist-recipient')
 
-    expect(screen.getAllByTestId('allowlist-recipient')).toHaveLength(3)
-    expect(screen.getByText('Alice Contractor')).toBeInTheDocument()
+    expect(alice).toHaveTextContent('Alice Contractor')
+    expect(alice).toHaveTextContent(shortenAddress(MOCK_ADDRESSES.alice))
+    expect(within(alice).getByTestId('copy-btn-icon')).toBeInTheDocument()
   })
 
-  it('finds a recipient name whatever the casing of the address book key', async () => {
-    const { user } = renderWithUserEvent(
+  it('should find a recipient name whatever the casing of the address book key', () => {
+    render(
       <AllowlistDrawer
         {...SHARED}
         policy={mockActiveAllowlist()}
@@ -107,22 +115,31 @@ describe('AllowlistDrawer', () => {
       />,
     )
 
-    await user.click(screen.getByRole('button', { name: 'Show recipient details' }))
-
-    expect(screen.getByText('Alice Contractor')).toBeInTheDocument()
+    expect(screen.getAllByText('Alice Contractor')).toHaveLength(2)
   })
 
-  it('names the details toggle by what it will do, and closes the list again', async () => {
-    const { user } = setup(mockActiveAllowlist())
+  it('should, when the native asset has several recipients, show it as one island holding all of them', () => {
+    const eth = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
+    const policy = mockAllowlistPolicy({
+      data: {
+        entries: [
+          {
+            token: eth,
+            recipients: [
+              { account: MOCK_ADDRESSES.alice, permission: 'ALWAYS' },
+              { account: MOCK_ADDRESSES.bob, permission: 'ALWAYS' },
+            ],
+          },
+        ],
+      },
+    })
 
-    await user.click(screen.getByRole('button', { name: 'Show recipient details' }))
+    setup(asActivePolicy(policy))
 
-    const toggle = screen.getByRole('button', { name: 'Hide recipient details' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-
-    await user.click(toggle)
-
-    expect(screen.getByRole('button', { name: 'Show recipient details' })).toHaveAttribute('aria-expanded', 'false')
+    const [island, ...others] = screen.getAllByTestId('allowlist-token-island')
+    expect(others).toHaveLength(0)
+    expect(within(island).getByTestId('allowlist-token-symbol')).toHaveTextContent('ETH')
+    expect(within(island).getAllByTestId('allowlist-recipient')).toHaveLength(2)
   })
 
   it('should, when the row of a change stands beside the rules in force, disable Edit and say why', () => {
@@ -299,14 +316,6 @@ describe('AllowlistDrawer', () => {
     expect(onReviewTransaction).toHaveBeenCalledTimes(1)
   })
 
-  it('lists each token once expanded', async () => {
-    const { user } = setup(mockActiveAllowlist())
-
-    await user.click(screen.getByRole('button', { name: 'Show token details' }))
-
-    expect(screen.getAllByTestId('allowlist-token').map((token) => token.textContent)).toEqual(['USDC', 'USDT'])
-  })
-
   it('asks a viewer without a wallet to connect one', async () => {
     const onConnectWallet = jest.fn()
     const { user } = renderWithUserEvent(
@@ -351,28 +360,22 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByRole('button', { name: 'Copy transaction link' })).not.toBeInTheDocument()
   })
 
-  it('marks every recipient and token as removed while a removal is pending', async () => {
-    const { user } = setup(mockPendingAllowlistRemoval())
+  it('should, while a removal is pending, mark every token and recipient of the rules in force as removed', () => {
+    setup(mockPendingAllowlistRemoval())
 
     expect(screen.getByText('This allowlist is still active until the removal is executed.')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Show recipient details' }))
-    await user.click(screen.getByRole('button', { name: 'Show token details' }))
-
+    expect(screen.getAllByTestId('allowlist-token-island')).toHaveLength(2)
     expect(screen.getAllByText('Removed')).toHaveLength(7)
   })
 
-  it('should strike through each recipient and token, when a removal is pending', async () => {
-    const { user } = setup(mockPendingAllowlistRemoval())
+  it('should strike through each recipient and token, when a removal is pending', () => {
+    setup(mockPendingAllowlistRemoval())
 
-    await user.click(screen.getByRole('button', { name: 'Show recipient details' }))
-    await user.click(screen.getByRole('button', { name: 'Show token details' }))
+    const [island] = screen.getAllByTestId('allowlist-token-island')
+    const [recipient] = within(island).getAllByTestId('allowlist-recipient')
 
-    const [recipient] = screen.getAllByTestId('allowlist-recipient')
-    const [token] = screen.getAllByTestId('allowlist-token')
-
+    expect(within(island).getByTestId('allowlist-token-symbol')).toHaveClass('line-through')
     expect(recipient.querySelector('.line-through')).toBeInTheDocument()
-    expect(token.querySelector('.line-through')).toBeInTheDocument()
   })
 
   it('keeps the current recipients unmarked while an update is pending', () => {
@@ -382,20 +385,30 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByText('Removed')).not.toBeInTheDocument()
   })
 
-  it('should count the resulting recipients and tokens, when an edit is pending', () => {
+  it('should, when an edit is pending, show the tokens it keeps and adds, then the token it removes', () => {
     setup(mockPendingAllowlistEdit())
 
-    expect(screen.getByText('3 recipients')).toBeInTheDocument()
-    expect(screen.getByText('2 tokens')).toBeInTheDocument()
+    const islands = screen.getAllByTestId('allowlist-token-island')
+
+    expect(islands.map((island) => within(island).getByTestId('allowlist-token-symbol').textContent)).toEqual([
+      'USDC',
+      'UNKNOWN',
+      'USDT',
+    ])
+    expect(
+      islands.map(
+        (island) => within(within(island).getByTestId('allowlist-token')).queryByText(/^(Added|Removed)$/)?.textContent,
+      ),
+    ).toEqual([undefined, 'Added', 'Removed'])
+    expect(within(islands[2]).getByTestId('allowlist-token-symbol')).toHaveClass('line-through')
   })
 
-  it('should list unchanged, added and removed recipients and tokens without a click, when an edit is pending', () => {
+  it('should, when an edit is pending, mark in its island each recipient a token gains or loses', () => {
     setup(mockPendingAllowlistEdit())
 
-    expect(screen.getByRole('button', { name: 'Hide recipient details' })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('button', { name: 'Hide token details' })).toHaveAttribute('aria-expanded', 'true')
+    const [usdc] = screen.getAllByTestId('allowlist-token-island')
+    const recipients = within(usdc).getAllByTestId('allowlist-recipient')
 
-    const recipients = screen.getAllByTestId('allowlist-recipient')
     expect(recipients.map((row) => within(row).queryByText(/^(Added|Removed)$/)?.textContent ?? null)).toEqual([
       null,
       null,
@@ -404,58 +417,10 @@ describe('AllowlistDrawer', () => {
     ])
     expect(recipients[3].querySelector('.line-through')).toBeInTheDocument()
     expect(recipients[2].querySelector('.line-through')).not.toBeInTheDocument()
-
-    const tokens = screen.getAllByTestId('allowlist-token')
-    expect(tokens.map((row) => row.textContent)).toEqual(['USDC', 'UNKNOWNAdded', 'USDTRemoved'])
-    expect(within(tokens[2]).getByText('USDT')).toHaveClass('line-through')
-    expect(within(tokens[0]).getByText('USDC')).not.toHaveClass('line-through')
   })
 
-  it('should preview only the remaining recipients and tokens, when an edit removes some', () => {
-    const edit = mockPendingAllowlistEdit()
-    setup({
-      ...edit,
-      data: {
-        entries: [{ token: MOCK_TOKENS.usdc, recipients: [{ account: MOCK_ADDRESSES.alice, permission: 'ALWAYS' }] }],
-        changes: {
-          recipients: [
-            { address: MOCK_ADDRESSES.alice },
-            { address: MOCK_ADDRESSES.bob, change: 'removed' },
-            { address: MOCK_ADDRESSES.unresolved, change: 'removed' },
-          ],
-          tokens: [MOCK_TOKENS.usdc, { ...MOCK_TOKENS.usdt, change: 'removed' }],
-        },
-      },
-    })
-
-    const recipientSummary = screen.getByRole('button', { name: 'Hide recipient details' })
-    const tokenSummary = screen.getByRole('button', { name: 'Hide token details' })
-
-    expect(recipientSummary.querySelectorAll('[data-slot="avatar"]')).toHaveLength(1)
-    expect(
-      within(tokenSummary)
-        .getAllByTitle(/^USD/)
-        .map((icon) => icon.getAttribute('title')),
-    ).toEqual(['USDC'])
-  })
-
-  it('should preview every recipient and token, when a removal is pending', () => {
-    setup(mockPendingAllowlistRemoval())
-
-    const recipientSummary = screen.getByRole('button', { name: 'Show recipient details' })
-    const tokenSummary = screen.getByRole('button', { name: 'Show token details' })
-
-    expect(recipientSummary.querySelectorAll('[data-slot="avatar"]')).toHaveLength(3)
-    expect(within(tokenSummary).getAllByTitle(/^USD/)).toHaveLength(2)
-  })
-
-  it('should mark no recipient or token, when the allowlist is active', async () => {
-    const { user } = setup(mockActiveAllowlist())
-
-    expect(screen.getByRole('button', { name: 'Show recipient details' })).toHaveAttribute('aria-expanded', 'false')
-
-    await user.click(screen.getByRole('button', { name: 'Show recipient details' }))
-    await user.click(screen.getByRole('button', { name: 'Show token details' }))
+  it('should mark no recipient or token, when the allowlist is active', () => {
+    setup(mockActiveAllowlist())
 
     expect(screen.queryByText('Added')).not.toBeInTheDocument()
     expect(screen.queryByText('Removed')).not.toBeInTheDocument()
@@ -535,7 +500,7 @@ describe('AllowlistDrawer', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
-        policy={mockProcessingAllowlist({ operation: 'remove' })}
+        policy={mockProcessingAllowlist({ operation: 'remove', data: mockPendingAllowlistRemoval().data })}
         viewer={MOCK_VIEWERS.signer}
       />,
     )
@@ -543,7 +508,7 @@ describe('AllowlistDrawer', () => {
     expect(
       screen.getByText('After 1 minute, a second transaction needs to be executed to remove the allowlist.'),
     ).toBeInTheDocument()
-    expect(screen.getAllByText('Removed')).toHaveLength(2)
+    expect(screen.getAllByText('Removed')).toHaveLength(7)
   })
 
   describe('after the request executed', () => {

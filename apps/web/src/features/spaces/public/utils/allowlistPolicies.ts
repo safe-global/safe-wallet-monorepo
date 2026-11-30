@@ -2,7 +2,9 @@ import type { ActivePolicyDto } from '@safe-global/store/gateway/AUTO_GENERATED/
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
   isAllowlistPolicy,
+  type AllowlistEntry,
   type AllowlistPolicy,
+  type AllowlistPolicyData,
   type AllowlistRecipient,
   type FailedAllowlistPolicy,
   type PendingAllowlistPolicy,
@@ -31,6 +33,14 @@ const RECIPIENTS: AllowlistRecipient[] = [
   { account: MOCK_ADDRESSES.unresolved, permission: 'ONCE' },
 ]
 
+const mockEntries = (): AllowlistEntry[] => [
+  { token: MOCK_TOKENS.usdc, recipients: [...RECIPIENTS] },
+  { token: MOCK_TOKENS.usdt, recipients: RECIPIENTS.slice(0, 2) },
+]
+
+/** A removal's row: it leaves no rule of the ones in force. */
+const mockRemovalData = (): AllowlistPolicyData => ({ entries: [], baseline: mockEntries() })
+
 export const mockAllowlistPolicy = (overrides: Partial<AllowlistPolicy> = {}): AllowlistPolicy => ({
   id: '0xallowlist-treasury',
   type: 'allowlist',
@@ -38,12 +48,7 @@ export const mockAllowlistPolicy = (overrides: Partial<AllowlistPolicy> = {}): A
   enforcement: { via: 'guard', guardAddress: POLICY_GUARD },
   enabled: true,
   spendingLimitsCovered: true,
-  data: {
-    entries: [
-      { token: MOCK_TOKENS.usdc, recipients: RECIPIENTS },
-      { token: MOCK_TOKENS.usdt, recipients: RECIPIENTS.slice(0, 2) },
-    ],
-  },
+  data: { entries: mockEntries() },
   ...overrides,
 })
 
@@ -108,7 +113,7 @@ export const mockPendingAllowlistUpdate = (): QueuedAllowlistPolicy =>
   mockPendingAllowlist({ id: '0xallowlist-pending-update', operation: 'update' })
 
 export const mockPendingAllowlistRemoval = (): QueuedAllowlistPolicy =>
-  mockPendingAllowlist({ id: '0xallowlist-pending-remove', operation: 'remove' })
+  mockPendingAllowlist({ id: '0xallowlist-pending-remove', operation: 'remove', data: mockRemovalData() })
 
 const MOCK_NEW_RECIPIENT = '0x0000000000000000000000000000000000000ca1'
 
@@ -126,19 +131,7 @@ export const mockPendingAllowlistEdit = (): QueuedAllowlistPolicy =>
         },
         { token: MOCK_TOKENS.unknown, recipients: RECIPIENTS.slice(0, 1) },
       ],
-      changes: {
-        recipients: [
-          { address: MOCK_ADDRESSES.alice },
-          { address: MOCK_ADDRESSES.bob },
-          { address: MOCK_NEW_RECIPIENT, change: 'added' },
-          { address: MOCK_ADDRESSES.unresolved, change: 'removed' },
-        ],
-        tokens: [
-          MOCK_TOKENS.usdc,
-          { ...MOCK_TOKENS.unknown, change: 'added' },
-          { ...MOCK_TOKENS.usdt, change: 'removed' },
-        ],
-      },
+      baseline: mockEntries(),
     },
   })
 
@@ -207,6 +200,7 @@ export const mockAllowlistRemovalScheduled = (): AllowlistPolicy & { status: 'ac
   asActivePolicy(
     mockAllowlistPolicy({
       id: '0xallowlist-removal-scheduled',
+      data: mockRemovalData(),
       scheduledChange: {
         operation: 'remove',
         appliesAt: secondsFromNow(DAY - 60),

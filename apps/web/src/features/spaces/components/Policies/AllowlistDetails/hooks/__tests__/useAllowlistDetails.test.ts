@@ -51,15 +51,11 @@ describe('useAllowlistDetails', () => {
     expect(result.current).toMatchObject(base)
   })
 
-  it('should name the recipients an edit removes too, when a change set is present', () => {
+  it('should name the recipients an edit removes too, when the row is the change of a live allowlist', () => {
     const edit = asActivePolicy(mockAllowlistPolicy({ data: mockPendingAllowlistEdit().data }))
 
     renderHook(() => useAllowlistDetails(edit, []))
 
-    expect(mockUsePolicyDetailsBase).toHaveBeenCalledWith(
-      edit.safe,
-      edit.data.changes?.recipients.map(({ address }) => address),
-    )
     expect(mockUsePolicyDetailsBase.mock.calls[0][1]).toContain(MOCK_ADDRESSES.unresolved)
   })
 

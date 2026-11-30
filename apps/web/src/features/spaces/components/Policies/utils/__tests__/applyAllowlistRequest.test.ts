@@ -75,61 +75,50 @@ const LIVE: AllowlistPolicyData = {
 }
 
 describe('applyAllowlistRequest', () => {
-  it('should mark a recipient added, when the request allows a new one', () => {
+  it('should, when the request allows a new recipient, add it to its token and keep the live entries as the baseline', () => {
     const result = applyAllowlistRequest(LIVE, [allow(USDC, [CAROL])], resolveToken)
 
-    expect(result.entries).toEqual([
-      { token: TOKENS[USDC], recipients: [always(ALICE), always(BOB), always(CAROL)] },
-      { token: TOKENS[DAI], recipients: [always(ALICE)] },
-    ])
-    expect(result.changes).toEqual({
-      recipients: [{ address: ALICE }, { address: BOB }, { address: CAROL, change: 'added' }],
-      tokens: [TOKENS[USDC], TOKENS[DAI]],
+    expect(result).toEqual({
+      entries: [
+        { token: TOKENS[USDC], recipients: [always(ALICE), always(BOB), always(CAROL)] },
+        { token: TOKENS[DAI], recipients: [always(ALICE)] },
+      ],
+      baseline: LIVE.entries,
     })
   })
 
-  it('should mark a recipient removed, when the request revokes its only token', () => {
+  it('should, when the request revokes a recipient, take it off its token', () => {
     const result = applyAllowlistRequest(LIVE, [revoke(USDC, [BOB])], resolveToken)
 
     expect(result.entries).toEqual([
       { token: TOKENS[USDC], recipients: [always(ALICE)] },
       { token: TOKENS[DAI], recipients: [always(ALICE)] },
     ])
-    expect(result.changes?.recipients).toEqual([{ address: ALICE }, { address: BOB, change: 'removed' }])
   })
 
-  it('should mark one recipient added and another removed, when the request adds and revokes', () => {
+  it('should, when the request adds one recipient and revokes another, apply both', () => {
     const result = applyAllowlistRequest(LIVE, [allow(USDC, [CAROL]), revoke(USDC, [BOB])], resolveToken)
 
-    expect(result.changes?.recipients).toEqual([
-      { address: ALICE },
-      { address: CAROL, change: 'added' },
-      { address: BOB, change: 'removed' },
+    expect(result.entries).toEqual([
+      { token: TOKENS[USDC], recipients: [always(ALICE), always(CAROL)] },
+      { token: TOKENS[DAI], recipients: [always(ALICE)] },
     ])
   })
 
-  it('should mark a token removed with its symbol and only the recipients no other token allows, when the request unbinds it', () => {
+  it('should, when the request unbinds a token, drop the token and keep it in the baseline', () => {
     const result = applyAllowlistRequest(
       LIVE,
       [revoke(USDC, [ALICE, BOB]), unbind(USDC, ERC20_TRANSFER_SELECTOR)],
       resolveToken,
     )
 
-    expect(result.entries).toEqual([{ token: TOKENS[DAI], recipients: [always(ALICE)] }])
-    expect(result.changes).toEqual({
-      recipients: [{ address: ALICE }, { address: BOB, change: 'removed' }],
-      tokens: [TOKENS[DAI], { ...TOKENS[USDC], change: 'removed' }],
-    })
+    expect(result).toEqual({ entries: [{ token: TOKENS[DAI], recipients: [always(ALICE)] }], baseline: LIVE.entries })
   })
 
-  it('should mark a native recipient and the native token added, when the request allows a native recipient', () => {
+  it('should, when the request allows a native recipient, add the native token with it', () => {
     const result = applyAllowlistRequest(LIVE, [allowNative(CAROL)], resolveToken)
 
-    expect(result.entries).toContainEqual({ token: TOKENS[ZERO_ADDRESS], recipients: [always(CAROL)] })
-    expect(result.changes).toEqual({
-      recipients: [{ address: ALICE }, { address: BOB }, { address: CAROL, change: 'added' }],
-      tokens: [TOKENS[USDC], TOKENS[DAI], { ...TOKENS[ZERO_ADDRESS], change: 'added' }],
-    })
+    expect(result.entries).toEqual([...LIVE.entries, { token: TOKENS[ZERO_ADDRESS], recipients: [always(CAROL)] }])
   })
 
   it('should remove a native recipient and the native token, when the request unbinds its last recipient', () => {
@@ -139,11 +128,7 @@ describe('applyAllowlistRequest', () => {
 
     const result = applyAllowlistRequest(live, [unbind(CAROL, NATIVE_TRANSFER_SELECTOR)], resolveToken)
 
-    expect(result.entries).toEqual(LIVE.entries)
-    expect(result.changes).toEqual({
-      recipients: [{ address: ALICE }, { address: BOB }, { address: CAROL, change: 'removed' }],
-      tokens: [TOKENS[USDC], TOKENS[DAI], { ...TOKENS[ZERO_ADDRESS], change: 'removed' }],
-    })
+    expect(result).toEqual({ entries: LIVE.entries, baseline: live.entries })
   })
 
   it('should keep a native token, when the request unbinds one of its recipients', () => {
@@ -154,10 +139,9 @@ describe('applyAllowlistRequest', () => {
     const result = applyAllowlistRequest(live, [unbind(CAROL, NATIVE_TRANSFER_SELECTOR)], resolveToken)
 
     expect(result.entries).toEqual([{ token: TOKENS[ZERO_ADDRESS], recipients: [always(ALICE)] }])
-    expect(result.changes?.tokens).toEqual([TOKENS[ZERO_ADDRESS]])
   })
 
-  it('should treat addresses that differ only in case as unchanged', () => {
+  it('should treat addresses that differ only in case as the same', () => {
     const result = applyAllowlistRequest(
       LIVE,
       [allow(USDC.toLowerCase(), [ALICE.toLowerCase()]), allow(DAI.toLowerCase(), [BOB.toLowerCase()])],
@@ -168,25 +152,17 @@ describe('applyAllowlistRequest', () => {
       { token: TOKENS[USDC], recipients: [always(ALICE), always(BOB)] },
       { token: TOKENS[DAI], recipients: [always(ALICE), always(BOB)] },
     ])
-    expect(result.changes).toEqual({
-      recipients: [{ address: ALICE }, { address: BOB }],
-      tokens: [TOKENS[USDC], TOKENS[DAI]],
-    })
   })
 
   it('should, when the request posts the transfer selector in upper case, apply its rule', () => {
     const result = applyAllowlistRequest(LIVE, [{ ...allow(USDC, [CAROL]), selector: '0xA9059CBB' }], resolveToken)
 
-    expect(result.changes?.recipients).toContainEqual({ address: CAROL, change: 'added' })
+    expect(result.entries[0].recipients).toContainEqual(always(CAROL))
   })
 
-  it('should mark nothing, when the request changes no pair', () => {
+  it('should, when the request changes no pair, leave the entries as the baseline has them', () => {
     const result = applyAllowlistRequest(LIVE, [], resolveToken)
 
-    expect(result.entries).toEqual(LIVE.entries)
-    expect(result.changes).toEqual({
-      recipients: [{ address: ALICE }, { address: BOB }],
-      tokens: [TOKENS[USDC], TOKENS[DAI]],
-    })
+    expect(result).toEqual({ entries: LIVE.entries, baseline: LIVE.entries })
   })
 })

@@ -269,10 +269,7 @@ describe('usePolicySearch', () => {
       ...mockPendingAllowlistUpdate(),
       data: {
         entries: [{ token: MOCK_TOKENS.usdc, recipients: [{ account: kept, permission: 'ALWAYS' }] }],
-        changes: {
-          recipients: [{ address: kept }, { address: removed, change: 'removed' }],
-          tokens: [MOCK_TOKENS.usdc],
-        },
+        baseline: active.data.entries,
       },
     })
     const proposer = asActivePolicy(mockProposerPolicy())

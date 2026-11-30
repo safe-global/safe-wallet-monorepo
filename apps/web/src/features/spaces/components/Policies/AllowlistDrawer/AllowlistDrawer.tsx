@@ -9,14 +9,19 @@ import { buildSafeHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { getPolicyIcon } from '@safe-global/views/features/spaces/components/Policies/utils/policyIcon'
 import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Policies/utils/policyLabel'
-import { getPolicyTokens } from '../utils/policyTokens'
 import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
+import { DrawerSection } from '@safe-global/views/components/common/Drawer/components/DrawerSection'
+import TokenRecipientsIsland, {
+  IslandRecipient,
+} from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/TokenRecipientsIsland'
+import TokenIcon from '@/components/common/TokenIcon'
 import { PendingBanner } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/components/PendingBanner'
 import type { PendingAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import {
   ACTIVATED_BANNER_TITLE,
   QUEUE_LINK_LABEL,
+  TOKENS_AND_RECIPIENTS_TITLE,
   activatedBannerLine,
   applyInLabel,
   timeToSignLine,
@@ -37,9 +42,10 @@ import {
   type AllowlistDrawerState,
   type LowerNonceCheck,
 } from './resolveState'
+import { toAllowlistIslands } from '../utils/allowlistIslands'
+import AccountIdentity from '../components/AccountIdentity/AccountIdentity'
 import AllowlistActions from './components/AllowlistActions'
-import AllowlistRecipients from './components/AllowlistRecipients'
-import AllowlistTokens from './components/AllowlistTokens'
+import ChangeBadge from './components/ChangeBadge'
 import ActivatedBanner from './components/ActivatedBanner'
 import FailedBanner from './components/FailedBanner'
 import ApplyStatus from './components/ApplyStatus'
@@ -128,8 +134,8 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const Icon = getPolicyIcon(policy.type)
   const scheduledChange = policy.status === 'active' ? policy.scheduledChange : undefined
   const applyStage = scheduledChange ? APPLY_STAGE[state.kind] : undefined
-  const isRemoved = 'operation' in state && state.operation === 'remove'
   const recipients = getAllowlistRecipients(policy.data)
+  const islands = toAllowlistIslands(policy.data, names)
   const queueHref = buildSafeHref(AppRoutes.transactions.queue, chain?.shortName, policy.safe.address, spaceId)
   const actions = activeProps
     ? {
@@ -189,15 +195,30 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
             ) : (
               <PendingBanner title={state.bannerTitle} line2={state.bannerLine2} />
             ))}
-          {state.kind !== 'remove-guard' && (
-            <>
-              <AllowlistRecipients
-                recipients={policy.data.changes?.recipients ?? recipients.map((address) => ({ address }))}
-                names={names}
-                isRemoved={isRemoved}
-              />
-              <AllowlistTokens tokens={policy.data.changes?.tokens ?? getPolicyTokens(policy)} isRemoved={isRemoved} />
-            </>
+          {state.kind !== 'remove-guard' && islands.length > 0 && (
+            <DrawerSection title={TOKENS_AND_RECIPIENTS_TITLE}>
+              <div className="flex flex-col gap-3">
+                {islands.map(({ token, recipients: tokenRecipients }) => (
+                  <TokenRecipientsIsland
+                    key={token.address}
+                    icon={<TokenIcon logoUri={token.logoUri} tokenSymbol={token.symbol} size={24} />}
+                    symbol={token.symbol}
+                    isRemoved={token.change === 'removed'}
+                    badge={token.change && <ChangeBadge change={token.change} />}
+                  >
+                    {tokenRecipients.map(({ address, name, change }) => (
+                      <IslandRecipient
+                        key={address}
+                        isRemoved={change === 'removed'}
+                        badge={change && <ChangeBadge change={change} />}
+                      >
+                        <AccountIdentity address={address} name={name} showCopyButton />
+                      </IslandRecipient>
+                    ))}
+                  </TokenRecipientsIsland>
+                ))}
+              </div>
+            </DrawerSection>
           )}
           {!applyStage && state.kind !== 'unenforced' && !!activeProps?.uncoveredSpendingLimitCount && (
             <UncoveredSpendingLimits count={activeProps.uncoveredSpendingLimitCount} />
