@@ -6,6 +6,7 @@ import TableCard from '@safe-global/views/components/common/TableCard'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import AddressBookTable from './AddressBookTable'
+import { CONTACT_AVATAR_SIZE } from './ContactCell'
 import { LOCAL_CONTACTS, WORKSPACE_CONTACTS, WORKSPACE_TAGS } from './mocks/fixtures'
 
 /**
@@ -19,13 +20,14 @@ const meta = {
   decorators: [(Story) => <TableCard>{Story()}</TableCard>],
   args: {
     contacts: WORKSPACE_CONTACTS,
-    renderAvatar: (address: string) => <Identicon address={address} size={24} />,
+    renderAvatar: (address: string) => <Identicon address={address} size={CONTACT_AVATAR_SIZE} />,
     getExplorerLink: (address: string) => ({
       href: `https://etherscan.io/address/${address}`,
       title: 'View on etherscan.io',
     }),
     onEdit: fn(),
     onDelete: fn(),
+    onEditTags: fn(),
   },
 } satisfies Meta<typeof AddressBookTable>
 
@@ -34,14 +36,15 @@ type Story = StoryObj<typeof meta>
 
 export const Admin: Story = {}
 
-/** A member or an invitee may not change workspace contacts, so there is no ⋮ menu. */
-export const ReadOnly: Story = { args: { onEdit: undefined, onDelete: undefined } }
+/** An invitee may not change workspace contacts or tags: no ⋮ menu, and untagged rows show a dash. */
+export const ReadOnly: Story = { args: { onEdit: undefined, onDelete: undefined, onEditTags: undefined } }
 
 /** This browser's local book: no Added by, a share action per row, and shared contacts dimmed. */
 export const LocalBook: Story = {
   args: {
     contacts: LOCAL_CONTACTS,
     book: 'local',
+    onEditTags: undefined,
     renderRowAction: (contact, { isCompact }) =>
       contact.isShared ? (
         isCompact ? (
