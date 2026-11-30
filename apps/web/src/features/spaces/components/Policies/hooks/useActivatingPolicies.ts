@@ -16,8 +16,8 @@ export const MAX_HOLD_MS = 30 * 60_000
 
 export type QueuedPolicy = PendingSpendingLimitPolicy | PendingAllowlistPolicy
 
-/** A queued row whose transaction is known to have executed, and when that became known. */
-type ExecutedRow = { policy: QueuedPolicy; since: number }
+/** A queued row whose transaction is known to have executed, when that became known, and whether CGW served it since. */
+type ExecutedRow = { policy: QueuedPolicy; since: number; served: boolean }
 
 /** The executed rows of one space. */
 type ExecutedRows = { resetKey: string | null; byKey: ReadonlyMap<string, ExecutedRow> }
@@ -70,10 +70,23 @@ export const useActivatingPolicies = (
       const added = rows.filter((row) => !current.byKey.has(keyOf(row)))
       if (current.resetKey !== forKey || added.length === 0) return current
       const byKey = new Map(current.byKey)
-      added.forEach((row) => byKey.set(keyOf(row), { policy: row, since: Date.now() }))
+      added.forEach((row) => byKey.set(keyOf(row), { policy: row, since: Date.now(), served: false }))
       return { resetKey: current.resetKey, byKey }
     })
   }, [])
+
+  // A served row stays released: a later change, such as the apply of a request, makes it look unserved again.
+  useEffect(() => {
+    setExecuted((current) => {
+      const served = [...current.byKey].filter(
+        ([, row]) => !row.served && !isAwaitingServe(row.policy, active, pending),
+      )
+      if (served.length === 0) return current
+      const byKey = new Map(current.byKey)
+      served.forEach(([key, row]) => byKey.set(key, { ...row, served: true }))
+      return { resetKey: current.resetKey, byKey }
+    })
+  }, [executed.byKey, active, pending])
 
   const forgetFailed = useCallback((isFailed: (txId: string) => boolean) => {
     setExecuted((current) => {
@@ -142,7 +155,10 @@ export const useActivatingPolicies = (
   return useMemo(
     () =>
       [...executed.byKey.values()]
-        .filter(({ policy, since }) => now - since < MAX_HOLD_MS && isAwaitingServe(policy, active, pending))
+        .filter(
+          ({ policy, since, served }) =>
+            !served && now - since < MAX_HOLD_MS && isAwaitingServe(policy, active, pending),
+        )
         .map(({ policy }) => ({ ...policy, status: 'activating' as const })),
     [executed.byKey, now, active, pending],
   )

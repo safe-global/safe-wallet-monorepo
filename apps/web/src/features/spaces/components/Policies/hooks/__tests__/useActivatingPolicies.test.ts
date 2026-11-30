@@ -174,6 +174,50 @@ describe('useActivatingPolicies', () => {
     expect(result.current).toEqual([])
   })
 
+  it('should, when a later change makes the active rows differ from a released row, not hold it again', async () => {
+    const { result, rerender, initialProps } = setup()
+    rerender({ ...initialProps, pending: [] })
+    await waitFor(() => expect(result.current).toHaveLength(1))
+    rerender({ ...initialProps, pending: [], active: INDEXED })
+
+    rerender({ ...initialProps, pending: [], active: NOT_INDEXED })
+
+    expect(result.current).toEqual([])
+  })
+
+  it('should, when the apply of a released allowlist request is queued on the same row, not hold the request again', async () => {
+    const root = '0x1111111111111111111111111111111111111111111111111111111111111111'
+    const live = mockActiveAllowlist()
+    const changeId = `${live.id}:change`
+    const request = mockPendingAllowlist({ id: changeId, safe: live.safe, operation: 'update', step: 'request', root })
+    const inDelay: Policy = {
+      ...live,
+      id: changeId,
+      scheduledChange: { operation: 'update', appliesAt: 1_800_000_000, root },
+    }
+    const apply = mockPendingAllowlist({
+      id: changeId,
+      safe: live.safe,
+      operation: 'update',
+      step: 'apply',
+      root,
+      safeTxHash: '0x2222222222222222222222222222222222222222222222222222222222222222',
+    })
+    const initialProps: { pending: QueuedPolicy[]; listed: Policy[] } = { pending: [request], listed: [live, request] }
+    const { result, rerender } = renderHook(
+      ({ pending, listed }: typeof initialProps) =>
+        useActivatingPolicies(pending, listed, { refetch: jest.fn(), resetKey: 'space-1', enabled: true }),
+      { initialProps },
+    )
+    rerender({ pending: [], listed: [live, inDelay] })
+    await act(async () => {})
+
+    rerender({ pending: [apply], listed: [live, apply] })
+
+    expect(mockGetTransaction).toHaveBeenCalled()
+    expect(result.current).toEqual([])
+  })
+
   it('should, while the indexer has not caught up for less than the hold limit, keep the held row', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
