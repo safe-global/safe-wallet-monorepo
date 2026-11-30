@@ -1,12 +1,13 @@
 import { useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronRight, ChevronsUpDown, Sparkles, UserRound } from 'lucide-react'
+import { ChevronRight, ChevronsUpDown, Plus, Sparkles, UserRound } from 'lucide-react'
 import { SidebarMenuButton, useSidebar } from '@safe-global/views/components/ui/sidebar'
 import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
 import { Separator } from '@safe-global/views/components/ui/separator'
 import { cn } from '@safe-global/views/utils/cn'
+import { AppRoutes } from '@/config/routes'
 import { getDeterministicColor } from '@/utils/colors'
 import css from '../styles.module.css'
 import { formatSafeCount, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
@@ -54,7 +55,7 @@ type WorkspaceMenuProps = {
   contentClassName?: string
 }
 
-/** One control for where you are: each workspace, and beside it the Safes of the one you point at. */
+/** The current workspace and what you can do in it, then the other workspaces, with the Safes of the one you point at. */
 export const WorkspaceMenu = ({
   shell,
   trigger,
@@ -83,6 +84,28 @@ export const WorkspaceMenu = ({
     void shell.pickSafe(target.id, safe)
   }
 
+  const addressBookLink = shell.getLink('addressBook')
+  const addressBookHref = addressBookLink.kind === 'pickSafe' ? undefined : addressBookLink.href
+
+  // The Safes of the workspace you point at, beside the menu, or under it in the phone drawer.
+  const safeListFor = (w: MockWorkspace): ReactNode =>
+    listed === w.id && (
+      <div
+        className={
+          isStacked
+            ? 'py-1 pl-2'
+            : 'absolute top-0 left-full z-10 ml-2 w-64 rounded-lg bg-popover p-2 shadow-lg ring-1 ring-foreground/10'
+        }
+      >
+        <SafeList
+          workspace={w}
+          selected={w.id === workspace.id ? (shell.safe ?? null) : undefined}
+          hasAllSafes={w.context === 'workspace' || w.safes.length > 1}
+          onPick={(safe) => pick(w, safe)}
+        />
+      </div>
+    )
+
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger render={trigger}>{children}</PopoverTrigger>
@@ -94,85 +117,133 @@ export const WorkspaceMenu = ({
         className={cn('w-72 gap-0.5 p-1', css.quietMenu, contentClassName)}
         data-testid="unified-workspace-menu"
       >
-        <div className={cn(css.groupLabel, 'px-2 pt-1')}>Workspaces</div>
-        {workspaces.map((w) => (
-          <div key={w.id} className="relative">
-            <button
-              ref={w.id === workspace.id ? currentRow : undefined}
-              type="button"
-              className={ROW_CLASS}
-              aria-expanded={listed === w.id}
-              aria-label={`Open ${w.name}, ${w.summary.short ?? w.summary.label}, ${formatSafeCount(w.safes.length)}`}
-              onMouseEnter={() => setListed(w.id)}
-              onFocus={() => setListed(w.id)}
-              onClick={() => pick(w, null)}
-              data-testid={`unified-context-${w.id}`}
+        <div className="relative">
+          <button
+            ref={currentRow}
+            type="button"
+            className={ROW_CLASS}
+            aria-expanded={listed === workspace.id}
+            aria-label={`${workspace.name} Home, ${workspace.summary.badge}, ${formatSafeCount(workspace.safes.length)}`}
+            onMouseEnter={() => setListed(workspace.id)}
+            onFocus={() => setListed(workspace.id)}
+            onClick={() => pick(workspace, null)}
+            data-testid="unified-current-workspace"
+          >
+            <ContextAvatar workspace={workspace} small />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-medium">{workspace.name}</span>
+              <span className="truncate text-xs text-muted-foreground">
+                {workspace.summary.badge} · {formatSafeCount(workspace.safes.length)}
+              </span>
+            </span>
+            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
+          {safeListFor(workspace)}
+        </div>
+
+        <div onMouseEnter={() => setListed(null)}>
+          {isWorkspace
+            ? SWITCHER_PAGES.map((key) => {
+                const page = SHELL_PAGES[key]
+                const link = shell.getLink(key)
+                if (link.kind === 'pickSafe') return null
+                return (
+                  <Link
+                    key={key}
+                    href={link.href}
+                    className={ROW_CLASS}
+                    onClick={close}
+                    data-testid={`unified-menu-${key}`}
+                  >
+                    <page.icon className={cn('size-4 shrink-0', css.dropdownIcon)} aria-hidden />
+                    <span className="flex-1">{page.label}</span>
+                    {link.kind === 'preview' && <span className="text-xs text-muted-foreground">Pro</span>}
+                    {role === 'member' && READ_ONLY_FOR_MEMBERS.includes(key) && (
+                      <span className="text-xs text-muted-foreground">View only</span>
+                    )}
+                  </Link>
+                )
+              })
+            : [
+                {
+                  key: 'addressBook',
+                  label: 'Address book',
+                  icon: SHELL_PAGES.addressBook.icon,
+                  href: addressBookHref,
+                },
+                {
+                  key: 'safeAccounts',
+                  label: 'Manage Safes',
+                  icon: SHELL_PAGES.safeAccounts.icon,
+                  href: AppRoutes.welcome.accounts,
+                },
+              ].map(({ key, label, icon: Icon, href }) =>
+                href ? (
+                  <Link key={key} href={href} className={ROW_CLASS} onClick={close} data-testid={`unified-menu-${key}`}>
+                    <Icon className={cn('size-4 shrink-0', css.dropdownIcon)} aria-hidden />
+                    <span className="flex-1">{label}</span>
+                  </Link>
+                ) : null,
+              )}
+
+          {scenario.plan === 'free' && (
+            <Link
+              href={{
+                pathname: PREVIEW_ROUTE,
+                query: { feature: 'plan', ...(shell.safe ? { safe: shell.safe } : {}) },
+              }}
+              className={cn(ROW_CLASS, 'font-semibold')}
+              onClick={close}
+              data-testid="unified-trial-cta"
             >
-              <ContextAvatar workspace={w} small />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">{w.name}</span>
-                <span className="truncate text-xs text-muted-foreground">{w.summary.badge}</span>
-              </span>
-              <span className="text-xs tabular-nums text-muted-foreground" aria-hidden>
-                {w.safes.length}
-              </span>
-              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            </button>
-            {listed === w.id && (
-              <div
-                className={
-                  isStacked
-                    ? 'py-1 pl-2'
-                    : 'absolute top-0 left-full z-10 ml-2 w-64 rounded-lg bg-popover p-2 shadow-lg ring-1 ring-foreground/10'
-                }
-              >
-                <SafeList
-                  workspace={w}
-                  selected={w.id === workspace.id ? (shell.safe ?? null) : undefined}
-                  hasAllSafes={w.context === 'workspace' || w.safes.length > 1}
-                  onPick={(safe) => pick(w, safe)}
-                />
-              </div>
-            )}
-          </div>
-        ))}
+              <Sparkles className="size-4 shrink-0 text-green-500" aria-hidden />
+              {role === 'admin' ? TRIAL_CTA : 'See what Pro adds'}
+            </Link>
+          )}
+        </div>
 
         <Separator className="my-1" />
 
-        {isWorkspace &&
-          SWITCHER_PAGES.map((key) => {
-            const page = SHELL_PAGES[key]
-            const link = shell.getLink(key)
-            if (link.kind === 'pickSafe') return null
-            return (
-              <Link
-                key={key}
-                href={link.href}
+        <div className={cn(css.groupLabel, 'px-2 pt-1')}>Switch workspace</div>
+        {workspaces
+          .filter((w) => w.id !== workspace.id)
+          .map((w) => (
+            <div key={w.id} className="relative">
+              <button
+                type="button"
                 className={ROW_CLASS}
-                onClick={close}
-                data-testid={`unified-menu-${key}`}
+                aria-expanded={listed === w.id}
+                aria-label={`Open ${w.name}, ${w.summary.badge}, ${formatSafeCount(w.safes.length)}`}
+                onMouseEnter={() => setListed(w.id)}
+                onFocus={() => setListed(w.id)}
+                onClick={() => pick(w, null)}
+                data-testid={`unified-context-${w.id}`}
               >
-                <page.icon className={cn('size-4 shrink-0', css.dropdownIcon)} aria-hidden />
-                <span className="flex-1">{page.label}</span>
-                {link.kind === 'preview' && <span className="text-xs text-muted-foreground">Pro</span>}
-                {role === 'member' && READ_ONLY_FOR_MEMBERS.includes(key) && (
-                  <span className="text-xs text-muted-foreground">View only</span>
-                )}
-              </Link>
-            )
-          })}
-
-        {scenario.plan === 'free' && (
-          <Link
-            href={{ pathname: PREVIEW_ROUTE, query: { feature: 'plan', ...(shell.safe ? { safe: shell.safe } : {}) } }}
-            className={cn(ROW_CLASS, 'font-semibold')}
-            onClick={close}
-            data-testid="unified-trial-cta"
-          >
-            <Sparkles className="size-4 shrink-0 text-green-500" aria-hidden />
-            {role === 'admin' ? TRIAL_CTA : 'See what Pro adds'}
-          </Link>
-        )}
+                <ContextAvatar workspace={w} small />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">{w.name}</span>
+                  <span className="truncate text-xs text-muted-foreground">{w.summary.badge}</span>
+                </span>
+                <span className="text-xs tabular-nums text-muted-foreground" aria-hidden>
+                  {w.safes.length}
+                </span>
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+              {safeListFor(w)}
+            </div>
+          ))}
+        <Link
+          href={AppRoutes.welcome.createSpace}
+          className={ROW_CLASS}
+          onClick={close}
+          onMouseEnter={() => setListed(null)}
+          data-testid="unified-new-workspace"
+        >
+          <span className="flex size-6 shrink-0 items-center justify-center">
+            <Plus className="size-4 text-muted-foreground" aria-hidden />
+          </span>
+          <span className="flex-1">New workspace</span>
+        </Link>
       </PopoverContent>
     </Popover>
   )

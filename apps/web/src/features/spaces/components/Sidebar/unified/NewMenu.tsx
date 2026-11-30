@@ -4,7 +4,6 @@ import { useRouter } from 'next/router'
 import {
   ArrowUpRight,
   BookUser,
-  Building2,
   Landmark,
   Orbit,
   Repeat2,
@@ -156,10 +155,6 @@ export const NewMenu = ({ shell, trigger, children, align = 'start' }: NewMenuPr
               {pageItem('addressBook', 'Contact', BookUser)}
               {pageItem('policies', 'Policy', Landmark)}
               {pageItem('members', 'Member', UsersRound)}
-              <DropdownMenuItem className={ITEM_CLASS} onClick={() => void router.push(AppRoutes.welcome.createSpace)}>
-                <Building2 aria-hidden />
-                Workspace
-              </DropdownMenuItem>
             </>
           )}
         </DropdownMenuGroup>
