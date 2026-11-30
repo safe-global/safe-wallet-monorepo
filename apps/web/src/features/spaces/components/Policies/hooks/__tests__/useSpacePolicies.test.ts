@@ -174,7 +174,7 @@ describe('useSpacePolicies', () => {
     mockUseCurrentSpaceId.mockReturnValue(SPACE_ID)
     mockPoliciesQuery.mockReturnValue(idle)
     mockPendingQuery.mockReturnValue(idle)
-    mockUseActivatingPolicies.mockReturnValue([])
+    mockUseActivatingPolicies.mockReturnValue({ activating: [], served: new Set() })
     mockUseQueuedTxSignals.mockReturnValue(NO_SIGNALS)
   })
 
@@ -305,7 +305,7 @@ describe('useSpacePolicies', () => {
   it('should, when an executed change is not yet indexed, append its activating row', () => {
     mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockSpendingLimitDto()] })
     mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockPendingDto()] })
-    mockUseActivatingPolicies.mockReturnValue([mockActivatingPolicy()])
+    mockUseActivatingPolicies.mockReturnValue({ activating: [mockActivatingPolicy()], served: new Set() })
 
     const { result } = renderHook(() => useSpacePolicies())
 
@@ -373,7 +373,7 @@ describe('useSpacePolicies', () => {
   })
 
   it('should, while an executed change waits for CGW to serve it, poll both queries', () => {
-    mockUseActivatingPolicies.mockReturnValue([mockActivatingPolicy()])
+    mockUseActivatingPolicies.mockReturnValue({ activating: [mockActivatingPolicy()], served: new Set() })
 
     renderHook(() => useSpacePolicies())
 
@@ -388,10 +388,10 @@ describe('useSpacePolicies', () => {
   })
 
   it('should, once no executed change waits any more, stop polling the active policies', () => {
-    mockUseActivatingPolicies.mockReturnValue([mockActivatingPolicy()])
+    mockUseActivatingPolicies.mockReturnValue({ activating: [mockActivatingPolicy()], served: new Set() })
     const { rerender } = renderHook(() => useSpacePolicies())
 
-    mockUseActivatingPolicies.mockReturnValue([])
+    mockUseActivatingPolicies.mockReturnValue({ activating: [], served: new Set() })
     rerender()
     rerender()
 
@@ -594,7 +594,7 @@ describe('useSpacePolicies', () => {
       const { result: before } = renderHook(() => useSpacePolicies())
       const [live, edit] = before.current.policies
       const held = { ...edit, status: 'activating' }
-      mockUseActivatingPolicies.mockReturnValue([held])
+      mockUseActivatingPolicies.mockReturnValue({ activating: [held], served: new Set() })
 
       const { result } = renderHook(() => useSpacePolicies())
 

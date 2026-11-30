@@ -1,5 +1,6 @@
 import { useCallback, useContext, useMemo, useState, type ReactElement } from 'react'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { TxModalContext } from '@/components/tx-flow'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -29,6 +30,8 @@ import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
 import type { GuardRemovalCleanup } from './utils/mapDelayedGuardRequests'
 import { toAllowlistId } from './utils/mapAllowlists'
+import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
+import { toQueuedRowKey } from './hooks/useActivatingPolicies'
 import ProposerDetails from './ProposerDetails'
 import ProposerRoleFlow from './ProposerRoleFlow'
 import SpendingLimitDetails from './SpendingLimitDetails'
@@ -47,6 +50,7 @@ import {
   isAllowlistPolicy,
   isPendingPolicy,
   isProposerPolicy,
+  isSamePolicySafe,
   isSpendingLimitPolicy,
   type Policy,
   type PolicySafe,
@@ -60,6 +64,8 @@ interface PoliciesProps {
   allowlistApplyRequests?: ReadonlyMap<string, ApplyAllowlistFlowData>
   /** A removal's second root, which the guard removal applies with it, keyed by row id. */
   guardRemovalCleanups?: ReadonlyMap<string, GuardRemovalCleanup>
+  /** The queued rows whose executed change CGW now serves, by `toQueuedRowKey`. */
+  servedRows?: ReadonlySet<string>
   isLoading?: boolean
   isError?: boolean
   onRetry?: () => void
@@ -71,6 +77,40 @@ interface PoliciesProps {
    * policy dialog disables them.
    */
   locked?: PolicyLock
+}
+
+const NO_SERVED_ROWS: ReadonlySet<string> = new Set()
+
+/**
+ * What the panel of a row that left the list opens instead: `null` closes it, `undefined` keeps it to say why the row
+ * left. Once CGW serves an executed change, the panel shows what is in force on the row's Safe.
+ */
+const findReplacement = (
+  left: Policy,
+  policies: Policy[],
+  servedRows: ReadonlySet<string>,
+): Policy | null | undefined => {
+  const isServed = isPendingPolicy(left) && servedRows.has(toQueuedRowKey(left))
+
+  if (isAllowlistPolicy(left)) {
+    const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))
+    // A request's row comes back in delay or says why it left, unless CGW served it.
+    if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) return inForce
+    if (!isServed) return undefined
+    return policies.find((policy) => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, left.safe)) ?? null
+  }
+
+  if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') return undefined
+  const { moduleAddress } = left.enforcement
+  return (
+    policies.find(
+      (policy) =>
+        isActiveSpendingLimit(policy) &&
+        isSamePolicySafe(policy.safe, left.safe) &&
+        policy.enforcement.via === 'module' &&
+        sameAddress(policy.enforcement.moduleAddress, moduleAddress),
+    ) ?? null
+  )
 }
 
 const openRequestPolicyForm = () => {
@@ -92,6 +132,7 @@ const Policies = ({
   policies = [],
   allowlistApplyRequests,
   guardRemovalCleanups,
+  servedRows,
   isLoading = false,
   isError = false,
   onRetry,
@@ -137,15 +178,9 @@ const Policies = ({
     () => (openPolicy ? policies.find((policy) => policy.id === openPolicy.id) : undefined),
     [policies, openPolicy],
   )
-  // An applied setup or change leaves the list for the allowlist in force; a request's row comes back or says why it left.
-  const allowlistInForce =
-    openPolicy &&
-    !listedPolicy &&
-    isAllowlistPolicy(openPolicy) &&
-    !(isPendingPolicy(openPolicy) && openPolicy.step === 'request')
-      ? policies.find((policy) => policy.id === toAllowlistId(openPolicy.safe))
-      : undefined
-  if (allowlistInForce) setOpenPolicy(allowlistInForce)
+  const replacement =
+    openPolicy && !listedPolicy ? findReplacement(openPolicy, policies, servedRows ?? NO_SERVED_ROWS) : undefined
+  if (replacement !== undefined) setOpenPolicy(replacement)
   const openedPolicy = listedPolicy ?? (openPolicy && isPendingPolicy(openPolicy) ? openPolicy : null)
   const isSpendingLimitLocked = locked?.lockedPolicies.includes('spending-limit')
 

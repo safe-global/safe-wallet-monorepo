@@ -13,7 +13,7 @@ import {
 import type { PendingSpendingLimitPolicy, Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxEvent, txDispatch } from '@/services/tx/txEvents'
 import { getPendingTxId } from '../../utils/mapPendingPolicies'
-import { MAX_HOLD_MS, useActivatingPolicies, type QueuedPolicy } from '../useActivatingPolicies'
+import { MAX_HOLD_MS, toQueuedRowKey, useActivatingPolicies, type QueuedPolicy } from '../useActivatingPolicies'
 import { POLICIES_CLOCK_TICK_MS } from '../usePoliciesClock'
 
 const mockGetTransaction = jest.fn()
@@ -69,7 +69,7 @@ describe('useActivatingPolicies', () => {
 
     rerender({ ...initialProps, pending: [] })
 
-    await waitFor(() => expect(result.current.map((row) => row.status)).toEqual(['activating']))
+    await waitFor(() => expect(result.current.activating.map((row) => row.status)).toEqual(['activating']))
   })
 
   it('should, when a pending row leaves the queue because it was deleted, drop it', async () => {
@@ -81,7 +81,7 @@ describe('useActivatingPolicies', () => {
     await act(async () => {})
 
     expect(mockGetTransaction).toHaveBeenCalled()
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when the transaction left the queue without executing, drop it', async () => {
@@ -93,7 +93,7 @@ describe('useActivatingPolicies', () => {
     await act(async () => {})
 
     expect(mockGetTransaction).toHaveBeenCalled()
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when the transaction lookup fails, still hold the row as activating', async () => {
@@ -102,7 +102,7 @@ describe('useActivatingPolicies', () => {
 
     rerender({ ...initialProps, pending: [] })
 
-    await waitFor(() => expect(result.current.map((row) => row.status)).toEqual(['activating']))
+    await waitFor(() => expect(result.current.activating.map((row) => row.status)).toEqual(['activating']))
   })
 
   it('should, when the change is indexed in the same update the row leaves the queue, not hold it', async () => {
@@ -112,7 +112,7 @@ describe('useActivatingPolicies', () => {
     await act(async () => {})
 
     expect(mockGetTransaction).toHaveBeenCalled()
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when the change is indexed while the lookup is in flight, not hold the row', async () => {
@@ -124,19 +124,19 @@ describe('useActivatingPolicies', () => {
     rerender({ ...initialProps, pending: [], active: INDEXED })
     await act(async () => resolveLookup({ data: { txStatus: 'SUCCESS' } }))
 
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when the same transaction leaves the queue twice, hold it once', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
-    await waitFor(() => expect(result.current).toHaveLength(1))
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
 
     rerender(initialProps)
     rerender({ ...initialProps, pending: [] })
     await act(async () => {})
 
-    expect(result.current).toHaveLength(1)
+    expect(result.current.activating).toHaveLength(1)
   })
 
   it('should, when the change was indexed a render before the row left the queue, not hold it', async () => {
@@ -147,13 +147,13 @@ describe('useActivatingPolicies', () => {
     await act(async () => {})
 
     expect(mockGetTransaction).toHaveBeenCalled()
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when an unrelated change reaches the active rows, keep holding the row', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
-    await waitFor(() => expect(result.current).toHaveLength(1))
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
 
     rerender({
       ...initialProps,
@@ -161,28 +161,38 @@ describe('useActivatingPolicies', () => {
       active: [asActivePolicy(mockSpendingLimitPolicy({ enabled: false, data: { spenders: [] } }))],
     })
 
-    expect(result.current).toHaveLength(1)
+    expect(result.current.activating).toHaveLength(1)
   })
 
   it('should, once the active rows show the change, release the held row', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
-    await waitFor(() => expect(result.current).toHaveLength(1))
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
 
     rerender({ ...initialProps, pending: [], active: INDEXED })
 
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
+  })
+
+  it('should, once CGW serves the change of a held row, list the row as served', async () => {
+    const { result, rerender, initialProps, row } = setup()
+    rerender({ ...initialProps, pending: [] })
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
+
+    rerender({ ...initialProps, pending: [], active: INDEXED })
+
+    expect(result.current.served).toEqual(new Set([toQueuedRowKey(row)]))
   })
 
   it('should, when a later change makes the active rows differ from a released row, not hold it again', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
-    await waitFor(() => expect(result.current).toHaveLength(1))
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
     rerender({ ...initialProps, pending: [], active: INDEXED })
 
     rerender({ ...initialProps, pending: [], active: NOT_INDEXED })
 
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when the apply of a released allowlist request is queued on the same row, not hold the request again', async () => {
@@ -215,27 +225,27 @@ describe('useActivatingPolicies', () => {
     rerender({ pending: [apply], listed: [live, apply] })
 
     expect(mockGetTransaction).toHaveBeenCalled()
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, while the indexer has not caught up for less than the hold limit, keep the held row', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
-    await waitFor(() => expect(result.current).toHaveLength(1))
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
 
     act(() => jest.advanceTimersByTime(MAX_HOLD_MS - 1_000))
 
-    expect(result.current).toHaveLength(1)
+    expect(result.current.activating).toHaveLength(1)
   })
 
   it('should, at the first clock tick after the hold limit without the indexer catching up, release the held row', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
-    await waitFor(() => expect(result.current).toHaveLength(1))
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
 
     act(() => jest.advanceTimersByTime(MAX_HOLD_MS + POLICIES_CLOCK_TICK_MS))
 
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when one transaction changes two modules, hold both rows', async () => {
@@ -250,7 +260,9 @@ describe('useActivatingPolicies', () => {
 
     rerender({ ...initialProps, pending: [] })
 
-    await waitFor(() => expect(result.current.map((row) => row.id)).toEqual([allowanceRow.id, otherModuleRow.id]))
+    await waitFor(() =>
+      expect(result.current.activating.map((row) => row.id)).toEqual([allowanceRow.id, otherModuleRow.id]),
+    )
   })
 
   it("should, when an allowlist's queued apply executes and its row stays listed, hold it until the applied root leaves the row", async () => {
@@ -278,20 +290,20 @@ describe('useActivatingPolicies', () => {
     )
 
     rerender({ pending: [], listed: [stillReadyToApply] })
-    await waitFor(() => expect(result.current).toEqual([{ ...queuedApply, status: 'activating' }]))
+    await waitFor(() => expect(result.current.activating).toEqual([{ ...queuedApply, status: 'activating' }]))
     rerender({ pending: [], listed: [live] })
 
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when the space changes, clear the held rows', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })
-    await waitFor(() => expect(result.current).toHaveLength(1))
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
 
     rerender({ ...initialProps, pending: [], resetKey: 'space-2' })
 
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when the space changes while the lookup is in flight, not hold the row', async () => {
@@ -303,7 +315,7 @@ describe('useActivatingPolicies', () => {
     rerender({ ...initialProps, pending: [], resetKey: 'space-2' })
     await act(async () => resolveLookup({ data: { txStatus: 'SUCCESS' } }))
 
-    expect(result.current).toEqual([])
+    expect(result.current.activating).toEqual([])
   })
 
   it('should, when a fully signed allowlist setup executed while listed, show it as activating', () => {
@@ -318,7 +330,7 @@ describe('useActivatingPolicies', () => {
       }),
     )
 
-    expect(result.current).toEqual([{ ...setupRow, status: 'activating' }])
+    expect(result.current.activating).toEqual([{ ...setupRow, status: 'activating' }])
   })
 
   describe('while the row is still listed', () => {
@@ -327,7 +339,7 @@ describe('useActivatingPolicies', () => {
 
       rerender({ ...initialProps, signals: executedSignals(row) })
 
-      expect(result.current).toEqual([{ ...row, status: 'activating' }])
+      expect(result.current.activating).toEqual([{ ...row, status: 'activating' }])
       expect(mockGetTransaction).not.toHaveBeenCalled()
     })
 
@@ -337,7 +349,7 @@ describe('useActivatingPolicies', () => {
 
       rerender({ ...initialProps, signals: executedSignals(row), active: INDEXED })
 
-      expect(result.current.map((policy) => policy.status)).toEqual(['activating'])
+      expect(result.current.activating.map((policy) => policy.status)).toEqual(['activating'])
     })
 
     it('should, once the pending policies drop it and its change is served, release it', () => {
@@ -346,7 +358,7 @@ describe('useActivatingPolicies', () => {
 
       rerender({ ...initialProps, signals: executedSignals(row), pending: [], active: INDEXED })
 
-      expect(result.current).toEqual([])
+      expect(result.current.activating).toEqual([])
     })
 
     it('should, when the pending policies drop it before its change is served, keep it activating without a lookup', () => {
@@ -355,7 +367,7 @@ describe('useActivatingPolicies', () => {
 
       rerender({ ...initialProps, signals: executedSignals(row), pending: [] })
 
-      expect(result.current.map((policy) => policy.status)).toEqual(['activating'])
+      expect(result.current.activating.map((policy) => policy.status)).toEqual(['activating'])
       expect(mockGetTransaction).not.toHaveBeenCalled()
     })
 
@@ -373,7 +385,7 @@ describe('useActivatingPolicies', () => {
         })
       })
 
-      expect(result.current).toEqual([])
+      expect(result.current.activating).toEqual([])
     })
 
     it("should, when CGW's details say its transaction failed, release it", () => {
@@ -382,7 +394,7 @@ describe('useActivatingPolicies', () => {
 
       rerender({ ...initialProps, signals: { ...NO_SIGNALS, failed: new Set([getPendingTxId(row)]) } })
 
-      expect(result.current).toEqual([])
+      expect(result.current.activating).toEqual([])
     })
 
     it('should, once its hold ran out, not hold it again while the signal stays on', () => {
@@ -392,7 +404,7 @@ describe('useActivatingPolicies', () => {
 
       rerender({ ...initialProps, signals: executedSignals(row) })
 
-      expect(result.current).toEqual([])
+      expect(result.current.activating).toEqual([])
     })
   })
 
@@ -402,7 +414,7 @@ describe('useActivatingPolicies', () => {
 
       rerender({ ...initialProps, signals: leftQueueSignals(row) })
 
-      await waitFor(() => expect(result.current).toEqual([{ ...row, status: 'activating' }]))
+      await waitFor(() => expect(result.current.activating).toEqual([{ ...row, status: 'activating' }]))
       expect(refetch).toHaveBeenCalledTimes(1)
     })
 
@@ -418,7 +430,7 @@ describe('useActivatingPolicies', () => {
       await act(async () => {})
 
       expect(mockGetTransaction).toHaveBeenCalledTimes(1)
-      expect(result.current).toEqual([])
+      expect(result.current.activating).toEqual([])
     })
 
     it('should look its transaction up once, however often the queue is read again', async () => {

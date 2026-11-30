@@ -17,7 +17,11 @@ import { TxEvent, txDispatch } from '@/services/tx/txEvents'
 import { getStoreInstance } from '@/store'
 import { PendingStatus, setPendingTx } from '@/store/pendingTxsSlice'
 import { server } from '@/tests/server'
-import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import {
+  multisigConfirmationBuilder,
+  multisigExecutionDetailsBuilder,
+  transactionDetailsBuilder,
+} from '@/tests/builders/transactionDetails'
 import {
   act,
   advanceClock,
@@ -54,6 +58,8 @@ const nowSeconds = () => Math.floor(Date.now() / 1_000)
 
 type Cgw = { active: ActivePolicyDto[]; pending: SpacePoliciesGetPendingPoliciesV1ApiResponse }
 
+const executedTxIds = new Set<string>()
+
 const servePolicies = (workspace: AllowlistWorkspace, cgw: Cgw) => {
   serveAllowlistWorkspace(workspace)
   server.use(
@@ -62,7 +68,17 @@ const servePolicies = (workspace: AllowlistWorkspace, cgw: Cgw) => {
     http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, ({ params }) =>
       HttpResponse.json(
         transactionDetailsBuilder()
-          .with({ txId: String(params.id), txStatus: 'SUCCESS' })
+          .with({
+            txId: String(params.id),
+            txStatus: executedTxIds.has(String(params.id)) ? 'SUCCESS' : 'AWAITING_EXECUTION',
+            detailedExecutionInfo: multisigExecutionDetailsBuilder()
+              .with({
+                confirmations: Array.from({ length: workspace.safe.threshold }, () =>
+                  multisigConfirmationBuilder().build(),
+                ),
+              })
+              .build(),
+          })
           .build(),
       ),
     ),
@@ -203,6 +219,27 @@ const queuedSpendingLimit = (
     },
   })
 
+const queuedSpendingLimitRemoval = (workspace: AllowlistWorkspace, { safeTxHash, nonce }: PendingTransactionDto) =>
+  mockPendingDto({
+    safe: safeOf(workspace),
+    safeTxHash,
+    nonce,
+    confirmations: workspace.safe.threshold,
+    confirmationsRequired: workspace.safe.threshold,
+    data: {
+      module: ALLOWANCE_MODULE,
+      changes: [
+        {
+          kind: 'delete-allowance',
+          delegate: PENDING_MOCK_DELEGATE,
+          token: ZERO_ADDRESS,
+          tokenMetadata: mockEthMetadata(),
+        },
+        { kind: 'remove-delegate', delegate: PENDING_MOCK_DELEGATE, removeAllowances: true },
+      ],
+    },
+  })
+
 const spendingLimit = (workspace: AllowlistWorkspace, amount: string) =>
   mockSpendingLimitDto({
     safe: safeOf(workspace),
@@ -234,6 +271,7 @@ const spendingLimit = (workspace: AllowlistWorkspace, amount: string) =>
 const executeInThisBrowser = (workspace: AllowlistWorkspace, { safeTxHash, nonce }: PendingTransactionDto) => {
   const safe = safeOf(workspace)
   const txId = getPendingTxId({ safe, safeTxHash })
+  executedTxIds.add(txId)
   act(() => {
     getStoreInstance().dispatch(
       setPendingTx({ txId, chainId: safe.chainId, safeAddress: safe.address, nonce, status: PendingStatus.INDEXING }),
@@ -276,9 +314,9 @@ const statuses = () => screen.queryAllByTestId('policy-cell-status').map((cell) 
 
 const waitForStatuses = (expected: string[]) => waitFor(() => expect(statuses()).toEqual(expected))
 
-const openRowWithStatus = async ({ user }: ReturnType<typeof renderPage>, status: string) => {
-  const row = (await screen.findAllByTestId('table-row')).find(
-    (candidate) => within(candidate).getByTestId('policy-cell-status').textContent === status,
+const openRowWithStatus = async ({ user }: ReturnType<typeof renderPage>, status: RegExp) => {
+  const row = (await screen.findAllByTestId('table-row')).find((candidate) =>
+    status.test(within(candidate).getByTestId('policy-cell-status').textContent ?? ''),
   )
   if (!row) throw new Error(`No row with status ${status}`)
   await user.click(within(row).getByTestId('policy-open-button'))
@@ -289,6 +327,7 @@ describe('Policies page after a policy transaction executes', () => {
   let workspace: AllowlistWorkspace
 
   beforeEach(() => {
+    executedTxIds.clear()
     workspace = buildAllowlistWorkspace()
     jest.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistRpc(workspace)
@@ -476,7 +515,7 @@ describe('Policies page after a policy transaction executes', () => {
       const cgw: Cgw = { active: [liveAllowlist(workspace)], pending: [queuedApply(workspace, root, apply)] }
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
-      const drawer = await openRowWithStatus(view, 'Apply ready to execute')
+      const drawer = await openRowWithStatus(view, /^Apply ready to execute$/)
       executeInThisBrowser(workspace, apply)
       await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
 
@@ -494,7 +533,7 @@ describe('Policies page after a policy transaction executes', () => {
       const cgw: Cgw = { active: [], pending: [queuedSetup(workspace, setup)] }
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
-      const drawer = await openRowWithStatus(view, 'Ready to execute')
+      const drawer = await openRowWithStatus(view, /^Ready to execute$/)
       executeInThisBrowser(workspace, setup)
       await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
 
@@ -505,6 +544,77 @@ describe('Policies page after a policy transaction executes', () => {
       await waitFor(() =>
         expect(within(screen.getByRole('dialog')).getByTestId('allowlist-status-tags')).toHaveTextContent('Active'),
       )
+    })
+
+    it('should, when a guard removal executes, close the panel once CGW serves it', async () => {
+      const guardRemoval = fullySignedTx(workspace)
+      const cgw: Cgw = { active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] }
+      servePolicies(workspace, cgw)
+      const view = renderPage(workspace)
+      const drawer = await openRowWithStatus(view, /^Ready to execute$/)
+      executeInThisBrowser(workspace, guardRemoval)
+      await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
+
+      cgw.active = []
+      cgw.pending = []
+      await advanceClock(POLLING_INTERVAL)
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('should, when a guard removal executes and a new setup of the Safe is queued, open the setup in the panel once CGW serves the removal', async () => {
+      const guardRemoval = fullySignedTx(workspace)
+      const cgw: Cgw = { active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] }
+      servePolicies(workspace, cgw)
+      const view = renderPage(workspace)
+      const drawer = await openRowWithStatus(view, /^Ready to execute$/)
+      executeInThisBrowser(workspace, guardRemoval)
+      await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
+
+      cgw.active = []
+      cgw.pending = [queuedSetup(workspace, fullySignedTx(workspace, guardRemoval.nonce + 1))]
+      await advanceClock(POLLING_INTERVAL)
+
+      await waitFor(() =>
+        expect(within(screen.getByRole('dialog')).getByTestId('allowlist-status-tags')).toHaveTextContent(
+          /^SetupReady to execute$/,
+        ),
+      )
+    })
+
+    it('should, when a spending limit change executes, show the spending limit in force in the panel once CGW serves it', async () => {
+      const change = fullySignedTx(workspace)
+      const cgw: Cgw = { active: [], pending: [queuedSpendingLimit(workspace, change, ONE_TENTH_ETH)] }
+      servePolicies(workspace, cgw)
+      const view = renderPage(workspace)
+      const drawer = await openRowWithStatus(view, /^Pending/)
+      executeInThisBrowser(workspace, change)
+      await within(drawer).findByTestId('policy-status-activating')
+
+      cgw.active = [spendingLimit(workspace, ONE_TENTH_ETH)]
+      cgw.pending = []
+      await advanceClock(POLLING_INTERVAL)
+
+      expect(await within(screen.getByRole('dialog')).findByTestId('policy-status-active')).toBeInTheDocument()
+    })
+
+    it('should, when a spending limit removal executes, close the panel once CGW serves it', async () => {
+      const removal = fullySignedTx(workspace)
+      const cgw: Cgw = {
+        active: [spendingLimit(workspace, ONE_TENTH_ETH)],
+        pending: [queuedSpendingLimitRemoval(workspace, removal)],
+      }
+      servePolicies(workspace, cgw)
+      const view = renderPage(workspace)
+      const drawer = await openRowWithStatus(view, /^Pending/)
+      executeInThisBrowser(workspace, removal)
+      await within(drawer).findByTestId('policy-status-activating')
+
+      cgw.active = []
+      cgw.pending = []
+      await advanceClock(POLLING_INTERVAL)
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
   })
 })

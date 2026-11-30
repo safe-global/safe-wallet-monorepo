@@ -22,10 +22,12 @@ type ExecutedRow = { policy: QueuedPolicy; since: number; served: boolean }
 /** The executed rows of one space. */
 type ExecutedRows = { resetKey: string | null; byKey: ReadonlyMap<string, ExecutedRow> }
 
-const keyOf = ({ id, safeTxHash }: Pick<QueuedPolicy, 'id' | 'safeTxHash'>): string => `${id}:${safeTxHash}`
+/** A queued row's transaction: an allowlist row keeps its id across its changes. */
+export const toQueuedRowKey = ({ id, safeTxHash }: Pick<QueuedPolicy, 'id' | 'safeTxHash'>): string =>
+  `${id}:${safeTxHash}`
 
 const isListed = (policy: QueuedPolicy, pending: QueuedPolicy[]): boolean =>
-  pending.some((next) => keyOf(next) === keyOf(policy))
+  pending.some((next) => toQueuedRowKey(next) === toQueuedRowKey(policy))
 
 const isChangeServed = (policy: QueuedPolicy, active: Policy[]): boolean =>
   policy.type === 'allowlist' ? isAllowlistChangeServed(policy, active) : isPendingChangeIndexed(policy, active)
@@ -38,6 +40,13 @@ const NO_SIGNALS: Pick<QueuedTxSignals, 'executed' | 'failed' | 'leftQueue'> = {
   executed: new Set(),
   failed: new Set(),
   leftQueue: new Set(),
+}
+
+export type ActivatingPolicies = {
+  /** The executed rows CGW does not serve yet, as activating. */
+  activating: QueuedPolicy[]
+  /** The executed rows whose change CGW served, by `toQueuedRowKey`. */
+  served: ReadonlySet<string>
 }
 
 type Options = {
@@ -58,7 +67,7 @@ export const useActivatingPolicies = (
   pending: QueuedPolicy[],
   active: Policy[],
   { refetch, resetKey, enabled, signals = NO_SIGNALS }: Options,
-): QueuedPolicy[] => {
+): ActivatingPolicies => {
   const [executed, setExecuted] = useState<ExecutedRows>({ resetKey, byKey: new Map() })
   if (executed.resetKey !== resetKey) setExecuted({ resetKey, byKey: new Map() })
   const [getTransaction] = useLazyTransactionsGetTransactionByIdV1Query()
@@ -67,10 +76,10 @@ export const useActivatingPolicies = (
   /** Records rows of the space `forKey` as executed. A row keeps the time it was first recorded, so its hold runs out once. */
   const markExecuted = useCallback((forKey: string | null, rows: QueuedPolicy[]) => {
     setExecuted((current) => {
-      const added = rows.filter((row) => !current.byKey.has(keyOf(row)))
+      const added = rows.filter((row) => !current.byKey.has(toQueuedRowKey(row)))
       if (current.resetKey !== forKey || added.length === 0) return current
       const byKey = new Map(current.byKey)
-      added.forEach((row) => byKey.set(keyOf(row), { policy: row, since: Date.now(), served: false }))
+      added.forEach((row) => byKey.set(toQueuedRowKey(row), { policy: row, since: Date.now(), served: false }))
       return { resetKey: current.resetKey, byKey }
     })
   }, [])
@@ -131,7 +140,7 @@ export const useActivatingPolicies = (
       previous.current.resetKey === resetKey ? previous.current.pending.filter((row) => !isListed(row, pending)) : []
     previous.current = { resetKey, pending }
     gone.forEach((row) => {
-      if (executed.byKey.has(keyOf(row))) return
+      if (executed.byKey.has(toQueuedRowKey(row))) return
       if (signals.executed.has(getPendingTxId(row))) markExecuted(resetKey, [row])
       else void lookUp(row, true)
     })
@@ -142,17 +151,18 @@ export const useActivatingPolicies = (
   useEffect(() => {
     if (!enabled) return
     const left = pending.filter(
-      (row) => signals.leftQueue.has(getPendingTxId(row)) && !lookedUp.current.has(`${resetKey}:${keyOf(row)}`),
+      (row) =>
+        signals.leftQueue.has(getPendingTxId(row)) && !lookedUp.current.has(`${resetKey}:${toQueuedRowKey(row)}`),
     )
     if (left.length === 0) return
 
-    left.forEach((row) => lookedUp.current.add(`${resetKey}:${keyOf(row)}`))
+    left.forEach((row) => lookedUp.current.add(`${resetKey}:${toQueuedRowKey(row)}`))
     // Deleted and replaced transactions leave the queue too, and the pending policies tell those apart.
     refetch()
     left.forEach((row) => void lookUp(row, false))
   }, [enabled, resetKey, pending, signals.leftQueue, refetch, lookUp])
 
-  return useMemo(
+  const activating = useMemo(
     () =>
       [...executed.byKey.values()]
         .filter(
@@ -162,4 +172,10 @@ export const useActivatingPolicies = (
         .map(({ policy }) => ({ ...policy, status: 'activating' as const })),
     [executed.byKey, now, active, pending],
   )
+  const served = useMemo(
+    () => new Set([...executed.byKey].filter(([, row]) => row.served).map(([key]) => key)),
+    [executed.byKey],
+  )
+
+  return useMemo(() => ({ activating, served }), [activating, served])
 }

@@ -124,6 +124,8 @@ export type SpacePoliciesResult = {
   allowlistApplyRequests: ReadonlyMap<string, ApplyAllowlistFlowData>
   /** A removal's second root, which the guard removal applies with it, keyed by the allowlist's row id. */
   guardRemovalCleanups: ReadonlyMap<string, GuardRemovalCleanup>
+  /** The queued rows whose executed change CGW now serves, by `toQueuedRowKey`; their panel shows what replaced them. */
+  servedRows?: ReadonlySet<string>
   isLoading: boolean
   isError: boolean
   refetch: () => void
@@ -265,7 +267,7 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     refetchPending()
   }, [refetchActive, refetchPending])
   const signals = useQueuedTxSignals(queuedRows, spaceId)
-  const activatingRows = useActivatingPolicies(queuedRows, listed, {
+  const { activating: activatingRows, served: servedRows } = useActivatingPolicies(queuedRows, listed, {
     refetch: refetchHeld,
     resetKey: spaceId,
     enabled: !skip,
@@ -298,6 +300,7 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     policies,
     allowlistApplyRequests: delayed.applyRequests,
     guardRemovalCleanups: delayed.guardRemovalCleanups,
+    servedRows,
     isLoading: isLoadingActive,
     isError: active.isError,
     refetch,
