@@ -7,6 +7,7 @@ import { ContactSource, useMergedAddressBooks, type ExtendedContact } from '@/ho
 import useNameResolver from '@/components/common/AddressInput/useNameResolver'
 import { useChain } from '@/hooks/useChains'
 import { chainBuilder } from '@/tests/builders/chains'
+import { spaceAddressBookItemBuilder } from '@/tests/builders/space'
 import {
   RECIPIENT_DUPLICATE_ERROR,
   RECIPIENT_FALLBACK_NAME,
@@ -39,16 +40,7 @@ const OTHER_CHAIN_ID = '1'
 const SAFE_ADDRESS = fakerChecksummedAddress()
 
 const contact = (name: string, source: ContactSource, chainIds = [CHAIN_ID]): ExtendedContact => ({
-  name,
-  address: fakerChecksummedAddress(),
-  chainIds,
-  tagIds: [],
-  createdBy: '',
-  createdByUserId: 0,
-  lastUpdatedBy: '',
-  lastUpdatedByUserId: 0,
-  createdAt: '',
-  updatedAt: '',
+  ...spaceAddressBookItemBuilder().with({ name, chainIds }).build(),
   source,
 })
 
