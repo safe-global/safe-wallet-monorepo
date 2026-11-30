@@ -62,7 +62,9 @@ const setUp = (status: 'none' | 'known') => {
 
 const buildAndSave = async () => {
   const build = renderHook(() => useBuildAllowlistTransaction(rules), { wrapper })
-  await waitFor(() => expect(build.result.current.configurations).toBeDefined())
+  await waitFor(() => {
+    if (!build.result.current.configurations) throw new Error('The setup is not built yet')
+  })
   const { configurations, root } = build.result.current
   const save = renderHook(() => useSaveAllowlistConfiguration(), { wrapper })
   await act(async () => {
