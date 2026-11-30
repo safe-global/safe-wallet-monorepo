@@ -20,12 +20,12 @@ import { useHeldRequests } from '../../../hooks/useHeldRequests'
 import {
   createInvalidateRootTx,
   createRequestConfigurationTx,
+  getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 
 const mockServices = jest.requireActual('@/features/policy-guard/public/services/allowlistConfigurations')
 const { withFirstSetupDefaults } = jest.requireActual('@/features/policy-guard/services/firstSetupDefaults')
-const { getConfigurationRoot } = jest.requireActual('@/features/policy-guard/public/services/policyGuardEncoders')
 
 jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),

@@ -24,6 +24,7 @@ import {
   encodeErc20TransferPolicyData,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
+import { getConfigurationRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { getDefaultFallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { POLICY_GUARD_DELAY_SECONDS } from '@safe-global/utils/features/policy-guard/constants'
@@ -819,7 +820,6 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
-    const { getConfigurationRoot } = jest.requireActual('@/features/policy-guard/public/services/policyGuardEncoders')
     expect(mockSave).toHaveBeenCalledWith({ configurations: changeSet, root: getConfigurationRoot(changeSet) })
   })
 })

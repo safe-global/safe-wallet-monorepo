@@ -5,15 +5,17 @@ import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/comp
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import type { AllowlistRule } from '../../types'
 import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
+import {
+  buildAllowlistConfigurations,
+  clearGuardExitConfigurations,
+} from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { getConfigurationRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
 import { useCurrentSpaceId } from '../../../../../public/hooks/useCurrentSpaceId'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { usePoliciesCreateConfigurationRequestV1Mutation } from '@/store/api/gateway/spacePolicies'
 import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfiguration'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
-
-const mockConfigs = jest.requireActual('@/features/policy-guard/public/services/allowlistConfigurations')
-const mockEncoders = jest.requireActual('@/features/policy-guard/public/services/policyGuardEncoders')
 
 jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
@@ -98,7 +100,7 @@ describe('allowlist configuration root', () => {
         data,
       })),
     )
-    expect(root).toBe(mockEncoders.getConfigurationRoot(saved))
+    expect(root).toBe(getConfigurationRoot(saved))
   })
 
   it('is the same root in the built requestConfiguration call and the saved request', async () => {
@@ -112,9 +114,6 @@ describe('allowlist configuration root', () => {
 
     expect(posted).toMatch(/^0x[0-9a-f]{64}$/)
     expect(decoded?.args[0]).toBe(posted)
-    expect(saved).toEqual([
-      ...mockConfigs.clearGuardExitConfigurations(SAFE),
-      ...mockConfigs.buildAllowlistConfigurations(CHAIN_ID, rules),
-    ])
+    expect(saved).toEqual([...clearGuardExitConfigurations(SAFE), ...buildAllowlistConfigurations(CHAIN_ID, rules)])
   })
 })
