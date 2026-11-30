@@ -18,6 +18,7 @@ import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/se
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest, ERC20_TRANSFER_SELECTOR, NATIVE_TRANSFER_SELECTOR } from './applyAllowlistRequest'
+import { getApplyStage } from './allowlistStatus'
 
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
@@ -143,7 +144,9 @@ export const getApplicableCleanup = (
   cleanup: GuardRemovalCleanup | undefined,
   nowMs: number,
 ): PolicyConfiguration[] | undefined =>
-  cleanup && cleanup.readyAt * 1_000 <= nowMs && nowMs < cleanup.expiresAt * 1_000 ? cleanup.configurations : undefined
+  cleanup && getApplyStage({ appliesAt: cleanup.readyAt, expiresAt: cleanup.expiresAt }, nowMs) === 'ready'
+    ? cleanup.configurations
+    : undefined
 
 export type MergedDelayedGuardRequests = {
   /** The active rows, each live allowlist showing the change it waits for, then a first allowlist's rows. */

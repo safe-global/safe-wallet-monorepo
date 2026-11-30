@@ -21,7 +21,10 @@ import {
   type AllowlistState,
   type AllowlistStatusBadge,
 } from '@safe-global/views/features/spaces/components/Policies/allowlistStatus'
-import type { AllowlistTxOutcome } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import type {
+  AllowlistTxOutcome,
+  ApplyStage,
+} from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
 export type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
 
@@ -81,11 +84,22 @@ const resolveQueued = (policy: PendingAllowlistPolicy, nowMs: number): Allowlist
   return isSigned ? states.readyToExecute : states.pending
 }
 
-const resolveScheduled = ({ operation, appliesAt, expiresAt }: AllowlistScheduledChange, nowMs: number) => {
-  const states = changeStatesOf(operation)
-  if (expiresAt !== undefined && expiresAt * 1_000 <= nowMs) return states.expired
+/** Whether a requested change waits out the delay, can be applied, or has expired. */
+export const getApplyStage = (
+  { appliesAt, expiresAt }: Pick<AllowlistScheduledChange, 'appliesAt' | 'expiresAt'>,
+  nowMs: number,
+): ApplyStage => {
+  if (expiresAt !== undefined && expiresAt * 1_000 <= nowMs) return 'expired'
 
-  return appliesAt * 1_000 <= nowMs ? states.readyToApply : states.inDelay
+  return appliesAt * 1_000 <= nowMs ? 'ready' : 'waiting'
+}
+
+const resolveScheduled = (change: AllowlistScheduledChange, nowMs: number) => {
+  const states = changeStatesOf(change.operation)
+  const stage = getApplyStage(change, nowMs)
+  if (stage === 'expired') return states.expired
+
+  return stage === 'ready' ? states.readyToApply : states.inDelay
 }
 
 /** Which state the allowlist is in, as far as its row tells. */

@@ -41,7 +41,7 @@ import {
   type AllowlistTxOutcome,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { POLICY_CHANGE_DELAY } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { getAllowlistOutcome } from '../utils/allowlistStatus'
+import { getAllowlistOutcome, getApplyStage } from '../utils/allowlistStatus'
 
 /** The request executed and waits out the guard's delay: the apply button stays disabled until then. */
 export type ScheduledDrawerState = {
@@ -146,14 +146,16 @@ const resolveReadyToApply = (
 }
 
 const resolveScheduled = (
-  { operation, appliesAt, expiresAt }: AllowlistScheduledChange,
+  change: AllowlistScheduledChange,
   viewer: Viewer,
   nowMs: number,
 ): ScheduledDrawerState | ReadyToApplyDrawerState | ExpiredRequestDrawerState => {
-  if (expiresAt !== undefined && expiresAt * 1_000 <= nowMs) {
+  const { operation } = change
+  const stage = getApplyStage(change, nowMs)
+  if (stage === 'expired') {
     return { kind: 'expired-request', operation, action: 'discard', helper: EXPIRED_HELPER[operation] }
   }
-  if (appliesAt * 1_000 <= nowMs) return resolveReadyToApply(operation, viewer)
+  if (stage === 'ready') return resolveReadyToApply(operation, viewer)
 
   return { kind: 'scheduled', operation, action: 'apply-later', disabled: true }
 }
