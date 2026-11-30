@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode, Ref } from 'react'
 import { TableBody, TableHead, TableHeader, TableRow, tableVariants } from '@safe-global/views/components/ui/table'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import CollapseAllButton, {
   type CollapseAllButtonProps,
 } from '@safe-global/views/features/spaces/components/SpaceQueue/CollapseAllButton'
@@ -46,6 +47,13 @@ const SpaceAssetsTable = ({ collapseAll, scrollsX, panelRef, children }: SpaceAs
           </TableHead>
           <TableHead scope="col" className="px-4 py-2.5 text-right">
             Balance
+          </TableHead>
+          <TableHead scope="col" className="px-4 py-2.5 text-right">
+            {/* As on the Safe's Assets page */}
+            <Tooltip>
+              <TooltipTrigger render={<span>Weight</span>} />
+              <TooltipContent>Based on total tokens or positions value</TooltipContent>
+            </Tooltip>
           </TableHead>
           <TableHead scope="col" className="px-4 py-2.5 text-right">
             Value

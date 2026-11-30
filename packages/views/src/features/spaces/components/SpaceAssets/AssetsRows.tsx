@@ -35,6 +35,8 @@ type AssetsGroupRowProps = {
   title: string
   /** The networks the group spans */
   chains: ChainInfo[]
+  /** Share of the total value */
+  weight?: string
   value: ReactNode
   collapsed: boolean
   onToggle: () => void
@@ -45,6 +47,7 @@ export const AssetsGroupRow = ({
   logo,
   title,
   chains,
+  weight,
   value,
   collapsed,
   onToggle,
@@ -77,6 +80,7 @@ export const AssetsGroupRow = ({
       <Networks chains={chains} />
     </TableCell>
     <TableCell className={BAND_CELL} />
+    <TableCell className={`text-right text-sm tabular-nums text-muted-foreground ${BAND_CELL}`}>{weight}</TableCell>
     <TableCell className={`rounded-r-lg text-right text-sm font-semibold tabular-nums ${BAND_CELL}`}>{value}</TableCell>
   </TableRow>
 )
@@ -87,6 +91,8 @@ type AssetHoldingRowProps = {
   subtitle?: string
   chains: ChainInfo[]
   balance: string
+  /** Share of its band's value, tokens or positions */
+  weight?: string
   value: ReactNode
   /** The 24h change, under the value as on the Safe's Assets page */
   change?: ReactNode
@@ -102,6 +108,7 @@ export const AssetHoldingRow = ({
   subtitle,
   chains,
   balance,
+  weight,
   value,
   change,
   owners,
@@ -131,6 +138,7 @@ export const AssetHoldingRow = ({
     <TableCell className="text-right tabular-nums text-muted-foreground">
       <span className="block truncate">{balance}</span>
     </TableCell>
+    <TableCell className="text-right tabular-nums text-muted-foreground">{weight}</TableCell>
     <TableCell className="text-right font-medium tabular-nums">
       <div>{value}</div>
       {change && <div className="text-sm font-normal">{change}</div>}

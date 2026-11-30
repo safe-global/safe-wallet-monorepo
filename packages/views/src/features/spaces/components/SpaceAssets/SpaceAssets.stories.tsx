@@ -50,6 +50,7 @@ export const Table: Story = {
       <AssetsGroupRow
         logo={<GroupIcon />}
         title="Tokens"
+        weight="89.09%"
         chains={[ETHEREUM, GNOSIS, BASE]}
         value="$ 17,818"
         collapsed={false}
@@ -61,6 +62,7 @@ export const Table: Story = {
         subtitle="SAFE"
         chains={[ETHEREUM]}
         balance="50,000 SAFE"
+        weight="53.32%"
         value="$ 9,500"
       />
       <AssetHoldingRow
@@ -69,6 +71,7 @@ export const Table: Story = {
         subtitle="USDC"
         chains={[ETHEREUM, GNOSIS]}
         balance="4,500 USDC"
+        weight="25.26%"
         value="$ 4,500.12"
         change={<FiatChange change="-0.02" inline />}
       />
@@ -78,6 +81,7 @@ export const Table: Story = {
         subtitle="ETH"
         chains={[ETHEREUM, BASE]}
         balance="3.5 ETH"
+        weight="21.43%"
         value="$ 3,818.42"
         change={<FiatChange change="2.31" inline />}
         owners={ETH_OWNERS}
@@ -86,6 +90,7 @@ export const Table: Story = {
       <AssetsGroupRow
         logo={<GroupIcon positions />}
         title="Positions"
+        weight="10.91%"
         chains={[ETHEREUM]}
         value="$ 2,182"
         collapsed={false}
@@ -97,6 +102,7 @@ export const Table: Story = {
         subtitle="ETH · Staking protocol · Staked"
         chains={[ETHEREUM]}
         balance="2 ETH"
+        weight="100.00%"
         value="$ 2,182"
       />
       <AssetsNoteRow isLoading>Loading the assets of 3 more Safe networks…</AssetsNoteRow>

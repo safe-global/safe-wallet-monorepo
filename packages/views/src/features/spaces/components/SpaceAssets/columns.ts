@@ -1,4 +1,4 @@
-export const ASSETS_COLUMNS = ['Toggle', 'Asset', 'Network', 'Balance', 'Value'] as const
+export const ASSETS_COLUMNS = ['Toggle', 'Asset', 'Network', 'Balance', 'Weight', 'Value'] as const
 
 export type AssetsColumn = (typeof ASSETS_COLUMNS)[number]
 
@@ -8,8 +8,9 @@ export const ASSETS_COLUMN_WIDTHS: Record<AssetsColumn, number | undefined> = {
   Asset: undefined,
   Network: 160,
   Balance: 176,
+  Weight: 96,
   Value: 136,
 }
 
 /** Asset keeps at least 200px */
-export const ASSETS_TABLE_MIN_WIDTH = 'min-w-[736px]'
+export const ASSETS_TABLE_MIN_WIDTH = 'min-w-[832px]'

@@ -135,6 +135,24 @@ describe('SpaceAssets', () => {
       expect(within(eth).getByText(formatPercentage(0.05))).toBeInTheDocument()
     })
 
+    it('shows the weight of each token in the tokens and of the tokens in the total, before the value', () => {
+      render(<SpaceAssets />)
+
+      const [band] = screen.getAllByTestId('space-assets-group')
+      const [eth, usdc] = screen.getAllByTestId('space-assets-row')
+      expect(within(band).getByText(formatPercentage(1))).toBeInTheDocument()
+      expect(within(eth).getByText(formatPercentage(6000 / 6001))).toBeInTheDocument()
+      expect(within(usdc).getByText(formatPercentage(1 / 6001))).toBeInTheDocument()
+      expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+        expect.any(String),
+        'Asset',
+        'Network',
+        'Balance',
+        'Weight',
+        'Value',
+      ])
+    })
+
     it('lists the Safes holding a token, with their share, when the token is hovered', async () => {
       const { user } = renderWithUserEvent(<SpaceAssets />)
 
