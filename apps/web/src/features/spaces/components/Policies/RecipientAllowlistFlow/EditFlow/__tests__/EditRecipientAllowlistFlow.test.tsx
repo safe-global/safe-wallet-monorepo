@@ -1,5 +1,5 @@
 import { Children, useState, type ReactNode } from 'react'
-import { render, screen, fireEvent } from '@/tests/test-utils'
+import { fakerChecksummedAddress, render, renderWithUserEvent, screen, fireEvent } from '@/tests/test-utils'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { TxFlowType } from '@/services/analytics/types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
@@ -205,6 +205,25 @@ describe('EditRecipientAllowlistFlow', () => {
     recipientChips().forEach((recipient) => expect(recipient).toHaveAttribute('aria-pressed', 'true'))
     expect(screen.getByTestId('safe-account-readonly')).toBeInTheDocument()
     expect(screen.queryByTestId('safe-account-selector')).not.toBeInTheDocument()
+  })
+
+  it('should, when the connected wallet no longer lists the Safe, keep the Safe selector disabled', async () => {
+    const otherSafe = fakerChecksummedAddress()
+    jest.mocked(useRecipientAllowlistSafeAccounts).mockReturnValue({
+      accounts: groupSafeAccounts([{ ...treasury, id: buildSafeAccountId(chainId, otherSafe), address: otherSafe }]),
+      isLoading: false,
+      isError: false,
+      hasWallet: true,
+      signersOnly: false,
+      refetch: jest.fn(),
+      hasSelectableAccount: true,
+    })
+    const { user } = renderWithUserEvent(<EditRecipientAllowlistFlow policy={policy} />)
+
+    await user.click(screen.getByTestId('safe-account-selector'))
+
+    expect(screen.getByTestId('safe-account-selector')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryAllByRole('option')).toHaveLength(0)
   })
 
   it('should show the edit copy in the summary and the section descriptions', () => {

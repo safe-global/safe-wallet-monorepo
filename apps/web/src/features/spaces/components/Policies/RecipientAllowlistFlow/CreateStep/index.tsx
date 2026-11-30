@@ -144,6 +144,8 @@ const CreateRecipientAllowlistPolicy = (): ReactElement => {
               description: getNestedSafesNoticeText('recipient allowlists'),
             }}
             readOnly={isEditMode}
+            // The read-only field needs the Safe in `accounts`; a wallet switch can drop it, and the edit must keep it
+            disabled={isEditMode}
             autoFocus={!isEditMode}
             id="recipient-allowlist-safe-account"
           />
