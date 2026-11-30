@@ -265,6 +265,17 @@ describe('RecipientsField', () => {
     expect(screen.queryByRole('option')).not.toBeInTheDocument()
   })
 
+  it('should, when an ENS name resolves to a recipient already listed, show the duplicate error instead of an option', async () => {
+    resolveEnsName({ address: DUPLICATE, name: ENS_NAME })
+    const { user } = renderField({ recipients: [{ address: DUPLICATE }] })
+
+    await user.click(search())
+    await user.type(search(), ENS_NAME)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(RECIPIENT_DUPLICATE_ERROR)
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+  })
+
   it('should, when creating, show a recipient chip named from the address book, or as new, with its short address', () => {
     const unknown = fakerChecksummedAddress()
     renderField({ recipients: [{ address: ALICE.address }, { address: unknown }] })
