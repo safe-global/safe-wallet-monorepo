@@ -180,6 +180,17 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(mockFlowProps).not.toHaveBeenCalled()
   })
 
+  it("should, when the Safe's tokens cannot be read, load the tokens again on Retry", () => {
+    const refetch = jest.fn()
+    holdTokens({ isError: true, addresses: [], refetch })
+    renderFlow()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(mockRefetchSafe).not.toHaveBeenCalled()
+  })
+
   it('should keep the form open, when a later token refetch fails', () => {
     const { rerender } = renderFlow()
 
