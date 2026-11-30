@@ -81,13 +81,14 @@ describe('useScenario', () => {
     expect(result.current[0]).toEqual(DEFAULT_SCENARIO)
   })
 
-  it('starts in the Pro Workspace on the Safe filter layout', () => {
+  it('starts in the Pro Workspace on the new shell, with a Safe opening its own sidebar', () => {
     expect(DEFAULT_SCENARIO).toMatchObject({
       layout: 'filter',
       context: 'workspace',
       plan: 'paid',
       brand: 'wordmark',
       tier: 'business',
+      safeNav: 'sidebar',
     })
   })
 })

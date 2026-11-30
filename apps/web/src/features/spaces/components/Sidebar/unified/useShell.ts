@@ -14,6 +14,8 @@ import {
   getPickSafeHref,
   getShellLink,
   getShellPageKey,
+  isWorkspacePage,
+  SHELL_PAGES,
   type ShellContext,
   type ShellLink,
   type ShellPageKey,
@@ -88,15 +90,19 @@ export const useShell = (): Shell => {
     (target: Context, nextSafe: string | null, page?: ShellPageKey) => {
       const next = workspaces.find((w) => w.context === target) ?? workspaces[0]
       if (next.context !== scenario.context) update({ context: next.context })
+      const current = page ?? pageKey
+      // A Safe's own sidebar has no Workspace pages, so opening a Safe from one lands on its Overview.
+      const leavesWorkspacePage =
+        scenario.safeNav === 'sidebar' && !!nextSafe && !!current && isWorkspacePage(SHELL_PAGES[current])
       return router.push(
-        getPickSafeHref(page ?? pageKey, {
+        getPickSafeHref(leavesWorkspacePage ? 'overview' : current, {
           isWorkspace: next.context === 'workspace',
           hasPro: next.summary.hasPro,
           safe: nextSafe ?? undefined,
         }),
       )
     },
-    [workspaces, scenario.context, update, router, pageKey],
+    [workspaces, scenario.context, scenario.safeNav, update, router, pageKey],
   )
 
   return {

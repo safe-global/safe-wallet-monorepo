@@ -8,8 +8,14 @@ import { formatSafeAddress, getSafeAddress } from './fixtures'
 import { SafeList } from './SafeList'
 import type { Shell } from './useShell'
 
+type SafeItemProps = {
+  shell: Shell
+  /** Off where a Back row above already leaves the Safe. */
+  isClearable?: boolean
+}
+
 /** The picked Safe as its own item. It opens the same Safe list as the switcher, and × goes back to All Safes. */
-export const SafeItem = ({ shell }: { shell: Shell }): ReactElement | null => {
+export const SafeItem = ({ shell, isClearable = true }: SafeItemProps): ReactElement | null => {
   const { pickedSafe, workspace, hasAllSafes } = shell
   const { isMobile, setOpenMobile } = useSidebar()
   const [isOpen, setIsOpen] = useState(false)
@@ -57,7 +63,7 @@ export const SafeItem = ({ shell }: { shell: Shell }): ReactElement | null => {
           />
         </PopoverContent>
       </Popover>
-      {hasAllSafes && (
+      {hasAllSafes && isClearable && (
         <Button
           variant="ghost"
           size="icon-xs"

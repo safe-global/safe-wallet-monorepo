@@ -5,13 +5,15 @@ export type SafeCount = 1 | 3 | 12
 export type Role = 'admin' | 'member'
 export type Viewport = 'desktop' | 'mobile'
 export type Context = 'accounts' | 'workspace'
-/** Today: the production sidebars and header. Filter: one app bar and one sidebar, filtered by the picked Safe. */
+/** Today: the production sidebars and header. Filter: the new shell, one app bar and one sidebar. */
 export type Layout = 'today' | 'filter'
 
 /** What sits beside the logo in the app bar: the Safe wordmark, or the workspace's name and plan. */
 export type Brand = 'wordmark' | 'workspace'
 /** The paid plan a Workspace is on, or is trialling. */
 export type Tier = 'pro' | 'business' | 'enterprise'
+/** What a picked Safe does to the sidebar: narrows the one list, or swaps it for the Safe's own list with a Back row. */
+export type SafeNav = 'filter' | 'sidebar'
 
 export type Scenario = {
   plan: PlanState
@@ -23,9 +25,10 @@ export type Scenario = {
   layout: Layout
   brand: Brand
   tier: Tier
+  safeNav: SafeNav
 }
 
-/** Starts in the Pro Workspace, on the Safe filter layout. */
+/** Starts in the Pro Workspace, on the new shell, where an opened Safe gets its own sidebar. */
 export const DEFAULT_SCENARIO: Scenario = {
   plan: 'paid',
   safes: 3,
@@ -35,6 +38,7 @@ export const DEFAULT_SCENARIO: Scenario = {
   layout: 'filter',
   brand: 'wordmark',
   tier: 'business',
+  safeNav: 'sidebar',
 }
 
 export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [
@@ -48,7 +52,7 @@ export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [
 
 /** The switch and the scenario live in localStorage, so the mobile frame (same origin) follows the outer bar. */
 export const SWITCH_KEY = 'unifiedSidebarPrototype'
-export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v3'
+export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v4'
 const CHANGE_EVENT = 'unified-sidebar-prototype-change'
 
 /** The stand-in page for locked items and pages with no route yet. */
@@ -137,7 +141,7 @@ export const useScenario = (): [Scenario, (patch: Partial<Scenario>) => void] =>
   return [scenario, update]
 }
 
-/** The prototype is on and showing the Safe filter layout: one app bar across the top and the new sidebar. */
+/** The prototype is on and showing the new shell: one app bar across the top and the new sidebar. */
 export const useIsShellOn = (): boolean => {
   const isOn = useIsPrototypeOn()
   const [scenario] = useScenario()

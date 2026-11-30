@@ -11,7 +11,7 @@ import { TxModalContext } from '@/components/tx-flow'
 import { AppRoutes } from '@/config/routes'
 import Breadcrumbs from '@/components/common/Breadcrumbs'
 import { useParentSafe } from '@/hooks/useParentSafe'
-import { useRouterGuard } from '@/hooks/useRouterGuard'
+import { useRouterGuard, type ActivationGuard, type UseGuard } from '@/hooks/useRouterGuard'
 import { useFlowActivationGuard } from '@/hooks/useRouterGuard/activationGuards/useFlowActivationGuard'
 import useKeyboardObserver from '@/hooks/useKeyboardObserver/useKeyboardObserver'
 import { useIsTopbarElevated, useIsTopbarAboveOverlay } from '@/hooks/useTopbarElevation'
@@ -22,7 +22,7 @@ import SafeWorkspaceSignInDialog from '@/features/spaces/public/components/SafeW
 import SafeWorkspaceChooserDialog from '@/features/spaces/public/components/SafeWorkspaceChooserDialog'
 import WorkspaceTour from '@/features/spaces/public/components/WorkspaceTour'
 import UnifiedShellStandIn from '@/features/spaces/public/components/UnifiedShellStandIn'
-import { useIsUnifiedShell } from '@/features/spaces/public/hooks/useIsUnifiedShell'
+import { useIsMockWorkspacePage, useIsUnifiedShell } from '@/features/spaces/public/hooks/useIsUnifiedShell'
 
 const STATIC_PAGE_ROUTES = [AppRoutes.licenses, AppRoutes.imprint, AppRoutes.cookie]
 
@@ -40,12 +40,20 @@ const NO_HEADER_ROUTES = [
 // soft brand-green glow behind their content.
 const WELCOME_LIST_ROUTES = [AppRoutes.welcome.accounts, AppRoutes.welcome.spaces]
 
+const allowPage: ActivationGuard = async () => ({ success: true })
+
+/** Design prototype, off in production builds: its Workspace is mocked, so those pages skip the sign-in redirect. */
+const usePageGuard: UseGuard = () => {
+  const guard = useFlowActivationGuard()
+  return useIsMockWorkspacePage() ? { activationGuard: allowPage } : guard
+}
+
 const PageLayout = ({ pathname, children }: { pathname: string; children: ReactElement }): ReactElement => {
   const [isProductionSidebarRoute, isAnimated] = useIsSidebarRoute(pathname)
   // Design prototype, off in production builds: one app bar across the top, with the sidebar under it.
   const isUnifiedShell = useIsUnifiedShell()
   const isSidebarRoute = isUnifiedShell || isProductionSidebarRoute
-  const isMockWorkspacePage = isUnifiedShell && pathname.startsWith(AppRoutes.spaces.index)
+  const isMockWorkspacePage = useIsMockWorkspacePage()
   const [isSidebarOpen, setSidebarOpen] = useState<boolean>(true)
   const [isSidebarExpanded, setSidebarExpanded] = useState<boolean>(true)
   const [isBatchOpen, setBatchOpen] = useState<boolean>(false)
@@ -56,7 +64,7 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
   const parentSafe = useParentSafe()
   const menuToggleHandler = isSidebarRoute ? setSidebarOpen : undefined
 
-  useRouterGuard({ useGuard: useFlowActivationGuard })
+  useRouterGuard({ useGuard: usePageGuard })
   useKeyboardObserver()
   const isTopbarElevated = useIsTopbarElevated()
   const isTopbarAboveOverlay = useIsTopbarAboveOverlay()

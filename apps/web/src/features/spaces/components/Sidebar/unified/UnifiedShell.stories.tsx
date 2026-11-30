@@ -79,7 +79,7 @@ const Canvas = (): ReactElement => {
   )
 }
 
-type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role' | 'brand' | 'tier'> & {
+type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role' | 'brand' | 'tier' | 'safeNav'> & {
   /** Where the story opens: every Safe of the workspace, or its first Safe. */
   start: 'allSafes' | 'safe'
 }
@@ -118,11 +118,12 @@ const meta = {
     role: DEFAULT_SCENARIO.role,
     brand: DEFAULT_SCENARIO.brand,
     tier: DEFAULT_SCENARIO.tier,
+    safeNav: DEFAULT_SCENARIO.safeNav,
     start: 'allSafes',
   },
   argTypes: {
     layout: {
-      control: { type: 'inline-radio', labels: { today: 'Today', filter: 'Safe filter' } },
+      control: { type: 'inline-radio', labels: { today: 'Today', filter: 'New shell' } },
       options: ['today', 'filter'],
     },
     context: {
@@ -140,6 +141,10 @@ const meta = {
       options: ['wordmark', 'workspace'],
     },
     tier: { control: 'inline-radio', options: ['pro', 'business', 'enterprise'] },
+    safeNav: {
+      control: { type: 'inline-radio', labels: { sidebar: 'Own sidebar', filter: 'Filters the sidebar' } },
+      options: ['sidebar', 'filter'],
+    },
     start: {
       control: { type: 'inline-radio', labels: { allSafes: 'All Safes', safe: 'First Safe' } },
       options: ['allSafes', 'safe'],
@@ -171,10 +176,10 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Where the demo starts: a paid Workspace on All Safes. No This Safe group until a Safe is picked. */
+/** Where the demo starts: a paid Workspace on All Safes, with its pages, its Safes and the Workspace group. */
 export const ProWorkspace: Story = {}
 
-/** A Safe picked in the Workspace: its own item under the switcher, the address in the bar, and the This Safe group. */
+/** A Safe opened in the Workspace: a Back row, the Safe, then the Safe's own list. The address is in the bar. */
 export const ProWorkspaceSafePicked: Story = { args: { start: 'safe' } }
 
 export const ProWorkspaceTwelveSafes: Story = { args: { safes: 12, start: 'safe' } }
@@ -182,10 +187,10 @@ export const ProWorkspaceTwelveSafes: Story = { args: { safes: 12, start: 'safe'
 /** Members get the same list. Members, Plan and Workspace settings are view only in the switcher menu. */
 export const ProWorkspaceMember: Story = { args: { role: 'member', start: 'safe' } }
 
-/** Free with one Safe: today's list in today's order, "New transaction", no All Safes and no × on the Safe. */
+/** Free with one Safe: today's list in today's order, "New transaction", no All Safes and no Back row. */
 export const FreeOneSafe: Story = { args: { plan: 'free', context: 'accounts', safes: 1, start: 'safe' } }
 
-/** Free with several Safes: the button reads "New" and the Workspace group is locked. */
+/** Free with several Safes: Back leads to My accounts, the button reads "New" and the Workspace group is locked. */
 export const FreeSeveralSafes: Story = { args: { plan: 'free', context: 'accounts', start: 'safe' } }
 
 /** All Safes on Free is the account list. Views across Safes are locked previews, the rest ask which Safe. */
@@ -216,6 +221,15 @@ export const WorkspaceAndPlanInBarEnterprise: Story = { args: { brand: 'workspac
 
 export const WorkspaceAndPlanInBarFree: Story = {
   args: { brand: 'workspace', plan: 'free', context: 'accounts', start: 'safe' },
+}
+
+/** The earlier option, as in the Sheet: a picked Safe narrows the one list and adds a This Safe group. */
+export const SafeFilter: Story = { args: { safeNav: 'filter', start: 'safe' } }
+
+export const SafeFilterAllSafes: Story = { args: { safeNav: 'filter' } }
+
+export const SafeFilterFree: Story = {
+  args: { safeNav: 'filter', plan: 'free', context: 'accounts', start: 'safe' },
 }
 
 /** Below 900 the sidebar is a drawer and the bar keeps the Safe's name, a one-tap Safe switch and New. */

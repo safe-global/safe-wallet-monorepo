@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement } from 'react'
+import { useRef, useState, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronRight, ChevronsUpDown, Sparkles, UserRound } from 'lucide-react'
 import { SidebarMenuButton, useSidebar } from '@safe-global/views/components/ui/sidebar'
@@ -46,10 +46,27 @@ export const ContextAvatar = ({ context, small }: { context: Context; small?: bo
   </Avatar>
 )
 
+type WorkspaceMenuProps = {
+  shell: Shell
+  /** The button that opens the menu, as a render element. Its content is `children`. */
+  trigger: ReactElement
+  children: ReactNode
+  /** No room beside the menu, as in the phone drawer: the Safe list opens under its workspace. */
+  isStacked?: boolean
+  onNavigate?: () => void
+  contentClassName?: string
+}
+
 /** One control for where you are: each workspace, and beside it the Safes of the one you point at. */
-export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => {
+export const WorkspaceMenu = ({
+  shell,
+  trigger,
+  children,
+  isStacked = false,
+  onNavigate,
+  contentClassName,
+}: WorkspaceMenuProps): ReactElement => {
   const { workspace, workspaces, isWorkspace, role, scenario } = shell
-  const { isMobile, setOpenMobile } = useSidebar()
   const [isOpen, setIsOpen] = useState(false)
   const [listed, setListed] = useState<Context | null>(null)
   const [isSearchFocused, setIsSearchFocused] = useState(false)
@@ -63,7 +80,7 @@ export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => 
 
   const close = () => {
     handleOpenChange(false)
-    if (isMobile) setOpenMobile(false)
+    onNavigate?.()
   }
 
   const pick = (target: MockWorkspace, safe: string | null) => {
@@ -73,36 +90,13 @@ export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => 
 
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
-      <PopoverTrigger
-        render={
-          <SidebarMenuButton
-            size="lg"
-            className={css.spaceSelector}
-            aria-label={`${workspace.name}, ${workspace.summary.short ?? workspace.summary.label}, ${formatSafeCount(workspace.safes.length)}. Switch workspace or Safe`}
-            data-testid="unified-workspace-switcher"
-          />
-        }
-      >
-        <ContextAvatar context={workspace.context} />
-        <div className={css.spaceSelectorText}>
-          <span className={css.spaceSelectorName}>{workspace.name}</span>
-          <span className={cn(css.spaceSelectorSubtitle, 'block truncate', TONE_CLASS[workspace.summary.tone])}>
-            {workspace.summary.short ?? workspace.summary.label}
-          </span>
-        </div>
-        <span className="ml-auto flex shrink-0 items-center gap-1 group-data-[collapsible=icon]:hidden">
-          <Badge variant="secondary" size="sm" aria-hidden>
-            {workspace.safes.length}
-          </Badge>
-          <ChevronsUpDown className="size-4" aria-hidden />
-        </span>
-      </PopoverTrigger>
+      <PopoverTrigger render={trigger}>{children}</PopoverTrigger>
 
       <PopoverContent
         side="bottom"
         align="start"
         initialFocus={currentRow}
-        className="w-(--anchor-width) min-w-56 gap-1 p-1"
+        className={cn('w-(--anchor-width) min-w-56 gap-1 p-1', contentClassName)}
         data-testid="unified-workspace-menu"
       >
         <div className={cn(css.groupLabel, 'px-2 pt-1')}>Workspaces</div>
@@ -137,7 +131,7 @@ export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => 
             {listed === w.context && (
               <div
                 className={
-                  isMobile
+                  isStacked
                     ? 'py-1 pl-2'
                     : 'absolute top-0 left-full z-10 ml-2 w-64 rounded-lg bg-popover p-2 shadow-lg ring-1 ring-foreground/10'
                 }
@@ -194,5 +188,41 @@ export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => 
         <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">{REASSURANCE}</p>
       </PopoverContent>
     </Popover>
+  )
+}
+
+/** The switcher as the sidebar's first item. */
+export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => {
+  const { workspace } = shell
+  const { isMobile, setOpenMobile } = useSidebar()
+
+  return (
+    <WorkspaceMenu
+      shell={shell}
+      isStacked={isMobile}
+      onNavigate={() => isMobile && setOpenMobile(false)}
+      trigger={
+        <SidebarMenuButton
+          size="lg"
+          className={css.spaceSelector}
+          aria-label={`${workspace.name}, ${workspace.summary.short ?? workspace.summary.label}, ${formatSafeCount(workspace.safes.length)}. Switch workspace or Safe`}
+          data-testid="unified-workspace-switcher"
+        />
+      }
+    >
+      <ContextAvatar context={workspace.context} />
+      <div className={css.spaceSelectorText}>
+        <span className={css.spaceSelectorName}>{workspace.name}</span>
+        <span className={cn(css.spaceSelectorSubtitle, 'block truncate', TONE_CLASS[workspace.summary.tone])}>
+          {workspace.summary.short ?? workspace.summary.label}
+        </span>
+      </div>
+      <span className="ml-auto flex shrink-0 items-center gap-1 group-data-[collapsible=icon]:hidden">
+        <Badge variant="secondary" size="sm" aria-hidden>
+          {workspace.safes.length}
+        </Badge>
+        <ChevronsUpDown className="size-4" aria-hidden />
+      </span>
+    </WorkspaceMenu>
   )
 }

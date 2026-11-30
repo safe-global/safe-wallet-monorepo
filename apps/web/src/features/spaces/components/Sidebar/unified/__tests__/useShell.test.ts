@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { getMockSafes, MOCK_SPACE_ID } from '../fixtures'
 import { syncSwitchFromUrl, useScenario } from '../scenario'
-import { useIsUnifiedShell } from '../../../../public/hooks/useIsUnifiedShell'
+import { useIsMockWorkspacePage, useIsUnifiedShell } from '../../../../public/hooks/useIsUnifiedShell'
 import { useSafeRequest, useShell } from '../useShell'
 
 const [TREASURY, OPS] = getMockSafes(3).map((s) => s.safe)
@@ -71,6 +71,28 @@ describe('useShell', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/swap', query: { safe: OPS, spaceId: MOCK_SPACE_ID } })
   })
 
+  it('narrows a Workspace page to the picked Safe while the Safe filters the sidebar', () => {
+    open('/spaces/policies', { spaceId: MOCK_SPACE_ID })
+    const { result } = renderHook(() => [useShell(), useScenario()[1]] as const)
+
+    act(() => result.current[1]({ safeNav: 'filter' }))
+    act(() => void result.current[0].pickSafe('workspace', OPS))
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/spaces/policies',
+      query: { spaceId: MOCK_SPACE_ID, safe: OPS },
+    })
+  })
+
+  it('opens the Overview of a Safe picked on a Workspace page, as its own sidebar has no Workspace pages', () => {
+    open('/spaces/policies', { spaceId: MOCK_SPACE_ID })
+    const { result } = renderHook(() => useShell())
+
+    act(() => void result.current.pickSafe('workspace', OPS))
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/home', query: { safe: OPS, spaceId: MOCK_SPACE_ID } })
+  })
+
   it('switches to My accounts and its free account list in one pick', () => {
     const { result } = renderHook(() => [useShell(), useScenario()[0]] as const)
 
@@ -130,6 +152,17 @@ describe('useIsUnifiedShell', () => {
     act(() => result.current[1]({ layout: 'today' }))
 
     expect(result.current[0]).toBe(false)
+  })
+
+  it('treats a Workspace page as mocked only while the shell is on', () => {
+    open('/spaces/policies', { spaceId: MOCK_SPACE_ID })
+    expect(renderHook(() => useIsMockWorkspacePage()).result.current).toBe(false)
+
+    act(() => syncSwitchFromUrl('proto=sidebar'))
+    expect(renderHook(() => useIsMockWorkspacePage()).result.current).toBe(true)
+
+    open('/home', { safe: TREASURY })
+    expect(renderHook(() => useIsMockWorkspacePage()).result.current).toBe(false)
   })
 
   it('stays off in production builds', () => {

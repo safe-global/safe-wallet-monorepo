@@ -20,3 +20,9 @@ export const useIsUnifiedShell = (): boolean => {
   const safe = useSafeQueryParam()
   return isOn && isShellRoute(pathname, !!safe)
 }
+
+/** A Workspace page inside the shell. The prototype's Workspace is mocked, so nothing on it needs sign-in. */
+export const useIsMockWorkspacePage = (): boolean => {
+  const pathname = useRouter()?.pathname ?? ''
+  return useIsUnifiedShell() && pathname.startsWith(AppRoutes.spaces.index)
+}

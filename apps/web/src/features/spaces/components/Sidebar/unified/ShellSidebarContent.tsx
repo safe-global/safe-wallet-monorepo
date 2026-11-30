@@ -1,5 +1,5 @@
 import { useContext, type ReactElement, type ReactNode } from 'react'
-import { Plus } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import {
   SidebarContent,
@@ -15,6 +15,7 @@ import { containerVariants, itemVariants } from '@safe-global/views/features/spa
 import { AppRoutes, UNDEPLOYED_SAFE_BLOCKED_ROUTES } from '@/config/routes'
 import { GeoblockingContext } from '@/components/common/GeoblockingProvider'
 import { useCurrentChain } from '@/hooks/useChains'
+import { useIsBelowMd } from '@/hooks/useMediaQuery'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useQueuedTxsLength } from '@/hooks/useTxQueue'
 import { isRouteEnabled } from '@/utils/chains'
@@ -25,6 +26,7 @@ import { SidebarDeveloperGroup } from '../variants/SidebarDeveloperGroup/Sidebar
 import { getNewLabel, NewMenu } from './NewMenu'
 import { ProNavItem } from './ProNavItem'
 import { SafeItem } from './SafeItem'
+import { SafeRows } from './SafeRows'
 import {
   FREE_DEFI,
   FREE_MAIN,
@@ -158,28 +160,115 @@ const NavGroup = ({
   </motion.div>
 )
 
-/** The Safe filter sidebar: switcher, picked Safe, New menu, then one list. Free keeps today's order and labels. */
+/**
+ * The shell's sidebar. An opened Safe swaps the workspace's list for the Safe's own, under a Back row.
+ * With `safeNav: 'filter'` there is one list instead, narrowed by the picked Safe.
+ */
 export const ShellSidebarContent = (): ReactElement => {
   const shell = useShell()
   const { isWorkspace, hasPro, safe } = shell
   const rules = useSafeItemRules(!!safe)
+  // With the workspace beside the logo, the app bar holds the switcher. Below 900 the bar has no logo, so it stays here.
+  const isBelowMd = useIsBelowMd()
+  const isSwitcherInBar = shell.scenario.brand === 'workspace' && !isBelowMd
+  const hasOwnSafeSidebar = shell.scenario.safeNav === 'sidebar'
+  const isSafeLevel = hasOwnSafeSidebar && !!safe
+  const hasBack = isSafeLevel && shell.hasAllSafes
   const items = (keys: ShellPageKey[], isInLockedGroup = false) =>
     keys.map((key) => (
       <ShellNavItem key={key} pageKey={key} shell={shell} rules={rules} isInLockedGroup={isInLockedGroup} />
     ))
 
+  const lockedWorkspace = (
+    <NavGroup label="Workspace" isLocked>
+      {items(FREE_WORKSPACE, true)}
+      <ShellNavItem
+        isInLockedGroup
+        pageKey={FREE_WORKSPACE_COMBINED[0]}
+        also={FREE_WORKSPACE_COMBINED[1]}
+        shell={shell}
+        rules={rules}
+      />
+    </NavGroup>
+  )
+  const workspaceGroup = isWorkspace ? (
+    <NavGroup label="Workspace" isLocked={!hasPro}>
+      {items(PRO_WORKSPACE, !hasPro)}
+    </NavGroup>
+  ) : (
+    lockedWorkspace
+  )
+  const safeLists = (
+    <>
+      <NavGroup>{items(FREE_MAIN)}</NavGroup>
+      <NavGroup label="Defi">{items(FREE_DEFI)}</NavGroup>
+    </>
+  )
+
+  const lists = (): ReactElement => {
+    if (isSafeLevel) {
+      return (
+        <>
+          {safeLists}
+          {!isWorkspace && lockedWorkspace}
+        </>
+      )
+    }
+    if (hasOwnSafeSidebar) {
+      return (
+        <>
+          <NavGroup>{items(PRO_MAIN)}</NavGroup>
+          <NavGroup label="Safes">
+            <SafeRows shell={shell} />
+          </NavGroup>
+          {workspaceGroup}
+        </>
+      )
+    }
+    if (isWorkspace) {
+      return (
+        <>
+          <NavGroup>{items(PRO_MAIN)}</NavGroup>
+          {workspaceGroup}
+          {safe && <NavGroup label="This Safe">{items(PRO_THIS_SAFE)}</NavGroup>}
+        </>
+      )
+    }
+    return (
+      <>
+        {safeLists}
+        {lockedWorkspace}
+      </>
+    )
+  }
+
   return (
     <SidebarContent className="pt-2">
-      <motion.div variants={containerVariants} initial="hidden" animate="visible">
+      <motion.div key={isSafeLevel ? 'safe' : 'top'} variants={containerVariants} initial="hidden" animate="visible">
         <motion.div variants={itemVariants} className="mb-4">
           <SidebarGroup className={css.sidebarGroup}>
             <SidebarMenu className="gap-2">
-              <SidebarMenuItem>
-                <WorkspaceSwitcher shell={shell} />
-              </SidebarMenuItem>
+              {!isSwitcherInBar && !hasBack && (
+                <SidebarMenuItem>
+                  <WorkspaceSwitcher shell={shell} />
+                </SidebarMenuItem>
+              )}
+              {hasBack && (
+                <NavItem
+                  item={{
+                    id: 'back',
+                    icon: ArrowLeft,
+                    label: `Back to ${shell.workspace.name}`,
+                    isActive: false,
+                    disabled: false,
+                    testId: 'unified-safe-back',
+                    onSelect: () => void shell.pickSafe(shell.workspace.context, null),
+                  }}
+                />
+              )}
               {safe && (
                 <SidebarMenuItem>
-                  <SafeItem shell={shell} />
+                  <SafeItem shell={shell} isClearable={!hasBack} />
                 </SidebarMenuItem>
               )}
               <SidebarMenuItem>
@@ -203,30 +292,7 @@ export const ShellSidebarContent = (): ReactElement => {
           </SidebarGroup>
         </motion.div>
 
-        {isWorkspace ? (
-          <>
-            <NavGroup>{items(PRO_MAIN)}</NavGroup>
-            <NavGroup label="Workspace" isLocked={!hasPro}>
-              {items(PRO_WORKSPACE, !hasPro)}
-            </NavGroup>
-            {safe && <NavGroup label="This Safe">{items(PRO_THIS_SAFE)}</NavGroup>}
-          </>
-        ) : (
-          <>
-            <NavGroup>{items(FREE_MAIN)}</NavGroup>
-            <NavGroup label="Defi">{items(FREE_DEFI)}</NavGroup>
-            <NavGroup label="Workspace" isLocked>
-              {items(FREE_WORKSPACE, true)}
-              <ShellNavItem
-                isInLockedGroup
-                pageKey={FREE_WORKSPACE_COMBINED[0]}
-                also={FREE_WORKSPACE_COMBINED[1]}
-                shell={shell}
-                rules={rules}
-              />
-            </NavGroup>
-          </>
-        )}
+        {lists()}
 
         <SidebarDeveloperGroup />
       </motion.div>

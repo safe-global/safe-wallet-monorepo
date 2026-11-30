@@ -20,7 +20,6 @@ import {
   DropdownMenuTrigger,
 } from '@safe-global/views/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { cn } from '@safe-global/views/utils/cn'
 import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
@@ -39,7 +38,6 @@ import {
   formatSafeAddress,
   formatSafeCount,
   getSafeAddress,
-  REASSURANCE,
   type MockWorkspace,
   type PlanSummary,
 } from './fixtures'
@@ -48,7 +46,7 @@ import { SafeList } from './SafeList'
 import { SafeRequestDialog } from './SafeRequestDialog'
 import { SHELL_PAGES } from './shellPages'
 import { useShell, type Shell } from './useShell'
-import { ContextAvatar } from './WorkspaceSwitcher'
+import { ContextAvatar, WorkspaceMenu } from './WorkspaceSwitcher'
 
 /** The address shows in full from this width up, where it fits beside the other crumbs. */
 const FULL_ADDRESS_QUERY = '(min-width:1280px)'
@@ -195,33 +193,30 @@ const BADGE_VARIANT: Record<PlanSummary['tone'], 'secondary' | 'success' | 'warn
   warning: 'warning',
 }
 
-/** The workspace's name and plan beside the logo, in place of the Safe wordmark. The badge opens the plan. */
+/** The workspace's name and plan beside the logo, in place of the Safe wordmark. It opens the workspace switcher. */
 const WorkspaceBrand = ({ shell }: { shell: Shell }): ReactElement => {
-  const { summary } = shell.workspace
-  const planLink = shell.getLink('plan')
+  const { name, summary, safes } = shell.workspace
   return (
-    <span className="flex min-w-0 items-center gap-1" data-testid="unified-workspace-brand">
-      <WorkspaceName shell={shell} />
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Badge
-              variant={BADGE_VARIANT[summary.tone]}
-              size="sm"
-              render={planLink.kind === 'pickSafe' ? undefined : <Link href={planLink.href} />}
-              aria-label={`${summary.badge} plan`}
-              data-testid="unified-plan-badge"
-            />
-          }
-        >
-          {summary.badge}
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="max-w-64">
-          {summary.detail} {REASSURANCE}
-        </TooltipContent>
-      </Tooltip>
-      {shell.workspaces.length > 1 && <WorkspaceCrumbMenu shell={shell} />}
-    </span>
+    <WorkspaceMenu
+      shell={shell}
+      contentClassName="w-60"
+      trigger={
+        <button
+          type="button"
+          className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 outline-hidden hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent"
+          aria-label={`${name}, ${summary.badge} plan, ${formatSafeCount(safes.length)}. Switch workspace or Safe`}
+          data-testid="unified-workspace-brand"
+        />
+      }
+    >
+      <span className="truncate text-sm font-semibold text-foreground" title={name}>
+        {name}
+      </span>
+      <Badge variant={BADGE_VARIANT[summary.tone]} size="sm" data-testid="unified-plan-badge">
+        {summary.badge}
+      </Badge>
+      <ChevronDown className="size-4 shrink-0" aria-hidden />
+    </WorkspaceMenu>
   )
 }
 

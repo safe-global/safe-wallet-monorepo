@@ -43,11 +43,15 @@ const Segment = <T extends string | number>({
 
 const LAYOUT_OPTIONS: Option<Scenario['layout']>[] = [
   { value: 'today', label: 'Today' },
-  { value: 'filter', label: 'Safe filter' },
+  { value: 'filter', label: 'New shell' },
 ]
 const BRAND_OPTIONS: Option<Scenario['brand']>[] = [
   { value: 'wordmark', label: 'Safe wordmark' },
   { value: 'workspace', label: 'Workspace and plan' },
+]
+const SAFE_NAV_OPTIONS: Option<Scenario['safeNav']>[] = [
+  { value: 'sidebar', label: 'Own sidebar' },
+  { value: 'filter', label: 'Filters the sidebar' },
 ]
 const TIER_OPTIONS: Option<Scenario['tier']>[] = [
   { value: 'pro', label: 'Pro' },
@@ -152,6 +156,12 @@ export const ScenarioBar = (): ReactElement | null => {
             options={BRAND_OPTIONS}
             value={scenario.brand}
             onChange={(brand) => update({ brand })}
+          />
+          <Segment
+            label="Picked Safe"
+            options={SAFE_NAV_OPTIONS}
+            value={scenario.safeNav}
+            onChange={(safeNav) => update({ safeNav })}
           />
           <Segment label="Plan" options={PLAN_OPTIONS} value={scenario.plan} onChange={(plan) => update({ plan })} />
           <Segment label="Tier" options={TIER_OPTIONS} value={scenario.tier} onChange={(tier) => update({ tier })} />
