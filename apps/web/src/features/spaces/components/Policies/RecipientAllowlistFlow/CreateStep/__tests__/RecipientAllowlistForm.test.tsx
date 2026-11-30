@@ -11,6 +11,7 @@ import {
 } from '../../types'
 import type { HeldTokenAddresses } from '../../hooks/useHeldTokenAddresses'
 import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
+import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import RecipientAllowlistForm from '../RecipientAllowlistForm'
 
 jest.mock('../TokenField', () => ({
@@ -62,20 +63,12 @@ const heldTokens = (overrides: Partial<HeldTokenAddresses> = {}): HeldTokenAddre
   ...overrides,
 })
 
-const spendingLimits = (overrides: Partial<SpendingLimitTokensResult> = {}): SpendingLimitTokensResult => ({
-  tokens: [],
-  isLoading: false,
-  isError: false,
-  refetch: jest.fn(),
-  ...overrides,
-})
-
 const Form = ({
   initialValues = createDefaultAllowlistValues(),
   showSections = true,
   hasAccount = true,
   held = heldTokens(),
-  limits = spendingLimits(),
+  limits = spendingLimitTokensResult(),
   children,
 }: {
   initialValues?: RecipientAllowlistFormValues
@@ -194,7 +187,7 @@ describe('RecipientAllowlistForm', () => {
       ],
       [
         'spending limits',
-        (refetch) => ({ limits: spendingLimits({ isError: true, refetch }) }),
+        (refetch) => ({ limits: spendingLimitTokensResult([], { isError: true, refetch }) }),
         'Could not load the spending limits',
       ],
     ],

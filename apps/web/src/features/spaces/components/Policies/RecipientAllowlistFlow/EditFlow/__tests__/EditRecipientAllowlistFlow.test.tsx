@@ -12,6 +12,7 @@ import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllow
 import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
 import { useSpendingLimitTokens } from '../../hooks/useSpendingLimitTokens'
+import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import type { RecipientAllowlistFlowData } from '../../types'
 import { pasteRecipient, pickToken } from '../../CreateStep/allowlistForm.testData'
 import EditRecipientAllowlistFlow from '..'
@@ -137,7 +138,7 @@ describe('EditRecipientAllowlistFlow', () => {
     mockScope.safeLoaded = true
     mockScope.safeError = undefined
     holdTokens()
-    mockSpendingLimits.mockReturnValue({ tokens: [], isLoading: false, isError: false, refetch: jest.fn() })
+    mockSpendingLimits.mockReturnValue(spendingLimitTokensResult())
     jest.mocked(useGuardStatus).mockReturnValue({
       guard: {
         status: 'known',
@@ -309,12 +310,9 @@ describe('EditRecipientAllowlistFlow', () => {
   })
 
   it('should, when the Safe has a spending limit on a token left out, go straight to the review', () => {
-    mockSpendingLimits.mockReturnValue({
-      tokens: [{ address: DAI, symbol: 'DAI', decimals: 18, logoUri: null }],
-      isLoading: false,
-      isError: false,
-      refetch: jest.fn(),
-    })
+    mockSpendingLimits.mockReturnValue(
+      spendingLimitTokensResult([{ address: DAI, symbol: 'DAI', decimals: 18, logoUri: null }]),
+    )
     renderFlow()
 
     fireEvent.click(recipientChips()[2])

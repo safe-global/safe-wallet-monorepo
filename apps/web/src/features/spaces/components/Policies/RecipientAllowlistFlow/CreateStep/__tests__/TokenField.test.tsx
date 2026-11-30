@@ -15,6 +15,7 @@ import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
 import type { TokenOption } from '@/utils/tokenOptions'
 import type { HeldTokenAddresses } from '../../hooks/useHeldTokenAddresses'
 import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
+import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import type { AllowlistToken } from '../../types'
 import TokenField from '../TokenField'
 
@@ -39,12 +40,10 @@ const held = (overrides: Partial<HeldTokenAddresses> = {}): HeldTokenAddresses =
   ...overrides,
 })
 
-const spendingLimitsOn = (tokens: TokenOption[]): SpendingLimitTokensResult => ({
-  tokens: tokens.map(({ address, symbol, decimals }) => ({ address, symbol, decimals, logoUri: null })),
-  isLoading: false,
-  isError: false,
-  refetch: jest.fn(),
-})
+const spendingLimitsOn = (tokens: TokenOption[]): SpendingLimitTokensResult =>
+  spendingLimitTokensResult(
+    tokens.map(({ address, symbol, decimals }) => ({ address, symbol, decimals, logoUri: null })),
+  )
 
 const renderField = ({
   token,

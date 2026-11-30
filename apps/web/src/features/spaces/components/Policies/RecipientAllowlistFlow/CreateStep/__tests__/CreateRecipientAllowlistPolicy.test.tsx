@@ -25,7 +25,8 @@ import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../.
 import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
-import { useSpendingLimitTokens, type SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
+import { useSpendingLimitTokens } from '../../hooks/useSpendingLimitTokens'
+import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import { pasteRecipient, pickToken } from '../allowlistForm.testData'
 import CreateRecipientAllowlistPolicy from '..'
 
@@ -95,14 +96,8 @@ const mockSpendingLimits = useSpendingLimitTokens as jest.MockedFunction<typeof 
 
 const ETH_LIMIT = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
 
-const spendingLimits = (overrides: Partial<SpendingLimitTokensResult> = {}) =>
-  mockSpendingLimits.mockReturnValue({
-    tokens: [],
-    isLoading: false,
-    isError: false,
-    refetch: jest.fn(),
-    ...overrides,
-  })
+const spendingLimits = (...args: Parameters<typeof spendingLimitTokensResult>) =>
+  mockSpendingLimits.mockReturnValue(spendingLimitTokensResult(...args))
 
 const holdNative = (overrides: Partial<ReturnType<typeof useHeldTokenAddresses>> = {}) =>
   mockHeld.mockReturnValue({
@@ -381,7 +376,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
   it('should, when the Safe has a spending limit, go on to the review on Next', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
-    spendingLimits({ tokens: [ETH_LIMIT] })
+    spendingLimits([ETH_LIMIT])
     const { onNext } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
     fireEvent.click(screen.getByTestId('next-btn'))
@@ -395,7 +390,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
     const refetch = jest.fn()
-    spendingLimits({ isError: true, refetch })
+    spendingLimits([], { isError: true, refetch })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -407,7 +402,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
   it('should keep Next disabled, when the spending limits are still loading', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
-    spendingLimits({ isLoading: true })
+    spendingLimits([], { isLoading: true })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
     expect(screen.getByTestId('next-btn')).toBeDisabled()
