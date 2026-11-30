@@ -1,5 +1,5 @@
 import { Children, useState, type ReactNode } from 'react'
-import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, fireEvent, within } from '@/tests/test-utils'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
@@ -315,8 +315,10 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(data.rules).toHaveLength(2)
     expect(data.rules.every(({ recipients }) => recipients.length === 2)).toBe(true)
     expect(
-      data.rules.flatMap(({ recipients }) => recipients.map((recipient) => recipient.toLowerCase())),
-    ).not.toContain(MOCK_ADDRESSES.unresolved.toLowerCase())
+      data.rules.some(({ recipients }) =>
+        recipients.some((recipient) => sameAddress(recipient, MOCK_ADDRESSES.unresolved)),
+      ),
+    ).toBe(false)
   })
 
   it('should, when the Safe has a spending limit on a token left out, go straight to the review', () => {
