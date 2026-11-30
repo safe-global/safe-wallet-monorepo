@@ -3,13 +3,19 @@ import { MOCK_SPACE_ID } from '../fixtures'
 import { isShellRoute } from '../../../../public/hooks/useIsUnifiedShell'
 import { PREVIEW_ROUTE } from '../scenario'
 import {
+  BY_JOB_MAIN,
+  BY_JOB_MONITOR,
+  BY_JOB_SWITCHER_PAGES,
   FREE_DEFI,
   FREE_MAIN,
   getIntendedUrl,
   getPickSafeHref,
   getShellLink,
   getShellPageKey,
+  PRO_MAIN,
+  PRO_WORKSPACE,
   SHELL_PAGES,
+  SWITCHER_PAGES,
   type ShellContext,
   type ShellPageKey,
 } from '../shellPages'
@@ -32,6 +38,19 @@ const SAFE_PAGES: [ShellPageKey, string][] = [
   ['bridge', '/bridge'],
   ['stake', '/stake'],
 ]
+
+describe('grouping by job', () => {
+  it('keeps every page of the current grouping, each in one place', () => {
+    const current = [...PRO_MAIN, ...PRO_WORKSPACE, ...SWITCHER_PAGES]
+    const byJob = [...BY_JOB_MAIN, ...BY_JOB_MONITOR, ...BY_JOB_SWITCHER_PAGES]
+    expect(new Set(byJob).size).toBe(byJob.length)
+    expect([...byJob].sort()).toEqual([...current].sort())
+  })
+
+  it('moves only Address book to the workspace menu', () => {
+    expect(BY_JOB_SWITCHER_PAGES.filter((key) => !SWITCHER_PAGES.includes(key))).toEqual(['addressBook'])
+  })
+})
 
 describe('Free keeps today', () => {
   it('lists the items in the production order with the production labels', () => {

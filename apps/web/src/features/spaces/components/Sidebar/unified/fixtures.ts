@@ -80,6 +80,12 @@ const isSameSafe = (a: string, b: string): boolean => a.toLowerCase() === b.toLo
 export const findMockSafe = (safe: string | undefined): MockSafe | undefined =>
   safe ? SAFES.find((s) => isSameSafe(s.safe, safe)) : undefined
 
+/** Pinned Safes first, in the order they were pinned, then the rest in their own order. */
+export const orderByPins = (safes: MockSafe[], pinned: string[]): MockSafe[] => [
+  ...pinned.flatMap((p) => safes.filter((s) => isSameSafe(s.safe, p))),
+  ...safes.filter((s) => !pinned.some((p) => isSameSafe(s.safe, p))),
+]
+
 /** The address part of `<chain>:<address>`. */
 export const getSafeAddress = (safe: string): string => safe.split(':').pop() ?? safe
 

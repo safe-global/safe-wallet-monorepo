@@ -14,6 +14,10 @@ export type Brand = 'wordmark' | 'workspace'
 export type Tier = 'free' | 'pro' | 'business' | 'enterprise'
 /** A row of the workspace switcher: My accounts, or the example Workspace of a tier. */
 export type WorkspaceId = 'accounts' | Tier
+/** Current: the sidebar as built. Refined: quieter rows, label-style section headers and a one-line switcher. */
+export type SidebarStyle = 'current' | 'refined'
+/** Current: main items, then a Workspace group. By job: operate, then Monitor; Address book moves to the workspace menu. */
+export type Grouping = 'current' | 'byJob'
 /** What a picked Safe does to the sidebar: narrows the one list, or swaps it for the Safe's own list with a Back row. */
 export type SafeNav = 'filter' | 'sidebar'
 
@@ -29,6 +33,10 @@ export type Scenario = {
   /** Which Workspace is open, or was last open when `context` is My accounts. */
   tier: Tier
   safeNav: SafeNav
+  sidebarStyle: SidebarStyle
+  grouping: Grouping
+  /** Safes pinned to the top of the Safes section, as `<chain>:<address>`. */
+  pinnedSafes: string[]
 }
 
 /** Starts in the Pro Workspace, on the new shell, where an opened Safe gets its own sidebar. */
@@ -42,6 +50,9 @@ export const DEFAULT_SCENARIO: Scenario = {
   brand: 'wordmark',
   tier: 'business',
   safeNav: 'sidebar',
+  sidebarStyle: 'refined',
+  grouping: 'byJob',
+  pinnedSafes: [],
 }
 
 export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [

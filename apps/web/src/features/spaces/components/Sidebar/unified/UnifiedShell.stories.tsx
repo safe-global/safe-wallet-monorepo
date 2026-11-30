@@ -79,7 +79,20 @@ const Canvas = (): ReactElement => {
   )
 }
 
-type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role' | 'brand' | 'tier' | 'safeNav'> & {
+type Args = Pick<
+  Scenario,
+  | 'layout'
+  | 'context'
+  | 'plan'
+  | 'safes'
+  | 'role'
+  | 'brand'
+  | 'tier'
+  | 'safeNav'
+  | 'sidebarStyle'
+  | 'grouping'
+  | 'pinnedSafes'
+> & {
   /** Where the story opens: every Safe of the workspace, or its first Safe. */
   start: 'allSafes' | 'safe'
 }
@@ -119,6 +132,9 @@ const meta = {
     brand: DEFAULT_SCENARIO.brand,
     tier: DEFAULT_SCENARIO.tier,
     safeNav: DEFAULT_SCENARIO.safeNav,
+    sidebarStyle: DEFAULT_SCENARIO.sidebarStyle,
+    grouping: DEFAULT_SCENARIO.grouping,
+    pinnedSafes: DEFAULT_SCENARIO.pinnedSafes,
     start: 'allSafes',
   },
   argTypes: {
@@ -141,6 +157,11 @@ const meta = {
       options: ['wordmark', 'workspace'],
     },
     tier: { control: 'inline-radio', options: ['free', 'pro', 'business', 'enterprise'] },
+    sidebarStyle: { control: 'inline-radio', options: ['current', 'refined'] },
+    grouping: {
+      control: { type: 'inline-radio', labels: { current: 'Current', byJob: 'By job' } },
+      options: ['current', 'byJob'],
+    },
     safeNav: {
       control: { type: 'inline-radio', labels: { sidebar: 'Own sidebar', filter: 'Filters the sidebar' } },
       options: ['sidebar', 'filter'],
@@ -194,6 +215,17 @@ export const BusinessSafeView: Story = { args: { tier: 'business', start: 'safe'
 export const EnterpriseWorkspace: Story = { args: { tier: 'enterprise', safes: 12 } }
 
 export const EnterpriseSafeView: Story = { args: { tier: 'enterprise', safes: 12, start: 'safe' } }
+
+/** The sidebar as built before the Refined style, for comparison. */
+export const CurrentSidebarStyle: Story = { args: { sidebarStyle: 'current' } }
+
+/** Main items, then the Workspace group, with Address book in the main list. For comparison with By job. */
+export const CurrentGrouping: Story = { args: { grouping: 'current' } }
+
+/** Pinned Safes sit at the top of Safes, with their pin showing. */
+export const PinnedSafes: Story = {
+  args: { safes: 12, pinnedSafes: [getMockSafes(12)[9].safe, getMockSafes(12)[4].safe] },
+}
 
 /** My accounts beside the Workspaces: always Free. */
 export const MyAccounts: Story = { args: { context: 'accounts' } }

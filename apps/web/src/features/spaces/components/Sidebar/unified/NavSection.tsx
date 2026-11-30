@@ -6,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { Building2, ChevronDown, CircleDollarSign, Vault } from 'lucide-react'
+import { Building2, ChevronDown, CircleDollarSign, Radar, Vault } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@safe-global/views/components/ui/collapsible'
 import {
@@ -22,11 +22,12 @@ import { cn } from '@safe-global/views/utils/cn'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import css from '../styles.module.css'
 
-export type SectionId = 'safes' | 'workspace' | 'defi' | 'thisSafe'
+export type SectionId = 'safes' | 'workspace' | 'monitor' | 'defi' | 'thisSafe'
 
 const SECTIONS: Record<SectionId, { label: string; icon: ComponentType<{ className?: string }> }> = {
   safes: { label: 'Safes', icon: Vault },
   workspace: { label: 'Workspace', icon: Building2 },
+  monitor: { label: 'Monitor', icon: Radar },
   defi: { label: 'Defi', icon: CircleDollarSign },
   thisSafe: { label: 'This Safe', icon: Vault },
 }
@@ -87,7 +88,7 @@ export const NavSection = ({
 
   return (
     <motion.div variants={itemVariants}>
-      <SidebarGroup className={css.sidebarGroup}>
+      <SidebarGroup className={cn(css.sidebarGroup, css.sectionGroup)}>
         <Collapsible
           open={isOpen || isRail}
           onOpenChange={(open) => setIsOpen(open)}
@@ -98,24 +99,33 @@ export const NavSection = ({
             render={
               <SidebarMenuButton
                 size="lg"
-                className={`h-9 gap-3 group-data-[collapsible=icon]:hidden ${css.sidebarInteractive} ${css.sidebarNavItem}`}
+                className={`h-9 gap-3 group-data-[collapsible=icon]:hidden ${css.sidebarInteractive} ${css.sidebarNavItem} ${css.sectionHeader}`}
                 data-testid={`unified-section-${id}`}
               />
             }
           >
-            <Icon />
+            <Icon className={css.sectionIcon} />
             <span className="truncate">{label}</span>
             {count !== undefined && <span className="text-xs font-medium text-muted-foreground">{count}</span>}
             {isLocked && (
-              <span className="block h-3.5 w-6 shrink-0" role="img" aria-label="Safe Pro">
+              <span className={cn('block h-4 w-6 shrink-0', css.sectionChip)} role="img" aria-label="Safe Pro">
                 <ProChip className="size-full" />
               </span>
             )}
-            <ChevronDown className={cn('ml-auto transition-transform', isOpen && 'rotate-180')} aria-hidden />
+            <ChevronDown
+              className={cn('ml-auto transition-transform', isOpen && 'rotate-180', css.sectionChevron)}
+              data-open={isOpen || undefined}
+              aria-hidden
+            />
           </CollapsibleTrigger>
           <CollapsibleContent>
             <SidebarGroupContent>
-              <SidebarMenu className="ml-4 w-auto gap-0 border-l border-sidebar-border pl-1 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:pl-0 [&_[data-sidebar=menu-button]]:font-medium">
+              <SidebarMenu
+                className={cn(
+                  css.sectionList,
+                  'ml-4 w-auto gap-0 border-l border-sidebar-border pl-1 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:pl-0 [&_[data-sidebar=menu-button]]:font-medium',
+                )}
+              >
                 {children}
               </SidebarMenu>
             </SidebarGroupContent>

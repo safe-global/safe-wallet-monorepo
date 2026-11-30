@@ -1,5 +1,6 @@
 import { useId, useState, type ReactElement } from 'react'
 import Link from 'next/link'
+import { Lock } from 'lucide-react'
 import { SidebarMenuButton, SidebarMenuItem, useSidebar } from '@safe-global/views/components/ui/sidebar'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@safe-global/views/components/ui/hover-card'
 import { cn } from '@safe-global/views/utils/cn'
@@ -52,10 +53,14 @@ export const ProNavItem = ({
       </div>
       <span className="truncate group-data-[collapsible=icon]:hidden">{label}</span>
       {!isInLockedGroup && (
-        <span className="ml-auto block h-3.5 w-6 shrink-0 group-data-[collapsible=icon]:hidden" aria-hidden>
+        <span
+          className={cn('ml-auto block h-4 w-6 shrink-0 group-data-[collapsible=icon]:hidden', css.proRowChip)}
+          aria-hidden
+        >
           <ProChip className="size-full" />
         </span>
       )}
+      <Lock className={cn('ml-auto group-data-[collapsible=icon]:hidden', css.proRowLock)} aria-hidden />
     </SidebarMenuButton>
   )
 

@@ -1,10 +1,16 @@
 import { useState, type ReactElement } from 'react'
-import { Layers2 } from 'lucide-react'
+import { Layers2, Pin } from 'lucide-react'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
-import { SidebarMenuButton, SidebarMenuItem, useSidebar } from '@safe-global/views/components/ui/sidebar'
+import {
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@safe-global/views/components/ui/sidebar'
 import css from '../styles.module.css'
-import { getSafeAddress } from './fixtures'
+import { getSafeAddress, orderByPins } from './fixtures'
+import { useScenario } from './scenario'
 import { SafeList } from './SafeList'
 import type { Shell } from './useShell'
 
@@ -17,6 +23,13 @@ export const SafeRows = ({ shell }: { shell: Shell }): ReactElement => {
   const { workspace } = shell
   const { isMobile, setOpenMobile } = useSidebar()
   const [isListOpen, setIsListOpen] = useState(false)
+  const [{ pinnedSafes }, update] = useScenario()
+  const safes = orderByPins(workspace.safes, pinnedSafes)
+
+  const togglePin = (safe: string) =>
+    update({
+      pinnedSafes: pinnedSafes.includes(safe) ? pinnedSafes.filter((p) => p !== safe) : [...pinnedSafes, safe],
+    })
 
   const open = (safe: string | null) => {
     setIsListOpen(false)
@@ -27,22 +40,35 @@ export const SafeRows = ({ shell }: { shell: Shell }): ReactElement => {
 
   return (
     <>
-      {workspace.safes.slice(0, VISIBLE_SAFES).map((s) => (
-        <SidebarMenuItem key={s.safe}>
-          <SidebarMenuButton
-            size="lg"
-            className={ROW_CLASS}
-            title={s.name}
-            onClick={() => open(s.safe)}
-            data-testid="unified-safe-nav-row"
-          >
-            <span className="-mx-0.5 shrink-0">
-              <Identicon address={getSafeAddress(s.safe)} size={20} />
-            </span>
-            <span className={LABEL_CLASS}>{s.name}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
+      {safes.slice(0, VISIBLE_SAFES).map((s) => {
+        const isPinned = pinnedSafes.includes(s.safe)
+        return (
+          <SidebarMenuItem key={s.safe}>
+            <SidebarMenuButton
+              size="lg"
+              className={ROW_CLASS}
+              title={s.name}
+              onClick={() => open(s.safe)}
+              data-testid="unified-safe-nav-row"
+            >
+              <span className="-mx-0.5 shrink-0">
+                <Identicon address={getSafeAddress(s.safe)} size={20} />
+              </span>
+              <span className={LABEL_CLASS}>{s.name}</span>
+            </SidebarMenuButton>
+            <SidebarMenuAction
+              showOnHover={!isPinned}
+              className={css.pinAction}
+              aria-label={isPinned ? `Unpin ${s.name}` : `Pin ${s.name} to the top`}
+              aria-pressed={isPinned}
+              onClick={() => togglePin(s.safe)}
+              data-testid="unified-safe-pin"
+            >
+              <Pin aria-hidden />
+            </SidebarMenuAction>
+          </SidebarMenuItem>
+        )
+      })}
       {workspace.safes.length > VISIBLE_SAFES && (
         <SidebarMenuItem>
           <Popover open={isListOpen} onOpenChange={setIsListOpen}>

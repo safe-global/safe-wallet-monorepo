@@ -12,7 +12,7 @@ import css from '../styles.module.css'
 import { formatSafeCount, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
 import { MENU_ROW_CLASS, SafeList } from './SafeList'
 import { PREVIEW_ROUTE, type WorkspaceId } from './scenario'
-import { SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
+import { BY_JOB_SWITCHER_PAGES, SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
 import type { Shell } from './useShell'
 
 const TONE_CLASS: Record<PlanSummary['tone'], string> = {
@@ -148,7 +148,7 @@ export const WorkspaceMenu = ({
         <Separator className="my-1" />
 
         {isWorkspace &&
-          SWITCHER_PAGES.map((key) => {
+          (scenario.grouping === 'byJob' ? BY_JOB_SWITCHER_PAGES : SWITCHER_PAGES).map((key) => {
             const page = SHELL_PAGES[key]
             const link = shell.getLink(key)
             if (link.kind === 'pickSafe') return null
@@ -162,6 +162,7 @@ export const WorkspaceMenu = ({
               >
                 <page.icon className={cn('size-4 shrink-0', css.dropdownIcon)} aria-hidden />
                 <span className="flex-1">{page.label}</span>
+                {link.kind === 'preview' && <span className="text-xs text-muted-foreground">Pro</span>}
                 {role === 'member' && READ_ONLY_FOR_MEMBERS.includes(key) && (
                   <span className="text-xs text-muted-foreground">View only</span>
                 )}
@@ -212,7 +213,7 @@ export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => 
         </span>
       </div>
       <span className="ml-auto flex shrink-0 items-center gap-1 group-data-[collapsible=icon]:hidden">
-        <Badge variant="secondary" size="sm" aria-hidden>
+        <Badge variant="secondary" size="sm" className={css.switcherCount} aria-hidden>
           {workspace.safes.length}
         </Badge>
         <ChevronsUpDown className="size-4" aria-hidden />

@@ -179,7 +179,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     workspaceRoute: AppRoutes.spaces.plans,
     what: 'Your plan, your trial and billing.',
     example: () => 'Start a 30-day trial. No card needed, and nothing changes for your Safes.',
-    preview: ['Free, Starter, Business and Enterprise', 'Compare features', 'Billing for admins'],
+    preview: ['Free, Pro, Business and Enterprise', 'Compare features', 'Billing for admins'],
   },
   workspaceSettings: {
     key: 'workspaceSettings',
@@ -210,6 +210,17 @@ export const PRO_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', '
 export const PRO_WORKSPACE: ShellPageKey[] = ['policies', 'reports', 'security', 'activity']
 export const PRO_THIS_SAFE: ShellPageKey[] = ['apps', 'swap', 'bridge', 'stake', 'settings']
 export const SWITCHER_PAGES: ShellPageKey[] = ['members', 'plan', 'workspaceSettings', 'safeAccounts']
+
+/** Grouped by job: operate in the main list, watch under Monitor, and run the workspace from its menu. */
+export const BY_JOB_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', 'earn']
+export const BY_JOB_MONITOR: ShellPageKey[] = ['policies', 'security', 'reports', 'activity']
+export const BY_JOB_SWITCHER_PAGES: ShellPageKey[] = [
+  'members',
+  'addressBook',
+  'plan',
+  'workspaceSettings',
+  'safeAccounts',
+]
 
 const PATH_PREFIXES: [string, ShellPageKey][] = [
   [AppRoutes.spaces.transactions, 'transactions'],

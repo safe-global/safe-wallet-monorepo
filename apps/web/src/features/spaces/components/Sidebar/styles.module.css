@@ -469,3 +469,137 @@
     width: 3rem !important;
   }
 }
+
+/* Unified shell prototype, "Refined" sidebar style. Only the prototype sets `.refined`; the classes below it are hooks. */
+.pinAction,
+.proRowLock {
+  color: var(--sidebar-muted, #737373);
+}
+
+.pinAction:hover {
+  color: var(--sidebar-foreground);
+}
+
+.pinAction svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.5;
+  rotate: 45deg;
+}
+
+.proRowLock {
+  display: none;
+}
+
+.refined .sidebarNavItem {
+  height: 32px;
+  gap: 8px;
+  border-radius: 8px;
+  font-weight: 500;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.refined .sidebarNavItem:not([data-active]):hover,
+.refined .sidebarNavItem:not([data-active], .sectionHeader)[aria-expanded='true'] {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.refined .sidebarNavItem svg:global(.lucide) {
+  color: var(--sidebar-muted, #737373);
+  transition: color 100ms ease-out;
+}
+
+.refined .sidebarNavItem:hover svg:global(.lucide),
+.refined .sidebarNavItem[data-active] svg:global(.lucide),
+.refined .activeIcon svg:global(.lucide) {
+  stroke: currentColor;
+  color: var(--color-text-primary);
+}
+
+.refined [data-sidebar='menu-action'] {
+  top: 6px;
+}
+
+.refined .sectionGroup {
+  padding-top: 12px;
+}
+
+.refined .sectionHeader {
+  height: 28px;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--sidebar-muted, #737373);
+}
+
+.refined .sectionHeader:hover {
+  color: var(--sidebar-foreground);
+}
+
+.refined .sectionIcon {
+  display: none;
+}
+
+.refined .sectionChevron {
+  order: 1;
+  width: 12px;
+  height: 12px;
+  margin-left: 0;
+  opacity: 0;
+  transform: none;
+  rotate: -90deg;
+  transition:
+    rotate 150ms ease-out,
+    opacity 100ms ease-out;
+}
+
+.refined .sectionChevron[data-open] {
+  rotate: 0deg;
+}
+
+.refined .sectionHeader:hover .sectionChevron,
+.refined .sectionHeader:focus-visible .sectionChevron {
+  opacity: 1;
+}
+
+.refined .sectionChip {
+  order: 2;
+  margin-left: auto;
+}
+
+.refined .sectionList {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+
+.refined .proRowChip {
+  display: none;
+}
+
+.refined .sidebarNavItem:hover .proRowLock,
+.refined .sidebarNavItem:focus-visible .proRowLock {
+  display: block;
+}
+
+.refined .spaceSelector {
+  height: 36px;
+  min-height: 36px;
+  gap: 8px;
+  padding: 6px 8px !important;
+  border-radius: 8px;
+}
+
+.refined .spaceSelectorAvatar,
+.refined .spaceSelectorAvatarFallback {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.refined .spaceSelectorSubtitle,
+.refined .switcherCount {
+  display: none;
+}

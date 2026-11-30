@@ -11,8 +11,10 @@ import {
 import {
   formatSafeAddress,
   getActiveSummary,
+  getMockSafes,
   getMockWorkspaces,
   getPersonalSafes,
+  orderByPins,
   getPlanSummary,
   getSafeName,
 } from '../fixtures'
@@ -89,6 +91,8 @@ describe('useScenario', () => {
       brand: 'wordmark',
       tier: 'business',
       safeNav: 'sidebar',
+      sidebarStyle: 'refined',
+      pinnedSafes: [],
     })
   })
 })
@@ -223,6 +227,20 @@ describe('mock workspaces', () => {
     const workspaces = getMockWorkspaces({ ...DEFAULT_SCENARIO, plan: 'trial-ended', tier: 'pro' })
     expect(workspaces.find((w) => w.id === 'pro')?.summary.label).toBe('Free · trial ended')
     expect(workspaces.find((w) => w.id === 'business')?.summary).toMatchObject({ badge: 'Business', hasPro: true })
+  })
+})
+
+describe('orderByPins', () => {
+  const safes = getMockSafes(12)
+
+  it('puts pinned Safes first, in the order they were pinned, and keeps the rest in order', () => {
+    const ordered = orderByPins(safes, [safes[9].safe, safes[4].safe.toLowerCase()])
+    expect(ordered.slice(0, 4).map((s) => s.name)).toEqual(['Reserve', 'Marketing', 'Treasury', 'Ops payroll'])
+    expect(ordered).toHaveLength(12)
+  })
+
+  it('ignores pins for Safes outside the list', () => {
+    expect(orderByPins(safes.slice(0, 3), [safes[9].safe])).toEqual(safes.slice(0, 3))
   })
 })
 

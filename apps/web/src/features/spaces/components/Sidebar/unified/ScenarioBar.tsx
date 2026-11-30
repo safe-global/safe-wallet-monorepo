@@ -49,6 +49,14 @@ const BRAND_OPTIONS: Option<Scenario['brand']>[] = [
   { value: 'wordmark', label: 'Safe wordmark' },
   { value: 'workspace', label: 'Workspace and plan' },
 ]
+const SIDEBAR_STYLE_OPTIONS: Option<Scenario['sidebarStyle']>[] = [
+  { value: 'current', label: 'Current' },
+  { value: 'refined', label: 'Refined' },
+]
+const GROUPING_OPTIONS: Option<Scenario['grouping']>[] = [
+  { value: 'current', label: 'Current' },
+  { value: 'byJob', label: 'By job' },
+]
 const SAFE_NAV_OPTIONS: Option<Scenario['safeNav']>[] = [
   { value: 'sidebar', label: 'Own sidebar' },
   { value: 'filter', label: 'Filters the sidebar' },
@@ -159,6 +167,18 @@ export const ScenarioBar = (): ReactElement | null => {
             options={BRAND_OPTIONS}
             value={scenario.brand}
             onChange={(brand) => update({ brand })}
+          />
+          <Segment
+            label="Sidebar"
+            options={SIDEBAR_STYLE_OPTIONS}
+            value={scenario.sidebarStyle}
+            onChange={(sidebarStyle) => update({ sidebarStyle })}
+          />
+          <Segment
+            label="Grouping"
+            options={GROUPING_OPTIONS}
+            value={scenario.grouping}
+            onChange={(grouping) => update({ grouping })}
           />
           <Segment
             label="Picked Safe"

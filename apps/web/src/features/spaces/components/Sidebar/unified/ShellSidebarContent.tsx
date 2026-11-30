@@ -9,6 +9,7 @@ import {
   SidebarMenuItem,
 } from '@safe-global/views/components/ui/sidebar'
 import { Button } from '@safe-global/views/components/ui/button'
+import { cn } from '@safe-global/views/utils/cn'
 import { containerVariants, itemVariants } from '@safe-global/views/features/spaces/components/Sidebar/constants'
 import { AppRoutes, UNDEPLOYED_SAFE_BLOCKED_ROUTES } from '@/config/routes'
 import { GeoblockingContext } from '@/components/common/GeoblockingProvider'
@@ -30,6 +31,8 @@ import {
   FREE_MAIN,
   FREE_WORKSPACE,
   FREE_WORKSPACE_COMBINED,
+  BY_JOB_MAIN,
+  BY_JOB_MONITOR,
   PRO_MAIN,
   PRO_THIS_SAFE,
   PRO_WORKSPACE,
@@ -149,6 +152,7 @@ export const ShellSidebarContent = (): ReactElement => {
   // With the workspace beside the logo, the app bar holds the switcher. Below 900 the bar has no logo, so it stays here.
   const isBelowMd = useIsBelowMd()
   const isSwitcherInBar = shell.scenario.brand === 'workspace' && !isBelowMd
+  const isRefined = shell.scenario.sidebarStyle === 'refined'
   const hasOwnSafeSidebar = shell.scenario.safeNav === 'sidebar'
   const isSafeLevel = hasOwnSafeSidebar && !!safe
   const hasBack = isSafeLevel && shell.hasAllSafes
@@ -171,12 +175,21 @@ export const ShellSidebarContent = (): ReactElement => {
       />
     </NavSection>
   )
-  const workspaceGroup = isWorkspace ? (
+  const isByJob = shell.scenario.grouping === 'byJob'
+  const mainKeys = isByJob ? BY_JOB_MAIN : PRO_MAIN
+  const monitor = (
+    <NavSection id="monitor" isLocked={!hasPro} hasActive={holdsPage(BY_JOB_MONITOR)}>
+      {items(BY_JOB_MONITOR, !hasPro)}
+    </NavSection>
+  )
+  const workspaceGroup = !isWorkspace ? (
+    lockedWorkspace
+  ) : isByJob ? (
+    monitor
+  ) : (
     <NavSection id="workspace" isLocked={!hasPro} hasActive={holdsPage(PRO_WORKSPACE)}>
       {items(PRO_WORKSPACE, !hasPro)}
     </NavSection>
-  ) : (
-    lockedWorkspace
   )
   const safeLists = (
     <>
@@ -199,18 +212,19 @@ export const ShellSidebarContent = (): ReactElement => {
     if (hasOwnSafeSidebar) {
       return (
         <>
-          <NavGroup>{items(PRO_MAIN)}</NavGroup>
+          <NavGroup>{items(mainKeys)}</NavGroup>
+          {isByJob && workspaceGroup}
           <NavSection id="safes" count={shell.workspace.safes.length}>
             <SafeRows shell={shell} />
           </NavSection>
-          {workspaceGroup}
+          {!isByJob && workspaceGroup}
         </>
       )
     }
     if (isWorkspace) {
       return (
         <>
-          <NavGroup>{items(PRO_MAIN)}</NavGroup>
+          <NavGroup>{items(mainKeys)}</NavGroup>
           {workspaceGroup}
           {safe && (
             <NavSection id="thisSafe" hasActive={holdsPage(PRO_THIS_SAFE)}>
@@ -229,8 +243,13 @@ export const ShellSidebarContent = (): ReactElement => {
   }
 
   return (
-    <SidebarContent className="pt-2">
-      <motion.div key={isSafeLevel ? 'safe' : 'top'} variants={containerVariants} initial="hidden" animate="visible">
+    <SidebarContent className={cn('pt-2', isRefined && css.refined)}>
+      <motion.div
+        key={isSafeLevel ? 'safe' : 'top'}
+        variants={containerVariants}
+        initial={isRefined ? false : 'hidden'}
+        animate="visible"
+      >
         <motion.div variants={itemVariants} className="mb-4">
           <SidebarGroup className={css.sidebarGroup}>
             <SidebarMenu className="gap-2">
