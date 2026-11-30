@@ -66,6 +66,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
   overview: {
     key: 'overview',
     label: 'Overview',
+    workspaceLabel: 'Home',
     icon: Wallet,
     scope: 'follows',
     safeRoute: AppRoutes.home,

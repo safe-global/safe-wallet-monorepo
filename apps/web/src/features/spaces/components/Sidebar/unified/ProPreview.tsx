@@ -8,6 +8,7 @@ import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import { TRIAL_CTA } from './fixtures'
 import { PREVIEW_ROUTE, useIsPrototypeOn, useScenario } from './scenario'
 import { getIntendedUrl, getShellPageKey, SHELL_PAGES } from './shellPages'
+import { WorkspaceHome } from './HomePages'
 import { useShell } from './useShell'
 
 const PLAN_ROWS = [
@@ -45,6 +46,7 @@ export const ProPreview = (): ReactElement => {
     )
   }
   if (!key) return <main className="p-8">This preview doesn&apos;t exist.</main>
+  if (key === 'overview' && !shell.safe) return <WorkspaceHome shell={shell} />
 
   const page = SHELL_PAGES[key]
   const link = shell.getLink(key)

@@ -261,7 +261,7 @@ export const UnifiedAppBar = ({
             className={cn(
               'flex min-w-0 shrink-0 items-center justify-between gap-2',
               // Matches the sidebar's width, so search and the sidebar toggle never move.
-              isSidebarOpen && 'w-[214px]',
+              'w-[214px]',
             )}
           >
             <span className="flex min-w-0 items-center gap-1.5 pl-2">

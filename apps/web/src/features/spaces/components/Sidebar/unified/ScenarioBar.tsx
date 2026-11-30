@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { Minus, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -8,6 +8,9 @@ import { useRouter } from 'next/router'
 import { AppRoutes } from '@/config/routes'
 import { getMockSafes, getPersonalSafes, hasWorkspace, isInWorkspace, MOCK_SPACE_ID } from './fixtures'
 import { PLAN_OPTIONS, turnPrototypeOff, useScenario, type Scenario, type WorkspaceId } from './scenario'
+
+/** Whether the state bar is tucked away, kept across reloads and stories. */
+const HIDDEN_KEY = 'unifiedSidebarPrototype.barHidden'
 
 type Option<T> = { value: T; label: string }
 
@@ -65,7 +68,15 @@ export const ScenarioBar = (): ReactElement | null => {
   const [scenario, update] = useScenario()
   const isDarkMode = useDarkMode()
   const [isMounted, setIsMounted] = useState(false)
-  const [isMinimized, setIsMinimized] = useState(false)
+  const [isMinimized, setIsMinimizedState] = useState(false)
+  const setIsMinimized = useCallback((next: boolean) => {
+    setIsMinimizedState(next)
+    try {
+      window.localStorage.setItem(HIDDEN_KEY, next ? 'true' : 'false')
+    } catch {
+      // Storage blocked: the choice lasts for this page view.
+    }
+  }, [])
   const router = useRouter()
 
   // Each side opens where it starts: the Workspace on All Safes, My accounts on its first Safe.
@@ -94,8 +105,33 @@ export const ScenarioBar = (): ReactElement | null => {
 
   useEffect(() => {
     setIsMounted(true)
+    let stored: string | null = null
+    try {
+      stored = window.localStorage.getItem(HIDDEN_KEY)
+    } catch {
+      stored = null
+    }
     // On phones the open sidebar sheet is modal, so a full bar on top of it couldn't be used anyway.
-    setIsMinimized(window.matchMedia('(max-width: 767px)').matches)
+    setIsMinimizedState(stored === null ? window.matchMedia('(max-width: 767px)').matches : stored === 'true')
+  }, [])
+
+  // Backslash hides and shows the bar, unless you are typing.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '\\' || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      setIsMinimizedState((hidden) => {
+        try {
+          window.localStorage.setItem(HIDDEN_KEY, hidden ? 'false' : 'true')
+        } catch {
+          // Storage blocked: the choice lasts for this page view.
+        }
+        return !hidden
+      })
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
   if (!isMounted) return null
@@ -108,9 +144,12 @@ export const ScenarioBar = (): ReactElement | null => {
           variant="outline"
           className="fixed bottom-3 right-3 z-[var(--z-overlay)]"
           onClick={() => setIsMinimized(false)}
+          title={'Show the prototype states (\\)'}
+          data-testid="unified-scenario-show"
         >
           <SlidersHorizontal aria-hidden />
           Prototype states
+          <kbd className="rounded border border-border px-1 font-mono text-[10px] text-muted-foreground">{'\\'}</kbd>
         </Button>
       ) : (
         <div
@@ -134,8 +173,15 @@ export const ScenarioBar = (): ReactElement | null => {
             onChange={(safes) => update({ safes })}
           />
           <Segment label="Role" options={ROLE_OPTIONS} value={scenario.role} onChange={(role) => update({ role })} />
-          <Button size="xs" variant="ghost" onClick={() => setIsMinimized(true)} aria-label="Minimise">
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => setIsMinimized(true)}
+            title={'Hide (\\)'}
+            data-testid="unified-scenario-hide"
+          >
             <Minus aria-hidden />
+            Hide
           </Button>
           <Button size="xs" variant="ghost" onClick={turnPrototypeOff} aria-label="Turn the prototype off">
             <X aria-hidden />

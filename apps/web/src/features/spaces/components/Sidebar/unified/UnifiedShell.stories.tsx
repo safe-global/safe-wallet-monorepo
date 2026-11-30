@@ -11,6 +11,8 @@ import { createMockRouter } from '@/stories/routerDecorator'
 import { AppRoutes } from '@/config/routes'
 import { getMockSafes, getPersonalSafes, hasWorkspace, MOCK_SPACE_ID } from './fixtures'
 import { ProPreview } from './ProPreview'
+import { SafeOverview, WorkspaceHome } from './HomePages'
+import { useShell } from './useShell'
 import { DEFAULT_SCENARIO, PLAN_OPTIONS, PREVIEW_ROUTE, SCENARIO_KEY, SWITCH_KEY, type Scenario } from './scenario'
 import { getShellPageKey, SHELL_PAGES } from './shellPages'
 
@@ -65,8 +67,10 @@ const StoryRouter = ({ start, children }: { start: Location; children: ReactNode
 const Canvas = (): ReactElement => {
   const { pathname, query, asPath } = useRouter()
   const key = getShellPageKey(pathname, query.feature)
+  const shell = useShell()
 
   if (pathname === PREVIEW_ROUTE || pathname.startsWith(AppRoutes.spaces.index)) return <ProPreview />
+  if (key === 'overview') return shell.safe ? <SafeOverview shell={shell} /> : <WorkspaceHome shell={shell} />
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-2 p-6 md:p-10" data-testid="story-canvas">
@@ -166,6 +170,12 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+/**
+ * Start here for a walkthrough: the Business Workspace on an 8-day trial, on its Home.
+ * Open a Safe from the sidebar for its Overview; the state bar switches Today and Updated, tiers and trial days.
+ */
+export const Demo: Story = {}
 
 /** One example Workspace per tier, on All Safes and on a Safe. The badge beside the logo names the open tier. */
 export const FreeWorkspace: Story = { args: { tier: 'free' } }

@@ -676,47 +676,72 @@
 }
 
 .crumbChips :is([class*='min-h-10'], [data-testid='space-chain-selector']) {
-  min-height: 24px;
-  height: 24px;
-  border-radius: 6px;
+  min-height: 32px;
+  height: 32px;
+  border-radius: 8px;
 }
 
-/* The same 24px box and 16px icons as the copy button beside them. */
-.crumbChips :is([data-testid='space-chain-navigation-button'], [data-testid='nested-safes-button']) {
+/* Copy, network and nested Safes: the same 32px buttons, 18px icons and soft hover as the bar's own icon buttons. */
+:is(
+  .crumbChips [data-testid='space-chain-navigation-button'],
+  .crumbChips [data-testid='nested-safes-button'],
+  [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
+) {
   width: auto;
-  height: 24px;
+  min-width: 32px;
+  height: 32px;
+  justify-content: center;
   gap: 2px;
-  padding-inline: 4px;
-  border-radius: 6px;
-  transition: background-color 100ms ease-out;
+  padding-inline: 7px;
+  border-radius: 8px;
+  color: var(--sidebar-muted, #737373);
+  background-color: transparent;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
 }
 
-.crumbChips :is([data-testid='space-chain-navigation-button'], [data-testid='nested-safes-button']):hover {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
+:is(
+  .crumbChips [data-testid='space-chain-navigation-button'],
+  .crumbChips [data-testid='nested-safes-button'],
+  [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
+):hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+[data-testid='unified-breadcrumbs'] [data-testid='copy-btn-icon'],
+.crumbChips [data-testid='nested-safes-button'] svg {
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  stroke-width: 1.5;
 }
 
 .crumbChips [data-testid='space-chain-navigation-button'] > span:first-child,
 .crumbChips [data-testid='chain-logo'],
 .crumbChips [data-testid='chain-indicator-network-logo-img'] {
-  width: 16px;
-  height: 16px;
+  width: 18px !important;
+  min-width: 18px;
+  max-width: 18px;
+  height: 18px !important;
+}
+
+.crumbChips [data-testid='chain-indicator-network-logo-img'] {
+  object-fit: contain;
 }
 
 .crumbChips [data-testid='space-chain-navigation-button'] svg {
-  width: 12px;
-  height: 12px;
-}
-
-.crumbChips [data-testid='nested-safes-button'] svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+  color: inherit;
 }
 
 .crumbChips [data-testid='nested-safes-button'] span[class*='size-[14px]'] {
-  left: 10px;
-  top: -4px;
-  width: 12px;
-  height: 12px;
+  left: 11px;
+  top: -5px;
+  width: 13px;
+  height: 13px;
   font-size: 9px;
 }
 
@@ -734,5 +759,23 @@
 .safeCard:hover,
 .safeCard:focus-visible,
 .safeCard[aria-expanded='true'] {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+/* Menus that open from the sidebar: grey items that darken on hover, like the Refined nav rows. */
+.refinedMenu [role='menuitem'] {
+  color: var(--sidebar-muted, #737373);
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.refinedMenu [role='menuitem'] svg:global(.lucide) {
+  color: inherit;
+  stroke-width: 1.5;
+}
+
+.refinedMenu [role='menuitem']:is(:hover, [data-highlighted]) {
+  color: var(--sidebar-foreground);
   background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
 }

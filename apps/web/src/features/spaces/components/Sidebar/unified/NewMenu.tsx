@@ -29,6 +29,8 @@ import { TxModalContext } from '@/components/tx-flow'
 import { TokenTransferFlow } from '@/components/tx-flow/flows/TokenTransferFlow'
 import { useTxBuilderApp } from '@/hooks/safe-apps/useTxBuilderApp'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
+import { cn } from '@safe-global/views/utils/cn'
+import css from '../styles.module.css'
 import type { ShellPageKey } from './shellPages'
 import { useSafeRequest, type Shell } from './useShell'
 
@@ -111,7 +113,7 @@ export const NewMenu = ({ shell, trigger, children, align = 'start' }: NewMenuPr
       <DropdownMenuTrigger openOnHover delay={80} render={trigger}>
         {children}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="w-60" data-testid="unified-new-menu">
+      <DropdownMenuContent align={align} className={cn('w-60', css.refinedMenu)} data-testid="unified-new-menu">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             {pickedSafe ? `Transaction from ${pickedSafe.name}` : 'Transaction, asks which Safe first'}
