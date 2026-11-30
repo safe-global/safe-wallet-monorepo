@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
-import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { GUARD_NOT_SUPPORTED_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
@@ -76,5 +76,60 @@ describe('useBuildApplyAllowlistTransaction', () => {
 
     expect(setSafeTxError).toHaveBeenLastCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
     expect(createTx).not.toHaveBeenCalled()
+  })
+
+  it('should, when re-rendered with an equal copy of the configurations, build the transaction once', async () => {
+    const configurations = [makeConfiguration()]
+    const { rerender } = renderHook(
+      ({ configurations }) => useBuildApplyAllowlistTransaction(guardAddress, configurations),
+      { wrapper, initialProps: { configurations } },
+    )
+    await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
+
+    rerender({ configurations: structuredClone(configurations) })
+
+    expect(createTx).toHaveBeenCalledTimes(1)
+  })
+
+  it('should, when the configurations change, build the transaction again', async () => {
+    const { rerender } = renderHook(
+      ({ configurations }) => useBuildApplyAllowlistTransaction(guardAddress, configurations),
+      { wrapper, initialProps: { configurations: [makeConfiguration()] } },
+    )
+    await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
+
+    rerender({ configurations: [makeConfiguration()] })
+
+    await waitFor(() => expect(createTx).toHaveBeenCalledTimes(2))
+  })
+
+  it('should, when the allowlist flag is off, build nothing and set no transaction', () => {
+    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+
+    renderHook(() => useBuildApplyAllowlistTransaction(guardAddress, [makeConfiguration()]), { wrapper })
+
+    expect(createTx).not.toHaveBeenCalled()
+    expect(setSafeTx).not.toHaveBeenCalledWith(expect.anything())
+  })
+
+  it('should, when an earlier build finishes after a newer one, keep the newer transaction', async () => {
+    const earlierTx = { data: { to: guardAddress, nonce: 1 } }
+    const newerTx = { data: { to: guardAddress, nonce: 2 } }
+    let finishEarlier: (tx: typeof earlierTx) => void = () => {}
+    let finishNewer: (tx: typeof newerTx) => void = () => {}
+    ;(createTx as jest.Mock)
+      .mockReturnValueOnce(new Promise((resolve) => (finishEarlier = resolve)))
+      .mockReturnValueOnce(new Promise((resolve) => (finishNewer = resolve)))
+    const { rerender } = renderHook(
+      ({ configurations }) => useBuildApplyAllowlistTransaction(guardAddress, configurations),
+      { wrapper, initialProps: { configurations: [makeConfiguration()] } },
+    )
+
+    rerender({ configurations: [makeConfiguration()] })
+    await act(async () => finishNewer(newerTx))
+    await act(async () => finishEarlier(earlierTx))
+
+    expect(setSafeTx).toHaveBeenLastCalledWith(newerTx)
+    expect(setSafeTx).not.toHaveBeenCalledWith(earlierTx)
   })
 })
