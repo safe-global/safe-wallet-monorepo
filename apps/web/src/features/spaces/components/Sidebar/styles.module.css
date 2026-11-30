@@ -832,7 +832,7 @@
   position: absolute;
   top: 56px;
   right: 0;
-  bottom: 32px;
+  bottom: 44px;
   width: 1px;
   background-color: var(--shell-ring);
   box-shadow: -2px 0 12px var(--shell-drop);
@@ -995,15 +995,19 @@
   left: 52px;
 }
 
-/* The page's bottom-left corner, cut from the strip's own grey. */
+/* The page's bottom-left corner: grey fills outside the curve, and the ring follows it. */
 .statusBar::before {
   content: '';
   position: absolute;
   top: -12px;
-  left: 0;
+  left: -1px;
   width: 12px;
   height: 12px;
-  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--status-bar-bg) 12px);
+  border-bottom-left-radius: 12px;
+  box-shadow:
+    -6px 6px 0 6px var(--status-bar-bg),
+    inset 1px -1px 0 var(--shell-ring);
+  pointer-events: none;
 }
 
 /* The page's bottom edge. */
@@ -1012,7 +1016,7 @@
   position: absolute;
   top: -1px;
   right: 0;
-  left: 12px;
+  left: 11px;
   height: 1px;
   background-color: var(--shell-ring);
 }
@@ -1061,4 +1065,99 @@ a.statusItem:hover {
   width: 32px !important;
   padding: 0 !important;
   align-items: center;
+}
+
+.statusItem svg:global(.lucide) {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.5;
+}
+
+button.statusItem {
+  cursor: pointer;
+}
+
+button.statusItem:is(:hover, [aria-expanded='true']) {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.devMenuRow {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.devMenuRow:hover {
+  background-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+.devMenuRow svg:global(.lucide) {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+  color: var(--sidebar-muted, #737373);
+}
+
+/* White page: the footer ends level with the page's bottom edge; the status strip runs underneath. */
+.footerAboveStatus {
+  padding-bottom: 32px;
+}
+
+.footerAboveStatus .trialOverlay {
+  bottom: 32px;
+}
+
+/* Bottom left of the window, in line with the status items: a small spinning arc while a page loads. */
+.pageLoader {
+  position: fixed;
+  bottom: 4px;
+  left: 8px;
+  z-index: 1150;
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  font-size: 12px;
+  color: var(--sidebar-muted, #737373);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+  pointer-events: none;
+}
+
+.pageLoader[data-loading] {
+  opacity: 1;
+}
+
+.pageLoaderRing {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg 40deg, var(--color-success-main) 360deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  animation: pageLoaderSpin 700ms linear infinite;
+}
+
+@keyframes pageLoaderSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageLoaderRing {
+    animation-duration: 2.4s;
+  }
+}
+
+.pageLoader:not([data-loading]) .pageLoaderRing {
+  animation-play-state: paused;
 }

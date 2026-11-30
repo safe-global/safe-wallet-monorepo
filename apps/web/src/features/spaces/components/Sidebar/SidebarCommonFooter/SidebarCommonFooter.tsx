@@ -43,6 +43,8 @@ export const SidebarCommonFooter = ({
   hideDarkMode = false,
   className,
   hideIndexingStatus = false,
+  hideDeveloperTools = false,
+  hasWhatsNewRow = false,
 }: {
   isSafeSidebar?: boolean
   /** Shown first in the footer, above the developer toggles and the API and Help links. */
@@ -52,6 +54,10 @@ export const SidebarCommonFooter = ({
   className?: string
   /** The sync status shows elsewhere, as in the unified shell's status bar. */
   hideIndexingStatus?: boolean
+  /** The developer switches show elsewhere, as in the unified shell's status bar. */
+  hideDeveloperTools?: boolean
+  /** What's new as its own row above Help, instead of an icon beside it. */
+  hasWhatsNewRow?: boolean
 }): ReactElement => {
   const dispatch = useAppDispatch()
   const isDarkMode = useDarkMode()
@@ -97,7 +103,7 @@ export const SidebarCommonFooter = ({
     <SidebarFooter className={className} data-testid="sidebar-common-footer">
       {top}
       {/* Dev Toggles - only in non-production */}
-      {!IS_PRODUCTION && (!hideDarkMode || isSafeSidebar) && (
+      {!IS_PRODUCTION && !hideDeveloperTools && (!hideDarkMode || isSafeSidebar) && (
         <div className="flex flex-col gap-2 px-3 py-2 group-data-[collapsible=icon]:hidden">
           {!hideDarkMode && (
             <Field orientation="horizontal">
@@ -143,6 +149,12 @@ export const SidebarCommonFooter = ({
 
         <ApiCtaSidebar />
 
+        {hasWhatsNewRow && (
+          <SidebarMenuItem>
+            <WhatsNewButton variant="row" />
+          </SidebarMenuItem>
+        )}
+
         <SidebarMenuItem
           className={cn(
             css.footerHelpRow,
@@ -171,7 +183,7 @@ export const SidebarCommonFooter = ({
               </Tooltip>
             </SidebarMenuButton>
           </Track>
-          <WhatsNewButton />
+          {!hasWhatsNewRow && <WhatsNewButton />}
           <div className={css.footerHelpStatus}>
             {!hideIndexingStatus && <SidebarIndexingStatus isSafeSidebar={isSafeSidebar} />}
           </div>

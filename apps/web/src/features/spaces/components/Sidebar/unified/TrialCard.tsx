@@ -6,6 +6,7 @@ import { cn } from '@safe-global/views/utils/cn'
 import css from '../styles.module.css'
 import { SidebarDeveloperGroup } from '../variants/SidebarDeveloperGroup/SidebarDeveloperGroup'
 import { formatSafeCount, getTrialStatus, TRIAL_LENGTH, type TrialStage } from './fixtures'
+import { useIsBelowMd } from '@/hooks/useMediaQuery'
 import { useShell, type Shell } from './useShell'
 
 const URGENT: TrialStage[] = ['warning', 'lastDay']
@@ -147,9 +148,12 @@ export const TrialCard = ({ shell }: { shell: Shell }): ReactElement | null => {
 /** The top of the sidebar footer: the Developer group, with the trial card floating over the footer below it. */
 export const ShellFooterTop = (): ReactElement => {
   const shell = useShell()
+  const isNarrow = useIsBelowMd()
+  // White page on desktop: the developer tools move to the status bar.
+  const hasStatusBar = shell.scenario.surface === 'whitePage' && !isNarrow
   return (
     <div className={cn(css.hideGroupLabel, css.refined)}>
-      <SidebarDeveloperGroup />
+      {!hasStatusBar && <SidebarDeveloperGroup />}
       <div className={cn('absolute inset-x-2 bottom-2 z-20 group-data-[collapsible=icon]:hidden', css.trialOverlay)}>
         <TrialCard shell={shell} />
       </div>

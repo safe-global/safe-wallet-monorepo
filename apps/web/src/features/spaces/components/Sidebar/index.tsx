@@ -14,6 +14,7 @@ import { SidebarBrand } from './unified/ShellBrand'
 import { ScenarioBar } from './unified/ScenarioBar'
 import { syncSwitchFromUrl, useIsPrototypeOn, useScenario } from './unified/scenario'
 import { useIsUnifiedShell } from '../../public/hooks/useIsUnifiedShell'
+import { useIsBelowMd } from '@/hooks/useMediaQuery'
 import { isInWorkspace, MOCK_SPACE_ID, WORKSPACE_NAMES } from './unified/fixtures'
 
 interface SidebarProps extends SpaceSelectorProps {
@@ -47,10 +48,13 @@ export const EnhancedSidebar = ({
   const isPrototype = useIsPrototypeOn()
   const isShell = useIsUnifiedShell()
   const [scenario] = useScenario()
+  const isNarrow = useIsBelowMd()
   const Variant = getSidebarVariant(type)
 
   if (isShell) {
     const isWhitePage = scenario.surface === 'whitePage'
+    // White page on desktop has a status bar, which takes the sync state and the developer tools.
+    const hasStatusBar = isWhitePage && !contained && !isNarrow
     return (
       <Sidebar
         collapsible="icon"
@@ -69,8 +73,10 @@ export const EnhancedSidebar = ({
           isSafeSidebar
           hideDarkMode
           top={<ShellFooterTop />}
-          className={cn(css.refined, css.refinedFooter)}
-          hideIndexingStatus={isWhitePage && !contained}
+          className={cn(css.refined, css.refinedFooter, hasStatusBar && css.footerAboveStatus)}
+          hasWhatsNewRow
+          hideIndexingStatus={hasStatusBar}
+          hideDeveloperTools={hasStatusBar}
         />
         <ScenarioBar />
       </Sidebar>
