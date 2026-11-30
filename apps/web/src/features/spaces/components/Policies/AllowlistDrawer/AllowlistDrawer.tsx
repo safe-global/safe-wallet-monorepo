@@ -97,6 +97,8 @@ const APPLY_STAGE: Partial<Record<AllowlistDrawerState['kind'], ApplyStage>> = {
 
 const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const { open, onClose, policy, viewer, safe, overview, names, onConnectWallet } = props
+  const pendingProps = isPendingDrawer(props) ? props : undefined
+  const activeProps = isPendingDrawer(props) ? undefined : props
   const chain = useChain(policy.safe.chainId)
   const spaceId = useUrlSpaceId()
   const guardAddress = policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : undefined
@@ -105,7 +107,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
 
   const now = usePoliciesClock()
   const status = useAllowlistStatus(policy)
-  const outcome = isPendingDrawer(props) ? getAllowlistOutcome(props.policy, now, props.failureReason) : undefined
+  const outcome = pendingProps && getAllowlistOutcome(pendingProps.policy, now, pendingProps.failureReason)
   const state = resolveAllowlistDrawerState(
     policy,
     viewer,
@@ -113,7 +115,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     outcome,
     now,
     changeDelay,
-    isPendingDrawer(props) && props.isBehindLowerNonce,
+    pendingProps?.isBehindLowerNonce,
   )
   const Icon = getPolicyIcon(policy.type)
   const scheduledChange = policy.status === 'active' ? policy.scheduledChange : undefined
@@ -121,16 +123,16 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const isRemoved = 'operation' in state && state.operation === 'remove'
   const recipients = getAllowlistRecipients(policy.data)
   const queueHref = buildSafeHref(AppRoutes.transactions.queue, chain?.shortName, policy.safe.address, spaceId)
-  const actions = isPendingDrawer(props)
-    ? { transactionLink: props.transactionLink, onReviewTransaction: props.onReviewTransaction }
-    : {
-        onEdit: props.onEdit,
-        onRemove: props.onRemove,
-        onRemoveGuard: props.onRemoveGuard,
-        onApply: props.onApply,
-        onDiscard: props.onDiscard,
+  const actions = activeProps
+    ? {
+        onEdit: activeProps.onEdit,
+        onRemove: activeProps.onRemove,
+        onRemoveGuard: activeProps.onRemoveGuard,
+        onApply: activeProps.onApply,
+        onDiscard: activeProps.onDiscard,
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
       }
+    : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }
 
   return (
     <Drawer open={open} onClose={onClose} ariaLabel={getPolicyLabel(policy)}>
@@ -158,7 +160,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
           {(state.kind === 'unenforced' || state.kind === 'remove-guard') && (
             <PendingBanner title={state.bannerTitle} line2={state.bannerLine2} />
           )}
-          {state.kind === 'active' && !isPendingDrawer(props) && props.justActivated && (
+          {state.kind === 'active' && activeProps?.justActivated && (
             <ActivatedBanner
               title={ACTIVATED_BANNER_TITLE}
               line2={activatedBannerLine(safe.name ?? 'This Safe account', recipients.length, changeDelay)}
@@ -169,7 +171,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
               stage={applyStage}
               change={scheduledChange}
               safe={safe}
-              signatures={isPendingDrawer(props) ? undefined : props.signatures}
+              signatures={activeProps?.signatures}
               nowMs={now}
             />
           )}
@@ -189,12 +191,9 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
               <AllowlistTokens tokens={policy.data.changes?.tokens ?? getPolicyTokens(policy)} isRemoved={isRemoved} />
             </>
           )}
-          {!isPendingDrawer(props) &&
-            !applyStage &&
-            state.kind !== 'unenforced' &&
-            !!props.uncoveredSpendingLimitCount && (
-              <UncoveredSpendingLimits count={props.uncoveredSpendingLimitCount} />
-            )}
+          {!applyStage && state.kind !== 'unenforced' && !!activeProps?.uncoveredSpendingLimitCount && (
+            <UncoveredSpendingLimits count={activeProps.uncoveredSpendingLimitCount} />
+          )}
           {!applyStage && (
             <PolicyOverview
               {...overview}
