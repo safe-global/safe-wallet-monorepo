@@ -18,6 +18,7 @@ import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-gua
 import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { useHeldRequests } from '../../../hooks/useHeldRequests'
+import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import {
   createInvalidateRootTx,
   createRequestConfigurationTx,
@@ -26,7 +27,6 @@ import {
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 
 const mockServices = jest.requireActual('@/features/policy-guard/public/services/allowlistConfigurations')
-const { withFirstSetupDefaults } = jest.requireActual('@/features/policy-guard/services/firstSetupDefaults')
 
 jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
@@ -150,10 +150,16 @@ describe('useBuildAllowlistTransaction', () => {
     expect(sentTargets()).toEqual([CONFIGURED_GUARD, SAFE, SAFE, SAFE])
     expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(expect.any(Array), scope)
     expect(result.current.guardState).toEqual({ status: 'none' })
-    const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [
-      ...mockServices.clearGuardExitConfigurations(SAFE),
-      ...mockServices.buildAllowlistConfigurations(CHAIN_ID, erc20Rules),
-    ])
+    const { configurations: installed } = createAllowlistSetupTxs({
+      chainId: CHAIN_ID,
+      safeAddress: SAFE,
+      guardAddress: CONFIGURED_GUARD,
+      guardState: { status: 'none' },
+      configurations: [
+        ...mockServices.clearGuardExitConfigurations(SAFE),
+        ...mockServices.buildAllowlistConfigurations(CHAIN_ID, erc20Rules),
+      ],
+    })
     expect(result.current.configurations).toEqual(installed)
     expect(result.current.root).toBe(getConfigurationRoot(installed))
     expect(result.current.txs).toEqual(sentBatch())
