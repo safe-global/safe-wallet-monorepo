@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
-import { renderHook, waitFor } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { GUARD_NOT_SUPPORTED_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { createApplyConfigurationTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
 import { createTx } from '@/services/tx/tx-sender/create'
@@ -33,8 +35,9 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 )
 
 describe('useBuildApplyAllowlistTransaction', () => {
-  const guardAddress = faker.finance.ethereumAddress()
-  const scope = { chainId: '11155111', safeAddress: faker.finance.ethereumAddress(), sdk: {} }
+  const chainId = '11155111'
+  const guardAddress = getPolicyGuardAddress(chainId)!
+  const scope = { chainId, safeAddress: faker.finance.ethereumAddress(), sdk: {} }
   const builtTx = { data: { to: guardAddress } }
 
   beforeEach(() => {
@@ -66,5 +69,12 @@ describe('useBuildApplyAllowlistTransaction', () => {
 
     await waitFor(() => expect(setSafeTxError).toHaveBeenCalledWith(error))
     expect(setSafeTx).not.toHaveBeenCalledWith(builtTx)
+  })
+
+  it('should, when the guard address is not one of our guards on the chain, set the not-supported error and build nothing', () => {
+    renderHook(() => useBuildApplyAllowlistTransaction(fakerChecksummedAddress(), [makeConfiguration()]), { wrapper })
+
+    expect(setSafeTxError).toHaveBeenLastCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
+    expect(createTx).not.toHaveBeenCalled()
   })
 })
