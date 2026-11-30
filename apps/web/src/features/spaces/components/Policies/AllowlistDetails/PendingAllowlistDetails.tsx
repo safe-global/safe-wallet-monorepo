@@ -7,6 +7,7 @@ import ConfirmAllowlistFlow from '../ConfirmAllowlistFlow'
 import { usePendingTransactionLinks } from '../SpendingLimitDetails/hooks/usePendingSpendingLimitActions'
 import { usePolicyDetailsBase } from '../hooks/usePolicyDetailsBase'
 import { useIsBehindLowerNonce } from './hooks/useIsBehindLowerNonce'
+import { useIsRequestRootMismatch } from './hooks/useIsRequestRootMismatch'
 import { applyTxOutcome } from '../utils/allowlistStatus'
 import { getAllowlistRowRecipients } from '../utils/allowlistIslands'
 
@@ -16,7 +17,7 @@ export type PendingAllowlistDetailsProps = {
   policy: PendingAllowlistPolicy
   /** The row has left the list: the panel stays to report why. */
   isUnlisted?: boolean
-  /** What CGW stored for a queued request, so its review can list the rules its root commits to. */
+  /** What CGW stored for the change, so the review of a queued request can list the rules its root commits to. */
   requestedConfigurations?: PolicyConfiguration[]
   onClose: () => void
 }
@@ -47,6 +48,9 @@ const PendingAllowlistDetails = ({
     drawerPolicy,
     drawerPolicy.status === 'pending' && drawerPolicy.confirmationsSubmitted >= drawerPolicy.confirmationsRequired,
   )
+  // Only a request carries just a root; an apply carries its rules in the calldata.
+  const requestConfigurations = policy.step === 'request' ? requestedConfigurations : undefined
+  const isConfigurationMismatch = useIsRequestRootMismatch(policy, requestConfigurations)
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const onReviewTransaction =
     txSummary && !isUnlisted
@@ -56,7 +60,7 @@ const PendingAllowlistDetails = ({
               chainId={policy.safe.chainId}
               safeAddress={policy.safe.address}
               txSummary={txSummary}
-              requestedConfigurations={requestedConfigurations}
+              requestedConfigurations={requestConfigurations}
             />,
           )
       : undefined
@@ -75,6 +79,7 @@ const PendingAllowlistDetails = ({
       onReviewTransaction={onReviewTransaction}
       failureReason={outcome === 'replaced' || outcome === 'deleted' ? outcome : undefined}
       isBehindLowerNonce={isBehindLowerNonce}
+      isConfigurationMismatch={isConfigurationMismatch}
     />
   )
 }

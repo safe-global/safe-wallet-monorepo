@@ -194,6 +194,30 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
   })
 
+  it('should, when the configurations from the server hash to the root of the request, not warn the signer', () => {
+    const configurations = [configurationFor([RECIPIENT])]
+    const request = encoders.createRequestConfigurationTx(GUARD, encoders.getConfigurationRoot(configurations))
+
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[configurations]} />)
+
+    expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
+  })
+
+  it("should, when the configurations from the server don't hash to the root of the request, warn the signer", () => {
+    const request = encoders.createRequestConfigurationTx(
+      GUARD,
+      encoders.getConfigurationRoot([configurationFor([RECIPIENT])]),
+    )
+
+    render(
+      <AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[[configurationFor([OTHER])]]} />,
+    )
+
+    expect(screen.getByTestId('allowlist-configuration-mismatch')).toHaveTextContent(
+      "The rules from the server don't match this transaction",
+    )
+  })
+
   it('should label each rule of a removal by what it does, when the transaction applies a removal', () => {
     const configurations = buildAllowlistRemovalConfigurations({
       chainId: CHAIN_ID,

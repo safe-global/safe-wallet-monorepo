@@ -1,5 +1,5 @@
 import { AbiCoder, Interface, keccak256, type Result, type TransactionDescription } from 'ethers'
-import type { MetaTransactionData } from '@safe-global/types-kit'
+import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { Safe__factory } from '@safe-global/utils/types/contracts/factories/@safe-global/safe-deployments/dist/assets/v1.5.0/Safe__factory'
 import {
@@ -7,6 +7,7 @@ import {
   POLICY_GUARD_CONFIGURATION_ABI,
 } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import type { PolicyConfiguration, SetupCallDescription } from '../types'
+import { isPolicyGuardOnChain } from './policyEngineDeployments'
 
 const policyGuardInterface = new Interface(POLICY_GUARD_CONFIGURATION_ABI)
 
@@ -158,4 +159,35 @@ export const getCallConfigurations = (
   if (fragment.name === 'invalidateRoot') return undefined
   if (fragment.name !== 'requestConfiguration') return Array.from(arg, toPolicyConfiguration)
   return requested && getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
+}
+
+/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
+export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): string | undefined => {
+  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') return undefined
+
+  try {
+    const [root] = policyGuardInterface.decodeFunctionData('requestConfiguration', data)
+    return String(root).toLowerCase()
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Whether a configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules are
+ * not the ones a signer approves.
+ */
+export const isRequestedRootMismatch = (
+  chainId: string,
+  calls: MetaTransactionData[],
+  configurations: PolicyConfiguration[][],
+): boolean => {
+  const roots = calls.flatMap((call) => {
+    const isGuardCall =
+      (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
+    const root = isGuardCall ? getRequestedRoot(call) : undefined
+    return root ? [root] : []
+  })
+
+  return configurations.some((configuration) => !roots.includes(getConfigurationRoot(configuration)))
 }

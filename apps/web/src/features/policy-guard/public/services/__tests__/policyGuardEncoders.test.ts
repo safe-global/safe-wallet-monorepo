@@ -17,7 +17,10 @@ import {
   describeSetupCall,
   getCallConfigurations,
   getConfigurationRoot,
+  getRequestedRoot,
+  isRequestedRootMismatch,
 } from '../policyGuardEncoders'
+import { getPolicyGuardAddress } from '../policyEngineDeployments'
 
 const TUPLE = 'tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)'
 const guardIface = new Interface([
@@ -300,5 +303,74 @@ describe('getCallConfigurations', () => {
     const { data } = createApplyConfigurationTx(guardAddress, configurations)
 
     expect(getCallConfigurations({ data: data.slice(0, 20) })).toBeUndefined()
+  })
+})
+
+describe('getRequestedRoot', () => {
+  it('should read the root, when the call requests a configuration', () => {
+    const root = getConfigurationRoot(configurations)
+
+    expect(getRequestedRoot(createRequestConfigurationTx(guardAddress, root))).toBe(root)
+  })
+
+  it('should return nothing, when the call is not a request', () => {
+    expect(getRequestedRoot(createApplyConfigurationTx(guardAddress, configurations))).toBeUndefined()
+    expect(getRequestedRoot(createInvalidateRootTx(guardAddress, getConfigurationRoot(configurations)))).toBeUndefined()
+    expect(getRequestedRoot({ data: '0x' })).toBeUndefined()
+  })
+
+  it('should return nothing, when the calldata of a request is cut off', () => {
+    const { data } = createRequestConfigurationTx(guardAddress, getConfigurationRoot(configurations))
+
+    expect(getRequestedRoot({ data: data.slice(0, 20) })).toBeUndefined()
+  })
+})
+
+describe('isRequestedRootMismatch', () => {
+  const SEPOLIA = '11155111'
+  const policyGuard = getPolicyGuardAddress(SEPOLIA) ?? ''
+  const cleanup: PolicyConfiguration[] = [{ ...configurations[0], target: safeAddress, data: '0x' }]
+
+  it('should find no mismatch, when each configuration hashes to a root the batch requests from our guard', () => {
+    const calls = createRequestConfigurationTxs(
+      policyGuard,
+      [getConfigurationRoot(configurations), getConfigurationRoot(cleanup)],
+      [getConfigurationRoot(cleanup)],
+    )
+
+    expect(isRequestedRootMismatch(SEPOLIA, calls, [configurations, cleanup])).toBe(false)
+  })
+
+  it('should find a mismatch, when a configuration hashes to no root the transaction requests', () => {
+    const calls = [createRequestConfigurationTx(policyGuard, getConfigurationRoot(configurations))]
+    const served = [{ ...configurations[0], target: faker.finance.ethereumAddress() }]
+
+    expect(isRequestedRootMismatch(SEPOLIA, calls, [served])).toBe(true)
+  })
+
+  it('should find a mismatch, when the transaction requests nothing', () => {
+    const calls = [createApplyConfigurationTx(policyGuard, configurations)]
+
+    expect(isRequestedRootMismatch(SEPOLIA, calls, [configurations])).toBe(true)
+  })
+
+  it('should find a mismatch, when only a contract that is not our guard requests the root', () => {
+    const calls = [createRequestConfigurationTx(guardAddress, getConfigurationRoot(configurations))]
+
+    expect(isRequestedRootMismatch(SEPOLIA, calls, [configurations])).toBe(true)
+  })
+
+  it('should find a mismatch, when our guard is asked for the root by a delegate call', () => {
+    const request = createRequestConfigurationTx(policyGuard, getConfigurationRoot(configurations))
+
+    expect(
+      isRequestedRootMismatch(SEPOLIA, [{ ...request, operation: OperationType.DelegateCall }], [configurations]),
+    ).toBe(true)
+  })
+
+  it('should find no mismatch, when there is no configuration to check', () => {
+    const calls = [createRequestConfigurationTx(policyGuard, getConfigurationRoot(configurations))]
+
+    expect(isRequestedRootMismatch(SEPOLIA, calls, [])).toBe(false)
   })
 })

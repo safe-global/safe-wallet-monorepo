@@ -78,6 +78,9 @@ export const REVIEW_TOKEN_LABEL = 'Token'
 export const getReviewRecipientsLabel = (count: number): string => `Allowed recipients (${count})`
 export const getNextSignersText = (names: string): string =>
   `${names} will be asked to sign next. Nothing changes until it's executed.`
+export const CONFIGURATION_MISMATCH_TITLE = "The rules from the server don't match this transaction"
+export const CONFIGURATION_MISMATCH_DESCRIPTION = "Don't sign it, and contact support."
+
 export const POLICY_GUARD_NAME = 'SafePolicyGuard'
 export const TOKEN_CALLBACK_HANDLER_NAME = 'TokenCallbackHandler'
 export const getRuleTitle = (index: number, count: number): string => `Rule ${index + 1} of ${count}`

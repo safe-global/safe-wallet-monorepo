@@ -7,7 +7,10 @@ import { renderWithUserEvent, screen } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { safeTxSummaryBuilder } from '@/tests/builders/safeTx'
-import { MOCK_ADDRESSES, MOCK_VIEWERS } from '../../../../public/utils/policies'
+import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { createRequestConfigurationTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { MOCK_ADDRESSES, MOCK_SAFES, MOCK_VIEWERS } from '../../../../public/utils/policies'
 import {
   mockFailedAllowlist,
   mockFullySignedPendingAllowlist,
@@ -79,7 +82,7 @@ describe('PendingAllowlistDetails', () => {
   })
 
   it('should open the queued transaction on its review step, when Review transaction is clicked', async () => {
-    const { user, setTxFlow, policy } = renderDetails()
+    const { user, setTxFlow, policy } = renderDetails(false, mockPendingAllowlist({ step: 'request' }))
 
     await user.click(screen.getByRole('button', { name: 'Review transaction' }))
 
@@ -91,6 +94,34 @@ describe('PendingAllowlistDetails', () => {
       txSummary,
       requestedConfigurations,
     })
+  })
+
+  it('should, when the queued transaction applies the change, open its review without the stored configurations', async () => {
+    const { user, setTxFlow } = renderDetails(false, mockPendingAllowlist({ step: 'apply' }))
+
+    await user.click(screen.getByRole('button', { name: 'Review transaction' }))
+
+    const [[flow]] = setTxFlow.mock.calls as [[ReactElement<Record<string, unknown>>]]
+    expect(flow.props.requestedConfigurations).toBeUndefined()
+  })
+
+  it("should, when the stored rules don't hash to the root the queued request asks for, warn the signer", async () => {
+    const otherRoot = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const request = createRequestConfigurationTx(getPolicyGuardAddress(MOCK_SAFES.payroll.chainId) ?? '', otherRoot)
+    const details = transactionDetailsBuilder()
+      .with({
+        txData: transactionDataBuilder()
+          .with({ to: { value: request.to }, hexData: request.data })
+          .build(),
+      })
+      .build()
+    server.use(http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)))
+
+    renderDetails(false, mockPendingAllowlist({ step: 'request' }))
+
+    expect(await screen.findByTestId('allowlist-configuration-mismatch')).toHaveTextContent(
+      "Don't sign it, and contact support.",
+    )
   })
 
   it('should show the address book name of a recipient a pending edit removes', () => {

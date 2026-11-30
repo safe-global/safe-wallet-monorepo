@@ -16,6 +16,7 @@ import TokenRecipientsIsland, {
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/TokenRecipientsIsland'
 import TokenIcon from '@/components/common/TokenIcon'
 import { PendingBanner } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/components/PendingBanner'
+import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationMismatchAlert'
 import type { PendingAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import {
@@ -95,6 +96,8 @@ type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   failureReason?: Extract<AllowlistTxOutcome, 'replaced' | 'deleted'>
   /** A lower-nonce transaction is still in the Safe's queue, so this one cannot execute yet. Unset reads as loading. */
   isBehindLowerNonce?: LowerNonceCheck
+  /** The rules from CGW hash to no root the queued request asks for, so the panel shows rules it doesn't sign. */
+  isConfigurationMismatch?: boolean
 }
 
 export type AllowlistDrawerProps = ActiveAllowlistDrawerProps | PendingAllowlistDrawerProps
@@ -161,6 +164,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
 
       <DrawerBody>
         <div className="flex flex-col gap-6">
+          {pendingProps?.isConfigurationMismatch && <ConfigurationMismatchAlert />}
           {state.kind === 'pending' && (
             <>
               <PendingBanner
