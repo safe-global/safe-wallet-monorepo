@@ -4,9 +4,7 @@ import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationMismatchAlert'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
-import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import {
-  describeSetupCall,
   getCallConfigurations,
   isRequestedRootMismatch,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
@@ -56,8 +54,6 @@ const AllowlistTransactionCalls = ({
         safeAddress={safeAddress}
         calls={calls}
         getConfigurations={getConfigurations}
-        describeCall={describeSetupCall}
-        decodeRecipients={decodeErc20TransferPolicyData}
         getAddressInfo={getAddressInfo}
       />
     </>

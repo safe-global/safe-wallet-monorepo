@@ -31,11 +31,12 @@ import { generateDataRowValue, TxDataRow } from '@/components/transactions/TxDet
 import MethodCall from '@/components/transactions/TxDetails/TxData/DecodedData/MethodCall'
 import { MultisendActionsHeader } from '@/components/transactions/TxDetails/TxData/DecodedData/Multisend'
 import singleTxCss from '@/components/transactions/TxDetails/TxData/DecodedData/SingleTxDecoded/styles.module.css'
-import type { PolicyConfiguration, SetupCallDescription } from '@/features/policy-guard/public/types'
-import type { Erc20TransferRecipients } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isTokenCallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { describeSetupCall } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { getRuleKind, type RuleKind } from './ruleKind'
 
@@ -44,8 +45,6 @@ type AllowlistSetupActionsProps = {
   safeAddress: string
   calls: MetaTransactionData[]
   getConfigurations: (call: MetaTransactionData) => PolicyConfiguration[] | undefined
-  describeCall: (call: MetaTransactionData) => SetupCallDescription | undefined
-  decodeRecipients: (data: string) => Erc20TransferRecipients
   getAddressInfo: (address: string) => AllowlistAddressInfo
 }
 
@@ -67,14 +66,12 @@ const RuleAddress = ({ address, info }: { address: string; info: AllowlistAddres
 
 const RuleRecipients = ({
   data,
-  decodeRecipients,
   getAddressInfo,
 }: {
   data: string
-  decodeRecipients: (data: string) => Erc20TransferRecipients
   getAddressInfo: (address: string) => AllowlistAddressInfo
 }): ReactElement => {
-  const { recipients, revoked } = decodeRecipients(data)
+  const { recipients, revoked } = decodeErc20TransferPolicyData(data)
   const rows = [
     {
       testId: 'rule-allowed-recipients',
@@ -154,14 +151,12 @@ const PolicyRuleRows = ({
   index,
   count,
   kind,
-  decodeRecipients,
   getAddressInfo,
 }: {
   configuration: PolicyConfiguration
   index: number
   count: number
   kind: RuleKind
-  decodeRecipients: (data: string) => Erc20TransferRecipients
   getAddressInfo: (address: string) => AllowlistAddressInfo
 }): ReactElement => (
   <div className="flex flex-col gap-1.5" data-testid="allowlist-rule">
@@ -197,7 +192,7 @@ const PolicyRuleRows = ({
     </TxDataRow>
 
     {(kind === 'erc20' || kind === 'erc20Revoke') && (
-      <RuleRecipients data={configuration.data} decodeRecipients={decodeRecipients} getAddressInfo={getAddressInfo} />
+      <RuleRecipients data={configuration.data} getAddressInfo={getAddressInfo} />
     )}
   </div>
 )
@@ -208,8 +203,6 @@ const AllowlistSetupActions = ({
   safeAddress,
   calls,
   getConfigurations,
-  describeCall,
-  decodeRecipients,
   getAddressInfo,
 }: AllowlistSetupActionsProps): ReactElement => {
   const [openMap, setOpenMap] = useState<Record<number, boolean>>()
@@ -223,7 +216,7 @@ const AllowlistSetupActions = ({
           <div className="p-2">
             <div className="flex flex-col divide-y divide-border overflow-hidden rounded-sm">
               {calls.map((call, index) => {
-                const described = describeCall(call)
+                const described = describeSetupCall(call)
                 const isCall = (call.operation ?? OperationType.Call) === OperationType.Call
                 const isGuardCall = isCall && described?.target === 'guard' && isPolicyGuardOnChain(chainId, call.to)
                 const isSafeSetter = isCall && described?.target === 'safe' && sameAddress(call.to, safeAddress)
@@ -252,7 +245,6 @@ const AllowlistSetupActions = ({
                             index={ruleIndex}
                             count={configurations.length}
                             kind={getRuleKind(chainId, configuration, safeAddress)}
-                            decodeRecipients={decodeRecipients}
                             getAddressInfo={getAddressInfo}
                           />
                         ))}

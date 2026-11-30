@@ -28,8 +28,6 @@ import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
 import ReviewTransaction, { type ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import ReviewTransactionSkeleton from '@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton'
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
-import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { describeSetupCall } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { isUnknownFallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useSafeInfo from '@/hooks/useSafeInfo'
@@ -179,8 +177,6 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
           safeAddress={scope.safeAddress}
           calls={txs}
           getConfigurations={() => configurations}
-          describeCall={describeSetupCall}
-          decodeRecipients={decodeErc20TransferPolicyData}
           getAddressInfo={getAddressInfo}
         />
       )}
