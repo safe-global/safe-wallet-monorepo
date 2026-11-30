@@ -104,6 +104,7 @@ export const useTxActions = (): TxActions => {
         numberSignatures: safe.threshold,
         currency,
         dispatch,
+        scope,
       })
 
     const _propose = async (sender: string, safeTx: SafeTransaction, origin?: string) => {
