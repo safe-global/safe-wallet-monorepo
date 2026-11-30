@@ -49,6 +49,7 @@ jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: 
 jest.mock('../../../hooks/useHeldRequests', () => ({ useHeldRequests: jest.fn() }))
 
 const CHAIN_ID = '11155111'
+const CHAIN_WITHOUT_GUARD = '999999'
 const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
 const GUARD_600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
 const SAFE = fakerChecksummedAddress()
@@ -370,7 +371,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('sets the error when the chain has no policy guard', () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, chainId: '100' })
+    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, chainId: CHAIN_WITHOUT_GUARD })
     mockGuard({})
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
