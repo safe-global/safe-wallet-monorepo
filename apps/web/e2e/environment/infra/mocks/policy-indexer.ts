@@ -52,6 +52,8 @@ const safeKey = (chainId: number, safe: string): string => `${chainId}:${safe.to
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
+const isUnixSeconds = (value: unknown): boolean => typeof value === 'string' && /^\d+$/.test(value)
+
 function rowsOf(value: unknown, field: string, chainId: number, safe: string): Record<string, unknown>[] {
   if (value === undefined) return []
   if (!Array.isArray(value) || !value.every(isRecord)) throw new InvalidState(`${field} must be a list of rows`)
@@ -74,7 +76,6 @@ export function parseState(body: string, chainId: number, safe: string): SafeSta
   const roots = rowsOf(parsed.ConfigurationRoot, 'ConfigurationRoot', chainId, safe)
   for (const root of roots) {
     if (!ROOT_STATUSES.includes(String(root.status))) throw new InvalidState(`Unknown root status ${root.status}`)
-    const isUnixSeconds = (value: unknown) => typeof value === 'string' && /^\d+$/.test(value)
     if (!isUnixSeconds(root.readyAt) || !isUnixSeconds(root.expiresAt)) {
       throw new InvalidState('readyAt and expiresAt must be decimal strings of unix seconds')
     }
