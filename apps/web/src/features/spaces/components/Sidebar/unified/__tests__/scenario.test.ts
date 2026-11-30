@@ -17,6 +17,7 @@ import {
   orderByPins,
   getPlanSummary,
   getSafeName,
+  getTrialStatus,
 } from '../fixtures'
 import { useUnifiedSidebarSafes } from '../../../../public/hooks/useUnifiedSidebarSafes'
 
@@ -151,6 +152,24 @@ describe('getPlanSummary', () => {
 
   it('sizes the paid plan to the Safe count above 10', () => {
     expect(getPlanSummary('paid', 12).label).toBe('Business · 12 Safes')
+  })
+})
+
+describe('getTrialStatus', () => {
+  it.each([
+    ['trial-22', 'line', 'Business trial · 22d'],
+    ['trial', 'card', 'Business trial · 8d'],
+    ['trial-3', 'warning', 'Business trial · 3d left'],
+    ['trial-last', 'lastDay', 'Business trial · ends today'],
+    ['trial-ended', 'ended', undefined],
+  ] as const)('%s is the %s stage with the badge "%s"', (plan, stage, badge) => {
+    expect(getTrialStatus({ ...DEFAULT_SCENARIO, plan })).toMatchObject({ stage, badge, tierName: 'Business' })
+  })
+
+  it('has no trial once paid, in My accounts or in the Free Workspace', () => {
+    expect(getTrialStatus(DEFAULT_SCENARIO)).toBeNull()
+    expect(getTrialStatus({ ...DEFAULT_SCENARIO, plan: 'trial', context: 'accounts' })).toBeNull()
+    expect(getTrialStatus({ ...DEFAULT_SCENARIO, plan: 'trial', tier: 'free' })).toBeNull()
   })
 })
 

@@ -126,6 +126,7 @@ export const MOCK_SPACE_ID = '00000000-0000-4000-8000-000000000042'
 export const TRIAL_CTA = 'Try Pro free for 30 days, no card'
 
 const TRIAL_ENDS: Partial<Record<PlanState, string>> = {
+  'trial-22': 'Nov 20',
   trial: 'Nov 6',
   'trial-3': 'Nov 1',
   'trial-last': 'today',
@@ -169,6 +170,14 @@ export const getPlanSummary = (plan: PlanState, safeCount: SafeCount, tier: Tier
         tone: 'neutral',
         detail: 'Safe Pro features are not on your plan.',
       }
+    case 'trial-22':
+      return {
+        label: `Pro trial · ends ${TRIAL_ENDS['trial-22']}`,
+        badge,
+        hasPro: true,
+        tone: 'pro',
+        detail: 'All Pro features, free until Nov 20.',
+      }
     case 'trial':
       return {
         label: `Pro trial · ends ${TRIAL_ENDS.trial}`,
@@ -211,6 +220,45 @@ export const getPlanSummary = (plan: PlanState, safeCount: SafeCount, tier: Tier
         detail: 'Your Pro trial ended Oct 27. Your Workspace data is kept for 90 days.',
       }
   }
+}
+
+export const TRIAL_LENGTH = 30
+
+/** How loud the trial reminder is: a line, a card, a warning card, the last day, or the trial has ended. */
+export type TrialStage = 'line' | 'card' | 'warning' | 'lastDay' | 'ended'
+
+export type TrialStatus = {
+  stage: TrialStage
+  daysLeft: number
+  /** The tier the trial is for, as the user will buy it. */
+  tierName: string
+  /** Text for the badge beside the logo. Absent once the trial has ended, when the badge reads Free. */
+  badge?: string
+}
+
+const TRIAL_STAGES: Partial<Record<PlanState, { stage: TrialStage; daysLeft: number }>> = {
+  'trial-22': { stage: 'line', daysLeft: 22 },
+  trial: { stage: 'card', daysLeft: 8 },
+  'trial-3': { stage: 'warning', daysLeft: 3 },
+  'trial-last': { stage: 'lastDay', daysLeft: 0 },
+  'trial-ended': { stage: 'ended', daysLeft: 0 },
+}
+
+const TRIAL_BADGE_SUFFIX: Record<TrialStage, (days: number) => string | undefined> = {
+  line: (days) => `${days}d`,
+  card: (days) => `${days}d`,
+  warning: (days) => `${days}d left`,
+  lastDay: () => 'ends today',
+  ended: () => undefined,
+}
+
+/** The open Workspace's trial, or null outside a trial: in My accounts, on the Free tier, or once paid. */
+export const getTrialStatus = (scenario: Scenario): TrialStatus | null => {
+  const trial = TRIAL_STAGES[scenario.plan]
+  if (!trial || !isInWorkspace(scenario) || scenario.tier === 'free') return null
+  const tierName = TIER_NAMES[scenario.tier]
+  const suffix = TRIAL_BADGE_SUFFIX[trial.stage](trial.daysLeft)
+  return { ...trial, tierName, badge: suffix ? `${tierName} trial · ${suffix}` : undefined }
 }
 
 export const ACCOUNTS_SUMMARY: PlanSummary = {

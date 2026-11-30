@@ -20,7 +20,6 @@ import { useQueuedTxsLength } from '@/hooks/useTxQueue'
 import { isRouteEnabled } from '@/utils/chains'
 import css from '../styles.module.css'
 import { NavItem } from '../variants/NavItem/NavItem'
-import { SidebarDeveloperGroup } from '../variants/SidebarDeveloperGroup/SidebarDeveloperGroup'
 import { NavSection } from './NavSection'
 import { getNewLabel, NewMenu } from './NewMenu'
 import { ProNavItem } from './ProNavItem'
@@ -298,8 +297,6 @@ export const ShellSidebarContent = (): ReactElement => {
         </motion.div>
 
         {lists()}
-
-        <SidebarDeveloperGroup />
       </motion.div>
     </SidebarContent>
   )

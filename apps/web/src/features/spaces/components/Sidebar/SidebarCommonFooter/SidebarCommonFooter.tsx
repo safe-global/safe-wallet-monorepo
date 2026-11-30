@@ -1,4 +1,4 @@
-import { useState, useCallback, type ReactElement } from 'react'
+import { useState, useCallback, type ReactElement, type ReactNode } from 'react'
 import {
   SidebarFooter,
   SidebarMenu,
@@ -37,7 +37,14 @@ import { reloadPage } from '@/utils/navigation'
 import WorkspaceTwoFactorAwarenessCard from '@/features/oidc-auth/public/components/WorkspaceTwoFactorAwarenessCard'
 import SafeProSidebarBanner from '@/features/safe-pro-announcement/public/components/SafeProSidebarBanner'
 
-export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?: boolean }): ReactElement => {
+export const SidebarCommonFooter = ({
+  isSafeSidebar = false,
+  top,
+}: {
+  isSafeSidebar?: boolean
+  /** Shown first in the footer, above the developer toggles and the API and Help links. */
+  top?: ReactNode
+}): ReactElement => {
   const dispatch = useAppDispatch()
   const isDarkMode = useDarkMode()
   const [isProdGateway = false, setIsProdGateway] = useLocalStorage<boolean>(LS_KEY)
@@ -80,6 +87,7 @@ export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?:
 
   return (
     <SidebarFooter data-testid="sidebar-common-footer">
+      {top}
       {/* Dev Toggles - only in non-production */}
       {!IS_PRODUCTION && (
         <div className="flex flex-col gap-2 px-3 py-2 group-data-[collapsible=icon]:hidden">

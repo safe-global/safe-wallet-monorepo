@@ -8,6 +8,7 @@ import { SidebarCommonFooter } from './SidebarCommonFooter/SidebarCommonFooter'
 import type { SpaceSelectorProps } from '@safe-global/views/features/spaces/components/Sidebar/types'
 import type { SidebarVariantType } from './variants'
 import { ShellSidebarContent } from './unified/ShellSidebarContent'
+import { ShellFooterTop } from './unified/TrialCard'
 import { ScenarioBar } from './unified/ScenarioBar'
 import { syncSwitchFromUrl, useIsPrototypeOn, useScenario } from './unified/scenario'
 import { useIsUnifiedShell } from '../../public/hooks/useIsUnifiedShell'
@@ -57,7 +58,7 @@ export const EnhancedSidebar = ({
         data-testid="sidebar-container"
       >
         <ShellSidebarContent />
-        <SidebarCommonFooter isSafeSidebar />
+        <SidebarCommonFooter isSafeSidebar top={<ShellFooterTop />} />
         <ScenarioBar />
       </Sidebar>
     )

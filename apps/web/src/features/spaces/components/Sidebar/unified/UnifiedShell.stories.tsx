@@ -247,7 +247,13 @@ export const NoWorkspaceAllSafes: Story = { args: { plan: 'free', context: 'acco
 /** My accounts stays Free whatever the Workspace's tier. */
 export const MyAccountsSafeView: Story = { args: { context: 'accounts', start: 'safe' } }
 
+/** The trial as one line at the foot of the sidebar, and its days in the badge beside the logo. */
+export const TrialTwentyTwoDays: Story = { args: { plan: 'trial-22', start: 'safe' } }
+
 export const Trial: Story = { args: { plan: 'trial', start: 'safe' } }
+
+/** Members see the same card, with no Upgrade button. */
+export const TrialMember: Story = { args: { plan: 'trial-3', role: 'member', start: 'safe' } }
 
 export const TrialThreeDays: Story = { args: { plan: 'trial-3', start: 'safe' } }
 

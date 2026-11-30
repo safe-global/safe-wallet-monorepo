@@ -12,7 +12,7 @@ import CopyButton from '@/components/common/CopyButton'
 import { LogoMark } from '@/components/common/SafeLogo'
 import { useIsBelowMd, useMediaQuery } from '@/hooks/useMediaQuery'
 import SafeWordmark from '@/public/images/safe-wordmark.svg'
-import { formatSafeAddress, formatSafeCount, getSafeAddress, type PlanSummary } from './fixtures'
+import { formatSafeAddress, formatSafeCount, getSafeAddress, getTrialStatus, type PlanSummary } from './fixtures'
 import { NewMenu } from './NewMenu'
 import { SafeList } from './SafeList'
 import { SafeRequestDialog } from './SafeRequestDialog'
@@ -150,6 +150,9 @@ export const UnifiedAppBar = ({
   const sidebarLabel = isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'
   const isWorkspaceInBrand = shell.scenario.brand === 'workspace'
   const tier = shell.workspace.summary
+  const trial = getTrialStatus(shell.scenario)
+  const trialTone = trial?.stage === 'warning' || trial?.stage === 'lastDay' ? 'warning' : 'pro'
+  const planLink = shell.getLink('plan')
 
   const goToAccounts = (event: MouseEvent) => {
     event.preventDefault()
@@ -200,12 +203,24 @@ export const UnifiedAppBar = ({
               >
                 <LogoMark />
                 {!isWorkspaceInBrand && <SafeWordmark className="h-4 w-auto" aria-hidden />}
-                {!isWorkspaceInBrand && (
+                {!isWorkspaceInBrand && !trial?.badge && (
                   <Badge variant={BADGE_VARIANT[tier.tone]} size="sm" aria-hidden data-testid="unified-tier-badge">
                     {tier.badge}
                   </Badge>
                 )}
               </Link>
+              {!isWorkspaceInBrand && trial?.badge && planLink.kind !== 'pickSafe' && (
+                <Link
+                  href={planLink.href}
+                  className="shrink-0 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={`${trial.badge}. See your plan and upgrade`}
+                  data-testid="unified-trial-badge"
+                >
+                  <Badge variant={BADGE_VARIANT[trialTone]} size="sm" className="cursor-pointer">
+                    {trial.badge}
+                  </Badge>
+                </Link>
+              )}
               {isWorkspaceInBrand && <WorkspaceBrand shell={shell} />}
             </span>
             <span className="flex items-center">

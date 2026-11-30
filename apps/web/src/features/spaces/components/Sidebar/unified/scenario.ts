@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
-export type PlanState = 'free' | 'trial' | 'trial-3' | 'trial-last' | 'paid' | 'trial-ended'
+export type PlanState = 'free' | 'trial-22' | 'trial' | 'trial-3' | 'trial-last' | 'paid' | 'trial-ended'
 export type SafeCount = 1 | 3 | 12
 export type Role = 'admin' | 'member'
 export type Viewport = 'desktop' | 'mobile'
@@ -57,6 +57,7 @@ export const DEFAULT_SCENARIO: Scenario = {
 
 export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [
   { value: 'free', label: 'No workspace' },
+  { value: 'trial-22', label: 'Trial, 22 days' },
   { value: 'trial', label: 'Trial, 8 days' },
   { value: 'trial-3', label: 'Trial, 3 days' },
   { value: 'trial-last', label: 'Trial, last day' },
