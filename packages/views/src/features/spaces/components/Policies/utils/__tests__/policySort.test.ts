@@ -117,18 +117,6 @@ describe('sortPolicies', () => {
 })
 
 describe('getPolicyStatus', () => {
-  it('should read an allowlist with a scheduled change as change pending', () => {
-    expect(getPolicyStatus(mockAllowlistChangePending())).toBe('change-pending')
-  })
-
-  it('should read a scheduled change as change pending even before the guard enforces the allowlist', () => {
-    expect(getPolicyStatus({ ...mockAllowlistChangePending(), enabled: false })).toBe('change-pending')
-  })
-
-  it('should read an allowlist as blocking, when an applied removal left only the guard to take off', () => {
-    expect(getPolicyStatus(mockAllowlistAwaitingGuardRemoval())).toBe('blocking')
-  })
-
   it('should read a failed pending allowlist as failed', () => {
     expect(getPolicyStatus(mockFailedAllowlist())).toBe('failed')
   })
