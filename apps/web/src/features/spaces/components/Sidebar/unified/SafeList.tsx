@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Check, Layers2, Pin, Plus, Settings2, TriangleAlert } from 'lucide-react'
+import { Check, Layers2, Pin, Plus, TriangleAlert } from 'lucide-react'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { SearchInput } from '@safe-global/views/components/ui/search-input'
@@ -8,6 +8,7 @@ import { AppRoutes } from '@/config/routes'
 import ChainIndicator from '@/components/common/ChainIndicator'
 import { getSafeAddress, getSafeSwitcherDetails, orderByPins, shortAddress, type MockWorkspace } from './fixtures'
 import { useScenario } from './scenario'
+import { SHELL_PAGES } from './shellPages'
 import { useShell } from './useShell'
 
 export const MENU_ROW_CLASS =
@@ -21,6 +22,9 @@ const NETWORK_NAMES: Record<string, string> = {
   '42161': 'arbitrum',
   '11155111': 'sepolia',
 }
+
+/** The same icon as Manage Safes in the workspace menu. */
+const ManageIcon = SHELL_PAGES.safeAccounts.icon
 
 const FOOTER_LINK_CLASS =
   'flex flex-1 items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 text-xs text-muted-foreground outline-hidden hover:bg-muted hover:text-foreground focus-visible:bg-muted'
@@ -178,7 +182,7 @@ export const SafeList = ({
       )}
       <div className="flex gap-1 border-t border-border pt-1">
         <Link href={manageHref} className={FOOTER_LINK_CLASS} data-testid="unified-safe-list-manage">
-          <Settings2 className="size-3.5" aria-hidden />
+          <ManageIcon className="size-3.5" aria-hidden />
           Manage Safes
         </Link>
         <Link href={AppRoutes.newSafe.load} className={FOOTER_LINK_CLASS} data-testid="unified-safe-list-add">

@@ -127,7 +127,10 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
   ]
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6 md:p-10" data-testid="unified-workspace-home">
+    <main
+      className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 p-6 md:p-10"
+      data-testid="unified-workspace-home"
+    >
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">Home</h1>
         <p className="text-sm text-muted-foreground">
@@ -135,58 +138,60 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
         </p>
       </header>
 
-      <Section
-        title="Ready to sign"
-        action={
-          <Button size="2xs" variant="secondary">
-            Sign all 3
-          </Button>
-        }
-      >
-        <Panel>
-          {yourTurn.map((item) => (
-            <Row key={item.what}>
-              <SafeAvatar safe={item.safe} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium">{item.what}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {item.safe.name} · {item.why}
+      <div className="grid gap-8 xl:grid-cols-2">
+        <Section
+          title="Ready to sign"
+          action={
+            <Button size="2xs" variant="secondary">
+              Sign all 3
+            </Button>
+          }
+        >
+          <Panel>
+            {yourTurn.map((item) => (
+              <Row key={item.what}>
+                <SafeAvatar safe={item.safe} />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium">{item.what}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {item.safe.name} · {item.why}
+                  </span>
+                </div>
+                <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                  <Clock className="size-3.5" aria-hidden />
+                  {item.waiting}
                 </span>
-              </div>
-              <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                <Clock className="size-3.5" aria-hidden />
-                {item.waiting}
-              </span>
-              {transactions && (
-                <Button size="2xs" variant="outline" nativeButton={false} render={<Link href={transactions} />}>
-                  Review
-                </Button>
-              )}
-            </Row>
-          ))}
-        </Panel>
-      </Section>
+                {transactions && (
+                  <Button size="2xs" variant="outline" nativeButton={false} render={<Link href={transactions} />}>
+                    Review
+                  </Button>
+                )}
+              </Row>
+            ))}
+          </Panel>
+        </Section>
 
-      <Section title="Recent activity">
-        <Panel>
-          {[
-            { icon: ArrowUpRight, text: `4 transactions executed, ${usd(1_240_000)} out` },
-            { icon: Users, text: 'A new member joined: finance lead' },
-            { icon: KeyRound, text: `${second.name} now needs 3 of 5 signatures` },
-            { icon: ArrowDownLeft, text: `${usd(380_000)} received into ${first.name}` },
-          ].map(({ icon: Icon, text }) => (
-            <Row key={text}>
-              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="text-sm">{text}</span>
-            </Row>
-          ))}
-        </Panel>
-      </Section>
+        <Section title="Recent activity">
+          <Panel>
+            {[
+              { icon: ArrowUpRight, text: `4 transactions executed, ${usd(1_240_000)} out` },
+              { icon: Users, text: 'A new member joined: finance lead' },
+              { icon: KeyRound, text: `${second.name} now needs 3 of 5 signatures` },
+              { icon: ArrowDownLeft, text: `${usd(380_000)} received into ${first.name}` },
+            ].map(({ icon: Icon, text }) => (
+              <Row key={text}>
+                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="text-sm">{text}</span>
+              </Row>
+            ))}
+          </Panel>
+        </Section>
+      </div>
 
       <Locked shell={shell}>
         <div className="flex flex-col gap-8">
           <Section title="Insights">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
                 {
                   icon: PiggyBank,
@@ -275,7 +280,7 @@ export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
   const transactions = hrefOf(shell, 'transactions')
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-6 md:p-10" data-testid="unified-safe-overview">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 p-6 md:p-10" data-testid="unified-safe-overview">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">Overview</h1>
         {safe && (
@@ -373,49 +378,51 @@ export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
         </Section>
       </div>
 
-      <Section title="Cash flow, 30 days">
-        <Panel>
-          <Row>
-            <ArrowDownLeft className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="flex-1 text-sm">In</span>
-            <span className="text-sm font-medium">{usd(420_000)}</span>
-          </Row>
-          <Row>
-            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="flex-1 text-sm">Out</span>
-            <span className="text-sm font-medium">{usd(380_000)}</span>
-          </Row>
-          <Row className="text-xs text-muted-foreground">
-            <Wallet className="size-4 shrink-0" aria-hidden />
-            <span className="flex-1">Top counterparties: payroll vendor, exchange deposit, grant recipient</span>
-          </Row>
-        </Panel>
-      </Section>
-
-      <Section
-        title="Pending"
-        action={
-          transactions && (
-            <Link href={transactions} className="text-xs text-muted-foreground hover:underline">
-              View all
-            </Link>
-          )
-        }
-      >
-        <Panel>
-          {[
-            { what: 'Send 25,000 USDC to a payroll vendor', status: '2 of 3 signed' },
-            { what: 'Change threshold to 3 of 5', status: '1 of 3 signed' },
-          ].map(({ what, status }) => (
-            <Row key={what}>
-              <span className="min-w-0 flex-1 truncate text-sm">{what}</span>
-              <Badge variant="secondary" size="sm">
-                {status}
-              </Badge>
+      <div className="grid gap-8 xl:grid-cols-2">
+        <Section title="Cash flow, 30 days">
+          <Panel>
+            <Row>
+              <ArrowDownLeft className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="flex-1 text-sm">In</span>
+              <span className="text-sm font-medium">{usd(420_000)}</span>
             </Row>
-          ))}
-        </Panel>
-      </Section>
+            <Row>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="flex-1 text-sm">Out</span>
+              <span className="text-sm font-medium">{usd(380_000)}</span>
+            </Row>
+            <Row className="text-xs text-muted-foreground">
+              <Wallet className="size-4 shrink-0" aria-hidden />
+              <span className="flex-1">Top counterparties: payroll vendor, exchange deposit, grant recipient</span>
+            </Row>
+          </Panel>
+        </Section>
+
+        <Section
+          title="Pending"
+          action={
+            transactions && (
+              <Link href={transactions} className="text-xs text-muted-foreground hover:underline">
+                View all
+              </Link>
+            )
+          }
+        >
+          <Panel>
+            {[
+              { what: 'Send 25,000 USDC to a payroll vendor', status: '2 of 3 signed' },
+              { what: 'Change threshold to 3 of 5', status: '1 of 3 signed' },
+            ].map(({ what, status }) => (
+              <Row key={what}>
+                <span className="min-w-0 flex-1 truncate text-sm">{what}</span>
+                <Badge variant="secondary" size="sm">
+                  {status}
+                </Badge>
+              </Row>
+            ))}
+          </Panel>
+        </Section>
+      </div>
     </main>
   )
 }

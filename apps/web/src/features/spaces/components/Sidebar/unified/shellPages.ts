@@ -17,7 +17,7 @@ import {
   UsersRound,
   House,
   LayoutDashboard,
-  WalletCards,
+  Settings2,
 } from 'lucide-react'
 import { AppRoutes } from '@/config/routes'
 import { MOCK_SPACE_ID } from './fixtures'
@@ -199,7 +199,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
   safeAccounts: {
     key: 'safeAccounts',
     label: 'Manage Safes',
-    icon: WalletCards,
+    icon: Settings2,
     scope: 'workspaceOnly',
     workspaceRoute: AppRoutes.spaces.safeAccounts,
   },
@@ -215,7 +215,7 @@ export const FREE_DEFI: ShellPageKey[] = ['swap', 'bridge', 'earn', 'stake']
 /** Grouped by job: operate in the main list, watch under Monitor, and run the workspace from its menu. */
 export const PRO_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', 'earn']
 export const MONITOR: ShellPageKey[] = ['policies', 'security', 'reports', 'activity']
-export const SWITCHER_PAGES: ShellPageKey[] = ['members', 'addressBook', 'plan', 'workspaceSettings', 'safeAccounts']
+export const SWITCHER_PAGES: ShellPageKey[] = ['members', 'addressBook', 'plan', 'safeAccounts', 'workspaceSettings']
 
 const PATH_PREFIXES: [string, ShellPageKey][] = [
   [AppRoutes.spaces.transactions, 'transactions'],
