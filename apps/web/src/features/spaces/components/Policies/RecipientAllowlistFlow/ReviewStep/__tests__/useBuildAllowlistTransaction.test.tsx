@@ -228,6 +228,21 @@ describe('useBuildAllowlistTransaction', () => {
     expect(result.current.txs).toHaveLength(1)
   })
 
+  it("should, when the Safe changes while its guard is read, drop the transaction and not build on the previous Safe's guard", async () => {
+    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    const { result, rerender } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
+    await waitFor(() => expect(txSetCount()).toBe(1))
+    setSafeTx.mockClear()
+
+    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, safeAddress: fakerChecksummedAddress() })
+    mockGuard({ isLoading: true })
+    rerender()
+
+    expect(setSafeTx).toHaveBeenCalledWith(undefined)
+    expect(createMultiSendCallOnlyTx).toHaveBeenCalledTimes(1)
+    expect(result.current).toEqual({})
+  })
+
   it('sets the error and no transaction when the guard read failed', () => {
     mockGuard({ error: new Error('rpc down') })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
