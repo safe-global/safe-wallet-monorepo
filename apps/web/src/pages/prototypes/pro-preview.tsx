@@ -1,5 +1,5 @@
 import Head from 'next/head'
-import { UnifiedSidebarProPreview } from '@/features/spaces'
+import UnifiedSidebarProPreview from '@/features/spaces/public/components/UnifiedSidebarProPreview'
 
 export default function ProPreviewPage() {
   return (

@@ -5,14 +5,14 @@ import { useRouter } from 'next/router'
 import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime'
 import { http, HttpResponse } from 'msw'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import { createMockStory } from '@/stories/mocks'
+import { createMockStory } from '@/stories/mocks/createMockStory'
 import { createChainData, createChainsPageDataV2 } from '@/stories/mocks/chains'
 import { createMockRouter } from '@/stories/routerDecorator'
 import { AppRoutes } from '@/config/routes'
 import { getMockSafes, getPersonalSafes, hasWorkspace, MOCK_SPACE_ID } from './fixtures'
 import { ProPreview } from './ProPreview'
-import { DEFAULT_SCENARIO, PLAN_OPTIONS, SCENARIO_KEY, SWITCH_KEY, type Scenario } from './scenario'
-import { getShellPageKey, PREVIEW_ROUTE, SHELL_PAGES } from './shellPages'
+import { DEFAULT_SCENARIO, PLAN_OPTIONS, PREVIEW_ROUTE, SCENARIO_KEY, SWITCH_KEY, type Scenario } from './scenario'
+import { getShellPageKey, SHELL_PAGES } from './shellPages'
 
 type Location = { pathname: string; query: Record<string, string> }
 

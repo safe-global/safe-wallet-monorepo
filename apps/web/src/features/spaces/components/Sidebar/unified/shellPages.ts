@@ -20,8 +20,7 @@ import {
 } from 'lucide-react'
 import { AppRoutes } from '@/config/routes'
 import { MOCK_SPACE_ID } from './fixtures'
-
-export const PREVIEW_ROUTE = '/prototypes/pro-preview'
+import { PREVIEW_ROUTE } from './scenario'
 
 export type ShellPageKey =
   | 'overview'

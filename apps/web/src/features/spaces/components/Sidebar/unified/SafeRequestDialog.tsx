@@ -2,7 +2,7 @@ import { useContext, type ReactElement } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@safe-global/views/components/ui/dialog'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { TxModalContext } from '@/components/tx-flow'
-import { TokenTransferFlow } from '@/components/tx-flow/flows'
+import { TokenTransferFlow } from '@/components/tx-flow/flows/TokenTransferFlow'
 import { SafeList } from './SafeList'
 import { useSafeRequest, type Shell } from './useShell'
 

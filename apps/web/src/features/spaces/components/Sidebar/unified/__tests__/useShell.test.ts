@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { getMockSafes, MOCK_SPACE_ID } from '../fixtures'
 import { syncSwitchFromUrl, useScenario } from '../scenario'
-import { useIsUnifiedShell } from '../useIsUnifiedShell'
+import { useIsUnifiedShell } from '../../../../public/hooks/useIsUnifiedShell'
 import { useSafeRequest, useShell } from '../useShell'
 
 const [TREASURY, OPS] = getMockSafes(3).map((s) => s.safe)

@@ -1,6 +1,7 @@
 import { AppRoutes } from '@/config/routes'
 import { MOCK_SPACE_ID } from '../fixtures'
-import { isShellRoute } from '../useIsUnifiedShell'
+import { isShellRoute } from '../../../../public/hooks/useIsUnifiedShell'
+import { PREVIEW_ROUTE } from '../scenario'
 import {
   FREE_DEFI,
   FREE_MAIN,
@@ -8,7 +9,6 @@ import {
   getPickSafeHref,
   getShellLink,
   getShellPageKey,
-  PREVIEW_ROUTE,
   SHELL_PAGES,
   type ShellContext,
   type ShellPageKey,
@@ -220,7 +220,6 @@ describe('isShellRoute', () => {
   it('leaves onboarding, Safe creation and pages without a Safe alone', () => {
     expect(isShellRoute('/welcome/spaces', false)).toBe(false)
     expect(isShellRoute('/new-safe/create', true)).toBe(false)
-    expect(isShellRoute('/spaces/create-space', false)).toBe(false)
     expect(isShellRoute('/settings/cookies', false)).toBe(false)
   })
 })

@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { useSafeBarSafes } from '../useSafeBarSafes'
-import type { SafeItem, MultiChainSafeItem } from '@/hooks/safes'
-import type { AllSafeItems } from '@/hooks/safes'
+import type { SafeItem, MultiChainSafeItem } from '@safe-global/views/hooks/safes/types'
+import type { AllSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 
 // ── mocks ──────────────────────────────────────────────────────────────
 
@@ -10,10 +10,17 @@ const mockSpaceSafes: AllSafeItems = []
 const mockUseSpaceSafes = jest.fn(() => ({ allSafes: mockSpaceSafes }))
 const mockPrototypeSafes = jest.fn<{ isWorkspace: boolean; safes: SafeItem[] } | null, []>(() => null)
 
-jest.mock('@/features/spaces', () => ({
-  useIsQualifiedSafe: () => mockUseIsQualifiedSafe(),
+jest.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
+  __esModule: true,
+  default: () => mockUseIsQualifiedSafe(),
+}))
+jest.mock('@/features/spaces/public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => mockUseSpaceSafes(),
+}))
+jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => null,
+}))
+jest.mock('@/features/spaces/public/hooks/useUnifiedSidebarSafes', () => ({
   useUnifiedSidebarSafes: () => mockPrototypeSafes(),
 }))
 
@@ -41,10 +48,16 @@ const mockGrouped = jest.fn<{ allMultiChainSafes: MultiChainSafeItem[]; allSingl
     allSingleSafes: items,
   }),
 )
-jest.mock('@/hooks/safes', () => ({
-  useAllSafes: () => mockAllSafes(),
+jest.mock('@/hooks/safes/useAllSafes', () => ({
+  ...jest.requireActual('@/hooks/safes/useAllSafes'),
+  __esModule: true,
+  default: () => mockAllSafes(),
+}))
+jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
+  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
   useAllSafesGrouped: (items: SafeItem[]) => mockGrouped(items),
-  // Real hook so ordering is exercised against the (mocked) store; types are erased at runtime.
+}))
+jest.mock('@/hooks/safes/useSafeOrderComparator', () => ({
   useSafeOrderComparator: jest.requireActual('@/hooks/safes/useSafeOrderComparator').useSafeOrderComparator,
 }))
 

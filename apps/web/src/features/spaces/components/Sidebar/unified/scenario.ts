@@ -42,6 +42,9 @@ export const SWITCH_KEY = 'unifiedSidebarPrototype'
 export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v3'
 const CHANGE_EVENT = 'unified-sidebar-prototype-change'
 
+/** The stand-in page for locked items and pages with no route yet. */
+export const PREVIEW_ROUTE = '/prototypes/pro-preview'
+
 /** `?proto=sidebar` turns the prototype on, `?proto=off` turns it off. */
 export const SWITCH_QUERY = 'proto'
 

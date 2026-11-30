@@ -4,16 +4,16 @@ import { Menu } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { Button } from '@safe-global/views/components/ui/button'
 import { AppRoutes } from '@/config/routes'
-import { HeaderNavigation, HeaderAccountInfo, UnifiedAppBar, useIsUnifiedShell } from '@/features/spaces'
-import { useLoadFeature } from '@/features/__core__'
-import { WalletFeature, useWalletPopover } from '@/features/wallet'
-import { GlobalSearchFeature } from '@/features/global-search'
-import { WalletConnectFeature } from '@/features/walletconnect'
-import { useDraftBatch } from '@/features/batching'
+import { HeaderNavigation } from '@/features/spaces/public/components/HeaderNavigation'
+import HeaderAccountInfo from '@/features/spaces/public/components/HeaderAccountInfo'
+import UnifiedAppBar from '@/features/spaces/public/components/UnifiedAppBar'
+import { useIsUnifiedShell } from '@/features/spaces/public/hooks/useIsUnifiedShell'
+import useWalletPopover from '@/features/wallet/public/hooks/useWalletPopover'
+import { useDraftBatch } from '@/features/batching/public/hooks/useDraftBatch'
 import { useIsBelowMd } from '@/hooks/useMediaQuery'
 import { useAppDispatch, useAppSelector } from '@/store'
 import { selectCenterNotifications } from '@/store/notificationsSlice'
-import { openGlobalSearch } from '@/features/global-search/store'
+import { openGlobalSearch } from '@/features/global-search/public/store/globalSearchSlice'
 import { useWalletName } from '@/hooks/wallets/useWalletName'
 import useSafeAddress from '@/hooks/useSafeAddress'
 import { useSafeAddressFromUrl } from '@/hooks/useSafeAddressFromUrl'
@@ -22,7 +22,7 @@ import { useIsWalletProposer } from '@/hooks/useProposers'
 import { useIsSpaceRoute } from '@/hooks/useIsSpaceRoute'
 import NotificationsPopover, { type NotificationsPopoverRef } from './NotificationsPopover'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
-import { useCurrentSpaceId } from '@/features/spaces'
+import { useCurrentSpaceId } from '@/features/spaces/public/hooks/useCurrentSpaceId'
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import SafeLogo from '@/components/common/SafeLogo'
@@ -30,7 +30,12 @@ import SpaceSafeBar from '@/components/common/SpaceSafeBar'
 import SafenetStakingButton from './SafenetStakingButton'
 import { useSafeTokenEnabled } from '@/hooks/useSafeTokenEnabled'
 import { TxModalContext } from '@/components/tx-flow'
+import { useTxFlowSafe } from '@/components/tx-flow/safe-scope/txFlowSafe'
 import { cn } from '@safe-global/views/utils/cn'
+import WalletPopover from '@/features/wallet/public/components/WalletPopover'
+import WalletConnectWidget from '@/features/walletconnect/public/components/WalletConnectWidget'
+import GlobalSearchModal from '@/features/global-search/public/components/GlobalSearchModal'
+import GlobalSearchInput from '@/features/global-search/public/components/GlobalSearchInput'
 
 export const SEARCH_CONTEXT_HEIGHT = 'h-14'
 export const SAFE_BAR_CONTEXT_HEIGHT = 'min-h-14'
@@ -55,9 +60,6 @@ const Topbar = ({ onMenuToggle, onBatchToggle, isSidebarOpen = true }: TopbarPro
     handleClose: handleWalletClose,
   } = useWalletPopover()
   const walletName = useWalletName(wallet)
-  const { WalletPopover } = useLoadFeature(WalletFeature)
-  const { GlobalSearchModal, GlobalSearchInput } = useLoadFeature(GlobalSearchFeature)
-  const { WalletConnectWidget } = useLoadFeature(WalletConnectFeature)
   const notificationsRef = useRef<NotificationsPopoverRef>(null)
   const notifications = useAppSelector(selectCenterNotifications)
   const spaceId = useCurrentSpaceId()
@@ -67,19 +69,25 @@ const Topbar = ({ onMenuToggle, onBatchToggle, isSidebarOpen = true }: TopbarPro
   const urlSafeAddress = useSafeAddressFromUrl()
   const isSettingsWithoutSafe = pathname?.startsWith(AppRoutes.settings.index) === true && !urlSafeAddress
   const isPoliciesRoute = pathname === AppRoutes.spaces.policies
-  const showLogo = isSettingsWithoutSafe || isWelcomeListRoute || isPoliciesRoute
   const safeAddress = useSafeAddress()
   const isProposer = useIsWalletProposer()
   const isSafeOwner = useIsSafeOwner()
   const draftBatch = useDraftBatch()
   const showSafeToken = useSafeTokenEnabled()
   const { txFlow } = useContext(TxModalContext)
+  // A flow opened from the Workspace keeps its Safe in a scope, not the URL; the bar shows it locked
+  const flowSafe = useTxFlowSafe()
+  const showLogo = !flowSafe && (isSettingsWithoutSafe || isWelcomeListRoute || isPoliciesRoute)
   const isUnifiedShell = useIsUnifiedShell()
 
-  const showSpaceSafeBar = !isSpaceRoute || (Boolean(txFlow) && Boolean(safeAddress))
+  const showSpaceSafeBar = !isSpaceRoute || (Boolean(txFlow) && Boolean(safeAddress || flowSafe))
 
-  const contextWrap = showLogo ? undefined : showSpaceSafeBar ? SAFE_BAR_CONTEXT_WRAP : SEARCH_CONTEXT_WRAP
-  const contextHeight = showLogo ? undefined : showSpaceSafeBar ? SAFE_BAR_CONTEXT_HEIGHT : SEARCH_CONTEXT_HEIGHT
+  const hideSearch = !showSpaceSafeBar && Boolean(txFlow)
+
+  const contextWrap =
+    showLogo || hideSearch ? undefined : showSpaceSafeBar ? SAFE_BAR_CONTEXT_WRAP : SEARCH_CONTEXT_WRAP
+  const contextHeight =
+    showLogo || hideSearch ? undefined : showSpaceSafeBar ? SAFE_BAR_CONTEXT_HEIGHT : SEARCH_CONTEXT_HEIGHT
 
   const showBatchButton = Boolean(safeAddress && (!isProposer || isSafeOwner))
 
@@ -180,8 +188,8 @@ const Topbar = ({ onMenuToggle, onBatchToggle, isSidebarOpen = true }: TopbarPro
           {showLogo ? (
             <SafeLogo />
           ) : showSpaceSafeBar ? (
-            <SpaceSafeBar />
-          ) : (
+            <SpaceSafeBar lockedSafe={flowSafe} />
+          ) : hideSearch ? null : (
             <GlobalSearchInput className="h-full w-64 rounded-3xl md:w-80" />
           )}
         </div>

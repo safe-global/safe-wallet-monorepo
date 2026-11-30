@@ -18,8 +18,8 @@ import {
   type PlanSummary,
 } from './fixtures'
 import { MENU_ROW_CLASS, SafeList } from './SafeList'
-import type { Context } from './scenario'
-import { PREVIEW_ROUTE, SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
+import { PREVIEW_ROUTE, type Context } from './scenario'
+import { SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
 import type { Shell } from './useShell'
 
 const TONE_CLASS: Record<PlanSummary['tone'], string> = {

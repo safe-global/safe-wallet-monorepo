@@ -25,7 +25,7 @@ import {
 import { AppRoutes } from '@/config/routes'
 import CheckWallet from '@/components/common/CheckWallet'
 import { TxModalContext } from '@/components/tx-flow'
-import { TokenTransferFlow } from '@/components/tx-flow/flows'
+import { TokenTransferFlow } from '@/components/tx-flow/flows/TokenTransferFlow'
 import { useTxBuilderApp } from '@/hooks/safe-apps/useTxBuilderApp'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import type { ShellPageKey } from './shellPages'

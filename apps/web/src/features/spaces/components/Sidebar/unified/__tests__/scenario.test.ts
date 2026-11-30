@@ -16,7 +16,7 @@ import {
   getPlanSummary,
   getSafeName,
 } from '../fixtures'
-import { useUnifiedSidebarSafes } from '../useUnifiedSidebarSafes'
+import { useUnifiedSidebarSafes } from '../../../../public/hooks/useUnifiedSidebarSafes'
 
 describe('unified sidebar prototype switch', () => {
   beforeEach(() => localStorage.clear())

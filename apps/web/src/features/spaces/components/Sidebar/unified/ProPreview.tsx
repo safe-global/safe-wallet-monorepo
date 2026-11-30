@@ -6,8 +6,8 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import { REASSURANCE, TRIAL_CTA } from './fixtures'
-import { useIsPrototypeOn, useScenario } from './scenario'
-import { getIntendedUrl, getShellPageKey, isWorkspacePage, PREVIEW_ROUTE, SHELL_PAGES } from './shellPages'
+import { PREVIEW_ROUTE, useIsPrototypeOn, useScenario } from './scenario'
+import { getIntendedUrl, getShellPageKey, isWorkspacePage, SHELL_PAGES } from './shellPages'
 import { useShell } from './useShell'
 
 const PLAN_ROWS = [
