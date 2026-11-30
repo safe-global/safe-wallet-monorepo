@@ -85,7 +85,6 @@ describe('allowlist configuration root', () => {
     const { root, configurations: saved } = mutate.mock.calls[0][0].createPolicyConfigurationRequestDto
 
     expect(saved.length).toBeGreaterThan(rules.length)
-    // ABI decoding checksums addresses, so compare them in that form
     const checksummed = saved.map((entry: { target: string; policy: string }) => ({
       ...entry,
       target: getAddress(entry.target),
