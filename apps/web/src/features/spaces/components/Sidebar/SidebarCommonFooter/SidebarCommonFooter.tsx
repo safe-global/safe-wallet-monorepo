@@ -56,7 +56,7 @@ export const SidebarCommonFooter = ({
   hideIndexingStatus?: boolean
   /** The developer switches show elsewhere, as in the unified shell's status bar. */
   hideDeveloperTools?: boolean
-  /** What's new as its own row above Help, instead of an icon beside it. */
+  /** The unified shell's footer: What's new as its own row above Help, and outline icons on every row. */
   hasWhatsNewRow?: boolean
 }): ReactElement => {
   const dispatch = useAppDispatch()
@@ -147,7 +147,7 @@ export const SidebarCommonFooter = ({
           </SidebarMenuItem>
         )}
 
-        <ApiCtaSidebar />
+        <ApiCtaSidebar hasLineIcon={hasWhatsNewRow} />
 
         {hasWhatsNewRow && (
           <SidebarMenuItem>

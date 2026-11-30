@@ -316,3 +316,24 @@ export const getMockWorkspaces = ({ plan, safes, tier }: Scenario): MockWorkspac
       }))
     : []),
 ]
+
+type AvatarColor = { bg: string; fg: string; darkBg: string; darkFg: string }
+
+/** Pro Workspace avatars, from the address book tag palette: the swatch with tag text in light, tag colours in dark. */
+const WORKSPACE_COLORS: AvatarColor[] = [
+  { bg: '#D3DEEA', fg: '#4F5C6B', darkBg: '#292E34', darkFg: '#CDD5DE' }, // Slate
+  { bg: '#F5D6C1', fg: '#775136', darkBg: '#392A21', darkFg: '#E7CFBF' }, // Clay
+  { bg: '#FFCCE3', fg: '#8E3665', darkBg: '#422232', darkFg: '#F9C2DB' }, // Rose
+  { bg: '#FFBEFC', fg: '#80357F', darkBg: '#3D233C', darkFg: '#EEC5EC' }, // Orchid
+  { bg: '#EAD9FE', fg: '#6F4198', darkBg: '#352644', darkFg: '#DFC9F9' }, // Lilac
+  { bg: '#BEC6FF', fg: '#403CAA', darkBg: '#262950', darkFg: '#CAD1FF' }, // Iris
+  { bg: '#B7D2FE', fg: '#184DA3', darkBg: '#1A2D4E', darkFg: '#BDD6FE' }, // Cobalt
+  { bg: '#C8EAFF', fg: '#086990', darkBg: '#0F3243', darkFg: '#AEDCF6' }, // Sky
+  { bg: '#98F2E4', fg: '#05665D', darkBg: '#0D3530', darkFg: '#A8E2D9' }, // Lagoon
+]
+
+/** The same Workspace name always gets the same colour. */
+export const getWorkspaceColor = (name: string): AvatarColor => {
+  const sum = [...name].reduce((total, char) => total + char.charCodeAt(0), 0)
+  return WORKSPACE_COLORS[sum % WORKSPACE_COLORS.length]
+}

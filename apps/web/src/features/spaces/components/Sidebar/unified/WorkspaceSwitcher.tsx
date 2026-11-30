@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronRight, ChevronsUpDown, Plus, Sparkles, UserRound } from 'lucide-react'
+import { ChevronRight, ChevronsUpDown, Feather, Plus, Sparkles, UserRound } from 'lucide-react'
 import { SidebarMenuButton, useSidebar } from '@safe-global/views/components/ui/sidebar'
 import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
 import { Badge } from '@safe-global/views/components/ui/badge'
@@ -8,9 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/comp
 import { Separator } from '@safe-global/views/components/ui/separator'
 import { cn } from '@safe-global/views/utils/cn'
 import { AppRoutes } from '@/config/routes'
-import { getDeterministicColor } from '@/utils/colors'
 import css from '../styles.module.css'
-import { formatSafeCount, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
+import { formatSafeCount, getWorkspaceColor, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
 import { MENU_ROW_CLASS, SafeList } from './SafeList'
 import { PREVIEW_ROUTE, type WorkspaceId } from './scenario'
 import { SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
@@ -26,19 +25,32 @@ const ROW_CLASS = cn(MENU_ROW_CLASS, 'aria-expanded:bg-accent')
 
 const READ_ONLY_FOR_MEMBERS: ShellPageKey[] = ['members', 'plan', 'workspaceSettings']
 
+/** Pro Workspaces wear a tag colour and their initial. Free ones, and My accounts, are black with an icon. */
 const ContextAvatar = ({ workspace, small }: { workspace: MockWorkspace; small?: boolean }): ReactElement => {
-  const isWorkspace = workspace.context === 'workspace'
+  const isPro = workspace.context === 'workspace' && workspace.summary.hasPro
+  const color = isPro ? getWorkspaceColor(workspace.name) : undefined
+  const FreeIcon = workspace.context === 'accounts' ? UserRound : Feather
   return (
     <Avatar className={cn(small ? css.spaceSelectorItemAvatar : css.spaceSelectorAvatar, small && 'size-6 rounded-md')}>
       <AvatarFallback
         className={cn(
           small ? css.spaceSelectorItemAvatarFallback : css.spaceSelectorAvatarFallback,
           small && 'rounded-md text-[11px]',
-          !isWorkspace && 'bg-primary text-primary-foreground',
+          isPro ? css.workspaceTagAvatar : 'bg-primary text-primary-foreground',
         )}
-        style={isWorkspace ? { backgroundColor: getDeterministicColor(workspace.name) } : undefined}
+        style={
+          color
+            ? ({
+                '--ws-bg': color.bg,
+                '--ws-fg': color.fg,
+                '--ws-dark-bg': color.darkBg,
+                '--ws-dark-fg': color.darkFg,
+              } as CSSProperties)
+            : undefined
+        }
+        data-testid={isPro ? 'unified-workspace-avatar-pro' : 'unified-workspace-avatar-free'}
       >
-        {isWorkspace ? workspace.name.charAt(0) : <UserRound className={small ? 'size-3.5' : 'size-4'} aria-hidden />}
+        {isPro ? workspace.name.charAt(0) : <FreeIcon className="size-3.5" strokeWidth={1.75} aria-hidden />}
       </AvatarFallback>
     </Avatar>
   )

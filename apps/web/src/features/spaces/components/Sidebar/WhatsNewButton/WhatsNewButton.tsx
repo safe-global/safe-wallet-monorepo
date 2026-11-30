@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactElement } from 'react'
-import { Sparkles } from 'lucide-react'
+import { Megaphone, Sparkles } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { SidebarMenuButton } from '@safe-global/views/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
@@ -15,8 +15,12 @@ import { CookieAndTermType, hasConsentFor } from '@/store/cookiesAndTermsSlice'
 import { WhatsNewDrawer } from '../WhatsNewDrawer/WhatsNewDrawer'
 import { WhatsNewCornerCard } from '../WhatsNewCornerCard/WhatsNewCornerCard'
 
-/** `row` draws it as a full menu row, as the unified shell's footer lists it. */
-export const WhatsNewButton = ({ variant = 'icon' }: { variant?: 'icon' | 'row' } = {}): ReactElement | null => {
+type WhatsNewButtonProps = {
+  /** `row` draws it as a full menu row, as the unified shell's footer lists it. */
+  variant?: 'icon' | 'row'
+}
+
+export const WhatsNewButton = ({ variant = 'icon' }: WhatsNewButtonProps): ReactElement | null => {
   const hasUpdatesConsent = useAppSelector((state) => hasConsentFor(state, CookieAndTermType.UPDATES))
   const [isOpen, setIsOpen] = useState(false)
   const { unreadCount, markAsSeen } = useWhatsNewUpdates()
@@ -42,7 +46,7 @@ export const WhatsNewButton = ({ variant = 'icon' }: { variant?: 'icon' | 'row' 
             className={cn('h-9 gap-3', css.sidebarInteractive, css.sidebarNavItem)}
             onClick={openWhatsNew}
           >
-            <Sparkles aria-hidden />
+            <Megaphone aria-hidden />
             <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">What&apos;s new</span>
             {unreadCount > 0 && (
               <Badge size="sm" className="group-data-[collapsible=icon]:hidden" data-testid="whats-new-unread-count">

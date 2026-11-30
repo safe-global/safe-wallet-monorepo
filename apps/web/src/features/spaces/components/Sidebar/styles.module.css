@@ -833,7 +833,7 @@
   background-color: color-mix(in srgb, var(--color-background-default) 70%, var(--color-background-paper));
 }
 
-.whitePageChrome [data-testid^='unified-trial-card-'] {
+.whitePageChrome :is([data-testid^='unified-trial-card-'], [data-testid='unified-footer-card-free']) {
   border-color: transparent;
   background-color: var(--color-background-paper);
   box-shadow: var(--shell-shadow-1);
@@ -1335,4 +1335,32 @@ button.statusItem:is(:hover, [aria-expanded='true']) {
 /* API and Help wrap their icon and label for a tooltip; match the 8px gap of every other row. */
 .refinedFooter [data-sidebar='menu-button'] > [data-slot='tooltip-trigger'] {
   gap: 8px;
+}
+
+/* Footer rows: the same 16px outline icons, 1.5 stroke, as the rest of the sidebar. */
+.refinedFooter .sidebarNavItem svg:global(.lucide) {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+
+/* Pro Workspace avatar in its tag colour, set per Workspace as custom properties. */
+.workspaceTagAvatar {
+  background-color: var(--ws-bg);
+  color: var(--ws-fg);
+  font-weight: 600;
+}
+
+:global(html[data-theme='dark']) .workspaceTagAvatar {
+  background-color: var(--ws-dark-bg);
+  color: var(--ws-dark-fg);
+}
+
+/* The Free card floats over API, What's new and Help like the trial card, at its own height. */
+:global([data-testid='sidebar-common-footer']):has(.trialOverlay [data-testid='unified-footer-card-free']) {
+  position: relative;
+}
+
+.footerAboveStatus:has(.trialOverlay [data-testid='unified-footer-card-free']) {
+  min-height: 164px;
 }
