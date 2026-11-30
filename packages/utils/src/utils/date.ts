@@ -44,7 +44,7 @@ export const formatTimeInWords = (timestamp: number): string => formatDistanceTo
 // Chain time is UTC; the viewer's zone would misstate it.
 export const IN_UTC = { in: tz('UTC') }
 
-const MS_PER_SECOND = 1_000
+export const MS_PER_SECOND = 1_000
 
 /** `Jun 24, 2026`, in UTC. Takes unix SECONDS. */
 export const formatUtcDate = (seconds: number): string => format(seconds * MS_PER_SECOND, 'MMM d, yyyy', IN_UTC)

@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useGetSafeOverviewQuery } from '@/store/api/gateway'
-import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { usePolicyDetailsBase, type PolicyDetailsBase } from '../../hooks/usePolicyDetailsBase'
 import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
 import {
   getPolicyStatus,
+  isSamePolicySafe,
   isSpendingLimitPolicy,
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
@@ -36,7 +36,7 @@ export const useAllowlistDetails = (policy: ActiveAllowlistPolicy, policies: Pol
     let count = 0
     for (const other of policies) {
       if (!isSpendingLimitPolicy(other) || getPolicyStatus(other) !== 'active') continue
-      if (other.safe.chainId !== chainId || !sameAddress(other.safe.address, safeAddress)) continue
+      if (!isSamePolicySafe(other.safe, { chainId, address: safeAddress })) continue
       count += other.data.spenders.reduce(
         (sum, { isActive, allowances }) => (isActive === false ? sum : sum + allowances.length),
         0,

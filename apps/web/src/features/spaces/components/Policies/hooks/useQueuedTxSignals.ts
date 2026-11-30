@@ -4,7 +4,7 @@ import {
   cgwApi as transactionsApi,
   type TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { isSamePolicySafe } from '@safe-global/views/features/spaces/components/Policies/types'
 import { useAppSelector, type RootState } from '@/store'
 import { PendingStatus, selectPendingTxs } from '@/store/pendingTxsSlice'
 import { isMultisigDetailedExecutionInfo, isTransactionQueuedItem } from '@/utils/transaction-guards'
@@ -100,8 +100,8 @@ export const useQueuedTxSignals = (rows: QueuedPolicy[], spaceId: string | null)
         !!queue &&
         queue.isComplete &&
         seen.spaceId === spaceId &&
-        !queue.unavailableSafes.some(
-          (safe) => safe.chainId === row.safe.chainId && sameAddress(safe.safeAddress, row.safe.address),
+        !queue.unavailableSafes.some((safe) =>
+          isSamePolicySafe(row.safe, { chainId: safe.chainId, address: safe.safeAddress }),
         )
       if (isQueueKnown && seen.txIds.has(txId.toLowerCase()) && !queuedTxIds?.has(txId.toLowerCase())) {
         leftQueue.add(txId)

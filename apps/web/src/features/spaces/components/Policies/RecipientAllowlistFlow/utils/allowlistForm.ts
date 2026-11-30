@@ -1,3 +1,4 @@
+import uniqBy from 'lodash/uniqBy'
 import {
   addressIsNotCurrentSafe,
   addressIsNotReserved,
@@ -15,16 +16,6 @@ type HasAddress = { address: string }
 
 const PASTED_ADDRESS = /^(?:[a-z0-9-]+:)?0x[0-9a-f]{40}$/i
 
-const uniqueAddresses = (addresses: readonly string[]): string[] => {
-  const seen = new Set<string>()
-  return addresses.filter((address) => {
-    const key = address.toLowerCase()
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
-
 const isListed = (items: readonly HasAddress[], address: string): boolean =>
   items.some((item) => sameAddress(item.address, address))
 
@@ -33,15 +24,13 @@ export const getAllowedTokenAddresses = (
   heldTokens: readonly string[],
   values: RecipientAllowlistFormValues,
 ): string[] =>
-  uniqueAddresses([
-    ...heldTokens.filter((token) => isListed(values.tokens, token)),
-    ...values.tokens.map(({ address }) => address),
-  ])
+  uniqBy(
+    [...heldTokens.filter((token) => isListed(values.tokens, token)), ...values.tokens.map(({ address }) => address)],
+    (address) => address.toLowerCase(),
+  )
 
 export const getUniqueRecipients = (values: RecipientAllowlistFormValues): AllowlistFormRecipient[] =>
-  values.recipients.filter(
-    ({ address }, index) => values.recipients.findIndex((other) => sameAddress(other.address, address)) === index,
-  )
+  uniqBy(values.recipients, ({ address }) => address.toLowerCase())
 
 export const isAllowlistComplete = (values: RecipientAllowlistFormValues): boolean =>
   values.tokens.length > 0 && values.recipients.length > 0
@@ -50,7 +39,10 @@ export const buildAllowlistRules = (
   heldTokens: readonly string[],
   values: RecipientAllowlistFormValues,
 ): AllowlistRule[] => {
-  const recipients = uniqueAddresses(values.recipients.map(({ address }) => checksumAddress(address)))
+  const recipients = uniqBy(
+    values.recipients.map(({ address }) => checksumAddress(address)),
+    (address) => address.toLowerCase(),
+  )
   if (recipients.length === 0) return []
 
   return getAllowedTokenAddresses(heldTokens, values).map((token) => ({

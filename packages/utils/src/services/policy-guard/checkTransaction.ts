@@ -2,38 +2,9 @@ import { Interface, ZeroAddress } from 'ethers'
 import type { OperationType } from '@safe-global/types-kit'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import type { Address } from '@safe-global/utils/utils/formatters'
+import { POLICY_ERRORS_ABI, POLICY_GUARD_ABI } from './policyGuardAbi'
 
-const GUARD_CHECK_ABI = [
-  'function checkTransaction(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,bytes signatures,address msgSender)',
-] as const
-
-// AccessDenied and PolicyReverted are policy verdicts; the rest refuse the transaction's shape.
-const GUARD_ERRORS_ABI = [
-  'error AccessDenied(address policy)',
-  'error PolicyReverted(address policy, bytes reason)',
-  'error NonZeroGasPrice()',
-  'error NonZeroSafeTxGas()',
-  'error GuardTargetDenied()',
-  'error ModuleConfigurationDenied()',
-  'error NotChecking()',
-  'error CrossSafeCheck()',
-  'error Reentrancy()',
-] as const
-
-// Forwarded inside PolicyReverted.
-const POLICY_ERRORS_ABI = [
-  'error Unauthorized()',
-  'error InvalidTransfer()',
-  'error InvalidSelector()',
-  'error InvalidOperation()',
-  'error InvalidMultiSend()',
-  'error CalldataNotPermitted()',
-  'error NoCosignerConfigured()',
-  'error CoSignatureAlreadySpent()',
-] as const
-
-const guardIface = new Interface(GUARD_CHECK_ABI)
-const errorsIface = new Interface([...GUARD_ERRORS_ABI, ...POLICY_ERRORS_ABI])
+const guardIface = new Interface([...POLICY_GUARD_ABI, ...POLICY_ERRORS_ABI])
 
 export type GuardCheckTransaction = {
   to: string
@@ -72,7 +43,7 @@ export type GuardCheckResult =
 const parseError = (data: string | undefined) => {
   if (!data || data === '0x') return null
   try {
-    return errorsIface.parseError(data)
+    return guardIface.parseError(data)
   } catch {
     return null
   }

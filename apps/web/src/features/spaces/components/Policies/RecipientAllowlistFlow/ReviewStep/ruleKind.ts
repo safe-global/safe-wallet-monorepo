@@ -1,4 +1,3 @@
-import { AbiCoder } from 'ethers'
 import { OperationType } from '@safe-global/types-kit'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -10,6 +9,7 @@ import {
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
+import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
 
 export type RuleKind = keyof typeof POLICY_LABELS
 
@@ -21,17 +21,10 @@ const RULE_POLICIES: [RuleKind, PolicyEngineContract][] = [
   ['multiSend', 'MultiSendPolicy'],
 ]
 
-const PERMISSION_NONE = 0n
-
 /** Whether ERC-20 transfer policy data revokes every recipient it names, as a removal does before unbinding the rule. */
 const revokesEveryRecipient = (data: string): boolean => {
-  let entries: Array<[string, bigint]>
-  try {
-    entries = AbiCoder.defaultAbiCoder().decode(['tuple(address recipient, uint8 permission)[]'], data)[0]
-  } catch {
-    return false
-  }
-  return entries.length > 0 && entries.every(([, permission]) => permission === PERMISSION_NONE)
+  const { recipients, revoked } = decodeErc20TransferPolicyData(data)
+  return recipients.length === 0 && revoked.length > 0
 }
 
 const getPolicyKind = (chainId: string, policy: string): RuleKind =>

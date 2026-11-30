@@ -450,8 +450,8 @@ describe('useBuildAllowlistTransaction', () => {
 
       await waitFor(() => expect(result.current.configurations).toBeDefined())
       const daiConfigurations = result.current.configurations!.filter(({ target }) => target.toLowerCase() === DAI)
-      expect(daiConfigurations.map(({ data }) => mockServices.decodeErc20TransferPolicyData(data))).toEqual([
-        [checksumAddress(ADDED)],
+      expect(daiConfigurations.map(({ data }) => mockServices.decodeErc20TransferPolicyData(data).recipients)).toEqual([
+        [{ account: checksumAddress(ADDED), permission: 'ALWAYS' }],
       ])
     })
   })

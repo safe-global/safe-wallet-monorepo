@@ -1,7 +1,7 @@
-import { sameAddress } from '@safe-global/utils/utils/addresses'
 import {
   isActiveAllowlistPolicy,
   isAllowlistPolicy,
+  isSamePolicySafe,
   type PendingAllowlistPolicy,
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
@@ -14,10 +14,7 @@ const rootOf = (policy: AllowlistRow): string | undefined =>
 export const isAllowlistChangeServed = (held: PendingAllowlistPolicy, policies: readonly Policy[]): boolean => {
   const rows = policies.filter(
     (policy): policy is AllowlistRow =>
-      isAllowlistPolicy(policy) &&
-      policy.status !== 'activating' &&
-      policy.safe.chainId === held.safe.chainId &&
-      sameAddress(policy.safe.address, held.safe.address),
+      isAllowlistPolicy(policy) && policy.status !== 'activating' && isSamePolicySafe(policy.safe, held.safe),
   )
 
   if (held.appliesOnExecution) return rows.some(isActiveAllowlistPolicy)

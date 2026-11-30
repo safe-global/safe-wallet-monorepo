@@ -134,7 +134,17 @@ describe('allowlistConfigurations', () => {
   })
 
   it('decodes the recipients it encoded, in order', () => {
-    expect(decodeErc20TransferPolicyData(encodeErc20TransferPolicyData([ALICE, BOB]))).toEqual([ALICE, BOB])
+    expect(decodeErc20TransferPolicyData(encodeErc20TransferPolicyData([ALICE, BOB]))).toEqual({
+      recipients: [
+        { account: ALICE, permission: 'ALWAYS' },
+        { account: BOB, permission: 'ALWAYS' },
+      ],
+      revoked: [],
+    })
+  })
+
+  it('should, when the data is not a recipient list, decode no recipients', () => {
+    expect(decodeErc20TransferPolicyData('0xdeadbeef')).toEqual({ recipients: [], revoked: [] })
   })
 })
 
@@ -311,7 +321,9 @@ describe('buildAllowlistChangeConfigurations', () => {
     )
 
     expect(configuration.target).toBe(USDC)
-    expect(decodeErc20TransferPolicyData(configuration.data)).toEqual([BOB])
+    expect(decodeErc20TransferPolicyData(configuration.data).recipients).toEqual([
+      { account: BOB, permission: 'ALWAYS' },
+    ])
   })
 
   it('should revoke and unbind checksummed addresses, when what is removed is lowercase in the baseline', () => {
@@ -330,7 +342,7 @@ describe('buildAllowlistChangeConfigurations', () => {
       unbindConfig(USDC, '0xa9059cbb'),
       unbindConfig(BOB, '0x00000000'),
     ])
-    expect(decodeErc20TransferPolicyData(configurations[0].data)).toEqual([ALICE, BOB])
+    expect(decodeErc20TransferPolicyData(configurations[0].data).revoked).toEqual([ALICE, BOB])
   })
 
   it('should throw, when a desired recipient is the zero address', () => {

@@ -174,6 +174,12 @@ describe('applyAllowlistRequest', () => {
     })
   })
 
+  it('should, when the request posts the transfer selector in upper case, apply its rule', () => {
+    const result = applyAllowlistRequest(LIVE, [{ ...allow(USDC, [CAROL]), selector: '0xA9059CBB' }], resolveToken)
+
+    expect(result.changes?.recipients).toContainEqual({ address: CAROL, change: 'added' })
+  })
+
   it('should mark nothing, when the request changes no pair', () => {
     const result = applyAllowlistRequest(LIVE, [], resolveToken)
 

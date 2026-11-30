@@ -6,7 +6,7 @@ import {
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
-import { applyTxOutcome, getAllowlistOutcome, getAllowlistStatus } from '../allowlistStatus'
+import { applyTxOutcome, getAllowlistOutcome, getAllowlistStatus, getApplyStage } from '../allowlistStatus'
 
 const NOW_SECONDS = 1_800_000_000
 const NOW_MS = NOW_SECONDS * 1_000
@@ -454,5 +454,25 @@ describe('applyTxOutcome', () => {
 
     expect(applyTxOutcome(queued, undefined)).toBe(queued)
     expect(applyTxOutcome(queued, 'expired')).toBe(queued)
+  })
+})
+
+describe('getApplyStage', () => {
+  const change = { appliesAt: NOW_SECONDS, expiresAt: NOW_SECONDS + DAY }
+
+  it('should, when the delay is not over, read waiting', () => {
+    expect(getApplyStage(change, NOW_MS - 1)).toBe('waiting')
+  })
+
+  it('should, from the moment the delay is over, read ready', () => {
+    expect(getApplyStage(change, NOW_MS)).toBe('ready')
+  })
+
+  it('should, from the moment the apply window closes, read expired', () => {
+    expect(getApplyStage(change, (NOW_SECONDS + DAY) * 1_000)).toBe('expired')
+  })
+
+  it('should, when the change has no end to its apply window, stay ready', () => {
+    expect(getApplyStage({ appliesAt: NOW_SECONDS }, (NOW_SECONDS + 365 * DAY) * 1_000)).toBe('ready')
   })
 })

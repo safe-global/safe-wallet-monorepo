@@ -32,6 +32,7 @@ import MethodCall from '@/components/transactions/TxDetails/TxData/DecodedData/M
 import { MultisendActionsHeader } from '@/components/transactions/TxDetails/TxData/DecodedData/Multisend'
 import singleTxCss from '@/components/transactions/TxDetails/TxData/DecodedData/SingleTxDecoded/styles.module.css'
 import type { PolicyConfiguration, SetupCallDescription } from '@/features/policy-guard/public/types'
+import type { Erc20TransferRecipients } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isTokenCallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
@@ -44,7 +45,7 @@ type AllowlistSetupActionsProps = {
   /** The rules a configuring call sets. */
   getConfigurations: (call: MetaTransactionData) => PolicyConfiguration[] | undefined
   describeCall: (call: MetaTransactionData) => SetupCallDescription | undefined
-  decodeRecipients: (data: string) => string[]
+  decodeRecipients: (data: string) => Erc20TransferRecipients
   getAddressInfo: (address: string) => AllowlistAddressInfo
 }
 
@@ -63,6 +64,42 @@ const nameSetterParam = (
 
 const RuleAddress = ({ address, info }: { address: string; info: AllowlistAddressInfo }): ReactElement | null =>
   generateDataRowValue(address, 'address', true, { value: address, name: info.name, logoUri: info.logoUri })
+
+const RuleRecipients = ({
+  data,
+  decodeRecipients,
+  getAddressInfo,
+}: {
+  data: string
+  decodeRecipients: (data: string) => Erc20TransferRecipients
+  getAddressInfo: (address: string) => AllowlistAddressInfo
+}): ReactElement => {
+  const { recipients, revoked } = decodeRecipients(data)
+  const rows = [
+    {
+      testId: 'rule-allowed-recipients',
+      title: RULE_RECIPIENTS_LABEL,
+      addresses: recipients.map(({ account }) => account),
+    },
+    { testId: 'rule-removed-recipients', title: RULE_REVOKED_RECIPIENTS_LABEL, addresses: revoked },
+  ]
+
+  return (
+    <>
+      {rows
+        .filter(({ addresses }) => addresses.length > 0)
+        .map(({ testId, title, addresses }) => (
+          <TxDataRow key={testId} datatestid={testId} title={title}>
+            <div className="flex flex-col gap-1">
+              {addresses.map((address) => (
+                <RuleAddress key={address} address={address} info={getAddressInfo(address)} />
+              ))}
+            </div>
+          </TxDataRow>
+        ))}
+    </>
+  )
+}
 
 const ActionRow = ({
   index,
@@ -124,7 +161,7 @@ const PolicyRuleRows = ({
   index: number
   count: number
   kind: RuleKind
-  decodeRecipients: (data: string) => string[]
+  decodeRecipients: (data: string) => Erc20TransferRecipients
   getAddressInfo: (address: string) => AllowlistAddressInfo
 }): ReactElement => (
   <div className="flex flex-col gap-1.5" data-testid="allowlist-rule">
@@ -160,13 +197,7 @@ const PolicyRuleRows = ({
     </TxDataRow>
 
     {(kind === 'erc20' || kind === 'erc20Revoke') && (
-      <TxDataRow title={kind === 'erc20Revoke' ? RULE_REVOKED_RECIPIENTS_LABEL : RULE_RECIPIENTS_LABEL}>
-        <div className="flex flex-col gap-1">
-          {decodeRecipients(configuration.data).map((address) => (
-            <RuleAddress key={address} address={address} info={getAddressInfo(address)} />
-          ))}
-        </div>
-      </TxDataRow>
+      <RuleRecipients data={configuration.data} decodeRecipients={decodeRecipients} getAddressInfo={getAddressInfo} />
     )}
   </div>
 )

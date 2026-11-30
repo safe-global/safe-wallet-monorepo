@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
-import { Interface } from 'ethers'
+import { AbiCoder, Interface } from 'ethers'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { fireEvent, render, screen, within } from '@/tests/test-utils'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
@@ -127,6 +127,40 @@ describe('AllowlistTransactionCalls', () => {
     const [rule] = screen.getAllByTestId('allowlist-rule')
     expect(rule).toHaveTextContent('Rule 1 of 1')
     expect(rule).toHaveTextContent(OTHER)
+  })
+
+  it('should, when a rule revokes one recipient and allows another, list the revoked one only as removed', () => {
+    const PERMISSION_NONE = 0
+    const PERMISSION_ALWAYS = 2
+    const mixed: PolicyConfiguration = {
+      ...configurationFor([]),
+      data: AbiCoder.defaultAbiCoder().encode(
+        ['tuple(address recipient, uint8 permission)[]'],
+        [
+          [
+            [RECIPIENT, PERMISSION_NONE],
+            [OTHER, PERMISSION_ALWAYS],
+          ],
+        ],
+      ),
+    }
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(encoders.createApplyConfigurationTx(GUARD, [mixed]))} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.getByTestId('rule-removed-recipients')).toHaveTextContent('Alice')
+    expect(screen.getByTestId('rule-allowed-recipients')).not.toHaveTextContent('Alice')
+    expect(screen.getByTestId('rule-allowed-recipients')).toHaveTextContent(OTHER)
+  })
+
+  it('should, when a rule carries data that is not a recipient list, list the rule without recipients', () => {
+    const malformed: PolicyConfiguration = { ...configurationFor([]), data: '0xdeadbeef' }
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(encoders.createApplyConfigurationTx(GUARD, [malformed]))} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.getByTestId('allowlist-rule')).toHaveTextContent('Rule 1 of 1')
+    expect(screen.queryByTestId('rule-allowed-recipients')).not.toBeInTheDocument()
   })
 
   it('should list the requested rules, when they hash to the root of the request', () => {

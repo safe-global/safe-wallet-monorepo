@@ -1,4 +1,5 @@
 import type { Erc20TransferRecipientDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 
 /**
  * The resolved policy shape the UI consumes. It mirrors the CGW response, except that
@@ -25,6 +26,9 @@ export type PolicySafe = {
   address: string
   chainId: string
 }
+
+export const isSamePolicySafe = (a: PolicySafe, b: PolicySafe): boolean =>
+  a.chainId === b.chainId && sameAddress(a.address, b.address)
 
 export type PolicyTokenInfo = {
   address: string
@@ -201,16 +205,7 @@ export type QueuedSpendingLimitPolicy = PendingSpendingLimitPolicy & { status: '
 export type QueuedAllowlistPolicy = PendingAllowlistPolicy & { status: 'pending' }
 export type FailedAllowlistPolicy = PendingAllowlistPolicy & { status: 'failed' }
 
-export type PolicyStatus =
-  | 'active'
-  | 'pending'
-  | 'activating'
-  | 'unenforced'
-  | 'not-activated'
-  | 'failed'
-  | 'change-pending'
-  | 'expired'
-  | 'blocking'
+export type PolicyStatus = 'active' | 'pending' | 'activating' | 'unenforced' | 'not-activated' | 'failed'
 
 /** One table row: an active or a pending policy. */
 export type Policy = (ActivePolicy & { status: 'active' }) | PendingPolicy
@@ -239,8 +234,6 @@ export const hasRecoveryData = (policy: Policy): policy is Extract<Policy, { typ
  */
 export const getPolicyStatus = (policy: Policy): PolicyStatus => {
   if (isPendingPolicy(policy)) return policy.status
-  if (isAllowlistPolicy(policy) && policy.awaitingGuardRemoval) return 'blocking'
-  if (isAllowlistPolicy(policy) && policy.scheduledChange) return 'change-pending'
   if (policy.enabled) return 'active'
 
   // A proposer grant has no module to switch on, so one that is not in force was never activated.

@@ -29,12 +29,8 @@ const dataBytes = (data: string): number => (data.length - 2) / 2
 
 // Only ERC-20 transfer rules carry recipients; other data counts as none
 const countRecipients = ({ data }: PolicyConfiguration): number => {
-  if (data === '0x') return 0
-  try {
-    return decodeErc20TransferPolicyData(data).length
-  } catch {
-    return 0
-  }
+  const { recipients, revoked } = decodeErc20TransferPolicyData(data)
+  return recipients.length + revoked.length
 }
 
 /** The gas of one transaction that sets `configurations`, rounded up. */

@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
-import { SENTINEL_ADDRESS, ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { AllowlistSection } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSection'
 import ContactsHeader, {
@@ -43,8 +42,6 @@ const CONTACT_SOURCES: { source: ContactSource; header: ContactsSource }[] = [
   { source: ContactSource.local, header: 'local' },
 ]
 
-const isReserved = (address: string) => sameAddress(address, ZERO_ADDRESS) || sameAddress(address, SENTINEL_ADDRESS)
-
 const avatar = (address: string): ReactElement => <Identicon address={address} size={IDENTICON_SIZE} />
 
 const toPickerItem = (label: string, address: string): SearchPickerItem => ({
@@ -72,7 +69,7 @@ const RecipientsSection = ({ values, onChange, safeAddress, chainId }: Recipient
       chainId && safeAddress
         ? addressBook.list.filter(
             ({ address, chainIds }) =>
-              chainIds.includes(chainId) && !sameAddress(address, safeAddress) && !isReserved(address),
+              chainIds.includes(chainId) && !validateAllowlistRecipient(address, { safeAddress, existing: [] }),
           )
         : [],
     [addressBook.list, chainId, safeAddress],

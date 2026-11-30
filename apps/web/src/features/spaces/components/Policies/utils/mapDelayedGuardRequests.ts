@@ -1,11 +1,13 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
 import type {
   PendingDelayedGuardPoliciesDto,
   PolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   isActiveAllowlistPolicy,
+  isSamePolicySafe,
   type AllowlistEntry,
   type AllowlistPolicyData,
   type Policy,
@@ -14,14 +16,14 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval, isGuardRemovalCleanup } from '@/features/policy-guard/public/services/guardExit'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import {
+  decodeErc20TransferPolicyData,
+  ERC20_TRANSFER_SELECTOR,
+} from '@/features/policy-guard/public/services/allowlistConfigurations'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
-import {
-  applyAllowlistRequest,
-  decodeRecipients,
-  ERC20_TRANSFER_SELECTOR,
-  NATIVE_TRANSFER_SELECTOR,
-} from './applyAllowlistRequest'
+import { applyAllowlistRequest } from './applyAllowlistRequest'
+import { getApplyStage } from './allowlistStatus'
 
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
@@ -47,11 +49,11 @@ export const toAllowlistData = (
   }
 
   for (const { target, selector, policy, data } of configurations) {
-    if (selector === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
-      const { recipients, revoked } = decodeRecipients(data)
+    if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
+      const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0 || revoked.length === 0) entryFor(target).recipients.push(...recipients)
     } else if (
-      selector === NATIVE_TRANSFER_SELECTOR &&
+      selector.toLowerCase() === NATIVE_TRANSFER_SELECTOR &&
       !sameAddress(target, ZERO_ADDRESS) &&
       !sameAddress(policy, ZERO_ADDRESS)
     ) {
@@ -147,7 +149,9 @@ export const getApplicableCleanup = (
   cleanup: GuardRemovalCleanup | undefined,
   nowMs: number,
 ): PolicyConfiguration[] | undefined =>
-  cleanup && cleanup.readyAt * 1_000 <= nowMs && nowMs < cleanup.expiresAt * 1_000 ? cleanup.configurations : undefined
+  cleanup && getApplyStage({ appliesAt: cleanup.readyAt, expiresAt: cleanup.expiresAt }, nowMs) === 'ready'
+    ? cleanup.configurations
+    : undefined
 
 export type MergedDelayedGuardRequests = {
   /** The active rows, each live allowlist showing the change it waits for, then a first allowlist's rows. */
@@ -186,9 +190,7 @@ export const mergeDelayedGuardRequests = (
   for (const dto of [...dtos].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status])) {
     const live = active.find(
       (policy): policy is ActiveAllowlistPolicy =>
-        isActiveAllowlistPolicy(policy) &&
-        policy.safe.chainId === dto.safe.chainId &&
-        sameAddress(policy.safe.address, dto.safe.address),
+        isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
     )
     if (dto.configurations && isGuardRemovalCleanup(dto.configurations, dto.safe.address)) {
       const cleanup = toGuardRemovalCleanup(dto)
