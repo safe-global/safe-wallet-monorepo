@@ -1,5 +1,5 @@
 import { differenceInDays, formatDistanceStrict } from 'date-fns'
-import { IN_UTC, formatTimeUntil, formatUtcDate } from '@safe-global/utils/utils/date'
+import { IN_UTC, MS_PER_SECOND, formatTimeUntil, formatUtcDate } from '@safe-global/utils/utils/date'
 import type { AllowlistScheduledChange, PendingPolicyOperation } from '../types'
 import type { PendingTxOutcome } from '../SpendingLimitDrawer/resolveState'
 import { PENDING_OUTCOME_TITLE } from '../SpendingLimitDrawer/messages'
@@ -205,8 +205,6 @@ export const REMOVE_GUARD_LABEL = 'Remove guard'
 export const REMOVE_GUARD_CONNECT_HELPER = 'Connect a signer wallet to remove the guard.'
 
 export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers of this Safe account can remove the guard.'
-
-const MS_PER_SECOND = 1_000
 
 const isLastDay = (until: number, nowMs: number): boolean => differenceInDays(until * MS_PER_SECOND, nowMs, IN_UTC) < 1
 
