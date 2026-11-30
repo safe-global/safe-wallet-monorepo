@@ -1,5 +1,6 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
 import type {
   PendingDelayedGuardPoliciesDto,
   PolicyConfigurationDto,
@@ -14,10 +15,13 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval, isGuardRemovalCleanup } from '@/features/policy-guard/public/services/guardExit'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
-import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import {
+  decodeErc20TransferPolicyData,
+  ERC20_TRANSFER_SELECTOR,
+} from '@/features/policy-guard/public/services/allowlistConfigurations'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
-import { applyAllowlistRequest, ERC20_TRANSFER_SELECTOR, NATIVE_TRANSFER_SELECTOR } from './applyAllowlistRequest'
+import { applyAllowlistRequest } from './applyAllowlistRequest'
 import { getApplyStage } from './allowlistStatus'
 
 type MapOptions = {

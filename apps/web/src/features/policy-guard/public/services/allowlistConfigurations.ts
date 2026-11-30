@@ -21,7 +21,7 @@ export { getAllowlistPairKeys }
 
 export const MAX_POLICY_CONFIGURATIONS = 100
 
-const ERC20_TRANSFER_SELECTOR = ERC20_INTERFACE.getFunction('transfer').selector
+export const ERC20_TRANSFER_SELECTOR = ERC20_INTERFACE.getFunction('transfer').selector
 const RECIPIENTS_TYPE = ['tuple(address recipient, uint8 permission)[]']
 const PERMISSION_NONE = 0
 const PERMISSION_ALWAYS = 2

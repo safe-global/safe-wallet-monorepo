@@ -1,5 +1,6 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
 import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type {
   AllowlistEntry,
@@ -8,11 +9,12 @@ import type {
   PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
-import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import {
+  decodeErc20TransferPolicyData,
+  ERC20_TRANSFER_SELECTOR,
+} from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { markAllowlistChanges } from '../RecipientAllowlistFlow/utils/allowlistEdit'
 
-export const ERC20_TRANSFER_SELECTOR = '0xa9059cbb'
-export const NATIVE_TRANSFER_SELECTOR = '0x00000000'
 const tokensOf = ({ entries }: AllowlistPolicyData): PolicyTokenInfo[] => entries.map(({ token }) => token)
 
 /** The live allowlist as it will be once the request applies, with each recipient and token marked against it. */

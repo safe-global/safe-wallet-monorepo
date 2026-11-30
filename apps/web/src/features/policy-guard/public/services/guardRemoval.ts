@@ -1,7 +1,8 @@
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { MULTISEND_SIGNATURE_HASH } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
 import type { PolicyConfiguration } from '../types'
-import { getOfficialMultiSendCallOnlyAddresses, MULTI_SEND_SELECTOR } from '../../services/firstSetupDefaults'
+import { getOfficialMultiSendCallOnlyAddresses } from '../../services/firstSetupDefaults'
 import { clearGuardExitConfigurations } from './allowlistConfigurations'
 import { FALLBACK_SELECTOR } from './fallbackAccess'
 import { REJECT_SELECTOR } from './rejectAccess'
@@ -22,7 +23,7 @@ export const buildGuardRemovalCleanupConfigurations = (chainId: string, safeAddr
   ...clearGuardExitConfigurations(safeAddress),
   unbind(safeAddress, REJECT_SELECTOR, OperationType.Call),
   ...getOfficialMultiSendCallOnlyAddresses(chainId).map((target) =>
-    unbind(target, MULTI_SEND_SELECTOR, OperationType.DelegateCall),
+    unbind(target, MULTISEND_SIGNATURE_HASH, OperationType.DelegateCall),
   ),
   ...[OperationType.Call, OperationType.DelegateCall].map((operation) =>
     unbind(ZERO_ADDRESS, FALLBACK_SELECTOR, operation),

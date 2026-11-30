@@ -2,13 +2,10 @@ import { getAddress } from 'ethers'
 import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { MULTISEND_SIGNATURE_HASH } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
 import { ALLOWLIST_UNAVAILABLE_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '../../public/types'
-import {
-  getOfficialMultiSendCallOnlyAddresses,
-  MULTI_SEND_SELECTOR,
-  withFirstSetupDefaults,
-} from '../firstSetupDefaults'
+import { getOfficialMultiSendCallOnlyAddresses, withFirstSetupDefaults } from '../firstSetupDefaults'
 
 const CHAIN_ID = '11155111'
 const SAFE = getAddress(faker.finance.ethereumAddress())
@@ -70,10 +67,6 @@ describe('getOfficialMultiSendCallOnlyAddresses', () => {
 })
 
 describe('withFirstSetupDefaults', () => {
-  it('derives the multiSend selector from its ABI', () => {
-    expect(MULTI_SEND_SELECTOR).toBe('0x8d80ff0a')
-  })
-
   it('appends a MultiSendPolicy binding per official MultiSendCallOnly, the reject access, then the CALL and DELEGATECALL deny fallbacks', () => {
     const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])
 
@@ -118,7 +111,7 @@ describe('withFirstSetupDefaults', () => {
 
     const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [own])
 
-    const bound = installed.filter(({ selector }) => selector === MULTI_SEND_SELECTOR)
+    const bound = installed.filter(({ selector }) => selector === MULTISEND_SIGNATURE_HASH)
     expect(bound).toHaveLength(Object.keys(MULTI_SEND_CALL_ONLY).length)
     expect(bound[0]).toBe(own)
   })
