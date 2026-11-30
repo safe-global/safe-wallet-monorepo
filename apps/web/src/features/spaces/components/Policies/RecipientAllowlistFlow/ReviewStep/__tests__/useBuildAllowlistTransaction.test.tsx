@@ -264,6 +264,19 @@ describe('useBuildAllowlistTransaction', () => {
     expect(setSafeTxError).not.toHaveBeenCalledWith(expect.anything())
   })
 
+  it.each([
+    ['the Safe SDK is not ready', { chainId: CHAIN_ID, safeAddress: SAFE }],
+    ['no Safe is in scope', undefined],
+  ])('should, when %s, build nothing and set no error', (_, safeScope) => {
+    ;(useSafeScope as jest.Mock).mockReturnValue(safeScope)
+    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+
+    renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
+
+    expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
+    expect(setSafeTxError).not.toHaveBeenCalledWith(expect.anything())
+  })
+
   it('sets the error when the configurations cannot be built', () => {
     mockBuildConfigurations.mockImplementation(() => {
       throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
