@@ -13,7 +13,7 @@ const meta = {
   argTypes: {
     variant: {
       control: 'select',
-      options: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'surface', 'row-hover-primary'],
+      options: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'surface', 'row-hover-primary', 'dashed'],
     },
     size: {
       control: 'select',
@@ -257,6 +257,13 @@ export const Guidelines: Story = {
                     'Card-surface CTA on a coloured / promo surface (Earn, Stake, Add funds)',
                     <Button key="v-surface" variant="surface">
                       Surface
+                    </Button>,
+                  ],
+                  [
+                    'dashed',
+                    "An empty slot to fill, such as a contact's Add tag chip",
+                    <Button key="v-dashed" variant="dashed" size="chip">
+                      Add tag
                     </Button>,
                   ],
                 ] as const

@@ -6,7 +6,7 @@ export type AddressBookToolbarProps = {
   onQueryChange: (query: string) => void
   /** What the search matches, e.g. "name, address or tag". */
   searchScope?: string
-  /** Beside the search, such as the Filters dropdown. */
+  /** Beside the search, such as the Filter dropdown. */
   filters?: ReactNode
   actions?: ReactNode
 }
