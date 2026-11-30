@@ -1,14 +1,4 @@
-/**
- * Answers the gateway's policy indexer query (POLICY_INDEXER_BASE_URI) with the guard policies that scenarios
- * registered per Safe, and with no allowances or delegates.
- *
- * Every top-level field of the query comes back as a list, under its alias when it has one, so the reply follows the
- * fields the gateway asks for. `GuardPolicyBinding` and `ConfigurationRoot` hold the registered rows; every other
- * field is empty. The proposer policies come through; spending limits stay empty.
- *
- * Register a Safe's state with `node policy-indexer.ts register <chainId> <address>` and the state as JSON on stdin:
- * `{ "GuardPolicyBinding": [Binding, …], "ConfigurationRoot": [Root, …] }`. It replaces what the Safe had.
- */
+// Usage: `node policy-indexer.ts register <chainId> <address>`, `{ GuardPolicyBinding, ConfigurationRoot }` on stdin
 import { isMain, json, localRequest, readText, serve } from './http.ts'
 import type { MockRequest, Reply } from './http.ts'
 

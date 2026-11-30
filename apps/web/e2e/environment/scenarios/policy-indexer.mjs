@@ -2,8 +2,7 @@ import { isAddress } from 'ethers'
 import { runInLocalService } from './local-service.mjs'
 
 /**
- * Makes the local policy indexer (infra/mocks/policy-indexer.ts) serve `state` for the Safe, in place of what it had;
- * the mock's Binding and Root types document the rows. The gateway caches the indexer's answer for 2 seconds.
+ * Replaces what the policy indexer mock serves for the Safe; the gateway caches its answer for 2 seconds.
  *
  * @param {{ SAFE_E2E_PROJECT?: string }} env
  * @param {{ chainId: number, safe: string }} target

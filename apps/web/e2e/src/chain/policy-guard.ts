@@ -28,10 +28,7 @@ export function readGuardSlots(env: JourneyEnvironment, safe: string): Promise<G
   })
 }
 
-/**
- * When the Safe's request for `root` becomes applicable, in unix seconds: `block.timestamp + DELAY` of the request.
- * Zero when the root was never requested, or once it has been applied or invalidated.
- */
+/** In unix seconds; zero when `root` was never requested, or once it is applied or invalidated. */
 export function readConfigurationRequest(
   env: JourneyEnvironment,
   { guard, safe, root }: { guard: string; safe: string; root: string },
@@ -60,10 +57,7 @@ export function readRecipientPermission(
   })
 }
 
-/**
- * Mines the next block at `timestamp`, which moves the fork's clock forward instead of waiting for it. Every worker
- * shares the fork, so it only ever moves the clock to the time a journey needs.
- */
+/** Every worker shares the fork, so this only ever moves its clock forward. */
 export function mineBlockAt(env: JourneyEnvironment, timestamp: number): Promise<void> {
   return readChain(env, async (provider) => {
     const latest = await provider.getBlock('latest')

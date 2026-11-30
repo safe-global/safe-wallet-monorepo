@@ -1,10 +1,4 @@
-/**
- * The policy engine of the recipient allowlist on the fork, and the indexer state the gateway reads about it.
- *
- * The guard and its policies were deployed on Sepolia after the fork block, so `installPolicyEngine` writes their
- * runtime code, fetched once from Sepolia, at their deployment addresses. The indexer mock has no chain access, so
- * journeys register the bindings and configuration roots that the real indexer would read from the guard's events.
- */
+// The policy engine postdates the fork block and the indexer mock reads no chain, so journeys install and register both
 import { readFileSync } from 'node:fs'
 import { AbiCoder, Interface, getAddress, keccak256 } from 'ethers'
 import { POLICY_CONFIGURATION_TUPLE } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
@@ -85,11 +79,7 @@ export async function installPolicyEngine(env: JourneyEnvironment): Promise<void
   })
 }
 
-/**
- * Sets up the allowlist as the wallet's first setup does, in one Safe transaction: `configureImmediately` with the
- * token rule and the reject rule, then both guard slots. `cosigners` sign first, as a Safe with a threshold above 1
- * needs; the Safe's context signer signs last and executes. Registers the bindings in the indexer.
- */
+/** The wallet's first setup in one Safe transaction; `cosigners` sign before the context signer executes it. */
 export async function seedAllowlist(
   journey: Journey,
   safe: SeededSafe,
@@ -121,10 +111,7 @@ export async function seedAllowlist(
 
 type RootRegistration = { root: string; readyAt: number; status: 'PENDING' | 'APPLIED' | 'INVALIDATED' }
 
-/**
- * Makes the indexer report `allowlist` as the Safe's bound ERC-20 allowlist, next to the reject rule of the first
- * setup, and `roots` as its configuration roots, in place of what it reported before.
- */
+/** Replaces what the indexer reports for the Safe with `allowlist`, the first setup's reject rule and `roots`. */
 export async function registerAllowlist(
   safe: SeededSafe,
   { allowlist, roots = [] }: { allowlist: TokenAllowlist; roots?: RootRegistration[] },
