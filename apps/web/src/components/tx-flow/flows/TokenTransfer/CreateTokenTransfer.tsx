@@ -38,6 +38,8 @@ import { useRemoteSafeApps } from '@/hooks/safe-apps/useRemoteSafeApps'
 import CSVAirdropAppModal from './CSVAirdropAppModal'
 import { InsufficientFundsValidationError } from '@/components/common/TokenAmountInput'
 import { useHasFeature } from '@/hooks/useChains'
+import useSafeInfo from '@/hooks/useSafeInfo'
+import { isPolicyGuard } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import Track from '@/components/common/Track'
 import { MODALS_EVENTS } from '@/services/analytics/events/modals'
 import { FEATURES } from '@safe-global/utils/utils/chains'
@@ -176,13 +178,19 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
 
   useSafeShieldForRecipients(recipientAddresses)
 
+  const { safe } = useSafeInfo()
+  const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
+  // Only a Safe behind the policy guard needs the draft, for Safe Shield to check it against the guard's rules.
+  const isGuardCheckNeeded = isAllowlistEnabled && isPolicyGuard(safe.guard?.value)
   const transfers = useMemo(
     () =>
-      createMultiTokenTransferParams(
-        recipientsWatched.filter((recipient) => isAddress(recipient.recipient) && Number(recipient.amount) > 0),
-        balancesItems,
-      ),
-    [recipientsWatched, balancesItems],
+      isGuardCheckNeeded
+        ? createMultiTokenTransferParams(
+            recipientsWatched.filter((recipient) => isAddress(recipient.recipient) && Number(recipient.amount) > 0),
+            balancesItems,
+          )
+        : [],
+    [isGuardCheckNeeded, recipientsWatched, balancesItems],
   )
   const [draftTx] = useAsync(() => (transfers.length ? createMultiSendCallOnlyTx(transfers) : undefined), [transfers])
 
