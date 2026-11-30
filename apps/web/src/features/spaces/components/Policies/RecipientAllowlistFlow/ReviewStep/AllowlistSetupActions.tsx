@@ -1,5 +1,4 @@
 import { useState, type ReactElement, type ReactNode } from 'react'
-import classnames from 'classnames'
 import { Code } from 'lucide-react'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
@@ -13,6 +12,7 @@ import {
 } from '@safe-global/views/components/ui/accordion'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import { cn } from '@safe-global/views/utils/cn'
 import {
   FALLBACK_TARGET_NAME,
   getRuleTitle,
@@ -126,7 +126,7 @@ const ActionRow = ({
         data-testid="action-item"
         nativeButton={false}
         render={<div />}
-        className={classnames(
+        className={cn(
           'flex min-h-12 items-center px-4 py-3',
           singleTxCss.groupedTrigger,
           expanded && singleTxCss.groupedTriggerOpen,
