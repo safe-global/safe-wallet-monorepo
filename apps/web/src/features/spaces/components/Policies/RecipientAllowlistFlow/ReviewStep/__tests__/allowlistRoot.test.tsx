@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { getAddress, Interface } from 'ethers'
-import { act, renderHook, waitFor } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import type { AllowlistRule } from '../../types'
@@ -32,9 +32,9 @@ jest.mock('@/store/api/gateway/spacePolicies', () => ({
 jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
 
 const CHAIN_ID = '11155111'
-const SAFE = '0x0000000000000000000000000000000000000001'
-const TOKEN = '0x0000000000000000000000000000000000000abc'
-const RECIPIENT = '0x0000000000000000000000000000000000000def'
+const SAFE = fakerChecksummedAddress()
+const TOKEN = fakerChecksummedAddress()
+const RECIPIENT = fakerChecksummedAddress()
 const rules: AllowlistRule[] = [{ tokenAddress: TOKEN, recipients: [RECIPIENT] }]
 
 const wrapper = ({ children }: { children: ReactNode }) => (

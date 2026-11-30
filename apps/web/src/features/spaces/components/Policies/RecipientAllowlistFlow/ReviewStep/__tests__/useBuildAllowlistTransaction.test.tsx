@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { renderHook, waitFor } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -51,9 +51,9 @@ jest.mock('../../../hooks/useHeldRequests', () => ({ useHeldRequests: jest.fn() 
 const CHAIN_ID = '11155111'
 const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
 const GUARD_600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
-const SAFE = '0x0000000000000000000000000000000000000001'
-const TOKEN = '0x0000000000000000000000000000000000000abc'
-const RECIPIENT = '0x0000000000000000000000000000000000000def'
+const SAFE = fakerChecksummedAddress()
+const TOKEN = fakerChecksummedAddress()
+const RECIPIENT = fakerChecksummedAddress()
 const scope = { chainId: CHAIN_ID, safeAddress: SAFE, sdk: {} }
 const erc20Rules: AllowlistRule[] = [{ tokenAddress: TOKEN, recipients: [RECIPIENT] }]
 const nativeRules: AllowlistRule[] = [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }]
@@ -379,9 +379,9 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   describe('when editing a live allowlist', () => {
-    const DAI = '0x0000000000000000000000000000000000000da1'
-    const ADDED = '0x0000000000000000000000000000000000000add'
-    const KEPT = '0x0000000000000000000000000000000000000bee'
+    const DAI = fakerChecksummedAddress()
+    const ADDED = fakerChecksummedAddress()
+    const KEPT = fakerChecksummedAddress()
     const baseline: AllowlistRule[] = [{ tokenAddress: TOKEN, recipients: [RECIPIENT] }]
     const desired: AllowlistRule[] = [{ tokenAddress: TOKEN, recipients: [RECIPIENT, ADDED] }]
     const changeSet = () => mockServices.buildAllowlistChangeConfigurations(CHAIN_ID, baseline, desired)
@@ -452,7 +452,7 @@ describe('useBuildAllowlistTransaction', () => {
           target.toLowerCase(),
           mockServices.decodeErc20TransferPolicyData(data).recipients,
         ]),
-      ).toEqual([[DAI, [{ account: checksumAddress(ADDED), permission: 'ALWAYS' }]]])
+      ).toEqual([[DAI.toLowerCase(), [{ account: ADDED, permission: 'ALWAYS' }]]])
     })
   })
 })
