@@ -1112,13 +1112,17 @@ describe('CreateTokenTransfer', () => {
 
   describe('Safe Shield draft in a Safe scope', () => {
     const CHAIN_ID = '11155111'
+    const POLYGON_AND_SEPOLIA_GUARD = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
     const balance = balanceBuilder().build()
     const createMultiSendCallOnlyTxSpy = jest.spyOn(txSender, 'createMultiSendCallOnlyTx')
 
-    const guardedScope = (sdk?: Safe): SafeScopeContextValue => {
-      const context = safeScopeContextFor({ chainId: CHAIN_ID, safeAddress: fakerChecksummedAddress() })
+    const guardedScope = (
+      sdk?: Safe,
+      { chainId = CHAIN_ID, guard = getPolicyGuardAddress(CHAIN_ID) ?? '' } = {},
+    ): SafeScopeContextValue => {
+      const context = safeScopeContextFor({ chainId, safeAddress: fakerChecksummedAddress() })
       const safe = extendedSafeInfoBuilder()
-        .with({ chainId: CHAIN_ID, guard: { value: getPolicyGuardAddress(CHAIN_ID) ?? '' } })
+        .with({ chainId, guard: { value: guard } })
         .build()
       return { ...context, scope: context.scope && { ...context.scope, safe, sdk } }
     }
@@ -1166,6 +1170,14 @@ describe('CreateTokenTransfer', () => {
           scope.scope,
         ),
       )
+    })
+
+    it('should, when the scoped Safe has a policy guard of other chains only, not build the draft', async () => {
+      renderTransferInScope(guardedScope({} as Safe, { chainId: '1', guard: POLYGON_AND_SEPOLIA_GUARD }))
+
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+
+      expect(createMultiSendCallOnlyTxSpy).not.toHaveBeenCalled()
     })
 
     it('should, while the scoped Safe SDK loads, not build the draft', async () => {

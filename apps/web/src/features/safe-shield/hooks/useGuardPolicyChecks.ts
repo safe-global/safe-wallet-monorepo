@@ -15,7 +15,7 @@ import { useHasFeature } from '@/hooks/useChains'
 import { logError } from '@/services/exceptions'
 import { extractRevertData } from '@/utils/customErrorRegistry'
 import { isRateLimitError } from '@/utils/transaction-errors'
-import { isPolicyGuard } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 
 export type GuardPolicyCheck = {
   blocked?: GuardCheckResult
@@ -38,7 +38,7 @@ export const useGuardPolicyChecks = (calls: GuardCheckTransaction[] | undefined)
 
   const currentCalls = useMemoDeepCompare(() => calls, [calls])
   const checkedCalls = useDebounce(currentCalls, DEBOUNCE_MS)
-  const isApplicable = isEnabled && isPolicyGuard(guard) && !!safeAddress && !!currentCalls?.length
+  const isApplicable = isEnabled && isPolicyGuardOnChain(safe.chainId, guard) && !!safeAddress && !!currentCalls?.length
 
   const [verdict] = useAsync<Verdict | undefined>(async () => {
     if (!isApplicable || !guard || !provider || !checkedCalls?.length) return undefined

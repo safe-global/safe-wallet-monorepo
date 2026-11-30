@@ -39,7 +39,7 @@ import CSVAirdropAppModal from './CSVAirdropAppModal'
 import { InsufficientFundsValidationError } from '@/components/common/TokenAmountInput'
 import { useHasFeature } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
-import { isPolicyGuard } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import Track from '@/components/common/Track'
 import { MODALS_EVENTS } from '@/services/analytics/events/modals'
 import { FEATURES } from '@safe-global/utils/utils/chains'
@@ -181,7 +181,7 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
   const { safe } = useSafeInfo()
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
   // Only a Safe behind the policy guard needs the draft, for Safe Shield to check it against the guard's rules.
-  const isGuardCheckNeeded = isAllowlistEnabled && isPolicyGuard(safe.guard?.value)
+  const isGuardCheckNeeded = isAllowlistEnabled && isPolicyGuardOnChain(safe.chainId, safe.guard?.value)
   const transfers = useMemo(
     () =>
       isGuardCheckNeeded
