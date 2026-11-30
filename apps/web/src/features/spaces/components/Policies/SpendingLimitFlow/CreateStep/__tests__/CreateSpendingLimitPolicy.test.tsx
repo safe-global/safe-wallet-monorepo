@@ -6,6 +6,7 @@ import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { useSpendingLimitSafeAccounts } from '../../hooks/useSpendingLimitSafeAccounts'
+import { useIsCoveredByAllowlist } from '../../hooks/useIsCoveredByAllowlist'
 import {
   createDefaultFormValues,
   createEmptyLimit,
@@ -18,6 +19,7 @@ const SAFE_A = '0xAAAAaaaaAAaaaaAAAaAAaaaAaAaaaaaAAAaaAAaA'
 const SPENDER = '0x1234567890123456789012345678901234567890'
 
 jest.mock('../../hooks/useSpendingLimitSafeAccounts', () => ({ useSpendingLimitSafeAccounts: jest.fn() }))
+jest.mock('../../hooks/useIsCoveredByAllowlist', () => ({ useIsCoveredByAllowlist: jest.fn() }))
 jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
   ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
   useSafeShieldForAddressPoisoning: jest.fn(),
@@ -37,6 +39,7 @@ jest.mock('../SpendingLimitPolicyForm', () => ({
       data-accounts={props.accounts.length}
       data-default-safe={props.defaultValues.safe}
       data-default-spenders={props.defaultValues.spenders.length}
+      data-covered-by-allowlist={String(props.isCoveredByAllowlist)}
     >
       <button type="button" onClick={() => props.onSafeChange('1', SAFE_A)}>
         pick safe
@@ -107,6 +110,15 @@ describe('CreateSpendingLimitPolicy', () => {
       signersOnly: false,
       refetch: jest.fn(),
     })
+  })
+
+  it('should, when the scoped Safe has a recipient allowlist, tell the form so', () => {
+    jest.mocked(useIsCoveredByAllowlist).mockReturnValue(true)
+
+    renderStep({ scopeKey: `1:${SAFE_A}` })
+
+    expect(useIsCoveredByAllowlist).toHaveBeenCalledWith('1', SAFE_A)
+    expect(screen.getByTestId('form')).toHaveAttribute('data-covered-by-allowlist', 'true')
   })
 
   it('moves the SafeScope when the form picks a Safe', () => {
