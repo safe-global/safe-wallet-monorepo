@@ -3,7 +3,15 @@ import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENE
 import { GATEWAY_URL } from '@/config/gateway'
 import useWallet from '@/hooks/wallets/useWallet'
 import { server } from '@/tests/server'
-import { fakerChecksummedAddress, render, waitFor } from '@/tests/test-utils'
+import { fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
+import {
+  APPLY_REMOVAL_REVIEW_STEP_TITLE,
+  APPLY_REMOVAL_SUMMARY_TITLE,
+  APPLY_REVIEW_STEP_TITLE,
+  APPLY_SUMMARY_TITLE,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
   buildAllowlistWorkspace,
   decodeApplyConfiguration,
@@ -39,8 +47,30 @@ const recordPreviews = () => {
   return previews
 }
 
+const servePreview = () =>
+  server.use(
+    http.post<{ chainId: string; safeAddress: string }, PreviewTransactionDto>(
+      `${GATEWAY_URL}/v1/chains/:chainId/transactions/:safeAddress/preview`,
+      async ({ request }) => {
+        const { to, operation } = await request.json()
+        return HttpResponse.json({ txInfo: {}, txData: { to: { value: to }, operation } })
+      },
+    ),
+  )
+
 describe('ApplyAllowlistFlow', () => {
   let workspace: AllowlistWorkspace
+
+  const renderFlow = (configurations: PolicyConfiguration[]) =>
+    render(
+      <ApplyAllowlistFlow
+        chainId={workspace.safe.chainId}
+        safeAddress={workspace.safe.address.value}
+        guardAddress={workspace.guardAddress}
+        configurations={configurations}
+      />,
+      { initialReduxState: signedInState() },
+    )
 
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
@@ -56,15 +86,7 @@ describe('ApplyAllowlistFlow', () => {
       erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()]),
     ]
 
-    render(
-      <ApplyAllowlistFlow
-        chainId={workspace.safe.chainId}
-        safeAddress={workspace.safe.address.value}
-        guardAddress={workspace.guardAddress}
-        configurations={configurations}
-      />,
-      { initialReduxState: signedInState() },
-    )
+    renderFlow(configurations)
 
     await waitFor(() => expect(previews).toHaveLength(1), { timeout: 5_000 })
     const [{ chainId, safeAddress, body }] = previews
@@ -74,5 +96,31 @@ describe('ApplyAllowlistFlow', () => {
     })
     expect(body).toMatchObject({ to: workspace.guardAddress, value: '0', operation: 0 })
     expect(decodeApplyConfiguration(body.data ?? '')).toEqual(configurations)
+  })
+
+  it('should, when the configurations set up rules, show the apply summary under the Apply allowlist title', async () => {
+    servePreview()
+    renderFlow([erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])])
+
+    expect(await screen.findByTestId('apply-allowlist-summary', {}, { timeout: 5_000 })).toHaveTextContent(
+      APPLY_SUMMARY_TITLE,
+    )
+    expect(screen.getByTestId('modal-title')).toHaveTextContent(APPLY_REVIEW_STEP_TITLE)
+  })
+
+  it('should, when the configurations remove the allowlist, show the removal summary under the Apply removal title', async () => {
+    servePreview()
+    renderFlow(
+      buildAllowlistRemovalConfigurations({
+        chainId: workspace.safe.chainId,
+        safeAddress: workspace.safe.address.value,
+        rules: [{ tokenAddress: fakerChecksummedAddress(), recipients: [fakerChecksummedAddress()] }],
+      }),
+    )
+
+    expect(await screen.findByTestId('apply-allowlist-summary', {}, { timeout: 5_000 })).toHaveTextContent(
+      APPLY_REMOVAL_SUMMARY_TITLE,
+    )
+    expect(screen.getByTestId('modal-title')).toHaveTextContent(APPLY_REMOVAL_REVIEW_STEP_TITLE)
   })
 })
