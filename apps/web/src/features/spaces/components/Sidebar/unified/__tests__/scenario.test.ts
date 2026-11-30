@@ -17,6 +17,8 @@ import {
   orderByPins,
   getPlanSummary,
   getSafeName,
+  getSafeSwitcherDetails,
+  shortAddress,
   getTrialStatus,
 } from '../fixtures'
 import { useUnifiedSidebarSafes } from '../../../../public/hooks/useUnifiedSidebarSafes'
@@ -257,6 +259,23 @@ describe('orderByPins', () => {
 
   it('ignores pins for Safes outside the list', () => {
     expect(orderByPins(safes.slice(0, 3), [safes[9].safe])).toEqual(safes.slice(0, 3))
+  })
+})
+
+describe('Safe switcher details', () => {
+  const [treasury, , , , , , , , , , , coldStorage] = getMockSafes(12)
+
+  it('flags an unverified Safe only in the personal list, where you choose what to trust', () => {
+    expect(getSafeSwitcherDetails(coldStorage, true).isUnverified).toBe(true)
+    expect(getSafeSwitcherDetails(coldStorage, false).isUnverified).toBe(false)
+  })
+
+  it('lists every network a Safe is on and what waits for signatures', () => {
+    expect(getSafeSwitcherDetails(treasury, false)).toMatchObject({ chainIds: ['11155111', '1', '8453'], pending: 2 })
+  })
+
+  it('shortens the address without the chain prefix', () => {
+    expect(shortAddress(treasury.safe)).toBe('0xBd69…6415')
   })
 })
 

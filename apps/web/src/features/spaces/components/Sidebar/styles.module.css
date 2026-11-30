@@ -776,3 +776,17 @@
   color: var(--sidebar-foreground);
   background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
 }
+
+/* The workspace menu: neutral hover instead of the green accent, grey links that darken on hover. */
+.quietMenu :is(button, a):is(:hover, :focus-visible, [aria-expanded='true']) {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.quietMenu a {
+  color: var(--sidebar-muted, #737373);
+  transition: color 100ms ease-out;
+}
+
+.quietMenu a:hover {
+  color: var(--sidebar-foreground);
+}

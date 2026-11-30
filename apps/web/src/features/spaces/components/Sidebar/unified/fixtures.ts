@@ -86,6 +86,29 @@ export const orderByPins = (safes: MockSafe[], pinned: string[]): MockSafe[] => 
   ...safes.filter((s) => !pinned.some((p) => isSameSafe(s.safe, p))),
 ]
 
+/** Made up for the Safe switcher: the networks each Safe is on, what waits for signatures, and Safes not verified yet. */
+const NETWORKS_BY_NAME: Record<string, string[]> = {
+  Treasury: ['11155111', '1', '8453'],
+  Grants: ['11155111', '42161'],
+  Liquidity: ['11155111', '10'],
+}
+const PENDING_BY_NAME: Record<string, number> = { Treasury: 2, 'Ops payroll': 1, Vesting: 3 }
+const UNVERIFIED_PERSONAL = ['Cold storage']
+
+export type SafeSwitcherDetails = { chainIds: string[]; pending: number; isUnverified: boolean }
+
+export const getSafeSwitcherDetails = (safe: MockSafe, isPersonal: boolean): SafeSwitcherDetails => ({
+  chainIds: NETWORKS_BY_NAME[safe.name] ?? ['11155111'],
+  pending: PENDING_BY_NAME[safe.name] ?? 0,
+  isUnverified: isPersonal && UNVERIFIED_PERSONAL.includes(safe.name),
+})
+
+/** `0xBd69…6415`, without the chain prefix: the network shows beside it. */
+export const shortAddress = (safe: string): string => {
+  const address = getSafeAddress(safe)
+  return `${address.slice(0, 6)}…${address.slice(-4)}`
+}
+
 /** The address part of `<chain>:<address>`. */
 export const getSafeAddress = (safe: string): string => safe.split(':').pop() ?? safe
 

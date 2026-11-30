@@ -28,15 +28,16 @@ const READ_ONLY_FOR_MEMBERS: ShellPageKey[] = ['members', 'plan', 'workspaceSett
 const ContextAvatar = ({ workspace, small }: { workspace: MockWorkspace; small?: boolean }): ReactElement => {
   const isWorkspace = workspace.context === 'workspace'
   return (
-    <Avatar className={small ? css.spaceSelectorItemAvatar : css.spaceSelectorAvatar}>
+    <Avatar className={cn(small ? css.spaceSelectorItemAvatar : css.spaceSelectorAvatar, small && 'size-6 rounded-md')}>
       <AvatarFallback
         className={cn(
           small ? css.spaceSelectorItemAvatarFallback : css.spaceSelectorAvatarFallback,
+          small && 'rounded-md text-[11px]',
           !isWorkspace && 'bg-primary text-primary-foreground',
         )}
         style={isWorkspace ? { backgroundColor: getDeterministicColor(workspace.name) } : undefined}
       >
-        {isWorkspace ? workspace.name.charAt(0) : <UserRound className="size-4" aria-hidden />}
+        {isWorkspace ? workspace.name.charAt(0) : <UserRound className={small ? 'size-3.5' : 'size-4'} aria-hidden />}
       </AvatarFallback>
     </Avatar>
   )
@@ -90,7 +91,7 @@ export const WorkspaceMenu = ({
         side="bottom"
         align="start"
         initialFocus={currentRow}
-        className={cn('w-(--anchor-width) min-w-56 gap-1 p-1', contentClassName)}
+        className={cn('w-72 gap-0.5 p-1', css.quietMenu, contentClassName)}
         data-testid="unified-workspace-menu"
       >
         <div className={cn(css.groupLabel, 'px-2 pt-1')}>Workspaces</div>
@@ -109,20 +110,13 @@ export const WorkspaceMenu = ({
             >
               <ContextAvatar workspace={w} small />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold">{w.name}</span>
-                <span
-                  className={cn(
-                    'truncate text-xs',
-                    w.summary.badge === 'Free' ? 'text-muted-foreground' : 'text-green-500',
-                  )}
-                >
-                  {w.summary.badge}
-                </span>
+                <span className="truncate font-medium">{w.name}</span>
+                <span className="truncate text-xs text-muted-foreground">{w.summary.badge}</span>
               </span>
-              <Badge variant="secondary" size="sm" aria-hidden>
+              <span className="text-xs tabular-nums text-muted-foreground" aria-hidden>
                 {w.safes.length}
-              </Badge>
-              <ChevronRight className="size-4 shrink-0" aria-hidden />
+              </span>
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
             {listed === w.id && (
               <div
