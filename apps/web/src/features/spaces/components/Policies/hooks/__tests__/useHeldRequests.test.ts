@@ -1,5 +1,8 @@
 import { faker } from '@faker-js/faker'
-import type { PendingDelayedGuardPoliciesDto, PendingPolicyDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type {
+  PendingDelayedGuardPoliciesDto,
+  SpacePoliciesGetPendingPoliciesV1ApiResponse,
+} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { renderHook } from '@/tests/test-utils'
 import { useSpacePoliciesGetPendingPoliciesV1Query } from '@/store/api/gateway/spacePolicies'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
@@ -26,7 +29,7 @@ const delayedChange = (change: Partial<PendingDelayedGuardPoliciesDto>): Pending
   ...change,
 })
 
-const mockPendingChanges = (result: { currentData?: PendingPolicyDto[]; error?: unknown }) =>
+const mockPendingChanges = (result: { currentData?: SpacePoliciesGetPendingPoliciesV1ApiResponse; error?: unknown }) =>
   jest.mocked(useSpacePoliciesGetPendingPoliciesV1Query).mockReturnValue(result as never)
 
 describe('useHeldRequests', () => {
