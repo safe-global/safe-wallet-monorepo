@@ -22,7 +22,7 @@ export type AllowlistActionsProps = {
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
   onApply?: () => void
-  /** Drops an expired request; there is no discard flow yet, so without it the button stays disabled. */
+  /** Drops an expired request; without it the button stays disabled. */
   onDiscard?: () => void
   /** The disabled apply button's label while the delay runs, e.g. `Apply in 23 hours 59 minutes`. */
   applyLaterLabel?: string
