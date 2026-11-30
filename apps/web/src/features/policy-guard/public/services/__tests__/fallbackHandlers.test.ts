@@ -3,6 +3,7 @@ import {
   getDefaultFallbackHandlerAddress,
   getTokenCallbackHandlerAddress,
   isTokenCallbackHandler,
+  isUnknownFallbackHandler,
 } from '../fallbackHandlers'
 
 const TOKEN_CALLBACK_HANDLER = '0x54e86d004d71a8D2112ec75FaCE57D730b0433F3'
@@ -46,5 +47,26 @@ describe('getDefaultFallbackHandlerAddress', () => {
 
   it('should return nothing, when the version has no deployment', () => {
     expect(getDefaultFallbackHandlerAddress('11155111', '9.9.9')).toBeUndefined()
+  })
+})
+
+describe('isUnknownFallbackHandler', () => {
+  const SEPOLIA = '11155111'
+
+  it('should be true, when the handler is a third-party contract', () => {
+    expect(isUnknownFallbackHandler(SEPOLIA, faker.finance.ethereumAddress())).toBe(true)
+  })
+
+  it('should be false, when the handler is the CompatibilityFallbackHandler of the Safe version', () => {
+    expect(isUnknownFallbackHandler(SEPOLIA, getDefaultFallbackHandlerAddress(SEPOLIA, '1.4.1'))).toBe(false)
+  })
+
+  it('should be false, when the handler is the TokenCallbackHandler', () => {
+    expect(isUnknownFallbackHandler(SEPOLIA, TOKEN_CALLBACK_HANDLER)).toBe(false)
+  })
+
+  it('should be false, when the Safe has no fallback handler', () => {
+    expect(isUnknownFallbackHandler(SEPOLIA, undefined)).toBe(false)
+    expect(isUnknownFallbackHandler(SEPOLIA, '0x0000000000000000000000000000000000000000')).toBe(false)
   })
 })

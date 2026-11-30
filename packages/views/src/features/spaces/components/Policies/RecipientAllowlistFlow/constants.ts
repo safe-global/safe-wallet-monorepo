@@ -124,6 +124,9 @@ export const APPLY_REMOVAL_REVIEW_STEP_TITLE = 'Apply removal'
 export const APPLY_REMOVAL_SUMMARY_TITLE = 'Apply the removal to delete the allowlist.'
 export const APPLY_REMOVAL_SUMMARY_DESCRIPTION =
   "The waiting period is over. Once this transaction is executed, the allowlist's rules are deleted and the guard can be removed. Until it is, this Safe account can't send anything."
+export const UNKNOWN_FALLBACK_HANDLER_TITLE = 'The setup replaces the fallback handler'
+export const getUnknownFallbackHandlerDescription = (fallbackHandler: string): string =>
+  `This Safe account uses the fallback handler ${fallbackHandler}, which we don't know. The setup replaces it with the TokenCallbackHandler.`
 export const REMOVE_GUARD_REVIEW_STEP_TITLE = 'Remove guard'
 export const REMOVE_GUARD_SUMMARY_TITLE = 'Take the Safe policy guard off.'
 export const REMOVE_GUARD_SUMMARY_DESCRIPTION =

@@ -4,6 +4,7 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
 import {
   EDIT_SUMMARY_DETAILS,
@@ -11,6 +12,8 @@ import {
   getEditReviewDescription,
   getEditSummaryTitle,
   getNextSignersText,
+  getUnknownFallbackHandlerDescription,
+  UNKNOWN_FALLBACK_HANDLER_TITLE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { getAllowlistSafeLabel, toAllowlistRecipients, toAllowlistTokens } from '../utils/allowlistDisplay'
 import { getLiveRecipients, markAllowlistChanges, toAllowlistRules } from '../utils/allowlistEdit'
@@ -23,6 +26,7 @@ import ReviewTransactionSkeleton from '@/components/tx/ReviewTransactionV2/Revie
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
 import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { describeSetupCall } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { isUnknownFallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
@@ -130,6 +134,12 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
   }
 
   const hasSummary = Boolean(guardState && selected && chainId)
+  // Only a first setup sets the fallback handler.
+  const currentFallbackHandler = scope?.safe?.fallbackHandler?.value
+  const replacedFallbackHandler =
+    guardState?.status === 'none' && chainId && isUnknownFallbackHandler(chainId, currentFallbackHandler)
+      ? currentFallbackHandler
+      : undefined
 
   return (
     <ReviewTransaction
@@ -144,6 +154,15 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
           title={getEditSummaryTitle(getAllowlistSafeLabel(selected))}
           description={getEditReviewDescription(formatPolicyChangeDelayAdjective(delaySeconds))}
           details={EDIT_SUMMARY_DETAILS}
+        />
+      )}
+
+      {replacedFallbackHandler && (
+        <StatusAlert
+          tone="warning"
+          title={UNKNOWN_FALLBACK_HANDLER_TITLE}
+          description={getUnknownFallbackHandlerDescription(replacedFallbackHandler)}
+          data-testid="unknown-fallback-handler-warning"
         />
       )}
 

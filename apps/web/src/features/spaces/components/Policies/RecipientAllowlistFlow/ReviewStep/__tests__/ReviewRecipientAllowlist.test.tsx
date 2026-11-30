@@ -25,6 +25,7 @@ import {
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { getDefaultFallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { POLICY_GUARD_DELAY_SECONDS } from '@safe-global/utils/features/policy-guard/constants'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
@@ -179,9 +180,10 @@ const renderReview = (
   safeTxOverrides: Partial<SafeTxContextParams> = {},
   flowRecipients = recipients,
   flowData: Partial<RecipientAllowlistFlowData> = { rules },
+  scope = scopeValue,
 ) =>
   render(
-    <SafeScopeContext.Provider value={scopeValue}>
+    <SafeScopeContext.Provider value={scope}>
       <TxFlowContext.Provider
         value={
           {
@@ -269,6 +271,39 @@ beforeEach(() => {
 })
 
 describe('ReviewRecipientAllowlist', () => {
+  describe('when the Safe has a fallback handler', () => {
+    const withFallbackHandler = (fallbackHandler: string) =>
+      ({
+        ...scopeValue,
+        scope: { ...scopeValue.scope, safe: { fallbackHandler: { value: fallbackHandler } } },
+      }) as unknown as typeof scopeValue
+
+    it('should, when a first setup replaces a handler from an unknown third party, warn and show that handler', () => {
+      const unknownHandler = checksumAddress(faker.finance.ethereumAddress())
+      built({ status: 'none' })
+
+      renderReview({}, recipients, { rules }, withFallbackHandler(unknownHandler))
+
+      expect(screen.getByTestId('unknown-fallback-handler-warning')).toHaveTextContent(unknownHandler)
+    })
+
+    it('should, when the handler is an official Safe deployment, not warn', () => {
+      built({ status: 'none' })
+
+      renderReview({}, recipients, { rules }, withFallbackHandler(getDefaultFallbackHandlerAddress(SEPOLIA, '1.4.1')!))
+
+      expect(screen.queryByTestId('unknown-fallback-handler-warning')).not.toBeInTheDocument()
+    })
+
+    it('should, when the guard is already set and the setup keeps the handler, not warn', () => {
+      built({ status: 'known', guardAddress })
+
+      renderReview({}, recipients, { rules }, withFallbackHandler(checksumAddress(faker.finance.ethereumAddress())))
+
+      expect(screen.queryByTestId('unknown-fallback-handler-warning')).not.toBeInTheDocument()
+    })
+  })
+
   it('shows the skeleton until the guard state is known', () => {
     built()
     renderReview()
