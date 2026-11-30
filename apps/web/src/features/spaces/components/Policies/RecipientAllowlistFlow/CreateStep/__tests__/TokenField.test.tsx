@@ -11,6 +11,7 @@ import {
   UNKNOWN_TOKEN_DETAIL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import { UNTRUSTED_TOKEN_WARNING } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/TokenSelector/constants'
 import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
 import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import type { TokenOption } from '@/utils/tokenOptions'
@@ -182,6 +183,18 @@ describe('TokenField', () => {
     await user.click(await screen.findByRole('option', { name: /SAFE/ }))
 
     expect(onChange).toHaveBeenCalledWith({ address: pasted, symbol: 'SAFE', logoUri: token.logoUri || undefined })
+  })
+
+  it('should, when the pasted address is an untrusted ERC-20, warn on its option', async () => {
+    const pasted = fakerChecksummedAddress()
+    const token = erc20TokenMetadataBuilder().with({ address: pasted, trusted: false }).build()
+    server.use(http.get(TOKEN_URL, () => HttpResponse.json(token)))
+    const { user } = renderField()
+
+    await user.click(search())
+    await user.paste(pasted)
+
+    expect(await screen.findByRole('option', { name: new RegExp(UNTRUSTED_TOKEN_WARNING) })).toBeInTheDocument()
   })
 
   it('should, when the pasted address is no known token, offer it as an unknown token and pick it by its address', async () => {
