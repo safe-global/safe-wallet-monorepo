@@ -693,7 +693,7 @@
 :is(
   .crumbChips [data-testid='space-chain-navigation-button'],
   .crumbChips [data-testid='nested-safes-button'],
-  [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
+  .refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
 ) {
   width: auto;
   min-width: 24px;
@@ -712,13 +712,13 @@
 :is(
   .crumbChips [data-testid='space-chain-navigation-button'],
   .crumbChips [data-testid='nested-safes-button'],
-  [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
+  .refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
 ):hover {
   color: var(--sidebar-foreground);
   background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
 }
 
-[data-testid='unified-breadcrumbs'] [data-testid='copy-btn-icon'],
+.refinedBar [data-testid='unified-breadcrumbs'] [data-testid='copy-btn-icon'],
 .crumbChips [data-testid='nested-safes-button'] svg {
   width: 16px;
   height: 16px;
