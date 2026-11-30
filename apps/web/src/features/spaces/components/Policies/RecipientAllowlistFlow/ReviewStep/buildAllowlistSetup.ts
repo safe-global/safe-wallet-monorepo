@@ -14,7 +14,6 @@ import {
 import { isAllowlistRemovable } from '@/features/policy-guard/public/services/allowlistLimits'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import { createInvalidateRootTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import type { AllowlistRule } from '../types'
 
 export type AllowlistSetupInput = {
@@ -69,11 +68,8 @@ export const buildAllowlistSetup = ({
     guardState,
     configurations,
     currentFallbackHandler,
+    heldRoots,
   })
   if (!isAllowlistRemovable(rules)) throw new Error(REMOVAL_TOO_LARGE_ERROR)
-
-  // The guard rejects a request it still holds, such as an identical edit that expired, so the request transaction
-  // first withdraws it.
-  if (!heldRoots.includes(setup.root)) return setup
-  return { ...setup, txs: [createInvalidateRootTx(guardAddress, setup.root), ...setup.txs] }
+  return setup
 }

@@ -9,7 +9,7 @@ import { withFirstSetupDefaults } from '../../services/firstSetupDefaults'
 import { getTokenCallbackHandlerAddress, isTokenCallbackHandler } from './fallbackHandlers'
 import {
   createFirstSetupTxs,
-  createRequestConfigurationTx,
+  createRequestConfigurationTxs,
   createSetGuardTx,
   createSetModuleGuardTx,
   getConfigurationRoot,
@@ -22,6 +22,7 @@ export const createAllowlistSetupTxs = ({
   guardState,
   configurations,
   currentFallbackHandler,
+  heldRoots = [],
 }: {
   chainId: string
   safeAddress: string
@@ -29,6 +30,8 @@ export const createAllowlistSetupTxs = ({
   guardState: PolicyGuardState
   configurations: PolicyConfiguration[]
   currentFallbackHandler?: string
+  /** The roots of the requests that the guard holds for the Safe. */
+  heldRoots?: string[]
 }): AllowlistSetup => {
   if (guardState.status === 'unknown' || guardState.status === 'unsupported') {
     throw new Error(GUARD_NOT_SUPPORTED_ERROR)
@@ -53,12 +56,12 @@ export const createAllowlistSetupTxs = ({
     }
   }
 
-  const request = createRequestConfigurationTx(guardAddress, setup.root)
-  if (guardState.status === 'known') return { ...setup, txs: [request] }
+  const requests = createRequestConfigurationTxs(guardAddress, [setup.root], heldRoots)
+  if (guardState.status === 'known') return { ...setup, txs: requests }
 
   const setMissingGuard =
     guardState.missingSlot === 'transaction'
       ? createSetGuardTx(safeAddress, guardAddress)
       : createSetModuleGuardTx(safeAddress, guardAddress)
-  return { ...setup, txs: [request, setMissingGuard] }
+  return { ...setup, txs: [...requests, setMissingGuard] }
 }
