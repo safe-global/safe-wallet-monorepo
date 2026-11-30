@@ -1,8 +1,8 @@
 import { faker } from '@faker-js/faker'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
-import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { renderWithUserEvent, screen, within } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import { ContactSource, useMergedAddressBooks, type ExtendedContact } from '@/hooks/useAllAddressBooks'
 import useNameResolver from '@/components/common/AddressInput/useNameResolver'
 import { useChain } from '@/hooks/useChains'
@@ -36,13 +36,11 @@ jest.mock('@/hooks/useChains', () => ({
 
 const CHAIN_ID = '11155111'
 const OTHER_CHAIN_ID = '1'
-const SAFE_ADDRESS = checksumAddress(faker.finance.ethereumAddress())
-
-const address = () => checksumAddress(faker.finance.ethereumAddress())
+const SAFE_ADDRESS = fakerChecksummedAddress()
 
 const contact = (name: string, source: ContactSource, chainIds = [CHAIN_ID]): ExtendedContact => ({
   name,
-  address: address(),
+  address: fakerChecksummedAddress(),
   chainIds,
   tagIds: [],
   createdBy: '',
@@ -58,7 +56,7 @@ const ALICE = contact('Alice', ContactSource.space)
 const BOB = contact('Bob', ContactSource.local)
 const OTHER_CHAIN = contact('Carol', ContactSource.space, [OTHER_CHAIN_ID])
 const SAFE_CONTACT = { ...contact('Treasury', ContactSource.local), address: SAFE_ADDRESS }
-const DUPLICATE = address()
+const DUPLICATE = fakerChecksummedAddress()
 const ENS_NAME = `${faker.internet.domainWord()}.eth`
 const CHAIN = chainBuilder().with({ chainId: CHAIN_ID, shortName: 'sep', chainName: 'Sepolia' }).build()
 
@@ -148,7 +146,7 @@ describe('RecipientsField', () => {
   })
 
   it('should, when an unknown address is pasted, offer it as a new recipient and add it checksummed', async () => {
-    const pasted = address()
+    const pasted = fakerChecksummedAddress()
     const { user, onChange } = renderField()
 
     await user.click(search())
@@ -191,7 +189,7 @@ describe('RecipientsField', () => {
   })
 
   it("should, when an ENS name resolves on the Safe's chain, offer its address and add it under the name", async () => {
-    const resolved = address()
+    const resolved = fakerChecksummedAddress()
     resolveEnsName({ address: resolved.toLowerCase(), name: ENS_NAME })
     const { user, onChange } = renderField()
 
@@ -240,7 +238,7 @@ describe('RecipientsField', () => {
   })
 
   it('should, when creating, show a recipient chip named from the address book, or as new, with its short address', () => {
-    const unknown = address()
+    const unknown = fakerChecksummedAddress()
     renderField({ recipients: [{ address: ALICE.address }, { address: unknown }] })
 
     expect(screen.getByRole('button', { name: 'Allow Alice' })).toHaveTextContent(
@@ -252,7 +250,7 @@ describe('RecipientsField', () => {
   })
 
   it('should, when editing, name a live recipient without a name by its short address instead of as new', () => {
-    const unknown = address()
+    const unknown = fakerChecksummedAddress()
     renderField({ recipients: [{ address: unknown }], isEditMode: true })
 
     const chip = screen.getByRole('button', { name: `Allow ${shortenAddress(unknown)}` })
@@ -261,7 +259,7 @@ describe('RecipientsField', () => {
   })
 
   it('should, when a recipient chip is clicked, remove the recipient', async () => {
-    const kept = { address: address(), name: 'Dave' }
+    const kept = { address: fakerChecksummedAddress(), name: 'Dave' }
     const { user, onChange } = renderField({ recipients: [{ address: ALICE.address }, kept] })
 
     await user.click(screen.getByRole('button', { name: 'Allow Alice' }))

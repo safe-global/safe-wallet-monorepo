@@ -1,5 +1,3 @@
-import { faker } from '@faker-js/faker'
-import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { fakerChecksummedAddress, render, screen, fireEvent, within } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
@@ -32,9 +30,9 @@ import { pasteRecipient, pickToken } from '../allowlistForm.testData'
 import CreateRecipientAllowlistPolicy from '..'
 
 const SEPOLIA = '11155111'
-const SAFE_A = faker.finance.ethereumAddress()
-const SAFE_B = faker.finance.ethereumAddress()
-const RECIPIENT = checksumAddress(faker.finance.ethereumAddress())
+const SAFE_A = fakerChecksummedAddress()
+const SAFE_B = fakerChecksummedAddress()
+const RECIPIENT = fakerChecksummedAddress()
 
 const mockSetTxFlow = jest.fn()
 const mockPush = jest.fn()
