@@ -14,7 +14,7 @@ import { BlockedBadge } from '@safe-global/views/features/spaces/components/Poli
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { cn } from '@safe-global/views/utils/cn'
 import TokenIcon from '@/components/common/TokenIcon'
-import ChangeBadge from '../../AllowlistDrawer/components/ChangeBadge'
+import ChangeBadge from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBadge'
 import { SafeAccountSummary } from '../../SafeAccountSelector/components/SafeAccountRow'
 import RecipientIdentity from '../components/RecipientIdentity'
 import type { AllowlistRuleDisplay } from '../utils/allowlistDisplay'

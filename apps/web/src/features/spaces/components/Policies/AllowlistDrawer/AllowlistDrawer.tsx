@@ -46,7 +46,7 @@ import {
 import { toAllowlistIslands } from '../utils/allowlistIslands'
 import AccountIdentity from '../components/AccountIdentity/AccountIdentity'
 import AllowlistActions from './components/AllowlistActions'
-import ChangeBadge from './components/ChangeBadge'
+import ChangeBadge from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBadge'
 import ActivatedBanner from './components/ActivatedBanner'
 import FailedBanner from './components/FailedBanner'
 import ApplyStatus from './components/ApplyStatus'
