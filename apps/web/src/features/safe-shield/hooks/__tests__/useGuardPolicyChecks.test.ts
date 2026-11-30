@@ -1,5 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { encodeGuardCheck } from '@safe-global/utils/services/policy-guard'
+import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
+import { getRpcErrorContext } from '@/hooks/wallets/rpcEndpointInfo'
 import * as safeInfo from '@/hooks/useSafeInfo'
 import * as web3 from '@/hooks/wallets/web3ReadOnly'
 import * as chains from '@/hooks/useChains'
@@ -23,7 +25,11 @@ const mockSafe = (guard: string | null, chainId = SEPOLIA) =>
     safe: { chainId, guard: guard ? { value: guard } : null },
   } as never)
 
-const mockProvider = (call: jest.Mock) => jest.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue({ call } as never)
+const mockProvider = (call: jest.Mock) => {
+  const provider = { call }
+  jest.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(provider as never)
+  return provider
+}
 
 describe('useGuardPolicyChecks', () => {
   beforeEach(() => {
@@ -105,14 +111,15 @@ describe('useGuardPolicyChecks', () => {
   it.each([
     ['an unreadable revert', { code: 'CALL_EXCEPTION', data: '0xdeadbeef' }],
     ['an RPC failure', new Error('network error')],
-  ])('gives no verdict and logs %s', async (_label, error) => {
+  ])('gives no verdict and logs %s with the RPC it came from', async (_label, error) => {
     mockSafe(POLICY_GUARD)
-    const call = jest.fn().mockRejectedValue(error)
-    mockProvider(call)
+    const provider = mockProvider(jest.fn().mockRejectedValue(error))
 
     const { result } = renderHook(() => useGuardPolicyChecks([TRANSFER]))
 
-    await waitFor(() => expect(logError).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(logError).toHaveBeenCalledWith(ErrorCodes._656, error, getRpcErrorContext(provider as never)),
+    )
     expect(result.current).toEqual({ blocked: undefined, isAllowed: false })
   })
 

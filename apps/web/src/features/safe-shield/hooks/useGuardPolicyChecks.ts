@@ -10,6 +10,7 @@ import {
   type GuardCheckTransaction,
 } from '@safe-global/utils/services/policy-guard'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
+import { getRpcErrorContext } from '@/hooks/wallets/rpcEndpointInfo'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useHasFeature } from '@/hooks/useChains'
 import { logError } from '@/services/exceptions'
@@ -50,7 +51,7 @@ export const useGuardPolicyChecks = (calls: GuardCheckTransaction[] | undefined)
         const blocked = decodeGuardCheckFailure(extractRevertData(error))
         if (blocked.status !== 'unknown') return { calls: checkedCalls, blocked }
 
-        if (!isRateLimitError(error)) logError(ErrorCodes._656, error)
+        if (!isRateLimitError(error)) logError(ErrorCodes._656, error, getRpcErrorContext(provider))
         return undefined
       }
     }
