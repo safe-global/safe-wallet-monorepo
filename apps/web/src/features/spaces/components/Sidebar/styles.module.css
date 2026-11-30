@@ -1137,27 +1137,99 @@ button.statusItem:is(:hover, [aria-expanded='true']) {
   opacity: 1;
 }
 
-.pageLoaderRing {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0deg 40deg, var(--color-success-main) 360deg);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
-  animation: pageLoaderSpin 700ms linear infinite;
+/* A 3x3 grid of ink squares: a diagonal wave pops through them while the grid snaps a quarter turn. */
+.blockGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 3px);
+  gap: 1.5px;
+  animation: blockGridTurn 1.6s cubic-bezier(0.68, -0.45, 0.32, 1.45) infinite;
 }
 
-@keyframes pageLoaderSpin {
-  to {
-    transform: rotate(1turn);
+.block {
+  width: 3px;
+  height: 3px;
+  background-color: var(--color-text-primary);
+  animation: blockPop 800ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.block:nth-child(2),
+.block:nth-child(4) {
+  animation-delay: 90ms;
+}
+
+.block:nth-child(3),
+.block:nth-child(5),
+.block:nth-child(7) {
+  animation-delay: 180ms;
+}
+
+.block:nth-child(6),
+.block:nth-child(8) {
+  animation-delay: 270ms;
+}
+
+.block:nth-child(9) {
+  animation-delay: 360ms;
+}
+
+@keyframes blockPop {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(0.35);
+    opacity: 0.25;
+  }
+}
+
+@keyframes blockGridTurn {
+  0%,
+  40% {
+    transform: rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: rotate(90deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pageLoaderRing {
+  .blockGrid {
+    animation: none;
+  }
+
+  .block {
     animation-duration: 2.4s;
   }
 }
 
-.pageLoader:not([data-loading]) .pageLoaderRing {
+.pageLoader:not([data-loading]) :is(.blockGrid, .block) {
   animation-play-state: paused;
+}
+
+/* Shell: no green tints. Hovers and count badges use the same soft grey; the mint Pro tag is the one accent. */
+.refined,
+.refinedBar,
+.refinedMenu,
+.quietMenu {
+  --accent: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  --sidebar-accent: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  --accent-foreground: var(--color-text-primary);
+  --color-accent: var(--accent);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-accent-foreground: var(--accent-foreground);
+}
+
+.refined .transactionsBadge,
+.refined .transactionsBadgeActive {
+  font-weight: 500;
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+}
+
+.refinedBar [class*='rgba(18,255,128'] {
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent) !important;
+  color: var(--sidebar-foreground);
 }

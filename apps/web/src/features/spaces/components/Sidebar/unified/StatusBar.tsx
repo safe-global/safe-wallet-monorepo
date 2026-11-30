@@ -19,6 +19,7 @@ import { useShell } from './useShell'
 
 const POLL_INTERVAL = 1000 * 60
 const MIN_LOADING_MS = 600
+const BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 const MAX_SYNC_DELAY = 1000 * 60 * 5
 
 type SyncStatus = 'synced' | 'slow' | 'outOfSync'
@@ -181,7 +182,11 @@ const PageLoader = (): ReactElement => {
       aria-live="polite"
       data-testid="unified-page-loader"
     >
-      <span className={css.pageLoaderRing} aria-hidden />
+      <span className={css.blockGrid} aria-hidden>
+        {BLOCKS.map((block) => (
+          <span key={block} className={css.block} />
+        ))}
+      </span>
       {isLoading ? 'Loading' : ''}
     </span>
   )
