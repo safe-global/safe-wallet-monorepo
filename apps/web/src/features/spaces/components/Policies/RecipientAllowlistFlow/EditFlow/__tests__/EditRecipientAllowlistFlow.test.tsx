@@ -1,5 +1,6 @@
 import { Children, useState, type ReactNode } from 'react'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, fireEvent, within } from '@/tests/test-utils'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { TxFlowType } from '@/services/analytics/types'
@@ -7,7 +8,7 @@ import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-sco
 import { buildSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { MOCK_ADDRESSES, MOCK_TOKENS } from '../../../../../public/utils/policies'
-import { mockActiveAllowlist } from '../../../../../public/utils/allowlistPolicies'
+import { POLICY_GUARD, mockActiveAllowlist } from '../../../../../public/utils/allowlistPolicies'
 import { buildSafeAccountId, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
 import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../../hooks/useGuardStatus'
@@ -126,6 +127,8 @@ const treasury: SafeAccountOption = {
 const recipientChips = () => screen.getAllByRole('button', { name: /^Allow 0x/ })
 const next = () => screen.getByTestId('next-btn')
 const card = (index: number) => within(screen.getAllByTestId('allowlist-token-card')[index])
+const recipientChip = (index: number, address: string) =>
+  card(index).getByRole('button', { name: `Allow ${shortenAddress(checksumAddress(address))}` })
 
 const renderFlow = () => render(<EditRecipientAllowlistFlow policy={policy} />)
 
@@ -139,7 +142,7 @@ describe('EditRecipientAllowlistFlow', () => {
     jest.mocked(useGuardStatus).mockReturnValue({
       guard: {
         status: 'known',
-        guardAddress: policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : '',
+        guardAddress: POLICY_GUARD,
       },
       retry: jest.fn(),
     } as ReturnType<typeof useGuardStatus>)
@@ -246,7 +249,7 @@ describe('EditRecipientAllowlistFlow', () => {
     renderFlow()
     expect(next()).toBeDisabled()
 
-    fireEvent.click(recipientChips()[1])
+    fireEvent.click(recipientChip(0, MOCK_ADDRESSES.bob))
     expect(next()).toBeEnabled()
 
     pasteRecipient(MOCK_ADDRESSES.bob, card(0))
@@ -292,13 +295,12 @@ describe('EditRecipientAllowlistFlow', () => {
   it('should carry the live allowlist to the review with the changed rules', () => {
     renderFlow()
 
-    fireEvent.click(recipientChips()[2])
+    fireEvent.click(recipientChip(0, MOCK_ADDRESSES.unresolved))
     fireEvent.click(next())
 
     const data = JSON.parse(screen.getByTestId('review-data').textContent ?? '') as RecipientAllowlistFlowData
     expect(data.baseline).toEqual(JSON.parse(JSON.stringify(policy.data.entries)))
-    expect(data.baselineGuard).toBe(policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : undefined)
-    expect(data.baselineGuard).toBeDefined()
+    expect(data.baselineGuard).toBe(POLICY_GUARD)
     expect(data.rules).toHaveLength(2)
     expect(data.rules.every(({ recipients }) => recipients.length === 2)).toBe(true)
     expect(
@@ -312,7 +314,7 @@ describe('EditRecipientAllowlistFlow', () => {
     )
     renderFlow()
 
-    fireEvent.click(recipientChips()[2])
+    fireEvent.click(recipientChip(0, MOCK_ADDRESSES.unresolved))
     fireEvent.click(next())
 
     expect(screen.getByTestId('review-data')).toBeInTheDocument()

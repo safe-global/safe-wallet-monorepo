@@ -22,7 +22,7 @@ import {
 import { MOCK_ADDRESSES, MOCK_SAFES, MOCK_TOKENS, asActivePolicy, mockMultiSpenderPolicy } from './policies'
 import { mockNow } from '@/stories/mocks/now'
 
-const POLICY_GUARD = '0x1a4F7b8C9d0E1f2A3b4C5d6E7f8091A2b3C4c802'
+export const POLICY_GUARD = '0x1a4F7b8C9d0E1f2A3b4C5d6E7f8091A2b3C4c802'
 
 const DAY = 86_400
 
