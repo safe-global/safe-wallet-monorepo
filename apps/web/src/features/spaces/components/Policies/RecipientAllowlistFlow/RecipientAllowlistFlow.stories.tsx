@@ -242,7 +242,7 @@ const SAFE_CALL_RESULTS: Record<string, string> = {
   [id('VERSION()').slice(0, 10)]: abiCoder.encode(['string'], ['1.5.0']),
 }
 
-/** The module guard slot: empty, or a guard the app does not know. */
+/** The module guard slot: empty, our policy guard, or a guard the app does not know. */
 const rpcHandler = (moduleGuard: string) =>
   http.post(RPC_URL, async ({ request }) => {
     const body = (await request.json()) as RpcRequest | RpcRequest[]
