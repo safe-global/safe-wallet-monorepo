@@ -18,7 +18,6 @@ import {
   asAllowlistChangeRow,
   mockActiveAllowlist,
   mockAllowlistChangePending,
-  mockAllowlistRemovalScheduled,
   mockBlockedSpendingLimit,
   mockExpiredPendingAllowlist,
   mockFailedAllowlist,
@@ -343,17 +342,6 @@ describe('PoliciesTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open Allowlist for 0x8675...a19b' }))
 
     expect(onSelect.mock.calls).toEqual([[edit], [active]])
-  })
-
-  it('should, when a removal changes an active allowlist, show on its row that it removes everything', () => {
-    const active = mockActiveAllowlist()
-    const removal = asAllowlistChangeRow(active, mockAllowlistRemovalScheduled())
-    render(<PoliciesTable policies={[active, removal]} />)
-
-    const [activeTokens, removalTokens] = screen.getAllByTestId('policy-tokens')
-
-    expect(activeTokens).not.toHaveTextContent('Removes everything')
-    expect(removalTokens).toHaveTextContent('Removes everything')
   })
 
   it('should, when rows are selectable, keep them table rows rather than buttons', () => {

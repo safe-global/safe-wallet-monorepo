@@ -1,20 +1,12 @@
 import TokenIcon from '@/components/common/TokenIcon'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
-import { cn } from '@safe-global/views/utils/cn'
-import { REMOVES_EVERYTHING_LABEL } from '@safe-global/views/features/spaces/components/Policies/allowlistStatus'
 import { getPolicyTokens } from '../../utils/policyTokens'
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 
 const MAX_VISIBLE_TOKENS = 3
 
-type PolicyTokensProps = {
-  policy: Policy
-  /** The row of a removal: the tokens go, with every recipient. */
-  isRemoved?: boolean
-}
-
-const PolicyTokens = ({ policy, isRemoved = false }: PolicyTokensProps) => {
+const PolicyTokens = ({ policy }: { policy: Policy }) => {
   const tokens = getPolicyTokens(policy)
 
   if (tokens.length === 0) return null
@@ -26,23 +18,15 @@ const PolicyTokens = ({ policy, isRemoved = false }: PolicyTokensProps) => {
     <Tooltip>
       <TooltipTrigger render={<span className="inline-flex w-fit" />}>
         <span className="flex items-center" data-testid="policy-tokens">
-          <span className={cn('flex items-center', isRemoved && 'opacity-50')}>
-            {visibleTokens.map((token, index) => (
-              <span key={token.address} className={index > 0 ? '-ml-2' : undefined}>
-                <TokenIcon logoUri={token.logoUri ?? undefined} tokenSymbol={token.symbol} size={24} />
-              </span>
-            ))}
+          {visibleTokens.map((token, index) => (
+            <span key={token.address} className={index > 0 ? '-ml-2' : undefined}>
+              <TokenIcon logoUri={token.logoUri ?? undefined} tokenSymbol={token.symbol} size={24} />
+            </span>
+          ))}
 
-            {overflow > 0 && (
-              <Typography variant="paragraph-small" className="ml-1 text-muted-foreground">
-                +{overflow}
-              </Typography>
-            )}
-          </span>
-
-          {isRemoved && (
-            <Typography variant="paragraph-small" className="ml-2 truncate text-muted-foreground">
-              {REMOVES_EVERYTHING_LABEL}
+          {overflow > 0 && (
+            <Typography variant="paragraph-small" className="ml-1 text-muted-foreground">
+              +{overflow}
             </Typography>
           )}
         </span>

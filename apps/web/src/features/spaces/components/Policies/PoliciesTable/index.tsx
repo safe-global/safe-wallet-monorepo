@@ -109,7 +109,7 @@ const PoliciesTable = ({ policies, matchedSpenderNames, onSelect }: PoliciesTabl
 
           return (
             <div className="flex min-w-0 flex-col gap-1">
-              <PolicyTokens policy={policy} isRemoved={getAllowlistRowChange(policy) === 'removal'} />
+              <PolicyTokens policy={policy} />
               {matchedSpender && (
                 <Typography
                   variant="paragraph-small"
