@@ -265,20 +265,30 @@ describe('describeSetupCall', () => {
 })
 
 describe('getCallConfigurations', () => {
-  const decoded = configurations.map((configuration) => ({
+  const callAndDelegateCall: PolicyConfiguration[] = [
+    ...configurations,
+    {
+      target: faker.finance.ethereumAddress(),
+      selector: '0x8d80ff0a',
+      operation: OperationType.DelegateCall,
+      policy: faker.finance.ethereumAddress(),
+      data: '0x',
+    },
+  ]
+  const decoded = callAndDelegateCall.map((configuration) => ({
     ...configuration,
     target: getAddress(configuration.target),
     policy: getAddress(configuration.policy),
   }))
 
-  it('should read the configurations from the calldata, when the call configures immediately', () => {
-    const [configure] = createFirstSetupTxs({ safeAddress, guardAddress, configurations })
+  it('should, when the call configures a Call and a DelegateCall immediately, read both from the calldata', () => {
+    const [configure] = createFirstSetupTxs({ safeAddress, guardAddress, configurations: callAndDelegateCall })
 
     expect(getCallConfigurations(configure)).toEqual(decoded)
   })
 
-  it('should read the configurations from the calldata, when the call applies them', () => {
-    expect(getCallConfigurations(createApplyConfigurationTx(guardAddress, configurations))).toEqual(decoded)
+  it('should, when the call applies a Call and a DelegateCall, read both from the calldata', () => {
+    expect(getCallConfigurations(createApplyConfigurationTx(guardAddress, callAndDelegateCall))).toEqual(decoded)
   })
 
   it('should return the requested configurations, when they hash to the root of the request', () => {
