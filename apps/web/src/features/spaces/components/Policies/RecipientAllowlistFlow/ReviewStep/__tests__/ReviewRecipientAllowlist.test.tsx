@@ -340,28 +340,34 @@ describe('ReviewRecipientAllowlist', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('shows the account, the tokens and the recipients', () => {
+  it('should, when creating, show the account, then each token on its own card with only its own recipients', () => {
     built({ status: 'none' })
     renderReview()
 
     const summary = within(screen.getByTestId('allowlist-review-summary'))
     expect(summary.getByText('Applies to')).toBeInTheDocument()
     expect(summary.getByText('Treasury')).toBeInTheDocument()
-    expect(summary.getByText('Allowed tokens')).toBeInTheDocument()
-    expect(summary.getByText('ETH')).toBeInTheDocument()
-    expect(summary.getByText('USDC')).toBeInTheDocument()
-    expect(summary.getByText('Allowed recipients (2)')).toBeInTheDocument()
-    expect(summary.getByText('Alice')).toBeInTheDocument()
-    expect(summary.getByLabelText('In your address book')).toBeInTheDocument()
-    expect(summary.getByText(shortenAddress(OTHER))).toBeInTheDocument()
+    const eth = within(screen.getByTestId(`allowlist-review-rule-${ZERO_ADDRESS}`))
+    expect(eth.getByText('ETH')).toBeInTheDocument()
+    expect(eth.getByText('Allowed recipients (1)')).toBeInTheDocument()
+    expect(eth.getByText('Alice')).toBeInTheDocument()
+    expect(eth.getByLabelText('In your address book')).toBeInTheDocument()
+    expect(eth.queryByText(shortenAddress(OTHER))).not.toBeInTheDocument()
+    const usdc = within(screen.getByTestId(`allowlist-review-rule-${USDC}`))
+    expect(usdc.getByText('USDC')).toBeInTheDocument()
+    expect(usdc.getByText('Allowed recipients (2)')).toBeInTheDocument()
+    expect(usdc.getByText('Alice')).toBeInTheDocument()
+    expect(usdc.getByText(shortenAddress(OTHER))).toBeInTheDocument()
     expect(screen.getByTestId('flow-children')).toBeInTheDocument()
   })
 
-  it('keeps the two equal recipient columns of a first setup', () => {
+  it('should, when creating, lay out the recipients of every token in two equal columns', () => {
     built({ status: 'none' })
     renderReview()
 
-    expect(screen.getByTestId('allowlist-review-recipients')).toHaveClass('grid-cols-2', 'gap-x-4')
+    const grids = screen.getAllByTestId('allowlist-review-recipients')
+    expect(grids).toHaveLength(2)
+    grids.forEach((grid) => expect(grid).toHaveClass('grid-cols-2', 'gap-x-4'))
   })
 
   it('names the other owners who sign next', () => {
@@ -671,8 +677,10 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     })
   }
 
-  const recipientRow = (address: string) =>
-    within(screen.getByTestId('allowlist-review-summary')).getByTestId(`allowlist-review-recipient-${address}`)
+  const recipientRow = (tokenAddress: string, address: string) =>
+    within(screen.getByTestId(`allowlist-review-rule-${tokenAddress}`)).getByTestId(
+      `allowlist-review-recipient-${address}`,
+    )
   const tokenItem = (address: string) =>
     within(screen.getByTestId('allowlist-review-summary')).getByTestId(`allowlist-review-token-${address}`)
 
@@ -682,26 +690,61 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     expect(mockBuild).toHaveBeenCalledWith(editedRules, toAllowlistRules(baseline), INSTALLED_GUARD)
   })
 
-  it('marks an added recipient Added and a removed one Removed and faded, counting only the kept ones', () => {
+  it('should, when editing, mark on its token an added pair Added and a removed one Removed and faded, counting the kept ones', () => {
     renderEdit()
 
-    expect(within(recipientRow(NEWBIE)).getByText('Added')).toBeInTheDocument()
-    expect(within(recipientRow(RECIPIENT)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
-    const removed = recipientRow(OTHER)
+    expect(within(recipientRow(USDC, NEWBIE)).getByText('Added')).toBeInTheDocument()
+    expect(within(recipientRow(USDC, RECIPIENT)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
+    const removed = recipientRow(USDC, OTHER)
     expect(within(removed).getByText('Removed')).toBeInTheDocument()
     expect(within(removed).getByText(shortenAddress(OTHER)).closest('.opacity-50')).not.toBeNull()
     expect(
-      within(screen.getByTestId('allowlist-review-summary')).getByText('Allowed recipients (2)'),
+      within(screen.getByTestId(`allowlist-review-rule-${USDC}`)).getByText('Allowed recipients (2)'),
     ).toBeInTheDocument()
   })
 
-  it('lays the recipients out in content-sized columns, so a badge never overlaps the next address', () => {
+  it('should, when editing, mark every recipient of a removed token Removed and count none', () => {
     renderEdit()
 
-    expect(screen.getByTestId('allowlist-review-recipients')).toHaveClass(
-      'grid-cols-[max-content_minmax(0,1fr)]',
-      'gap-x-8',
-    )
+    expect(within(recipientRow(DAI, RECIPIENT)).getByText('Removed')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId(`allowlist-review-rule-${DAI}`)).getByText('Allowed recipients (0)'),
+    ).toBeInTheDocument()
+  })
+
+  it('should, when a recipient keeps one token and loses another, mark only the lost pair', () => {
+    const kept = [entry(token(USDC, 'USDC'), [RECIPIENT, OTHER]), entry(token(DAI, 'DAI'), [RECIPIENT, OTHER])]
+    const rules = [
+      { tokenAddress: USDC, recipients: [RECIPIENT, OTHER] },
+      { tokenAddress: DAI, recipients: [RECIPIENT] },
+    ]
+    mockBuild.mockReturnValue({ guardState, ...setupFor(guardState) })
+    renderReview({}, recipients, { rules, baseline: kept, baselineGuard: INSTALLED_GUARD })
+
+    expect(within(recipientRow(USDC, OTHER)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
+    expect(within(recipientRow(DAI, OTHER)).getByText('Removed')).toBeInTheDocument()
+    expect(within(tokenItem(DAI)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
+  })
+
+  it('should, when a token is added, mark it and each of its recipients Added', () => {
+    const rules = [
+      ...editedRules,
+      { tokenAddress: DAI, recipients: [RECIPIENT] },
+      { tokenAddress: ZERO_ADDRESS, recipients: [OTHER] },
+    ]
+    mockBuild.mockReturnValue({ guardState, ...setupFor(guardState) })
+    renderReview({}, recipients, { rules, baseline, baselineGuard: INSTALLED_GUARD })
+
+    expect(within(tokenItem(ZERO_ADDRESS)).getByText('Added')).toBeInTheDocument()
+    expect(within(recipientRow(ZERO_ADDRESS, OTHER)).getByText('Added')).toBeInTheDocument()
+  })
+
+  it('should, when editing, lay the recipients out in content-sized columns, so a badge never overlaps the next address', () => {
+    renderEdit()
+
+    screen
+      .getAllByTestId('allowlist-review-recipients')
+      .forEach((grid) => expect(grid).toHaveClass('grid-cols-[max-content_minmax(0,1fr)]', 'gap-x-8'))
   })
 
   it('shows a removed token the Safe no longer holds by its live symbol and logo', () => {

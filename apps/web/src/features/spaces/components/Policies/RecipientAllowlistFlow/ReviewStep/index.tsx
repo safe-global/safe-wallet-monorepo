@@ -15,8 +15,13 @@ import {
   getUnknownFallbackHandlerDescription,
   UNKNOWN_FALLBACK_HANDLER_TITLE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { getAllowlistSafeLabel, toAllowlistRecipients, toAllowlistTokens } from '../utils/allowlistDisplay'
-import { getLiveRecipients, markAllowlistChanges, toAllowlistRules } from '../utils/allowlistEdit'
+import {
+  getAllowlistSafeLabel,
+  toAllowlistRecipients,
+  toAllowlistRuleDisplays,
+  toAllowlistTokens,
+} from '../utils/allowlistDisplay'
+import { toAllowlistRules } from '../utils/allowlistEdit'
 import type { RecipientAllowlistFlowData } from '../types'
 import { REVIEW_STEP_TITLE } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
@@ -81,39 +86,24 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
 
   const entries = data?.entries
   const pickedTokens = useMemo(() => (entries ?? []).flatMap(({ token }) => (token ? [token] : [])), [entries])
-  const tokens = useMemo(
-    () =>
-      toAllowlistTokens(
-        (rules ?? []).map(({ tokenAddress }) => tokenAddress),
-        tokenOptions,
-        [...pickedTokens, ...liveTokens],
-      ),
-    [rules, tokenOptions, pickedTokens, liveTokens],
-  )
 
   const recipients = useMemo(
     () => (data && chainId ? toAllowlistRecipients(data, (address) => resolveName(address, chainId)) : []),
     [data, chainId, resolveName],
   )
 
-  const markedTokens = useMemo(() => {
-    if (!baseline) return tokens
-    const previous = toAllowlistTokens(
-      liveTokens.map(({ address }) => address),
-      tokenOptions,
-      liveTokens,
-    )
-    return markAllowlistChanges(tokens, previous, ({ address }) => address.toLowerCase())
-  }, [baseline, tokens, liveTokens, tokenOptions])
-
-  const markedRecipients = useMemo(() => {
-    if (!baselineRules || !chainId) return recipients
-    const previous = getLiveRecipients(baselineRules).map((address) => {
-      const name = resolveName(address, chainId)
-      return { address, name: name || undefined, isInAddressBook: Boolean(name) }
+  const ruleDisplays = useMemo(() => {
+    const knownTokens = [...pickedTokens, ...liveTokens]
+    return toAllowlistRuleDisplays(rules ?? [], baselineRules, {
+      toToken: (address) => toAllowlistTokens([address], tokenOptions, knownTokens)[0],
+      toRecipient: (address) => {
+        const picked = recipients.find((recipient) => sameAddress(recipient.address, address))
+        if (picked) return picked
+        const name = chainId ? resolveName(address, chainId) : ''
+        return { address, name: name || undefined, isInAddressBook: Boolean(name) }
+      },
     })
-    return markAllowlistChanges(recipients, previous, ({ address }) => address.toLowerCase())
-  }, [baselineRules, recipients, chainId, resolveName])
+  }, [rules, baselineRules, tokenOptions, pickedTokens, liveTokens, recipients, chainId, resolveName])
 
   const otherSigners = useMemo(() => {
     if (!chainId) return ''
@@ -170,8 +160,7 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
       {hasSummary && selected && (
         <AllowlistPolicyDetails
           safe={selected}
-          tokens={markedTokens}
-          recipients={markedRecipients}
+          rules={ruleDisplays}
           fallback={chainId && configurations ? getInstalledFallback(chainId, configurations) : undefined}
           hasNativeRule={Boolean(rules?.some(({ tokenAddress }) => sameAddress(tokenAddress, ZERO_ADDRESS)))}
           isEdit={Boolean(baseline)}

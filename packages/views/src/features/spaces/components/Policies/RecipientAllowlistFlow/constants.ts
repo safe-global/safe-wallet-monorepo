@@ -74,7 +74,7 @@ export const GUARD_UNAVAILABLE_ERROR = 'Allowlists are not available on this cha
 export const GUARD_NOT_SUPPORTED_ERROR = "This Safe account's guard setup doesn't support allowlists."
 
 export const REVIEW_ACCOUNT_LABEL = 'Applies to'
-export const REVIEW_TOKENS_LABEL = 'Allowed tokens'
+export const REVIEW_TOKEN_LABEL = 'Token'
 export const getReviewRecipientsLabel = (count: number): string => `Allowed recipients (${count})`
 export const getNextSignersText = (names: string): string =>
   `${names} will be asked to sign next. Nothing changes until it's executed.`

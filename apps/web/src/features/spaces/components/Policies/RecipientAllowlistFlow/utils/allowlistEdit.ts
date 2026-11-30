@@ -30,12 +30,6 @@ export const toAllowlistEditValues = (entries: AllowlistEntry[]): RecipientAllow
   ),
 })
 
-export const getLiveRecipients = (baseline: AllowlistRule[]): string[] =>
-  uniqBy(
-    baseline.flatMap((rule) => rule.recipients),
-    (address) => address.toLowerCase(),
-  )
-
 /** Whether the token-recipient pairs differ, ignoring case. */
 export const hasAllowlistChanges = (baseline: AllowlistRule[], desired: AllowlistRule[]): boolean => {
   const before = getAllowlistPairKeys(baseline)
