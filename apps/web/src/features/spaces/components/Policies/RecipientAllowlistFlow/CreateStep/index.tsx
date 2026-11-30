@@ -93,11 +93,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   const { guard, retry } = useGuardStatus(target)
 
   const spendingLimits = useSpendingLimitTokens(spacePolicies)
-  const spendingLimitOptions = useMemo(
-    () => spendingLimits.tokens.map(toSpendingLimitTokenOption),
-    [spendingLimits.tokens],
-  )
-  const heldTokens = useHeldTokenAddresses(spendingLimitOptions)
+  const heldTokens = useHeldTokenAddresses(spendingLimits.tokens.map(toSpendingLimitTokenOption))
 
   useSafeShieldForAddressPoisoning(getAllRecipients(values).map((recipient) => recipient.address))
 
