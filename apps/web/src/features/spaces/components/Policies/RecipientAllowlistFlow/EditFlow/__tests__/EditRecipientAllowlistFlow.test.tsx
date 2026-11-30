@@ -126,6 +126,7 @@ const treasury: SafeAccountOption = {
 
 const recipientChips = () => screen.getAllByRole('button', { name: /^Allow 0x/ })
 const next = () => screen.getByTestId('next-btn')
+const reviewData = () => JSON.parse(screen.getByTestId('review-data').textContent ?? '') as RecipientAllowlistFlowData
 const card = (index: number) => within(screen.getAllByTestId('allowlist-token-card')[index])
 const recipientChip = (index: number, address: string) =>
   card(index).getByRole('button', { name: `Allow ${shortenAddress(checksumAddress(address))}` })
@@ -200,17 +201,39 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(screen.getByTestId('recipient-allowlist-create-step')).toBeInTheDocument()
   })
 
-  it('should open titled Edit policy, with a card per live token holding its own recipients, on its fixed Safe', () => {
+  it('should, when opened, title the modal Edit policy', () => {
     renderFlow()
 
     expect(screen.getByTestId('modal-title')).toHaveTextContent('Edit policy')
-    expect(mockFlowProps.mock.calls[0][0].eventCategory).toBe(TxFlowType.EDIT_SPACE_RECIPIENT_ALLOWLIST)
+  })
+
+  it('should, when opened, report its events under the edit category', () => {
+    renderFlow()
+
+    expect(mockFlowProps).toHaveBeenCalledWith(
+      expect.objectContaining({ eventCategory: TxFlowType.EDIT_SPACE_RECIPIENT_ALLOWLIST }),
+    )
+  })
+
+  it('should, when opened, show a card per live token with that token picked', () => {
+    renderFlow()
+
     expect(card(0).getByRole('button', { name: 'Allow USDC' })).toHaveAttribute('aria-pressed', 'true')
     expect(card(1).getByRole('button', { name: 'Allow USDT' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByRole('button', { name: 'Allow DAI' })).not.toBeInTheDocument()
+  })
+
+  it("should, when opened, show each live token's own recipients picked on its card", () => {
+    renderFlow()
+
     expect(card(0).getAllByRole('button', { name: /^Allow 0x/ })).toHaveLength(3)
     expect(card(1).getAllByRole('button', { name: /^Allow 0x/ })).toHaveLength(2)
     recipientChips().forEach((recipient) => expect(recipient).toHaveAttribute('aria-pressed', 'true'))
+  })
+
+  it('should, when opened, fix the Safe the policy is on', () => {
+    renderFlow()
+
     expect(screen.getByTestId('safe-account-readonly')).toBeInTheDocument()
     expect(screen.queryByTestId('safe-account-selector')).not.toBeInTheDocument()
   })
@@ -280,9 +303,8 @@ describe('EditRecipientAllowlistFlow', () => {
     pasteRecipient(MOCK_ADDRESSES.unresolved, card(1))
     fireEvent.click(next())
 
-    const data = JSON.parse(screen.getByTestId('review-data').textContent ?? '') as RecipientAllowlistFlowData
     const { alice, bob, unresolved } = MOCK_ADDRESSES
-    expect(data.rules).toEqual([
+    expect(reviewData().rules).toEqual([
       {
         tokenAddress: checksumAddress(MOCK_TOKENS.usdc.address),
         recipients: [alice, bob, unresolved].map(checksumAddress),
@@ -303,21 +325,35 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(next()).toBeDisabled()
   })
 
-  it('should carry the live allowlist to the review with the changed rules', () => {
+  it('should, when the edit goes on to the review, carry the live allowlist as its baseline', () => {
     renderFlow()
 
     fireEvent.click(recipientChip(0, MOCK_ADDRESSES.unresolved))
     fireEvent.click(next())
 
-    const data = JSON.parse(screen.getByTestId('review-data').textContent ?? '') as RecipientAllowlistFlowData
-    expect(data.baseline).toEqual(JSON.parse(JSON.stringify(policy.data.entries)))
-    expect(data.baselineGuard).toBe(POLICY_GUARD)
-    expect(data.rules).toHaveLength(2)
-    expect(data.rules.every(({ recipients }) => recipients.length === 2)).toBe(true)
+    expect(reviewData().baseline).toEqual(JSON.parse(JSON.stringify(policy.data.entries)))
+  })
+
+  it("should, when the edit goes on to the review, carry the live allowlist's guard as its baseline guard", () => {
+    renderFlow()
+
+    fireEvent.click(recipientChip(0, MOCK_ADDRESSES.unresolved))
+    fireEvent.click(next())
+
+    expect(reviewData().baselineGuard).toBe(POLICY_GUARD)
+  })
+
+  it('should, when a recipient is taken off a token, send the rules without it to the review', () => {
+    renderFlow()
+
+    fireEvent.click(recipientChip(0, MOCK_ADDRESSES.unresolved))
+    fireEvent.click(next())
+
+    const { rules } = reviewData()
+    expect(rules).toHaveLength(2)
+    expect(rules.every(({ recipients }) => recipients.length === 2)).toBe(true)
     expect(
-      data.rules.some(({ recipients }) =>
-        recipients.some((recipient) => sameAddress(recipient, MOCK_ADDRESSES.unresolved)),
-      ),
+      rules.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, MOCK_ADDRESSES.unresolved))),
     ).toBe(false)
   })
 
