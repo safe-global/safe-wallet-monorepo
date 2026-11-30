@@ -48,8 +48,6 @@ type AllowlistSetupActionsProps = {
   getAddressInfo: (address: string) => AllowlistAddressInfo
 }
 
-const CONFIGURING_METHODS = ['configureImmediately', 'requestConfiguration', 'applyConfiguration']
-
 const nameSetterParam = (
   chainId: string,
   { name, value }: { name: string; value: string },
@@ -237,17 +235,16 @@ const AllowlistSetupActions = ({
                     <div className="flex flex-col gap-4">
                       <MethodCall contractAddress={call.to} contractName={contractName} method={method} />
 
-                      {CONFIGURING_METHODS.includes(method) &&
-                        configurations?.map((configuration, ruleIndex) => (
-                          <PolicyRuleRows
-                            key={`${ruleIndex}-${configuration.target}-${configuration.selector}-${configuration.operation}`}
-                            configuration={configuration}
-                            index={ruleIndex}
-                            count={configurations.length}
-                            kind={getRuleKind(chainId, configuration, safeAddress)}
-                            getAddressInfo={getAddressInfo}
-                          />
-                        ))}
+                      {configurations?.map((configuration, ruleIndex) => (
+                        <PolicyRuleRows
+                          key={`${ruleIndex}-${configuration.target}-${configuration.selector}-${configuration.operation}`}
+                          configuration={configuration}
+                          index={ruleIndex}
+                          count={configurations.length}
+                          kind={getRuleKind(chainId, configuration, safeAddress)}
+                          getAddressInfo={getAddressInfo}
+                        />
+                      ))}
 
                       {description?.param && (
                         <TxDataRow title={description.param.name}>

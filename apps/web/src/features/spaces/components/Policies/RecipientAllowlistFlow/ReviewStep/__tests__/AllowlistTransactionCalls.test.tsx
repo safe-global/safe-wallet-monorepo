@@ -194,6 +194,20 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
   })
 
+  it('should, when the batch withdraws a held request before requesting it again, list the rules under the request only', () => {
+    const configurations = [configurationFor([RECIPIENT])]
+    const root = encoders.getConfigurationRoot(configurations)
+    const safeTx = multiSendOf(encoders.createRequestConfigurationTxs(GUARD, [root], [root]))
+    render(<AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={[configurations]} />)
+
+    const [withdrawal, request] = screen.getAllByTestId('action-item')
+    fireEvent.click(withdrawal)
+    fireEvent.click(request)
+
+    expect(actionLabels()).toEqual(['1SafePolicyGuard: invalidateRoot', '2SafePolicyGuard: requestConfiguration'])
+    expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
+  })
+
   it('should, when the configurations from the server hash to the root of the request, not warn the signer', () => {
     const configurations = [configurationFor([RECIPIENT])]
     const request = encoders.createRequestConfigurationTx(GUARD, encoders.getConfigurationRoot(configurations))
