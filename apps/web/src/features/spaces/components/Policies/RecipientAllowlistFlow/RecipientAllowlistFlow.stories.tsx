@@ -1,10 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { AbiCoder, id } from 'ethers'
+import { AbiCoder, id, Interface } from 'ethers'
 import { http, HttpResponse } from 'msw'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
+import { encodeMultiSendData, EthSafeTransaction } from '@safe-global/protocol-kit'
+import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
+import { OperationType } from '@safe-global/types-kit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import type { Erc20TokenMetadata } from '@safe-global/store/gateway/AUTO_GENERATED/tokens'
+import type {
+  CustomTransactionInfo,
+  Transaction,
+  TransactionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type {
   ActivePolicyDto,
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
@@ -18,16 +26,32 @@ import { MOCK_SPACE_ID } from '@/stories/mocks/ids'
 import { createChainData, createChainsPageData } from '@/stories/mocks/chains'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { createChainsPageDataV2 } from '@/stories/mocks/chains'
+import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { MODULE_GUARD_STORAGE_SLOT } from '@/features/policy-guard/public/constants'
+import {
+  buildAllowlistConfigurations,
+  buildAllowlistRemovalConfigurations,
+  clearGuardExitConfigurations,
+} from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
+import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import {
+  createRequestConfigurationTx,
+  getConfigurationRoot,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import {
   RECIPIENTS_SEARCH_PLACEHOLDER,
   TOKENS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { mockAllowlistPolicy } from '../../../public/utils/allowlistPolicies'
 import { asActivePolicy } from '../../../public/utils/policies'
+import ApplyAllowlistFlow from '../ApplyAllowlistFlow'
+import ConfirmAllowlistFlow from '../ConfirmAllowlistFlow'
+import RemoveGuardFlow from '../RemoveGuardFlow'
 import RecipientAllowlistFlow from '.'
 import EditRecipientAllowlistFlow from './EditFlow'
+import AllowlistTransactionCalls from './ReviewStep/AllowlistTransactionCalls'
 
 /** The policy guard is only deployed on Sepolia. */
 const CHAIN_ID = '11155111'
@@ -562,5 +586,179 @@ export const EditReviewTwoChanges: Story = {
     await userEvent.click(within(usdcCard).getByRole('button', { name: COINBASE_CHIP }))
     await goToReview(canvasElement)
     await expect(canvas.getAllByText('Removed').length).toBeGreaterThan(0)
+  },
+}
+
+const guardInstalledHandlers = handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD })
+
+/** USDC to the payroll and the contractor. */
+const allowlistRules = [{ tokenAddress: SEPOLIA_USDC, recipients: [PAYROLL, CONTRACTOR].map(checksumAddress) }]
+const allowlistConfigurations = buildAllowlistConfigurations(CHAIN_ID, allowlistRules)
+
+const expectSetupActions = async (canvasElement: HTMLElement) => {
+  await expect(
+    await within(canvasElement).findByTestId('allowlist-setup-actions', {}, { timeout: 30000 }),
+  ).toBeVisible()
+}
+
+/** The guard's delay is over: the second transaction replays the requested rules on the guard. */
+export const ApplyReview: Story = {
+  name: 'Apply · Review',
+  render: () => (
+    <ApplyAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      configurations={allowlistConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+/** A removal's delay is over: applying it revokes every recipient and lets the guard be taken off. */
+export const ApplyRemovalReview: Story = {
+  name: 'Apply removal · Review',
+  render: () => (
+    <ApplyAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      configurations={buildAllowlistRemovalConfigurations({
+        chainId: CHAIN_ID,
+        safeAddress: EF_SAFE,
+        rules: allowlistRules,
+      })}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+/** The last transaction of a removal: both guard slots emptied, the fallback handler set back and the clean-up applied. */
+export const RemoveGuardReview: Story = {
+  name: 'Remove guard · Review',
+  render: () => (
+    <RemoveGuardFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      cleanupConfigurations={buildGuardRemovalCleanupConfigurations(CHAIN_ID, EF_SAFE)}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+const QUEUED_SAFE_TX_HASH = id('queued-request')
+const QUEUED_TX_ID = `multisig_${EF_SAFE}_${QUEUED_SAFE_TX_HASH}`
+const QUEUED_AT = 1_781_300_000_000
+const queuedRequest = createRequestConfigurationTx(POLICY_GUARD, getConfigurationRoot(allowlistConfigurations))
+const queuedTxInfo: CustomTransactionInfo = {
+  type: 'Custom',
+  to: owner(POLICY_GUARD),
+  dataSize: String((queuedRequest.data.length - 2) / 2),
+  value: '0',
+  isCancellation: false,
+  methodName: 'requestConfiguration',
+}
+
+/** An edit of the Payments allowlist, queued with one of two signatures. */
+const queuedTxSummary: Transaction = {
+  id: QUEUED_TX_ID,
+  timestamp: QUEUED_AT,
+  txStatus: 'AWAITING_CONFIRMATIONS',
+  txInfo: queuedTxInfo,
+  executionInfo: {
+    type: 'MULTISIG',
+    nonce: 12,
+    confirmationsRequired: 2,
+    confirmationsSubmitted: 1,
+    missingSigners: [owner(WALLET), owner(OWNERS[2])],
+  },
+}
+
+const queuedTxDetails: TransactionDetails = {
+  safeAddress: EF_SAFE,
+  txId: QUEUED_TX_ID,
+  txStatus: 'AWAITING_CONFIRMATIONS',
+  txInfo: queuedTxInfo,
+  txData: { hexData: queuedRequest.data, dataDecoded: null, to: owner(POLICY_GUARD), value: '0', operation: 0 },
+  detailedExecutionInfo: {
+    type: 'MULTISIG',
+    submittedAt: QUEUED_AT,
+    nonce: 12,
+    safeTxGas: '0',
+    baseGas: '0',
+    gasPrice: '0',
+    gasToken: ZERO_ADDRESS,
+    fee: '0',
+    payment: '0',
+    refundReceiver: owner(ZERO_ADDRESS),
+    safeTxHash: QUEUED_SAFE_TX_HASH,
+    signers: OWNERS.map(owner),
+    confirmationsRequired: 2,
+    confirmations: [{ signer: owner(OWNERS[1]), signature: `0x${'1b'.repeat(65)}`, submittedAt: QUEUED_AT }],
+    rejectors: [],
+    trusted: true,
+    proposer: owner(OWNERS[1]),
+  },
+}
+
+const queuedTxDetailsHandler = http.get(/\/v1\/chains\/\d+\/transactions\/[^/]+$/, () =>
+  HttpResponse.json(queuedTxDetails),
+)
+
+/** A queued edit opened from the allowlist panel: the requested rules from the server, beside the request they hash to. */
+export const ConfirmQueuedReview: Story = {
+  name: 'Confirm queued · Review',
+  render: () => (
+    <ConfirmAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      txSummary={queuedTxSummary}
+      requestedConfigurations={allowlistConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: [queuedTxDetailsHandler, ...guardInstalledHandlers] } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+const MULTI_SEND_CALL_ONLY =
+  getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ZERO_ADDRESS
+const firstSetup = createAllowlistSetupTxs({
+  chainId: CHAIN_ID,
+  safeAddress: EF_SAFE,
+  guardAddress: POLICY_GUARD,
+  guardState: { status: 'none' },
+  configurations: [...clearGuardExitConfigurations(EF_SAFE), ...allowlistConfigurations],
+})
+const firstSetupTx = new EthSafeTransaction({
+  to: MULTI_SEND_CALL_ONLY,
+  value: '0',
+  data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
+    encodeMultiSendData(firstSetup.txs.map((call) => ({ ...call, operation: OperationType.Call }))),
+  ]),
+  operation: OperationType.DelegateCall,
+  safeTxGas: '0',
+  baseGas: '0',
+  gasPrice: '0',
+  gasToken: ZERO_ADDRESS,
+  refundReceiver: ZERO_ADDRESS,
+  nonce: 12,
+})
+
+/** The calls of a first setup, each expanded: the rules configureImmediately sets, then the setters. */
+export const TransactionCallsFirstSetup: Story = {
+  name: 'Transaction calls · First setup',
+  render: () => (
+    <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>
+      <AllowlistTransactionCalls safeTx={firstSetupTx} />
+    </SafeScopeProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByTestId('expande-all-btn'))
+    await expect((await within(canvasElement).findAllByTestId('allowlist-rule')).length).toBeGreaterThan(0)
   },
 }
