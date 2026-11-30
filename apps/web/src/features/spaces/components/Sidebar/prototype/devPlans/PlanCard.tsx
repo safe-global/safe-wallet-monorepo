@@ -101,6 +101,8 @@ export type PlanCardActions = {
   readOnly?: boolean
   location: PlanLocation
   onCta?: (pick: PlanPick, cta: PlanCtaKindOf) => void
+  /** Prototype: a free account sees the plans as a free trial of this many days. */
+  trialDays?: number
 }
 
 const SalesCta = ({
@@ -148,8 +150,10 @@ const PlanCta = ({
   isBusy,
   location,
   onCta,
+  trialDays,
 }: { pick: PlanPick; isPrimary: boolean } & PlanCardActions) => {
   const cta = getPlanCta(pick, currentPlan)
+  const label = trialDays && cta.kind === 'subscribe' ? 'Start free trial' : cta.label
 
   switch (cta.kind) {
     case 'sales':
@@ -185,7 +189,7 @@ const PlanCta = ({
             else onSubscribe?.(pick)
           }}
         >
-          {cta.label}
+          {label}
           <ArrowRight data-icon="inline-end" />
         </Button>
       )
@@ -228,6 +232,8 @@ export const PlanCard = ({
   const saving = hasPicked ? getCardSaving(tier, option, counterpartTier) : undefined
   const unpickedSaving = hasPicked || isYearly ? undefined : getBestYearlySaving(tier, counterpartTier)
   const features = option?.features?.length ? option.features : tier.features
+  const trialDays = option?.paymentLinkId ? actions.trialDays : undefined
+  const isStruck = Boolean(trialDays) && hasPicked
   const talkToSales = (isPrimaryCta: boolean) =>
     option && (
       <SalesCta
@@ -276,12 +282,19 @@ export const PlanCard = ({
 
         <div className="mt-5 flex flex-col gap-0.5 @2xl:@max-4xl:col-start-1 @2xl:@max-4xl:row-start-3">
           {price && (
-            <div className="flex items-baseline gap-1">
-              <Typography variant="h3">{price.headline}</Typography>
+            <div className={cn('flex items-baseline gap-1', isStruck && 'text-muted-foreground line-through')}>
+              <Typography variant="h3" className={cn(isStruck && 'text-muted-foreground')}>
+                {price.headline}
+              </Typography>
               <Typography variant="paragraph-small" color="muted">
                 {price.suffix}
               </Typography>
             </div>
+          )}
+          {trialDays && (
+            <Typography variant="paragraph-bold" className="text-badge-dot-success" data-testid="plan-trial">
+              Free for {trialDays} days
+            </Typography>
           )}
           {saving && isYearly && (
             <Typography variant="paragraph-small" className="flex items-center gap-1" data-testid="plan-yearly-saving">
