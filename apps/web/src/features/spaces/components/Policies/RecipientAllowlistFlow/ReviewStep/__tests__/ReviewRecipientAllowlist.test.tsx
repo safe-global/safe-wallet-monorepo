@@ -472,16 +472,14 @@ describe('ReviewRecipientAllowlist', () => {
     const fallback = installed[installed.length - 1]
     const [, erc20] = configurations
     const allowOnToken = { ...erc20, policy: fallback.policy, data: '0x' }
-    mockBuild.mockReturnValue({
-      guardState: { status: 'none' },
-      configurations: [allowOnToken, fallback],
-      txs: setupFor({ status: 'none' }, [allowOnToken, fallback]).txs,
-    })
+    const setup = setupFor({ status: 'none' }, [allowOnToken, fallback])
+    mockBuild.mockReturnValue({ guardState: { status: 'none' }, configurations: setup.configurations, txs: setup.txs })
     renderReview()
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const [tokenRule, fallbackRule] = screen.getAllByTestId('allowlist-rule')
+    const rules = screen.getAllByTestId('allowlist-rule')
+    const [tokenRule, fallbackRule] = [rules[0], rules[rules.length - 1]]
     expect(within(tokenRule).queryByText('Any address')).not.toBeInTheDocument()
     expect(within(tokenRule).getByText('USDC')).toBeInTheDocument()
     expect(within(fallbackRule).getByText('Any address')).toBeInTheDocument()
@@ -517,6 +515,35 @@ describe('ReviewRecipientAllowlist', () => {
     const erc20Rule = screen.getAllByTestId('allowlist-rule')[1]
     expect(erc20Rule).toHaveTextContent(OTHER)
     expect(erc20Rule).not.toHaveTextContent(RECIPIENT)
+  })
+
+  it('should, when the configurations in memory differ from the signed first setup, list the rules its calldata configures', () => {
+    const [native, erc20] = configurations
+    const signed = [native, { ...erc20, data: encodeErc20TransferPolicyData([OTHER]) }]
+    mockBuild.mockReturnValue({
+      guardState: { status: 'none' },
+      configurations: setupFor({ status: 'none' }).configurations,
+      txs: setupFor({ status: 'none' }, signed).txs,
+    })
+    renderReview()
+
+    fireEvent.click(screen.getAllByTestId('action-item')[0])
+
+    const erc20Rule = screen.getAllByTestId('allowlist-rule')[1]
+    expect(erc20Rule).toHaveTextContent(OTHER)
+    expect(erc20Rule).not.toHaveTextContent(RECIPIENT)
+  })
+
+  it('should, when the signed request commits to another root than the configurations in memory, list no rules', () => {
+    const guardState: PolicyGuardState = { status: 'known', guardAddress }
+    const { configurations: inMemory, root } = setupFor(guardState)
+    const signed = setupFor(guardState, [configurations[0]])
+    mockBuild.mockReturnValue({ guardState, configurations: inMemory, root, txs: signed.txs })
+    renderReview()
+
+    fireEvent.click(screen.getAllByTestId('action-item')[0])
+
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
   })
 
   it('never shows the configuration root or the raw calldata', () => {
