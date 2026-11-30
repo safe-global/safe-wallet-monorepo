@@ -257,6 +257,44 @@ describe('SpaceAssets', () => {
     expect(screen.getByText('ETH · Staking · Staking')).toBeInTheDocument()
   })
 
+  it('weighs a debt as a negative share of what is held, the other positions adding up to 100%', () => {
+    const position = (name: string, fiatBalance: string, positionType: 'deposit' | 'loan') => ({
+      balance: '1000000',
+      fiatBalance,
+      fiatConversion: '1',
+      fiatBalance24hChange: null,
+      position_type: positionType,
+      tokenInfo: {
+        address: faker.finance.ethereumAddress(),
+        decimals: 6,
+        logoUri: '',
+        name,
+        symbol: name,
+        type: 'ERC20' as const,
+      },
+    })
+    givenSpaceSafes({ address: treasury, chainId: '1' })
+    givenAssets({
+      [`1:${treasury}`]: {
+        ...loaded(),
+        protocols: [
+          {
+            protocol: 'lending',
+            protocol_metadata: { name: 'Lending', icon: { url: null } },
+            fiatTotal: '800',
+            items: [{ name: 'Lending', items: [position('USDC', '1000', 'deposit'), position('GHO', '-200', 'loan')] }],
+          },
+        ],
+      },
+    })
+
+    render(<SpaceAssets />)
+
+    const [deposit, loan] = screen.getAllByTestId('space-assets-row')
+    expect(within(deposit).getByText(formatPercentage(1))).toBeInTheDocument()
+    expect(within(loan).getByText(`-${formatPercentage(0.2)}`)).toBeInTheDocument()
+  })
+
   it('leaves a failed network out of the totals and reloads it from the alert', async () => {
     const refetch = jest.fn()
     givenSpaceSafes({ address: treasury, chainId: '1' }, { address: treasury, chainId: '100' })

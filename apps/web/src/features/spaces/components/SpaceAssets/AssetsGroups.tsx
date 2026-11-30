@@ -28,9 +28,11 @@ const AssetsGroups = ({ groups, isCollapsed, onToggle }: AssetsGroupsProps): Rea
   const currency = useAppSelector(selectCurrency)
   const getName = useSafeNameResolver()
   const chainsOf = (chainIds: string[]) => toChainInfos(chainIds, configs)
-  const total = groups.reduce((sum, group) => sum + group.fiat, 0)
-  // As on the Safe's Assets page, a share of a total that is zero or negative means nothing
-  const weightOf = (fiat: number, of: number) => (of > 0 ? formatPercentage(fiat / of) : undefined)
+  // Weights are shares of what is held, so they add up to 100% and a debt shows as a negative share
+  const positiveTotal = (values: number[]) => values.reduce((sum, value) => sum + Math.max(value, 0), 0)
+  const weightOf = (fiat: number, base: number) =>
+    base > 0 ? `${fiat < 0 ? '-' : ''}${formatPercentage(Math.abs(fiat) / base)}` : undefined
+  const bandsBase = positiveTotal(groups.map((group) => group.fiat))
 
   const subtitleOf = (row: HoldingsRow) =>
     [row.symbol, row.protocol, row.type === 'Token' ? undefined : row.type].filter(Boolean).join(' · ')
@@ -66,7 +68,7 @@ const AssetsGroups = ({ groups, isCollapsed, onToggle }: AssetsGroupsProps): Rea
               }
               title={GROUP_LABELS[group.id]}
               chains={chainsOf(group.chainIds)}
-              weight={weightOf(group.fiat, total)}
+              weight={weightOf(group.fiat, bandsBase)}
               value={<FiatValue value={group.fiat} precise />}
               collapsed={collapsed}
               onToggle={() => onToggle(group.id)}
@@ -80,7 +82,7 @@ const AssetsGroups = ({ groups, isCollapsed, onToggle }: AssetsGroupsProps): Rea
                   subtitle={subtitleOf(row)}
                   chains={chainsOf(row.chainIds)}
                   balance={`${formatAmount(row.amount)} ${row.symbol}`}
-                  weight={weightOf(row.fiat, group.fiat)}
+                  weight={weightOf(row.fiat, positiveTotal(group.rows.map(({ fiat }) => fiat)))}
                   value={<FiatValue value={row.fiat} precise />}
                   change={row.change === undefined ? undefined : <FiatChange change={String(row.change)} inline />}
                   owners={ownersOf(row)}

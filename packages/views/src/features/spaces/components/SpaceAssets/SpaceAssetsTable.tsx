@@ -52,7 +52,10 @@ const SpaceAssetsTable = ({ collapseAll, scrollsX, panelRef, children }: SpaceAs
             {/* As on the Safe's Assets page */}
             <Tooltip>
               <TooltipTrigger render={<span>Weight</span>} />
-              <TooltipContent>Based on total tokens or positions value</TooltipContent>
+              <TooltipContent>
+                Share of what is held: of the tokens or positions for an asset, of the total for a group. Debt shows as
+                a negative share.
+              </TooltipContent>
             </Tooltip>
           </TableHead>
           <TableHead scope="col" className="px-4 py-2.5 text-right">
