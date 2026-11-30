@@ -35,6 +35,7 @@ import type { PolicyConfiguration, SetupCallDescription } from '@/features/polic
 import type { Erc20TransferRecipients } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isTokenCallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
+import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { getRuleKind, type RuleKind } from './ruleKind'
 
@@ -58,7 +59,7 @@ const nameSetterParam = (
 ): AllowlistAddressInfo['name'] => {
   // Removing the guard sets the slot to the zero address, which isn't the guard
   if (sameAddress(value, ZERO_ADDRESS)) return undefined
-  if (name !== 'handler') return POLICY_GUARD_NAME
+  if (name !== 'handler') return isPolicyGuardOnChain(chainId, value) ? POLICY_GUARD_NAME : getAddressInfo(value).name
   return isTokenCallbackHandler(chainId, value) ? TOKEN_CALLBACK_HANDLER_NAME : getAddressInfo(value).name
 }
 
@@ -223,10 +224,13 @@ const AllowlistSetupActions = ({
           <div className="p-2">
             <div className="flex flex-col divide-y divide-border overflow-hidden rounded-sm">
               {calls.map((call, index) => {
-                const description = describeCall(call)
-                const configurations = getConfigurations(call)
+                const described = describeCall(call)
+                // A call counts as a guard call or a Safe setter only when it goes to one of our guards or to the Safe
+                const isGuardCall = described?.target === 'guard' && isPolicyGuardOnChain(chainId, call.to)
+                const isSafeSetter = described?.target === 'safe' && sameAddress(call.to, safeAddress)
+                const description = isGuardCall || isSafeSetter ? described : undefined
+                const configurations = isGuardCall ? getConfigurations(call) : undefined
                 const method = description?.method ?? call.data.slice(0, 10)
-                const isGuardCall = description?.target === 'guard'
                 const contractName = isGuardCall ? POLICY_GUARD_NAME : getAddressInfo(call.to).name
 
                 return (

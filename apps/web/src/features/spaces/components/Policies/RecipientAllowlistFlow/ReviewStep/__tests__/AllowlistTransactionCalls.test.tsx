@@ -11,7 +11,11 @@ import {
   encodeErc20TransferPolicyData,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
-import { getPolicyEngineAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import {
+  getPolicyEngineAddress,
+  getPolicyGuardAddress,
+} from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import * as encoders from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
@@ -20,12 +24,13 @@ import AllowlistTransactionCalls from '../AllowlistTransactionCalls'
 const CHAIN_ID = '11155111'
 
 const SAFE = checksumAddress(faker.finance.ethereumAddress())
-const GUARD = checksumAddress(faker.finance.ethereumAddress())
+const GUARD = getPolicyGuardAddress(CHAIN_ID) ?? ''
 const USDC = checksumAddress(faker.finance.ethereumAddress())
 const POLICY = getPolicyEngineAddress(CHAIN_ID, 'ERC20TransferPolicy') ?? ''
 const RECIPIENT = checksumAddress(faker.finance.ethereumAddress())
 const OTHER = checksumAddress(faker.finance.ethereumAddress())
-const MULTI_SEND = checksumAddress(faker.finance.ethereumAddress())
+const MULTI_SEND =
+  getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ''
 
 const mockResolveName = (address: string): string => (address === RECIPIENT ? 'Alice' : '')
 
@@ -63,9 +68,9 @@ const safeTxOf = (call: Pick<MetaTransactionData, 'to' | 'data'> & { operation?:
     })
     .build()
 
-const multiSendOf = (calls: MetaTransactionData[]) =>
+const multiSendOf = (calls: MetaTransactionData[], multiSend = MULTI_SEND) =>
   safeTxOf({
-    to: MULTI_SEND,
+    to: multiSend,
     data: multiSendInterface.encodeFunctionData('multiSend', [
       encodeMultiSendData(calls.map((call) => ({ ...call, operation: OperationType.Call }))),
     ]),
@@ -249,5 +254,37 @@ describe('AllowlistTransactionCalls', () => {
     const { container } = render(<AllowlistTransactionCalls />)
 
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('should, when a guard function is called on an address that is not one of our guards, not name it the policy guard nor list rules', () => {
+    const otherContract = checksumAddress(faker.finance.ethereumAddress())
+    const configurations = [configurationFor([RECIPIENT])]
+    const apply = encoders.createApplyConfigurationTx(GUARD, configurations)
+    render(<AllowlistTransactionCalls safeTx={safeTxOf({ to: otherContract, data: apply.data })} />)
+
+    expect(screen.queryByText('Policy guard')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('action-item'))
+    expect(screen.queryByTestId('rule-allowed-recipients')).not.toBeInTheDocument()
+  })
+
+  it('should, when setGuard sets a contract that is not one of our guards, not name that contract the policy guard', () => {
+    const otherGuard = checksumAddress(faker.finance.ethereumAddress())
+    const setGuard = encoders.createSetGuardTx(SAFE, otherGuard)
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(setGuard)} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+    expect(screen.queryByText('Policy guard')).not.toBeInTheDocument()
+  })
+
+  it('should, when a batch is not sent to an official MultiSendCallOnly, show it as one call', () => {
+    const configurations = [configurationFor([RECIPIENT])]
+    const unofficialMultiSend = checksumAddress(faker.finance.ethereumAddress())
+    const safeTx = multiSendOf(
+      encoders.createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations }),
+      unofficialMultiSend,
+    )
+    render(<AllowlistTransactionCalls safeTx={safeTx} />)
+
+    expect(screen.getAllByTestId('action-item')).toHaveLength(1)
   })
 })

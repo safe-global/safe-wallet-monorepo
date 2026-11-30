@@ -10,7 +10,7 @@ export type ReviewQueuedAllowlistProps = ReviewTransactionProps & {
   requestedConfigurations?: PolicyConfiguration[]
 }
 
-/** The confirm review of a queued allowlist transaction, with its calls rule by rule instead of the generic decoding. */
+/** The confirm review of a queued allowlist transaction: the same decoding as the queue's review, then its calls rule by rule. */
 const ReviewQueuedAllowlist = ({
   requestedConfigurations,
   children,
@@ -19,7 +19,7 @@ const ReviewQueuedAllowlist = ({
   const { safeTx } = useContext(SafeTxContext)
 
   return (
-    <ConfirmProposedTx {...props} withDecodedData={false} withMultisend={false}>
+    <ConfirmProposedTx {...props}>
       {children}
       <AllowlistTransactionCalls
         safeTx={safeTx}
