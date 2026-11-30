@@ -7,11 +7,10 @@ import {
   CircleCheck,
   Clock,
   KeyRound,
-  Lock,
   PiggyBank,
   Repeat2,
+  ShieldOff,
   Sparkles,
-  TrendingDown,
   Users,
   Wallet,
 } from 'lucide-react'
@@ -23,8 +22,9 @@ import shellCss from '../styles.module.css'
 import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useVisibleBalances } from '@/hooks/useVisibleBalances'
-import { formatSafeAddress, getSafeAddress, type MockSafe } from './fixtures'
-import type { ShellPageKey } from './shellPages'
+import { AppRoutes } from '@/config/routes'
+import { getSafeAddress, getSafeSwitcherDetails, getTrialStatus, MOCK_SPACE_ID, type MockSafe } from './fixtures'
+import { isOnPlan, PLAN_NAMES, SHELL_PAGES, type ShellPageKey } from './shellPages'
 import type { Shell } from './useShell'
 
 // Every figure, name and date on these pages is made up for the demo.
@@ -87,40 +87,113 @@ const SafeAvatar = ({ safe }: { safe: MockSafe }): ReactElement => (
   </span>
 )
 
-/** Pro insights on a plan without them: shown faded, with one way in. */
-const Locked = ({ shell, children }: { shell: Shell; children: ReactNode }): ReactElement => {
-  if (shell.hasPro) return <>{children}</>
-  const plan = hrefOf(shell, 'plan')
+/** The plan a link needs, when the open Workspace isn't on it: the same tag the sidebar shows. */
+const PlanTag = ({ shell, page }: { shell: Shell; page: ShellPageKey }): ReactElement | null => {
+  const { plan } = SHELL_PAGES[page]
+  if (!plan || isOnPlan(SHELL_PAGES[page], shell.context)) return null
+  return <span className={shellCss.planTag}>{PLAN_NAMES[plan]}</span>
+}
+
+const InsightAction = ({
+  shell,
+  page,
+  label,
+}: {
+  shell: Shell
+  page: ShellPageKey
+  label: string
+}): ReactElement | null => {
+  const href = hrefOf(shell, page)
+  if (!href) return null
   return (
-    <div className="relative">
-      <div className="pointer-events-none select-none opacity-40 blur-[1.5px]" aria-hidden>
-        {children}
-      </div>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-background px-5 py-4 text-center shadow-lg">
-          <Lock className="size-4 text-muted-foreground" aria-hidden />
-          <p className="text-sm font-semibold">Insights come with Pro</p>
-          <p className="max-w-60 text-xs text-muted-foreground">
-            See idle cash, runway and signer risk across your Safes.
-          </p>
-          {plan && (
-            <Button size="2xs" nativeButton={false} render={<Link href={plan} />}>
-              Compare plans
+    <span className="flex items-center gap-2 self-start">
+      <Button size="2xs" variant="secondary" nativeButton={false} render={<Link href={href} />}>
+        {label}
+      </Button>
+      <PlanTag shell={shell} page={page} />
+    </span>
+  )
+}
+
+/** Free: what waits for the user's signature, one row per Safe, into that Safe's own queue. Safe pages stay free. */
+const WaitingBySafe = ({ shell }: { shell: Shell }): ReactElement => {
+  const waiting = shell.workspace.safes
+    .map((safe) => ({ safe, count: getSafeSwitcherDetails(safe, false).pending }))
+    .filter(({ count }) => count > 0)
+
+  return (
+    <Section
+      title="Waiting for your signature"
+      description="In each Safe's own queue."
+      action={<PlanTag shell={shell} page="transactions" />}
+    >
+      <Panel>
+        {waiting.map(({ safe, count }) => (
+          <Row key={safe.safe}>
+            <SafeAvatar safe={safe} />
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{safe.name}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{count} to sign</span>
+            <Button
+              size="2xs"
+              variant="outline"
+              nativeButton={false}
+              render={
+                <Link
+                  href={{
+                    pathname: AppRoutes.transactions.queue,
+                    query: { safe: safe.safe, spaceId: MOCK_SPACE_ID },
+                  }}
+                />
+              }
+            >
+              Open queue
             </Button>
-          )}
-        </div>
-      </div>
+          </Row>
+        ))}
+      </Panel>
+    </Section>
+  )
+}
+
+/** Made up: members per Workspace, for the overview's tags. */
+const MEMBERS_ON_PRO = 4
+
+/** The overview's facts: plan, trial, Safes, members, networks and value, as the Safe Overview tags its Safe. */
+const WorkspaceTags = ({ shell }: { shell: Shell }): ReactElement => {
+  const { safes, summary } = shell.workspace
+  const trial = getTrialStatus(shell.scenario)
+  const networks = new Set(safes.flatMap((safe) => getSafeSwitcherDetails(safe, false).chainIds)).size
+  const total = safes.reduce((sum, safe) => sum + (Number.isFinite(safe.balance) ? safe.balance : 0), 0)
+  const tags = [
+    summary.badge,
+    trial && trial.stage !== 'ended' ? `Trial, ${trial.daysLeft} days left` : undefined,
+    `${safes.length} ${safes.length === 1 ? 'Safe' : 'Safes'}`,
+    `${shell.hasPro ? MEMBERS_ON_PRO : 1} ${shell.hasPro ? 'members' : 'member'}`,
+    `${networks} ${networks === 1 ? 'network' : 'networks'}`,
+    usd(total),
+  ].filter((tag): tag is string => !!tag)
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-testid="unified-workspace-tags">
+      {tags.map((tag) => (
+        <Badge key={tag} variant="outline" size="sm">
+          {tag}
+        </Badge>
+      ))}
     </div>
   )
 }
 
-/** Workspace Home: only what no other page shows, from looking across Safes, across time and at your own role. */
+/**
+ * Workspace Home: only what no other page shows, from looking across Safes and at your own role.
+ * The insights are the ones today's data can compute (owners, threshold, balances, recovery); they're free on every
+ * plan, and only the follow-up actions need a paid plan.
+ */
 export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
   const safes = shell.workspace.safes
   const [first, second = first, third = first] = safes
   const transactions = hrefOf(shell, 'transactions')
-  const treasury = hrefOf(shell, 'earn')
-  const policies = hrefOf(shell, 'policies')
+  const isOnStarter = isOnPlan(SHELL_PAGES.transactions, shell.context)
 
   const yourTurn = [
     {
@@ -135,141 +208,135 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
 
   return (
     <main
-      className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 p-6 md:p-10"
+      className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10"
       data-testid="unified-workspace-home"
     >
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Home</h1>
-        <p className="text-sm text-muted-foreground">
-          What needs you across {shell.workspace.name}, and what to do next.
-        </p>
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-bold">{shell.workspace.name}</h1>
+        <WorkspaceTags shell={shell} />
       </header>
 
-      <div className="grid gap-8 xl:grid-cols-2">
-        <Section
-          title="Ready to sign"
-          action={
-            <Button size="2xs" variant="secondary">
-              Sign all 3
-            </Button>
-          }
-        >
-          <Panel>
-            {yourTurn.map((item) => (
-              <Row key={item.what}>
-                <SafeAvatar safe={item.safe} />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium">{item.what}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {item.safe.name} · {item.why}
+      {isOnStarter ? (
+        <div className="grid gap-8 xl:grid-cols-2">
+          <Section
+            title="Ready to sign"
+            action={
+              <Button size="2xs" variant="secondary">
+                Sign all 3
+              </Button>
+            }
+          >
+            <Panel>
+              {yourTurn.map((item) => (
+                <Row key={item.what}>
+                  <SafeAvatar safe={item.safe} />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-medium">{item.what}</span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {item.safe.name} · {item.why}
+                    </span>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="size-3.5" aria-hidden />
+                    {item.waiting}
                   </span>
-                </div>
-                <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                  <Clock className="size-3.5" aria-hidden />
-                  {item.waiting}
-                </span>
-                {transactions && (
-                  <Button size="2xs" variant="outline" nativeButton={false} render={<Link href={transactions} />}>
-                    Review
-                  </Button>
-                )}
-              </Row>
-            ))}
-          </Panel>
-        </Section>
-
-        <Section title="Recent activity">
-          <Panel>
-            {[
-              { icon: ArrowUpRight, text: `4 transactions executed, ${usd(1_240_000)} out` },
-              { icon: Users, text: 'A new member joined: finance lead' },
-              { icon: KeyRound, text: `${second.name} now needs 3 of 5 signatures` },
-              { icon: ArrowDownLeft, text: `${usd(380_000)} received into ${first.name}` },
-            ].map(({ icon: Icon, text }) => (
-              <Row key={text}>
-                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="text-sm">{text}</span>
-              </Row>
-            ))}
-          </Panel>
-        </Section>
-      </div>
-
-      <Locked shell={shell}>
-        <div className="flex flex-col gap-8">
-          <Section title="Insights">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {[
-                {
-                  icon: PiggyBank,
-                  title: `${usd(3_400_000)} idle`,
-                  text: "Stablecoins that haven't moved in 60 days.",
-                  action: treasury && { label: 'Deposit', href: treasury },
-                },
-                {
-                  icon: CircleAlert,
-                  title: '71% in one Safe',
-                  text: `Most of your value sits in ${first.name}.`,
-                },
-                { icon: Clock, title: 'About 22 months of runway', text: `Monthly outflow averages ${usd(410_000)}.` },
-                { icon: TrendingDown, title: 'Outflows 3× higher', text: 'This week, against the 90-day average.' },
-              ].map(({ icon: Icon, title, text, action }) => (
-                <Panel key={title} className="flex flex-col gap-2 p-4">
-                  <Icon className="size-4 text-muted-foreground" aria-hidden />
-                  <span className="text-sm font-semibold">{title}</span>
-                  <span className="text-xs text-muted-foreground">{text}</span>
-                  {action && (
-                    <Button
-                      size="2xs"
-                      variant="secondary"
-                      className="self-start"
-                      nativeButton={false}
-                      render={<Link href={action.href} />}
-                    >
-                      {action.label}
+                  {transactions && (
+                    <Button size="2xs" variant="outline" nativeButton={false} render={<Link href={transactions} />}>
+                      Review
                     </Button>
                   )}
-                </Panel>
-              ))}
-            </div>
-          </Section>
-
-          <Section title="Signer health">
-            <Panel>
-              {[
-                { text: `One signer is on ${Math.max(safes.length - 1, 1)} of ${safes.length} Safes`, critical: true },
-                { text: `${third.name} needs only 1 of 3 signatures`, critical: true },
-                { text: "2 signers haven't signed in 90 days", critical: false },
-                { text: 'Reaching the threshold takes 2.4 days on average', critical: false },
-              ].map(({ text, critical }) => (
-                <Row key={text}>
-                  <span
-                    className={cn(
-                      'size-2 shrink-0 rounded-full',
-                      critical ? 'bg-warning-strong' : 'bg-muted-foreground/40',
-                    )}
-                    aria-hidden
-                  />
-                  <span className="text-sm">{text}</span>
                 </Row>
               ))}
             </Panel>
           </Section>
 
-          <Panel className="flex items-center gap-4 p-4">
-            <Sparkles className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-sm font-semibold">Next step: require 2 of 3 on {third.name}</span>
-              <span className="text-xs text-muted-foreground">Today one key can move its funds.</span>
-            </div>
-            {policies && (
-              <Button size="2xs" nativeButton={false} render={<Link href={policies} />}>
-                Fix it
-              </Button>
-            )}
-          </Panel>
+          <Section title="Recent activity">
+            <Panel>
+              {[
+                { icon: ArrowUpRight, text: `4 transactions executed, ${usd(1_240_000)} out` },
+                { icon: Users, text: 'A new member joined: finance lead' },
+                { icon: KeyRound, text: `${second.name} now needs 3 of 5 signatures` },
+                { icon: ArrowDownLeft, text: `${usd(380_000)} received into ${first.name}` },
+              ].map(({ icon: Icon, text }) => (
+                <Row key={text}>
+                  <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="text-sm">{text}</span>
+                </Row>
+              ))}
+            </Panel>
+          </Section>
         </div>
-      </Locked>
+      ) : (
+        <WaitingBySafe shell={shell} />
+      )}
+
+      <Section title="Insights">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              icon: CircleAlert,
+              title: '71% in one Safe',
+              text: `Most of your value sits in ${first.name}.`,
+              action: undefined,
+            },
+            {
+              icon: KeyRound,
+              title: `One signer on ${Math.max(safes.length - 1, 1)} Safes`,
+              text: 'If that key is lost, those Safes stall together.',
+              action: { page: 'security' as const, label: 'Review' },
+            },
+            {
+              icon: ShieldOff,
+              title: `No recovery on ${second.name}`,
+              text: 'Nobody can step in if its signers lose access.',
+              action: { page: 'policies' as const, label: 'Set up' },
+            },
+            {
+              icon: PiggyBank,
+              title: `${usd(3_400_000)} in stablecoins`,
+              text: 'Held across your Safes, not deposited anywhere.',
+              action: { page: 'earn' as const, label: 'Deposit' },
+            },
+          ].map(({ icon: Icon, title, text, action }) => (
+            <Panel key={title} className="flex flex-col gap-2 p-4">
+              <Icon className="size-4 text-muted-foreground" aria-hidden />
+              <span className="text-sm font-semibold">{title}</span>
+              <span className="text-xs text-muted-foreground">{text}</span>
+              {action && <InsightAction shell={shell} page={action.page} label={action.label} />}
+            </Panel>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Signer health">
+        <Panel>
+          {[
+            { text: `One signer is on ${Math.max(safes.length - 1, 1)} of ${safes.length} Safes`, critical: true },
+            { text: `${third.name} needs only 1 of 3 signatures`, critical: true },
+            { text: `${second.name} has no recovery set up`, critical: false },
+          ].map(({ text, critical }) => (
+            <Row key={text}>
+              <span
+                className={cn(
+                  'size-2 shrink-0 rounded-full',
+                  critical ? 'bg-warning-strong' : 'bg-muted-foreground/40',
+                )}
+                aria-hidden
+              />
+              <span className="text-sm">{text}</span>
+            </Row>
+          ))}
+        </Panel>
+      </Section>
+
+      <Panel className="flex items-center gap-4 p-4">
+        <Sparkles className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-semibold">Next step: require 2 of 3 on {third.name}</span>
+          <span className="text-xs text-muted-foreground">Today one key can move its funds.</span>
+        </div>
+        <InsightAction shell={shell} page="policies" label="Fix it" />
+      </Panel>
     </main>
   )
 }
@@ -287,14 +354,14 @@ export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
   const transactions = hrefOf(shell, 'transactions')
 
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 p-6 md:p-10" data-testid="unified-safe-overview">
+    <main
+      className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10"
+      data-testid="unified-safe-overview"
+    >
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">Overview</h1>
         {safe && (
           <div className="flex flex-wrap items-center gap-1.5" data-testid="unified-overview-tags">
-            <Badge variant="outline" size="sm" className="font-mono">
-              {formatSafeAddress(safe.safe)}
-            </Badge>
             {chain && (
               <Badge variant="outline" size="sm">
                 {chain.chainName}

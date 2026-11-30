@@ -50,7 +50,7 @@ export const SafeItem = ({ shell }: { shell: Shell }): ReactElement | null => {
         >
           <ChevronsUpDown aria-hidden />
         </PopoverTrigger>
-        <PopoverContent side={isMobile ? 'bottom' : 'right'} align="start" className="w-64 p-2">
+        <PopoverContent side={isMobile ? 'bottom' : 'right'} align="start" className="w-80 p-2">
           <SafeList
             workspace={workspace}
             selected={pickedSafe.safe}

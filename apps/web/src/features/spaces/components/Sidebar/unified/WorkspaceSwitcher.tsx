@@ -1,10 +1,10 @@
 import { useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronRight, ChevronsUpDown, Feather, Plus, Sparkles, UserRound } from 'lucide-react'
-import { SidebarMenuButton, useSidebar } from '@safe-global/views/components/ui/sidebar'
+import { SidebarMenuAction, SidebarMenuButton, useSidebar } from '@safe-global/views/components/ui/sidebar'
 import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
-import { Badge } from '@safe-global/views/components/ui/badge'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Separator } from '@safe-global/views/components/ui/separator'
 import { cn } from '@safe-global/views/utils/cn'
 import { AppRoutes } from '@/config/routes'
@@ -12,7 +12,7 @@ import css from '../styles.module.css'
 import { formatSafeCount, getWorkspaceColor, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
 import { MENU_ROW_CLASS, SafeList } from './SafeList'
 import { PREVIEW_ROUTE, type WorkspaceId } from './scenario'
-import { SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
+import { PLAN_NAMES, SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
 import type { Shell } from './useShell'
 
 const TONE_CLASS: Record<PlanSummary['tone'], string> = {
@@ -121,7 +121,7 @@ export const WorkspaceMenu = ({
         className={
           isStacked
             ? 'py-1 pl-2'
-            : 'absolute top-0 left-full z-10 ml-2 w-64 rounded-lg bg-popover p-2 shadow-lg ring-1 ring-foreground/10'
+            : 'absolute top-0 left-full z-10 ml-2 w-80 rounded-lg bg-popover p-2 shadow-lg ring-1 ring-foreground/10'
         }
       >
         <SafeList
@@ -187,7 +187,9 @@ export const WorkspaceMenu = ({
                       <page.icon className={cn('size-4', css.dropdownIcon)} aria-hidden />
                     </IconSlot>
                     <span className="flex-1">{page.label}</span>
-                    {link.kind === 'preview' && <span className="text-xs text-muted-foreground">Pro</span>}
+                    {link.kind === 'preview' && (
+                      <span className={css.planTag}>{page.plan ? PLAN_NAMES[page.plan] : 'Pro'}</span>
+                    )}
                     {role === 'member' && READ_ONLY_FOR_MEMBERS.includes(key) && (
                       <span className="text-xs text-muted-foreground">View only</span>
                     )}
@@ -229,7 +231,7 @@ export const WorkspaceMenu = ({
               data-testid="unified-trial-cta"
             >
               <IconSlot>
-                <Sparkles className="size-4 text-green-500" aria-hidden />
+                <Sparkles className="size-4 text-muted-foreground" aria-hidden />
               </IconSlot>
               {role === 'admin' ? TRIAL_CTA : 'See what Pro adds'}
             </Link>
@@ -266,55 +268,106 @@ export const WorkspaceMenu = ({
               {safeListFor(w)}
             </div>
           ))}
-        <Link
-          href={AppRoutes.welcome.createSpace}
-          className={ROW_CLASS}
-          onClick={close}
-          onMouseEnter={() => setListed(null)}
-          data-testid="unified-new-workspace"
-        >
-          <span className="flex size-6 shrink-0 items-center justify-center">
-            <Plus className="size-4 text-muted-foreground" aria-hidden />
-          </span>
-          <span className="flex-1">New workspace</span>
-        </Link>
+        {/* Creating a Workspace is free and needs only a wallet signature: the answer to "do I need an email?". */}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Link
+                href={AppRoutes.welcome.createSpace}
+                className={ROW_CLASS}
+                onClick={close}
+                onMouseEnter={() => setListed(null)}
+                data-testid="unified-new-workspace"
+              />
+            }
+          >
+            <span className="flex size-6 shrink-0 items-center justify-center">
+              <Plus className="size-4 text-muted-foreground" aria-hidden />
+            </span>
+            <span className="flex-1">
+              {workspace.context === 'accounts' ? 'Create a free Workspace' : 'New workspace'}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="right">Free. Sign in with your wallet, no email required</TooltipContent>
+        </Tooltip>
       </PopoverContent>
     </Popover>
   )
 }
 
-/** The switcher as the sidebar's first item. */
+/**
+ * The sidebar's first item. The row is the Workspace's overview, as a Safe row is the Safe's; the chevron beside it
+ * opens the menu to switch. On the rail the avatar opens the menu, whose top row leads to the overview.
+ */
 export const WorkspaceSwitcher = ({ shell }: { shell: Shell }): ReactElement => {
   const { workspace } = shell
-  const { isMobile, setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile, state } = useSidebar()
+  const isRail = state === 'collapsed' && !isMobile
+  const summary = workspace.summary.short ?? workspace.summary.label
+  const onNavigate = () => isMobile && setOpenMobile(false)
 
-  return (
-    <WorkspaceMenu
-      shell={shell}
-      isStacked={isMobile}
-      onNavigate={() => isMobile && setOpenMobile(false)}
-      trigger={
-        <SidebarMenuButton
-          size="lg"
-          className={css.spaceSelector}
-          aria-label={`${workspace.name}, ${workspace.summary.short ?? workspace.summary.label}, ${formatSafeCount(workspace.safes.length)}. Switch workspace or Safe`}
-          data-testid="unified-workspace-switcher"
-        />
-      }
-    >
+  const content = (
+    <>
       <ContextAvatar workspace={workspace} />
       <div className={css.spaceSelectorText}>
         <span className={css.spaceSelectorName}>{workspace.name}</span>
         <span className={cn(css.spaceSelectorSubtitle, 'block truncate', TONE_CLASS[workspace.summary.tone])}>
-          {workspace.summary.short ?? workspace.summary.label}
+          {summary}
         </span>
       </div>
-      <span className="ml-auto flex shrink-0 items-center gap-1 group-data-[collapsible=icon]:hidden">
-        <Badge variant="secondary" size="sm" className={css.switcherCount} aria-hidden>
-          {workspace.safes.length}
-        </Badge>
-        <ChevronsUpDown className="size-4" aria-hidden />
-      </span>
-    </WorkspaceMenu>
+    </>
+  )
+
+  if (isRail) {
+    return (
+      <WorkspaceMenu
+        shell={shell}
+        isStacked={false}
+        onNavigate={onNavigate}
+        trigger={
+          <SidebarMenuButton
+            size="lg"
+            className={css.spaceSelector}
+            aria-label={`${workspace.name}, ${summary}. Switch workspace or Safe`}
+            data-rail-tip={`${workspace.name}\n${workspace.summary.label}`}
+            data-testid="unified-workspace-switcher"
+          />
+        }
+      >
+        {content}
+      </WorkspaceMenu>
+    )
+  }
+
+  return (
+    <>
+      <SidebarMenuButton
+        size="lg"
+        isActive={shell.pageKey === 'overview' && !shell.safe}
+        className={cn(css.spaceSelector, css.sidebarNavItem)}
+        aria-label={`${workspace.name}, ${summary}, overview`}
+        onClick={() => {
+          onNavigate()
+          void shell.pickSafe(workspace.id, null, 'overview')
+        }}
+        data-testid="unified-workspace-overview"
+      >
+        {content}
+      </SidebarMenuButton>
+      <WorkspaceMenu
+        shell={shell}
+        isStacked={isMobile}
+        onNavigate={onNavigate}
+        trigger={
+          <SidebarMenuAction
+            className="text-muted-foreground"
+            aria-label="Switch workspace or Safe"
+            data-testid="unified-workspace-switcher"
+          />
+        }
+      >
+        <ChevronsUpDown aria-hidden />
+      </WorkspaceMenu>
+    </>
   )
 }

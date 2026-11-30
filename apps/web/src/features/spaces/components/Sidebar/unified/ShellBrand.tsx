@@ -67,7 +67,7 @@ export const ShellBrand = ({ isRail, onToggle, onSearch, className }: ShellBrand
               {shell.hasPro ? 'Pro' : 'Free'}
             </span>
           </Link>
-          <span className="flex items-center">
+          <span className={cn('flex items-center', css.brandTools)}>
             <IconAction onClick={onSearch} aria-label="Search">
               <Search className="size-5" strokeWidth={ICON_STROKE} />
             </IconAction>

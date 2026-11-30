@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
-import { Minus, SlidersHorizontal, X } from 'lucide-react'
+import { SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { cn } from '@safe-global/views/utils/cn'
 import { ShadcnProvider } from '@safe-global/views/components/ui/ShadcnProvider'
 import { useDarkMode } from '@/hooks/useDarkMode'
+import { useIsBelowMd } from '@/hooks/useMediaQuery'
 import { useRouter } from 'next/router'
 import { AppRoutes } from '@/config/routes'
 import { getMockSafes, getPersonalSafes, hasWorkspace, isInWorkspace, MOCK_SPACE_ID } from './fixtures'
-import { PLAN_OPTIONS, turnPrototypeOff, useScenario, type Scenario, type WorkspaceId } from './scenario'
+import { PLAN_OPTIONS, useScenario, type Scenario, type WorkspaceId } from './scenario'
 
 /** Whether the state bar is tucked away, kept across reloads and stories. */
 const HIDDEN_KEY = 'unifiedSidebarPrototype.barHidden'
 
+/** The status bar's "Prototype" button sends this to show or hide the panel. */
+export const SCENARIO_TOGGLE_EVENT = 'unified-scenario-toggle'
+
 type Option<T> = { value: T; label: string }
 
+/** One row of the panel: a label, then a compact segmented control. */
 const Segment = <T extends string | number>({
   label,
   options,
@@ -26,21 +31,31 @@ const Segment = <T extends string | number>({
   value: T
   onChange: (value: T) => void
 }): ReactElement => (
-  <div role="radiogroup" aria-label={label} className="flex items-center gap-1">
-    <span className="pr-1 text-xs text-muted-foreground">{label}</span>
-    {options.map((option) => (
-      <Button
-        key={option.value}
-        size="xs"
-        variant={option.value === value ? 'default' : 'ghost'}
-        role="radio"
-        aria-checked={option.value === value}
-        onClick={() => onChange(option.value)}
-      >
-        {option.label}
-      </Button>
-    ))}
-  </div>
+  <>
+    <span className="text-[11px] text-muted-foreground">{label}</span>
+    <div role="radiogroup" aria-label={label} className="flex w-fit flex-wrap gap-0.5 rounded-md bg-muted p-0.5">
+      {options.map((option) => {
+        const isSelected = option.value === value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              'h-6 cursor-pointer rounded-[5px] px-2 text-xs whitespace-nowrap transition-colors',
+              isSelected
+                ? 'bg-background font-medium text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
+  </>
 )
 
 const LAYOUT_OPTIONS: Option<Scenario['layout']>[] = [
@@ -72,6 +87,8 @@ const ROLE_OPTIONS: Option<Scenario['role']>[] = [
 export const ScenarioBar = (): ReactElement | null => {
   const [scenario, update] = useScenario()
   const isDarkMode = useDarkMode()
+  const isNarrow = useIsBelowMd()
+  const hasStatusBar = scenario.surface === 'whitePage' && !isNarrow
   const [isMounted, setIsMounted] = useState(false)
   const [isMinimized, setIsMinimizedState] = useState(false)
   const setIsMinimized = useCallback((next: boolean) => {
@@ -83,6 +100,7 @@ export const ScenarioBar = (): ReactElement | null => {
     }
   }, [])
   const router = useRouter()
+  const panelRef = useRef<HTMLDivElement>(null)
 
   // Each side opens where it starts: the Workspace on All Safes, My accounts on its first Safe.
   const openWorkspace = (id: WorkspaceId) => {
@@ -149,12 +167,9 @@ export const ScenarioBar = (): ReactElement | null => {
     setIsMinimizedState(stored === null ? window.matchMedia('(max-width: 767px)').matches : stored === 'true')
   }, [])
 
-  // Backslash hides and shows the bar, unless you are typing.
+  // Backslash, or the status bar's button, hides and shows the bar, unless you are typing.
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== '\\' || event.metaKey || event.ctrlKey || event.altKey) return
-      const target = event.target as HTMLElement | null
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+    const toggle = () =>
       setIsMinimizedState((hidden) => {
         try {
           window.localStorage.setItem(HIDDEN_KEY, hidden ? 'false' : 'true')
@@ -163,72 +178,102 @@ export const ScenarioBar = (): ReactElement | null => {
         }
         return !hidden
       })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '\\' || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      toggle()
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener(SCENARIO_TOGGLE_EVENT, toggle)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener(SCENARIO_TOGGLE_EVENT, toggle)
+    }
   }, [])
+
+  useEffect(() => {
+    if (isMinimized) return
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element | null
+      if (!target || panelRef.current?.contains(target)) return
+      if (target.closest('[data-testid="unified-status-scenario"], [data-testid="unified-scenario-show"]')) return
+      setIsMinimized(true)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [isMinimized, setIsMinimized])
 
   if (!isMounted) return null
 
   return createPortal(
     <ShadcnProvider dark={isDarkMode}>
       {isMinimized ? (
-        <Button
-          size="xs"
-          variant="outline"
-          className={cn(
-            'fixed right-3 z-[var(--z-overlay)]',
-            scenario.surface === 'whitePage' ? 'bottom-11' : 'bottom-3',
-          )}
-          onClick={() => setIsMinimized(false)}
-          title={'Show the prototype states (\\)'}
-          data-testid="unified-scenario-show"
-        >
-          <SlidersHorizontal aria-hidden />
-          Prototype states
-          <kbd className="rounded border border-border px-1 font-mono text-[10px] text-muted-foreground">{'\\'}</kbd>
-        </Button>
-      ) : (
-        <div
-          role="toolbar"
-          aria-label="Prototype states"
-          className="fixed bottom-3 left-1/2 z-[var(--z-overlay)] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-border bg-popover px-3 py-2 text-popover-foreground shadow-md"
-          data-testid="unified-scenario-bar"
-        >
-          <Segment label="View" options={LAYOUT_OPTIONS} value={scenario.layout} onChange={openView} />
-          <Segment
-            label="Surface"
-            options={SURFACE_OPTIONS}
-            value={scenario.surface}
-            onChange={(surface) => update({ surface })}
-          />
-          <Segment
-            label="Workspace"
-            options={WORKSPACE_OPTIONS}
-            value={isInWorkspace(scenario) ? scenario.tier : 'accounts'}
-            onChange={openWorkspace}
-          />
-          <Segment label="Plan" options={PLAN_OPTIONS} value={scenario.plan} onChange={(plan) => update({ plan })} />
-          <Segment
-            label="Safes"
-            options={SAFE_OPTIONS}
-            value={scenario.safes}
-            onChange={(safes) => update({ safes })}
-          />
-          <Segment label="Role" options={ROLE_OPTIONS} value={scenario.role} onChange={(role) => update({ role })} />
+        // White page on desktop has the button in its status bar instead.
+        !hasStatusBar && (
           <Button
             size="xs"
-            variant="ghost"
-            onClick={() => setIsMinimized(true)}
-            title={'Hide (\\)'}
-            data-testid="unified-scenario-hide"
+            variant="outline"
+            className="fixed right-3 bottom-3 z-[var(--z-overlay)]"
+            onClick={() => setIsMinimized(false)}
+            title={'Show the prototype panel (\\)'}
+            data-testid="unified-scenario-show"
           >
-            <Minus aria-hidden />
-            Hide
+            <SlidersHorizontal aria-hidden />
+            Prototype
+            <kbd className="rounded border border-border px-1 font-mono text-[10px] text-muted-foreground">{'\\'}</kbd>
           </Button>
-          <Button size="xs" variant="ghost" onClick={turnPrototypeOff} aria-label="Turn the prototype off">
-            <X aria-hidden />
-          </Button>
+        )
+      ) : (
+        <div
+          ref={panelRef}
+          role="toolbar"
+          aria-label="Prototype"
+          className={cn(
+            'fixed left-1/2 z-[var(--z-overlay)] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-2 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-lg',
+            hasStatusBar ? 'bottom-10' : 'bottom-3',
+          )}
+          data-testid="unified-scenario-bar"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-xs font-medium">
+              <SlidersHorizontal className="size-3.5 text-muted-foreground" aria-hidden />
+              Prototype
+            </span>
+            <button
+              type="button"
+              className="flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              onClick={() => setIsMinimized(true)}
+              aria-label="Close the prototype panel"
+              title={'Close (\\)'}
+              data-testid="unified-scenario-hide"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </div>
+          <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5">
+            <Segment label="View" options={LAYOUT_OPTIONS} value={scenario.layout} onChange={openView} />
+            <Segment
+              label="Surface"
+              options={SURFACE_OPTIONS}
+              value={scenario.surface}
+              onChange={(surface) => update({ surface })}
+            />
+            <Segment
+              label="Workspace"
+              options={WORKSPACE_OPTIONS}
+              value={isInWorkspace(scenario) ? scenario.tier : 'accounts'}
+              onChange={openWorkspace}
+            />
+            <Segment label="Plan" options={PLAN_OPTIONS} value={scenario.plan} onChange={(plan) => update({ plan })} />
+            <Segment
+              label="Safes"
+              options={SAFE_OPTIONS}
+              value={scenario.safes}
+              onChange={(safes) => update({ safes })}
+            />
+            <Segment label="Role" options={ROLE_OPTIONS} value={scenario.role} onChange={(role) => update({ role })} />
+          </div>
         </div>
       )}
     </ShadcnProvider>,

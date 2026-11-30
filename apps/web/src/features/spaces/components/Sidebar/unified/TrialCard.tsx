@@ -84,20 +84,9 @@ export const TrialCard = ({ shell }: { shell: Shell }): ReactElement | null => {
             {dismiss}
           </div>
           {isAdmin && (
-            <div className="flex items-center gap-3">
-              <Link
-                href={href}
-                className={cn(
-                  'text-muted-foreground transition-opacity hover:underline focus-visible:opacity-100',
-                  isActive ? 'opacity-100' : 'opacity-0',
-                )}
-              >
-                Compare plans
-              </Link>
-              <Link href={href} className="font-medium hover:underline">
-                Upgrade
-              </Link>
-            </div>
+            <Link href={href} className="font-medium hover:underline">
+              Compare plans
+            </Link>
           )}
         </>
       ) : (
@@ -116,29 +105,18 @@ export const TrialCard = ({ shell }: { shell: Shell }): ReactElement | null => {
           )}
           {body && <p className="text-muted-foreground">{body}</p>}
           {isAdmin ? (
-            <div className="mt-auto flex flex-col items-center gap-2">
-              <Link
-                href={href}
-                className={cn(
-                  'text-muted-foreground transition-opacity hover:underline focus-visible:opacity-100',
-                  isActive ? 'opacity-100' : 'opacity-0',
-                )}
-              >
-                Compare plans
-              </Link>
-              <Button
-                size="2xs"
-                variant={isActive ? 'default' : 'secondary'}
-                className="w-full"
-                nativeButton={false}
-                render={<Link href={href} />}
-                data-testid="unified-trial-upgrade"
-              >
-                Upgrade
-              </Button>
-            </div>
+            <Button
+              size="2xs"
+              variant="secondary"
+              className="w-full"
+              nativeButton={false}
+              render={<Link href={href} />}
+              data-testid="unified-trial-upgrade"
+            >
+              Compare plans
+            </Button>
           ) : (
-            <p className="mt-auto font-medium">Ask an admin to upgrade.</p>
+            <p className="font-medium">Ask an admin to upgrade.</p>
           )}
         </>
       )}

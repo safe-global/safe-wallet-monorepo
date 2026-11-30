@@ -487,17 +487,12 @@
   )
   .trialOverlay {
   display: flex;
-  min-height: calc(100% - 12px);
   flex-direction: column;
-}
-
-.footerAboveStatus:has(.trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])) .trialOverlay {
-  min-height: calc(100% - 36px);
 }
 
 /* The footer is short here (API, What's new, Help), so it makes room for the card rather than letting it cover the list. */
 .footerAboveStatus:has(.trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])) {
-  min-height: 196px;
+  min-height: 164px;
 }
 
 .trialOverlay > [data-testid^='unified-trial-card-'] {
@@ -1363,4 +1358,130 @@ button.statusItem:is(:hover, [aria-expanded='true']) {
 
 .footerAboveStatus:has(.trialOverlay [data-testid='unified-footer-card-free']) {
   min-height: 164px;
+}
+
+/* The plan a locked item needs, as a quiet outlined tag beside it. */
+.planTag {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid var(--color-border-light, var(--border));
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--sidebar-muted, #737373);
+}
+
+/* A locked row's "Pro" tag shows only while the row is hovered or focused. */
+.hoverTag {
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+
+.sidebarNavItem:is(:hover, :focus-visible, [data-popup-open]) .hoverTag {
+  opacity: 1;
+}
+
+/* On the icon rail the footer cards hide, and the footer drops the room it keeps for them. Important: the card's
+   own layout rule above is more specific. */
+:global(.group[data-collapsible='icon']) .trialOverlay {
+  display: none !important;
+}
+
+:global(.group[data-collapsible='icon']) .footerAboveStatus:has(.trialOverlay) {
+  min-height: 0;
+}
+
+/* The folded rail: 32px buttons with 16px icons, centred on the rail like the logo above them. */
+:global(.group[data-collapsible='icon']) .refined [data-sidebar='menu-button'] {
+  width: 32px !important;
+  height: 32px !important;
+  margin-inline: auto;
+  padding: 8px !important;
+}
+
+:global(.group[data-collapsible='icon']) .refined [data-sidebar='menu-button'] svg:global(.lucide) {
+  width: 16px;
+  height: 16px;
+}
+
+/* The top bar's tools: no margin round each button, 4px between them. */
+.barTools,
+.barTools > div {
+  gap: 4px;
+}
+
+.barTools [data-slot='button'] {
+  margin: 0;
+}
+
+/* Tooltips the shell draws itself sit outside the theme wrapper, so they take the global tokens: ink on paper, flipped. */
+.floatingTip {
+  z-index: 1200;
+  background-color: var(--color-text-primary);
+  color: var(--color-background-paper);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+}
+
+/* The breadcrumbs' first step: Home, as a 32px icon button like the bar's others. */
+.crumbHome {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--sidebar-muted, #737373);
+  cursor: pointer;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.crumbHome:hover,
+.crumbHome[aria-current] {
+  color: var(--sidebar-foreground);
+}
+
+.crumbHome:hover {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.crumbHome svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The Workspace row in the main list: a 32px row like Assets, grey only when hovered or open. */
+.refined .spaceSelector {
+  height: 32px;
+  min-height: 32px;
+}
+
+.refined .spaceSelector:not([data-active], :hover) {
+  background-color: transparent;
+}
+
+/* The right-hand icons share one column: the sidebar toggle, the switcher's chevron and the section chevrons. */
+.refined [data-sidebar='menu-action'][data-testid='unified-workspace-switcher'] {
+  right: 8px !important;
+}
+
+.brandTools {
+  margin-right: -2px;
+}
+
+/* The network chip keeps its logo round: nothing in it shrinks when the breadcrumbs run short of room. */
+.crumbChips,
+.crumbChips [data-testid='space-chain-navigation-button'],
+.crumbChips [data-testid='space-chain-navigation-button'] > *,
+.crumbChips [data-testid='chain-logo'],
+.crumbChips [data-testid='chain-indicator-network-logo-img'] {
+  flex-shrink: 0;
+}
+
+.crumbChips [data-testid='chain-indicator-network-logo-img'] {
+  aspect-ratio: 1;
+  border-radius: 50%;
 }

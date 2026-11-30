@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { Check, ChevronDown, ChevronRight, Copy, Layers2, Menu, Moon, Plus, Sun } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, House, Layers2, Menu, Moon, Plus, Sun } from 'lucide-react'
 import IconAction from '@safe-global/views/components/common/IconAction'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
@@ -33,11 +33,12 @@ const CRUMB_LINK_CLASS =
 
 const Separator = (): ReactElement => <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
 
-/** Where you are: the workspace, the open Safe with its address, then the page. Each step but the last goes back up. */
+/** Where you are: Home (the Workspace's overview), the open Safe with its address, then the page. */
 const Breadcrumbs = ({ shell }: { shell: Shell }): ReactElement => {
   const { workspace, pickedSafe, pageKey } = shell
   const page = pageKey ? SHELL_PAGES[pageKey] : undefined
-  const pageLabel = page && ((!pickedSafe && page.workspaceLabel) || page.label)
+  const isWorkspaceHome = pageKey === 'overview' && !pickedSafe
+  const pageLabel = isWorkspaceHome ? undefined : page && ((!pickedSafe && page.workspaceLabel) || page.label)
 
   return (
     <nav
@@ -47,10 +48,13 @@ const Breadcrumbs = ({ shell }: { shell: Shell }): ReactElement => {
     >
       <button
         type="button"
-        className={CRUMB_LINK_CLASS}
+        className={css.crumbHome}
+        aria-label={workspace.name}
+        aria-current={isWorkspaceHome ? 'page' : undefined}
         onClick={() => void shell.pickSafe(workspace.id, null, 'overview')}
+        data-testid="unified-crumb-home"
       >
-        {workspace.name}
+        <House strokeWidth={1.5} aria-hidden />
       </button>
       {pickedSafe && (
         <>
@@ -303,8 +307,10 @@ export const UnifiedAppBar = ({
             >
               <Breadcrumbs shell={shell} />
               <span className="flex-1" />
-              <ThemeToggle />
-              {renderTools({ showSafeTools: !!shell.safe && isWide, isCompact: false })}
+              <span className={cn('flex items-center', css.barTools)}>
+                <ThemeToggle />
+                {renderTools({ showSafeTools: !!shell.safe && isWide, isCompact: false })}
+              </span>
             </div>
           </div>
         </>

@@ -176,14 +176,14 @@ const TIER_NAMES: Record<Tier, string> = {
   enterprise: 'Enterprise',
 }
 
-/** A Workspace on the Free tier: like a trial that ended, the Workspace items are locked. */
+/** A Workspace on the Free plan: it groups Safes and invites a team. Views across Safes start on Starter. */
 const getFreeWorkspaceSummary = (safeCount: SafeCount): PlanSummary => ({
   label: `Free · ${formatSafeCount(safeCount)}`,
   short: 'Free',
   badge: 'Free',
   hasPro: false,
   tone: 'neutral',
-  detail: 'Free plan. Workspace features start on Pro.',
+  detail: 'Free plan. Group your Safes and invite your team.',
 })
 
 export const getPlanSummary = (plan: PlanState, safeCount: SafeCount, tier: Tier = 'business'): PlanSummary => {

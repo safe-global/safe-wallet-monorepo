@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { cn } from '@safe-global/views/utils/cn'
+import css from '../styles.module.css'
 
 const TRIGGER = 'button[aria-label], a[aria-label]'
 const DELAY_MS = 400
@@ -59,7 +61,10 @@ export const BarTooltips = ({ barRef }: { barRef: RefObject<HTMLElement | null> 
   return createPortal(
     <div
       role="tooltip"
-      className="pointer-events-none fixed z-[var(--z-overlay)] -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background"
+      className={cn(
+        'pointer-events-none fixed z-[var(--z-overlay)] -translate-x-1/2 rounded-md px-2 py-1 text-xs whitespace-nowrap',
+        css.floatingTip,
+      )}
       style={{ left: tip.x, top: tip.y }}
       data-testid="unified-bar-tooltip"
     >

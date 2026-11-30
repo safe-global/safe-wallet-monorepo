@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useRouter } from 'next/router'
 import { formatDistanceToNowStrict } from 'date-fns'
-import { SquareTerminal } from 'lucide-react'
+import { SlidersHorizontal, SquareTerminal } from 'lucide-react'
 import { useChainsGetIndexingStatusV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
 import { Switch } from '@safe-global/views/components/ui/switch'
@@ -15,6 +15,7 @@ import { useCurrentChain } from '@/hooks/useChains'
 import useLocalStorage from '@/services/local-storage/useLocalStorage'
 import { reloadPage } from '@/utils/navigation'
 import { sidebarDeveloperGroup } from '../developerItems'
+import { SCENARIO_TOGGLE_EVENT } from './ScenarioBar'
 import { useShell } from './useShell'
 
 const POLL_INTERVAL = 1000 * 60
@@ -92,7 +93,7 @@ const DeveloperMenu = (): ReactElement | null => {
           render={<button type="button" className={css.statusItem} data-testid="unified-status-developer" />}
         >
           <SquareTerminal aria-hidden />
-          {isProdGateway ? 'Prod gateway' : 'Staging gateway'}
+          Gateway
         </PopoverTrigger>
         <PopoverContent side="top" align="end" className={cn('w-60 p-1', css.refinedMenu)}>
           <p className="px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Developer</p>
@@ -212,6 +213,16 @@ export const StatusBar = ({ isRail }: { isRail: boolean }): ReactElement => {
     >
       <PageLoader />
       <span className="flex-1" />
+      <button
+        type="button"
+        className={css.statusItem}
+        onClick={() => window.dispatchEvent(new Event(SCENARIO_TOGGLE_EVENT))}
+        title={'Show or hide the prototype states (\\)'}
+        data-testid="unified-status-scenario"
+      >
+        <SlidersHorizontal aria-hidden />
+        Prototype
+      </button>
       <DeveloperMenu />
       <SyncState />
     </footer>

@@ -9,14 +9,23 @@ import {
   useSidebar,
 } from '@safe-global/views/components/ui/sidebar'
 import css from '../styles.module.css'
-import { getSafeAddress, orderByPins } from './fixtures'
+import { getSafeAddress, getSafeSwitcherDetails, orderByPins, shortAddress, type MockSafe } from './fixtures'
 import { useScenario } from './scenario'
 import { SafeList } from './SafeList'
 import type { Shell } from './useShell'
 
-const VISIBLE_SAFES = 5
+/** Three Safes in the sidebar, or more when more are pinned from the full list. */
+const VISIBLE_SAFES = 3
 const ROW_CLASS = `h-9 gap-3 ${css.sidebarInteractive} ${css.sidebarNavItem}`
 const LABEL_CLASS = 'truncate group-data-[collapsible=icon]:hidden'
+
+/** "Treasury" over "0xBd69…6415 · 2 networks · 2 to sign", for the rail's tooltip. */
+const getRailTip = (safe: MockSafe, isPersonal: boolean): string => {
+  const { chainIds, pending } = getSafeSwitcherDetails(safe, isPersonal)
+  const networks = chainIds.length === 1 ? '1 network' : `${chainIds.length} networks`
+  const toSign = pending ? ` · ${pending} to sign` : ''
+  return `${safe.name}\n${shortAddress(safe.safe)} · ${networks}${toSign}`
+}
 
 /** The workspace's Safes as sidebar rows. Opening one swaps the sidebar for that Safe's own list. */
 export const SafeRows = ({ shell }: { shell: Shell }): ReactElement => {
@@ -38,16 +47,18 @@ export const SafeRows = ({ shell }: { shell: Shell }): ReactElement => {
     void shell.pickSafe(workspace.id, safe)
   }
 
+  const visibleCount = Math.max(VISIBLE_SAFES, safes.filter((s) => pinnedSafes.includes(s.safe)).length)
+
   return (
     <>
-      {safes.slice(0, VISIBLE_SAFES).map((s) => {
+      {safes.slice(0, visibleCount).map((s) => {
         const isPinned = pinnedSafes.includes(s.safe)
         return (
           <SidebarMenuItem key={s.safe}>
             <SidebarMenuButton
               size="lg"
               className={ROW_CLASS}
-              title={s.name}
+              data-rail-tip={getRailTip(s, workspace.context === 'accounts')}
               onClick={() => open(s.safe)}
               data-testid="unified-safe-nav-row"
             >
@@ -69,16 +80,26 @@ export const SafeRows = ({ shell }: { shell: Shell }): ReactElement => {
           </SidebarMenuItem>
         )
       })}
-      {workspace.safes.length > VISIBLE_SAFES && (
+      {workspace.safes.length > visibleCount && (
         <SidebarMenuItem>
           <Popover open={isListOpen} onOpenChange={setIsListOpen}>
+            {/* Opens on hover too, so the rail can show every Safe without a click. */}
             <PopoverTrigger
-              render={<SidebarMenuButton size="lg" className={ROW_CLASS} data-testid="unified-safe-nav-all" />}
+              openOnHover
+              delay={80}
+              render={
+                <SidebarMenuButton
+                  size="lg"
+                  className={ROW_CLASS}
+                  aria-label={`Show all ${workspace.safes.length} Safes`}
+                  data-testid="unified-safe-nav-all"
+                />
+              }
             >
               <Layers2 aria-hidden />
               <span className={LABEL_CLASS}>Show all {workspace.safes.length}</span>
             </PopoverTrigger>
-            <PopoverContent side={isMobile ? 'bottom' : 'right'} align="start" className="w-64 p-2">
+            <PopoverContent side={isMobile ? 'bottom' : 'right'} align="start" sideOffset={8} className="w-80 p-2">
               <SafeList workspace={workspace} hasAllSafes={false} onPick={open} autoFocus={!isMobile} />
             </PopoverContent>
           </Popover>

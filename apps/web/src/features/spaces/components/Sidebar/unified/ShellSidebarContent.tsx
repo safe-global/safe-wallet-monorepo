@@ -25,6 +25,7 @@ import { NavItem } from '../variants/NavItem/NavItem'
 import { NavSection } from './NavSection'
 import { getNewLabel, NewMenu } from './NewMenu'
 import { ProNavItem } from './ProNavItem'
+import { RailTooltips } from './RailTooltips'
 import { SafeItem } from './SafeItem'
 import { SafeRows } from './SafeRows'
 import { FREE_DEFI, FREE_MAIN, MONITOR, PRO_MAIN, SHELL_PAGES, type ShellPageKey } from './shellPages'
@@ -56,12 +57,11 @@ type ItemProps = {
   pageKey: ShellPageKey
   shell: Shell
   rules: ReturnType<typeof useSafeItemRules>
-  isInLockedGroup?: boolean
   /** In the workspace's main list, where a page may go by its workspace name. */
   isMain?: boolean
 }
 
-const ShellNavItem = ({ pageKey, shell, rules, isInLockedGroup, isMain }: ItemProps): ReactElement | null => {
+const ShellNavItem = ({ pageKey, shell, rules, isMain }: ItemProps): ReactElement | null => {
   const [, setSafeRequest] = useSafeRequest()
   const page = SHELL_PAGES[pageKey]
   const link = shell.getLink(pageKey)
@@ -85,17 +85,7 @@ const ShellNavItem = ({ pageKey, shell, rules, isInLockedGroup, isMain }: ItemPr
   }
 
   if (link.kind === 'preview') {
-    return (
-      <ProNavItem
-        page={page}
-        label={label}
-        href={link.href}
-        isActive={isActive}
-        role={shell.role}
-        safeName={shell.pickedSafe?.name ?? shell.workspace.safes[0]?.name ?? 'your Safe'}
-        isInLockedGroup={isInLockedGroup}
-      />
-    )
+    return <ProNavItem page={page} label={label} href={link.href} isActive={isActive} role={shell.role} />
   }
 
   const isSafePage = link.href.pathname === page.safeRoute
@@ -133,31 +123,22 @@ const NavGroup = ({ children }: { children: ReactNode }): ReactElement => (
 /** The shell's sidebar. An opened Safe swaps the workspace's list for the Safe's own, under a Back row. */
 export const ShellSidebarContent = (): ReactElement => {
   const shell = useShell()
-  const { isWorkspace, hasPro, safe } = shell
+  const { isWorkspace, safe } = shell
   const rules = useSafeItemRules(!!safe)
   const isSafeLevel = !!safe
   const hasBack = isSafeLevel && shell.hasAllSafes
   const dispatch = useAppDispatch()
   const { state, isMobile } = useSidebar()
   const isRail = state === 'collapsed' && !isMobile
-  const items = (keys: ShellPageKey[], isInLockedGroup = false, isMain = false) =>
-    keys.map((key) => (
-      <ShellNavItem
-        key={key}
-        pageKey={key}
-        shell={shell}
-        rules={rules}
-        isInLockedGroup={isInLockedGroup}
-        isMain={isMain}
-      />
-    ))
+  const items = (keys: ShellPageKey[], isMain = false) =>
+    keys.map((key) => <ShellNavItem key={key} pageKey={key} shell={shell} rules={rules} isMain={isMain} />)
 
   const holdsPage = (keys: ShellPageKey[]) => !!shell.pageKey && keys.includes(shell.pageKey)
 
   // The same four pages everywhere: locked in My accounts and on the Free tier, open on a paid plan.
   const monitor = (
-    <NavSection id="monitor" isLocked={!hasPro} hasActive={holdsPage(MONITOR)}>
-      {items(MONITOR, !hasPro)}
+    <NavSection id="monitor" hasActive={holdsPage(MONITOR)}>
+      {items(MONITOR)}
     </NavSection>
   )
   // New sits in the main list as a row with a border, so it reads as a button. It opens on hover, as before.
@@ -199,7 +180,10 @@ export const ShellSidebarContent = (): ReactElement => {
     ) : (
       <>
         <NavGroup>
-          {items(PRO_MAIN, false, true)}
+          <SidebarMenuItem>
+            <WorkspaceSwitcher shell={shell} />
+          </SidebarMenuItem>
+          {items(PRO_MAIN, true)}
           {newRow}
         </NavGroup>
         {monitor}
@@ -210,51 +194,55 @@ export const ShellSidebarContent = (): ReactElement => {
     )
 
   return (
-    <SidebarContent className={cn('pt-2', css.refined)}>
+    <SidebarContent className={cn('pt-3.5', css.refined)}>
+      {isRail && <RailTooltips />}
       <motion.div key={isSafeLevel ? 'safe' : 'top'} variants={containerVariants} initial={false} animate="visible">
-        <motion.div variants={itemVariants} className="mb-4">
-          <SidebarGroup className={css.sidebarGroup}>
-            <SidebarMenu className="gap-2">
-              {/* On the rail, search leaves the app bar and leads the icons. */}
-              {isRail && (
-                <NavItem
-                  item={{
-                    id: 'search',
-                    icon: Search,
-                    label: 'Search',
-                    isActive: false,
-                    disabled: false,
-                    testId: 'unified-rail-search',
-                    onSelect: () => dispatch(openGlobalSearch()),
-                  }}
-                />
-              )}
-              {!hasBack && (
-                <SidebarMenuItem>
-                  <WorkspaceSwitcher shell={shell} />
-                </SidebarMenuItem>
-              )}
-              {hasBack && (
-                <NavItem
-                  item={{
-                    id: 'back',
-                    icon: ArrowLeft,
-                    label: `Back to ${shell.workspace.name}`,
-                    isActive: false,
-                    disabled: false,
-                    testId: 'unified-safe-back',
-                    onSelect: () => void shell.pickSafe(shell.workspace.id, null),
-                  }}
-                />
-              )}
-              {safe && (
-                <SidebarMenuItem>
-                  <SafeItem shell={shell} />
-                </SidebarMenuItem>
-              )}
-            </SidebarMenu>
-          </SidebarGroup>
-        </motion.div>
+        {/* At the top level the Workspace row sits in the main list; this group is for the rail's search and a Safe's own rows. */}
+        {(isRail || isSafeLevel) && (
+          <motion.div variants={itemVariants} className="mb-4">
+            <SidebarGroup className={css.sidebarGroup}>
+              <SidebarMenu className="gap-2">
+                {/* On the rail, search leaves the app bar and leads the icons. */}
+                {isRail && (
+                  <NavItem
+                    item={{
+                      id: 'search',
+                      icon: Search,
+                      label: 'Search',
+                      isActive: false,
+                      disabled: false,
+                      testId: 'unified-rail-search',
+                      onSelect: () => dispatch(openGlobalSearch()),
+                    }}
+                  />
+                )}
+                {!hasBack && isSafeLevel && (
+                  <SidebarMenuItem>
+                    <WorkspaceSwitcher shell={shell} />
+                  </SidebarMenuItem>
+                )}
+                {hasBack && (
+                  <NavItem
+                    item={{
+                      id: 'back',
+                      icon: ArrowLeft,
+                      label: `Back to ${shell.workspace.name}`,
+                      isActive: false,
+                      disabled: false,
+                      testId: 'unified-safe-back',
+                      onSelect: () => void shell.pickSafe(shell.workspace.id, null),
+                    }}
+                  />
+                )}
+                {safe && (
+                  <SidebarMenuItem>
+                    <SafeItem shell={shell} />
+                  </SidebarMenuItem>
+                )}
+              </SidebarMenu>
+            </SidebarGroup>
+          </motion.div>
+        )}
 
         {lists()}
       </motion.div>

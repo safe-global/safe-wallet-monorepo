@@ -43,6 +43,12 @@ export type ShellPageKey =
   | 'workspaceSettings'
   | 'safeAccounts'
 
+/** The paid plans a Workspace page can need. A page without one is on every plan, Free included. */
+export type PaidPlan = 'starter' | 'business'
+
+export const PLAN_RANK: Record<PaidPlan, number> = { starter: 1, business: 2 }
+export const PLAN_NAMES: Record<PaidPlan, string> = { starter: 'Starter', business: 'Business' }
+
 /** How a page reacts to the picked Safe. `workspace` narrows a Workspace page to it, `workspaceOnly` never does. */
 export type ShellPageScope = 'follows' | 'ignores' | 'oneSafe' | 'workspace' | 'workspaceOnly'
 
@@ -59,6 +65,8 @@ export type ShellPage = {
   workspaceLabel?: string
   /** The icon in the workspace's main list, where the page goes by its workspace name. */
   workspaceIcon?: ComponentType<{ className?: string }>
+  /** The lowest plan the Workspace page is on. Without one it's on Free, which groups Safes and invites a team. */
+  plan?: PaidPlan
   /** Locked-item copy: what it does, an example with the user's own Safe, and the read-only preview rows. */
   what?: string
   example?: (safeName: string) => string
@@ -83,7 +91,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     scope: 'follows',
     safeRoute: AppRoutes.balances.index,
     proposedRoute: '/spaces/assets',
-    what: 'Every token and position across your Safes, in one table.',
+    plan: 'starter',
+    what: 'Every token across your Safes, in one table.',
     example: (safe) => `See what ${safe} holds next to your other Safes, with a network column.`,
     preview: ['Tokens, positions and NFTs', 'A Safe and a network column', 'One total across your Safes'],
   },
@@ -94,7 +103,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     scope: 'follows',
     safeRoute: AppRoutes.transactions.history,
     workspaceRoute: AppRoutes.spaces.transactions,
-    what: 'Everything waiting for a signature across your Safes, in one queue.',
+    plan: 'starter',
+    what: 'One queue for every Safe. Sign without switching.',
     example: (safe) => `See what is waiting on ${safe} and your other Safes without opening each one.`,
     preview: ['Pending across every Safe and network', 'Filter by Safe, network and signer', 'Sign from the list'],
   },
@@ -106,7 +116,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     scope: 'follows',
     safeRoute: AppRoutes.earn,
     proposedRoute: '/spaces/treasury',
-    what: 'Idle cash and deposits across your Safes, with one place to act on them.',
+    plan: 'starter',
+    what: 'Put idle cash to work across all your Safes.',
     example: (safe) => `See how much of ${safe} is idle and deposit it from the same page.`,
     preview: ['Idle and deposited, across your Safes', 'Your deposits and where they are', 'Deposit from any Safe'],
   },
@@ -117,6 +128,10 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     scope: 'ignores',
     safeRoute: AppRoutes.addressBook,
     workspaceRoute: AppRoutes.spaces.addressBook,
+    plan: 'starter',
+    what: 'One address book your whole team shares.',
+    example: (safe) => `Name the addresses ${safe} pays once, and everyone on the team sees them.`,
+    preview: ['Shared names for every Safe', 'Labels your team sees', 'Import and export'],
   },
   apps: { key: 'apps', label: 'Apps', icon: LayoutGrid, scope: 'oneSafe', safeRoute: AppRoutes.apps.index },
   settings: {
@@ -135,7 +150,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     icon: Landmark,
     scope: 'workspace',
     workspaceRoute: AppRoutes.spaces.policies,
-    what: 'Rules your Safes follow before anything is sent.',
+    plan: 'business',
+    what: 'Set the rules every transaction has to follow.',
     example: (safe) => `Let ${safe} send up to 10,000 USDC a day to known addresses, and flag the rest.`,
     preview: ['Spending limits per token and period', 'Allowlists for recipients', 'Who can propose transactions'],
   },
@@ -145,7 +161,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     icon: FileText,
     scope: 'workspace',
     proposedRoute: '/spaces/reports',
-    what: 'Statements for a period, across your Safes, ready to export.',
+    plan: 'business',
+    what: 'Statements for any period, ready for your accountant.',
     example: (safe) => `Export what ${safe} received and sent last quarter as one statement.`,
     preview: ['Statements by period', 'One Safe or all of them', 'Export for your accountant'],
   },
@@ -155,7 +172,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     icon: Shield,
     scope: 'workspace',
     workspaceRoute: AppRoutes.spaces.security,
-    what: 'Security checks for all your Safes in one place.',
+    plan: 'business',
+    what: 'Catch risky setups across all your Safes.',
     example: (safe) => `Get told when ${safe} has an outdated module or a risky signer setup.`,
     preview: ['Setup checks per Safe', 'A report for each Safe', 'Workspace sign-in checks'],
   },
@@ -165,7 +183,8 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     icon: History,
     scope: 'workspace',
     workspaceRoute: AppRoutes.spaces.activity,
-    what: 'A record of who did what in your Workspace, and when.',
+    plan: 'starter',
+    what: 'See who did what in your Workspace, and when.',
     example: (safe) => `See who changed the ${safe} signers last week.`,
     preview: ['Member and Safe changes', 'Filter by person and date', 'Export for audits'],
   },
@@ -213,7 +232,8 @@ export const FREE_MAIN: ShellPageKey[] = ['assets', 'transactions', 'addressBook
 export const FREE_DEFI: ShellPageKey[] = ['swap', 'bridge', 'earn', 'stake']
 
 /** Grouped by job: operate in the main list, watch under Monitor, and run the workspace from its menu. */
-export const PRO_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', 'earn']
+/** The Workspace row above this list opens its overview, as a Safe row opens the Safe's. */
+export const PRO_MAIN: ShellPageKey[] = ['assets', 'transactions', 'earn']
 export const MONITOR: ShellPageKey[] = ['policies', 'security', 'reports', 'activity']
 export const SWITCHER_PAGES: ShellPageKey[] = ['members', 'addressBook', 'plan', 'safeAccounts', 'workspaceSettings']
 
@@ -256,6 +276,8 @@ export type ShellContext = {
   isWorkspace: boolean
   /** The open workspace's plan includes the Workspace pages. */
   hasPro: boolean
+  /** How far up the plans the open workspace is: 0 Free, 1 Starter, 2 Business, 3 Enterprise. Defaults from `hasPro`. */
+  planRank?: number
   /** The picked Safe as `<chain>:<address>`, or undefined for All Safes. */
   safe: string | undefined
 }
@@ -270,13 +292,17 @@ export type ShellLink =
   /** Needs exactly one Safe and none is picked. */
   | { kind: 'pickSafe' }
 
+/** The page is on the open workspace's plan. */
+export const isOnPlan = (page: ShellPage, { hasPro, planRank }: ShellContext): boolean =>
+  !page.plan || (planRank ?? (hasPro ? 3 : 0)) >= PLAN_RANK[page.plan]
+
 const standIn = (key: ShellPageKey, { isWorkspace, safe }: ShellContext): ShellHref => ({
   pathname: PREVIEW_ROUTE,
   query: { feature: key, ...(safe ? { safe } : {}), ...(isWorkspace ? { spaceId: MOCK_SPACE_ID } : {}) },
 })
 
 const getWorkspacePageLink = (page: ShellPage, context: ShellContext): ShellLink => {
-  if (!context.isWorkspace || !context.hasPro) return { kind: 'preview', href: standIn(page.key, context) }
+  if (!context.isWorkspace || !isOnPlan(page, context)) return { kind: 'preview', href: standIn(page.key, context) }
   if (!page.workspaceRoute) return { kind: 'placeholder', href: standIn(page.key, context) }
   // `&safe=` on a Workspace URL is prototype-only until developers confirm it.
   const safe = page.scope === 'workspace' ? context.safe : undefined
@@ -292,9 +318,7 @@ const getAllSafesLink = (page: ShellPage, context: ShellContext): ShellLink => {
     if (page.key === 'overview') return { kind: 'page', href: { pathname: AppRoutes.welcome.accounts, query: {} } }
     return page.scope === 'follows' ? { kind: 'preview', href: standIn(page.key, context) } : { kind: 'pickSafe' }
   }
-  // A view across Safes is a Pro view, apart from the Workspace's own home and contacts.
-  const isIncluded = context.hasPro || page.key === 'overview' || page.scope === 'ignores'
-  if (!isIncluded) return { kind: 'preview', href: standIn(page.key, context) }
+  if (!isOnPlan(page, context)) return { kind: 'preview', href: standIn(page.key, context) }
   if (!page.workspaceRoute) return { kind: 'placeholder', href: standIn(page.key, context) }
   return { kind: 'page', href: { pathname: page.workspaceRoute, query: { spaceId: MOCK_SPACE_ID } } }
 }
@@ -315,8 +339,8 @@ export const getShellLink = (key: ShellPageKey, context: ShellContext): ShellLin
 
 const keepsPage = (page: ShellPage, context: ShellContext): boolean => {
   if (page.scope === 'workspaceOnly') return false
-  if (context.safe) return page.scope !== 'workspace' || (context.isWorkspace && context.hasPro)
-  return context.isWorkspace && page.scope !== 'oneSafe'
+  if (context.safe) return page.scope !== 'workspace' || (context.isWorkspace && isOnPlan(page, context))
+  return context.isWorkspace && page.scope !== 'oneSafe' && isOnPlan(page, context)
 }
 
 /** Where picking a Safe, or All Safes, goes: the current page where it exists for the pick, Overview otherwise. */

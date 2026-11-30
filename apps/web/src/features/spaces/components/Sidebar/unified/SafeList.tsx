@@ -1,12 +1,13 @@
 import { useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Check, Layers2, Pin, Plus, TriangleAlert } from 'lucide-react'
+import { cn } from '@safe-global/views/utils/cn'
+import { Check, Layers2, Pin, PinOff, Plus, TriangleAlert } from 'lucide-react'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { SearchInput } from '@safe-global/views/components/ui/search-input'
 import { AppRoutes } from '@/config/routes'
 import ChainIndicator from '@/components/common/ChainIndicator'
-import { getSafeAddress, getSafeSwitcherDetails, orderByPins, shortAddress, type MockWorkspace } from './fixtures'
+import { getSafeAddress, getSafeSwitcherDetails, orderByPins, type MockWorkspace } from './fixtures'
 import { useScenario } from './scenario'
 import { SHELL_PAGES } from './shellPages'
 import { useShell } from './useShell'
@@ -39,21 +40,31 @@ type SafeListProps = {
   autoFocus?: boolean
 }
 
+/** More of the address than elsewhere, `0x33C4a1d2…b2905c`, now the list has the room. */
+const longerAddress = (safe: string): string => {
+  const address = getSafeAddress(safe)
+  return `${address.slice(0, 10)}…${address.slice(-6)}`
+}
+
 const Row = ({
   isSelected,
   onClick,
   testId,
+  action,
   children,
 }: {
   isSelected: boolean
   onClick: () => void
   testId: string
+  /** A second control on the row, beside the main button rather than inside it. */
+  action?: ReactNode
   children: ReactNode
 }): ReactElement => (
-  <li>
+  <li className="group/row relative">
+    {action}
     <button
       type="button"
-      className={MENU_ROW_CLASS}
+      className={cn(MENU_ROW_CLASS, action && 'pr-9')}
       aria-current={isSelected || undefined}
       onClick={onClick}
       data-testid={testId}
@@ -93,7 +104,11 @@ export const SafeList = ({
   autoFocus = false,
 }: SafeListProps): ReactElement => {
   const [search, setSearch] = useState('')
-  const [{ pinnedSafes }] = useScenario()
+  const [{ pinnedSafes }, update] = useScenario()
+  const togglePin = (safe: string) =>
+    update({
+      pinnedSafes: pinnedSafes.includes(safe) ? pinnedSafes.filter((p) => p !== safe) : [...pinnedSafes, safe],
+    })
   const shell = useShell()
   const isPersonal = workspace.context === 'accounts'
   const query = search.trim().toLowerCase()
@@ -142,6 +157,22 @@ export const SafeList = ({
               isSelected={selected?.toLowerCase() === s.safe.toLowerCase()}
               onClick={() => onPick(s.safe)}
               testId="unified-safe-row"
+              action={
+                <button
+                  type="button"
+                  className={cn(
+                    'absolute top-1/2 right-2 z-10 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md bg-popover text-muted-foreground hover:text-foreground',
+                    'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100',
+                  )}
+                  aria-label={isPinned ? `Unpin ${s.name} from the sidebar` : `Pin ${s.name} to the sidebar`}
+                  aria-pressed={isPinned}
+                  title={isPinned ? 'Unpin from the sidebar' : 'Pin to the sidebar'}
+                  onClick={() => togglePin(s.safe)}
+                  data-testid="unified-safe-list-pin"
+                >
+                  {isPinned ? <PinOff className="size-3.5" aria-hidden /> : <Pin className="size-3.5" aria-hidden />}
+                </button>
+              }
             >
               <span className="shrink-0">
                 <Identicon address={getSafeAddress(s.safe)} size={24} />
@@ -158,7 +189,7 @@ export const SafeList = ({
                   )}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="truncate font-mono text-xs text-muted-foreground">{shortAddress(s.safe)}</span>
+                  <span className="truncate font-mono text-xs text-muted-foreground">{longerAddress(s.safe)}</span>
                   <span className="flex shrink-0 -space-x-1" aria-label={`${details.chainIds.length} networks`}>
                     {details.chainIds.map((chainId) => (
                       <ChainIndicator key={chainId} chainId={chainId} onlyLogo imageSize={12} showUnknown={false} />

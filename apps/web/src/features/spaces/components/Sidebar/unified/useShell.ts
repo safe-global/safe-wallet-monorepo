@@ -65,6 +65,12 @@ export type Shell = {
   pickSafe: (target: WorkspaceId, safe: string | null, page?: ShellPageKey) => Promise<boolean>
 }
 
+/** 0 Free, 1 Starter, 2 Business, 3 Enterprise. A trial counts as its tier; My accounts and lapsed plans are Free. */
+const getPlanRank = (workspace: MockWorkspace): number => {
+  if (!workspace.summary.hasPro) return 0
+  return { pro: 1, business: 2, enterprise: 3 }[workspace.id as 'pro' | 'business' | 'enterprise'] ?? 2
+}
+
 /** Everything the app bar and the sidebar need: the open workspace, the picked Safe and where items go. */
 export const useShell = (): Shell => {
   const [scenario, update] = useScenario()
@@ -77,7 +83,11 @@ export const useShell = (): Shell => {
   const workspace = workspaces.find((w) => w.id === (isWorkspace ? scenario.tier : 'accounts')) ?? workspaces[0]
   const hasPro = workspace.summary.hasPro
   const pageKey = getShellPageKey(pathname, query.feature)
-  const context = useMemo<ShellContext>(() => ({ isWorkspace, hasPro, safe }), [isWorkspace, hasPro, safe])
+  const planRank = getPlanRank(workspace)
+  const context = useMemo<ShellContext>(
+    () => ({ isWorkspace, hasPro, planRank, safe }),
+    [isWorkspace, hasPro, planRank, safe],
+  )
 
   const pickedSafe = useMemo<MockSafe | undefined>(() => {
     if (!safe) return undefined
@@ -98,6 +108,7 @@ export const useShell = (): Shell => {
         getPickSafeHref(leavesWorkspacePage ? 'overview' : current, {
           isWorkspace: next.context === 'workspace',
           hasPro: next.summary.hasPro,
+          planRank: getPlanRank(next),
           safe: nextSafe ?? undefined,
         }),
       )

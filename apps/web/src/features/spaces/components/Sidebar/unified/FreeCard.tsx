@@ -42,6 +42,21 @@ const useRunningTotal = (target: number, perTick: number): number => {
   return value
 }
 
+/** A 7 by 6 pixel heart in Safe mint, with one light pixel for shine. */
+const HEART_ROWS = ['.XX.XX.', 'XWXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...']
+
+const PixelHeart = (): ReactElement => (
+  <svg viewBox="0 0 7 6" width={14} height={12} shapeRendering="crispEdges" role="img" aria-label="with love">
+    {HEART_ROWS.flatMap((row, y) =>
+      [...row].map((cell, x) =>
+        cell === '.' ? null : (
+          <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={cell === 'W' ? '#DBFCE7' : 'var(--mint)'} />
+        ),
+      ),
+    )}
+  </svg>
+)
+
 /** Free's own card: a running count of what these Safes have done. Always there, no dismiss. */
 export const FreeCard = ({ shell }: { shell: Shell }): ReactElement => {
   const safeCount = shell.workspace.safes.length
@@ -68,7 +83,10 @@ export const FreeCard = ({ shell }: { shell: Shell }): ReactElement => {
           </li>
         ))}
       </ul>
-      <p className="text-[11px] leading-4 text-muted-foreground">Self custody, built in Berlin ❤️</p>
+      <p className="flex items-center gap-1 text-[11px] leading-4 text-muted-foreground">
+        Self custody, built in Berlin
+        <PixelHeart />
+      </p>
     </section>
   )
 }

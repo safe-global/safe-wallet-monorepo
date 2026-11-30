@@ -114,9 +114,7 @@ export const NewMenu = ({ shell, trigger, children, align = 'start' }: NewMenuPr
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className={cn('w-60', css.refinedMenu)} data-testid="unified-new-menu">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            {pickedSafe ? `Transaction from ${pickedSafe.name}` : 'Transaction, asks which Safe first'}
-          </DropdownMenuLabel>
+          <DropdownMenuLabel>{pickedSafe ? `Transaction from ${pickedSafe.name}` : 'Transactions'}</DropdownMenuLabel>
           {sendItem}
           {pageItem('swap', 'Swap', Repeat2)}
           {pageItem('bridge', 'Bridge', Orbit)}
