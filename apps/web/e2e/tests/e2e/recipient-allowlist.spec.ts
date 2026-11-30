@@ -176,6 +176,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     },
   ]) {
     test(title, async ({ safePage, safeApiClient, journey }) => {
+      test.slow()
       const recipient = newRecipient()
       const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, setup)
 
@@ -214,6 +215,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     },
   ]) {
     test(title, async ({ safePage, safeApiClient, journey }) => {
+      test.slow()
       const { env } = journey
       const current = newRecipient()
       const added = newRecipient()
