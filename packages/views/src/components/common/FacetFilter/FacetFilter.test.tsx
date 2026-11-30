@@ -52,7 +52,7 @@ describe('FacetOptionList', () => {
     expect(onCreate).toHaveBeenCalledWith('Vendor')
   })
 
-  it('lists the Create row first, previewed with renderCreateLabel', async () => {
+  it('previews the Create row with renderCreateLabel', async () => {
     render(
       <FacetOptionList
         label="Role"
@@ -67,9 +67,29 @@ describe('FacetOptionList', () => {
 
     await userEvent.type(screen.getByRole('searchbox'), 'Signatory')
 
-    const [first] = screen.getAllByRole('option')
-    expect(first).toHaveAccessibleName(/Create/)
+    expect(screen.getByRole('option', { name: /Create/ })).toBeInTheDocument()
     expect(screen.getByTestId('create-preview')).toHaveTextContent('Signatory')
+  })
+
+  it('lists the Create row after the options the search matched', async () => {
+    render(
+      <FacetOptionList
+        label="Role"
+        options={options}
+        value={[]}
+        onChange={jest.fn()}
+        searchable
+        onCreate={jest.fn()}
+      />,
+    )
+
+    await userEvent.type(screen.getByRole('searchbox'), 'Sign')
+
+    const rows = screen.getAllByRole('option')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Signer'),
+      expect.stringContaining('Create'),
+    ])
   })
 
   it('creates on Enter and clears the search once created', async () => {

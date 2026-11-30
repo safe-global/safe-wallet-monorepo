@@ -54,15 +54,23 @@ const OPTION_ROW =
 const optionText = (option: FacetOption): string =>
   option.searchText ?? (typeof option.label === 'string' ? option.label : String(option.value))
 
-/** Pinned first and highlighted, so a name that matches nothing reads as something to create. */
-const CreateOptionRow = ({ onCreate, children }: { onCreate: () => void; children: ReactNode }) => (
+/** After the matches; highlighted only when it is the sole row, so it never outranks a match. */
+const CreateOptionRow = ({
+  onCreate,
+  highlighted,
+  children,
+}: {
+  onCreate: () => void
+  highlighted: boolean
+  children: ReactNode
+}) => (
   <li role="none">
     <button
       type="button"
       role="option"
       aria-selected={false}
       onClick={onCreate}
-      className={cn(OPTION_ROW, 'bg-accent w-full')}
+      className={cn(OPTION_ROW, 'w-full', highlighted && 'bg-accent')}
       data-testid="facet-create-option"
     >
       <Plus className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
@@ -168,11 +176,6 @@ export function FacetOptionList<V extends string = string>({
       )}
 
       <ul role="listbox" aria-multiselectable aria-label={label} className="max-h-64 overflow-y-auto">
-        {canCreate && (
-          <CreateOptionRow onCreate={() => void handleCreate()}>
-            {renderCreateLabel?.(trimmedQuery) ?? <>&lsquo;{trimmedQuery}&rsquo;</>}
-          </CreateOptionRow>
-        )}
         {visibleOptions.map((option) => {
           const isSelected = selected.has(option.value)
           const text = optionText(option)
@@ -294,6 +297,11 @@ export function FacetOptionList<V extends string = string>({
             </li>
           )
         })}
+        {canCreate && (
+          <CreateOptionRow onCreate={() => void handleCreate()} highlighted={visibleOptions.length === 0}>
+            {renderCreateLabel?.(trimmedQuery) ?? <>&lsquo;{trimmedQuery}&rsquo;</>}
+          </CreateOptionRow>
+        )}
         {visibleOptions.length === 0 && !canCreate && (
           <li role="none" className="text-muted-foreground px-2 py-2 text-center text-sm">
             {emptyText}
