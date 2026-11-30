@@ -64,6 +64,8 @@ const OWNERS = safeFixtures.efSafe.owners.slice(0, 3).map(({ value }) => value)
 /** What `wallet: 'owner'` resolves to. */
 const WALLET = OWNERS[0]
 const RPC_URL = 'https://rpc.recipient-allowlist.story'
+/** The Safe load, the guard RPC read and the setup build run one after another before the form enables. */
+const LOAD = { timeout: 30000 }
 const FOREIGN_GUARD = '0x1a4F7b8C9d0E1f2a3B4c5D6e7F8091A2b3C4c802'
 const POLICY_GUARD = getPolicyGuardAddress(CHAIN_ID)!
 
@@ -296,10 +298,10 @@ const handlers = ({ version = '1.5.0', moduleGuard = ZERO_ADDRESS, txGuard, poli
 
 const pickSafe = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
-  const trigger = await canvas.findByTestId('safe-account-selector', {}, { timeout: 30000 })
-  await waitFor(() => expectEnabled(trigger), { timeout: 30000 })
+  const trigger = await canvas.findByTestId('safe-account-selector', {}, LOAD)
+  await waitFor(() => expectEnabled(trigger), LOAD)
   await userEvent.click(trigger)
-  await userEvent.click(await screen.findByRole('option', { name: /Payments/ }, { timeout: 30000 }))
+  await userEvent.click(await screen.findByRole('option', { name: /Payments/ }, LOAD))
 }
 
 const expectEnabled = (element: HTMLElement) => {
@@ -325,7 +327,7 @@ type Story = StoryObj<typeof meta>
 /** The real TxFlow chrome at Space level with no Safe picked yet. */
 export const CreateNoAccount: Story = {
   play: async ({ canvasElement }) => {
-    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, { timeout: 30000 })
+    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, LOAD)
     await expect(trigger).toBeVisible()
   },
 }
@@ -333,15 +335,12 @@ export const CreateNoAccount: Story = {
 /** Waits for a search field of the card that the picked Safe, or the card's token, enables. */
 const enabledSearch = async (canvasElement: HTMLElement, name: string, cardIndex = 0) => {
   const canvas = within(canvasElement)
-  return waitFor(
-    () => {
-      const card = canvas.getAllByTestId('allowlist-token-card')[cardIndex]
-      const field = within(card).getByRole('combobox', { name })
-      expectEnabled(field)
-      return field
-    },
-    { timeout: 30000 },
-  )
+  return waitFor(() => {
+    const card = canvas.getAllByTestId('allowlist-token-card')[cardIndex]
+    const field = within(card).getByRole('combobox', { name })
+    expectEnabled(field)
+    return field
+  }, LOAD)
 }
 
 /** A Safe picked and nothing chosen yet: the focused token search lists its tokens and the popular ones. */
@@ -349,19 +348,19 @@ export const CreateNoRecipients: Story = {
   play: async ({ canvasElement }) => {
     await pickSafe(canvasElement)
     await userEvent.click(await enabledSearch(canvasElement, TOKENS_SEARCH_PLACEHOLDER))
-    await expect(await screen.findByRole('option', { name: /USDT/ }, { timeout: 30000 })).toBeVisible()
+    await expect(await screen.findByRole('option', { name: /USDT/ }, LOAD)).toBeVisible()
   },
 }
 
 const pickToken = async (canvasElement: HTMLElement, cardIndex: number, symbol: string) => {
   await userEvent.click(await enabledSearch(canvasElement, TOKENS_SEARCH_PLACEHOLDER, cardIndex))
-  await userEvent.click(await screen.findByRole('option', { name: new RegExp(`\\b${symbol}\\b`) }, { timeout: 30000 }))
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(`\\b${symbol}\\b`) }, LOAD))
 }
 
 const pickRecipients = async (canvasElement: HTMLElement, cardIndex: number, names: string[]) => {
   await userEvent.click(await enabledSearch(canvasElement, RECIPIENTS_SEARCH_PLACEHOLDER, cardIndex))
   for (const name of names) {
-    await userEvent.click(await screen.findByRole('option', { name: new RegExp(name) }, { timeout: 30000 }))
+    await userEvent.click(await screen.findByRole('option', { name: new RegExp(name) }, LOAD))
   }
   await userEvent.keyboard('{Escape}')
   const card = within(within(canvasElement).getAllByTestId('allowlist-token-card')[cardIndex])
@@ -380,9 +379,9 @@ const addTokenCard = async (canvasElement: HTMLElement, cardIndex: number, symbo
 const goToReview = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
   const next = await canvas.findByTestId('next-btn')
-  await waitFor(() => expectEnabled(next), { timeout: 30000 })
+  await waitFor(() => expectEnabled(next), LOAD)
   await userEvent.click(next)
-  await expect(await canvas.findByTestId('allowlist-setup-actions', {}, { timeout: 30000 })).toBeVisible()
+  await expect(await canvas.findByTestId('allowlist-setup-actions', {}, LOAD)).toBeVisible()
 }
 
 const createAllowlist = async (canvasElement: HTMLElement) => {
@@ -438,9 +437,7 @@ export const CreateAnotherGuard: Story = {
   parameters: { msw: { handlers: handlers({ moduleGuard: FOREIGN_GUARD }) } },
   play: async ({ canvasElement }) => {
     await pickSafe(canvasElement)
-    await expect(
-      await within(canvasElement).findByTestId('guard-status-destructive', {}, { timeout: 30000 }),
-    ).toBeVisible()
+    await expect(await within(canvasElement).findByTestId('guard-status-destructive', {}, LOAD)).toBeVisible()
   },
 }
 
@@ -448,8 +445,8 @@ export const CreateAnotherGuard: Story = {
 export const CreateOldVersion: Story = {
   parameters: { msw: { handlers: handlers({ version: '1.3.0' }) } },
   play: async ({ canvasElement }) => {
-    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, { timeout: 30000 })
-    await waitFor(() => expectEnabled(trigger), { timeout: 30000 })
+    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, LOAD)
+    await waitFor(() => expectEnabled(trigger), LOAD)
     await userEvent.click(trigger)
     await expect(await screen.findByRole('option', { name: /Payments/ })).toHaveAttribute('aria-disabled', 'true')
   },
@@ -516,8 +513,8 @@ export const CreateSafeWithAllowlist: Story = {
   play: async ({ canvasElement }) => {
     await pickSafe(canvasElement)
     const canvas = within(canvasElement)
-    await expect(await canvas.findByRole('button', { name: 'Allow USDC' }, { timeout: 30000 })).toBeVisible()
-    await expect(await canvas.findByTestId('safe-account-readonly', {}, { timeout: 30000 })).toBeVisible()
+    await expect(await canvas.findByRole('button', { name: 'Allow USDC' }, LOAD)).toBeVisible()
+    await expect(await canvas.findByTestId('safe-account-readonly', {}, LOAD)).toBeVisible()
   },
 }
 
@@ -525,13 +522,13 @@ export const CreateSafeWithAllowlist: Story = {
 export const CreateSafeWithAllowlistWaiting: Story = {
   parameters: { msw: { handlers: handlers({ policies: { pending: queuedSetup } }) } },
   play: async ({ canvasElement }) => {
-    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, { timeout: 30000 })
-    await waitFor(() => expectEnabled(trigger), { timeout: 30000 })
+    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, LOAD)
+    await waitFor(() => expectEnabled(trigger), LOAD)
     await userEvent.click(trigger)
     await waitFor(
       async () =>
         expect(await screen.findByRole('option', { name: /Payments/ })).toHaveAttribute('aria-disabled', 'true'),
-      { timeout: 30000 },
+      LOAD,
     )
   },
 }
@@ -570,7 +567,7 @@ export const EditCreate: Story = {
   render: renderEdit,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByRole('button', { name: 'Allow USDT' }, { timeout: 30000 })).toBeVisible()
+    await expect(await canvas.findByRole('button', { name: 'Allow USDT' }, LOAD)).toBeVisible()
   },
 }
 
@@ -583,7 +580,7 @@ export const EditReviewTwoChanges: Story = {
   parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }) } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('button', { name: 'Allow USDT' }, { timeout: 30000 })
+    await canvas.findByRole('button', { name: 'Allow USDT' }, LOAD)
     const [usdcCard, usdtCard] = canvas.getAllByTestId('allowlist-token-card')
     await userEvent.click(within(usdtCard).getByRole('button', { name: 'Remove token' }))
     await userEvent.click(within(usdcCard).getByRole('button', { name: COINBASE_CHIP }))
@@ -621,9 +618,7 @@ const allowlistRules = [{ tokenAddress: SEPOLIA_USDC, recipients: [PAYROLL, CONT
 const allowlistConfigurations = buildAllowlistConfigurations(CHAIN_ID, allowlistRules)
 
 const expectSetupActions = async (canvasElement: HTMLElement) => {
-  await expect(
-    await within(canvasElement).findByTestId('allowlist-setup-actions', {}, { timeout: 30000 }),
-  ).toBeVisible()
+  await expect(await within(canvasElement).findByTestId('allowlist-setup-actions', {}, LOAD)).toBeVisible()
 }
 
 /** The guard's delay is over: the second transaction replays the requested rules on the guard. */
