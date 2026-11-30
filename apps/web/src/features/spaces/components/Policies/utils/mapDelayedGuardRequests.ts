@@ -14,14 +14,10 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval, isGuardRemovalCleanup } from '@/features/policy-guard/public/services/guardExit'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
-import {
-  applyAllowlistRequest,
-  decodeRecipients,
-  ERC20_TRANSFER_SELECTOR,
-  NATIVE_TRANSFER_SELECTOR,
-} from './applyAllowlistRequest'
+import { applyAllowlistRequest, ERC20_TRANSFER_SELECTOR, NATIVE_TRANSFER_SELECTOR } from './applyAllowlistRequest'
 
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
@@ -48,7 +44,7 @@ export const toAllowlistData = (
 
   for (const { target, selector, policy, data } of configurations) {
     if (selector === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
-      const { recipients, revoked } = decodeRecipients(data)
+      const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0 || revoked.length === 0) entryFor(target).recipients.push(...recipients)
     } else if (
       selector === NATIVE_TRANSFER_SELECTOR &&

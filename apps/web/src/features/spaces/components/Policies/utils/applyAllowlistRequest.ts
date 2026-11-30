@@ -1,4 +1,3 @@
-import { AbiCoder } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -9,30 +8,11 @@ import type {
   PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getAllowlistRecipients } from '@safe-global/views/features/spaces/components/Policies/utils/allowlistRecipients'
+import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { markAllowlistChanges } from '../RecipientAllowlistFlow/utils/allowlistEdit'
 
 export const ERC20_TRANSFER_SELECTOR = '0xa9059cbb'
 export const NATIVE_TRANSFER_SELECTOR = '0x00000000'
-const PERMISSION_NONE = 0
-const PERMISSIONS: Record<number, AllowlistRecipient['permission']> = { 1: 'ONCE', 2: 'ALWAYS' }
-
-/** The recipients a token rule allows and the ones it revokes; none for data that is not a recipient list. */
-export const decodeRecipients = (data: string): { recipients: AllowlistRecipient[]; revoked: string[] } => {
-  let entries: Array<[string, bigint]>
-  try {
-    entries = AbiCoder.defaultAbiCoder().decode(['tuple(address recipient, uint8 permission)[]'], data)[0]
-  } catch {
-    return { recipients: [], revoked: [] }
-  }
-
-  return {
-    recipients: entries
-      .filter(([, permission]) => Number(permission) !== PERMISSION_NONE)
-      .map(([account, permission]) => ({ account, permission: PERMISSIONS[Number(permission)] ?? 'ALWAYS' })),
-    revoked: entries.filter(([, permission]) => Number(permission) === PERMISSION_NONE).map(([account]) => account),
-  }
-}
-
 const tokensOf = ({ entries }: AllowlistPolicyData): PolicyTokenInfo[] => entries.map(({ token }) => token)
 
 /** The live allowlist as it will be once the request applies, with each recipient and token marked against it. */
@@ -73,7 +53,7 @@ export const applyAllowlistRequest = (
         entries = entries.filter(({ token }) => !sameAddress(token.address, target))
         continue
       }
-      const { recipients, revoked } = decodeRecipients(data)
+      const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0) allow(target, recipients)
       revoke(target, revoked)
     } else if (selector === NATIVE_TRANSFER_SELECTOR && !sameAddress(target, ZERO_ADDRESS)) {

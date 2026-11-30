@@ -5,6 +5,7 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ERC20_INTERFACE } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
 import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
 import type { AllowlistRule } from '@/features/spaces/public/types'
+import type { AllowlistRecipient } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   ALLOWLIST_UNAVAILABLE_ERROR,
   EMPTY_ALLOWLIST_ERROR,
@@ -24,6 +25,7 @@ const ERC20_TRANSFER_SELECTOR = ERC20_INTERFACE.getFunction('transfer').selector
 const RECIPIENTS_TYPE = ['tuple(address recipient, uint8 permission)[]']
 const PERMISSION_NONE = 0
 const PERMISSION_ALWAYS = 2
+const PERMISSIONS: Record<number, AllowlistRecipient['permission']> = { 1: 'ONCE', [PERMISSION_ALWAYS]: 'ALWAYS' }
 
 export const encodeErc20TransferPolicyData = (recipients: string[], permission = PERMISSION_ALWAYS): string =>
   AbiCoder.defaultAbiCoder().encode(RECIPIENTS_TYPE, [recipients.map((recipient) => [recipient, permission])])
@@ -34,9 +36,23 @@ export const requirePolicy = (chainId: string, contract: PolicyEngineContract): 
   return policy
 }
 
-export const decodeErc20TransferPolicyData = (data: string): string[] => {
-  const [entries] = AbiCoder.defaultAbiCoder().decode(RECIPIENTS_TYPE, data)
-  return entries.map(({ recipient }: { recipient: string }) => recipient)
+export type Erc20TransferRecipients = { recipients: AllowlistRecipient[]; revoked: string[] }
+
+/** The recipients a token rule allows and the ones it revokes; none for data that is not a recipient list. */
+export const decodeErc20TransferPolicyData = (data: string): Erc20TransferRecipients => {
+  let entries: Array<[string, bigint]>
+  try {
+    entries = AbiCoder.defaultAbiCoder().decode(RECIPIENTS_TYPE, data)[0]
+  } catch {
+    return { recipients: [], revoked: [] }
+  }
+
+  return {
+    recipients: entries
+      .filter(([, permission]) => Number(permission) !== PERMISSION_NONE)
+      .map(([account, permission]) => ({ account, permission: PERMISSIONS[Number(permission)] ?? 'ALWAYS' })),
+    revoked: entries.filter(([, permission]) => Number(permission) === PERMISSION_NONE).map(([account]) => account),
+  }
 }
 
 const unbind = (target: string, selector: string): PolicyConfiguration => ({
