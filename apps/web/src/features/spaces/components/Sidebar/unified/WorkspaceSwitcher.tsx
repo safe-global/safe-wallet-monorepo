@@ -69,9 +69,19 @@ export const WorkspaceMenu = ({
   const [listed, setListed] = useState<WorkspaceId | null>(null)
   const currentRow = useRef<HTMLButtonElement>(null)
 
+  // After a switch the menu stays open on the new workspace until the pointer leaves it or you click outside.
+  const [isKeptOpen, setIsKeptOpen] = useState(false)
+
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
     setListed(open ? workspace.id : null)
+    if (!open) setIsKeptOpen(false)
+  }
+
+  const switchTo = (target: MockWorkspace) => {
+    setIsKeptOpen(true)
+    setListed(target.id)
+    void shell.pickSafe(target.id, null)
   }
 
   const close = () => {
@@ -115,6 +125,7 @@ export const WorkspaceMenu = ({
         align="start"
         initialFocus={currentRow}
         className={cn('w-72 gap-0.5 p-1', css.quietMenu, contentClassName)}
+        onMouseLeave={() => isKeptOpen && close()}
         data-testid="unified-workspace-menu"
       >
         <div className="relative">
@@ -216,7 +227,7 @@ export const WorkspaceMenu = ({
                 aria-label={`Open ${w.name}, ${w.summary.badge}, ${formatSafeCount(w.safes.length)}`}
                 onMouseEnter={() => setListed(w.id)}
                 onFocus={() => setListed(w.id)}
-                onClick={() => pick(w, null)}
+                onClick={() => switchTo(w)}
                 data-testid={`unified-context-${w.id}`}
               >
                 <ContextAvatar workspace={w} small />
