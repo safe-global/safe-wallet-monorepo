@@ -284,6 +284,22 @@ describe('buildAllowlistChangeConfigurations', () => {
     ])
   })
 
+  it('should, when one recipient is removed and the token differs only in case, revoke that recipient', () => {
+    expect(
+      buildAllowlistChangeConfigurations(CHAIN_ID, [rule(USDC.toLowerCase(), ALICE, BOB)], [rule(USDC, ALICE)]),
+    ).toEqual([transfer(USDC, [BOB], 0)])
+  })
+
+  it('should, when one native recipient is removed and the recipients differ only in case, unbind that recipient', () => {
+    expect(
+      buildAllowlistChangeConfigurations(
+        CHAIN_ID,
+        [rule(ZERO_ADDRESS, ALICE.toLowerCase(), BOB.toLowerCase())],
+        [rule(ZERO_ADDRESS, ALICE)],
+      ),
+    ).toEqual([unbindConfig(BOB, '0x00000000')])
+  })
+
   it('should allow before it revokes, when a recipient is added and another removed', () => {
     expect(buildAllowlistChangeConfigurations(CHAIN_ID, [rule(USDC, ALICE, BOB)], [rule(USDC, ALICE, CAROL)])).toEqual([
       transfer(USDC, [CAROL], 2),
