@@ -7,6 +7,7 @@ import { erc20TokenMetadataBuilder, erc721TokenMetadataBuilder } from '@/tests/b
 import {
   NOT_ERC20_TOKEN_TEXT,
   TOKEN_ALREADY_ADDED_TEXT,
+  TOKENS_SEARCH_PLACEHOLDER,
   UNKNOWN_TOKEN_DETAIL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
@@ -18,7 +19,6 @@ import type { AllowlistToken } from '../../types'
 import TokenField from '../TokenField'
 
 const TOKEN_URL = `${GATEWAY_URL}/v1/chains/:chainId/tokens/:address`
-const PLACEHOLDER = 'Search tokens by name or address'
 
 const ETH = tokenOptionBuilder().with({ address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', group: 'held' }).build()
 const USDC = tokenOptionBuilder().with({ symbol: 'USDC', name: 'USD Coin', group: 'held' }).build()
@@ -73,7 +73,7 @@ const renderField = ({
   return { ...rendered, onChange }
 }
 
-const search = () => screen.getByRole('combobox', { name: PLACEHOLDER })
+const search = () => screen.getByRole('combobox', { name: TOKENS_SEARCH_PLACEHOLDER })
 
 describe('TokenField', () => {
   it("should, when the search field is focused, list the Safe's tokens and the popular ones, without checkboxes", async () => {
@@ -142,7 +142,7 @@ describe('TokenField', () => {
     renderField({ token: asToken(USDC) })
 
     expect(screen.getByRole('button', { name: 'Allow USDC' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.queryByRole('combobox', { name: PLACEHOLDER })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: TOKENS_SEARCH_PLACEHOLDER })).not.toBeInTheDocument()
   })
 
   it('should, when the token chip is clicked, take the token out', async () => {

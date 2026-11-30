@@ -14,6 +14,10 @@ import type {
 } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import {
+  RECIPIENTS_SEARCH_PLACEHOLDER,
+  TOKENS_SEARCH_PLACEHOLDER,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { mockActiveAllowlist, mockPendingAllowlist } from '../../../../../public/utils/allowlistPolicies'
 import { useSpacePolicies } from '../../../hooks/useSpacePolicies'
 import type { GuardStatus } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
@@ -22,6 +26,7 @@ import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllow
 import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
 import { useSpendingLimitTokens, type SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
+import { pasteRecipient, pickToken } from '../allowlistForm.testData'
 import CreateRecipientAllowlistPolicy from '..'
 
 const SEPOLIA = '11155111'
@@ -116,20 +121,6 @@ const holdNative = (overrides: Partial<ReturnType<typeof useHeldTokenAddresses>>
 const completeValues = (): RecipientAllowlistFormValues => ({
   entries: [createAllowlistEntry({ address: ZERO_ADDRESS, symbol: 'ETH' }, [{ address: RECIPIENT, name: 'Dave' }])],
 })
-
-const pickToken = (symbol: string) => {
-  fireEvent.change(screen.getByRole('combobox', { name: 'Search tokens by name or address' }), {
-    target: { value: symbol },
-  })
-  fireEvent.click(screen.getByRole('option', { name: new RegExp(symbol) }))
-}
-
-const pasteRecipient = (address: string) => {
-  fireEvent.change(screen.getByRole('combobox', { name: 'Search contacts or paste an address' }), {
-    target: { value: address },
-  })
-  fireEvent.click(screen.getByRole('option', { name: /New recipient/ }))
-}
 
 const option = (address: string, extra: Partial<SafeAccountOption> = {}): SafeAccountOption => ({
   id: buildSafeAccountId(SEPOLIA, address),
@@ -363,14 +354,8 @@ describe('CreateRecipientAllowlistPolicy', () => {
     pasteRecipient(RECIPIENT)
     fireEvent.click(screen.getByRole('button', { name: 'Add token' }))
     const second = within(screen.getAllByTestId('allowlist-token-card')[1])
-    fireEvent.change(second.getByRole('combobox', { name: 'Search tokens by name or address' }), {
-      target: { value: 'USDC' },
-    })
-    fireEvent.click(screen.getByRole('option', { name: /USDC/ }))
-    fireEvent.change(second.getByRole('combobox', { name: 'Search contacts or paste an address' }), {
-      target: { value: other },
-    })
-    fireEvent.click(screen.getByRole('option', { name: /New recipient/ }))
+    pickToken('USDC', second)
+    pasteRecipient(other, second)
     fireEvent.click(screen.getByTestId('next-btn'))
 
     expect(onNext).toHaveBeenCalledWith(
@@ -564,8 +549,8 @@ describe('CreateRecipientAllowlistPolicy', () => {
     accounts([option(SAFE_A)])
     renderStep()
 
-    expect(screen.getByRole('combobox', { name: 'Search tokens by name or address' })).toBeDisabled()
-    expect(screen.getByRole('combobox', { name: 'Search contacts or paste an address' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: TOKENS_SEARCH_PLACEHOLDER })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toBeDisabled()
     expect(screen.getByTestId('selector')).toHaveAttribute('data-autofocus', 'true')
   })
 

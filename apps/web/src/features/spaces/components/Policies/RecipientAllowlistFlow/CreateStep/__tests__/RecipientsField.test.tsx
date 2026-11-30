@@ -9,7 +9,9 @@ import { useChain } from '@/hooks/useChains'
 import { chainBuilder } from '@/tests/builders/chains'
 import {
   RECIPIENT_DUPLICATE_ERROR,
+  RECIPIENT_FALLBACK_NAME,
   RECIPIENT_IS_SAFE_ERROR,
+  RECIPIENTS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistFormRecipient } from '../../types'
 import RecipientsField from '../RecipientsField'
@@ -34,7 +36,6 @@ jest.mock('@/hooks/useChains', () => ({
 
 const CHAIN_ID = '11155111'
 const OTHER_CHAIN_ID = '1'
-const PLACEHOLDER = 'Search contacts or paste an address'
 const SAFE_ADDRESS = checksumAddress(faker.finance.ethereumAddress())
 
 const address = () => checksumAddress(faker.finance.ethereumAddress())
@@ -101,7 +102,7 @@ const renderField = ({
   return { ...rendered, recipients, onChange }
 }
 
-const search = () => screen.getByRole('combobox', { name: PLACEHOLDER })
+const search = () => screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })
 
 describe('RecipientsField', () => {
   beforeEach(() => {
@@ -152,7 +153,7 @@ describe('RecipientsField', () => {
 
     await user.click(search())
     await user.paste(pasted.toLowerCase())
-    await user.click(screen.getByRole('option', { name: /New recipient/ }))
+    await user.click(screen.getByRole('option', { name: new RegExp(RECIPIENT_FALLBACK_NAME) }))
 
     expect(onChange).toHaveBeenCalledWith([{ address: pasted }])
     expect(search()).toHaveValue('')
@@ -245,7 +246,9 @@ describe('RecipientsField', () => {
     expect(screen.getByRole('button', { name: 'Allow Alice' })).toHaveTextContent(
       `Alice${ALICE.address.slice(0, 6)}...${ALICE.address.slice(-4)}`,
     )
-    expect(screen.getByRole('button', { name: `Allow ${shortenAddress(unknown)}` })).toHaveTextContent('New recipient')
+    expect(screen.getByRole('button', { name: `Allow ${shortenAddress(unknown)}` })).toHaveTextContent(
+      RECIPIENT_FALLBACK_NAME,
+    )
   })
 
   it('should, when editing, name a live recipient without a name by its short address instead of as new', () => {
@@ -254,7 +257,7 @@ describe('RecipientsField', () => {
 
     const chip = screen.getByRole('button', { name: `Allow ${shortenAddress(unknown)}` })
     expect(chip).toHaveTextContent(shortenAddress(unknown))
-    expect(chip).not.toHaveTextContent('New recipient')
+    expect(chip).not.toHaveTextContent(RECIPIENT_FALLBACK_NAME)
   })
 
   it('should, when a recipient chip is clicked, remove the recipient', async () => {

@@ -5,6 +5,11 @@ import type {
   PendingImmediateGuardPoliciesDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import {
+  RECIPIENT_FALLBACK_NAME,
+  RECIPIENTS_SEARCH_PLACEHOLDER,
+  TOKENS_SEARCH_PLACEHOLDER,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import useWallet from '@/hooks/wallets/useWallet'
 import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
@@ -122,11 +127,11 @@ const enabledField = (name: string) =>
 const fillCreateStep = async ({ user }: ReturnType<typeof renderFlow>) => {
   await user.click(await screen.findByTestId('safe-account-selector'))
   await user.click(await screen.findByRole('option'))
-  await user.click(await enabledField('Search tokens by name or address'))
+  await user.click(await enabledField(TOKENS_SEARCH_PLACEHOLDER))
   await user.click(await screen.findByRole('option', { name: /USDC/ }, { timeout: 10_000 }))
-  await user.click(await enabledField('Search contacts or paste an address'))
+  await user.click(await enabledField(RECIPIENTS_SEARCH_PLACEHOLDER))
   await user.paste(fakerChecksummedAddress())
-  await user.click(await screen.findByRole('option', { name: /New recipient/ }))
+  await user.click(await screen.findByRole('option', { name: new RegExp(RECIPIENT_FALLBACK_NAME) }))
 
   const next = screen.getByTestId('next-btn')
   await waitFor(() => expect(next).toBeEnabled())
@@ -154,7 +159,7 @@ describe('RecipientAllowlistFlow steps', () => {
 
     await user.click(await screen.findByTestId('safe-account-selector'))
     await user.click(await screen.findByRole('option'))
-    await user.click(await enabledField('Search tokens by name or address'))
+    await user.click(await enabledField(TOKENS_SEARCH_PLACEHOLDER))
 
     await waitFor(() => expect(screen.getAllByRole('option')[0]).toHaveTextContent('DAI'), { timeout: 10_000 })
     expect(within(screen.getAllByRole('option')[0]).getByTestId('spending-limit-token-mark')).toBeInTheDocument()

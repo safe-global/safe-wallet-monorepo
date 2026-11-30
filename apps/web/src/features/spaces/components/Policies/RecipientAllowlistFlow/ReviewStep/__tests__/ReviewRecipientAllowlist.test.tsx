@@ -36,6 +36,7 @@ import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfiguration'
 import { toAllowlistRules } from '../../utils/allowlistEdit'
+import { pasteRecipient, pickToken } from '../../CreateStep/allowlistForm.testData'
 import ReviewRecipientAllowlist from '..'
 import RecipientAllowlistFlow from '../..'
 
@@ -881,14 +882,8 @@ describe('RecipientAllowlistFlow review round trip', () => {
 
     render(<RecipientAllowlistFlow />)
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Search tokens by name or address' }), {
-      target: { value: 'ETH' },
-    })
-    fireEvent.click(screen.getByRole('option', { name: /ETH/ }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Search contacts or paste an address' }), {
-      target: { value: RECIPIENT },
-    })
-    fireEvent.click(screen.getByRole('option', { name: /New recipient/ }))
+    pickToken('ETH')
+    pasteRecipient(RECIPIENT)
     fireEvent.click(screen.getByTestId('next-btn'))
 
     expect(await screen.findByTestId('allowlist-review-summary')).toHaveTextContent('Alice')

@@ -13,6 +13,7 @@ import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
 import { useSpendingLimitTokens } from '../../hooks/useSpendingLimitTokens'
 import type { RecipientAllowlistFlowData } from '../../types'
+import { pasteRecipient, pickToken } from '../../CreateStep/allowlistForm.testData'
 import EditRecipientAllowlistFlow from '..'
 
 const DAI = '0x6B175474E89094C44Da98b954EedeAC495271d0F'
@@ -127,15 +128,6 @@ const treasury: SafeAccountOption = {
 const recipientChips = () => screen.getAllByRole('button', { name: /^Allow 0x/ })
 const next = () => screen.getByTestId('next-btn')
 const card = (index: number) => within(screen.getAllByTestId('allowlist-token-card')[index])
-
-const pick = (index: number, search: string, value: string, option: RegExp) => {
-  fireEvent.change(card(index).getByRole('combobox', { name: search }), { target: { value } })
-  fireEvent.click(screen.getByRole('option', { name: option }))
-}
-const pickToken = (index: number, symbol: string) =>
-  pick(index, 'Search tokens by name or address', symbol, new RegExp(symbol))
-const pasteRecipient = (index: number, address: string) =>
-  pick(index, 'Search contacts or paste an address', address, /New recipient/)
 
 const renderFlow = () => render(<EditRecipientAllowlistFlow policy={policy} />)
 
@@ -259,21 +251,21 @@ describe('EditRecipientAllowlistFlow', () => {
     fireEvent.click(recipientChips()[1])
     expect(next()).toBeEnabled()
 
-    pasteRecipient(0, MOCK_ADDRESSES.bob)
+    pasteRecipient(MOCK_ADDRESSES.bob, card(0))
     expect(next()).toBeDisabled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add token' }))
-    pickToken(2, 'DAI')
+    pickToken('DAI', card(2))
     expect(next()).toBeDisabled()
 
-    pasteRecipient(2, MOCK_ADDRESSES.bob)
+    pasteRecipient(MOCK_ADDRESSES.bob, card(2))
     expect(next()).toBeEnabled()
   })
 
   it("should, when a recipient is added to one token, keep the other token's recipients as they are", () => {
     renderFlow()
 
-    pasteRecipient(1, MOCK_ADDRESSES.unresolved)
+    pasteRecipient(MOCK_ADDRESSES.unresolved, card(1))
     fireEvent.click(next())
 
     const data = JSON.parse(screen.getByTestId('review-data').textContent ?? '') as RecipientAllowlistFlowData
