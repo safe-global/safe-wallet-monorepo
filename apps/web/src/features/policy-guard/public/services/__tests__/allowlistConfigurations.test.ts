@@ -140,6 +140,20 @@ describe('allowlistConfigurations', () => {
     })
   })
 
+  it('should, when a recipient has the one-time permission, decode it as ONCE', () => {
+    expect(decodeErc20TransferPolicyData(encodeErc20TransferPolicyData([ALICE], 1))).toEqual({
+      recipients: [{ account: ALICE, permission: 'ONCE' }],
+      revoked: [],
+    })
+  })
+
+  it('should, when a recipient has a permission the policy does not define, decode it as ALWAYS', () => {
+    expect(decodeErc20TransferPolicyData(encodeErc20TransferPolicyData([ALICE], 3))).toEqual({
+      recipients: [{ account: ALICE, permission: 'ALWAYS' }],
+      revoked: [],
+    })
+  })
+
   it('should, when the data is not a recipient list, decode no recipients', () => {
     expect(decodeErc20TransferPolicyData('0xdeadbeef')).toEqual({ recipients: [], revoked: [] })
   })
