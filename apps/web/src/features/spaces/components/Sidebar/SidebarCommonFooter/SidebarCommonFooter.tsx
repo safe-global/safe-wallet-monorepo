@@ -41,12 +41,17 @@ export const SidebarCommonFooter = ({
   isSafeSidebar = false,
   top,
   hideDarkMode = false,
+  className,
+  hideIndexingStatus = false,
 }: {
   isSafeSidebar?: boolean
   /** Shown first in the footer, above the developer toggles and the API and Help links. */
   top?: ReactNode
   /** The dark mode switch lives elsewhere, as in the unified shell's app bar. */
   hideDarkMode?: boolean
+  className?: string
+  /** The sync status shows elsewhere, as in the unified shell's status bar. */
+  hideIndexingStatus?: boolean
 }): ReactElement => {
   const dispatch = useAppDispatch()
   const isDarkMode = useDarkMode()
@@ -89,7 +94,7 @@ export const SidebarCommonFooter = ({
   }, [])
 
   return (
-    <SidebarFooter data-testid="sidebar-common-footer">
+    <SidebarFooter className={className} data-testid="sidebar-common-footer">
       {top}
       {/* Dev Toggles - only in non-production */}
       {!IS_PRODUCTION && (!hideDarkMode || isSafeSidebar) && (
@@ -168,7 +173,7 @@ export const SidebarCommonFooter = ({
           </Track>
           <WhatsNewButton />
           <div className={css.footerHelpStatus}>
-            <SidebarIndexingStatus isSafeSidebar={isSafeSidebar} />
+            {!hideIndexingStatus && <SidebarIndexingStatus isSafeSidebar={isSafeSidebar} />}
           </div>
         </SidebarMenuItem>
       </SidebarMenu>

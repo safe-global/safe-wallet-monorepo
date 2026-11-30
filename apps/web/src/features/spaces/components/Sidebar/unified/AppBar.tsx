@@ -1,27 +1,25 @@
-import { useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
-import Link from 'next/link'
-import { ChevronDown, ChevronRight, Layers2, Menu, Moon, PanelLeft, Plus, Search, Sun } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { Check, ChevronDown, ChevronRight, Copy, Layers2, Menu, Moon, Plus, Sun } from 'lucide-react'
 import IconAction from '@safe-global/views/components/common/IconAction'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
-import { Badge } from '@safe-global/views/components/ui/badge'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
 import { cn } from '@safe-global/views/utils/cn'
 import css from '../styles.module.css'
-import { AppRoutes } from '@/config/routes'
 import CopyButton from '@/components/common/CopyButton'
-import { LogoMark } from '@/components/common/SafeLogo'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import { useIsBelowMd, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useAppDispatch } from '@/store'
 import { setDarkMode } from '@/store/settingsSlice'
-import SafeWordmark from '@/public/images/safe-wordmark.svg'
 import { getSafeAddress } from './fixtures'
 import SpaceChainSelector from '@/components/common/SpaceSafeBar/SpaceChainSelector'
 import SpaceNestedSafesButton from '@/components/common/SpaceSafeBar/SpaceNestedSafesButton'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useOwnersGetSafesByOwnerV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/owners'
+import { BarTooltips } from './BarTooltips'
 import { NewMenu } from './NewMenu'
+import { ShellBrand } from './ShellBrand'
+import { StatusBar } from './StatusBar'
 import { SHELL_PAGES } from './shellPages'
 import { SafeList } from './SafeList'
 import { SafeRequestDialog } from './SafeRequestDialog'
@@ -115,7 +113,7 @@ const SafeAddress = ({ safe, isFullByDefault }: { safe: string; isFullByDefault:
       >
         <AddressText safe={safe} isFull={isFull} />
       </button>
-      <CopyButton text={getSafeAddress(safe)} initialToolTipText="Copy address" />
+      <CrumbCopy text={getSafeAddress(safe)} />
     </span>
   )
 }
@@ -131,10 +129,31 @@ const AddressText = ({ safe, isFull }: { safe: string; isFull: boolean }): React
   const middle = isFull ? address.slice(6, -4) : '…'
   return (
     <>
-      <span className="font-semibold">{head}</span>
+      {head}
       <span className="text-muted-foreground">{middle}</span>
-      <span className="font-semibold">{tail}</span>
+      {tail}
     </>
+  )
+}
+
+/** Copy, drawn with the bar's own outline icon. CopyButton still handles the copying and its tooltip. */
+const CrumbCopy = ({ text }: { text: string }): ReactElement => {
+  const [isCopied, setIsCopied] = useState(false)
+  useEffect(() => {
+    if (!isCopied) return
+    const timer = setTimeout(() => setIsCopied(false), 1000)
+    return () => clearTimeout(timer)
+  }, [isCopied])
+  return (
+    <CopyButton text={text} initialToolTipText="Copy address" onCopy={() => setIsCopied(true)}>
+      <span className={css.crumbCopy} data-testid="unified-crumb-copy">
+        {isCopied ? (
+          <Check data-testid="copy-btn-icon" strokeWidth={1.5} />
+        ) : (
+          <Copy data-testid="copy-btn-icon" strokeWidth={1.5} />
+        )}
+      </span>
+    </CopyButton>
   )
 }
 
@@ -223,20 +242,20 @@ export const UnifiedAppBar = ({
 }: UnifiedAppBarProps): ReactElement => {
   const shell = useShell()
   const isNarrow = useIsBelowMd()
+  const isWhitePage = shell.scenario.surface === 'whitePage'
   const isWide = useMediaQuery(WIDE_QUERY)
-  const sidebarLabel = isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'
-
-  const goToAccounts = (event: MouseEvent) => {
-    event.preventDefault()
-    void shell.pickSafe('accounts', null, 'overview')
-  }
+  const barRef = useRef<HTMLElement>(null)
+  // Folded to the icon rail: the logo stands in for the toggle, and search moves into the rail.
+  const isRail = !isSidebarOpen && !!onSidebarToggle
 
   return (
     <header
+      ref={barRef}
       className={cn(
-        'flex h-14 items-center border-b border-border bg-sidebar px-2 text-sidebar-foreground',
+        'flex h-14 items-center bg-sidebar px-2 text-sidebar-foreground',
         isNarrow ? 'gap-0.5' : 'gap-2',
         css.refinedBar,
+        isWhitePage && !isNarrow ? 'pointer-events-none gap-0 bg-transparent px-0' : 'border-b border-border',
       )}
       data-testid="unified-app-bar"
     >
@@ -257,56 +276,40 @@ export const UnifiedAppBar = ({
         </>
       ) : (
         <>
+          {isWhitePage ? (
+            // The logo block lives in the sidebar here, so it folds with it; this spacer tracks the sidebar's width.
+            <span aria-hidden className={cn(css.sidebarSpacer, isRail && css.sidebarSpacerRail)} />
+          ) : (
+            <ShellBrand
+              isRail={isRail}
+              onToggle={onSidebarToggle}
+              onSearch={onSearchClick}
+              className={isRail ? css.railBlock : 'w-[214px]'}
+            />
+          )}
           <div
             className={cn(
-              'flex min-w-0 shrink-0 items-center justify-between gap-2',
-              // Matches the sidebar's width, so search and the sidebar toggle never move.
-              'w-[214px]',
+              'flex min-w-0 flex-1 items-center gap-2 self-stretch',
+              isWhitePage && ['pointer-events-auto pt-2', css.whitePageChrome],
             )}
           >
-            <span className="flex min-w-0 items-center gap-1.5 pl-2">
-              <Link
-                href={AppRoutes.welcome.accounts}
-                onClick={goToAccounts}
-                aria-label={`Safe ${shell.hasPro ? 'Pro' : 'Free'}, all Safe Accounts`}
-                className="flex shrink-0 items-center gap-2 text-foreground"
-                data-testid="logo-container"
-              >
-                <LogoMark />
-                <SafeWordmark className="h-4 w-auto" aria-hidden />
-                <Badge
-                  variant={shell.hasPro ? 'success' : 'secondary'}
-                  size="sm"
-                  aria-hidden
-                  data-testid="unified-tier-badge"
-                >
-                  {shell.hasPro ? 'Pro' : 'Free'}
-                </Badge>
-              </Link>
-            </span>
-            <span className="flex items-center">
-              <IconAction onClick={onSearchClick} aria-label="Search">
-                <Search className="size-5" strokeWidth={ICON_STROKE} />
-              </IconAction>
-              {onSidebarToggle && (
-                <IconAction
-                  onClick={onSidebarToggle}
-                  aria-label={sidebarLabel}
-                  aria-pressed={!isSidebarOpen}
-                  data-testid="unified-sidebar-toggle"
-                >
-                  <PanelLeft className="size-5" strokeWidth={ICON_STROKE} />
-                </IconAction>
+            <div
+              className={cn(
+                'flex min-w-0 flex-1 items-center gap-2 self-stretch',
+                isWhitePage && ['rounded-tl-[12px] border-b border-border px-2', css.whitePagePanel],
               )}
-            </span>
+            >
+              <Breadcrumbs shell={shell} />
+              <span className="flex-1" />
+              <ThemeToggle />
+              {renderTools({ showSafeTools: !!shell.safe && isWide, isCompact: false })}
+            </div>
           </div>
-          <Breadcrumbs shell={shell} />
-          <span className="flex-1" />
-          <ThemeToggle />
-          {renderTools({ showSafeTools: !!shell.safe && isWide, isCompact: false })}
         </>
       )}
       <SafeRequestDialog shell={shell} />
+      <BarTooltips barRef={barRef} />
+      {isWhitePage && !isNarrow && <StatusBar isRail={isRail} />}
     </header>
   )
 }

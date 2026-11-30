@@ -16,6 +16,7 @@ import { useFlowActivationGuard } from '@/hooks/useRouterGuard/activationGuards/
 import useKeyboardObserver from '@/hooks/useKeyboardObserver/useKeyboardObserver'
 import { useIsTopbarElevated, useIsTopbarAboveOverlay } from '@/hooks/useTopbarElevation'
 import { useCssHeightVar } from '@/hooks/useCssHeightVar'
+import { useIsBelowMd } from '@/hooks/useMediaQuery'
 import BatchSidebar from '@/features/batching/public/components/BatchSidebar'
 import SelectSafeModal from '@/features/spaces/public/components/SelectSafeModal'
 import SafeWorkspaceSignInDialog from '@/features/spaces/public/components/SafeWorkspaceSignInDialog'
@@ -62,7 +63,10 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
   const hideHeader = NO_HEADER_ROUTES.includes(pathname)
   const isWelcomeListRoute = WELCOME_LIST_ROUTES.includes(pathname)
   const parentSafe = useParentSafe()
-  const menuToggleHandler = isSidebarRoute ? setSidebarOpen : undefined
+  // The shell's app bar folds the sidebar to its icon rail instead of hiding it.
+  const isBelowMd = useIsBelowMd()
+  const isRailToggle = isUnifiedShell && !isBelowMd
+  const menuToggleHandler = isRailToggle ? setSidebarExpanded : isSidebarRoute ? setSidebarOpen : undefined
 
   useRouterGuard({ useGuard: usePageGuard })
   useKeyboardObserver()
@@ -95,6 +99,7 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
           onToggle={setSidebarOpen}
           onSidebarOpenChange={setSidebarExpanded}
           isSidebarExpanded={isSidebarExpanded}
+          isExpandedControlled={isRailToggle}
         />
       ) : null}
 
@@ -122,7 +127,11 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
               [css.topbarCollapsed]: isSidebarRoute && isSidebarVisible && !isSidebarExpanded,
             })}
           >
-            <Topbar onMenuToggle={menuToggleHandler} onBatchToggle={setBatchOpen} isSidebarOpen={isSidebarVisible} />
+            <Topbar
+              onMenuToggle={menuToggleHandler}
+              onBatchToggle={setBatchOpen}
+              isSidebarOpen={isRailToggle ? isSidebarExpanded : isSidebarVisible}
+            />
           </div>
         )}
 

@@ -11,6 +11,8 @@ export type Layout = 'today' | 'filter'
 export type Tier = 'free' | 'pro' | 'business' | 'enterprise'
 /** A row of the workspace switcher: My accounts, or the example Workspace of a tier. */
 export type WorkspaceId = 'accounts' | Tier
+/** Grey page: white chrome around a grey content area. White page: grey chrome around a white content area. */
+export type Surface = 'greyPage' | 'whitePage'
 
 export type Scenario = {
   plan: PlanState
@@ -21,6 +23,7 @@ export type Scenario = {
   layout: Layout
   /** Which Workspace is open, or was last open when `context` is My accounts. */
   tier: Tier
+  surface: Surface
   /** Safes pinned to the top of the Safes section, as `<chain>:<address>`. */
   pinnedSafes: string[]
 }
@@ -28,11 +31,12 @@ export type Scenario = {
 /** Starts in the Business Workspace on an 8-day trial, on the new shell, where an opened Safe gets its own sidebar. */
 export const DEFAULT_SCENARIO: Scenario = {
   plan: 'trial',
-  safes: 3,
+  safes: 12,
   role: 'admin',
   context: 'workspace',
   layout: 'filter',
   tier: 'business',
+  surface: 'greyPage',
   pinnedSafes: [],
 }
 
@@ -48,7 +52,7 @@ export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [
 
 /** The switch and the scenario live in localStorage, so the mobile frame (same origin) follows the outer bar. */
 export const SWITCH_KEY = 'unifiedSidebarPrototype'
-export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v4'
+export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v5'
 const CHANGE_EVENT = 'unified-sidebar-prototype-change'
 
 /** The stand-in page for locked items and pages with no route yet. */

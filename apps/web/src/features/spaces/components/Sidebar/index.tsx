@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement } from 'react'
 import { Sidebar, SidebarHeader } from '@safe-global/views/components/ui/sidebar'
 import { cn } from '@safe-global/views/utils/cn'
+import css from './styles.module.css'
 import { SidebarTopBar } from './SidebarTopBar/SidebarTopBar'
 import { getSidebarVariant } from './variants'
 import { SpacesSidebarContent } from './variants/SpacesSidebarContent/SpacesSidebarContent'
@@ -9,6 +10,7 @@ import type { SpaceSelectorProps } from '@safe-global/views/features/spaces/comp
 import type { SidebarVariantType } from './variants'
 import { ShellSidebarContent } from './unified/ShellSidebarContent'
 import { ShellFooterTop } from './unified/TrialCard'
+import { SidebarBrand } from './unified/ShellBrand'
 import { ScenarioBar } from './unified/ScenarioBar'
 import { syncSwitchFromUrl, useIsPrototypeOn, useScenario } from './unified/scenario'
 import { useIsUnifiedShell } from '../../public/hooks/useIsUnifiedShell'
@@ -48,17 +50,28 @@ export const EnhancedSidebar = ({
   const Variant = getSidebarVariant(type)
 
   if (isShell) {
+    const isWhitePage = scenario.surface === 'whitePage'
     return (
       <Sidebar
         collapsible="icon"
         variant="floating"
         contained={contained}
-        containerClassName={cn(SIDEBAR_CONTAINER_CLASSNAME, !contained && SHELL_CONTAINER_CLASSNAME)}
-        innerClassName={SHELL_INNER_CLASSNAME}
+        containerClassName={cn(
+          SIDEBAR_CONTAINER_CLASSNAME,
+          !contained && (isWhitePage ? 'top-0 h-svh' : SHELL_CONTAINER_CLASSNAME),
+        )}
+        innerClassName={cn(SHELL_INNER_CLASSNAME, isWhitePage && [css.whitePageChrome, css.whitePageSidebar])}
         data-testid="sidebar-container"
       >
+        {isWhitePage && !contained && <SidebarBrand />}
         <ShellSidebarContent />
-        <SidebarCommonFooter isSafeSidebar hideDarkMode top={<ShellFooterTop />} />
+        <SidebarCommonFooter
+          isSafeSidebar
+          hideDarkMode
+          top={<ShellFooterTop />}
+          className={cn(css.refined, css.refinedFooter)}
+          hideIndexingStatus={isWhitePage && !contained}
+        />
         <ScenarioBar />
       </Sidebar>
     )

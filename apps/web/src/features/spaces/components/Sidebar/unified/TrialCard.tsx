@@ -150,7 +150,7 @@ export const ShellFooterTop = (): ReactElement => {
   return (
     <div className={cn(css.hideGroupLabel, css.refined)}>
       <SidebarDeveloperGroup />
-      <div className={cn('absolute inset-x-1 bottom-1 z-20 group-data-[collapsible=icon]:hidden', css.trialOverlay)}>
+      <div className={cn('absolute inset-x-2 bottom-2 z-20 group-data-[collapsible=icon]:hidden', css.trialOverlay)}>
         <TrialCard shell={shell} />
       </div>
     </div>

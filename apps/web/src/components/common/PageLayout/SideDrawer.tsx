@@ -18,6 +18,8 @@ type SideDrawerProps = {
   onToggle: (isOpen: boolean) => void
   onSidebarOpenChange?: (open: boolean) => void
   isSidebarExpanded?: boolean
+  /** The parent owns the expanded state, so its own toggle can fold the sidebar to the icon rail. */
+  isExpandedControlled?: boolean
 }
 
 const SideDrawer = ({
@@ -25,6 +27,7 @@ const SideDrawer = ({
   onToggle,
   onSidebarOpenChange,
   isSidebarExpanded = true,
+  isExpandedControlled = false,
 }: SideDrawerProps): ReactElement => {
   const isSmallScreen = useIsBelowMd()
   const isTabletDrawer = useMediaQuery('(min-width:768px) and (max-width:899.95px)')
@@ -66,6 +69,7 @@ const SideDrawer = ({
       isDrawerOpen={isOpen}
       onDrawerClose={() => onToggle(false)}
       onOpenChange={onSidebarOpenChange}
+      isExpanded={isExpandedControlled ? isSidebarExpanded : undefined}
     />
   )
 

@@ -19,6 +19,7 @@ import Identicon from '@safe-global/views/components/common/Identicon'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { cn } from '@safe-global/views/utils/cn'
+import shellCss from '../styles.module.css'
 import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useVisibleBalances } from '@/hooks/useVisibleBalances'
@@ -65,11 +66,17 @@ const Section = ({
 )
 
 const Panel = ({ className, children }: { className?: string; children: ReactNode }): ReactElement => (
-  <div className={cn('rounded-xl border border-border bg-background', className)}>{children}</div>
+  <div className={cn('rounded-xl border border-border bg-background', shellCss.surfaceCard, className)}>{children}</div>
 )
 
 const Row = ({ children, className }: { children: ReactNode; className?: string }): ReactElement => (
-  <div className={cn('flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0', className)}>
+  <div
+    className={cn(
+      'flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0',
+      shellCss.surfaceRow,
+      className,
+    )}
+  >
     {children}
   </div>
 )

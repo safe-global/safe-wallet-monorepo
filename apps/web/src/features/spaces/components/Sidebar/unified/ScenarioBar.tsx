@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { Minus, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
+import { cn } from '@safe-global/views/utils/cn'
 import { ShadcnProvider } from '@safe-global/views/components/ui/ShadcnProvider'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import { useRouter } from 'next/router'
@@ -45,6 +46,10 @@ const Segment = <T extends string | number>({
 const LAYOUT_OPTIONS: Option<Scenario['layout']>[] = [
   { value: 'today', label: 'Today' },
   { value: 'filter', label: 'Updated' },
+]
+const SURFACE_OPTIONS: Option<Scenario['surface']>[] = [
+  { value: 'greyPage', label: 'Grey page' },
+  { value: 'whitePage', label: 'White page' },
 ]
 const WORKSPACE_OPTIONS: Option<WorkspaceId>[] = [
   { value: 'accounts', label: 'My accounts' },
@@ -112,6 +117,26 @@ export const ScenarioBar = (): ReactElement | null => {
     void router.push({ pathname: AppRoutes.home, query: { safe: getMockSafes(scenario.safes)[0].safe } })
   }
 
+  // White page: the page goes near-white so white cards still lift off it; the chrome keeps a grey (see .whitePageChrome).
+  useEffect(() => {
+    const root = document.documentElement.style
+    const { dataset } = document.documentElement
+    if (scenario.layout === 'filter' && scenario.surface === 'whitePage') {
+      dataset.shellSurface = 'whitePage'
+      root.setProperty(
+        '--color-background-main',
+        'color-mix(in srgb, var(--color-background-default) 30%, var(--color-background-paper))',
+      )
+    } else {
+      root.removeProperty('--color-background-main')
+      delete dataset.shellSurface
+    }
+    return () => {
+      root.removeProperty('--color-background-main')
+      delete dataset.shellSurface
+    }
+  }, [scenario.layout, scenario.surface])
+
   useEffect(() => {
     setIsMounted(true)
     let stored: string | null = null
@@ -151,7 +176,10 @@ export const ScenarioBar = (): ReactElement | null => {
         <Button
           size="xs"
           variant="outline"
-          className="fixed bottom-3 right-3 z-[var(--z-overlay)]"
+          className={cn(
+            'fixed right-3 z-[var(--z-overlay)]',
+            scenario.surface === 'whitePage' ? 'bottom-11' : 'bottom-3',
+          )}
           onClick={() => setIsMinimized(false)}
           title={'Show the prototype states (\\)'}
           data-testid="unified-scenario-show"
@@ -168,6 +196,12 @@ export const ScenarioBar = (): ReactElement | null => {
           data-testid="unified-scenario-bar"
         >
           <Segment label="View" options={LAYOUT_OPTIONS} value={scenario.layout} onChange={openView} />
+          <Segment
+            label="Surface"
+            options={SURFACE_OPTIONS}
+            value={scenario.surface}
+            onChange={(surface) => update({ surface })}
+          />
           <Segment
             label="Workspace"
             options={WORKSPACE_OPTIONS}

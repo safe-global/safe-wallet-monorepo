@@ -83,7 +83,7 @@ const Canvas = (): ReactElement => {
   )
 }
 
-type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'pinnedSafes'> & {
+type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'surface' | 'pinnedSafes'> & {
   /** Where the story opens: every Safe of the workspace, or its first Safe. */
   start: 'allSafes' | 'safe'
 }
@@ -121,6 +121,7 @@ const meta = {
     safes: DEFAULT_SCENARIO.safes,
     role: DEFAULT_SCENARIO.role,
     tier: DEFAULT_SCENARIO.tier,
+    surface: DEFAULT_SCENARIO.surface,
     pinnedSafes: DEFAULT_SCENARIO.pinnedSafes,
     start: 'allSafes',
   },
@@ -176,6 +177,9 @@ type Story = StoryObj<typeof meta>
  * Open a Safe from the sidebar for its Overview; the state bar switches Today and Updated, tiers and trial days.
  */
 export const Demo: Story = {}
+
+/** The same, with the sidebar and app bar on grey around a white page. */
+export const DemoWhitePage: Story = { args: { surface: 'whitePage' } }
 
 /** One example Workspace per tier, on All Safes and on a Safe. The badge beside the logo names the open tier. */
 export const FreeWorkspace: Story = { args: { tier: 'free' } }

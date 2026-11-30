@@ -684,24 +684,25 @@
 }
 
 .crumbChips :is([class*='min-h-10'], [data-testid='space-chain-selector']) {
-  min-height: 24px;
-  height: 24px;
-  border-radius: 6px;
+  min-height: 32px;
+  height: 32px;
+  border-radius: 8px;
 }
 
-/* Copy, network and nested Safes: small 24px buttons with 16px icons and the bar's soft hover. */
+/* Copy, network and nested Safes: the same 32px buttons and 18px icons as the rest of the bar. */
 :is(
   .crumbChips [data-testid='space-chain-navigation-button'],
   .crumbChips [data-testid='nested-safes-button'],
-  .refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
+  .refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon']),
+  .crumbCopy
 ) {
   width: auto;
-  min-width: 24px;
-  height: 24px;
+  min-width: 32px;
+  height: 32px;
   justify-content: center;
   gap: 2px;
-  padding-inline: 4px;
-  border-radius: 6px;
+  padding-inline: 7px;
+  border-radius: 8px;
   color: var(--sidebar-muted, #737373);
   background-color: transparent;
   transition:
@@ -712,7 +713,8 @@
 :is(
   .crumbChips [data-testid='space-chain-navigation-button'],
   .crumbChips [data-testid='nested-safes-button'],
-  .refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon'])
+  .refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon']),
+  .crumbCopy
 ):hover {
   color: var(--sidebar-foreground);
   background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
@@ -720,8 +722,8 @@
 
 .refinedBar [data-testid='unified-breadcrumbs'] [data-testid='copy-btn-icon'],
 .crumbChips [data-testid='nested-safes-button'] svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   color: inherit;
   stroke-width: 1.5;
 }
@@ -729,10 +731,10 @@
 .crumbChips [data-testid='space-chain-navigation-button'] > span:first-child,
 .crumbChips [data-testid='chain-logo'],
 .crumbChips [data-testid='chain-indicator-network-logo-img'] {
-  width: 16px !important;
-  min-width: 16px;
-  max-width: 16px;
-  height: 16px !important;
+  width: 18px !important;
+  min-width: 18px;
+  max-width: 18px;
+  height: 18px !important;
 }
 
 .crumbChips [data-testid='chain-indicator-network-logo-img'] {
@@ -789,4 +791,274 @@
 
 .quietMenu a:hover {
   color: var(--sidebar-foreground);
+}
+
+/* Surface option "White page": grey chrome around a near-white page, so white cards and menus lift off it. */
+.whitePageChrome {
+  background-color: color-mix(in srgb, var(--color-background-default) 70%, var(--color-background-paper));
+}
+
+.whitePageChrome [data-testid^='unified-trial-card-'] {
+  border-color: transparent;
+  background-color: var(--color-background-paper);
+  box-shadow: var(--shell-shadow-1);
+}
+
+/* Selected rows stay neutral: a soft grey wash and the normal ink, no green. */
+.whitePageChrome [data-sidebar='menu-button'][data-active]:not([data-active='false']),
+.whitePageChrome [data-sidebar='menu-button'][data-active]:not([data-active='false']):hover {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
+  color: var(--sidebar-foreground);
+}
+
+.whitePageChrome [data-sidebar='menu-button'][data-active]:not([data-active='false']) svg {
+  color: var(--sidebar-foreground);
+}
+
+.whitePagePanel {
+  background-color: var(--color-background-main);
+  box-shadow: var(--shell-shadow-2);
+  /* Shadow only above and to the left, onto the chrome; the bar's own line closes the bottom. */
+  clip-path: inset(-24px 0 0 -24px);
+}
+
+/* The sheet's left edge, carried down the sidebar's side of the seam, below the top bar's own edge. */
+.whitePageSidebar {
+  position: relative;
+}
+
+.whitePageSidebar::after {
+  content: '';
+  position: absolute;
+  top: 56px;
+  right: 0;
+  bottom: 32px;
+  width: 1px;
+  background-color: var(--shell-ring);
+  box-shadow: -2px 0 12px var(--shell-drop);
+  clip-path: inset(0 0 0 -24px);
+  pointer-events: none;
+}
+
+/* Tracks the sidebar's width, with its timing, so the top bar's panel slides with it. */
+.sidebarSpacer {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 230px;
+  transition: width 200ms linear;
+}
+
+.sidebarSpacerRail {
+  width: 52px;
+}
+
+/* White page elevation: a faint ring keeps the edge crisp, a soft drop lifts it. Strokes stay on controls. */
+.whitePageChrome,
+.whitePagePanel,
+.surfaceCard,
+.surfaceRow {
+  --shell-ring: rgb(0 0 0 / 0.05);
+  --shell-drop: rgb(0 0 0 / 0.06);
+  --shell-shadow-1: 0 0 0 1px var(--shell-ring), 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px -2px rgb(0 0 0 / 0.04);
+  --shell-shadow-2: 0 0 0 1px rgb(0 0 0 / 0.04), 0 4px 16px -4px rgb(0 0 0 / 0.08);
+  --shell-divider: rgb(0 0 0 / 0.05);
+}
+
+/* Shadows don't read on dark, so a lighter ring and a 1px top highlight do the lifting. */
+:global(html[data-theme='dark']) .whitePageChrome,
+:global(html[data-theme='dark']) .whitePagePanel,
+:global(html[data-theme='dark']) .surfaceCard,
+:global(html[data-theme='dark']) .surfaceRow {
+  --shell-ring: rgb(255 255 255 / 0.06);
+  --shell-drop: rgb(0 0 0 / 0.3);
+  --shell-shadow-1: 0 0 0 1px var(--shell-ring), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shell-shadow-2: 0 0 0 1px rgb(255 255 255 / 0.05), 0 4px 16px -4px rgb(0 0 0 / 0.4);
+  --shell-divider: rgb(255 255 255 / 0.06);
+}
+
+.surfaceCard {
+  transition: box-shadow 150ms ease-out;
+}
+
+:global(html[data-shell-surface='whitePage']) .surfaceCard {
+  border-color: transparent;
+  box-shadow: var(--shell-shadow-1);
+}
+
+:global(html[data-shell-surface='whitePage']) .surfaceRow {
+  border-color: var(--shell-divider);
+}
+
+/* Logo, wordmark and tier, sized to the bar's 18px icons and 14px text. */
+.brandLockup {
+  gap: 7px;
+}
+
+.brandLockup :is(img, span[class*='size-6']) {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.brandWordmark {
+  width: auto;
+  height: 15px;
+  margin-left: -1px;
+}
+
+.brandTierPro {
+  border-color: transparent !important;
+  background-color: var(--mint);
+  color: var(--accent-secondary-foreground) !important;
+}
+
+.brandTier {
+  margin-left: 2px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-light, var(--border));
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 17px;
+  color: var(--sidebar-muted, #737373);
+}
+
+/* The app bar's left block over the folded rail. */
+.railBlock {
+  width: 36px;
+  justify-content: center;
+}
+
+.railToggle {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--sidebar-muted, #737373);
+  cursor: pointer;
+  transition: background-color 100ms ease-out;
+}
+
+.railToggle:hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon']) {
+  width: 32px;
+  padding: 0;
+}
+
+/* The shell's footer: developer switches sit on the right, in line with the section chevrons. */
+.refinedFooter [data-slot='field'] {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: calc(100% + 4px);
+}
+
+.refinedFooter [data-slot='field'] [data-slot='field-label'] {
+  padding-left: 24px;
+  font-weight: 500;
+  color: var(--sidebar-foreground);
+}
+
+/* A quiet New tag, the same shape as the plan tag in the top bar. */
+.refinedFooter [data-slot='badge'] {
+  height: 19px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-light, var(--border));
+  border-radius: 6px;
+  background-color: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sidebar-muted, #737373);
+  margin-right: 17px;
+}
+
+/* White page status bar: the page above it ends in a rounded corner, so it reads as its own window. */
+.statusBar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 230px;
+  z-index: 1150;
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 8px;
+  transition: left 200ms linear;
+}
+
+.statusBarRail {
+  left: 52px;
+}
+
+/* The page's bottom-left corner, cut from the strip's own grey. */
+.statusBar::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--status-bar-bg) 12px);
+}
+
+/* The page's bottom edge. */
+.statusBar::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 12px;
+  height: 1px;
+  background-color: var(--shell-ring);
+}
+
+.statusBar {
+  --status-bar-bg: color-mix(in srgb, var(--color-background-default) 70%, var(--color-background-paper));
+}
+
+.statusItem {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--sidebar-muted, #737373);
+  white-space: nowrap;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+a.statusItem:hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-success-main);
+}
+
+.statusDot[data-status='slow'] {
+  background-color: var(--color-warning-main);
+}
+
+.statusDot[data-status='outOfSync'] {
+  background-color: var(--color-error-main);
+}
+
+.crumbCopy {
+  display: inline-flex;
+  width: 32px !important;
+  padding: 0 !important;
+  align-items: center;
 }

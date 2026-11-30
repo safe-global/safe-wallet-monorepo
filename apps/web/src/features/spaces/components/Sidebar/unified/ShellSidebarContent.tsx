@@ -1,5 +1,5 @@
 import { useContext, type ReactElement, type ReactNode } from 'react'
-import { ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft, Plus, Search } from 'lucide-react'
 import { motion } from 'motion/react'
 import {
   SidebarContent,
@@ -8,6 +8,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@safe-global/views/components/ui/sidebar'
 import { cn } from '@safe-global/views/utils/cn'
 import { containerVariants, itemVariants } from '@safe-global/views/features/spaces/components/Sidebar/constants'
@@ -17,6 +18,8 @@ import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useQueuedTxsLength } from '@/hooks/useTxQueue'
 import { isRouteEnabled } from '@/utils/chains'
+import { useAppDispatch } from '@/store'
+import { openGlobalSearch } from '@/features/global-search/public/store/globalSearchSlice'
 import css from '../styles.module.css'
 import { NavItem } from '../variants/NavItem/NavItem'
 import { NavSection } from './NavSection'
@@ -134,6 +137,9 @@ export const ShellSidebarContent = (): ReactElement => {
   const rules = useSafeItemRules(!!safe)
   const isSafeLevel = !!safe
   const hasBack = isSafeLevel && shell.hasAllSafes
+  const dispatch = useAppDispatch()
+  const { state, isMobile } = useSidebar()
+  const isRail = state === 'collapsed' && !isMobile
   const items = (keys: ShellPageKey[], isInLockedGroup = false, isMain = false) =>
     keys.map((key) => (
       <ShellNavItem
@@ -209,6 +215,20 @@ export const ShellSidebarContent = (): ReactElement => {
         <motion.div variants={itemVariants} className="mb-4">
           <SidebarGroup className={css.sidebarGroup}>
             <SidebarMenu className="gap-2">
+              {/* On the rail, search leaves the app bar and leads the icons. */}
+              {isRail && (
+                <NavItem
+                  item={{
+                    id: 'search',
+                    icon: Search,
+                    label: 'Search',
+                    isActive: false,
+                    disabled: false,
+                    testId: 'unified-rail-search',
+                    onSelect: () => dispatch(openGlobalSearch()),
+                  }}
+                />
+              )}
               {!hasBack && (
                 <SidebarMenuItem>
                   <WorkspaceSwitcher shell={shell} />
