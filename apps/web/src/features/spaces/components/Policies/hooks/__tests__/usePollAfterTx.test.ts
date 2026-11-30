@@ -20,10 +20,6 @@ describe('usePollAfterTx', () => {
     jest.useFakeTimers()
   })
 
-  afterEach(() => {
-    jest.useRealTimers()
-  })
-
   it('should not poll, when no transaction event has fired', () => {
     const { result } = renderHook(() => usePollAfterTx(EVENTS, true))
 

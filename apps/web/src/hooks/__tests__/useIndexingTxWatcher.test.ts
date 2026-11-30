@@ -41,10 +41,6 @@ describe('useIndexingTxWatcher', () => {
     loadSafe(CHAIN_ID, '')
   })
 
-  afterEach(() => {
-    jest.useRealTimers()
-  })
-
   it('should send SUCCESS with the pending tx, when an indexing tx of a Safe that is not loaded has left the queue', async () => {
     jest.mocked(getTransactionDetails).mockResolvedValue(txWithStatus('SUCCESS'))
     const dispatchSpy = jest.spyOn(txEvents, 'txDispatch')
