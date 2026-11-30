@@ -125,7 +125,7 @@ export type AllowlistPolicyData = {
 /** An executed change waiting out the guard's delay. `create`: the allowlist is not enforced until then. */
 // Placeholder: CGW has no field for this yet, so the shape follows the design until the API defines it.
 export type AllowlistScheduledChange = {
-  operation: 'create' | 'update'
+  operation: 'create' | 'update' | 'remove'
   /** Unix SECONDS `applyConfiguration` is valid from (CGW `readyAt`). */
   appliesAt: number
   /** Unix SECONDS the apply window closes (CGW `expiresAt`); unset when unknown. */
@@ -205,8 +205,7 @@ export type QueuedSpendingLimitPolicy = PendingSpendingLimitPolicy & { status: '
 export type QueuedAllowlistPolicy = PendingAllowlistPolicy & { status: 'pending' }
 export type FailedAllowlistPolicy = PendingAllowlistPolicy & { status: 'failed' }
 
-export type PolicyStatus =
-  'active' | 'pending' | 'activating' | 'unenforced' | 'not-activated' | 'failed' | 'change-pending'
+export type PolicyStatus = 'active' | 'pending' | 'activating' | 'unenforced' | 'not-activated' | 'failed'
 
 /** One table row: an active or a pending policy. */
 export type Policy = (ActivePolicy & { status: 'active' }) | PendingPolicy
@@ -235,7 +234,6 @@ export const hasRecoveryData = (policy: Policy): policy is Extract<Policy, { typ
  */
 export const getPolicyStatus = (policy: Policy): PolicyStatus => {
   if (isPendingPolicy(policy)) return policy.status
-  if (isAllowlistPolicy(policy) && policy.scheduledChange) return 'change-pending'
   if (policy.enabled) return 'active'
 
   // A proposer grant has no module to switch on, so one that is not in force was never activated.
