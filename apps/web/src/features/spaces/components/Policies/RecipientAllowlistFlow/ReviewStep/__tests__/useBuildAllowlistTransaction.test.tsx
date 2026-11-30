@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { MetaTransactionData } from '@safe-global/types-kit'
-import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -339,6 +339,29 @@ describe('useBuildAllowlistTransaction', () => {
 
     expect(setSafeTx).toHaveBeenNthCalledWith(1, undefined)
     await waitFor(() => expect(setSafeTx).toHaveBeenLastCalledWith(knownTx))
+  })
+
+  it('should, when an earlier build finishes after a newer one, keep the newer transaction and its calls', async () => {
+    const earlierTx = { data: { to: SAFE, nonce: 1 } }
+    const newerTx = { data: { to: SAFE, nonce: 2 } }
+    let finishEarlier: (tx: typeof earlierTx) => void = () => {}
+    let finishNewer: (tx: typeof newerTx) => void = () => {}
+    ;(createMultiSendCallOnlyTx as jest.Mock)
+      .mockReturnValueOnce(new Promise((resolve) => (finishEarlier = resolve)))
+      .mockReturnValueOnce(new Promise((resolve) => (finishNewer = resolve)))
+    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    const { result, rerender } = renderHook(({ rules }) => useBuildAllowlistTransaction(rules), {
+      wrapper,
+      initialProps: { rules: erc20Rules },
+    })
+
+    rerender({ rules: [{ tokenAddress: TOKEN, recipients: [RECIPIENT, fakerChecksummedAddress()] }] })
+    await act(async () => finishNewer(newerTx))
+    await act(async () => finishEarlier(earlierTx))
+
+    expect(setSafeTx).toHaveBeenLastCalledWith(newerTx)
+    expect(setSafeTx).not.toHaveBeenCalledWith(earlierTx)
+    expect(result.current.txs).toEqual(sentBatch())
   })
 
   it('clears the transaction when the guard read then fails', async () => {
