@@ -353,6 +353,29 @@ describe('SafeShieldContent policy guard row', () => {
     expect(screen.getByTestId('pro-checks-section')).toContainElement(screen.getByTestId('policy-guard-check'))
   })
 
+  it.each([
+    ['a refusal', refused],
+    ['a pass', passed],
+  ])(
+    'should, when a draft has %s and no Safe transaction yet, show it in the Safe Pro section instead of the empty state',
+    (_label, guardCheck) => {
+      render(
+        <SafeShieldContent
+          recipient={emptyAnalysis}
+          contract={emptyAnalysis}
+          threat={emptyAnalysis}
+          deadlock={emptyAnalysis}
+          guardCheck={guardCheck}
+          hasProFeatures
+          isSafePro
+        />,
+      )
+
+      expect(screen.getByTestId('pro-checks-section')).toContainElement(screen.getByTestId('policy-guard-check'))
+      expect(screen.queryByText(/will be automatically scanned/)).not.toBeInTheDocument()
+    },
+  )
+
   it('shows only a refusal, above the Safe Pro section, without Safe Pro', () => {
     renderWithGuard(refused, false)
 
