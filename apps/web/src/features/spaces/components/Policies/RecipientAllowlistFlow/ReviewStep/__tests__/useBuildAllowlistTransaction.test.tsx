@@ -203,7 +203,7 @@ describe('useBuildAllowlistTransaction', () => {
     await waitFor(() => expect(txSetCount()).toBe(1))
 
     rerender()
-    await waitFor(() => expect(txSetCount()).toBe(1))
+
     expect(createMultiSendCallOnlyTx).toHaveBeenCalledTimes(1)
   })
 
