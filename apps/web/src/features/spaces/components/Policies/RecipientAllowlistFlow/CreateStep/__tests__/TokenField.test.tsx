@@ -170,7 +170,7 @@ describe('TokenField', () => {
     expect(screen.queryByRole('option')).not.toBeInTheDocument()
   })
 
-  it('should, when editing, show a picked token no list names by its stored symbol', () => {
+  it('should, when a picked token is in no list, show it by its stored symbol', () => {
     const live: AllowlistToken = { address: fakerChecksummedAddress(), symbol: 'SAFE' }
     renderField({ token: live })
 

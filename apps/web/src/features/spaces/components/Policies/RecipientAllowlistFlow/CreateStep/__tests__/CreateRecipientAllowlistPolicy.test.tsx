@@ -505,7 +505,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toHaveValue('')
   })
 
-  it('should show no summary and no callouts, when a token and a recipient are selected', () => {
+  it('should, when a token and a recipient are selected, show the card and no status', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
