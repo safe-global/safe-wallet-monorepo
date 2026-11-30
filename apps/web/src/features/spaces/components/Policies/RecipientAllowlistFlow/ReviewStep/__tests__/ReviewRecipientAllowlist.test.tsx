@@ -464,6 +464,7 @@ describe('ReviewRecipientAllowlist', () => {
   it("should, when a first setup's rules are expanded, show every MultiSend binding as batched transactions", () => {
     const { batches } = expandFirstSetupRules()
 
+    expect(batches).not.toHaveLength(0)
     batches.forEach((rule) => expect(within(rule).getByText('Batched transactions')).toBeInTheDocument())
   })
 
