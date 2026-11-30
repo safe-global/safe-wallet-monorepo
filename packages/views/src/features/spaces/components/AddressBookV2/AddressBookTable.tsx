@@ -30,9 +30,8 @@ export type AddressBookTableProps = {
 
 const AddTagButton = ({ onClick }: { onClick: () => void }) => (
   <Button
-    variant="outline"
+    variant="dashed"
     size="chip"
-    className="text-muted-foreground border-dashed"
     data-testid="add-tag-button"
     onClick={(event) => {
       event.stopPropagation()
