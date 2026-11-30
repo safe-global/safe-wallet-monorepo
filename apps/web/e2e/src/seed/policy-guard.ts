@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { AbiCoder, Interface, getAddress, keccak256 } from 'ethers'
+import { POLICY_CONFIGURATION_TUPLE } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import { registerGuardPolicies } from '../../environment/scenarios/policy-indexer.mjs'
 import { executeTransaction, openSafe } from '../../environment/scenarios/safe.mjs'
 import { readChain } from '../chain/local-provider'
@@ -40,8 +41,7 @@ const ERC20_TRANSFER_SELECTOR = '0xa9059cbb'
 const REJECT_SELECTOR = '0x00000000'
 const CALL = 0
 const PERMISSION_ALWAYS = 2
-const CONFIGURATION = 'tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)'
-const guardInterface = new Interface([`function configureImmediately(${CONFIGURATION}[] configurations)`])
+const guardInterface = new Interface([`function configureImmediately(${POLICY_CONFIGURATION_TUPLE}[] configurations)`])
 const safeInterface = new Interface([
   'function setGuard(address guard)',
   'function setModuleGuard(address moduleGuard)',
@@ -72,7 +72,7 @@ function rejectAccessOf(safe: string): Configuration {
 
 /** The root that the edit of an allowlist requests when it only adds `added` to a token: the change, not the result. */
 export function changeRootOf(added: TokenAllowlist): string {
-  return keccak256(AbiCoder.defaultAbiCoder().encode([`${CONFIGURATION}[]`], [[configurationOf(added)]]))
+  return keccak256(AbiCoder.defaultAbiCoder().encode([`${POLICY_CONFIGURATION_TUPLE}[]`], [[configurationOf(added)]]))
 }
 
 /** Writes the guard and policy code on the fork where it is missing; parallel workers write the same code. */
