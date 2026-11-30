@@ -114,6 +114,36 @@ describe('TxModalProvider close gate', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
+
+  it('drops the discard question when the flow closes itself while it is open', async () => {
+    const user = userEvent.setup()
+
+    const SelfClosingOpener = () => {
+      const { setTxFlow } = useContext(TxModalContext)
+      return (
+        <>
+          <button onClick={() => setTxFlow(<div>{FLOW_TEXT}</div>)}>open</button>
+          <button onClick={() => setTxFlow(undefined)}>submitted</button>
+        </>
+      )
+    }
+
+    render(
+      <TxModalProvider>
+        <SelfClosingOpener />
+      </TxModalProvider>,
+    )
+
+    await openFlow(user)
+    await clickClose(user)
+    await screen.findByText('Discard this transaction?')
+
+    // The submit finishes behind the open question, as a spending-limit send does
+    fireEvent.click(screen.getByRole('button', { name: 'submitted', hidden: true }))
+
+    await waitFor(() => expect(screen.queryByText(FLOW_TEXT)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Discard this transaction?')).not.toBeInTheDocument())
+  })
 })
 
 /** Opens a flow containing an internal link, mirroring the success screens that link back into the app. */

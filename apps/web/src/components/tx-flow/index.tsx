@@ -79,6 +79,8 @@ export const TxModalProvider = ({ children }: { children: ReactNode }): ReactEle
       onClose.current = newOnClose ?? noop
       shouldWarn.current = newShouldWarn ?? true
       setFlow(newTxFlow)
+      // A flow that closes itself, e.g. after a submit, leaves nothing to discard
+      if (!newTxFlow) setPendingDiscard(null)
       // A parent Safe nonce is chosen for one flow, and a flow can end without creating the parent tx
       clearParentSafeNonce?.()
     },
