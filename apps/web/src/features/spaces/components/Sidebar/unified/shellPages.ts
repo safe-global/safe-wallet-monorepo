@@ -54,6 +54,8 @@ export type ShellPage = {
   workspaceRoute?: string
   /** No page in code yet. A guess for developers to confirm, never linked to. */
   proposedRoute?: string
+  /** The name in the workspace's main list, where the page covers every Safe. */
+  workspaceLabel?: string
   /** Locked-item copy: what it does, an example with the user's own Safe, and the read-only preview rows. */
   what?: string
   example?: (safeName: string) => string
@@ -94,6 +96,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
   earn: {
     key: 'earn',
     label: 'Earn',
+    workspaceLabel: 'Treasury',
     icon: TrendingUp,
     scope: 'follows',
     safeRoute: AppRoutes.earn,
@@ -179,7 +182,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     workspaceRoute: AppRoutes.spaces.plans,
     what: 'Your plan, your trial and billing.',
     example: () => 'Start a 30-day trial. No card needed, and nothing changes for your Safes.',
-    preview: ['Free, Pro, Business and Enterprise', 'Compare features', 'Billing for admins'],
+    preview: ['Free, Starter, Business and Enterprise', 'Compare features', 'Billing for admins'],
   },
   workspaceSettings: {
     key: 'workspaceSettings',
@@ -199,28 +202,14 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
 
 export const isWorkspacePage = ({ scope }: ShellPage): boolean => scope === 'workspace' || scope === 'workspaceOnly'
 
-/** Today's Free order and labels, then the locked Workspace group. */
+/** Today's Free order and labels, for a Safe's own sidebar. */
 export const FREE_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', 'addressBook', 'apps', 'settings']
 export const FREE_DEFI: ShellPageKey[] = ['swap', 'bridge', 'earn', 'stake']
-export const FREE_WORKSPACE: ShellPageKey[] = ['policies', 'reports']
-/** One row on Free, so the locked group stays at three rows. */
-export const FREE_WORKSPACE_COMBINED: ShellPageKey[] = ['security', 'activity']
-
-export const PRO_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', 'earn', 'addressBook']
-export const PRO_WORKSPACE: ShellPageKey[] = ['policies', 'reports', 'security', 'activity']
-export const PRO_THIS_SAFE: ShellPageKey[] = ['apps', 'swap', 'bridge', 'stake', 'settings']
-export const SWITCHER_PAGES: ShellPageKey[] = ['members', 'plan', 'workspaceSettings', 'safeAccounts']
 
 /** Grouped by job: operate in the main list, watch under Monitor, and run the workspace from its menu. */
-export const BY_JOB_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', 'earn']
-export const BY_JOB_MONITOR: ShellPageKey[] = ['policies', 'security', 'reports', 'activity']
-export const BY_JOB_SWITCHER_PAGES: ShellPageKey[] = [
-  'members',
-  'addressBook',
-  'plan',
-  'workspaceSettings',
-  'safeAccounts',
-]
+export const PRO_MAIN: ShellPageKey[] = ['overview', 'assets', 'transactions', 'earn']
+export const MONITOR: ShellPageKey[] = ['policies', 'security', 'reports', 'activity']
+export const SWITCHER_PAGES: ShellPageKey[] = ['members', 'addressBook', 'plan', 'workspaceSettings', 'safeAccounts']
 
 const PATH_PREFIXES: [string, ShellPageKey][] = [
   [AppRoutes.spaces.transactions, 'transactions'],

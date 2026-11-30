@@ -3,38 +3,27 @@ import { useCallback, useSyncExternalStore } from 'react'
 export type PlanState = 'free' | 'trial-22' | 'trial' | 'trial-3' | 'trial-last' | 'paid' | 'trial-ended'
 export type SafeCount = 1 | 3 | 12
 export type Role = 'admin' | 'member'
-export type Viewport = 'desktop' | 'mobile'
 export type Context = 'accounts' | 'workspace'
 /** Today: the production sidebars and header. Filter: the new shell, one app bar and one sidebar. */
 export type Layout = 'today' | 'filter'
 
-/** What sits beside the logo in the app bar: the Safe wordmark, or the workspace's name and plan. */
-export type Brand = 'wordmark' | 'workspace'
 /** The plan a Workspace is on. Each tier has one example Workspace. */
 export type Tier = 'free' | 'pro' | 'business' | 'enterprise'
 /** A row of the workspace switcher: My accounts, or the example Workspace of a tier. */
 export type WorkspaceId = 'accounts' | Tier
 /** Current: the sidebar as built. Refined: quieter rows, label-style section headers and a one-line switcher. */
 export type SidebarStyle = 'current' | 'refined'
-/** Current: main items, then a Workspace group. By job: operate, then Monitor; Address book moves to the workspace menu. */
-export type Grouping = 'current' | 'byJob'
-/** What a picked Safe does to the sidebar: narrows the one list, or swaps it for the Safe's own list with a Back row. */
-export type SafeNav = 'filter' | 'sidebar'
 
 export type Scenario = {
   plan: PlanState
   safes: SafeCount
   role: Role
-  viewport: Viewport
   /** Which side of the workspace switcher is open. */
   context: Context
   layout: Layout
-  brand: Brand
   /** Which Workspace is open, or was last open when `context` is My accounts. */
   tier: Tier
-  safeNav: SafeNav
   sidebarStyle: SidebarStyle
-  grouping: Grouping
   /** Safes pinned to the top of the Safes section, as `<chain>:<address>`. */
   pinnedSafes: string[]
 }
@@ -44,14 +33,10 @@ export const DEFAULT_SCENARIO: Scenario = {
   plan: 'paid',
   safes: 3,
   role: 'admin',
-  viewport: 'desktop',
   context: 'workspace',
   layout: 'filter',
-  brand: 'wordmark',
   tier: 'business',
-  safeNav: 'sidebar',
   sidebarStyle: 'refined',
-  grouping: 'byJob',
   pinnedSafes: [],
 }
 

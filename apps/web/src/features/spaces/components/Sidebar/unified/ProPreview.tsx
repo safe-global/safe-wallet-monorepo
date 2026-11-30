@@ -7,7 +7,7 @@ import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import { TRIAL_CTA } from './fixtures'
 import { PREVIEW_ROUTE, useIsPrototypeOn, useScenario } from './scenario'
-import { getIntendedUrl, getShellPageKey, isWorkspacePage, SHELL_PAGES } from './shellPages'
+import { getIntendedUrl, getShellPageKey, SHELL_PAGES } from './shellPages'
 import { useShell } from './useShell'
 
 const PLAN_ROWS = [
@@ -51,12 +51,8 @@ export const ProPreview = (): ReactElement => {
   const isLocked = link.kind === 'preview'
   const safeName = shell.pickedSafe?.name ?? shell.workspace.safes[0]?.name ?? 'your Safe'
   const intendedUrl = getIntendedUrl(key, shell)
-  const filter =
-    page.scope === 'workspaceOnly'
-      ? 'Not filtered by Safe'
-      : page.scope === 'ignores'
-        ? 'Same contacts for every Safe'
-        : `Filter: ${shell.pickedSafe?.name ?? 'All Safes'}`
+  // The breadcrumbs say where you are. The page only adds that it shows one Safe instead of all of them.
+  const isNarrowed = !!shell.pickedSafe && page.scope === 'workspace'
 
   const cta =
     shell.role === 'admin' ? (
@@ -75,17 +71,17 @@ export const ProPreview = (): ReactElement => {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 md:p-10" data-testid="unified-stand-in">
       <header className="flex flex-col gap-2">
-        <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <page.icon className="size-4" />
-          {isWorkspacePage(page) ? 'Workspace' : shell.workspace.name}
-          {isLocked && (
-            <span className="block h-4 w-7" role="img" aria-label="Safe Pro">
-              <ProChip className="size-full" />
-            </span>
-          )}
-          {shell.scenario.layout === 'filter' && <Badge variant="outline">{filter}</Badge>}
-        </span>
-        <h1 className="text-2xl font-bold">{page.label}</h1>
+        {(isLocked || isNarrowed) && (
+          <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {isLocked && (
+              <span className="block h-4 w-7" role="img" aria-label="Safe Pro">
+                <ProChip className="size-full" />
+              </span>
+            )}
+            {isNarrowed && <Badge variant="outline">Filter: {shell.pickedSafe?.name}</Badge>}
+          </span>
+        )}
+        <h1 className="text-2xl font-bold">{(!shell.safe && page.workspaceLabel) || page.label}</h1>
         {page.what && <p className="text-muted-foreground">{page.what}</p>}
       </header>
 

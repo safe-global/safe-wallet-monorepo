@@ -97,19 +97,6 @@ describe('useShell', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/swap', query: { safe: OPS, spaceId: MOCK_SPACE_ID } })
   })
 
-  it('narrows a Workspace page to the picked Safe while the Safe filters the sidebar', () => {
-    open('/spaces/policies', { spaceId: MOCK_SPACE_ID })
-    const { result } = renderHook(() => [useShell(), useScenario()[1]] as const)
-
-    act(() => result.current[1]({ safeNav: 'filter' }))
-    act(() => void result.current[0].pickSafe('business', OPS))
-
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/spaces/policies',
-      query: { spaceId: MOCK_SPACE_ID, safe: OPS },
-    })
-  })
-
   it('opens the Overview of a Safe picked on a Workspace page, as its own sidebar has no Workspace pages', () => {
     open('/spaces/policies', { spaceId: MOCK_SPACE_ID })
     const { result } = renderHook(() => useShell())

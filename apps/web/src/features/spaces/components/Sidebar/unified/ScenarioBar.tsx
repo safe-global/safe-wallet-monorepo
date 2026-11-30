@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom'
 import { Minus, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { ShadcnProvider } from '@safe-global/views/components/ui/ShadcnProvider'
-import { useAppDispatch } from '@/store'
-import { setDarkMode } from '@/store/settingsSlice'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import { useRouter } from 'next/router'
 import { AppRoutes } from '@/config/routes'
@@ -45,26 +43,14 @@ const LAYOUT_OPTIONS: Option<Scenario['layout']>[] = [
   { value: 'today', label: 'Today' },
   { value: 'filter', label: 'New shell' },
 ]
-const BRAND_OPTIONS: Option<Scenario['brand']>[] = [
-  { value: 'wordmark', label: 'Safe wordmark' },
-  { value: 'workspace', label: 'Workspace and plan' },
-]
 const SIDEBAR_STYLE_OPTIONS: Option<Scenario['sidebarStyle']>[] = [
   { value: 'current', label: 'Current' },
   { value: 'refined', label: 'Refined' },
 ]
-const GROUPING_OPTIONS: Option<Scenario['grouping']>[] = [
-  { value: 'current', label: 'Current' },
-  { value: 'byJob', label: 'By job' },
-]
-const SAFE_NAV_OPTIONS: Option<Scenario['safeNav']>[] = [
-  { value: 'sidebar', label: 'Own sidebar' },
-  { value: 'filter', label: 'Filters the sidebar' },
-]
 const WORKSPACE_OPTIONS: Option<WorkspaceId>[] = [
   { value: 'accounts', label: 'My accounts' },
   { value: 'free', label: 'Free' },
-  { value: 'pro', label: 'Pro' },
+  { value: 'pro', label: 'Starter' },
   { value: 'business', label: 'Business' },
   { value: 'enterprise', label: 'Enterprise' },
 ]
@@ -77,32 +63,12 @@ const ROLE_OPTIONS: Option<Scenario['role']>[] = [
   { value: 'admin', label: 'Admin' },
   { value: 'member', label: 'Member' },
 ]
-const THEME_OPTIONS: Option<'light' | 'dark'>[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
-const VIEWPORT_OPTIONS: Option<Scenario['viewport']>[] = [
-  { value: 'desktop', label: 'Desktop' },
-  { value: 'mobile', label: 'Mobile' },
-]
 
-/** Mobile view reloads the current page in a phone-sized frame; the frame follows the bar through localStorage. */
-const MobileFrame = (): ReactElement => (
-  <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-background/90 pb-24">
-    <iframe
-      title="Mobile view"
-      src={window.location.href}
-      className="h-[812px] max-h-[calc(100dvh-8rem)] w-[375px] rounded-3xl border-8 border-foreground bg-background"
-    />
-  </div>
-)
-
-/** Dev-only controls to click through plan states without signing in. Not rendered inside the mobile frame. */
+/** Dev-only controls to click through plan states without signing in. */
 export const ScenarioBar = (): ReactElement | null => {
   const [scenario, update] = useScenario()
-  const dispatch = useAppDispatch()
   const isDarkMode = useDarkMode()
-  const [isTopWindow, setIsTopWindow] = useState(false)
+  const [isMounted, setIsMounted] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
   const router = useRouter()
 
@@ -123,16 +89,15 @@ export const ScenarioBar = (): ReactElement | null => {
   }
 
   useEffect(() => {
-    setIsTopWindow(window.self === window.top)
+    setIsMounted(true)
     // On phones the open sidebar sheet is modal, so a full bar on top of it couldn't be used anyway.
     setIsMinimized(window.matchMedia('(max-width: 767px)').matches)
   }, [])
 
-  if (!isTopWindow) return null
+  if (!isMounted) return null
 
   return createPortal(
     <ShadcnProvider dark={isDarkMode}>
-      {scenario.viewport === 'mobile' && <MobileFrame />}
       {isMinimized ? (
         <Button
           size="xs"
@@ -163,28 +128,10 @@ export const ScenarioBar = (): ReactElement | null => {
             onChange={openWorkspace}
           />
           <Segment
-            label="Logo"
-            options={BRAND_OPTIONS}
-            value={scenario.brand}
-            onChange={(brand) => update({ brand })}
-          />
-          <Segment
             label="Sidebar"
             options={SIDEBAR_STYLE_OPTIONS}
             value={scenario.sidebarStyle}
             onChange={(sidebarStyle) => update({ sidebarStyle })}
-          />
-          <Segment
-            label="Grouping"
-            options={GROUPING_OPTIONS}
-            value={scenario.grouping}
-            onChange={(grouping) => update({ grouping })}
-          />
-          <Segment
-            label="Picked Safe"
-            options={SAFE_NAV_OPTIONS}
-            value={scenario.safeNav}
-            onChange={(safeNav) => update({ safeNav })}
           />
           <Segment label="Plan" options={PLAN_OPTIONS} value={scenario.plan} onChange={(plan) => update({ plan })} />
           <Segment
@@ -194,18 +141,6 @@ export const ScenarioBar = (): ReactElement | null => {
             onChange={(safes) => update({ safes })}
           />
           <Segment label="Role" options={ROLE_OPTIONS} value={scenario.role} onChange={(role) => update({ role })} />
-          <Segment
-            label="Theme"
-            options={THEME_OPTIONS}
-            value={isDarkMode ? 'dark' : 'light'}
-            onChange={(theme) => dispatch(setDarkMode(theme === 'dark'))}
-          />
-          <Segment
-            label="Viewport"
-            options={VIEWPORT_OPTIONS}
-            value={scenario.viewport}
-            onChange={(viewport) => update({ viewport })}
-          />
           <Button size="xs" variant="ghost" onClick={() => setIsMinimized(true)} aria-label="Minimise">
             <Minus aria-hidden />
           </Button>

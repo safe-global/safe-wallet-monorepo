@@ -89,9 +89,7 @@ describe('useScenario', () => {
       layout: 'filter',
       context: 'workspace',
       plan: 'paid',
-      brand: 'wordmark',
       tier: 'business',
-      safeNav: 'sidebar',
       sidebarStyle: 'refined',
       pinnedSafes: [],
     })
@@ -127,8 +125,8 @@ describe('getPlanSummary', () => {
 
   it.each([
     ['free', 'business', 'Free'],
-    ['trial', 'pro', 'Pro'],
-    ['paid', 'pro', 'Pro'],
+    ['trial', 'pro', 'Starter'],
+    ['paid', 'pro', 'Starter'],
     ['paid', 'business', 'Business'],
     ['paid', 'enterprise', 'Enterprise'],
     ['trial-ended', 'enterprise', 'Free'],
@@ -142,7 +140,7 @@ describe('getPlanSummary', () => {
       label: 'Enterprise · 10 Safes',
       short: 'Enterprise',
     })
-    expect(getPlanSummary('paid', 3, 'pro').short).toBe('Pro')
+    expect(getPlanSummary('paid', 3, 'pro').short).toBe('Starter')
   })
 
   it('keeps a Free Workspace on Free, with the Workspace items locked, whatever the Plan state', () => {
@@ -157,13 +155,13 @@ describe('getPlanSummary', () => {
 
 describe('getTrialStatus', () => {
   it.each([
-    ['trial-22', 'line', 'Business trial · 22d'],
-    ['trial', 'card', 'Business trial · 8d'],
-    ['trial-3', 'warning', 'Business trial · 3d left'],
-    ['trial-last', 'lastDay', 'Business trial · ends today'],
-    ['trial-ended', 'ended', undefined],
-  ] as const)('%s is the %s stage with the badge "%s"', (plan, stage, badge) => {
-    expect(getTrialStatus({ ...DEFAULT_SCENARIO, plan })).toMatchObject({ stage, badge, tierName: 'Business' })
+    ['trial-22', 'line', 22],
+    ['trial', 'card', 8],
+    ['trial-3', 'warning', 3],
+    ['trial-last', 'lastDay', 0],
+    ['trial-ended', 'ended', 0],
+  ] as const)('%s is the %s stage with %s days left', (plan, stage, daysLeft) => {
+    expect(getTrialStatus({ ...DEFAULT_SCENARIO, plan })).toMatchObject({ stage, daysLeft, tierName: 'Business' })
   })
 
   it('has no trial once paid, in My accounts or in the Free Workspace', () => {
@@ -236,7 +234,7 @@ describe('mock workspaces', () => {
     expect(getMockWorkspaces({ ...DEFAULT_SCENARIO, plan: 'paid' }).map((w) => [w.id, w.summary.badge])).toEqual([
       ['accounts', 'Free'],
       ['free', 'Free'],
-      ['pro', 'Pro'],
+      ['pro', 'Starter'],
       ['business', 'Business'],
       ['enterprise', 'Enterprise'],
     ])

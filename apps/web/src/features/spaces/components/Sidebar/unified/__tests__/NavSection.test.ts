@@ -20,10 +20,10 @@ describe('useSectionOpen', () => {
   })
 
   it('keeps a section closed for a sidebar that mounts later', () => {
-    const first = renderHook(() => useSectionOpen('workspace'))
+    const first = renderHook(() => useSectionOpen('monitor'))
     act(() => first.result.current[1](false))
     first.unmount()
 
-    expect(renderHook(() => useSectionOpen('workspace')).result.current[0]).toBe(false)
+    expect(renderHook(() => useSectionOpen('monitor')).result.current[0]).toBe(false)
   })
 })

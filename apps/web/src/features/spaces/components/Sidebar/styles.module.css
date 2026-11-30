@@ -470,6 +470,25 @@
   }
 }
 
+/* Unified shell prototype: the Developer group in the footer goes without its title. */
+.hideGroupLabel [data-sidebar='group-label'] {
+  display: none;
+}
+
+/* The trial card covers the whole sidebar footer, from the Developer group down to Help. */
+:global([data-testid='sidebar-common-footer']):has(
+  .trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])
+) {
+  position: relative;
+}
+
+:global([data-testid='sidebar-common-footer']):has(
+    .trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])
+  )
+  .trialOverlay {
+  top: 4px;
+}
+
 /* Unified shell prototype, "Refined" sidebar style. Only the prototype sets `.refined`; the classes below it are hooks. */
 .pinAction,
 .proRowLock {

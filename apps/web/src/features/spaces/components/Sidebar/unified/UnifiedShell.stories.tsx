@@ -81,17 +81,7 @@ const Canvas = (): ReactElement => {
 
 type Args = Pick<
   Scenario,
-  | 'layout'
-  | 'context'
-  | 'plan'
-  | 'safes'
-  | 'role'
-  | 'brand'
-  | 'tier'
-  | 'safeNav'
-  | 'sidebarStyle'
-  | 'grouping'
-  | 'pinnedSafes'
+  'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'sidebarStyle' | 'pinnedSafes'
 > & {
   /** Where the story opens: every Safe of the workspace, or its first Safe. */
   start: 'allSafes' | 'safe'
@@ -129,11 +119,8 @@ const meta = {
     plan: DEFAULT_SCENARIO.plan,
     safes: DEFAULT_SCENARIO.safes,
     role: DEFAULT_SCENARIO.role,
-    brand: DEFAULT_SCENARIO.brand,
     tier: DEFAULT_SCENARIO.tier,
-    safeNav: DEFAULT_SCENARIO.safeNav,
     sidebarStyle: DEFAULT_SCENARIO.sidebarStyle,
-    grouping: DEFAULT_SCENARIO.grouping,
     pinnedSafes: DEFAULT_SCENARIO.pinnedSafes,
     start: 'allSafes',
   },
@@ -152,20 +139,8 @@ const meta = {
     },
     safes: { control: 'inline-radio', options: [1, 3, 12] },
     role: { control: 'inline-radio', options: ['admin', 'member'] },
-    brand: {
-      control: { type: 'inline-radio', labels: { wordmark: 'Safe wordmark', workspace: 'Workspace and plan' } },
-      options: ['wordmark', 'workspace'],
-    },
     tier: { control: 'inline-radio', options: ['free', 'pro', 'business', 'enterprise'] },
     sidebarStyle: { control: 'inline-radio', options: ['current', 'refined'] },
-    grouping: {
-      control: { type: 'inline-radio', labels: { current: 'Current', byJob: 'By job' } },
-      options: ['current', 'byJob'],
-    },
-    safeNav: {
-      control: { type: 'inline-radio', labels: { sidebar: 'Own sidebar', filter: 'Filters the sidebar' } },
-      options: ['sidebar', 'filter'],
-    },
     start: {
       control: { type: 'inline-radio', labels: { allSafes: 'All Safes', safe: 'First Safe' } },
       options: ['allSafes', 'safe'],
@@ -178,7 +153,7 @@ const meta = {
     setup.decorator,
     (Story, { args }) => {
       const { start: _start, ...scenarioArgs } = args as Args
-      const scenario: Scenario = { ...DEFAULT_SCENARIO, ...scenarioArgs, viewport: 'desktop' }
+      const scenario: Scenario = { ...DEFAULT_SCENARIO, ...scenarioArgs }
       try {
         window.localStorage.setItem(SWITCH_KEY, 'on')
         window.localStorage.setItem(SCENARIO_KEY, JSON.stringify(scenario))
@@ -218,9 +193,6 @@ export const EnterpriseSafeView: Story = { args: { tier: 'enterprise', safes: 12
 
 /** The sidebar as built before the Refined style, for comparison. */
 export const CurrentSidebarStyle: Story = { args: { sidebarStyle: 'current' } }
-
-/** Main items, then the Workspace group, with Address book in the main list. For comparison with By job. */
-export const CurrentGrouping: Story = { args: { grouping: 'current' } }
 
 /** Pinned Safes sit at the top of Safes, with their pin showing. */
 export const PinnedSafes: Story = {
@@ -267,24 +239,6 @@ export const TodayMyAccounts: Story = { args: { layout: 'today', context: 'accou
 
 /** Production, for comparison: the Workspace sidebar and today's header. */
 export const TodayProWorkspace: Story = { args: { layout: 'today', start: 'allSafes' } }
-
-/** Idea: the workspace's name and a plan badge beside the logo, in place of the Safe wordmark. */
-export const WorkspaceAndPlanInBar: Story = { args: { brand: 'workspace', start: 'safe' } }
-
-export const WorkspaceAndPlanInBarEnterprise: Story = { args: { brand: 'workspace', tier: 'enterprise', safes: 12 } }
-
-export const WorkspaceAndPlanInBarFree: Story = {
-  args: { brand: 'workspace', plan: 'free', context: 'accounts', start: 'safe' },
-}
-
-/** The earlier option, as in the Sheet: a picked Safe narrows the one list and adds a This Safe group. */
-export const SafeFilter: Story = { args: { safeNav: 'filter', start: 'safe' } }
-
-export const SafeFilterAllSafes: Story = { args: { safeNav: 'filter' } }
-
-export const SafeFilterFree: Story = {
-  args: { safeNav: 'filter', plan: 'free', context: 'accounts', start: 'safe' },
-}
 
 /** Below 900 the sidebar is a drawer and the bar keeps the Safe's name, a one-tap Safe switch and New. */
 export const Mobile: Story = { args: { start: 'safe' }, parameters: { viewport: { defaultViewport: 'mobile' } } }

@@ -40,10 +40,13 @@ import SafeProSidebarBanner from '@/features/safe-pro-announcement/public/compon
 export const SidebarCommonFooter = ({
   isSafeSidebar = false,
   top,
+  hideDarkMode = false,
 }: {
   isSafeSidebar?: boolean
   /** Shown first in the footer, above the developer toggles and the API and Help links. */
   top?: ReactNode
+  /** The dark mode switch lives elsewhere, as in the unified shell's app bar. */
+  hideDarkMode?: boolean
 }): ReactElement => {
   const dispatch = useAppDispatch()
   const isDarkMode = useDarkMode()
@@ -89,16 +92,18 @@ export const SidebarCommonFooter = ({
     <SidebarFooter data-testid="sidebar-common-footer">
       {top}
       {/* Dev Toggles - only in non-production */}
-      {!IS_PRODUCTION && (
+      {!IS_PRODUCTION && (!hideDarkMode || isSafeSidebar) && (
         <div className="flex flex-col gap-2 px-3 py-2 group-data-[collapsible=icon]:hidden">
-          <Field orientation="horizontal">
-            <Switch
-              id="dark-mode-toggle"
-              checked={isDarkMode}
-              onCheckedChange={(checked) => dispatch(setDarkMode(checked))}
-            />
-            <FieldLabel htmlFor="dark-mode-toggle">Dark mode</FieldLabel>
-          </Field>
+          {!hideDarkMode && (
+            <Field orientation="horizontal">
+              <Switch
+                id="dark-mode-toggle"
+                checked={isDarkMode}
+                onCheckedChange={(checked) => dispatch(setDarkMode(checked))}
+              />
+              <FieldLabel htmlFor="dark-mode-toggle">Dark mode</FieldLabel>
+            </Field>
+          )}
           {isSafeSidebar && (
             <Field orientation="horizontal">
               <Switch id="prod-cgw-toggle" checked={isProdGateway} onCheckedChange={onToggleGateway} />

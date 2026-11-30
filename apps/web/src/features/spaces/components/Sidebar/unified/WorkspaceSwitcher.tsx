@@ -12,7 +12,7 @@ import css from '../styles.module.css'
 import { formatSafeCount, TRIAL_CTA, type MockWorkspace, type PlanSummary } from './fixtures'
 import { MENU_ROW_CLASS, SafeList } from './SafeList'
 import { PREVIEW_ROUTE, type WorkspaceId } from './scenario'
-import { BY_JOB_SWITCHER_PAGES, SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
+import { SHELL_PAGES, SWITCHER_PAGES, type ShellPageKey } from './shellPages'
 import type { Shell } from './useShell'
 
 const TONE_CLASS: Record<PlanSummary['tone'], string> = {
@@ -115,8 +115,13 @@ export const WorkspaceMenu = ({
               <ContextAvatar workspace={w} small />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-semibold">{w.name}</span>
-                <span className={cn('truncate text-xs', TONE_CLASS[w.summary.tone])}>
-                  {w.summary.short ?? w.summary.label}
+                <span
+                  className={cn(
+                    'truncate text-xs',
+                    w.summary.badge === 'Free' ? 'text-muted-foreground' : 'text-green-500',
+                  )}
+                >
+                  {w.summary.badge}
                 </span>
               </span>
               <Badge variant="secondary" size="sm" aria-hidden>
@@ -148,7 +153,7 @@ export const WorkspaceMenu = ({
         <Separator className="my-1" />
 
         {isWorkspace &&
-          (scenario.grouping === 'byJob' ? BY_JOB_SWITCHER_PAGES : SWITCHER_PAGES).map((key) => {
+          SWITCHER_PAGES.map((key) => {
             const page = SHELL_PAGES[key]
             const link = shell.getLink(key)
             if (link.kind === 'pickSafe') return null

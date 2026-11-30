@@ -1,6 +1,6 @@
 import { useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronDown, Layers2, Menu, PanelLeft, Plus, Search } from 'lucide-react'
+import { ChevronDown, ChevronRight, Layers2, Menu, Moon, PanelLeft, Plus, Search, Sun } from 'lucide-react'
 import IconAction from '@safe-global/views/components/common/IconAction'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
@@ -10,17 +10,69 @@ import { cn } from '@safe-global/views/utils/cn'
 import { AppRoutes } from '@/config/routes'
 import CopyButton from '@/components/common/CopyButton'
 import { LogoMark } from '@/components/common/SafeLogo'
+import { useDarkMode } from '@/hooks/useDarkMode'
 import { useIsBelowMd, useMediaQuery } from '@/hooks/useMediaQuery'
+import { useAppDispatch } from '@/store'
+import { setDarkMode } from '@/store/settingsSlice'
 import SafeWordmark from '@/public/images/safe-wordmark.svg'
-import { formatSafeAddress, formatSafeCount, getSafeAddress, getTrialStatus, type PlanSummary } from './fixtures'
+import { formatSafeAddress, getSafeAddress } from './fixtures'
 import { NewMenu } from './NewMenu'
+import { SHELL_PAGES } from './shellPages'
 import { SafeList } from './SafeList'
 import { SafeRequestDialog } from './SafeRequestDialog'
 import { useShell, type Shell } from './useShell'
-import { WorkspaceMenu } from './WorkspaceSwitcher'
 
-/** The address shows in full from this width up, where it fits beside the tools. */
-const FULL_ADDRESS_QUERY = '(min-width:1280px)'
+/** The Safe's own tools, WalletConnect and Batch, need this much width beside the breadcrumbs. */
+const WIDE_QUERY = '(min-width:1280px)'
+
+const CRUMB_LINK_CLASS =
+  'min-w-0 cursor-pointer truncate rounded-sm px-1 py-0.5 text-muted-foreground outline-hidden hover:bg-accent hover:text-foreground focus-visible:bg-accent'
+
+const Separator = (): ReactElement => <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+
+/** Where you are: the workspace, the open Safe with its address, then the page. Each step but the last goes back up. */
+const Breadcrumbs = ({ shell }: { shell: Shell }): ReactElement => {
+  const { workspace, pickedSafe, pageKey } = shell
+  const page = pageKey ? SHELL_PAGES[pageKey] : undefined
+  const pageLabel = page && ((!pickedSafe && page.workspaceLabel) || page.label)
+
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className="flex min-w-0 items-center gap-0.5 text-sm"
+      data-testid="unified-breadcrumbs"
+    >
+      <button
+        type="button"
+        className={CRUMB_LINK_CLASS}
+        onClick={() => void shell.pickSafe(workspace.id, null, 'overview')}
+      >
+        {workspace.name}
+      </button>
+      {pickedSafe && (
+        <>
+          <Separator />
+          <button
+            type="button"
+            className={CRUMB_LINK_CLASS}
+            onClick={() => void shell.pickSafe(workspace.id, pickedSafe.safe, 'overview')}
+          >
+            {pickedSafe.name}
+          </button>
+          <SafeAddress key={pickedSafe.safe} safe={pickedSafe.safe} isFullByDefault={false} />
+        </>
+      )}
+      {pageLabel && (
+        <>
+          <Separator />
+          <span className="truncate px-1 font-medium text-foreground" aria-current="page">
+            {pageLabel}
+          </span>
+        </>
+      )}
+    </nav>
+  )
+}
 
 export type AppBarToolsOptions = {
   /** WalletConnect and Batch belong to one Safe, so they show only with a Safe picked and room for them. */
@@ -37,7 +89,7 @@ export type UnifiedAppBarProps = {
   renderTools: (options: AppBarToolsOptions) => ReactNode
 }
 
-/** The open Safe's address, the only thing between the logo and the tools. Click to shorten or lengthen it. */
+/** The open Safe's address in the breadcrumbs. Click to show it in full or shorten it again. */
 const SafeAddress = ({ safe, isFullByDefault }: { safe: string; isFullByDefault: boolean }): ReactElement => {
   const [isFullChoice, setIsFullChoice] = useState<boolean | null>(null)
   const isFull = isFullChoice ?? isFullByDefault
@@ -59,36 +111,23 @@ const SafeAddress = ({ safe, isFullByDefault }: { safe: string; isFullByDefault:
   )
 }
 
-const BADGE_VARIANT: Record<PlanSummary['tone'], 'secondary' | 'success' | 'warning'> = {
-  neutral: 'secondary',
-  pro: 'success',
-  warning: 'warning',
-}
-
-/** The workspace's name and plan beside the logo, in place of the Safe wordmark. It opens the workspace switcher. */
-const WorkspaceBrand = ({ shell }: { shell: Shell }): ReactElement => {
-  const { name, summary, safes } = shell.workspace
+/** Light or dark, from the app bar. The sidebar footer no longer holds the switch. */
+const ThemeToggle = (): ReactElement => {
+  const isDarkMode = useDarkMode()
+  const dispatch = useAppDispatch()
+  const label = isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'
   return (
-    <WorkspaceMenu
-      shell={shell}
-      contentClassName="w-60"
-      trigger={
-        <button
-          type="button"
-          className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 outline-hidden hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent"
-          aria-label={`${name}, ${summary.badge} plan, ${formatSafeCount(safes.length)}. Switch workspace or Safe`}
-          data-testid="unified-workspace-brand"
-        />
-      }
+    <IconAction
+      onClick={() => dispatch(setDarkMode(!isDarkMode))}
+      aria-label={label}
+      data-testid="unified-theme-toggle"
     >
-      <span className="truncate text-sm font-semibold text-foreground" title={name}>
-        {name}
-      </span>
-      <Badge variant={BADGE_VARIANT[summary.tone]} size="sm" data-testid="unified-plan-badge">
-        {summary.badge}
-      </Badge>
-      <ChevronDown className="size-4 shrink-0" aria-hidden />
-    </WorkspaceMenu>
+      {isDarkMode ? (
+        <Sun className="size-5" strokeWidth={ICON_STROKE} />
+      ) : (
+        <Moon className="size-5" strokeWidth={ICON_STROKE} />
+      )}
+    </IconAction>
   )
 }
 
@@ -146,13 +185,8 @@ export const UnifiedAppBar = ({
 }: UnifiedAppBarProps): ReactElement => {
   const shell = useShell()
   const isNarrow = useIsBelowMd()
-  const isWide = useMediaQuery(FULL_ADDRESS_QUERY)
+  const isWide = useMediaQuery(WIDE_QUERY)
   const sidebarLabel = isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'
-  const isWorkspaceInBrand = shell.scenario.brand === 'workspace'
-  const tier = shell.workspace.summary
-  const trial = getTrialStatus(shell.scenario)
-  const trialTone = trial?.stage === 'warning' || trial?.stage === 'lastDay' ? 'warning' : 'pro'
-  const planLink = shell.getLink('plan')
 
   const goToAccounts = (event: MouseEvent) => {
     event.preventDefault()
@@ -187,41 +221,29 @@ export const UnifiedAppBar = ({
           <div
             className={cn(
               'flex min-w-0 shrink-0 items-center justify-between gap-2',
-              // A long tier badge or workspace name may push this side past the sidebar's edge.
-              isSidebarOpen && 'max-w-[420px] min-w-[214px]',
+              // Matches the sidebar's width, so search and the sidebar toggle never move.
+              isSidebarOpen && 'w-[214px]',
             )}
           >
             <span className="flex min-w-0 items-center gap-1.5 pl-2">
               <Link
                 href={AppRoutes.welcome.accounts}
                 onClick={goToAccounts}
-                aria-label={
-                  isWorkspaceInBrand ? 'Safe, all Safe Accounts' : `Safe, ${tier.badge} plan, all Safe Accounts`
-                }
+                aria-label={`Safe ${shell.hasPro ? 'Pro' : 'Free'}, all Safe Accounts`}
                 className="flex shrink-0 items-center gap-2 text-foreground"
                 data-testid="logo-container"
               >
                 <LogoMark />
-                {!isWorkspaceInBrand && <SafeWordmark className="h-4 w-auto" aria-hidden />}
-                {!isWorkspaceInBrand && !trial?.badge && (
-                  <Badge variant={BADGE_VARIANT[tier.tone]} size="sm" aria-hidden data-testid="unified-tier-badge">
-                    {tier.badge}
-                  </Badge>
-                )}
-              </Link>
-              {!isWorkspaceInBrand && trial?.badge && planLink.kind !== 'pickSafe' && (
-                <Link
-                  href={planLink.href}
-                  className="shrink-0 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={`${trial.badge}. See your plan and upgrade`}
-                  data-testid="unified-trial-badge"
+                <SafeWordmark className="h-4 w-auto" aria-hidden />
+                <Badge
+                  variant={shell.hasPro ? 'success' : 'secondary'}
+                  size="sm"
+                  aria-hidden
+                  data-testid="unified-tier-badge"
                 >
-                  <Badge variant={BADGE_VARIANT[trialTone]} size="sm" className="cursor-pointer">
-                    {trial.badge}
-                  </Badge>
-                </Link>
-              )}
-              {isWorkspaceInBrand && <WorkspaceBrand shell={shell} />}
+                  {shell.hasPro ? 'Pro' : 'Free'}
+                </Badge>
+              </Link>
             </span>
             <span className="flex items-center">
               <IconAction onClick={onSearchClick} aria-label="Search">
@@ -239,8 +261,9 @@ export const UnifiedAppBar = ({
               )}
             </span>
           </div>
-          {shell.safe && <SafeAddress key={shell.safe} safe={shell.safe} isFullByDefault={isWide} />}
+          <Breadcrumbs shell={shell} />
           <span className="flex-1" />
+          <ThemeToggle />
           {renderTools({ showSafeTools: !!shell.safe && isWide, isCompact: false })}
         </>
       )}

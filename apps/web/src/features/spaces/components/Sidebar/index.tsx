@@ -58,7 +58,7 @@ export const EnhancedSidebar = ({
         data-testid="sidebar-container"
       >
         <ShellSidebarContent />
-        <SidebarCommonFooter isSafeSidebar top={<ShellFooterTop />} />
+        <SidebarCommonFooter isSafeSidebar hideDarkMode top={<ShellFooterTop />} />
         <ScenarioBar />
       </Sidebar>
     )

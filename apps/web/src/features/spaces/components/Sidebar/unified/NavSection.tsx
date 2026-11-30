@@ -6,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { Building2, ChevronDown, CircleDollarSign, Radar, Vault } from 'lucide-react'
+import { ChevronDown, CircleDollarSign, Radar, Vault } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@safe-global/views/components/ui/collapsible'
 import {
@@ -22,14 +22,12 @@ import { cn } from '@safe-global/views/utils/cn'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import css from '../styles.module.css'
 
-export type SectionId = 'safes' | 'workspace' | 'monitor' | 'defi' | 'thisSafe'
+export type SectionId = 'safes' | 'monitor' | 'defi'
 
 const SECTIONS: Record<SectionId, { label: string; icon: ComponentType<{ className?: string }> }> = {
   safes: { label: 'Safes', icon: Vault },
-  workspace: { label: 'Workspace', icon: Building2 },
   monitor: { label: 'Monitor', icon: Radar },
   defi: { label: 'Defi', icon: CircleDollarSign },
-  thisSafe: { label: 'This Safe', icon: Vault },
 }
 
 // Kept outside React, so a section stays as the user left it when the sidebar swaps levels or the drawer closes.

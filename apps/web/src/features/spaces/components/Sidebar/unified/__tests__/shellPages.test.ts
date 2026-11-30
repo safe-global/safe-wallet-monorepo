@@ -3,9 +3,6 @@ import { MOCK_SPACE_ID } from '../fixtures'
 import { isShellRoute } from '../../../../public/hooks/useIsUnifiedShell'
 import { PREVIEW_ROUTE } from '../scenario'
 import {
-  BY_JOB_MAIN,
-  BY_JOB_MONITOR,
-  BY_JOB_SWITCHER_PAGES,
   FREE_DEFI,
   FREE_MAIN,
   getIntendedUrl,
@@ -13,7 +10,7 @@ import {
   getShellLink,
   getShellPageKey,
   PRO_MAIN,
-  PRO_WORKSPACE,
+  MONITOR,
   SHELL_PAGES,
   SWITCHER_PAGES,
   type ShellContext,
@@ -39,16 +36,11 @@ const SAFE_PAGES: [ShellPageKey, string][] = [
   ['stake', '/stake'],
 ]
 
-describe('grouping by job', () => {
-  it('keeps every page of the current grouping, each in one place', () => {
-    const current = [...PRO_MAIN, ...PRO_WORKSPACE, ...SWITCHER_PAGES]
-    const byJob = [...BY_JOB_MAIN, ...BY_JOB_MONITOR, ...BY_JOB_SWITCHER_PAGES]
-    expect(new Set(byJob).size).toBe(byJob.length)
-    expect([...byJob].sort()).toEqual([...current].sort())
-  })
-
-  it('moves only Address book to the workspace menu', () => {
-    expect(BY_JOB_SWITCHER_PAGES.filter((key) => !SWITCHER_PAGES.includes(key))).toEqual(['addressBook'])
+describe('Workspace grouping', () => {
+  it('puts each Workspace page in one place: the main list, Monitor or the workspace menu', () => {
+    const placed = [...PRO_MAIN, ...MONITOR, ...SWITCHER_PAGES]
+    expect(new Set(placed).size).toBe(placed.length)
+    expect(SWITCHER_PAGES).toContain('addressBook')
   })
 })
 
