@@ -487,21 +487,19 @@ describe('ReviewRecipientAllowlist', () => {
     expect(within(fallbackRule).getByText('Any address')).toBeInTheDocument()
   })
 
-  it('should say every other action is blocked and list no gaps, when the first setup installs the guard', () => {
+  it('should, when the first setup installs the guard, say every other action is blocked', () => {
     built({ status: 'none' })
     renderReview()
 
     expect(within(screen.getByTestId('allowlist-review-summary')).getByText('Every other action')).toBeInTheDocument()
     expect(screen.getByTestId('allowlist-fallback')).toHaveTextContent('Blocked')
-    expect(screen.queryByTestId('allowlist-gaps')).not.toBeInTheDocument()
   })
 
-  it('shows no fallback row or gaps when the guard is already set, since nothing new is installed', () => {
+  it('should, when the guard is already set, show no fallback row, since nothing new is installed', () => {
     built({ status: 'known', guardAddress })
     renderReview()
 
     expect(screen.queryByText('Every other action')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('allowlist-gaps')).not.toBeInTheDocument()
   })
 
   it('lists the recipients encoded in the configuration, not the form rules', () => {

@@ -1,6 +1,5 @@
 import { useContext, useMemo, type ReactElement } from 'react'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
-import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -162,7 +161,6 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
           safe={selected}
           rules={ruleDisplays}
           fallback={chainId && configurations ? getInstalledFallback(chainId, configurations) : undefined}
-          hasNativeRule={Boolean(rules?.some(({ tokenAddress }) => sameAddress(tokenAddress, ZERO_ADDRESS)))}
           isEdit={Boolean(baseline)}
         />
       )}

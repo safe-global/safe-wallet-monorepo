@@ -40,7 +40,7 @@ export const getRuleKind = (chainId: string, configuration: PolicyConfiguration,
   return kind
 }
 
-export type InstalledFallback = 'allow' | 'deny'
+export type InstalledFallback = 'deny'
 
 /** The CALL fallback the setup installs; undefined when it installs none, as on a Safe that already has the guard. */
 export const getInstalledFallback = (
@@ -51,6 +51,5 @@ export const getInstalledFallback = (
     (configuration) => isFallbackAccess(configuration) && configuration.operation === OperationType.Call,
   )
   if (!fallback) return undefined
-  const kind = getPolicyKind(chainId, fallback.policy)
-  return kind === 'allow' || kind === 'deny' ? kind : undefined
+  return getPolicyKind(chainId, fallback.policy) === 'deny' ? 'deny' : undefined
 }

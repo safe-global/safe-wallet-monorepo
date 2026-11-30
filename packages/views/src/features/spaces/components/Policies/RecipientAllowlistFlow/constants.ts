@@ -105,17 +105,7 @@ export const REJECT_RULE_DESCRIPTION = 'Lets the signers reject a queued transac
 export const FALLBACK_TARGET_NAME = 'Any address'
 
 export const REVIEW_FALLBACK_LABEL = 'Every other action'
-export const REVIEW_FALLBACK_ALLOW =
-  'Stays allowed. Only transfers of the selected tokens to recipients not on the list are blocked.'
 export const BLOCKED_LABEL = 'Blocked'
-
-export const ALLOWLIST_GAPS_TITLE = "What this allowlist doesn't cover"
-export const ALLOWLIST_GAP_APPROVALS =
-  'Token approvals are not restricted. An address you approve can still move the selected tokens with transferFrom.'
-export const ALLOWLIST_GAP_NATIVE =
-  'Native token transfers to recipients not on the list stay allowed, because everything else stays allowed.'
-export const ALLOWLIST_GAP_DELEGATE_CALLS =
-  'Delegate calls are not restricted, except Safe batches, whose transactions are each checked against the allowlist.'
 
 export const SAVE_CONFIGURATION_ERROR = "Couldn't save the allowlist. Try again."
 

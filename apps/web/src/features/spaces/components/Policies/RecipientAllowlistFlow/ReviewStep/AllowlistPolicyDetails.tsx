@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react'
-import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import { Card } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import {
@@ -8,12 +7,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/SummaryRow'
 import AllowlistRuleSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistRuleSummary'
 import {
-  ALLOWLIST_GAP_APPROVALS,
-  ALLOWLIST_GAP_DELEGATE_CALLS,
-  ALLOWLIST_GAP_NATIVE,
-  ALLOWLIST_GAPS_TITLE,
   REVIEW_ACCOUNT_LABEL,
-  REVIEW_FALLBACK_ALLOW,
   REVIEW_FALLBACK_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { BlockedBadge } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/BlockedBadge'
@@ -33,7 +27,6 @@ type AllowlistPolicyDetailsProps = {
   /** One per token, each with its own recipients. */
   rules: AllowlistRuleDisplay[]
   fallback?: InstalledFallback
-  hasNativeRule: boolean
   isEdit?: boolean
 }
 
@@ -57,7 +50,6 @@ const AllowlistPolicyDetails = ({
   safe,
   rules,
   fallback,
-  hasNativeRule,
   isEdit = false,
 }: AllowlistPolicyDetailsProps): ReactElement => (
   <div className="flex flex-col gap-3" data-testid="allowlist-review-summary">
@@ -104,32 +96,11 @@ const AllowlistPolicyDetails = ({
         <div className="p-4">
           <SummaryRow label={REVIEW_FALLBACK_LABEL}>
             <SummaryLine>
-              {fallback === 'allow' ? (
-                <Typography variant="paragraph-small" data-testid="allowlist-fallback">
-                  {REVIEW_FALLBACK_ALLOW}
-                </Typography>
-              ) : (
-                <BlockedBadge data-testid="allowlist-fallback" />
-              )}
+              <BlockedBadge data-testid="allowlist-fallback" />
             </SummaryLine>
           </SummaryRow>
         </div>
       </Card>
-    )}
-
-    {fallback === 'allow' && (
-      <StatusAlert
-        tone="warning"
-        title={ALLOWLIST_GAPS_TITLE}
-        description={
-          <ul className="list-disc pl-4">
-            <li>{ALLOWLIST_GAP_APPROVALS}</li>
-            {hasNativeRule && <li>{ALLOWLIST_GAP_NATIVE}</li>}
-            <li>{ALLOWLIST_GAP_DELEGATE_CALLS}</li>
-          </ul>
-        }
-        data-testid="allowlist-gaps"
-      />
     )}
   </div>
 )

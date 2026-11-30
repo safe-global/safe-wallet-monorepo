@@ -90,11 +90,12 @@ describe('getRuleKind', () => {
 })
 
 describe('getInstalledFallback', () => {
-  it.each([
-    ['AllowPolicy', 'allow'],
-    ['DenyPolicy', 'deny'],
-  ] as const)('reads the CALL fallback installed with %s', (contract, expected) => {
-    expect(getInstalledFallback(CHAIN_ID, [entry({}), fallback(contract)])).toBe(expected)
+  it('should, when the CALL fallback holds DenyPolicy, read it as deny', () => {
+    expect(getInstalledFallback(CHAIN_ID, [entry({}), fallback('DenyPolicy')])).toBe('deny')
+  })
+
+  it('should, when the CALL fallback holds AllowPolicy, read no fallback, since a setup only installs a deny', () => {
+    expect(getInstalledFallback(CHAIN_ID, [entry({}), fallback('AllowPolicy')])).toBeUndefined()
   })
 
   it('is undefined when nothing is installed at the fallback', () => {
