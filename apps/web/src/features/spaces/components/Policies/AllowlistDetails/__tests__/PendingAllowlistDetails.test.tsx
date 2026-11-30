@@ -18,11 +18,11 @@ import {
   mockPendingAllowlistEdit,
 } from '../../../../public/utils/allowlistPolicies'
 import type { PendingAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
-import { usePendingTransactionLinks } from '../../SpendingLimitDetails/hooks/usePendingSpendingLimitActions'
+import { usePendingTransactionLinks } from '../../hooks/usePendingTransactionLinks'
 import ConfirmAllowlistFlow from '../../ConfirmAllowlistFlow'
 import PendingAllowlistDetails from '../PendingAllowlistDetails'
 
-jest.mock('../../SpendingLimitDetails/hooks/usePendingSpendingLimitActions', () => ({
+jest.mock('../../hooks/usePendingTransactionLinks', () => ({
   usePendingTransactionLinks: jest.fn(),
 }))
 jest.mock('../../hooks/usePolicyDetailsBase', () => ({
