@@ -18,8 +18,8 @@ import { sidebarDeveloperGroup } from '../developerItems'
 import { useShell } from './useShell'
 
 const POLL_INTERVAL = 1000 * 60
-const MIN_LOADING_MS = 600
-const BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+const MIN_LOADING_MS = 700
+const BLOCKS = [0, 1, 2]
 const MAX_SYNC_DELAY = 1000 * 60 * 5
 
 type SyncStatus = 'synced' | 'slow' | 'outOfSync'
@@ -130,7 +130,7 @@ const DeveloperMenu = (): ReactElement | null => {
   )
 }
 
-/** True while a page loads: on route changes, and on the prototype's own page switches. Shown for at least 600ms. */
+/** True while a page loads: on route changes, and on the prototype's own page switches. Shown for at least 700ms. */
 const usePageLoading = (pageKey: string): boolean => {
   const { events } = useRouter()
   const [isLoading, setIsLoading] = useState(false)
@@ -182,7 +182,7 @@ const PageLoader = (): ReactElement => {
       aria-live="polite"
       data-testid="unified-page-loader"
     >
-      <span className={css.blockGrid} aria-hidden>
+      <span className={css.blockRow} aria-hidden>
         {BLOCKS.map((block) => (
           <span key={block} className={css.block} />
         ))}

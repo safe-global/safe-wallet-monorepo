@@ -475,7 +475,7 @@
   display: none;
 }
 
-/* The trial card covers the whole sidebar footer, from the Developer group down to Help. */
+/* The trial card covers at least the whole sidebar footer, and grows upward when its content needs more room. */
 :global([data-testid='sidebar-common-footer']):has(
   .trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])
 ) {
@@ -486,7 +486,22 @@
     .trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])
   )
   .trialOverlay {
-  top: 4px;
+  display: flex;
+  min-height: calc(100% - 12px);
+  flex-direction: column;
+}
+
+.footerAboveStatus:has(.trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])) .trialOverlay {
+  min-height: calc(100% - 36px);
+}
+
+/* The footer is short here (API, What's new, Help), so it makes room for the card rather than letting it cover the list. */
+.footerAboveStatus:has(.trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])) {
+  min-height: 196px;
+}
+
+.trialOverlay > [data-testid^='unified-trial-card-'] {
+  flex: 1 0 auto;
 }
 
 /* Unified shell prototype, "Refined" sidebar style. Only the prototype sets `.refined`; the classes below it are hooks. */
@@ -651,8 +666,8 @@
 }
 
 .refinedBar [data-slot='button'] svg:global(.lucide) {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   stroke-width: 1.5;
   color: inherit;
 }
@@ -665,14 +680,34 @@
 
 .refinedBar [data-testid='open-account-center'] {
   height: 32px;
-  gap: 6px;
-  padding-inline: 6px;
+  gap: 8px;
+  padding-inline: 8px;
 }
 
+/* Wallet: a 16px avatar like the bar's icons, the address in the breadcrumbs' grey, and the bar's soft hover. */
 .refinedBar [data-testid='open-account-center'] > div:first-child,
+.refinedBar [data-testid='open-account-center'] > div:first-child > div:first-child,
 .refinedBar [data-testid='open-account-center'] > div:first-child :is(img, canvas, svg) {
-  width: 20px;
-  height: 20px;
+  width: 16px !important;
+  height: 16px !important;
+  background-size: cover;
+}
+
+.refinedBar [data-testid='open-account-center'] > div:first-child > img {
+  width: 9px !important;
+  height: 9px !important;
+  right: -2px;
+  bottom: -2px;
+  border-width: 1px;
+}
+
+.refinedBar [data-testid='open-account-center'] > span {
+  font-size: 13px;
+  color: var(--sidebar-muted, #737373);
+}
+
+.refinedBar [data-testid='open-account-center']:hover > span {
+  color: var(--sidebar-foreground);
 }
 
 /* Today's network and nested Safes chips, sized to sit inside the breadcrumbs. */
@@ -689,7 +724,7 @@
   border-radius: 8px;
 }
 
-/* Copy, network and nested Safes: the same 32px buttons and 18px icons as the rest of the bar. */
+/* Copy, network and nested Safes: the same 32px buttons and 16px icons as the rest of the bar. */
 :is(
   .crumbChips [data-testid='space-chain-navigation-button'],
   .crumbChips [data-testid='nested-safes-button'],
@@ -722,8 +757,8 @@
 
 .refinedBar [data-testid='unified-breadcrumbs'] [data-testid='copy-btn-icon'],
 .crumbChips [data-testid='nested-safes-button'] svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: inherit;
   stroke-width: 1.5;
 }
@@ -731,10 +766,10 @@
 .crumbChips [data-testid='space-chain-navigation-button'] > span:first-child,
 .crumbChips [data-testid='chain-logo'],
 .crumbChips [data-testid='chain-indicator-network-logo-img'] {
-  width: 18px !important;
-  min-width: 18px;
-  max-width: 18px;
-  height: 18px !important;
+  width: 16px !important;
+  min-width: 16px;
+  max-width: 16px;
+  height: 16px !important;
 }
 
 .crumbChips [data-testid='chain-indicator-network-logo-img'] {
@@ -889,7 +924,7 @@
   border-color: var(--shell-divider);
 }
 
-/* Logo, wordmark and tier, sized to the bar's 18px icons and 14px text. */
+/* Logo, wordmark and tier, sized to the bar's 16px icons and 14px text. */
 .brandLockup {
   gap: 7px;
 }
@@ -1007,6 +1042,8 @@
   box-shadow:
     -6px 6px 0 6px var(--status-bar-bg),
     inset 1px -1px 0 var(--shell-ring);
+  /* Keeps the fill inside this corner square, off the sidebar's trial card. */
+  clip-path: inset(0);
   pointer-events: none;
 }
 
@@ -1137,75 +1174,119 @@ button.statusItem:is(:hover, [aria-expanded='true']) {
   opacity: 1;
 }
 
-/* A 3x3 grid of ink squares: a diagonal wave pops through them while the grid snaps a quarter turn. */
-.blockGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 3px);
-  gap: 1.5px;
-  animation: blockGridTurn 1.6s cubic-bezier(0.68, -0.45, 0.32, 1.45) infinite;
+/*
+ * Three ink blocks light up 1, 2, 3 from left to right, each with a small pop that settles, hold together,
+ * then fade out as one before the next pass. One 1.2s cycle; each block has its own keyframes so they fade in sync.
+ */
+.blockRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 .block {
-  width: 3px;
-  height: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
   background-color: var(--color-text-primary);
-  animation: blockPop 800ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  opacity: 0.15;
+  transform: scale(0.7);
+  animation: 1.2s infinite;
 }
 
-.block:nth-child(2),
-.block:nth-child(4) {
-  animation-delay: 90ms;
+.block:nth-child(1) {
+  animation-name: blockStep1;
 }
 
-.block:nth-child(3),
-.block:nth-child(5),
-.block:nth-child(7) {
-  animation-delay: 180ms;
+.block:nth-child(2) {
+  animation-name: blockStep2;
 }
 
-.block:nth-child(6),
-.block:nth-child(8) {
-  animation-delay: 270ms;
+.block:nth-child(3) {
+  animation-name: blockStep3;
 }
 
-.block:nth-child(9) {
-  animation-delay: 360ms;
-}
-
-@keyframes blockPop {
-  0%,
-  100% {
-    transform: scale(1);
+@keyframes blockStep1 {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.7);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  12% {
     opacity: 1;
+    transform: scale(1.2);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
-  45% {
-    transform: scale(0.35);
-    opacity: 0.25;
+  20%,
+  72% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  86%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.7);
   }
 }
 
-@keyframes blockGridTurn {
+@keyframes blockStep2 {
   0%,
-  40% {
-    transform: rotate(0deg);
+  16% {
+    opacity: 0.15;
+    transform: scale(0.7);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  60%,
+  28% {
+    opacity: 1;
+    transform: scale(1.2);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  36%,
+  72% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  86%,
   100% {
-    transform: rotate(90deg);
+    opacity: 0.15;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes blockStep3 {
+  0%,
+  32% {
+    opacity: 0.15;
+    transform: scale(0.7);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  44% {
+    opacity: 1;
+    transform: scale(1.2);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  52%,
+  72% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  86%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.7);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .blockGrid {
-    animation: none;
-  }
-
   .block {
-    animation-duration: 2.4s;
+    animation-duration: 2.8s;
   }
 }
 
-.pageLoader:not([data-loading]) :is(.blockGrid, .block) {
+.pageLoader:not([data-loading]) .block {
   animation-play-state: paused;
 }
 

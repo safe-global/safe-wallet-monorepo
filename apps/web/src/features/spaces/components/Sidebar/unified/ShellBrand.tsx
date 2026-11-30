@@ -46,7 +46,7 @@ export const ShellBrand = ({ isRail, onToggle, onSearch, className }: ShellBrand
           <span className={cn('group-hover/expand:hidden', css.brandLockup)}>
             <LogoMark />
           </span>
-          <PanelLeft className="hidden size-[18px] group-hover/expand:block" strokeWidth={1.5} />
+          <PanelLeft className="hidden size-4 group-hover/expand:block" strokeWidth={1.5} />
         </button>
       ) : (
         <>
