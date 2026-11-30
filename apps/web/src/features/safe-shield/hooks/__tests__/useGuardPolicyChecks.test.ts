@@ -95,6 +95,24 @@ describe('useGuardPolicyChecks', () => {
     expect(result.current).toEqual({ blocked: undefined, isAllowed: false })
   })
 
+  it('should, when the calls change after a pass, drop the pass before the new calls are checked', async () => {
+    mockSafe(POLICY_GUARD)
+    mockProvider(
+      jest
+        .fn()
+        .mockResolvedValueOnce('0x')
+        .mockReturnValue(new Promise(() => {})),
+    )
+    const { result, rerender } = renderHook(({ calls }) => useGuardPolicyChecks(calls), {
+      initialProps: { calls: [TRANSFER] },
+    })
+    await waitFor(() => expect(result.current.isAllowed).toBe(true))
+
+    rerender({ calls: [NATIVE] })
+
+    expect(result.current).toEqual({ blocked: undefined, isAllowed: false })
+  })
+
   it('returns the refusal of a later call once the earlier ones pass', async () => {
     mockSafe(POLICY_GUARD)
     const call = jest.fn().mockResolvedValueOnce('0x').mockRejectedValueOnce(ACCESS_DENIED_ZERO)
