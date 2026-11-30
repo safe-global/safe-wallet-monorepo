@@ -52,7 +52,6 @@ const TokenLine = ({ token: { address, symbol, logoUri, change } }: Pick<Allowli
   </span>
 )
 
-/** The account on its own card, then one card per token with the recipients it can be sent to. */
 const AllowlistPolicyDetails = ({
   safe,
   rules,

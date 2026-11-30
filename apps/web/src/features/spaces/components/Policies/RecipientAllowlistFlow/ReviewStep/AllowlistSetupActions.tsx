@@ -43,7 +43,6 @@ type AllowlistSetupActionsProps = {
   chainId: string
   safeAddress: string
   calls: MetaTransactionData[]
-  /** The rules a configuring call sets. */
   getConfigurations: (call: MetaTransactionData) => PolicyConfiguration[] | undefined
   describeCall: (call: MetaTransactionData) => SetupCallDescription | undefined
   decodeRecipients: (data: string) => Erc20TransferRecipients
@@ -226,7 +225,6 @@ const AllowlistSetupActions = ({
               {calls.map((call, index) => {
                 const described = describeCall(call)
                 const isCall = (call.operation ?? OperationType.Call) === OperationType.Call
-                // A call counts as a guard call or a Safe setter only when it is a plain call to one of our guards or to the Safe
                 const isGuardCall = isCall && described?.target === 'guard' && isPolicyGuardOnChain(chainId, call.to)
                 const isSafeSetter = isCall && described?.target === 'safe' && sameAddress(call.to, safeAddress)
                 const description = isGuardCall || isSafeSetter ? described : undefined

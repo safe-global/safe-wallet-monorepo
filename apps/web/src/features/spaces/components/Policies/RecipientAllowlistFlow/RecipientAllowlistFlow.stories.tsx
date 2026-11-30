@@ -229,7 +229,6 @@ const rpcHandler = (moduleGuard: string) =>
         }
       }
       if (method === 'eth_blockNumber') return { jsonrpc: '2.0', id, result: '0x1' }
-      // Enough of the Safe for the SDK to build the setup transaction: deployed code, its nonce and version
       if (method === 'eth_getCode') return { jsonrpc: '2.0', id, result: '0x6080' }
       if (method === 'eth_call') {
         const selector = String((params?.[0] as { data?: string })?.data).slice(0, 10)
