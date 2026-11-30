@@ -45,6 +45,15 @@ const LAYOUT_OPTIONS: Option<Scenario['layout']>[] = [
   { value: 'today', label: 'Today' },
   { value: 'filter', label: 'Safe filter' },
 ]
+const BRAND_OPTIONS: Option<Scenario['brand']>[] = [
+  { value: 'wordmark', label: 'Safe wordmark' },
+  { value: 'workspace', label: 'Workspace and plan' },
+]
+const TIER_OPTIONS: Option<Scenario['tier']>[] = [
+  { value: 'pro', label: 'Pro' },
+  { value: 'business', label: 'Business' },
+  { value: 'enterprise', label: 'Enterprise' },
+]
 const CONTEXT_OPTIONS: Option<Scenario['context']>[] = [
   { value: 'accounts', label: 'My accounts' },
   { value: 'workspace', label: 'Pro workspace' },
@@ -138,7 +147,14 @@ export const ScenarioBar = (): ReactElement | null => {
             value={isInWorkspace(scenario) ? 'workspace' : 'accounts'}
             onChange={openContext}
           />
+          <Segment
+            label="Logo"
+            options={BRAND_OPTIONS}
+            value={scenario.brand}
+            onChange={(brand) => update({ brand })}
+          />
           <Segment label="Plan" options={PLAN_OPTIONS} value={scenario.plan} onChange={(plan) => update({ plan })} />
+          <Segment label="Tier" options={TIER_OPTIONS} value={scenario.tier} onChange={(tier) => update({ tier })} />
           <Segment
             label="Safes"
             options={SAFE_OPTIONS}

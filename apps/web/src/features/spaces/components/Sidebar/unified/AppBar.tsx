@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@safe-global/views/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { cn } from '@safe-global/views/utils/cn'
 import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
@@ -33,7 +34,15 @@ import { useAppSelector } from '@/store'
 import { selectCurrency } from '@/store/settingsSlice'
 import SafeWordmark from '@/public/images/safe-wordmark.svg'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
-import { formatBalance, formatSafeAddress, formatSafeCount, getSafeAddress, type MockWorkspace } from './fixtures'
+import {
+  formatBalance,
+  formatSafeAddress,
+  formatSafeCount,
+  getSafeAddress,
+  REASSURANCE,
+  type MockWorkspace,
+  type PlanSummary,
+} from './fixtures'
 import { NewMenu } from './NewMenu'
 import { SafeList } from './SafeList'
 import { SafeRequestDialog } from './SafeRequestDialog'
@@ -156,31 +165,81 @@ const AddressCrumb = ({ safe, isFullByDefault }: { safe: string; isFullByDefault
   )
 }
 
-const Crumbs = ({ shell, isFullAddress }: { shell: Shell; isFullAddress: boolean }): ReactElement => {
-  const { workspace, safe, hasAllSafes, pageKey } = shell
+type CrumbsProps = {
+  shell: Shell
+  isFullAddress: boolean
+  /** The workspace already sits beside the logo, so the crumbs start at the Safe. */
+  isWorkspaceInBrand: boolean
+}
+
+const WorkspaceName = ({ shell }: { shell: Shell }): ReactElement => {
+  const { workspace, safe, hasAllSafes } = shell
+  if (!hasAllSafes) return <span className="truncate px-1 font-semibold text-foreground">{workspace.name}</span>
+  return (
+    <button
+      type="button"
+      className="min-w-0 cursor-pointer truncate rounded-sm px-1 py-0.5 text-sm font-semibold text-foreground outline-hidden hover:bg-accent focus-visible:bg-accent"
+      aria-label={`${workspace.name}, all Safes`}
+      title={workspace.name}
+      onClick={() => safe && void shell.pickSafe(workspace.context, null)}
+      data-testid="unified-crumb-workspace"
+    >
+      {workspace.name}
+    </button>
+  )
+}
+
+const BADGE_VARIANT: Record<PlanSummary['tone'], 'secondary' | 'success' | 'warning'> = {
+  neutral: 'secondary',
+  pro: 'success',
+  warning: 'warning',
+}
+
+/** The workspace's name and plan beside the logo, in place of the Safe wordmark. The badge opens the plan. */
+const WorkspaceBrand = ({ shell }: { shell: Shell }): ReactElement => {
+  const { summary } = shell.workspace
+  const planLink = shell.getLink('plan')
+  return (
+    <span className="flex min-w-0 items-center gap-1" data-testid="unified-workspace-brand">
+      <WorkspaceName shell={shell} />
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Badge
+              variant={BADGE_VARIANT[summary.tone]}
+              size="sm"
+              render={planLink.kind === 'pickSafe' ? undefined : <Link href={planLink.href} />}
+              aria-label={`${summary.badge} plan`}
+              data-testid="unified-plan-badge"
+            />
+          }
+        >
+          {summary.badge}
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="max-w-64">
+          {summary.detail} {REASSURANCE}
+        </TooltipContent>
+      </Tooltip>
+      {shell.workspaces.length > 1 && <WorkspaceCrumbMenu shell={shell} />}
+    </span>
+  )
+}
+
+const Crumbs = ({ shell, isFullAddress, isWorkspaceInBrand }: CrumbsProps): ReactElement => {
+  const { safe, pageKey } = shell
 
   return (
     <Breadcrumb className="min-w-0" data-testid="unified-breadcrumbs">
       <BreadcrumbList className="flex-nowrap gap-1 sm:gap-1">
-        <BreadcrumbItem className="shrink-0 gap-0.5">
-          {hasAllSafes ? (
-            <button
-              type="button"
-              className="cursor-pointer rounded-sm px-1 py-0.5 font-semibold text-foreground outline-hidden hover:bg-accent focus-visible:bg-accent"
-              aria-label={`${workspace.name}, all Safes`}
-              onClick={() => safe && void shell.pickSafe(workspace.context, null)}
-              data-testid="unified-crumb-workspace"
-            >
-              {workspace.name}
-            </button>
-          ) : (
-            <span className="px-1 font-semibold text-foreground">{workspace.name}</span>
-          )}
-          {shell.workspaces.length > 1 && <WorkspaceCrumbMenu shell={shell} />}
-        </BreadcrumbItem>
+        {!isWorkspaceInBrand && (
+          <BreadcrumbItem className="shrink-0 gap-0.5">
+            <WorkspaceName shell={shell} />
+            {shell.workspaces.length > 1 && <WorkspaceCrumbMenu shell={shell} />}
+          </BreadcrumbItem>
+        )}
         {safe && (
           <>
-            <BreadcrumbSeparator>/</BreadcrumbSeparator>
+            {!isWorkspaceInBrand && <BreadcrumbSeparator>/</BreadcrumbSeparator>}
             <BreadcrumbItem className="min-w-0">
               <AddressCrumb key={safe} safe={safe} isFullByDefault={isFullAddress} />
             </BreadcrumbItem>
@@ -188,7 +247,7 @@ const Crumbs = ({ shell, isFullAddress }: { shell: Shell; isFullAddress: boolean
         )}
         {pageKey && (
           <>
-            <BreadcrumbSeparator>/</BreadcrumbSeparator>
+            {(safe || !isWorkspaceInBrand) && <BreadcrumbSeparator>/</BreadcrumbSeparator>}
             <BreadcrumbItem className="shrink-0">
               <BreadcrumbPage className="px-1">{SHELL_PAGES[pageKey].label}</BreadcrumbPage>
             </BreadcrumbItem>
@@ -255,6 +314,7 @@ export const UnifiedAppBar = ({
   const isNarrow = useIsBelowMd()
   const isWide = useMediaQuery(FULL_ADDRESS_QUERY)
   const sidebarLabel = isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'
+  const isWorkspaceInBrand = shell.scenario.brand === 'workspace'
 
   const goToAccounts = (event: MouseEvent) => {
     event.preventDefault()
@@ -287,22 +347,33 @@ export const UnifiedAppBar = ({
         </>
       ) : (
         <>
-          <div className={cn('flex shrink-0 items-center justify-between gap-2', isSidebarOpen && 'w-[214px]')}>
-            <Link
-              href={AppRoutes.welcome.accounts}
-              onClick={goToAccounts}
-              aria-label={shell.hasPro ? 'Safe Pro, all Safe Accounts' : 'Safe, all Safe Accounts'}
-              className="flex items-center gap-2 pl-2 text-foreground"
-              data-testid="logo-container"
-            >
-              <LogoMark />
-              <SafeWordmark className="h-4 w-auto" aria-hidden />
-              {shell.hasPro && (
-                <span className="block h-4 w-6 shrink-0" aria-hidden data-testid="unified-pro-lockup">
-                  <ProChip className="size-full" />
-                </span>
-              )}
-            </Link>
+          <div
+            className={cn(
+              'flex min-w-0 shrink-0 items-center justify-between gap-2',
+              // The name and its badge need more room than the wordmark, so this side may grow past the sidebar.
+              isSidebarOpen && (isWorkspaceInBrand ? 'max-w-[420px] min-w-[214px]' : 'w-[214px]'),
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-1.5 pl-2">
+              <Link
+                href={AppRoutes.welcome.accounts}
+                onClick={goToAccounts}
+                aria-label={
+                  shell.hasPro && !isWorkspaceInBrand ? 'Safe Pro, all Safe Accounts' : 'Safe, all Safe Accounts'
+                }
+                className="flex shrink-0 items-center gap-2 text-foreground"
+                data-testid="logo-container"
+              >
+                <LogoMark />
+                {!isWorkspaceInBrand && <SafeWordmark className="h-4 w-auto" aria-hidden />}
+                {!isWorkspaceInBrand && shell.hasPro && (
+                  <span className="block h-4 w-6 shrink-0" aria-hidden data-testid="unified-pro-lockup">
+                    <ProChip className="size-full" />
+                  </span>
+                )}
+              </Link>
+              {isWorkspaceInBrand && <WorkspaceBrand shell={shell} />}
+            </span>
             <span className="flex items-center">
               <IconAction onClick={onSearchClick} aria-label="Search">
                 <Search className="size-5" strokeWidth={ICON_STROKE} />
@@ -319,7 +390,7 @@ export const UnifiedAppBar = ({
               )}
             </span>
           </div>
-          <Crumbs shell={shell} isFullAddress={isWide} />
+          <Crumbs shell={shell} isFullAddress={isWide} isWorkspaceInBrand={isWorkspaceInBrand} />
           <Figures shell={shell} />
           <span className="flex-1" />
           {renderTools({ showSafeTools: !!shell.safe && isWide, isCompact: false })}

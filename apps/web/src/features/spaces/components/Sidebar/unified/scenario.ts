@@ -8,6 +8,11 @@ export type Context = 'accounts' | 'workspace'
 /** Today: the production sidebars and header. Filter: one app bar and one sidebar, filtered by the picked Safe. */
 export type Layout = 'today' | 'filter'
 
+/** What sits beside the logo in the app bar: the Safe wordmark, or the workspace's name and plan. */
+export type Brand = 'wordmark' | 'workspace'
+/** The paid plan a Workspace is on, or is trialling. */
+export type Tier = 'pro' | 'business' | 'enterprise'
+
 export type Scenario = {
   plan: PlanState
   safes: SafeCount
@@ -16,6 +21,8 @@ export type Scenario = {
   /** Which side of the workspace switcher is open. */
   context: Context
   layout: Layout
+  brand: Brand
+  tier: Tier
 }
 
 /** Starts in the Pro Workspace, on the Safe filter layout. */
@@ -26,6 +33,8 @@ export const DEFAULT_SCENARIO: Scenario = {
   viewport: 'desktop',
   context: 'workspace',
   layout: 'filter',
+  brand: 'wordmark',
+  tier: 'business',
 }
 
 export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [

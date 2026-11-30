@@ -82,7 +82,13 @@ describe('useScenario', () => {
   })
 
   it('starts in the Pro Workspace on the Safe filter layout', () => {
-    expect(DEFAULT_SCENARIO).toMatchObject({ layout: 'filter', context: 'workspace', plan: 'paid' })
+    expect(DEFAULT_SCENARIO).toMatchObject({
+      layout: 'filter',
+      context: 'workspace',
+      plan: 'paid',
+      brand: 'wordmark',
+      tier: 'business',
+    })
   })
 })
 
@@ -111,6 +117,25 @@ describe('getPlanSummary', () => {
     ['trial-ended', false, 'Free · trial ended'],
   ] as const)('%s gives hasPro=%s and "%s"', (plan, hasPro, label) => {
     expect(getPlanSummary(plan, 3)).toMatchObject({ hasPro, label })
+  })
+
+  it.each([
+    ['free', 'business', 'Free'],
+    ['trial', 'pro', 'Pro'],
+    ['paid', 'pro', 'Pro'],
+    ['paid', 'business', 'Business'],
+    ['paid', 'enterprise', 'Enterprise'],
+    ['trial-ended', 'enterprise', 'Free'],
+  ] as const)('%s on the %s tier has the "%s" badge', (plan, tier, badge) => {
+    expect(getPlanSummary(plan, 3, tier).badge).toBe(badge)
+  })
+
+  it('names the paid plan after its tier', () => {
+    expect(getPlanSummary('paid', 3, 'enterprise')).toMatchObject({
+      label: 'Enterprise · 10 Safes',
+      short: 'Pro · Enterprise',
+    })
+    expect(getPlanSummary('paid', 3, 'pro').short).toBe('Pro')
   })
 
   it('sizes the paid plan to the Safe count above 10', () => {

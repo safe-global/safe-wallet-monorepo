@@ -1,4 +1,4 @@
-import type { Context, PlanState, SafeCount, Scenario } from './scenario'
+import type { Context, PlanState, SafeCount, Scenario, Tier } from './scenario'
 
 /** `safe` is the URL form, `<chain>:<address>`. Threshold, owners and balance are made up. */
 export type MockSafe = { name: string; safe: string; threshold: number; owners: number; balance: number }
@@ -133,6 +133,8 @@ export type PlanSummary = {
   label: string
   /** Shorter still, for where the Safe count sits beside it. */
   short?: string
+  /** The plan's name, for the badge beside the workspace name. */
+  badge: string
   /** The plan includes the Workspace items. */
   hasPro: boolean
   tone: 'neutral' | 'pro' | 'warning'
@@ -140,13 +142,23 @@ export type PlanSummary = {
   detail: string
 }
 
-export const getPlanSummary = (plan: PlanState, safeCount: SafeCount): PlanSummary => {
+const TIER_NAMES: Record<Tier, string> = { pro: 'Pro', business: 'Business', enterprise: 'Enterprise' }
+
+export const getPlanSummary = (plan: PlanState, safeCount: SafeCount, tier: Tier = 'business'): PlanSummary => {
+  const badge = TIER_NAMES[tier]
   switch (plan) {
     case 'free':
-      return { label: 'Free', hasPro: false, tone: 'neutral', detail: 'Safe Pro features are not on your plan.' }
+      return {
+        label: 'Free',
+        badge: 'Free',
+        hasPro: false,
+        tone: 'neutral',
+        detail: 'Safe Pro features are not on your plan.',
+      }
     case 'trial':
       return {
         label: `Pro trial · ends ${TRIAL_ENDS.trial}`,
+        badge,
         hasPro: true,
         tone: 'pro',
         detail: 'All Pro features, free until Nov 6.',
@@ -154,23 +166,32 @@ export const getPlanSummary = (plan: PlanState, safeCount: SafeCount): PlanSumma
     case 'trial-3':
       return {
         label: '3 days left in trial',
+        badge,
         hasPro: true,
         tone: 'warning',
         detail: `Your Pro trial ends ${TRIAL_ENDS['trial-3']}.`,
       }
     case 'trial-last':
-      return { label: 'Pro trial ends today', hasPro: true, tone: 'warning', detail: 'Your Pro trial ends today.' }
+      return {
+        label: 'Pro trial ends today',
+        badge,
+        hasPro: true,
+        tone: 'warning',
+        detail: 'Your Pro trial ends today.',
+      }
     case 'paid':
       return {
-        label: `Business · ${Math.max(safeCount, 10)} Safes`,
-        short: 'Pro · Business',
+        label: `${badge} · ${Math.max(safeCount, 10)} Safes`,
+        short: tier === 'pro' ? 'Pro' : `Pro · ${badge}`,
+        badge,
         hasPro: true,
         tone: 'pro',
-        detail: 'Business plan, renews Nov 29.',
+        detail: `${badge} plan, renews Nov 29.`,
       }
     case 'trial-ended':
       return {
         label: 'Free · trial ended',
+        badge: 'Free',
         hasPro: false,
         tone: 'neutral',
         detail: 'Your Pro trial ended Oct 27. Your Workspace data is kept for 90 days.',
@@ -180,6 +201,7 @@ export const getPlanSummary = (plan: PlanState, safeCount: SafeCount): PlanSumma
 
 export const ACCOUNTS_SUMMARY: PlanSummary = {
   label: 'Free',
+  badge: 'Free',
   hasPro: false,
   tone: 'neutral',
   detail: 'The Safe Accounts you own or watch. Free, with no workspace needed.',
@@ -192,19 +214,19 @@ export const isInWorkspace = ({ plan, context }: Scenario): boolean => hasWorksp
 
 /** What the open context includes: My accounts is always Free, the Workspace follows its plan. */
 export const getActiveSummary = (scenario: Scenario): PlanSummary =>
-  isInWorkspace(scenario) ? getPlanSummary(scenario.plan, scenario.safes) : ACCOUNTS_SUMMARY
+  isInWorkspace(scenario) ? getPlanSummary(scenario.plan, scenario.safes, scenario.tier) : ACCOUNTS_SUMMARY
 
 /** A row of the workspace switcher: My accounts (the free workspace) or the Workspace. */
 export type MockWorkspace = { context: Context; name: string; summary: PlanSummary; safes: MockSafe[] }
 
-export const getMockWorkspaces = ({ plan, safes }: Scenario): MockWorkspace[] => [
+export const getMockWorkspaces = ({ plan, safes, tier }: Scenario): MockWorkspace[] => [
   { context: 'accounts', name: ACCOUNTS_NAME, summary: ACCOUNTS_SUMMARY, safes: getPersonalSafes(safes) },
   ...(hasWorkspace(plan)
     ? [
         {
           context: 'workspace' as const,
           name: WORKSPACE_NAME,
-          summary: getPlanSummary(plan, safes),
+          summary: getPlanSummary(plan, safes, tier),
           safes: getMockSafes(safes),
         },
       ]

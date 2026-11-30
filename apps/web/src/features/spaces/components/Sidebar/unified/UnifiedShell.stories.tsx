@@ -79,7 +79,7 @@ const Canvas = (): ReactElement => {
   )
 }
 
-type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role'> & {
+type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role' | 'brand' | 'tier'> & {
   /** Where the story opens: every Safe of the workspace, or its first Safe. */
   start: 'allSafes' | 'safe'
 }
@@ -116,6 +116,8 @@ const meta = {
     plan: DEFAULT_SCENARIO.plan,
     safes: DEFAULT_SCENARIO.safes,
     role: DEFAULT_SCENARIO.role,
+    brand: DEFAULT_SCENARIO.brand,
+    tier: DEFAULT_SCENARIO.tier,
     start: 'allSafes',
   },
   argTypes: {
@@ -133,6 +135,11 @@ const meta = {
     },
     safes: { control: 'inline-radio', options: [1, 3, 12] },
     role: { control: 'inline-radio', options: ['admin', 'member'] },
+    brand: {
+      control: { type: 'inline-radio', labels: { wordmark: 'Safe wordmark', workspace: 'Workspace and plan' } },
+      options: ['wordmark', 'workspace'],
+    },
+    tier: { control: 'inline-radio', options: ['pro', 'business', 'enterprise'] },
     start: {
       control: { type: 'inline-radio', labels: { allSafes: 'All Safes', safe: 'First Safe' } },
       options: ['allSafes', 'safe'],
@@ -201,6 +208,15 @@ export const TodayMyAccounts: Story = { args: { layout: 'today', context: 'accou
 
 /** Production, for comparison: the Workspace sidebar and today's header. */
 export const TodayProWorkspace: Story = { args: { layout: 'today', start: 'allSafes' } }
+
+/** Idea: the workspace's name and a plan badge beside the logo, in place of the Safe wordmark. */
+export const WorkspaceAndPlanInBar: Story = { args: { brand: 'workspace', start: 'safe' } }
+
+export const WorkspaceAndPlanInBarEnterprise: Story = { args: { brand: 'workspace', tier: 'enterprise', safes: 12 } }
+
+export const WorkspaceAndPlanInBarFree: Story = {
+  args: { brand: 'workspace', plan: 'free', context: 'accounts', start: 'safe' },
+}
 
 /** Below 900 the sidebar is a drawer and the bar keeps the Safe's name, a one-tap Safe switch and New. */
 export const Mobile: Story = { args: { start: 'safe' }, parameters: { viewport: { defaultViewport: 'mobile' } } }
