@@ -44,6 +44,7 @@ export const INELIGIBILITY_TEXT: Record<SafeAccountIneligibility, string> = {
   'unsupported-safe-version': `Update this Safe account to version ${MIN_POLICY_GUARD_SAFE_VERSION} in its settings first`,
   'allowlist-setup-pending': 'This Safe account already has an allowlist waiting to be set up',
   'allowlist-change-pending': "This Safe account's allowlist has a change in progress",
+  'allowlist-active': "This Safe account's recipient allowlist refuses spending limit changes",
 }
 
 export const SAFE_ACCOUNT_SELECTOR_LABEL = 'Which Safe Account does this apply to?'

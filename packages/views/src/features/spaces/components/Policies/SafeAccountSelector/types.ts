@@ -11,6 +11,7 @@ export type SafeAccountIneligibility =
   | 'unsupported-safe-version'
   | 'allowlist-setup-pending'
   | 'allowlist-change-pending'
+  | 'allowlist-active'
 
 /** One selectable entry: a Safe on exactly one chain. */
 export type SafeAccountOption = {

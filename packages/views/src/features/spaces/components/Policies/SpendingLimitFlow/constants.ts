@@ -45,5 +45,5 @@ export const REVIEW_STEP_TITLE = 'Confirm policy'
 
 export const ALLOWLIST_NOTICE_TITLE = 'This Safe account has a recipient allowlist'
 export const ALLOWLIST_NOTICE_DESCRIPTION =
-  'Spending limits go through the allowlist too. A spender can only send the allowed tokens to the allowed recipients.'
+  'While the allowlist is active, it refuses any new or changed spending limit on this Safe account.'
 export const ALLOWLIST_NOTICE_LINK = 'Learn more'

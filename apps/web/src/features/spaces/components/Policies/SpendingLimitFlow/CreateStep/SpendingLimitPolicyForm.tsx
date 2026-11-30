@@ -37,8 +37,6 @@ export type SpendingLimitPolicyFormProps = {
   onSpendersChange?: (addresses: string[]) => void
   isCalloutDismissed: boolean
   onDismissCallout: () => void
-  /** The chosen Safe has a recipient allowlist that its spending limits go through. */
-  isCoveredByAllowlist?: boolean
 }
 
 /**
@@ -58,7 +56,6 @@ const SpendingLimitPolicyForm = ({
   onSpendersChange,
   isCalloutDismissed,
   onDismissCallout,
-  isCoveredByAllowlist = false,
 }: SpendingLimitPolicyFormProps): ReactElement => {
   const formMethods = useForm<SpendingLimitPolicyFormValues>({ defaultValues, mode: 'onChange' })
   const { control, handleSubmit, formState, watch, getValues, reset } = formMethods
@@ -88,6 +85,8 @@ const SpendingLimitPolicyForm = ({
   // The selector shows a placeholder for a Safe the resolved list lacks (prefilled, or a wallet switch after picking).
   const selectedSafe = findSafeAccount(accounts, watch('safe'))
   const isSafeBlocked = !isEditMode && (!selectedSafe || Boolean(selectedSafe.ineligibleReason))
+  // The selector hides the reason of the Safe an edit is locked to, so the notice says it there too.
+  const hasActiveAllowlist = selectedSafe?.ineligibleReason === 'allowlist-active'
 
   return (
     <TxCard>
@@ -109,7 +108,7 @@ const SpendingLimitPolicyForm = ({
             readOnly={isEditMode}
           />
 
-          {isCoveredByAllowlist && <AllowlistNotice />}
+          {hasActiveAllowlist && <AllowlistNotice />}
 
           {removalCopy && <PendingRemovalsCard copy={removalCopy} onDiscard={discardChanges} />}
 
