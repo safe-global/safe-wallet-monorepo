@@ -47,10 +47,7 @@ export const getConfigurationLimitError = (configurations: PolicyConfiguration[]
   return undefined
 }
 
-/**
- * Whether the first root of the allowlist's removal stays within the limits: two rules per token, one per ETH
- * recipient and the three Safe setters, each token with all its recipients.
- */
+/** Mirrors buildAllowlistRemovalConfigurations: two rules per token, one per ETH recipient and the Safe setters. */
 export const isAllowlistRemovable = (rules: AllowlistRule[]): boolean => {
   const tokenRules = rules.filter(({ tokenAddress }) => !sameAddress(tokenAddress, ZERO_ADDRESS))
   const ethRecipients = rules.filter(({ tokenAddress }) => sameAddress(tokenAddress, ZERO_ADDRESS))
