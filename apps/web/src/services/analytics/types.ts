@@ -61,6 +61,7 @@ export enum TxFlowType {
   SETUP_SPENDING_LIMIT = 'setup-spending-limit',
   SETUP_SPACE_SPENDING_LIMIT = 'setup-space-spending-limit',
   SETUP_SPACE_RECIPIENT_ALLOWLIST = 'setup-space-recipient-allowlist',
+  APPLY_SPACE_RECIPIENT_ALLOWLIST = 'apply-space-recipient-allowlist',
   REMOVE_SPACE_RECIPIENT_ALLOWLIST = 'remove-space-recipient-allowlist',
   REMOVE_SPACE_POLICY_GUARD = 'remove-space-policy-guard',
   EDIT_SPACE_SPENDING_LIMIT = 'edit-space-spending-limit',

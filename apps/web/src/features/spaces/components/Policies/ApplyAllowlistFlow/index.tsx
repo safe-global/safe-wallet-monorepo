@@ -16,7 +16,7 @@ const ApplyAllowlistFlow = (data: ApplyAllowlistFlowData): ReactElement => (
       icon={RecipientAllowlistIcon}
       subtitle={FLOW_SUBTITLE}
       ReviewTransactionComponent={ReviewApplyAllowlist}
-      eventCategory={TxFlowType.SETUP_SPACE_RECIPIENT_ALLOWLIST}
+      eventCategory={TxFlowType.APPLY_SPACE_RECIPIENT_ALLOWLIST}
       initialData={data}
     />
   </SafeScopeProvider>
