@@ -218,6 +218,30 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByTestId('policy-status-edit-apply-ready-to-execute')).toHaveTextContent('Apply ready to execute')
   })
 
+  it('should, while it is unknown whether a fully signed transaction waits for a lower nonce, disable Review transaction without linking to the queue', async () => {
+    const policy = mockPendingAllowlist({ step: 'apply', operation: 'update', confirmationsSubmitted: 2 })
+    const chain = chainBuilder().with({ chainId: policy.safe.chainId }).build()
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/chains`, () =>
+        HttpResponse.json({ count: 1, next: null, previous: null, results: [chain] }),
+      ),
+    )
+
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={policy}
+        viewer={MOCK_VIEWERS.signer}
+        onReviewTransaction={jest.fn()}
+        isBehindLowerNonce={undefined}
+      />,
+    )
+
+    expect(await screen.findByRole('link', { name: 'Treasury' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open queue' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+  })
+
   it('should, when a fully signed transaction is next in the queue, let the viewer review it to execute', async () => {
     const onReviewTransaction = jest.fn()
     const { user } = renderWithUserEvent(

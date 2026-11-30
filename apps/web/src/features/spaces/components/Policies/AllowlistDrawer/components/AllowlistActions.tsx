@@ -102,7 +102,7 @@ const AllowlistActions = ({
           actionLabel="Review transaction"
           onClick={onReviewTransaction}
           hint={state.helper}
-          disabled={state.waitsForLowerNonce || !onReviewTransaction}
+          disabled={state.waitsForLowerNonce || state.nonceUnknown || !onReviewTransaction}
         />
       )
 

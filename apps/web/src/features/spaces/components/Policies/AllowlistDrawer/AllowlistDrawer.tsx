@@ -80,7 +80,7 @@ type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   onReviewTransaction?: () => void
   /** Why a failed transaction can no longer execute, once its details have loaded. */
   failureReason?: Extract<AllowlistTxOutcome, 'replaced' | 'deleted'>
-  /** A transaction with a lower nonce is still in the Safe's queue, so this one cannot execute yet. */
+  /** A lower-nonce transaction is still in the Safe's queue, so this one cannot execute yet. Unset while unknown. */
   isBehindLowerNonce?: boolean
 }
 

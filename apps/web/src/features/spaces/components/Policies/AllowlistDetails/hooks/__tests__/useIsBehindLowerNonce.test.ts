@@ -44,6 +44,29 @@ describe('useIsBehindLowerNonce', () => {
     expect(result.current.isBehind).toBe(false)
   })
 
+  it('should, while the nonce of the Safe loads, not know yet whether it is behind a lower nonce', () => {
+    const transaction = queuedTransaction()
+    serveSafeNonce(transaction.nonce - faker.number.int({ min: 1, max: 5 }))
+
+    const { result } = renderWithNonces(transaction, true)
+
+    expect(result.current.isBehind).toBeUndefined()
+  })
+
+  it('should, when the nonce of the Safe fails to load, not know whether it is behind a lower nonce', async () => {
+    const transaction = queuedTransaction()
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/nonces`, () =>
+        HttpResponse.json(null, { status: 500 }),
+      ),
+    )
+
+    const { result } = renderWithNonces(transaction, true)
+
+    await waitFor(() => expect(result.current.nonces.isError).toBe(true))
+    expect(result.current.isBehind).toBeUndefined()
+  })
+
   it('should, when the transaction still waits for signatures, not say it is behind a lower nonce', async () => {
     const transaction = queuedTransaction()
     serveSafeNonce(transaction.nonce - faker.number.int({ min: 1, max: 5 }))

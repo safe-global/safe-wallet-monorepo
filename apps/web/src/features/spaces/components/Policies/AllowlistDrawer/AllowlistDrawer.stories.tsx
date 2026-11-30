@@ -93,7 +93,12 @@ export const PendingNotASigner: Story = {
 }
 
 export const PendingFullySigned: Story = {
-  args: { ...PENDING_ARGS, policy: mockFullySignedPendingAllowlist(), viewer: MOCK_VIEWERS.nonSigner },
+  args: {
+    ...PENDING_ARGS,
+    policy: mockFullySignedPendingAllowlist(),
+    viewer: MOCK_VIEWERS.nonSigner,
+    isBehindLowerNonce: false,
+  },
 }
 
 /** Every signature is in, but a transaction with a lower nonce has to execute first, from the Safe's queue. */
