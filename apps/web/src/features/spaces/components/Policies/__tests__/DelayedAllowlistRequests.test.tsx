@@ -256,6 +256,38 @@ describe('Policies page with delayed allowlist requests', () => {
     expect(within(listed).getByText('Removed')).toBeInTheDocument()
   })
 
+  it('should, when the removal expired, list the live recipients in its panel without marking them removed', async () => {
+    const recipient = fakerChecksummedAddress()
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, recipient)],
+      pending: [
+        delayedGuardRequest(workspace, {
+          status: 'expired',
+          readyAt: nowSeconds() - 8 * DAY,
+          expiresAt: nowSeconds() - DAY,
+          configurations: [
+            {
+              target: workspace.safe.address.value,
+              selector: '0xe19a9dd9',
+              operation: 0,
+              policy: fakerChecksummedAddress(),
+              data: '0x',
+            },
+          ],
+        }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Removal', 'Expired')
+    const [listed, ...others] = within(drawer).getAllByTestId('allowlist-recipient')
+
+    expect(within(drawer).getByRole('alert')).toHaveTextContent('Your removal expired')
+    expect(others).toHaveLength(0)
+    expect(listed).toHaveTextContent(recipient.slice(0, 6))
+    expect(within(drawer).queryByText('Removed')).not.toBeInTheDocument()
+  })
+
   it('should, when an expired edit is discarded, delete its stored request and show the allowlist as active again', async () => {
     const expired = delayedGuardRequest(workspace, {
       status: 'expired',

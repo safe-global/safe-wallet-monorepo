@@ -210,3 +210,6 @@ export const ReadyToApplySignaturesLoading: Story = { args: { policy: mockReadyT
 export const ExpiredRequest: Story = { args: { policy: mockExpiredRequestAllowlist() } }
 
 export const ExpiredRequestChange: Story = { args: { policy: mockExpiredRequestAllowlist('update') } }
+
+/** The removal was not applied in time, so the rules in force stay, none of them marked as removed. */
+export const ExpiredRemoval: Story = { args: { policy: mockExpiredRequestAllowlist('remove') } }

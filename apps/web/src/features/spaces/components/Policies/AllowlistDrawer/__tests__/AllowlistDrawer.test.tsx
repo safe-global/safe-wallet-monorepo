@@ -680,6 +680,58 @@ describe('AllowlistDrawer', () => {
     })
   })
 
+  describe('a removal that can no longer apply', () => {
+    const removalOf = <T extends AllowlistDrawerPolicy>(policy: T): T => ({
+      ...policy,
+      data: mockPendingAllowlistRemoval().data,
+    })
+
+    it('should, when the removal expired, list the rules in force without marking any as removed', () => {
+      const nowSeconds = Math.floor(Date.now() / 1_000)
+      const policy = removalOf(
+        mockAllowlistPolicyWithChange({
+          operation: 'remove',
+          appliesAt: nowSeconds - 8 * 86_400,
+          expiresAt: nowSeconds - 86_400,
+        }),
+      )
+
+      render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Your removal expired')
+      expect(screen.getAllByTestId('allowlist-token-island')).toHaveLength(2)
+      expect(screen.getAllByTestId('allowlist-recipient')).toHaveLength(5)
+      expect(screen.queryByText('Removed')).not.toBeInTheDocument()
+      expect(document.querySelector('.line-through')).not.toBeInTheDocument()
+    })
+
+    it('should, when the signing window of the removal closed, list the rules in force without marking any as removed', () => {
+      setup({ ...removalOf(mockExpiredPendingAllowlist()), operation: 'remove', step: 'request' })
+
+      expect(screen.getByTestId('policy-status-removal-expired')).toHaveTextContent('Expired')
+      expect(screen.getAllByTestId('allowlist-recipient')).toHaveLength(5)
+      expect(screen.queryByText('Removed')).not.toBeInTheDocument()
+    })
+
+    it.each([undefined, 'replaced', 'deleted'] as const)(
+      'should, when the transaction of the removal failed (%s), list the rules in force without marking any as removed',
+      (failureReason) => {
+        render(
+          <AllowlistDrawer
+            {...SHARED}
+            policy={{ ...removalOf(mockFailedAllowlist()), operation: 'remove' }}
+            viewer={MOCK_VIEWERS.signer}
+            failureReason={failureReason}
+          />,
+        )
+
+        expect(screen.getByTestId('policy-status-failed')).toHaveTextContent('Failed')
+        expect(screen.getAllByTestId('allowlist-recipient')).toHaveLength(5)
+        expect(screen.queryByText('Removed')).not.toBeInTheDocument()
+      },
+    )
+  })
+
   it('says how long is left to sign a pending transaction', () => {
     setup(mockPendingAllowlist())
 

@@ -135,7 +135,14 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const scheduledChange = policy.status === 'active' ? policy.scheduledChange : undefined
   const applyStage = scheduledChange ? APPLY_STAGE[state.kind] : undefined
   const recipients = getAllowlistRecipients(policy.data)
-  const islands = toAllowlistIslands(policy.data, names)
+  const operation = policy.status === 'active' ? policy.scheduledChange?.operation : policy.operation
+  // A removal that can no longer apply leaves the rules in force untouched, so none of them reads as removed.
+  const isLapsedRemoval =
+    operation === 'remove' && (state.kind === 'expired-request' || (state.kind === 'closed' && outcome !== 'executed'))
+  const islands = toAllowlistIslands(
+    isLapsedRemoval ? { entries: policy.data.baseline ?? policy.data.entries } : policy.data,
+    names,
+  )
   const queueHref = buildSafeHref(AppRoutes.transactions.queue, chain?.shortName, policy.safe.address, spaceId)
   const actions = activeProps
     ? {

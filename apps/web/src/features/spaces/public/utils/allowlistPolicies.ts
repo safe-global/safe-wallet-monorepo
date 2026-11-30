@@ -167,11 +167,12 @@ export const mockReadyToApplyAllowlist = (
 
 /** Nobody applied the request before its window closed. */
 export const mockExpiredRequestAllowlist = (
-  operation: 'create' | 'update' = 'create',
+  operation: 'create' | 'update' | 'remove' = 'create',
 ): AllowlistPolicy & { status: 'active' } =>
   asActivePolicy(
     mockAllowlistPolicy({
       id: `0xallowlist-expired-request-${operation}`,
+      ...(operation === 'remove' && { data: mockRemovalData() }),
       scheduledChange: {
         operation,
         appliesAt: secondsFromNow(-8 * DAY),
