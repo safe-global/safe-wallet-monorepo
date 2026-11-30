@@ -15,7 +15,7 @@ import {
 import { useHasFeature } from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { useHeldRequests } from '../hooks/useHeldRequests'
-import type { AllowlistRule } from '../RecipientAllowlistFlow/types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
 
 /** The two requests of the removal, or the error to show. Neither while an input is still loading. */
 type PlannedRemoval = { requests?: CreatePolicyConfigurationRequestDto[]; heldRoots?: string[]; error?: Error }

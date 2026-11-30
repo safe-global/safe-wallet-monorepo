@@ -13,7 +13,7 @@ import {
   ALLOWLIST_UNAVAILABLE_ERROR,
   REMOVAL_TOO_LARGE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import type { AllowlistRule } from '../../types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
 import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'

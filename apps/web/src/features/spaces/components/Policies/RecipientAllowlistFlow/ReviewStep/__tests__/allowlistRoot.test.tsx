@@ -3,7 +3,7 @@ import { getAddress, Interface } from 'ethers'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
-import type { AllowlistRule } from '../../types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
 import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import {
   buildAllowlistConfigurations,

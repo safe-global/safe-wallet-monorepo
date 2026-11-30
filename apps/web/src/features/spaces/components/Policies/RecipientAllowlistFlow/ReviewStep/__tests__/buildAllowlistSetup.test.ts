@@ -8,7 +8,7 @@ import {
   createInvalidateRootTx,
   createRequestConfigurationTx,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import type { AllowlistRule } from '../../types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
 import { buildAllowlistSetup, type AllowlistSetupInput } from '../buildAllowlistSetup'
 
 const SEPOLIA = '11155111'

@@ -5,7 +5,8 @@ import type { SafeAccountOption } from '@safe-global/views/features/spaces/compo
 import { chainLabel } from '../../SafeAccountSelector/utils'
 import { spenderDisplayName } from '../../SpendingLimitFlow/Summary/describePolicy'
 import { findTokenOption, tokenOptionLabel, type TokenOption } from '@/utils/tokenOptions'
-import type { AllowlistRule, AllowlistToken, RecipientAllowlistFormValues } from '../types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
+import type { AllowlistToken, RecipientAllowlistFormValues } from '../types'
 import { getAllRecipients } from './allowlistForm'
 import { markAllowlistChanges, type ListChange } from './allowlistEdit'
 

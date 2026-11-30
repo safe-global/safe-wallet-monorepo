@@ -6,6 +6,9 @@ import type {
 
 export type PolicyConfiguration = PolicyConfigurationDto
 
+/** `tokenAddress` is `ZERO_ADDRESS` for the native currency. */
+export type AllowlistRule = { tokenAddress: string; recipients: string[] }
+
 export type AllowlistSetup = CreatePolicyConfigurationRequestDto & { txs: MetaTransactionData[] }
 
 export type GuardSlot = 'transaction' | 'module'

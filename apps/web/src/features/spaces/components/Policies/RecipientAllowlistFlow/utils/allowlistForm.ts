@@ -10,7 +10,8 @@ import {
   RECIPIENT_IS_SAFE_ERROR,
   RECIPIENT_RESERVED_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import type { AllowlistFormRecipient, AllowlistRule, AllowlistToken, RecipientAllowlistFormValues } from '../types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
+import type { AllowlistFormRecipient, AllowlistToken, RecipientAllowlistFormValues } from '../types'
 
 type HasAddress = { address: string }
 

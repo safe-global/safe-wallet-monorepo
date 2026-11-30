@@ -1,4 +1,4 @@
-import type { AllowlistRule } from '@/features/spaces/public/types'
+import type { AllowlistRule } from '../types'
 
 export const pairKey = (tokenAddress: string, recipient: string): string =>
   `${tokenAddress.toLowerCase()}:${recipient.toLowerCase()}`

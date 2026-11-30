@@ -3,7 +3,8 @@ import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { AllowlistEntry, AllowlistItemChange } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getAllowlistPairKeys } from '@/features/policy-guard/public/services/allowlistPairs'
-import { createAllowlistEntry, type AllowlistRule, type RecipientAllowlistFormValues } from '../types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
+import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../types'
 
 export type ListChange = AllowlistItemChange
 

@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker'
 import { render, screen } from '@/tests/test-utils'
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import type { AllowlistRule } from '../../RecipientAllowlistFlow/types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
 import { useBuildRemoveAllowlistTransaction } from '../useBuildRemoveAllowlistTransaction'
 import ReviewRemoveAllowlist from '../ReviewRemoveAllowlist'
 

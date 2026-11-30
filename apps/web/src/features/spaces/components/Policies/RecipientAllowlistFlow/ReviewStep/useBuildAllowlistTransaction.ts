@@ -5,11 +5,15 @@ import {
   GUARD_READ_ERROR,
   GUARD_UNAVAILABLE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import type { AllowlistRule } from '../types'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
-import type { AllowlistSetup, PolicyGuardState, PolicyGuardTarget } from '@/features/policy-guard/public/types'
+import type {
+  AllowlistRule,
+  AllowlistSetup,
+  PolicyGuardState,
+  PolicyGuardTarget,
+} from '@/features/policy-guard/public/types'
 import { hasPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { useHasFeature } from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'

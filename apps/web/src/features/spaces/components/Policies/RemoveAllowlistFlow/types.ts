@@ -1,4 +1,4 @@
-import type { AllowlistRule } from '../RecipientAllowlistFlow/types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
 
 export type RemoveAllowlistFlowData = {
   chainId: string

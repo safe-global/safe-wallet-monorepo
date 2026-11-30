@@ -1,5 +1,6 @@
 import uniqueId from 'lodash/uniqueId'
 import type { AllowlistEntry } from '@safe-global/views/features/spaces/components/Policies/types'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
 
 /** A token as its chip and the review show it, so one no token list names keeps its symbol and logo. */
 export type AllowlistToken = { address: string; symbol: string; logoUri?: string }
@@ -30,9 +31,6 @@ export const createAllowlistEntry = (
 export const createDefaultAllowlistValues = (): RecipientAllowlistFormValues => ({
   entries: [createAllowlistEntry()],
 })
-
-/** `tokenAddress` is `ZERO_ADDRESS` for the native currency. */
-export type AllowlistRule = { tokenAddress: string; recipients: string[] }
 
 export type RecipientAllowlistFlowData = RecipientAllowlistFormValues & {
   rules: AllowlistRule[]

@@ -5,7 +5,6 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ERC20_INTERFACE } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
 import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
-import type { AllowlistRule } from '@/features/spaces/public/types'
 import type { AllowlistRecipient } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   ALLOWLIST_UNAVAILABLE_ERROR,
@@ -13,7 +12,7 @@ import {
   TOO_MANY_CONFIGURATIONS_ERROR,
   ZERO_ADDRESS_RECIPIENT_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import type { PolicyConfiguration } from '../types'
+import type { AllowlistRule, PolicyConfiguration } from '../types'
 import { SET_FALLBACK_HANDLER_SELECTOR, SET_GUARD_SELECTOR, SET_MODULE_GUARD_SELECTOR } from './guardExit'
 import { getAllowlistPairKeys, pairKey } from './allowlistPairs'
 import { getPolicyEngineAddress, type PolicyEngineContract } from './policyEngineDeployments'

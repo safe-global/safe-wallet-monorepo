@@ -4,8 +4,7 @@ import {
   TOO_MANY_CONFIGURATIONS_ERROR,
   TOO_MANY_RECIPIENTS_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import type { AllowlistRule } from '@/features/spaces/public/types'
-import type { PolicyConfiguration } from '../types'
+import type { AllowlistRule, PolicyConfiguration } from '../types'
 import {
   decodeErc20TransferPolicyData,
   encodeErc20TransferPolicyData,

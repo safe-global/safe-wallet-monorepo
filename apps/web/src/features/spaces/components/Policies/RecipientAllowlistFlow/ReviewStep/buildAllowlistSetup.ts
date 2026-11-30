@@ -6,7 +6,7 @@ import {
   RECIPIENT_IS_SAFE_ERROR,
   REMOVAL_TOO_LARGE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import type { AllowlistSetup, PolicyGuardState } from '@/features/policy-guard/public/types'
+import type { AllowlistRule, AllowlistSetup, PolicyGuardState } from '@/features/policy-guard/public/types'
 import {
   buildAllowlistChangeConfigurations,
   buildAllowlistConfigurations,
@@ -15,7 +15,6 @@ import {
 import { isAllowlistRemovable } from '@/features/policy-guard/public/services/allowlistLimits'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import type { AllowlistRule } from '../types'
 
 export type AllowlistSetupInput = {
   chainId: string
