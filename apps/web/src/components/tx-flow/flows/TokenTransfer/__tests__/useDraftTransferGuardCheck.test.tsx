@@ -11,6 +11,8 @@ import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { safeScopeContextFor } from '@/tests/mocks/safeScope'
 import * as chainHooks from '@/hooks/useChains'
 import * as txSender from '@/services/tx/tx-sender/create'
+import { createTokenTransferParams } from '@/services/tx/tokenTransferParams'
+import { useSafeShieldForDraftTx } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { useDraftTransferGuardCheck } from '../useDraftTransferGuardCheck'
 
@@ -71,6 +73,36 @@ describe('useDraftTransferGuardCheck', () => {
         scope.scope,
       ),
     )
+  })
+
+  it('should, when a row has an invalid address or no positive amount, build the draft from the valid rows only', async () => {
+    const validRow = transferRow()
+    const rows = [validRow, transferRow({ amount: '0' }), transferRow({ recipient: 'not-an-address' })]
+
+    renderDraftInScope(guardedScope({} as Safe), rows)
+
+    await waitFor(() =>
+      expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith(
+        [
+          createTokenTransferParams(
+            validRow.recipient,
+            validRow.amount,
+            balance.tokenInfo.decimals,
+            balance.tokenInfo.address,
+          ),
+        ],
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('should, when the draft is built, hand it to Safe Shield', async () => {
+    const draftTx = safeTxBuilder().build()
+    createMultiSendCallOnlyTxSpy.mockResolvedValue(draftTx)
+
+    renderDraftInScope(guardedScope({} as Safe))
+
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx))
   })
 
   it('should, when the scoped Safe has a policy guard of other chains only, not build the draft', async () => {
