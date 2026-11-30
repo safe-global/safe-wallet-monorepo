@@ -871,7 +871,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
 })
 
 describe('RecipientAllowlistFlow review round trip', () => {
-  it('Back returns to the form with entries kept', async () => {
+  it('should, when Back is clicked on the review, return to the form with the picked token and recipient kept', async () => {
     built({ status: 'none' })
     ;(useGuardStatus as jest.Mock).mockReturnValue({ guard: { status: 'none' }, retry: jest.fn() })
     ;(useHeldTokenAddresses as jest.Mock).mockReturnValue({
@@ -895,6 +895,8 @@ describe('RecipientAllowlistFlow review round trip', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^back$/i }))
 
-    expect(await screen.findByTestId('allowlist-token-card')).toHaveTextContent('Alice')
+    const card = await screen.findByTestId('allowlist-token-card')
+    expect(card).toHaveTextContent('Alice')
+    expect(within(card).getByRole('button', { name: 'Allow ETH' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
