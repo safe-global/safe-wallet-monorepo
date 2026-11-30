@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { MetaTransactionData } from '@safe-global/types-kit'
 import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -52,6 +53,10 @@ const CHAIN_ID = '11155111'
 const CHAIN_WITHOUT_GUARD = '999999'
 const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
 const GUARD_600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
+const CONFIGURED_GUARD: string = jest
+  .requireActual('@/features/policy-guard/public/services/policyEngineDeployments')
+  .getPolicyGuardAddress(CHAIN_ID)
+const OFFICIAL_TOKEN_CALLBACK_HANDLER = '0x54e86d004d71a8D2112ec75FaCE57D730b0433F3'
 const SAFE = fakerChecksummedAddress()
 const TOKEN = fakerChecksummedAddress()
 const RECIPIENT = fakerChecksummedAddress()
@@ -74,7 +79,8 @@ const mockGuard = (result: Partial<UsePolicyGuardResult>) =>
 const mockFeature = (isReady = true) => jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(isReady)
 
 const txSetCount = () => setSafeTx.mock.calls.filter(([tx]) => tx !== undefined).length
-const sentBatch = () => (createMultiSendCallOnlyTx as jest.Mock).mock.calls.at(-1)[0] as unknown[]
+const sentBatch = () => (createMultiSendCallOnlyTx as jest.Mock).mock.calls.at(-1)[0] as MetaTransactionData[]
+const sentTargets = () => sentBatch().map(({ to }) => to)
 
 describe('useBuildAllowlistTransaction', () => {
   beforeEach(() => {
@@ -141,7 +147,7 @@ describe('useBuildAllowlistTransaction', () => {
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(sentBatch()).toHaveLength(4)
+    expect(sentTargets()).toEqual([CONFIGURED_GUARD, SAFE, SAFE, SAFE])
     expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(expect.any(Array), scope)
     expect(result.current.guardState).toEqual({ status: 'none' })
     const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [
@@ -156,13 +162,13 @@ describe('useBuildAllowlistTransaction', () => {
   it('should leave the fallback handler change out, when the Safe already uses the TokenCallbackHandler', async () => {
     ;(useSafeScope as jest.Mock).mockReturnValue({
       ...scope,
-      safe: { fallbackHandler: { value: '0x54e86d004d71a8D2112ec75FaCE57D730b0433F3' } },
+      safe: { fallbackHandler: { value: OFFICIAL_TOKEN_CALLBACK_HANDLER } },
     })
     mockGuard({ state: { status: 'none' } })
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(sentBatch()).toHaveLength(3)
+    expect(sentTargets()).toEqual([CONFIGURED_GUARD, SAFE, SAFE])
   })
 
   it('should return the exit clean-up and the allowlist configurations, when the guard is already known', async () => {
@@ -181,20 +187,20 @@ describe('useBuildAllowlistTransaction', () => {
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(sentBatch()).toHaveLength(1)
+    expect(sentTargets()).toEqual([GUARD_180])
   })
 
   it('rebuilds when the guard state changes from none to known', async () => {
     mockGuard({ state: { status: 'none' } })
     const { rerender } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
     await waitFor(() => expect(txSetCount()).toBe(1))
-    expect(sentBatch()).toHaveLength(4)
+    expect(sentTargets()).toEqual([CONFIGURED_GUARD, SAFE, SAFE, SAFE])
 
     mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
     rerender()
 
     await waitFor(() => expect(txSetCount()).toBe(2))
-    expect(sentBatch()).toHaveLength(1)
+    expect(sentTargets()).toEqual([GUARD_180])
   })
 
   it('does not rebuild when the rules are re-created with the same values', async () => {
