@@ -4,6 +4,7 @@ import { fakerChecksummedAddress, render, renderWithUserEvent, screen, fireEvent
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { TxFlowType } from '@/services/analytics/types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { buildSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { MOCK_ADDRESSES, MOCK_TOKENS } from '../../../../../public/utils/policies'
 import { mockActiveAllowlist } from '../../../../../public/utils/allowlistPolicies'
@@ -36,7 +37,7 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
       value={{
         scope: {
           ...initial,
-          scopeKey: `${initial.chainId}:${initial.safeAddress}`,
+          scopeKey: buildSafeScopeKey(initial.chainId, initial.safeAddress),
           safeLoaded: mockScope.safeLoaded,
           safeLoading: !mockScope.safeLoaded,
           safeError: mockScope.safeError,
