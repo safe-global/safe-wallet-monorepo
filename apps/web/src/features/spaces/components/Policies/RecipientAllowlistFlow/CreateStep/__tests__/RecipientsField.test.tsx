@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { SENTINEL_ADDRESS, ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import { ContactSource, useMergedAddressBooks, type ExtendedContact } from '@/hooks/useAllAddressBooks'
@@ -126,6 +127,19 @@ describe('RecipientsField', () => {
       `Bob${BOB.address}`,
     )
     expect(screen.getAllByRole('option')).toHaveLength(2)
+  })
+
+  it('should, when a contact is at the zero or the sentinel address, leave it out of the list', async () => {
+    mockBooks([
+      ALICE,
+      { ...contact('Zero', ContactSource.space), address: ZERO_ADDRESS },
+      { ...contact('Sentinel', ContactSource.local), address: SENTINEL_ADDRESS },
+    ])
+    const { user } = renderField()
+
+    await user.click(search())
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([`Alice${ALICE.address}`])
   })
 
   it('should, when a contact is picked, add it with its address book name', async () => {
