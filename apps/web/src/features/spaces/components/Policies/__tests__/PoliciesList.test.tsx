@@ -19,9 +19,16 @@ jest.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => mockResolveName,
 }))
 
+let mockIsAllowlistAvailable = true
+
+jest.mock('@/features/policy-guard/public/hooks/useAllowlistAvailability', () => ({
+  useIsAllowlistAvailableInSpace: () => mockIsAllowlistAvailable,
+}))
+
 describe('PoliciesList', () => {
   beforeEach(() => {
     mockResolveName.mockReturnValue('')
+    mockIsAllowlistAvailable = true
   })
 
   it('should, when given policies, render the Add policy button, the search field and the sort control', () => {
@@ -133,6 +140,23 @@ describe('PoliciesList', () => {
     expect(screen.getByTestId('policies-filter-allowlist')).toHaveAttribute('aria-pressed', 'true')
     expect(rules).toHaveLength(1)
     expect(rules[0]).toHaveTextContent('Allowlist')
+  })
+
+  it('should, when the allowlist flag is off, leave out the Allowlists filter', () => {
+    mockIsAllowlistAvailable = false
+
+    render(<PoliciesList policies={mockPolicies()} />)
+
+    expect(screen.queryByTestId('policies-filter-allowlist')).not.toBeInTheDocument()
+    expect(screen.getByTestId('policies-filter-proposer')).toBeInTheDocument()
+  })
+
+  it('should, when the allowlist flag is on, show the Allowlists filter', () => {
+    mockIsAllowlistAvailable = true
+
+    render(<PoliciesList policies={mockPolicies()} />)
+
+    expect(screen.getByTestId('policies-filter-allowlist')).toHaveTextContent('Allowlists')
   })
 
   it('should, when another type filter is picked, switch to that type', async () => {

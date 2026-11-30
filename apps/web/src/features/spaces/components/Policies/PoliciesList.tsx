@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import TableCard from '@safe-global/views/components/common/TableCard'
 import useChains from '@/hooks/useChains'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
+import { useIsAllowlistAvailableInSpace } from '@/features/policy-guard/public/hooks/useAllowlistAvailability'
 import PoliciesTable from './PoliciesTable'
 import { PoliciesNoSearchResults } from '@safe-global/views/features/spaces/components/Policies/PoliciesTable/components/PoliciesTableStates'
 import usePolicySearch from './hooks/usePolicySearch'
@@ -44,6 +45,9 @@ const PoliciesList = ({ policies, onAddPolicy, onSelectPolicy }: PoliciesListPro
   const [typeFilter, setTypeFilter] = useState<PolicyType | null>(null)
 
   const resolveSafeName = useSafeNameResolver()
+  const typeFilters = useIsAllowlistAvailableInSpace()
+    ? POLICY_TYPE_FILTERS
+    : POLICY_TYPE_FILTERS.filter(({ type }) => type !== 'allowlist')
   const { configs } = useChains()
   const now = usePoliciesClock()
   const sortContext = useMemo<PolicySortContext>(() => {
@@ -113,7 +117,7 @@ const PoliciesList = ({ policies, onAddPolicy, onSelectPolicy }: PoliciesListPro
 
       <div className="flex items-center gap-2" role="group" aria-label="Filter by policy type">
         <span className="text-sm text-muted-foreground">Filter by:</span>
-        {POLICY_TYPE_FILTERS.map(({ type, label }) => {
+        {typeFilters.map(({ type, label }) => {
           const isSelected = typeFilter === type
           const count = matches.filter((policy) => policy.type === type).length
 
