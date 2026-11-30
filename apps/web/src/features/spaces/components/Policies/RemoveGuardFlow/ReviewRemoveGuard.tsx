@@ -21,7 +21,7 @@ const ReviewRemoveGuard = ({ children, ...props }: ReviewTransactionProps): Reac
   const scope = useSafeScope()
   const chainId = scope?.chainId
   const version = scope?.safe?.version
-  const fallbackHandler = chainId && version ? getDefaultFallbackHandlerAddress(chainId, version) : undefined
+  const fallbackHandler = chainId && version ? (getDefaultFallbackHandlerAddress(chainId, version) ?? null) : undefined
   useBuildRemoveGuardTransaction(data?.guardAddress ?? '', fallbackHandler, data?.cleanupConfigurations)
 
   return (

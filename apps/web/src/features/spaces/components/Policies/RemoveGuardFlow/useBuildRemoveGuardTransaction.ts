@@ -3,6 +3,7 @@ import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { FEATURES } from '@safe-global/utils/utils/chains'
+import { ALLOWLIST_UNAVAILABLE_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { createRemoveGuardTxs } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useHasFeature } from '@/hooks/useChains'
@@ -10,11 +11,12 @@ import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 
 /**
  * Sets the batch that takes the guard off both slots and sets `fallbackHandler` back, which an applied removal lets
- * through, and applies the removal's clean-up when given. Waits until `fallbackHandler` is known.
+ * through, and applies the removal's clean-up when given. Waits while `fallbackHandler` is `undefined`; `null` means the
+ * chain has no default handler for the Safe's version.
  */
 export const useBuildRemoveGuardTransaction = (
   guardAddress: string,
-  fallbackHandler?: string,
+  fallbackHandler?: string | null,
   cleanupConfigurations?: PolicyConfiguration[],
 ): void => {
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
@@ -28,6 +30,10 @@ export const useBuildRemoveGuardTransaction = (
   useEffect(() => {
     setSafeTx(undefined)
     setSafeTxError(undefined)
+    if (fallbackHandler === null) {
+      setSafeTxError(new Error(ALLOWLIST_UNAVAILABLE_ERROR))
+      return
+    }
     if (!isAllowlistEnabled || !sdk || !safeAddress || !fallbackHandler) return
 
     const txs = createRemoveGuardTxs({

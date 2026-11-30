@@ -3,6 +3,7 @@ import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { ALLOWLIST_UNAVAILABLE_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import { createRemoveGuardTxs } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
@@ -66,6 +67,13 @@ describe('useBuildRemoveGuardTransaction', () => {
   it('should not build, when the fallback handler to set back is not known yet', () => {
     renderHook(() => useBuildRemoveGuardTransaction(GUARD, undefined), { wrapper })
 
+    expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
+  })
+
+  it('should, when the chain has no default fallback handler for the Safe, set the error and build nothing', () => {
+    renderHook(() => useBuildRemoveGuardTransaction(GUARD, null), { wrapper })
+
+    expect(setSafeTxError).toHaveBeenCalledWith(new Error(ALLOWLIST_UNAVAILABLE_ERROR))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
   })
 
