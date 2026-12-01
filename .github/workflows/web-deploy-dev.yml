@@ -214,6 +214,17 @@ jobs:
         id: extract_branch
         uses: $/.github/actions/branch-slug
 
+      # A PR branch named like release-1.2.3-web would overwrite the preview that QA tests.
+      - name: Refuse the preview slug of a release branch
+        if: github.event.number
+        env:
+          SLUG: ${{ steps.extract_branch.outputs.slug }}
+        run: |
+          if [[ "$SLUG" =~ ^release-[0-9]+-[0-9]+-[0-9]+-web$ ]]; then
+            echo "::error::The preview $SLUG belongs to a release branch. Rename the PR branch."
+            exit 1
+          fi
+
       # Deploy to S3
       - name: Deploy PR or release branch
         if: github.event.number || startsWith(github.ref, 'refs/heads/release/')

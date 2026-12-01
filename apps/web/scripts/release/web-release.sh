@@ -108,13 +108,25 @@ tag_info() {
   position "$tags" "$version"
 }
 
+# Prints whether a published GitHub release exists for a tag. GitHub does not return drafts here.
+release_published() {
+  local answer
+  if answer=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$1" --jq '.tag_name' 2>&1); then
+    echo true
+  elif [[ "$answer" == *"HTTP 404"* ]]; then
+    echo false
+  else
+    fail "Cannot read the GitHub release of $1: $answer"
+  fi
+}
+
 successful_ci_runs() {
   gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/web-release-ci.yml/runs" \
     -f branch="$1" -f head_sha="$2" -f event=push -f status=success --jq '.total_count'
 }
 
 check() {
-  local branch=$1 commit=$2 head=$3 version tagged runs tags
+  local branch=$1 commit=$2 head=$3 version tagged published runs tags
   : "${GITHUB_REPOSITORY:?Set GITHUB_REPOSITORY to owner/repo}"
   version=$(version_of_branch "$branch")
   [[ "$commit" =~ ^[0-9a-f]{7,40}$ ]] ||
@@ -124,6 +136,10 @@ check() {
   tagged=$(tag_commit "web-v$version")
   if [ -n "$tagged" ] && [ "$tagged" != "$head" ]; then
     fail "web-v$version exists already on ${tagged:0:7}, so this release is done. Start a hotfix."
+  fi
+  if [ -n "$tagged" ]; then
+    published=$(release_published "web-v$version")
+    [ "$published" = false ] || fail "web-v$version is released already. Start a hotfix for a change."
   fi
   runs=$(successful_ci_runs "$branch" "$head")
   if ! [[ "$runs" =~ ^[0-9]+$ ]] || [ "$runs" -eq 0 ]; then

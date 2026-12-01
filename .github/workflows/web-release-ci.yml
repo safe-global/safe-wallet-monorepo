@@ -64,7 +64,7 @@ jobs:
     steps:
       - name: Notify on Slack
         env:
-          SLACK_WEBHOOK_URL: ${{ vars.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           NEEDS: ${{ toJSON(needs) }}
           PREVIEW_URL: ${{ needs.preview.outputs.preview-url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

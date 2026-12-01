@@ -120,7 +120,7 @@ jobs:
       - name: Notify on Slack
         continue-on-error: true
         env:
-          SLACK_WEBHOOK_URL: ${{ vars.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           RELEASE_TYPE: ${{ inputs.release_type }}
           LINEAR_URL: ${{ steps.linear_sync.outputs['release-url'] }}
         run: |

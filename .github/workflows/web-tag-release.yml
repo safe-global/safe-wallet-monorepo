@@ -52,14 +52,12 @@ jobs:
           echo "$result" >> "$GITHUB_OUTPUT"
           echo "$result"
 
-  # Holds no release secrets, so no build script can reach the signing key or the deploy role.
+  # Holds no release secrets and no OIDC token, because the build runs dependency code.
   build:
     needs: check
     runs-on: ubuntu-26.04-arm
     permissions:
-      attestations: write
       contents: read
-      id-token: write
     env:
       ARCHIVE: ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}.tar.gz
       CHECKSUM_FILE: >-
@@ -144,11 +142,6 @@ jobs:
           tar -czf "$ARCHIVE" out
           sha256sum "$ARCHIVE" > "$CHECKSUM_FILE"
 
-      - name: Generate artifact attestation
-        uses: actions/attest@v4.2.2
-        with:
-          subject-path: apps/web/${{ env.ARCHIVE }}
-
       - name: Upload the release build
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -159,6 +152,33 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # Holds the OIDC token for the attestation, and runs no dependency code.
+  attest:
+    needs: [check, build]
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+    env:
+      ARCHIVE: ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}.tar.gz
+      CHECKSUM_FILE: >-
+        ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}-sha256-checksum.txt
+
+    steps:
+      - name: Download the release build
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-build
+
+      - name: Check the archive
+        run: sha256sum --check "$CHECKSUM_FILE"
+
+      - name: Generate artifact attestation
+        uses: actions/attest@v4.2.2
+        with:
+          subject-path: ${{ env.ARCHIVE }}
+
       - name: Report the dry run
         if: inputs.dry_run
         run: |
@@ -166,7 +186,7 @@ jobs:
             tee -a "$GITHUB_STEP_SUMMARY"
 
   publish:
-    needs: [check, build]
+    needs: [check, attest]
     if: ${{ !inputs.dry_run }}
     environment: web-release
     runs-on: ubuntu-26.04-arm
@@ -261,6 +281,22 @@ jobs:
           LATEST: ${{ needs.check.outputs.latest }}
         run: gh release edit "$TAG" --draft=false --latest="$LATEST"
 
+  # Runs third-party actions, so it has no release secrets. Infra gets the build only after the
+  # publish job succeeded, so a failed publish can run again first.
+  announce:
+    needs: [check, publish]
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: write # adds the Linear link to the GitHub release
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
       # Mark the Linear "Wallet" release as Released (auto-generates release
       # notes). Guarded so a Linear outage never fails a shipped release.
       - name: Complete Linear release
@@ -282,7 +318,6 @@ jobs:
           notes=$(gh release view "$TAG" --json body --jq '.body')
           gh release edit "$TAG" --notes "$notes"$'\n\n'"[Release notes in Linear]($LINEAR_URL)"
 
-      # Infra gets the build only after every step above succeeded, so a failed run can run again.
       # Fail-open: a promotion-dispatch problem must not fail a published release.
       - name: Generate production promotion token
         id: promotions_token

@@ -60,10 +60,10 @@ A first job, with no secrets, checks four things:
 
 - the branch has the form `release/X.Y.Z-web`;
 - the commit is the branch head;
-- the tag `web-vX.Y.Z` does not exist, or it points to the same commit (a re-run);
+- the tag `web-vX.Y.Z` does not exist, or it points to the same commit and its GitHub release is still a draft (a re-run);
 - Web Release CI passed for this commit on this branch.
 
-Then the workflow builds the commit for production and attests the archive. This job has no release secrets. After that, a web team member approves the publish job. It creates the signed tag and the GitHub release (generated notes), uploads the files of the attested archive to S3, starts the Docker image build, completes the Linear release, hands the build to infra and posts in Slack.
+Then the workflow builds the commit for production and attests the archive in a separate job. Neither job has the release secrets. After that, a web team member approves the publish job. It creates the signed tag and the GitHub release (generated notes), uploads the files of the attested archive to S3 and starts the Docker image build. A last job, again without the release secrets, completes the Linear release, hands the build to infra and posts in Slack.
 
 If someone merged into the branch after the sign-off, the check fails. QA tests the new head and signs off again.
 
@@ -71,7 +71,7 @@ For a first run, or when in doubt, use **dry_run**: it builds and attests only, 
 
 ### Running it again
 
-If the publish job failed, re-run the failed jobs. It reuses the build, the tag and the draft release. The hand-off to infra is the last step that changes anything. If it ran already, ask infra before a re-run.
+If the publish job failed, re-run the failed jobs. It reuses the build, the tag and the draft release. When the GitHub release is published, Web Release refuses the version, so infra never gets the same release twice.
 
 ## Hotfix
 
@@ -83,11 +83,13 @@ If the publish job failed, re-run the failed jobs. It reuses the build, the tag 
 
 A hotfix of an older line does not move "Latest" on GitHub or the Docker `:latest` tag.
 
+A hotfix branch runs the workflows of its tag. If a workflow fix landed on `dev` since that tag, cherry-pick it into the hotfix branch first.
+
 If a regular release is in QA at the same time, check that its branch has the fix. If it was cut after the fix landed on `dev`, it has it. If not, it needs its own cherry-pick PR.
 
 ## After a release
 
-The branch stays, because branches cannot be deleted, but Web Release refuses it: the tag exists. A later fix needs a hotfix branch.
+The enterprise rules forbid the deletion of branches under `release/`, so the branch stays. Web Release refuses it, because its GitHub release is published. A later fix needs a hotfix branch.
 
 ## Versions
 
@@ -96,13 +98,3 @@ The branch name carries the version. The build writes it into `apps/web/package.
 The list of releases is the list of tags: the Releases page, or `git tag --list 'web-v*' --sort=-v:refname`.
 
 To repair a Linear release by hand, run **Linear Release (Web)** with the version.
-
-## Repository setup
-
-A repository admin keeps these settings:
-
-- The `web-release` environment: the web team as required reviewers, `dev` and `release/*-web` as deployment branches, and the secrets `RELEASE_BOT_TOKEN`, `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
-- A tag ruleset on `refs/tags/web-v*` that restricts creation, update and deletion, with the release bot as bypass.
-- A branch ruleset on `refs/heads/release/*-web` that restricts creation, with the release bot as bypass.
-- AWS: the preview role and the E2E report role trust the `release/*-web` branches, and the deploy role trusts the `web-release` environment.
-- Slack: the `SLACK_WEBHOOK_URL` variable for the cut and Web Release CI, and the `SLACK_WEBHOOK_URL` secret for the release.

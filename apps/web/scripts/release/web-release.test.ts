@@ -55,14 +55,33 @@ const cloneWith = ({ commits = [[]], branches = [] }: Origin): Clone => {
   return { root, work, shas }
 }
 
-/** Puts a gh stand-in first in PATH. It prints the given run count and records its arguments. */
-const stubGh = (root: string, runCount: string) => {
+type GhAnswers = {
+  /** The count of successful Web Release CI runs. */
+  runs?: string
+  /** The state of the GitHub release of the tag. */
+  release?: 'none' | 'published' | 'error'
+}
+
+const RELEASE_ANSWERS = {
+  none: 'echo "gh: Not Found (HTTP 404)" >&2; exit 1',
+  published: 'echo web-v0.0.0',
+  error: 'echo "gh: Server Error (HTTP 500)" >&2; exit 1',
+}
+
+/** Puts a gh stand-in first in PATH. It gives the configured answers and records its arguments. */
+const stubGh = (root: string, { runs = '1', release = 'none' }: GhAnswers) => {
   const bin = path.join(root, 'bin')
   const log = path.join(root, 'gh-calls.txt')
   fs.mkdirSync(bin, { recursive: true })
-  fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\necho "$@" >> "${log}"\necho "${runCount}"\n`, {
-    mode: 0o755,
-  })
+  const script = [
+    '#!/bin/sh',
+    `echo "$@" >> "${log}"`,
+    'case "$*" in',
+    `  *releases/tags/*) ${RELEASE_ANSWERS[release]} ;;`,
+    `  *) echo "${runs}" ;;`,
+    'esac',
+  ].join('\n')
+  fs.writeFileSync(path.join(bin, 'gh'), `${script}\n`, { mode: 0o755 })
   return {
     env: { PATH: `${bin}${path.delimiter}${process.env.PATH}`, GITHUB_REPOSITORY: REPOSITORY },
     calls: () => fs.readFileSync(log, 'utf8'),
@@ -278,8 +297,8 @@ describe('web-release.sh check', () => {
   // web-v1.108.0 and web-v1.109.0 are released; the third commit is a new release branch head.
   const origin: Origin = { commits: [['web-v1.108.0'], ['web-v1.109.0'], []] }
 
-  const check = (clone: Clone, branch: string, commit: string, head: string, runCount = '1') => {
-    const gh = stubGh(clone.root, runCount)
+  const check = (clone: Clone, branch: string, commit: string, head: string, answers: GhAnswers = {}) => {
+    const gh = stubGh(clone.root, answers)
     return { result: run(clone.work, ['check', branch, commit, head], gh.env), ghCalls: gh.calls }
   }
 
@@ -306,16 +325,38 @@ describe('web-release.sh check', () => {
     )
   })
 
-  it('allows a re-run when the tag points to the branch head', () => {
+  it('allows a re-run when the tag points to the branch head and the release is still a draft', () => {
     const clone = cloneWith(origin)
     const head = clone.shas[1]
 
-    expect(check(clone, 'release/1.109.0-web', head, head).result.output).toEqual({
+    expect(check(clone, 'release/1.109.0-web', head, head, { release: 'none' }).result.output).toEqual({
       version: '1.109.0',
       tag: 'web-v1.109.0',
       latest: 'true',
       previous_tag: 'web-v1.108.0',
     })
+  })
+
+  it('refuses a version whose GitHub release is published', () => {
+    const clone = cloneWith(origin)
+    const head = clone.shas[1]
+
+    const { result } = check(clone, 'release/1.109.0-web', head, head, { release: 'published' })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('web-v1.109.0 is released already')
+    expect(result.output).toEqual({})
+  })
+
+  it('stops when GitHub cannot report the release of an existing tag', () => {
+    const clone = cloneWith(origin)
+    const head = clone.shas[1]
+
+    const { result } = check(clone, 'release/1.109.0-web', head, head, { release: 'error' })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Cannot read the GitHub release of web-v1.109.0')
+    expect(result.output).toEqual({})
   })
 
   it('does not mark a hotfix of an older line as the latest', () => {
@@ -343,42 +384,48 @@ describe('web-release.sh check', () => {
   })
 
   it.each([
-    ['a branch that is not a release branch', 'dev', (head: string) => head, '1', 'is not a web release branch'],
-    ['a value that is not a hash', 'release/1.110.0-web', () => 'HEAD~1', '1', 'is not a commit hash'],
+    ['a branch that is not a release branch', 'dev', (head: string) => head, {}, 'is not a web release branch'],
+    ['a value that is not a hash', 'release/1.110.0-web', () => 'HEAD~1', {}, 'is not a commit hash'],
     [
       'a hash shorter than 7 characters',
       'release/1.110.0-web',
       (head: string) => head.slice(0, 6),
-      '1',
+      {},
       'is not a commit hash',
     ],
     [
       'a commit that is not the branch head',
       'release/1.110.0-web',
       () => 'abcdef1',
-      '1',
+      {},
       'QA must sign off on the head',
     ],
     [
       'a version that is tagged on another commit',
       'release/1.109.0-web',
       (head: string) => head,
-      '1',
+      {},
       'web-v1.109.0 exists already',
     ],
     [
       'a commit with no successful Release CI run',
       'release/1.110.0-web',
       (head: string) => head,
-      '0',
+      { runs: '0' },
       'has no successful run',
     ],
-    ['an empty answer from GitHub', 'release/1.110.0-web', (head: string) => head, '', 'has no successful run'],
-  ])('refuses %s', (_, branch, commitFor, runCount, message) => {
+    [
+      'an empty answer from GitHub',
+      'release/1.110.0-web',
+      (head: string) => head,
+      { runs: '' },
+      'has no successful run',
+    ],
+  ])('refuses %s', (_, branch, commitFor, answers: GhAnswers, message) => {
     const clone = cloneWith(origin)
     const head = clone.shas[2]
 
-    const { result } = check(clone, branch, commitFor(head), head, runCount)
+    const { result } = check(clone, branch, commitFor(head), head, answers)
 
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(message)
