@@ -297,10 +297,40 @@ describe('web-release.sh check', () => {
   // web-v1.108.0 and web-v1.109.0 are released; the third commit is a new release branch head.
   const origin: Origin = { commits: [['web-v1.108.0'], ['web-v1.109.0'], []] }
 
-  const check = (clone: Clone, branch: string, commit: string, head: string, answers: GhAnswers = {}) => {
+  type CheckOptions = GhAnswers & {
+    /** Where the branch is on origin: the run's head by default, null when it does not exist. */
+    branchAt?: string | null
+  }
+
+  const check = (clone: Clone, branch: string, commit: string, head: string, options: CheckOptions = {}) => {
+    const { branchAt = head, ...answers } = options
+    if (branchAt !== null) {
+      git(clone.work, 'push', '-q', '--force', 'origin', `${branchAt}:refs/heads/${branch}`)
+    }
     const gh = stubGh(clone.root, answers)
     return { result: run(clone.work, ['check', branch, commit, head], gh.env), ghCalls: gh.calls }
   }
+
+  it('refuses a branch that moved after the run started', () => {
+    const clone = cloneWith(origin)
+    const [, runHead, newHead] = clone.shas
+
+    const { result } = check(clone, 'release/1.110.0-web', runHead, runHead, { branchAt: newHead })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(`release/1.110.0-web moved to ${newHead.slice(0, 7)} after this run started`)
+    expect(result.output).toEqual({})
+  })
+
+  it('refuses a branch that does not exist on origin', () => {
+    const clone = cloneWith(origin)
+    const head = clone.shas[2]
+
+    const { result } = check(clone, 'release/1.110.0-web', head, head, { branchAt: null })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('release/1.110.0-web does not exist on origin')
+  })
 
   it('allows a new version at the branch head after a successful Release CI run', () => {
     const clone = cloneWith(origin)

@@ -126,13 +126,17 @@ successful_ci_runs() {
 }
 
 check() {
-  local branch=$1 commit=$2 head=$3 version tagged published runs tags
+  local branch=$1 commit=$2 head=$3 version live tagged published runs tags
   : "${GITHUB_REPOSITORY:?Set GITHUB_REPOSITORY to owner/repo}"
   version=$(version_of_branch "$branch")
   [[ "$commit" =~ ^[0-9a-f]{7,40}$ ]] ||
     fail "'$commit' is not a commit hash. Copy at least 7 characters from the sign-off."
   [[ "$head" == "$commit"* ]] ||
     fail "The head of $branch is ${head:0:7}, not $commit. QA must sign off on the head."
+  live=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+  [ -n "$live" ] || fail "$branch does not exist on origin."
+  [ "$live" = "$head" ] ||
+    fail "$branch moved to ${live:0:7} after this run started. QA must sign off on the new head."
   tagged=$(tag_commit "web-v$version")
   if [ -n "$tagged" ] && [ "$tagged" != "$head" ]; then
     fail "web-v$version exists already on ${tagged:0:7}, so this release is done. Start a hotfix."

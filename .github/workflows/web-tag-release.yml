@@ -207,6 +207,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # The approval can take hours, and a push to the branch meanwhile means that something is off.
+      - name: Check the release again after the approval
+        env:
+          COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash apps/web/scripts/release/web-release.sh check \
+            "$GITHUB_REF_NAME" "$COMMIT" "$GITHUB_SHA"
+
       - name: Download the release build
         uses: actions/download-artifact@v8.0.2
         with:
@@ -355,4 +364,5 @@ jobs:
           text+="${nl}<$RELEASE_URL|View Release on GitHub>"
           [ -z "$LINEAR_URL" ] || text+="${nl}<$LINEAR_URL|View release in Linear>"
           jq -n --arg text "$text" '{channel: "#topic-wallet-releases", text: $text}' |
-            curl -sS --fail -X POST "$SLACK_WEBHOOK_URL" -H 'Content-Type: application/json' -d @-
+            curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
+              -H 'Content-Type: application/json' -d @-

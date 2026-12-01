@@ -134,7 +134,8 @@ jobs:
           [ -z "$LINEAR_URL" ] || text+="${nl}<$LINEAR_URL|View release in Linear>"
           text+="${nl}_QA team: the preview link follows when Web Release CI is done_ 🧪"
           jq -n --arg text "$text" '{text: $text}' |
-            curl -sS --fail -X POST "$SLACK_WEBHOOK_URL" -H 'Content-Type: application/json' -d @-
+            curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
+              -H 'Content-Type: application/json' -d @-
 
       - name: Summary
         env:

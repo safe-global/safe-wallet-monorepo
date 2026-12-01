@@ -65,7 +65,7 @@ A first job, with no secrets, checks four things:
 
 Then the workflow builds the commit for production and attests the archive in a separate job. Neither job has the release secrets. After that, a web team member approves the publish job. It creates the signed tag and the GitHub release (generated notes), uploads the files of the attested archive to S3 and starts the Docker image build. A last job, again without the release secrets, completes the Linear release, hands the build to infra and posts in Slack.
 
-If someone merged into the branch after the sign-off, the check fails. QA tests the new head and signs off again.
+If someone merged into the branch after the sign-off, the check fails. The publish job checks this again after the approval. QA then tests the new head and signs off again. A commit cannot be removed from a release branch: if it is not needed, revert it with a PR, and QA signs off on that new head.
 
 For a first run, or when in doubt, use **dry_run**: it builds and attests only, and skips the publish job.
 

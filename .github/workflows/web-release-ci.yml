@@ -86,4 +86,5 @@ jobs:
           fi
           text+="${nl}<$RUN_URL|Web Release CI run>"
           jq -n --arg text "$text" '{text: $text}' |
-            curl -sS --fail -X POST "$SLACK_WEBHOOK_URL" -H 'Content-Type: application/json' -d @-
+            curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
+              -H 'Content-Type: application/json' -d @-
