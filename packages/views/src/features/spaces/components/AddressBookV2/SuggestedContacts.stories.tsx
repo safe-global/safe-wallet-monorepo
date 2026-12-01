@@ -4,6 +4,7 @@ import Identicon from '@safe-global/views/components/common/Identicon'
 import TableCard from '@safe-global/views/components/common/TableCard'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { validateContactName } from '@/features/spaces/components/SpaceAddressBook/utils'
+import { CONTACT_AVATAR_SIZE } from './ContactCell'
 import NameContactsDialog from './NameContactsDialog'
 import SuggestedContacts from './SuggestedContacts'
 import { SUGGESTED_SIGNERS } from './mocks/fixtures'
@@ -17,7 +18,7 @@ const meta = {
     suggestions: SUGGESTED_SIGNERS,
     canAdd: true,
     onAdd: fn(),
-    renderAvatar: (address: string) => <Identicon address={address} size={24} />,
+    renderAvatar: (address: string) => <Identicon address={address} size={CONTACT_AVATAR_SIZE} />,
     getExplorerLink: (address: string) => ({
       href: `https://etherscan.io/address/${address}`,
       title: 'View on etherscan.io',

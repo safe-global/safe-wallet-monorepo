@@ -53,7 +53,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The Filters dropdown: ticking narrows the contacts; a new tag is not ticked. */
+/** The Filter dropdown: ticking narrows the contacts; a new tag is not ticked. */
 export const FilterDropdown: Story = { render: () => <Filters /> }
 
 /** A contact's tags in Edit tags and Add / Edit contact: up to 3, with chips beside the button. */
