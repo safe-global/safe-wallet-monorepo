@@ -56,7 +56,7 @@ export const playwrightSpecs = {
   'e2e/portfolio.spec.ts': {
     scenarios: ['prepareZerionPortfolioScenario'],
     chains: [1],
-    flags: ['PORTFOLIO_ENDPOINT'],
+    flags: ['PORTFOLIO_ENDPOINT', 'PORTFOLIO_SUMMARIES'],
   },
   'e2e/token-lists.spec.ts': {
     scenarios: ['prepareBalancesEndpointsScenario'],
