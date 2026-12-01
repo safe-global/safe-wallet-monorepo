@@ -11,7 +11,7 @@ import TxDetail from '@/pages/transactions/tx'
 
 // Prototype: step 2 of 3, a signer reads the note on the transaction's page, above the transaction data.
 const meta = {
-  title: 'Pages/Private notes/Transaction page',
+  title: 'Pages/Workspace notes/Transaction page',
   component: TxDetail,
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof TxDetail>
@@ -35,7 +35,7 @@ const txDetailStory = (id: string, notes?: ReturnType<typeof withPrivateNotes>):
 }
 
 /** A member of the Workspace reads the proposer's note before signing */
-export const PrivateNote: Story = txDetailStory(
+export const WorkspaceNote: Story = txDetailStory(
   QUEUED_ID,
   withPrivateNotes(() => ({ notes: { [QUEUED_ID]: STORY_NOTES.invoice() } })),
 )

@@ -11,7 +11,7 @@ const RECIPIENT = getFixtureData('efSafe').safeData.owners[0].value
 
 // Prototype: step 1 of 3, the proposer writes the note. `initialStep` opens the send flow on Review.
 const meta = {
-  title: 'Pages/Private notes/Review step',
+  title: 'Pages/Workspace notes/Review step',
   component: TokenTransferFlow,
   args: {
     recipients: [{ recipient: RECIPIENT, tokenAddress: ZERO_ADDRESS, amount: '1' }],

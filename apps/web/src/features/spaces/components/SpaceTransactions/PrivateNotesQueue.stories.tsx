@@ -23,7 +23,7 @@ const setup = createMockStory({
 
 // Prototype: step 3 of 3, the Workspace queue with private notes, in the app's full page with its sidebar.
 const meta = {
-  title: 'Pages/Private notes/Workspace queue',
+  title: 'Pages/Workspace notes/Workspace queue',
   component: SpaceTransactionsPage,
   args: { spaceId: SPACE_ID },
   parameters: { layout: 'fullscreen', ...setup.parameters, msw: { handlers: [TX_DETAILS_HANDLER, ...setup.handlers] } },
