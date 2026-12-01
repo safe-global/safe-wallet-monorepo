@@ -10,8 +10,11 @@ import {
   readRecipientPermission,
 } from '../../src/chain/policy-guard'
 import { test, expect, type Journey, type OwnerName } from '../../src/fixtures/journey.fixture'
+import { HomePage } from '../../src/pages/home.page'
 import { PoliciesPage } from '../../src/pages/policies.page'
 import { type AllowlistRowChange, RecipientAllowlistPage } from '../../src/pages/recipient-allowlist.page'
+import { SafeShieldPage } from '../../src/pages/safe-shield.page'
+import { SendTokensPage } from '../../src/pages/send-tokens.page'
 import { TxReviewPage } from '../../src/pages/tx-review.page'
 import {
   ERC20_TRANSFER_POLICY,
@@ -28,6 +31,7 @@ import { seedBusinessWorkspace } from '../../src/seed/workspace'
 
 const SAFE_NAME = 'Treasury'
 const USDC_BALANCE = '10'
+const USDC_TRANSFER = '1'
 const SINGLE_OWNER: OwnerSetup = { owners: ['alice'], threshold: 1 }
 const TWO_OF_THREE: OwnerSetup = { owners: ['alice', 'bob', 'carol'], threshold: 2 }
 const CGW_POLICY_CACHE_TIMEOUT_MS = 90_000
@@ -264,4 +268,35 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       await expect(allowlist.tokenIsland(SEPOLIA_USDC.symbol)).toContainText(short(added.address))
     })
   }
+
+  test('should, when the owner goes back from a transfer the allowlist passes and picks a recipient it does not list, show the refusal in Safe Shield', async ({
+    safePage,
+    journey,
+  }) => {
+    test.slow()
+    const allowed = { address: journey.newAddress() }
+    const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER, { allowlisted: [allowed] })
+    const notListed = journey.newAddress()
+
+    const sendTokens = new SendTokensPage(safePage)
+    const review = new TxReviewPage(safePage)
+    const safeShield = new SafeShieldPage(safePage)
+    await new HomePage(safePage).goto(safe.prefixedAddress, workspaceId)
+    await sendTokens.open()
+    await sendTokens.selectToken(SEPOLIA_USDC.symbol)
+    await sendTokens.fillTransfer({ recipient: allowed.address, amount: USDC_TRANSFER })
+    await sendTokens.nextButton.click()
+    await expect(review.continueButton).toBeVisible()
+    await expect(safeShield.policyPass).toBeVisible()
+
+    await review.backButton.click()
+    await sendTokens.fillRecipient(notListed)
+    await expect(safeShield.policyRefusal).toBeVisible()
+    await expect(safeShield.policyPass).toHaveCount(0)
+
+    await sendTokens.nextButton.click()
+    await expect(review.continueButton).toBeVisible()
+    await expect(safeShield.policyRefusal).toBeVisible()
+    await expect(safeShield.policyPass).toHaveCount(0)
+  })
 })
