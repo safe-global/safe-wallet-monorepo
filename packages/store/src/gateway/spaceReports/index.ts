@@ -32,7 +32,8 @@ export type SpaceReportSafe = {
 export type SpaceReport = {
   currency: string
   generatedAt: string
-  total: string
+  // Null when the Workspace has Safes but none could be valued
+  total: string | null
   safes: SpaceReportSafe[]
 }
 

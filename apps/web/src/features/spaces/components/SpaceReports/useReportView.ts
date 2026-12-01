@@ -17,7 +17,7 @@ const QUANTITY_DECIMALS = 6
 
 const asOfDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-type SafeGroup = { address: string; entries: SpaceReportSafe[]; ok: SpaceReportSafe[]; value: number }
+type SafeGroup = { address: string; entries: SpaceReportSafe[]; ok: SpaceReportSafe[]; value: number | null }
 
 type AssetGroup = { key: string; chainId: string; asset: SpaceReportAsset; balance: bigint; value: number | null }
 
@@ -44,14 +44,15 @@ const groupSafes = (safes: SpaceReportSafe[]): SafeGroup[] => {
   return [...groups.values()]
     .map((entries) => {
       const ok = entries.filter((entry) => entry.status === 'ok')
+      const totals = ok.flatMap((entry) => (entry.total === null ? [] : [Number(entry.total)]))
       return {
         address: entries[0].address,
         entries,
         ok,
-        value: ok.reduce((sum, entry) => sum + Number(entry.total ?? 0), 0),
+        value: totals.length > 0 ? totals.reduce((sum, total) => sum + total, 0) : null,
       }
     })
-    .sort((a, b) => Number(a.ok.length === 0) - Number(b.ok.length === 0) || b.value - a.value)
+    .sort((a, b) => Number(a.ok.length === 0) - Number(b.ok.length === 0) || byValueDesc(a, b))
 }
 
 const groupAssets = (safes: SpaceReportSafe[]): AssetGroup[] => {
@@ -83,9 +84,8 @@ const toReportView = (report: SpaceReport, labels: ReportLabels, workspaceName: 
     [...new Set(entries.map((entry) => labels.networkName(entry.chainId)))].join(', ')
 
   const safeGroups = groupSafes(report.safes)
-  const hasAnyRead = report.safes.some((safe) => safe.status === 'ok')
   const unreadCount = safeGroups.filter((group) => group.ok.length < group.entries.length).length
-  const total = hasAnyRead ? money(report.total) : NO_VALUE
+  const total = money(report.total)
 
   const describeSafe = (group: SafeGroup) => {
     const unread = group.entries.filter((entry) => entry.status === 'unavailable')
@@ -142,7 +142,7 @@ const toReportView = (report: SpaceReport, labels: ReportLabels, workspaceName: 
 
   return {
     total,
-    totalCopyValue: hasAnyRead ? report.total : undefined,
+    totalCopyValue: report.total ?? undefined,
     asOf: `As of ${time} UTC`,
     unreadNotice:
       unreadCount > 0 ? `${unreadCount} of ${safeGroups.length} Safe accounts could not be read` : undefined,
@@ -152,7 +152,7 @@ const toReportView = (report: SpaceReport, labels: ReportLabels, workspaceName: 
       workspaceName,
       asOf: `As of ${asOfDate.format(generatedAt)}, ${time} UTC`,
       total,
-      totalCopyValue: hasAnyRead ? report.total : undefined,
+      totalCopyValue: report.total ?? undefined,
       fileName: reportCsvFileName(workspaceName, report.generatedAt),
       groups,
     },

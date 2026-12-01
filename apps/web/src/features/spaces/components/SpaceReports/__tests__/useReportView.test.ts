@@ -86,7 +86,7 @@ describe('useReportView', () => {
       [unread.address, true],
     ])
     expect(view?.unreadNotice).toBe('1 of 2 Safe accounts could not be read')
-    expect(view?.total).toBe(usd(report.total))
+    expect(view?.total).toBe(usd(report.total ?? 0))
   })
 
   it('notes the network that could not be read for a Safe account read on its other networks', () => {
@@ -107,13 +107,27 @@ describe('useReportView', () => {
 
   it('shows no total and nothing to copy when no Safe account could be read', () => {
     const report = spaceReportBuilder()
-      .with({ total: '0', safes: [unavailableSpaceReportSafeBuilder().build()] })
+      .with({ total: null, safes: [unavailableSpaceReportSafeBuilder().build()] })
       .build()
 
     const { view } = renderView(report)
 
     expect(view?.total).toBe('—')
     expect(view?.totalCopyValue).toBeUndefined()
+  })
+
+  it('shows no value, not 0, for a Safe account whose assets could not be priced', () => {
+    const safe = spaceReportSafeBuilder()
+      .with({ total: null, assets: [spaceReportAssetBuilder().with({ price: null, value: null }).build()] })
+      .build()
+    const report = spaceReportBuilder()
+      .with({ total: null, safes: [safe] })
+      .build()
+
+    const { view } = renderView(report)
+
+    expect(view?.bySafeAccount[0].value).toBe('—')
+    expect(view?.total).toBe('—')
   })
 
   it('adds up one token held by several Safe accounts on the same network', () => {
