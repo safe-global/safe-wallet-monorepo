@@ -8,7 +8,6 @@ import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, ListChecks,
 import { Button } from '@safe-global/views/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@safe-global/views/components/ui/dialog'
 import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
-import { Link } from '@safe-global/views/components/ui/link'
 import { Tabs, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
@@ -154,17 +153,7 @@ const TrialModal = ({ onComparePlans, onClose }: { onComparePlans: () => void; o
               {highlightSafePro(`Safe Pro ${size.planName}`)}
             </Typography>
             <Typography color="muted" className="min-h-[2lh]">
-              {size.subtitle}{' '}
-              <Link
-                href={SAFE_PRO_HREF}
-                variant="muted"
-                onClick={(event) => {
-                  event.preventDefault()
-                  onComparePlans()
-                }}
-              >
-                Compare plans <ArrowRight />
-              </Link>
+              {size.subtitle}
             </Typography>
           </div>
 
@@ -209,6 +198,9 @@ const TrialModal = ({ onComparePlans, onClose }: { onComparePlans: () => void; o
             <Button size="lg" weight="semibold" accentIcon className="w-full" onClick={onClose}>
               Start free trial
               <ArrowRight data-icon="inline-end" />
+            </Button>
+            <Button size="lg" variant="outline" className="w-full" onClick={onComparePlans}>
+              Compare plans
             </Button>
           </div>
           <Typography
