@@ -5,7 +5,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { ButtonGroup } from '@safe-global/views/components/ui/button-group'
 import AddressBookToolbar from './AddressBookToolbar'
 
-/** The search fills the row; Filters and the actions are slots the page fills. Import · Export is one button group. */
+/** The search fills the row; Filter and the actions are slots the page fills. Import · Export is one button group. */
 const meta = {
   title: 'Features/Spaces/AddressBookV2/AddressBookToolbar',
   component: AddressBookToolbar,
@@ -42,14 +42,14 @@ const adminActions = (
 const filters = (
   <Button variant="outline" size="lg">
     <ListFilter aria-hidden="true" data-icon="inline-start" />
-    Filters
+    Filter
   </Button>
 )
 
-/** Local contacts: no tags, so no Filters. */
+/** Local contacts: no tags, so no Filter. */
 export const Admin: Story = { args: { actions: adminActions } }
 
-/** Workspace contacts as a member: Search, Filters and Export only. */
+/** Workspace contacts as a member: Search, Filter and Export only. */
 export const Member: Story = {
   args: {
     searchScope: 'name, address or tag',
