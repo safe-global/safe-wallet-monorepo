@@ -45,6 +45,7 @@ import Recovery from '@/features/recovery/public/components/Recovery'
 import GeoblockingProvider from '@/components/common/GeoblockingProvider'
 import { useVisitedSafes } from '@/features/myAccounts/public/hooks/useVisitedSafes'
 import usePortfolioRefetchOnTxHistory from '@/features/portfolio/public/hooks/usePortfolioRefetchOnTxHistory'
+import useClearPortfolioOnTx from '@/features/portfolio/public/hooks/useClearPortfolioOnTx'
 import useInvalidateOverviewsOnTx from '@/hooks/useInvalidateOverviewsOnTx'
 import { GATEWAY_URL } from '@/config/gateway'
 import { captureRenderError, initObservability } from '@/services/observability'
@@ -62,7 +63,6 @@ import { useSessionExpiryGuard } from '@/services/sessionExpiry/useSessionExpiry
 import ObservabilityErrorBoundary from '@/components/common/ObservabilityErrorBoundary'
 import RenderAfterMount from '@/components/common/RenderAfterMount'
 import { ShadcnProvider } from '@safe-global/views/components/ui/ShadcnProvider'
-import SpendingLimitsLoader from '@/features/spending-limits/public/components/SpendingLimitsLoader'
 
 // Initialize observability before React rendering starts
 // This ensures we capture early page metrics (FCP, LCP, TTI) and errors during hydration
@@ -88,6 +88,7 @@ export const SafeScopedSubscriptions = (): null => {
   useTxTracking()
   useSafeMsgTracking()
   usePortfolioRefetchOnTxHistory()
+  useClearPortfolioOnTx()
   useInvalidateOverviewsOnTx()
   useCounterfactualSafeSync()
   useInviteNotification()
@@ -175,8 +176,6 @@ const SafeWalletApp = ({ Component, pageProps, router }: AppProps): ReactElement
           <Recovery />
 
           <CounterfactualHooks />
-
-          <SpendingLimitsLoader />
         </CaptchaProvider>
       </AppProviders>
     </Provider>
