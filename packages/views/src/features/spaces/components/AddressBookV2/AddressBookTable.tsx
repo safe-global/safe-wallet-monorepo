@@ -1,35 +1,14 @@
 import type { ReactNode } from 'react'
-import { isAddress } from 'ethers'
-import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
+import { Plus } from 'lucide-react'
+import { Button } from '@safe-global/views/components/ui/button'
 import PaginatedDataTable, { type DataTableColumn } from '@safe-global/views/components/common/PaginatedDataTable'
-import TruncatedText from '@safe-global/views/components/common/AccountRow/TruncatedText'
-import { getInitials } from '@safe-global/views/components/common/AccountRow/utils'
+import AddedBy, { EmptyCell } from './AddedBy'
 import ChainLogos from './ChainLogos'
-import ContactCell from './ContactCell'
+import ContactCell, { CONTACT_CELL_MIN_WIDTH } from './ContactCell'
 import ContactRowActions from './ContactRowActions'
 import RowDetail from './RowDetail'
 import { TagChips } from './tags/TagChip'
 import type { AddressBookContact } from './types'
-
-const EmptyCell = () => <span className="text-muted-foreground text-xs">&mdash;</span>
-
-const AddedBy = ({ name }: { name?: string }) =>
-  name ? (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <Avatar size="xs">
-        <AvatarFallback>{getInitials(name)}</AvatarFallback>
-      </Avatar>
-      <TruncatedText
-        variant="paragraph-small"
-        className="min-w-0"
-        text={isAddress(name) ? shortenAddress(name) : name}
-        fullText={isAddress(name) ? name : undefined}
-      />
-    </span>
-  ) : (
-    <EmptyCell />
-  )
 
 export type AddressBookTableProps = {
   contacts: AddressBookContact[]
@@ -49,6 +28,21 @@ export type AddressBookTableProps = {
   pageSize?: number
 }
 
+const AddTagButton = ({ onClick }: { onClick: () => void }) => (
+  <Button
+    variant="dashed"
+    size="chip"
+    data-testid="add-tag-button"
+    onClick={(event) => {
+      event.stopPropagation()
+      onClick()
+    }}
+  >
+    <Plus aria-hidden="true" data-icon="inline-start" />
+    Add tag
+  </Button>
+)
+
 const AddressBookTable = ({
   contacts,
   book = 'workspace',
@@ -63,8 +57,7 @@ const AddressBookTable = ({
   const chainsColumn: DataTableColumn<AddressBookContact> = {
     id: 'chains',
     header: 'Chains',
-    // The workspace book's Tags column takes the spare width; the local book has no Tags
-    width: book === 'workspace' ? 'fit' : undefined,
+    width: 'share',
     priority: 'secondary',
     minWidth: 90,
     sortValue: (contact) => contact.chains.length,
@@ -74,16 +67,22 @@ const AddressBookTable = ({
   const tagsColumn: DataTableColumn<AddressBookContact> = {
     id: 'tags',
     header: 'Tags',
+    width: 'share',
     priority: 'secondary',
-    minWidth: 140,
+    // Three short tags on one line
+    minWidth: 240,
     sortValue: (contact) => contact.tags?.map((tag) => tag.name.toLowerCase()).sort()[0] ?? null,
-    cell: (contact) => (contact.tags?.length ? <TagChips tags={contact.tags} /> : <EmptyCell />),
+    cell: (contact) => {
+      if (contact.tags?.length) return <TagChips tags={contact.tags} />
+      if (onEditTags) return <AddTagButton onClick={() => onEditTags(contact)} />
+      return <EmptyCell />
+    },
   }
 
   const addedByColumn: DataTableColumn<AddressBookContact> = {
     id: 'added-by',
     header: 'Added by',
-    width: 'fit',
+    width: 'share',
     priority: 'secondary',
     minWidth: 130,
     sortValue: (contact) => contact.addedBy?.toLowerCase() ?? null,
@@ -97,10 +96,9 @@ const AddressBookTable = ({
       id: 'contact',
       header: 'Contact',
       cellTestId: 'table-cell-contact',
-      width: 'fit',
+      width: 'share',
       sticky: true,
-      // Avatar, full address in monospace, copy and explorer buttons; below the summed widths the table goes compact
-      minWidth: 445,
+      minWidth: CONTACT_CELL_MIN_WIDTH,
       sortValue: (contact) => contact.name.toLowerCase(),
       cell: (contact, { isCompact }) => (
         <ContactCell
