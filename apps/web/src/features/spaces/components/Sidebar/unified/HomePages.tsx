@@ -19,12 +19,19 @@ import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { cn } from '@safe-global/views/utils/cn'
 import shellCss from '../styles.module.css'
-import { useCurrentChain } from '@/hooks/useChains'
-import useSafeInfo from '@/hooks/useSafeInfo'
 import { useVisibleBalances } from '@/hooks/useVisibleBalances'
 import { AppRoutes } from '@/config/routes'
-import { getSafeAddress, getSafeSwitcherDetails, getTrialStatus, MOCK_SPACE_ID, type MockSafe } from './fixtures'
-import { isOnPlan, PLAN_NAMES, SHELL_PAGES, type ShellPageKey } from './shellPages'
+import {
+  getSafeAddress,
+  getSafeSwitcherDetails,
+  getTrialStatus,
+  MOCK_SPACE_ID,
+  shortAddress,
+  type MockSafe,
+} from './fixtures'
+import { SafeTags } from './SafeHeader'
+import { getShellLink, isOnPlan, PLAN_NAMES, SHELL_PAGES, type ShellPageKey } from './shellPages'
+import { isSafeInPage } from './scenario'
 import type { Shell } from './useShell'
 
 // Every figure, name and date on these pages is made up for the demo.
@@ -35,7 +42,7 @@ export const PAGE_MAIN_CLASS = cn(
   shellCss.pageMain,
 )
 
-const usd = (value: number): string =>
+export const usd = (value: number): string =>
   new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -48,7 +55,7 @@ const hrefOf = (shell: Shell, key: ShellPageKey) => {
   return link.kind === 'pickSafe' ? undefined : link.href
 }
 
-const Section = ({
+export const Section = ({
   title,
   description,
   action,
@@ -71,11 +78,11 @@ const Section = ({
   </section>
 )
 
-const Panel = ({ className, children }: { className?: string; children: ReactNode }): ReactElement => (
+export const Panel = ({ className, children }: { className?: string; children: ReactNode }): ReactElement => (
   <div className={cn('rounded-xl border border-border bg-background', shellCss.surfaceCard, className)}>{children}</div>
 )
 
-const Row = ({ children, className }: { children: ReactNode; className?: string }): ReactElement => (
+export const Row = ({ children, className }: { children: ReactNode; className?: string }): ReactElement => (
   <div
     className={cn(
       'flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0',
@@ -87,7 +94,7 @@ const Row = ({ children, className }: { children: ReactNode; className?: string 
   </div>
 )
 
-const SafeAvatar = ({ safe }: { safe: MockSafe }): ReactElement => (
+export const SafeAvatar = ({ safe }: { safe: MockSafe }): ReactElement => (
   <span className="shrink-0">
     <Identicon address={getSafeAddress(safe.safe)} size={24} />
   </span>
@@ -219,6 +226,31 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
         <WorkspaceTags shell={shell} />
       </header>
 
+      {/* With no sidebar, the account list is the way into each Safe. */}
+      {!shell.isWorkspace && isSafeInPage(shell.scenario) && (
+        <Section title="Your Safes">
+          <Panel>
+            {safes.map((safe) => {
+              const link = getShellLink('overview', { ...shell.context, safe: safe.safe })
+              return (
+                <Row key={safe.safe}>
+                  <SafeAvatar safe={safe} />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-medium">{safe.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">{shortAddress(safe.safe)}</span>
+                  </div>
+                  {link.kind !== 'pickSafe' && (
+                    <Button size="2xs" variant="outline" nativeButton={false} render={<Link href={link.href} />}>
+                      Open
+                    </Button>
+                  )}
+                </Row>
+              )
+            })}
+          </Panel>
+        </Section>
+      )}
+
       {isOnStarter ? (
         <div className="grid gap-8 xl:grid-cols-2">
           <Section
@@ -349,8 +381,6 @@ export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
   const safe = shell.pickedSafe
   // The same total as the Safe card in the sidebar, so the two never disagree.
   const { balances } = useVisibleBalances()
-  const { safe: safeInfo, safeLoaded } = useSafeInfo()
-  const chain = useCurrentChain()
   const balance = Number(balances.fiatTotal) || (safe && Number.isFinite(safe.balance) ? safe.balance : 0)
   const swap = hrefOf(shell, 'swap')
   const treasury = hrefOf(shell, 'earn')
@@ -358,30 +388,13 @@ export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
 
   return (
     <main className={PAGE_MAIN_CLASS} data-testid="unified-safe-overview">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">{safe?.name ?? 'Overview'}</h1>
-        {safe && (
-          <div className="flex flex-wrap items-center gap-1.5" data-testid="unified-overview-tags">
-            {chain && (
-              <Badge variant="outline" size="sm">
-                {chain.chainName}
-              </Badge>
-            )}
-            {safeLoaded && (
-              <>
-                <Badge variant="outline" size="sm">
-                  {safeInfo.threshold}/{safeInfo.owners.length} signers
-                </Badge>
-                {safeInfo.version && (
-                  <Badge variant="outline" size="sm">
-                    Safe {safeInfo.version}
-                  </Badge>
-                )}
-              </>
-            )}
-          </div>
-        )}
-      </header>
+      {/* With the Safe's pages in the page, the Safe header above it already names the Safe. */}
+      {!isSafeInPage(shell.scenario) && (
+        <header className="flex flex-col gap-2">
+          <h1 className="text-2xl font-bold">{safe?.name ?? 'Overview'}</h1>
+          {safe && <SafeTags />}
+        </header>
+      )}
 
       <Panel className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-1">

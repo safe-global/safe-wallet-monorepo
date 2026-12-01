@@ -12,6 +12,7 @@ import SafeWordmark from '@/public/images/safe-wordmark.svg'
 import { useAppDispatch } from '@/store'
 import { openGlobalSearch } from '@/features/global-search/public/store/globalSearchSlice'
 import { BarTooltips } from './BarTooltips'
+import { isSafeInPage } from './scenario'
 import { useShell } from './useShell'
 
 type ShellBrandProps = {
@@ -32,7 +33,8 @@ export const ShellBrand = ({ isRail, onToggle, onSearch, className }: ShellBrand
     void shell.pickSafe('accounts', null, 'overview')
   }
   // Inside a Safe the logo gives way to the way back to its Workspace.
-  const hasBack = !!shell.safe && shell.hasAllSafes
+  // The "In page" layout keeps the Workspace's sidebar inside a Safe, so there's nothing to go back to.
+  const hasBack = !!shell.safe && shell.hasAllSafes && !(shell.isWorkspace && isSafeInPage(shell.scenario))
 
   return (
     <div className={cn('flex min-w-0 shrink-0 items-center justify-between gap-2', css.refinedBar, className)}>

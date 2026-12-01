@@ -1,7 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { getMockSafes, MOCK_SPACE_ID } from '../fixtures'
 import { syncSwitchFromUrl, useScenario } from '../scenario'
-import { useIsMockWorkspacePage, useIsUnifiedShell } from '../../../../public/hooks/useIsUnifiedShell'
+import {
+  useIsMockWorkspacePage,
+  useIsUnifiedShell,
+  useIsUnifiedShellWithoutSidebar,
+} from '../../../../public/hooks/useIsUnifiedShell'
 import { useSafeRequest, useShell } from '../useShell'
 
 const [TREASURY, OPS] = getMockSafes(3).map((s) => s.safe)
@@ -184,5 +188,27 @@ describe('useIsUnifiedShell', () => {
     syncSwitchFromUrl('proto=sidebar')
     expect(renderHook(() => useIsUnifiedShell()).result.current).toBe(false)
     process.env.NEXT_PUBLIC_IS_PRODUCTION = original
+  })
+})
+
+describe('useIsUnifiedShellWithoutSidebar', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    open('/home', { safe: TREASURY })
+    act(() => syncSwitchFromUrl('proto=sidebar'))
+  })
+
+  it('drops the sidebar only when the Safe pages are in the page, outside a Workspace', () => {
+    const { result } = renderHook(() => [useIsUnifiedShellWithoutSidebar(), useScenario()[1]] as const)
+    expect(result.current[0]).toBe(false)
+
+    act(() => result.current[1]({ safeNav: 'onePage' }))
+    expect(result.current[0]).toBe(false)
+
+    act(() => result.current[1]({ context: 'accounts' }))
+    expect(result.current[0]).toBe(true)
+
+    act(() => result.current[1]({ safeNav: 'sidebar' }))
+    expect(result.current[0]).toBe(false)
   })
 })

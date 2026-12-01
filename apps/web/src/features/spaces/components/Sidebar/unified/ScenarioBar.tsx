@@ -66,6 +66,11 @@ const SURFACE_OPTIONS: Option<Scenario['surface']>[] = [
   { value: 'greyPage', label: 'Grey page' },
   { value: 'whitePage', label: 'White page' },
 ]
+const SAFE_NAV_OPTIONS: Option<Scenario['safeNav']>[] = [
+  { value: 'sidebar', label: 'Own sidebar' },
+  { value: 'tabs', label: 'Tabs' },
+  { value: 'onePage', label: 'One page' },
+]
 const WORKSPACE_OPTIONS: Option<WorkspaceId>[] = [
   { value: 'accounts', label: 'My accounts' },
   { value: 'free', label: 'Free' },
@@ -258,6 +263,12 @@ export const ScenarioBar = (): ReactElement | null => {
               options={SURFACE_OPTIONS}
               value={scenario.surface}
               onChange={(surface) => update({ surface })}
+            />
+            <Segment
+              label="Safe pages"
+              options={SAFE_NAV_OPTIONS}
+              value={scenario.safeNav}
+              onChange={(safeNav) => update({ safeNav })}
             />
             <Segment
               label="Workspace"

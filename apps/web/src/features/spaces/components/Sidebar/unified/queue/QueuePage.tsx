@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import Link from 'next/link'
 import { Check, ShieldCheck } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import {
@@ -17,6 +18,7 @@ import { applyPreviewAction, createPreviewQueue, proposePreviewAlternative, type
 import type { MenuAction } from './services/actions'
 import { GROUP_SORT, groupQueue, loadDisplay, orderQueue, saveDisplay, type QueueDisplay } from './services/order'
 import type { Account, Persona, Proposal } from './types'
+import type { ShellHref } from '../shellPages'
 import { useQueueFilters } from './components/QueueFilters/useQueueFilters'
 import { AppliedFilters, QueueToolbar } from './components/QueueFilters/QueueFilters'
 import { QueueGroupedTable, QueueOrderedTable } from './components/QueueTable/QueueGroupedTable'
@@ -49,6 +51,14 @@ const findAccountIds = (accounts: Account[], safeName: string | undefined): stri
   return matches.length ? matches.map((account) => account.id) : ['none']
 }
 
+/** The queue as one section of a page: a title, the first few rows and a way to the rest. */
+export type QueueSectionMode = {
+  title: string
+  limit: number
+  /** Where the rest lives. Without it, See all opens the rest in place. */
+  seeAll?: ShellHref
+}
+
 /**
  * The pending queue from the queue design prototype at M2: its table, filters and review drawer, on that
  * prototype's fixtures. Scenarios, personas, bulk execute and recovery stay in that prototype.
@@ -56,14 +66,17 @@ const findAccountIds = (accounts: Account[], safeName: string | undefined): stri
 export const QueuePage = ({
   safeName,
   onSafeFilterCleared,
+  asSection,
 }: {
   safeName?: string
   onSafeFilterCleared?: () => void
+  asSection?: QueueSectionMode
 }): ReactElement => {
   const isMobile = useIsMobile()
   const [mainRef, contentWidth] = useElementWidth<HTMLDivElement>()
   const isWide = contentWidth >= 1050
-  const [display, setDisplay] = useState(loadDisplay)
+  const [display, setDisplay] = useState<QueueDisplay>(() => (asSection ? { groupBy: 'none' } : loadDisplay()))
+  const [isExpanded, setIsExpanded] = useState(false)
   const safeView = display.groupBy === 'safe'
   const changeDisplay = (next: QueueDisplay) => {
     setDisplay(next)
@@ -177,7 +190,10 @@ export const QueuePage = ({
   const orderedGroups = safeView
     ? []
     : groupQueue(
-        orderQueue(filters.visible, { sort: GROUP_SORT[display.groupBy], accounts: orderedAccounts }),
+        orderQueue(filters.visible, { sort: GROUP_SORT[display.groupBy], accounts: orderedAccounts }).slice(
+          0,
+          asSection && !isExpanded ? asSection.limit : undefined,
+        ),
         groupBy,
         PERSONA,
       )
@@ -217,13 +233,43 @@ export const QueuePage = ({
         </p>
       )}
       <section aria-label="Queue">
-        <QueueToolbar
-          filters={filters}
-          accounts={orderedAccounts}
-          status={<DisplayMenu display={display} onChange={changeDisplay} />}
-        />
-        <AppliedFilters filters={filters} />
-        {!filters.visible.length && (
+        {asSection ? (
+          <div className="mb-3 flex items-end justify-between gap-4">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              {asSection.title}
+              <span className="text-xs font-normal text-muted-foreground">{filters.visible.length}</span>
+            </h2>
+            {filters.visible.length > asSection.limit &&
+              (asSection.seeAll ? (
+                <Link href={asSection.seeAll} className="text-xs text-muted-foreground hover:underline">
+                  See all {filters.visible.length}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="cursor-pointer text-xs text-muted-foreground hover:underline"
+                  onClick={() => setIsExpanded(!isExpanded)}
+                >
+                  {isExpanded ? 'Show fewer' : `See all ${filters.visible.length}`}
+                </button>
+              ))}
+          </div>
+        ) : (
+          <>
+            <QueueToolbar
+              filters={filters}
+              accounts={orderedAccounts}
+              status={<DisplayMenu display={display} onChange={changeDisplay} />}
+            />
+            <AppliedFilters filters={filters} />
+          </>
+        )}
+        {asSection && !filters.visible.length && (
+          <p className="rounded-xl border border-border bg-background px-4 py-3 text-sm text-muted-foreground">
+            Nothing is waiting on this Safe.
+          </p>
+        )}
+        {!asSection && !filters.visible.length && (
           <Empty className="rounded-2xl border border-border bg-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">

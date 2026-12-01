@@ -48,16 +48,21 @@ export const SafeRows = ({ shell }: { shell: Shell }): ReactElement => {
   }
 
   const visibleCount = Math.max(VISIBLE_SAFES, safes.filter((s) => pinnedSafes.includes(s.safe)).length)
+  const visible = safes.slice(0, visibleCount)
+  // The open Safe always has a row, so the "In page" layout can mark where you are.
+  const openSafe = safes.find((s) => s.safe === shell.safe)
+  if (openSafe && !visible.includes(openSafe)) visible.push(openSafe)
 
   return (
     <>
-      {safes.slice(0, visibleCount).map((s) => {
+      {visible.map((s) => {
         const isPinned = pinnedSafes.includes(s.safe)
         return (
           <SidebarMenuItem key={s.safe}>
             <SidebarMenuButton
               size="lg"
               className={ROW_CLASS}
+              isActive={s.safe === shell.safe}
               data-rail-tip={getRailTip(s, workspace.context === 'accounts')}
               onClick={() => open(s.safe)}
               data-testid="unified-safe-nav-row"

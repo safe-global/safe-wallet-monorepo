@@ -6,6 +6,7 @@ import SpaceTransactionHistory from '../../SpaceTransactions/SpaceTransactionHis
 import { MOCK_SPACE_ID } from './fixtures'
 import { PAGE_MAIN_CLASS } from './HomePages'
 import { HypernativeStatus, QueuePage } from './queue/QueuePage'
+import { isSafeInPage } from './scenario'
 import { getShellLink } from './shellPages'
 import type { Shell } from './useShell'
 
@@ -22,7 +23,11 @@ const TABS: { value: TransactionsTab; label: string }[] = [
  */
 export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement => {
   const router = useRouter()
-  const [tab, setTab] = useState<TransactionsTab>('pending')
+  const urlTab: TransactionsTab = router.query.tab === 'history' ? 'history' : 'pending'
+  const [pickedTab, setTab] = useState<TransactionsTab>(urlTab)
+  // The Safe header above names the Safe and switches Transactions and Activity, so the page drops its own.
+  const hasSafeHeader = !!shell.safe && isSafeInPage(shell.scenario)
+  const tab = hasSafeHeader ? urlTab : pickedTab
 
   const openAllSafes = useCallback(() => {
     const link = getShellLink('transactions', { ...shell.context, safe: undefined })
@@ -31,34 +36,42 @@ export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement
 
   return (
     <main className={cn(PAGE_MAIN_CLASS, css.txPage)} data-testid="unified-workspace-transactions">
-      <header className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">Transactions</h1>
-          {tab === 'pending' && <HypernativeStatus />}
-        </div>
-        <div role="tablist" aria-label="Transactions" className="flex w-fit gap-0.5 rounded-[7px] bg-muted p-0.5">
-          {TABS.map(({ value, label }) => {
-            const isSelected = value === tab
-            return (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => setTab(value)}
-                className={cn(
-                  'h-6 cursor-pointer rounded-[5px] px-2.5 text-xs whitespace-nowrap transition-colors',
-                  isSelected
-                    ? 'bg-background font-medium text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {label}
-              </button>
-            )
-          })}
-        </div>
-      </header>
+      {hasSafeHeader ? (
+        tab === 'pending' && (
+          <div className="-mb-4 flex justify-end">
+            <HypernativeStatus />
+          </div>
+        )
+      ) : (
+        <header className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold">Transactions</h1>
+            {tab === 'pending' && <HypernativeStatus />}
+          </div>
+          <div role="tablist" aria-label="Transactions" className="flex w-fit gap-0.5 rounded-[7px] bg-muted p-0.5">
+            {TABS.map(({ value, label }) => {
+              const isSelected = value === tab
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setTab(value)}
+                  className={cn(
+                    'h-6 cursor-pointer rounded-[5px] px-2.5 text-xs whitespace-nowrap transition-colors',
+                    isSelected
+                      ? 'bg-background font-medium text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </header>
+      )}
       {tab === 'pending' ? (
         <QueuePage
           key={shell.safe ?? 'all'}

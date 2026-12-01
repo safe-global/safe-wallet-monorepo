@@ -33,6 +33,8 @@ import { useOwnersGetSafesByOwnerV1Query } from '@safe-global/store/gateway/AUTO
 import { BarTooltips } from './BarTooltips'
 import { NewMenu } from './NewMenu'
 import { ShellBrand } from './ShellBrand'
+import { ScenarioBar } from './ScenarioBar'
+import { useIsUnifiedShellWithoutSidebar } from '../../../public/hooks/useIsUnifiedShell'
 import { StatusBar } from './StatusBar'
 import { SHELL_PAGES } from './shellPages'
 import { SafeList } from './SafeList'
@@ -292,6 +294,8 @@ export const UnifiedAppBar = ({
   const shell = useShell()
   const isNarrow = useIsBelowMd()
   const isWhitePage = shell.scenario.surface === 'whitePage'
+  // With no sidebar the bar holds the logo, and the prototype panel that normally lives in the sidebar.
+  const isWithoutSidebar = useIsUnifiedShellWithoutSidebar()
   const isWide = useMediaQuery(WIDE_QUERY)
   const barRef = useRef<HTMLElement>(null)
   // Folded to the icon rail: the logo stands in for the toggle, and search moves into the rail.
@@ -327,7 +331,7 @@ export const UnifiedAppBar = ({
         </>
       ) : (
         <>
-          {isWhitePage ? (
+          {isWithoutSidebar ? null : isWhitePage ? (
             // The logo block lives in the sidebar here, so it folds with it; this spacer tracks the sidebar's width.
             <span aria-hidden className={cn(css.sidebarSpacer, isRail && css.sidebarSpacerRail)} />
           ) : (
@@ -341,15 +345,21 @@ export const UnifiedAppBar = ({
           <div
             className={cn(
               'flex min-w-0 flex-1 items-center gap-2 self-stretch',
-              isWhitePage && ['pointer-events-auto pt-2', css.whitePageChrome],
+              isWhitePage && ['pointer-events-auto', !isWithoutSidebar && 'pt-2', css.whitePageChrome],
             )}
           >
             <div
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-2 self-stretch',
-                isWhitePage && ['rounded-tl-[12px] border-b border-border px-2', css.whitePagePanel],
+                isWhitePage && [
+                  'border-b border-border px-2',
+                  !isWithoutSidebar && 'rounded-tl-[12px]',
+                  css.whitePagePanel,
+                ],
               )}
             >
+              {/* No sidebar: one plain bar across the page, with the logo in it. */}
+              {isWithoutSidebar && <ShellBrand isRail={false} onSearch={onSearchClick} className="w-[214px]" />}
               <Breadcrumbs shell={shell} />
               <span className="flex-1" />
               <span className={cn('flex items-center', css.barTools)}>
@@ -363,7 +373,8 @@ export const UnifiedAppBar = ({
       )}
       <SafeRequestDialog shell={shell} />
       <BarTooltips barRef={barRef} />
-      {isWhitePage && !isNarrow && <StatusBar isRail={isRail} />}
+      {isWithoutSidebar && <ScenarioBar />}
+      {isWhitePage && !isNarrow && <StatusBar isRail={isRail} isFullWidth={isWithoutSidebar} />}
     </header>
   )
 }

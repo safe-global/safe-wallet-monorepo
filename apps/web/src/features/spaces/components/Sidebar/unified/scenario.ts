@@ -13,6 +13,11 @@ export type Tier = 'free' | 'pro' | 'business' | 'enterprise'
 export type WorkspaceId = 'accounts' | Tier
 /** Grey page: white chrome around a grey content area. White page: grey chrome around a white content area. */
 export type Surface = 'greyPage' | 'whitePage'
+/**
+ * Where an open Safe's pages go: its own sidebar with a back button, tabs in the page, or one page with actions in its
+ * header. The last two keep a Workspace's sidebar, and outside a Workspace drop the sidebar.
+ */
+export type SafeNav = 'sidebar' | 'tabs' | 'onePage'
 
 export type Scenario = {
   plan: PlanState
@@ -24,6 +29,7 @@ export type Scenario = {
   /** Which Workspace is open, or was last open when `context` is My accounts. */
   tier: Tier
   surface: Surface
+  safeNav: SafeNav
   /** Safes pinned to the top of the Safes section, as `<chain>:<address>`. */
   pinnedSafes: string[]
 }
@@ -37,6 +43,7 @@ export const DEFAULT_SCENARIO: Scenario = {
   layout: 'filter',
   tier: 'business',
   surface: 'whitePage',
+  safeNav: 'sidebar',
   pinnedSafes: [],
 }
 
@@ -49,6 +56,9 @@ export const PLAN_OPTIONS: { value: PlanState; label: string }[] = [
   { value: 'paid', label: 'Paid' },
   { value: 'trial-ended', label: 'Trial ended' },
 ]
+
+/** The open Safe's pages live in the page rather than in a sidebar of their own. */
+export const isSafeInPage = ({ safeNav }: Pick<Scenario, 'safeNav'>): boolean => safeNav !== 'sidebar'
 
 /** The switch and the scenario live in localStorage, so the mobile frame (same origin) follows the outer bar. */
 export const SWITCH_KEY = 'unifiedSidebarPrototype'
@@ -113,6 +123,7 @@ const parseScenario = (raw: string | null): Scenario => {
     const scenario = { ...DEFAULT_SCENARIO, ...(JSON.parse(raw) as Partial<Scenario>) }
     const isKnown =
       (scenario.layout === 'today' || scenario.layout === 'filter') &&
+      ['sidebar', 'tabs', 'onePage'].includes(scenario.safeNav) &&
       PLAN_OPTIONS.some((option) => option.value === scenario.plan)
     return isKnown ? scenario : DEFAULT_SCENARIO
   } catch {

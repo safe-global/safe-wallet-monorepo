@@ -1,4 +1,4 @@
-import { useContext, type ReactElement, type ReactNode } from 'react'
+import { useContext, useMemo, type ReactElement, type ReactNode } from 'react'
 import { ArrowLeft, Plus, Search } from 'lucide-react'
 import { motion } from 'motion/react'
 import {
@@ -29,7 +29,8 @@ import { ProNavItem } from './ProNavItem'
 import { RailTooltips } from './RailTooltips'
 import { SafeItem } from './SafeItem'
 import { SafeRows } from './SafeRows'
-import { FREE_DEFI, FREE_MAIN, MONITOR, PRO_MAIN, SHELL_PAGES, type ShellPageKey } from './shellPages'
+import { FREE_DEFI, FREE_MAIN, getShellLink, MONITOR, PRO_MAIN, SHELL_PAGES, type ShellPageKey } from './shellPages'
+import { isSafeInPage } from './scenario'
 import { useSafeRequest, useShell, type Shell } from './useShell'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 
@@ -121,20 +122,40 @@ const NavGroup = ({ children }: { children: ReactNode }): ReactElement => (
   </motion.div>
 )
 
-/** The shell's sidebar. An opened Safe swaps the workspace's list for the Safe's own, under a Back row. */
+/** The Workspace's list as it reads with no Safe open, for the "In page" layout, where an open Safe keeps it. */
+const useWorkspaceListShell = (shell: Shell, isKept: boolean): Shell =>
+  useMemo(() => {
+    if (!isKept) return shell
+    const context = { ...shell.context, safe: undefined }
+    return {
+      ...shell,
+      safe: undefined,
+      pickedSafe: undefined,
+      pageKey: undefined,
+      context,
+      getLink: (key: ShellPageKey) => getShellLink(key, context),
+    }
+  }, [shell, isKept])
+
+/**
+ * The shell's sidebar. An opened Safe swaps the workspace's list for the Safe's own, under a Back row. In the
+ * "In page" layout a Workspace keeps its list, and the Safe's pages are tabs in the page.
+ */
 export const ShellSidebarContent = (): ReactElement => {
   const shell = useShell()
   const { isWorkspace, safe } = shell
   const rules = useSafeItemRules(!!safe)
-  const isSafeLevel = !!safe
+  const keepsWorkspaceList = !!safe && isWorkspace && isSafeInPage(shell.scenario)
+  const listShell = useWorkspaceListShell(shell, keepsWorkspaceList)
+  const isSafeLevel = !!safe && !keepsWorkspaceList
   const hasBack = isSafeLevel && shell.hasAllSafes
   const dispatch = useAppDispatch()
   const { state, isMobile } = useSidebar()
   const isRail = state === 'collapsed' && !isMobile
   const items = (keys: ShellPageKey[], isMain = false) =>
-    keys.map((key) => <ShellNavItem key={key} pageKey={key} shell={shell} rules={rules} isMain={isMain} />)
+    keys.map((key) => <ShellNavItem key={key} pageKey={key} shell={listShell} rules={rules} isMain={isMain} />)
 
-  const holdsPage = (keys: ShellPageKey[]) => !!shell.pageKey && keys.includes(shell.pageKey)
+  const holdsPage = (keys: ShellPageKey[]) => !!listShell.pageKey && keys.includes(listShell.pageKey)
 
   // The same four pages everywhere: locked in My accounts and on the Free tier, open on a paid plan.
   const monitor = (
@@ -194,7 +215,7 @@ export const ShellSidebarContent = (): ReactElement => {
       <>
         <NavGroup>
           <SidebarMenuItem>
-            <WorkspaceSwitcher shell={shell} />
+            <WorkspaceSwitcher shell={listShell} />
           </SidebarMenuItem>
           {items(PRO_MAIN, true)}
           {newRow}

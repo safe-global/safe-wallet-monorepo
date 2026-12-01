@@ -882,6 +882,41 @@
   width: 52px;
 }
 
+/* "In page" layout: the Safe's tabs sit on one line, the open one underlined. */
+/* The same column as the page under it: PageLayout pads every main with --space-3, which beats the utilities. */
+.safeHeader {
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.safeTabs {
+  border-bottom: 1px solid var(--shell-divider, var(--border));
+  scrollbar-width: none;
+}
+
+.safeTab {
+  margin-bottom: -1px;
+}
+
+/* The first label lines up with the page's left edge. */
+.safeTab:first-child {
+  padding-left: 0;
+}
+
+.safeTab:first-child[aria-current='page']::after {
+  left: 0;
+}
+
+.safeTab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--color-text-primary);
+}
+
 /* Full width from the app bar lifts the pages' 1440px cap. */
 :global(html[data-shell-width='full']) .pageMain {
   max-width: none;
@@ -1077,6 +1112,19 @@
 
 .statusBarRail {
   left: 52px;
+}
+
+/* No sidebar: the bar runs the full width, with no page corner to draw. */
+.statusBarFull {
+  left: 0;
+}
+
+.statusBarFull::before {
+  display: none;
+}
+
+.statusBarFull::after {
+  left: 0;
 }
 
 /* The page's bottom-left corner: grey fills outside the curve, and the ring follows it. */

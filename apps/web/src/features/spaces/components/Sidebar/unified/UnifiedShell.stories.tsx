@@ -13,6 +13,7 @@ import { getMockSafes, getPersonalSafes, hasWorkspace, MOCK_SPACE_ID } from './f
 import { ProPreview } from './ProPreview'
 import { PAGE_MAIN_CLASS, SafeOverview, WorkspaceHome } from './HomePages'
 import { WorkspaceTransactions } from './WorkspaceTransactions'
+import { SafeOnePage } from './SafeOnePage'
 import { useShell } from './useShell'
 import { DEFAULT_SCENARIO, PLAN_OPTIONS, PREVIEW_ROUTE, SCENARIO_KEY, SWITCH_KEY, type Scenario } from './scenario'
 import { getShellPageKey, SHELL_PAGES } from './shellPages'
@@ -72,6 +73,7 @@ const Canvas = (): ReactElement => {
 
   if (pathname === AppRoutes.spaces.transactions) return <WorkspaceTransactions shell={shell} />
   if (pathname === PREVIEW_ROUTE || pathname.startsWith(AppRoutes.spaces.index)) return <ProPreview />
+  if (key === 'overview' && shell.safe && shell.scenario.safeNav === 'onePage') return <SafeOnePage shell={shell} />
   if (key === 'overview') return shell.safe ? <SafeOverview shell={shell} /> : <WorkspaceHome shell={shell} />
 
   return (
@@ -85,7 +87,10 @@ const Canvas = (): ReactElement => {
   )
 }
 
-type Args = Pick<Scenario, 'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'surface' | 'pinnedSafes'> & {
+type Args = Pick<
+  Scenario,
+  'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'surface' | 'safeNav' | 'pinnedSafes'
+> & {
   /** Where the story opens: every Safe of the workspace, or its first Safe. */
   start: 'allSafes' | 'safe'
 }
@@ -124,6 +129,7 @@ const meta = {
     role: DEFAULT_SCENARIO.role,
     tier: DEFAULT_SCENARIO.tier,
     surface: DEFAULT_SCENARIO.surface,
+    safeNav: DEFAULT_SCENARIO.safeNav,
     pinnedSafes: DEFAULT_SCENARIO.pinnedSafes,
     start: 'allSafes',
   },
@@ -143,6 +149,10 @@ const meta = {
     safes: { control: 'inline-radio', options: [1, 3, 12] },
     role: { control: 'inline-radio', options: ['admin', 'member'] },
     tier: { control: 'inline-radio', options: ['free', 'pro', 'business', 'enterprise'] },
+    safeNav: {
+      control: { type: 'inline-radio', labels: { sidebar: 'Own sidebar', tabs: 'Tabs', onePage: 'One page' } },
+      options: ['sidebar', 'tabs', 'onePage'],
+    },
     start: {
       control: { type: 'inline-radio', labels: { allSafes: 'All Safes', safe: 'First Safe' } },
       options: ['allSafes', 'safe'],
@@ -195,6 +205,28 @@ export const FreeSafeView: Story = { args: { tier: 'free', start: 'safe' } }
 export const ProWorkspace: Story = { args: { tier: 'pro' } }
 
 export const ProSafeView: Story = { args: { tier: 'pro', start: 'safe' } }
+
+/**
+ * "In page" layout: inside a Safe the sidebar stays on the Workspace, with the Safe marked in its list, and the
+ * Safe's pages are tabs under its name in the page.
+ */
+export const SafeInPage: Story = { args: { start: 'safe', safeNav: 'tabs' } }
+
+/** "In page" layout with no Workspace: no sidebar at all. The Safe page holds everything, as a lightweight Safe. */
+export const NoWorkspaceInPage: Story = {
+  args: { plan: 'free', context: 'accounts', safes: 3, start: 'safe', safeNav: 'tabs' },
+}
+
+/**
+ * "One page" layout: no tabs. The Safe header carries Send, Receive, Swap, More and settings, and the page stacks
+ * what needs you, assets, setup, activity and apps, each with a link to its full view.
+ */
+export const OnePageSafe: Story = { args: { start: 'safe', safeNav: 'onePage' } }
+
+/** "One page" with no Workspace: no sidebar, just the Safe's page. */
+export const NoWorkspaceOnePage: Story = {
+  args: { plan: 'free', context: 'accounts', safes: 3, start: 'safe', safeNav: 'onePage' },
+}
 
 /** Where the demo starts. */
 export const BusinessWorkspace: Story = { args: { tier: 'business' } }
