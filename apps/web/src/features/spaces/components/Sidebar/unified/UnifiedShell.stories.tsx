@@ -15,7 +15,15 @@ import { PAGE_MAIN_CLASS, SafeOverview, WorkspaceHome } from './HomePages'
 import { WorkspaceTransactions } from './WorkspaceTransactions'
 import { SafeOnePage } from './SafeOnePage'
 import { useShell } from './useShell'
-import { DEFAULT_SCENARIO, PLAN_OPTIONS, PREVIEW_ROUTE, SCENARIO_KEY, SWITCH_KEY, type Scenario } from './scenario'
+import {
+  DEFAULT_SCENARIO,
+  isSafeInPage,
+  PLAN_OPTIONS,
+  PREVIEW_ROUTE,
+  SCENARIO_KEY,
+  SWITCH_KEY,
+  type Scenario,
+} from './scenario'
 import { getShellPageKey, SHELL_PAGES } from './shellPages'
 
 type Location = { pathname: string; query: Record<string, string> }
@@ -78,7 +86,13 @@ const Canvas = (): ReactElement => {
 
   return (
     <main className={PAGE_MAIN_CLASS} data-testid="story-canvas">
-      <h1 className="text-2xl font-bold">{key ? SHELL_PAGES[key].label : 'Page'}</h1>
+      <h1 className="text-2xl font-bold">
+        {key === 'addressBook' && shell.safe && isSafeInPage(shell.scenario)
+          ? 'Contacts'
+          : key
+            ? SHELL_PAGES[key].label
+            : 'Page'}
+      </h1>
       <p className="text-muted-foreground">
         Today&apos;s page renders here, unchanged. This prototype is the app bar and the sidebar only.
       </p>
@@ -89,7 +103,7 @@ const Canvas = (): ReactElement => {
 
 type Args = Pick<
   Scenario,
-  'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'surface' | 'safeNav' | 'pinnedSafes'
+  'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'surface' | 'safeNav' | 'hypernative' | 'pinnedSafes'
 > & {
   /** Where the story opens: every Safe of the workspace, or its first Safe. */
   start: 'allSafes' | 'safe'
@@ -130,6 +144,7 @@ const meta = {
     tier: DEFAULT_SCENARIO.tier,
     surface: DEFAULT_SCENARIO.surface,
     safeNav: DEFAULT_SCENARIO.safeNav,
+    hypernative: DEFAULT_SCENARIO.hypernative,
     pinnedSafes: DEFAULT_SCENARIO.pinnedSafes,
     start: 'allSafes',
   },
@@ -200,7 +215,7 @@ export const DemoGreyPage: Story = { args: { surface: 'greyPage' } }
 export const FreeWorkspace: Story = { args: { tier: 'free' } }
 
 /** A Safe opened in the Workspace: a Back row, the Safe, then the Safe's own list. The address is in the bar. */
-export const FreeSafeView: Story = { args: { tier: 'free', start: 'safe' } }
+export const FreeSafeView: Story = { args: { tier: 'free', start: 'safe', safeNav: 'sidebar' } }
 
 export const ProWorkspace: Story = { args: { tier: 'pro' } }
 
@@ -210,6 +225,9 @@ export const ProSafeView: Story = { args: { tier: 'pro', start: 'safe' } }
  * "In page" layout: inside a Safe the sidebar stays on the Workspace, with the Safe marked in its list, and the
  * Safe's pages are tabs under its name in the page.
  */
+/** The earlier layout: an opened Safe takes over the sidebar, with a back button where the logo was. */
+export const OwnSidebarSafe: Story = { args: { start: 'safe', safeNav: 'sidebar' } }
+
 export const SafeInPage: Story = { args: { start: 'safe', safeNav: 'tabs' } }
 
 /** "In page" layout with no Workspace: no sidebar at all. The Safe page holds everything, as a lightweight Safe. */
@@ -251,10 +269,14 @@ export const TwelveSafes: Story = { args: { safes: 12, start: 'safe' } }
 export const Member: Story = { args: { role: 'member', start: 'safe' } }
 
 /** No workspace, one Safe: today's list in today's order, "New transaction", no All Safes and no Back row. */
-export const NoWorkspaceOneSafe: Story = { args: { plan: 'free', context: 'accounts', safes: 1, start: 'safe' } }
+export const NoWorkspaceOneSafe: Story = {
+  args: { plan: 'free', context: 'accounts', safes: 1, start: 'safe', safeNav: 'sidebar' },
+}
 
 /** No workspace, several Safes: Back leads to My accounts, the button reads "New" and the Workspace group is locked. */
-export const NoWorkspaceSeveralSafes: Story = { args: { plan: 'free', context: 'accounts', start: 'safe' } }
+export const NoWorkspaceSeveralSafes: Story = {
+  args: { plan: 'free', context: 'accounts', start: 'safe', safeNav: 'sidebar' },
+}
 
 /** All Safes with no workspace is the account list. Views across Safes are locked previews, the rest ask which Safe. */
 export const NoWorkspaceAllSafes: Story = { args: { plan: 'free', context: 'accounts', start: 'allSafes' } }

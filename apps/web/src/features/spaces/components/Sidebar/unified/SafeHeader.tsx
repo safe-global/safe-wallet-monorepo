@@ -1,16 +1,9 @@
-import { useContext, type ReactElement } from 'react'
+import { useContext, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import { ArrowDownLeft, ArrowUpRight, ChevronDown, Repeat2, Settings } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Badge } from '@safe-global/views/components/ui/badge'
-import { Button } from '@safe-global/views/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@safe-global/views/components/ui/dropdown-menu'
 import { cn } from '@safe-global/views/utils/cn'
 import css from '../styles.module.css'
 import CheckWallet from '@/components/common/CheckWallet'
@@ -18,7 +11,9 @@ import { TxModalContext } from '@/components/tx-flow'
 import { TokenTransferFlow } from '@/components/tx-flow/flows/TokenTransferFlow'
 import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
+import { CrumbCopy } from './AppBar'
 import { getSafeAddress } from './fixtures'
+import { HypernativeTags } from './HypernativeStatus'
 import { isSafeInPage } from './scenario'
 import { SHELL_PAGES, type ShellPageKey } from './shellPages'
 import { useShell, type Shell } from './useShell'
@@ -43,24 +38,21 @@ const ONE_PAGE_VIEWS: { key: ShellPageKey; label: string; isHistory?: boolean }[
   { key: 'assets', label: 'Assets' },
   { key: 'transactions', label: 'Transactions' },
   { key: 'transactions', label: 'Activity', isHistory: true },
+  { key: 'apps', label: 'Apps' },
+  { key: 'addressBook', label: 'Contacts' },
+  { key: 'settings', label: 'Settings' },
 ]
 
-/** One page: what isn't a section or a header button sits in More. */
-const MORE_ACTIONS: { key: ShellPageKey; label?: string }[] = [
-  { key: 'bridge' },
-  { key: 'stake' },
-  { key: 'earn' },
-  { key: 'apps' },
-  { key: 'addressBook', label: 'Contacts' },
-]
+/** One page: the verbs that used to be tabs, as icon buttons. Send leads, filled. */
+const ACTION_PAGES: ShellPageKey[] = ['swap', 'bridge', 'stake', 'earn']
 
 const hrefOf = (shell: Shell, key: ShellPageKey) => {
   const link = shell.getLink(key)
   return link.kind === 'pickSafe' ? undefined : link.href
 }
 
-/** The open Safe's network, signers and version. */
-export const SafeTags = (): ReactElement => {
+/** The open Safe's network, signers and version, then any tags the caller adds. */
+export const SafeTags = ({ children }: { children?: ReactNode }): ReactElement => {
   const { safe, safeLoaded } = useSafeInfo()
   const chain = useCurrentChain()
   return (
@@ -82,72 +74,60 @@ export const SafeTags = (): ReactElement => {
           )}
         </>
       )}
+      {children}
     </div>
   )
 }
 
-/** One page: the verbs that used to be tabs, as buttons beside the Safe's name. */
-const SafeActions = ({ shell }: { shell: Shell }): ReactElement => {
+/** The switch and the action bar share one look: a grey track of 28px segments with 12px labels. */
+const TRACK_CLASS = 'flex w-fit gap-0.5 rounded-[7px] bg-muted p-0.5'
+const SEGMENT_CLASS =
+  'flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-xs whitespace-nowrap transition-colors [&_svg]:size-3.5'
+const ACTION_CLASS = cn(
+  SEGMENT_CLASS,
+  'cursor-pointer text-muted-foreground hover:bg-background hover:text-foreground disabled:cursor-default disabled:opacity-50',
+)
+
+/** One page: Send, Receive, Swap, Bridge, Stake and Earn, labelled like the switch beside them. Send leads. */
+const SafeActionBar = ({ shell }: { shell: Shell }): ReactElement => {
   const { setTxFlow } = useContext(TxModalContext)
-  const swap = hrefOf(shell, 'swap')
-  const settings = hrefOf(shell, 'settings')
   return (
-    <div className="flex flex-wrap items-center gap-2" data-testid="unified-safe-actions">
+    <div role="toolbar" aria-label="Safe actions" className={TRACK_CLASS} data-testid="unified-safe-actions">
       <CheckWallet allowSpendingLimit noTooltip>
         {(isOk) => (
-          <Button size="sm" disabled={!isOk} onClick={() => setTxFlow(<TokenTransferFlow />)}>
+          <button
+            type="button"
+            className={cn(ACTION_CLASS, 'font-medium text-foreground')}
+            disabled={!isOk}
+            onClick={() => setTxFlow(<TokenTransferFlow />)}
+          >
             <ArrowUpRight aria-hidden />
             Send
-          </Button>
+          </button>
         )}
       </CheckWallet>
-      <Button size="sm" variant="secondary">
+      <button type="button" className={ACTION_CLASS}>
         <ArrowDownLeft aria-hidden />
         Receive
-      </Button>
-      {swap && (
-        <Button size="sm" variant="secondary" nativeButton={false} render={<Link href={swap} />}>
-          <Repeat2 aria-hidden />
-          Swap
-        </Button>
-      )}
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button size="sm" variant="secondary" />}>
-          More
-          <ChevronDown aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-44">
-          {MORE_ACTIONS.map(({ key, label }) => {
-            const href = hrefOf(shell, key)
-            if (!href) return null
-            const Icon = SHELL_PAGES[key].icon
-            return (
-              <DropdownMenuItem key={key} className="min-h-8 cursor-pointer gap-2" render={<Link href={href} />}>
-                <Icon aria-hidden />
-                {label ?? SHELL_PAGES[key].label}
-              </DropdownMenuItem>
-            )
-          })}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {settings && (
-        <Button
-          size="icon-sm"
-          variant="secondary"
-          aria-label="Safe settings"
-          nativeButton={false}
-          render={<Link href={settings} />}
-        >
-          <Settings aria-hidden />
-        </Button>
-      )}
+      </button>
+      {ACTION_PAGES.map((key) => {
+        const href = hrefOf(shell, key)
+        if (!href) return null
+        const { label, icon: Icon } = SHELL_PAGES[key]
+        return (
+          <Link key={key} href={href} className={ACTION_CLASS}>
+            <Icon aria-hidden />
+            {label}
+          </Link>
+        )
+      })}
     </div>
   )
 }
 
 /**
  * The open Safe heads the page instead of taking over the sidebar: with its pages as tabs, or on one page with its
- * actions beside its name and a small switch between Overview, Assets, Transactions and Activity.
+ * views (Settings last) and actions as two matching bars on one row, and its address a click away beside its name.
  */
 export const SafeHeader = (): ReactElement | null => {
   const shell = useShell()
@@ -157,51 +137,52 @@ export const SafeHeader = (): ReactElement | null => {
   const isHistory = query.tab === 'history'
   const isOnePage = shell.scenario.safeNav === 'onePage'
   const name = <h1 className="truncate text-2xl leading-none font-bold">{pickedSafe.name}</h1>
+  // Where you sign: the Overview's queue and pending Transactions.
+  const hasHypernative = shell.pageKey === 'transactions' ? !isHistory : shell.pageKey === 'overview'
 
   return (
     <header
       className={cn('mx-auto flex w-full max-w-[1440px] flex-col gap-4', css.pageMain, css.safeHeader)}
       data-testid="unified-safe-header"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span className="shrink-0">
-            <Identicon address={getSafeAddress(pickedSafe.safe)} size={36} />
+            <Identicon address={getSafeAddress(pickedSafe.safe)} size={24} />
           </span>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            {name}
-            <SafeTags />
-          </div>
+          {name}
+          <CrumbCopy text={getSafeAddress(pickedSafe.safe)} />
         </div>
-        {isOnePage && <SafeActions shell={shell} />}
+        <SafeTags>
+          <HypernativeTags showLogin={hasHypernative} />
+        </SafeTags>
       </div>
       {isOnePage && (
-        <nav
-          aria-label={`${pickedSafe.name} views`}
-          className="flex w-fit gap-0.5 rounded-[7px] bg-muted p-0.5"
-          data-testid="unified-safe-views"
-        >
-          {ONE_PAGE_VIEWS.map((view) => {
-            const href = hrefOf(shell, view.key)
-            if (!href) return null
-            const isActive = shell.pageKey === view.key && isHistory === !!view.isHistory
-            return (
-              <Link
-                key={view.label}
-                href={view.isHistory ? { ...href, query: { ...href.query, tab: 'history' } } : href}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'flex h-6 items-center rounded-[5px] px-2.5 text-xs whitespace-nowrap transition-colors',
-                  isActive
-                    ? 'bg-background font-medium text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {view.label}
-              </Link>
-            )
-          })}
-        </nav>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label={`${pickedSafe.name} views`} className={TRACK_CLASS} data-testid="unified-safe-views">
+            {ONE_PAGE_VIEWS.map((view) => {
+              const href = hrefOf(shell, view.key)
+              if (!href) return null
+              const isActive = shell.pageKey === view.key && isHistory === !!view.isHistory
+              return (
+                <Link
+                  key={view.label}
+                  href={view.isHistory ? { ...href, query: { ...href.query, tab: 'history' } } : href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    SEGMENT_CLASS,
+                    isActive
+                      ? 'bg-background font-medium text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {view.label}
+                </Link>
+              )
+            })}
+          </nav>
+          <SafeActionBar shell={shell} />
+        </div>
       )}
       {!isOnePage && (
         <nav aria-label={`${pickedSafe.name} pages`} className={cn('flex overflow-x-auto', css.safeTabs)}>

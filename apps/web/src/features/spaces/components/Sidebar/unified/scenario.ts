@@ -18,6 +18,8 @@ export type Surface = 'greyPage' | 'whitePage'
  * header. The last two keep a Workspace's sidebar, and outside a Workspace drop the sidebar.
  */
 export type SafeNav = 'sidebar' | 'tabs' | 'onePage'
+/** Hypernative for the open Safe: you're logged in, logged out, or logged in with its Guard on the Safe. */
+export type HypernativeState = 'in' | 'out' | 'guard'
 
 export type Scenario = {
   plan: PlanState
@@ -30,11 +32,12 @@ export type Scenario = {
   tier: Tier
   surface: Surface
   safeNav: SafeNav
+  hypernative: HypernativeState
   /** Safes pinned to the top of the Safes section, as `<chain>:<address>`. */
   pinnedSafes: string[]
 }
 
-/** Starts in the Business Workspace on an 8-day trial, on the new shell, where an opened Safe gets its own sidebar. */
+/** Starts in the Business Workspace on an 8-day trial, on the new shell, where an opened Safe is one page. */
 export const DEFAULT_SCENARIO: Scenario = {
   plan: 'trial',
   safes: 12,
@@ -43,7 +46,8 @@ export const DEFAULT_SCENARIO: Scenario = {
   layout: 'filter',
   tier: 'business',
   surface: 'whitePage',
-  safeNav: 'sidebar',
+  safeNav: 'onePage',
+  hypernative: 'in',
   pinnedSafes: [],
 }
 
@@ -62,7 +66,7 @@ export const isSafeInPage = ({ safeNav }: Pick<Scenario, 'safeNav'>): boolean =>
 
 /** The switch and the scenario live in localStorage, so the mobile frame (same origin) follows the outer bar. */
 export const SWITCH_KEY = 'unifiedSidebarPrototype'
-export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v6'
+export const SCENARIO_KEY = 'unifiedSidebarPrototype.scenario.v7'
 const CHANGE_EVENT = 'unified-sidebar-prototype-change'
 
 /** The stand-in page for locked items and pages with no route yet. */
@@ -124,6 +128,7 @@ const parseScenario = (raw: string | null): Scenario => {
     const isKnown =
       (scenario.layout === 'today' || scenario.layout === 'filter') &&
       ['sidebar', 'tabs', 'onePage'].includes(scenario.safeNav) &&
+      ['in', 'out', 'guard'].includes(scenario.hypernative) &&
       PLAN_OPTIONS.some((option) => option.value === scenario.plan)
     return isKnown ? scenario : DEFAULT_SCENARIO
   } catch {

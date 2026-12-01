@@ -71,6 +71,11 @@ const SAFE_NAV_OPTIONS: Option<Scenario['safeNav']>[] = [
   { value: 'tabs', label: 'Tabs' },
   { value: 'onePage', label: 'One page' },
 ]
+const HYPERNATIVE_OPTIONS: Option<Scenario['hypernative']>[] = [
+  { value: 'in', label: 'Logged in' },
+  { value: 'out', label: 'Logged out' },
+  { value: 'guard', label: 'Guard on' },
+]
 const WORKSPACE_OPTIONS: Option<WorkspaceId>[] = [
   { value: 'accounts', label: 'My accounts' },
   { value: 'free', label: 'Free' },
@@ -269,6 +274,12 @@ export const ScenarioBar = (): ReactElement | null => {
               options={SAFE_NAV_OPTIONS}
               value={scenario.safeNav}
               onChange={(safeNav) => update({ safeNav })}
+            />
+            <Segment
+              label="Hypernative"
+              options={HYPERNATIVE_OPTIONS}
+              value={scenario.hypernative}
+              onChange={(hypernative) => update({ hypernative })}
             />
             <Segment
               label="Workspace"

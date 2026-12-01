@@ -157,7 +157,7 @@ const AddressText = ({ safe, isFull }: { safe: string; isFull: boolean }): React
 }
 
 /** Copy, drawn with the bar's own outline icon. CopyButton still handles the copying and its tooltip. */
-const CrumbCopy = ({ text }: { text: string }): ReactElement => {
+export const CrumbCopy = ({ text }: { text: string }): ReactElement => {
   const [isCopied, setIsCopied] = useState(false)
   useEffect(() => {
     if (!isCopied) return

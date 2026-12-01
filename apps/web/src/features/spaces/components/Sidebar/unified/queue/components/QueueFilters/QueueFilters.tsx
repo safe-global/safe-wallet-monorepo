@@ -91,6 +91,8 @@ type QueueFiltersProps = {
   extraMenu?: ReactNode
   // Before New: the Group by menu.
   status?: ReactNode
+  // Inside a Safe page: 32px controls and no New, which the Safe header already offers.
+  compact?: boolean
 }
 
 export type AppliedPill = { section: string; title: string; values: string[]; clear: () => void }
@@ -203,10 +205,14 @@ function SafeAccountOptions({ filters, accounts }: Pick<QueueFiltersProps, 'filt
 }
 
 // SearchInput's field, with Apply filter beside the clear button when the text names a filter. Enter does the same.
-function QueueSearch({ filters }: Pick<QueueFiltersProps, 'filters'>) {
+function QueueSearch({ filters, compact }: Pick<QueueFiltersProps, 'filters' | 'compact'>) {
   const match = filters.searchMatch
   return (
-    <InputGroup variant="search" className="min-w-48 flex-1 @max-[640px]:basis-full">
+    <InputGroup
+      variant="search"
+      inputSize={compact ? 'sm' : undefined}
+      className="min-w-48 flex-1 @max-[640px]:basis-full"
+    >
       <InputGroupAddon align="inline-start">
         <Search className="size-4" />
       </InputGroupAddon>
@@ -260,17 +266,19 @@ function QueueSearch({ filters }: Pick<QueueFiltersProps, 'filters'>) {
   )
 }
 
-export function QueueToolbar({ filters, accounts, extraMenu, status }: QueueFiltersProps) {
+export function QueueToolbar({ filters, accounts, extraMenu, status, compact }: QueueFiltersProps) {
   return (
     // Under 640px of content, search takes its own row and the buttons go below.
     <div className="@container mb-5">
       <div className="flex flex-wrap items-center gap-3">
-        <QueueSearch filters={filters} />
+        <QueueSearch filters={filters} compact={compact} />
         {/* Group by sits next to search, before Filter */}
         {status}
         <DropdownMenu>
           <Tooltip delay={300}>
-            <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="outline" />} />}>
+            <TooltipTrigger
+              render={<DropdownMenuTrigger render={<Button variant="outline" size={compact ? 'sm' : undefined} />} />}
+            >
               <ListFilter />
               Filter
             </TooltipTrigger>
@@ -362,15 +370,17 @@ export function QueueToolbar({ filters, accounts, extraMenu, status }: QueueFilt
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Tooltip delay={300}>
-          <TooltipTrigger
-            render={<Button size="action" aria-label="New transaction" className="@max-[640px]:ml-auto" />}
-          >
-            <Plus className="text-green-500" aria-hidden="true" />
-            New
-          </TooltipTrigger>
-          <TooltipContent>New transaction</TooltipContent>
-        </Tooltip>
+        {!compact && (
+          <Tooltip delay={300}>
+            <TooltipTrigger
+              render={<Button size="action" aria-label="New transaction" className="@max-[640px]:ml-auto" />}
+            >
+              <Plus className="text-green-500" aria-hidden="true" />
+              New
+            </TooltipTrigger>
+            <TooltipContent>New transaction</TooltipContent>
+          </Tooltip>
+        )}
       </div>
     </div>
   )

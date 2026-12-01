@@ -5,7 +5,8 @@ import css from '../styles.module.css'
 import SpaceTransactionHistory from '../../SpaceTransactions/SpaceTransactionHistory'
 import { MOCK_SPACE_ID } from './fixtures'
 import { PAGE_MAIN_CLASS } from './HomePages'
-import { HypernativeStatus, QueuePage } from './queue/QueuePage'
+import { HypernativeStatus } from './HypernativeStatus'
+import { QueuePage } from './queue/QueuePage'
 import { isSafeInPage } from './scenario'
 import { getShellLink } from './shellPages'
 import type { Shell } from './useShell'
@@ -36,13 +37,7 @@ export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement
 
   return (
     <main className={cn(PAGE_MAIN_CLASS, css.txPage)} data-testid="unified-workspace-transactions">
-      {hasSafeHeader ? (
-        tab === 'pending' && (
-          <div className="-mb-4 flex justify-end">
-            <HypernativeStatus />
-          </div>
-        )
-      ) : (
+      {!hasSafeHeader && (
         <header className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-2xl font-bold">Transactions</h1>
@@ -76,7 +71,8 @@ export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement
         <QueuePage
           key={shell.safe ?? 'all'}
           safeName={shell.safe ? shell.pickedSafe?.name : undefined}
-          onSafeFilterCleared={shell.safe ? openAllSafes : undefined}
+          onSafeFilterCleared={shell.safe && !hasSafeHeader ? openAllSafes : undefined}
+          inSafe={hasSafeHeader}
         />
       ) : (
         <SpaceTransactionHistory spaceId={MOCK_SPACE_ID} />

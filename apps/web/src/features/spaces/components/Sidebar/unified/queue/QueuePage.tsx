@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import Link from 'next/link'
-import { Check, ShieldCheck } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import {
   Empty,
@@ -10,7 +10,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@safe-global/views/components/ui/empty'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { useIsMobile } from '@safe-global/views/hooks/use-mobile'
 import { useElementWidth } from './hooks/useElementWidth'
 import { getScenarioAccounts, getTransactionLabel } from './services/model'
@@ -29,17 +28,6 @@ import { StepsReviewDrawer } from './components/ReviewDrawer/steps/StepsReviewDr
 
 const SCENARIO = '10-safes'
 const PERSONA: Persona = 'owner'
-
-/** Hypernative's status, beside the page title as in the queue prototype. */
-export const HypernativeStatus = (): ReactElement => (
-  <Tooltip delay={300}>
-    <TooltipTrigger render={<span className="flex items-center gap-1.5 text-xs text-muted-foreground" />}>
-      <ShieldCheck className="size-4 text-success-strong" aria-hidden="true" />
-      Logged in to Hypernative
-    </TooltipTrigger>
-    <TooltipContent>Transactions are scanned before you sign</TooltipContent>
-  </Tooltip>
-)
 
 /** The queue's Safe that shares the shell Safe's name, exact first, then "Treasury" for "Treasury Main". */
 const findAccountIds = (accounts: Account[], safeName: string | undefined): string[] | undefined => {
@@ -67,10 +55,13 @@ export const QueuePage = ({
   safeName,
   onSafeFilterCleared,
   asSection,
+  inSafe,
 }: {
   safeName?: string
   onSafeFilterCleared?: () => void
   asSection?: QueueSectionMode
+  /** Under the Safe header: the Safe filter stays put and out of sight, and the toolbar is compact. */
+  inSafe?: boolean
 }): ReactElement => {
   const isMobile = useIsMobile()
   const [mainRef, contentWidth] = useElementWidth<HTMLDivElement>()
@@ -90,6 +81,18 @@ export const QueuePage = ({
     nextNonce: queue.nextNonces[account.id],
   }))
   const filters = useQueueFilters(items, accounts, PERSONA, { accounts: findAccountIds(accounts, safeName) })
+  // Inside a Safe its filter is the page itself: no pill for it, and clearing leaves it alone.
+  const otherFilters = filters.applied.filter((pill) => pill.section !== 'accounts')
+  const shownFilters = inSafe
+    ? {
+        ...filters,
+        applied: otherFilters,
+        reset: () => {
+          otherFilters.forEach((pill) => pill.clear())
+          filters.setSearch('')
+        },
+      }
+    : filters
 
   const hadSafeFilter = useRef(filters.accountFilter.length > 0)
   useEffect(() => {
@@ -257,11 +260,12 @@ export const QueuePage = ({
         ) : (
           <>
             <QueueToolbar
-              filters={filters}
+              filters={shownFilters}
               accounts={orderedAccounts}
-              status={<DisplayMenu display={display} onChange={changeDisplay} />}
+              status={<DisplayMenu display={display} onChange={changeDisplay} compact={inSafe} />}
+              compact={inSafe}
             />
-            <AppliedFilters filters={filters} />
+            <AppliedFilters filters={shownFilters} />
           </>
         )}
         {asSection && !filters.visible.length && (
@@ -286,7 +290,7 @@ export const QueuePage = ({
             </EmptyHeader>
             {items.length > 0 && (
               <EmptyContent>
-                <Button variant="outline" onClick={filters.reset}>
+                <Button variant="outline" onClick={shownFilters.reset}>
                   Clear filters
                 </Button>
               </EmptyContent>

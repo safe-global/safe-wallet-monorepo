@@ -15,16 +15,21 @@ import { DISPLAY_CHOICES, STATUS_CHOICE, type GroupBy, type QueueDisplay } from 
 export function DisplayMenu({
   display,
   onChange,
+  compact,
 }: {
   display: QueueDisplay
   onChange: (display: QueueDisplay) => void
+  // Inside a Safe page: a 32px button that names only the grouping.
+  compact?: boolean
 }) {
   const group = DISPLAY_CHOICES.find((option) => option.value === display.groupBy) ?? STATUS_CHOICE
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" aria-label={`Group by ${group.label}`} />}>
+      <DropdownMenuTrigger
+        render={<Button variant="outline" size={compact ? 'sm' : undefined} aria-label={`Group by ${group.label}`} />}
+      >
         <Rows3 />
-        Group by: {group.label}
+        {compact ? group.label : `Group by: ${group.label}`}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
