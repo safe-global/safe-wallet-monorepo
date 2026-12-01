@@ -110,6 +110,7 @@ export const playwrightSpecs = {
   },
   'smoke/dashboard.spec.ts': {
     scenarios: ['prepareBasicScenario', 'prepareDashboardScenario'],
+    flags: ['PORTFOLIO_SUMMARIES'],
   },
   'smoke/landing.spec.ts': {},
   'smoke/tx-history.spec.ts': {

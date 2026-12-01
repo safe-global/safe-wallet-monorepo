@@ -880,7 +880,7 @@ services:
       TEST_CHAIN_IS_TESTNET: 'false'
       # As on staging: default tokens and positions come from the portfolio (Zerion); without registered positions
       # the wallet falls back to trusted Transaction Service tokens.
-      TEST_CHAIN_EXTRA_FEATURES: PORTFOLIO_ENDPOINT,PORTFOLIO_SUMMARIES,POSITIONS
+      TEST_CHAIN_EXTRA_FEATURES: PORTFOLIO_ENDPOINT,POSITIONS
     depends_on:
       cfg-init:
         condition: service_completed_successfully
