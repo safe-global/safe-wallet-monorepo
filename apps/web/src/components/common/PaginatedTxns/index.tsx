@@ -105,7 +105,7 @@ const TxPage = ({
         <div className="flex flex-col items-end pt-4 pb-6 sm:pt-0">{getFilterResultCount(filter, page)}</div>
       )}
 
-      {transfersResultCount && !error && (
+      {transfersResultCount && !error && !loading && (
         <div className="flex flex-col items-end pt-4 pb-6 sm:pt-0">{transfersResultCount}</div>
       )}
 

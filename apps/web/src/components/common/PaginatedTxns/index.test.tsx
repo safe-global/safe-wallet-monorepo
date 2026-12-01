@@ -242,6 +242,30 @@ describe('PaginatedTxns with the transfers only filter', () => {
     )
   })
 
+  it('shows no count from the previous recipient while the new one loads', async () => {
+    const firstRecipient = fakerChecksummedAddress()
+    const secondRecipient = fakerChecksummedAddress()
+    let releaseSecondRecipient = () => {}
+    const secondRecipientRequested = new Promise<void>((resolve) => (releaseSecondRecipient = resolve))
+    server.use(
+      http.get(OUTGOING_TRANSFERS_URL, async ({ request }) => {
+        if (new URL(request.url).searchParams.get('to') === firstRecipient) {
+          return HttpResponse.json({ next: null, results: transfers.slice(0, 2) })
+        }
+        await secondRecipientRequested
+        return HttpResponse.json({ next: null, results: transfers.slice(2, 5) })
+      }),
+    )
+    const searchFor = renderTransfersTo(firstRecipient)
+    await screen.findByText('2 outgoing payments found')
+
+    searchFor(secondRecipient)
+
+    await waitFor(() => expect(screen.queryByText(/payments found/)).not.toBeInTheDocument())
+    releaseSecondRecipient()
+    expect(await screen.findByText('3 outgoing payments found')).toBeInTheDocument()
+  })
+
   it('hides the count and shows the error when the new recipient fails to load', async () => {
     const firstRecipient = fakerChecksummedAddress()
     const secondRecipient = fakerChecksummedAddress()
