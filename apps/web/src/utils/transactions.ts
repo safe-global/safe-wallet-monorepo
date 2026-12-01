@@ -75,6 +75,10 @@ export const deleteTransaction = async (chainId: string, safeTxHash: string, sig
     .unwrap()
 }
 
+const getCursor = (pageUrl?: string): string | undefined => {
+  return pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+}
+
 /**
  * Fetch module transactions from the gateway using RTK Query.
  * This function can be used in non-React contexts (e.g., async functions, services).
@@ -99,8 +103,7 @@ export const getModuleTransactions = async (
 ): Promise<ModuleTransactionPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(
@@ -150,8 +153,7 @@ export const getIncomingTransfers = async (
 ): Promise<IncomingTransferPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(
@@ -192,7 +194,7 @@ export const getOutgoingTransfers = async (
 ): Promise<TransferTransactionItemPage> => {
   const store = getStoreInstance()
 
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   return store
     .dispatch(
@@ -240,8 +242,7 @@ export const getMultisigTransactions = async (
 ): Promise<MultisigTransactionPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   // Convert executed string to boolean if needed (for backwards compatibility with old SDK)
   const executed =
@@ -299,8 +300,7 @@ export const getTransactionHistory = async (
 ): Promise<TransactionItemPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(
