@@ -882,6 +882,11 @@
   width: 52px;
 }
 
+/* Full width from the app bar lifts the pages' 1440px cap. */
+:global(html[data-shell-width='full']) .pageMain {
+  max-width: none;
+}
+
 /* White page elevation: a faint ring keeps the edge crisp, a soft drop lifts it. Strokes stay on controls. */
 .whitePageChrome,
 .whitePagePanel,
@@ -910,6 +915,36 @@
 
 .surfaceCard {
   transition: box-shadow 150ms ease-out;
+}
+
+/* Transactions takes the overview's cards: the table and search sit on the page like its sections do. */
+.txPage [data-slot='card'] {
+  border: 1px solid var(--border);
+  background-color: var(--background);
+}
+
+.txPage [data-slot='input-group'] {
+  border-color: var(--border);
+  background-color: var(--background);
+}
+
+:global(html[data-shell-surface='whitePage']) .txPage :is([data-slot='card'], [data-slot='input-group']) {
+  border-color: transparent;
+  box-shadow: var(--shell-shadow-1);
+}
+
+:global(html[data-shell-surface='whitePage']) .txPage [data-slot='input-group']:focus-within {
+  box-shadow: 0 0 0 1px var(--color-text-primary);
+}
+
+.txPage [data-slot='table-head'] {
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.txPage [data-slot='table-header'] [data-slot='table-row'],
+.txPage [data-slot='table-body'] [data-slot='table-row'] {
+  border-color: var(--shell-divider);
 }
 
 :global(html[data-shell-surface='whitePage']) .surfaceCard {
@@ -1515,40 +1550,4 @@ button.statusItem:is(:hover, [aria-expanded='true']) {
   height: 16px;
   flex-shrink: 0;
   stroke-width: 1.5;
-}
-
-/* The shipped Transactions page, as the prototype shows it: the table as a white card with the shell's ring and soft
-   shadow on the light grey page, a quiet header, and faint row dividers. Controls keep their strokes. */
-.txPage div:has(> table[aria-label='Pending transactions']) {
-  border-radius: 12px;
-  background-color: var(--color-background-paper);
-  box-shadow: var(--shell-shadow-1);
-}
-
-.txPage table[aria-label='Pending transactions'] thead tr,
-.txPage table[aria-label='Pending transactions'] thead th {
-  background-color: transparent;
-}
-
-.txPage table[aria-label='Pending transactions'] thead th {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--sidebar-muted, #737373);
-}
-
-.txPage table[aria-label='Pending transactions'] :is(thead tr, tbody tr) {
-  border-color: var(--shell-divider);
-}
-
-.txPage [data-slot='input-group'] {
-  background-color: var(--color-background-paper);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.txPage [data-slot='input-group']:focus-within {
-  box-shadow: inset 0 0 0 1px var(--color-text-primary);
-}
-
-.txPage [data-slot='input-group'] input {
-  background-color: transparent;
 }

@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { Check, ChevronDown, ChevronRight, Copy, House, Layers2, Menu, Moon, Plus, Sun } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  FoldHorizontal,
+  House,
+  Layers2,
+  Menu,
+  Moon,
+  Plus,
+  Sun,
+  UnfoldHorizontal,
+} from 'lucide-react'
 import IconAction from '@safe-global/views/components/common/IconAction'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
@@ -11,6 +24,7 @@ import { useDarkMode } from '@/hooks/useDarkMode'
 import { useIsBelowMd, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useAppDispatch } from '@/store'
 import { setDarkMode } from '@/store/settingsSlice'
+import useLocalStorage from '@/services/local-storage/useLocalStorage'
 import { getSafeAddress } from './fixtures'
 import SpaceChainSelector from '@/components/common/SpaceSafeBar/SpaceChainSelector'
 import SpaceNestedSafesButton from '@/components/common/SpaceSafeBar/SpaceNestedSafesButton'
@@ -172,6 +186,37 @@ const NestedSafes = (): ReactElement | null => {
   return currentData?.safes?.length ? <SpaceNestedSafesButton /> : null
 }
 
+const FULL_WIDTH_KEY = 'unifiedShell.fullWidth'
+
+/** Pages are capped at 1440px. This lifts the cap, through an attribute the page CSS reads. */
+const WidthToggle = (): ReactElement => {
+  const [isFullWidth = false, setIsFullWidth] = useLocalStorage<boolean>(FULL_WIDTH_KEY)
+
+  useEffect(() => {
+    const root = document.documentElement
+    if (isFullWidth) root.dataset.shellWidth = 'full'
+    else delete root.dataset.shellWidth
+    return () => {
+      delete root.dataset.shellWidth
+    }
+  }, [isFullWidth])
+
+  return (
+    <IconAction
+      onClick={() => setIsFullWidth(!isFullWidth)}
+      aria-label={isFullWidth ? 'Max width' : 'Full width'}
+      aria-pressed={isFullWidth}
+      data-testid="unified-width-toggle"
+    >
+      {isFullWidth ? (
+        <FoldHorizontal className="size-5" strokeWidth={ICON_STROKE} />
+      ) : (
+        <UnfoldHorizontal className="size-5" strokeWidth={ICON_STROKE} />
+      )}
+    </IconAction>
+  )
+}
+
 /** Light or dark, from the app bar. The sidebar footer no longer holds the switch. */
 const ThemeToggle = (): ReactElement => {
   const isDarkMode = useDarkMode()
@@ -308,6 +353,7 @@ export const UnifiedAppBar = ({
               <Breadcrumbs shell={shell} />
               <span className="flex-1" />
               <span className={cn('flex items-center', css.barTools)}>
+                <WidthToggle />
                 <ThemeToggle />
                 {renderTools({ showSafeTools: !!shell.safe && isWide, isCompact: false })}
               </span>

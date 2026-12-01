@@ -30,8 +30,10 @@ import type { Shell } from './useShell'
 // Every figure, name and date on these pages is made up for the demo.
 
 /** Every page in the shell: the same column, so its title sits level with the Workspace row in the sidebar. */
-export const PAGE_MAIN_CLASS =
-  'mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10'
+export const PAGE_MAIN_CLASS = cn(
+  'mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10',
+  shellCss.pageMain,
+)
 
 const usd = (value: number): string =>
   new Intl.NumberFormat('en-US', {
