@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Decorator, Meta, StoryObj } from '@storybook/react'
 import { mswLoader } from 'msw-storybook-addon'
+import { linkTo } from '@storybook/addon-links'
 import Home from '@/pages/home'
 import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, ListChecks, Minus, Sparkles } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -97,6 +98,8 @@ const ProLearnMore = () => {
 
 // Prototype: mirrors ClaimTrialModal and TrialPlanParts on dev, which aren't in this production copy yet.
 const TRIAL_DAYS = 14
+// Prototype: Start free trial opens a mock of the Stripe trial checkout.
+const TRIAL_CHECKOUT_TITLE = 'Prototypes/Stripe trial checkout (mock)'
 const TRIAL_FEATURES: { label: string | Record<'Starter' | 'Business', string>; isBusinessOnly?: boolean }[] = [
   { label: { Starter: '10 sponsored txs/month', Business: '50 sponsored txs/month' } },
   { label: 'Unlimited members' },
@@ -195,7 +198,13 @@ const TrialModal = ({ onComparePlans, onClose }: { onComparePlans: () => void; o
               )}{' '}
               <span className="font-semibold text-badge-dot-success">Free for {TRIAL_DAYS} days</span>
             </Typography>
-            <Button size="lg" weight="semibold" accentIcon className="w-full" onClick={onClose}>
+            <Button
+              size="lg"
+              weight="semibold"
+              accentIcon
+              className="w-full"
+              onClick={() => linkTo(TRIAL_CHECKOUT_TITLE, size.planName)()}
+            >
               Start free trial
               <ArrowRight data-icon="inline-end" />
             </Button>
@@ -606,4 +615,9 @@ export const BannerCarousel: Story = {
   render: () => <CurrentPage />,
   parameters: prototypeSetup.parameters,
   decorators: [prototypeSetup.decorator, withFooterCarousel, withPageSwitch],
+}
+
+export const FullFlow: Story = {
+  ...BannerCarousel,
+  name: 'Full flow, from banner to Workspace setup',
 }
