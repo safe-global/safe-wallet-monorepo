@@ -15,12 +15,14 @@ import * as useBalances from '@/hooks/useBalances'
 import * as useTrustedTokenBalances from '@/hooks/loadables/useTrustedTokenBalances'
 import * as chainHooks from '@/hooks/useChains'
 import * as payFromSafeHooks from '@/features/fee-payment/public/hooks/useResolvedGasToken'
+import * as payFromSafeEnabledHooks from '@/features/fee-payment/public/hooks/useIsPayFromSafeEnabled'
 import * as sharedTxHooks from '@/components/tx/shared/hooks'
 import * as remoteSafeAppsHooks from '@/hooks/safe-apps/useRemoteSafeApps'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { act, fireEvent, waitFor, within } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
+import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/server'
 import { AbiCoder } from 'ethers'
@@ -134,33 +136,28 @@ describe('CreateTokenTransfer', () => {
   // With `delayError`, react-hook-form parked the "Invalid address format" from the typed search text
   // in a form-wide timer that setValue never cancelled and that the blur of ANY field flushed.
   it('does not bring back the search-text validation error when another field blurs', async () => {
-    jest.useFakeTimers()
-    try {
-      const contact = '0x1111111111111111111111111111111111111111'
-      const { getByLabelText, getByText, queryByText, getByTestId } = renderCreateTokenTransfer(
-        {},
-        { initialReduxState: { addressBook: { '4': { [contact]: 'E2E Contact' } } } },
-      )
+    const contact = '0x1111111111111111111111111111111111111111'
+    const { getByLabelText, getByText, queryByText, getByTestId } = renderCreateTokenTransfer(
+      {},
+      { initialReduxState: { addressBook: { '4': { [contact]: 'E2E Contact' } } } },
+    )
 
-      // waitFor advances the fake timers, so the debounced labels settle deterministically.
-      fireEvent.input(getByLabelText('Recipient address', { exact: false }), { target: { value: 'E2E' } })
-      await waitFor(() => expect(getByText('Invalid address format')).toBeInTheDocument())
+    // waitFor advances the fake timers, so the debounced labels settle deterministically.
+    fireEvent.input(getByLabelText('Recipient address', { exact: false }), { target: { value: 'E2E' } })
+    await waitFor(() => expect(getByText('Invalid address format')).toBeInTheDocument())
 
-      fireEvent.click(getByText('E2E Contact'))
-      await waitFor(() => expect(getByTestId('address-book-recipient')).toBeInTheDocument())
-      await waitFor(() => expect(queryByText('Invalid address format')).not.toBeInTheDocument())
+    fireEvent.click(getByText('E2E Contact'))
+    await waitFor(() => expect(getByTestId('address-book-recipient')).toBeInTheDocument())
+    await waitFor(() => expect(queryByText('Invalid address format')).not.toBeInTheDocument())
 
-      // Real focus moves, not fireEvent.blur: React maps onBlur to focusout.
-      act(() => getByTestId('token-amount-field').focus())
-      act(() => getByTestId('max-btn').focus())
-      // A flushed stale error lands on the next tick; the label would show it after its 500ms
-      // display debounce, which is only scheduled once that first render has happened.
-      act(() => jest.advanceTimersByTime(100))
-      await act(async () => jest.advanceTimersByTime(1000))
-      expect(queryByText('Invalid address format')).not.toBeInTheDocument()
-    } finally {
-      jest.useRealTimers()
-    }
+    // Real focus moves, not fireEvent.blur: React maps onBlur to focusout.
+    act(() => getByTestId('token-amount-field').focus())
+    act(() => getByTestId('max-btn').focus())
+    // A flushed stale error lands on the next tick; the label would show it after its 500ms
+    // display debounce, which is only scheduled once that first render has happened.
+    act(() => jest.advanceTimersByTime(100))
+    await act(async () => jest.advanceTimersByTime(1000))
+    expect(queryByText('Invalid address format')).not.toBeInTheDocument()
   })
 
   const mockSpendingLimitToken = () => {
@@ -391,6 +388,34 @@ describe('CreateTokenTransfer', () => {
     expect(input?.value).toBe(USDC_ADDRESS)
   })
 
+  it('keeps the picked token while the balances load again', async () => {
+    const eth = balanceBuilder().build()
+    const usdc = balanceBuilder()
+      .with({ tokenInfo: erc20TokenBuilder().with({ address: USDC_ADDRESS, name: 'USD Coin' }).build() })
+      .build()
+    const balances = { fiatTotal: '0', items: [eth, usdc] }
+    const trustedBalances = jest
+      .spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
+      .mockReturnValue([balances, undefined, false])
+    const flow = (
+      <SafeShieldProvider>
+        <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={jest.fn()}>
+          <CreateTokenTransfer />
+        </TxFlowProvider>
+      </SafeShieldProvider>
+    )
+    const { user, getByTestId, findByRole, rerender } = renderWithUser(flow)
+    await user.click(within(getByTestId('token-selector')).getByRole('combobox'))
+    await user.click(await findByRole('option', { name: /USD Coin/ }))
+
+    trustedBalances.mockReturnValue([undefined, undefined, true])
+    rerender(flow)
+    trustedBalances.mockReturnValue([balances, undefined, false])
+    rerender(flow)
+
+    expect(getByTestId('token-selector').querySelector('input')?.value).toBe(USDC_ADDRESS)
+  })
+
   // Test exactly how SendButton opens the flow - only tokenAddress is passed
   it('should preselect token when opened from SendButton (only tokenAddress passed)', () => {
     const mockBalances = {
@@ -512,8 +537,10 @@ describe('CreateTokenTransfer', () => {
     expect(input?.value).toBe(USDC_ADDRESS)
   })
 
-  describe('GTF fee banner', () => {
+  describe('Pay from Safe fee banner', () => {
     const useHasFeatureSpy = jest.spyOn(chainHooks, 'useHasFeature')
+    // Pay from Safe follows the chain's relayer, not a feature flag
+    const isPayFromSafeEnabledSpy = jest.spyOn(payFromSafeEnabledHooks, 'useIsPayFromSafeEnabled')
     const useResolvedGasTokenSpy = jest.spyOn(payFromSafeHooks, 'useResolvedGasToken')
 
     const mockResolvedToSentToken = () =>
@@ -552,33 +579,36 @@ describe('CreateTokenTransfer', () => {
 
     it('shows fee banner after MAX click when resolved gas token equals sent token', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       mockResolvedToSentToken()
 
       const { user, getByTestId, queryByTestId } = renderCreateTokenTransfer()
 
-      expect(queryByTestId('gtf-fee-banner')).not.toBeInTheDocument()
+      expect(queryByTestId('pay-from-safe-fee-banner')).not.toBeInTheDocument()
 
       await user.click(getByTestId('max-btn'))
 
       await waitFor(() => {
-        expect(getByTestId('gtf-fee-banner')).toBeInTheDocument()
+        expect(getByTestId('pay-from-safe-fee-banner')).toBeInTheDocument()
       })
     })
 
-    it('does not show fee banner when GTF is disabled', async () => {
+    it('does not show fee banner when Pay from Safe is disabled', async () => {
       useHasFeatureSpy.mockImplementation(() => false)
+      isPayFromSafeEnabledSpy.mockReturnValue(false)
       mockBalancesForPayFromSafe()
 
       const { user, getByTestId, queryByTestId } = renderCreateTokenTransfer()
 
       await user.click(getByTestId('max-btn'))
 
-      expect(queryByTestId('gtf-fee-banner')).not.toBeInTheDocument()
+      expect(queryByTestId('pay-from-safe-fee-banner')).not.toBeInTheDocument()
     })
 
     it('does not show fee banner when resolved gas token differs from sent token', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       // Resolve to a different address → sent ≠ fee → banner should stay hidden even after MAX
       useResolvedGasTokenSpy.mockReturnValue({
@@ -590,11 +620,12 @@ describe('CreateTokenTransfer', () => {
 
       await user.click(getByTestId('max-btn'))
 
-      expect(queryByTestId('gtf-fee-banner')).not.toBeInTheDocument()
+      expect(queryByTestId('pay-from-safe-fee-banner')).not.toBeInTheDocument()
     })
 
     it('dismisses fee banner on close button click', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       mockResolvedToSentToken()
 
@@ -603,17 +634,18 @@ describe('CreateTokenTransfer', () => {
       await user.click(getByTestId('max-btn'))
 
       await waitFor(() => {
-        expect(getByTestId('gtf-fee-banner')).toBeInTheDocument()
+        expect(getByTestId('pay-from-safe-fee-banner')).toBeInTheDocument()
       })
 
       await user.click(getByLabelText('Dismiss fee banner'))
 
-      expect(queryByTestId('gtf-fee-banner')).not.toBeInTheDocument()
+      expect(queryByTestId('pay-from-safe-fee-banner')).not.toBeInTheDocument()
     })
 
     // The fee banner renders as an info alert, not the plain default
     it('renders the fee banner with the info alert styling, not the plain default alert', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       mockResolvedToSentToken()
 
@@ -622,10 +654,10 @@ describe('CreateTokenTransfer', () => {
       await user.click(getByTestId('max-btn'))
 
       await waitFor(() => {
-        expect(getByTestId('gtf-fee-banner')).toBeInTheDocument()
+        expect(getByTestId('pay-from-safe-fee-banner')).toBeInTheDocument()
       })
 
-      expect(getByTestId('gtf-fee-banner')).toHaveClass(
+      expect(getByTestId('pay-from-safe-fee-banner')).toHaveClass(
         'bg-[var(--color-info-background)]',
         'text-foreground',
         'border-transparent',
@@ -634,6 +666,7 @@ describe('CreateTokenTransfer', () => {
 
     it('renders the standard info icon inside the fee banner', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       mockResolvedToSentToken()
 
@@ -642,10 +675,10 @@ describe('CreateTokenTransfer', () => {
       await user.click(getByTestId('max-btn'))
 
       await waitFor(() => {
-        expect(getByTestId('gtf-fee-banner')).toBeInTheDocument()
+        expect(getByTestId('pay-from-safe-fee-banner')).toBeInTheDocument()
       })
 
-      expect(getByTestId('gtf-fee-banner').querySelector('svg.lucide-info')).toBeInTheDocument()
+      expect(getByTestId('pay-from-safe-fee-banner').querySelector('svg.lucide-info')).toBeInTheDocument()
     })
   })
 
