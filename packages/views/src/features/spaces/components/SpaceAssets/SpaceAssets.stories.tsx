@@ -6,6 +6,7 @@ import { FiatChange } from '@safe-global/views/components/balances/AssetsTable/F
 import SignersList from '@safe-global/views/features/spaces/components/SpaceQueue/SignersList'
 import AssetLogo from './AssetLogo'
 import { AssetHoldingRow, AssetsGroupRow, AssetsNoteRow } from './AssetsRows'
+import SpaceAssetsHeader from './SpaceAssetsHeader'
 import SpaceAssetsTable from './SpaceAssetsTable'
 import SpaceAssetsToolbar from './SpaceAssetsToolbar'
 import SpaceAssetsTotals from './SpaceAssetsTotals'
@@ -132,6 +133,19 @@ export const TotalsPartial: Story = {
 export const TotalsLoading: Story = {
   tags: ['skip-visual-test'],
   render: () => <SpaceAssetsTotals total="" tokens="" positions="" isLoading isPartial={false} />,
+}
+
+/** Export CSV downloads every Safe account, network and asset in USD, whatever the search and filters */
+export const HeaderExport: Story = {
+  render: () => <SpaceAssetsHeader onExport={fn()} />,
+}
+
+export const HeaderExporting: Story = {
+  render: () => <SpaceAssetsHeader onExport={fn()} isExporting />,
+}
+
+export const HeaderExportFailed: Story = {
+  render: () => <SpaceAssetsHeader onExport={fn()} exportError />,
 }
 
 export const ToolbarWithFilters: Story = {
