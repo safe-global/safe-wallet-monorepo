@@ -552,6 +552,57 @@ describe('tx-history-filter', () => {
       )
     })
 
+    it('sends the incoming recipient and token without the chain prefix', () => {
+      fetchFilteredTxHistory(
+        '1',
+        SAFE,
+        { type: 'Incoming' as TxFilterType, filter: { to: `eth:${RECIPIENT}`, token_address: `eth:${USDC}` } },
+        false,
+        false,
+      )
+
+      expect(transactionUtils.getIncomingTransfers).toHaveBeenCalledWith(
+        '1',
+        SAFE,
+        expect.objectContaining({ to: RECIPIENT, token_address: USDC }),
+        undefined,
+      )
+    })
+
+    it('sends the address called without the chain prefix', () => {
+      fetchFilteredTxHistory(
+        '1',
+        SAFE,
+        { type: 'Outgoing' as TxFilterType, filter: { to: `eth:${RECIPIENT}` } },
+        false,
+        false,
+      )
+
+      expect(transactionUtils.getMultisigTransactions).toHaveBeenCalledWith(
+        '1',
+        SAFE,
+        expect.objectContaining({ to: RECIPIENT }),
+        undefined,
+      )
+    })
+
+    it('sends the module filter address without the chain prefix', () => {
+      fetchFilteredTxHistory(
+        '1',
+        SAFE,
+        { type: 'Module-based' as TxFilterType, filter: { to: `eth:${RECIPIENT}` } },
+        false,
+        false,
+      )
+
+      expect(transactionUtils.getModuleTransactions).toHaveBeenCalledWith(
+        '1',
+        SAFE,
+        expect.objectContaining({ to: RECIPIENT }),
+        undefined,
+      )
+    })
+
     it('ignores the transfers flag on an incoming filter', () => {
       fetchFilteredTxHistory(
         '1',

@@ -84,6 +84,13 @@ const withoutChainPrefix = (address: string | undefined): string | undefined => 
   return address ? parsePrefixedAddress(address).address : undefined
 }
 
+// A hand-edited URL can carry prefixed addresses, e.g. `?to=eth:0x…`
+const withoutChainPrefixes = (filter: TxFilter['filter']): TxFilter['filter'] => ({
+  ...filter,
+  to: withoutChainPrefix(filter.to),
+  ...('token_address' in filter && { token_address: withoutChainPrefix(filter.token_address) }),
+})
+
 export const _isModuleFilter = (filter: TxFilter['filter']): filter is ModuleTxFilter => {
   return 'module' in filter
 }
@@ -178,7 +185,7 @@ export const fetchFilteredTxHistory = async (
   pageUrl?: string,
 ): Promise<IncomingTransferPage | MultisigTransactionPage | ModuleTransactionPage | TransferTransactionItemPage> => {
   const fetchPage = () => {
-    const filter = filterData.filter
+    const filter = withoutChainPrefixes(filterData.filter)
 
     switch (filterData.type) {
       case TxFilterType.INCOMING: {
@@ -205,8 +212,8 @@ export const fetchFilteredTxHistory = async (
               trusted: hideUntrustedTxs,
               execution_date__gte: 'execution_date__gte' in filter ? filter.execution_date__gte : undefined,
               execution_date__lte: 'execution_date__lte' in filter ? filter.execution_date__lte : undefined,
-              to: withoutChainPrefix(filter.to),
-              token_address: 'token_address' in filter ? withoutChainPrefix(filter.token_address) : undefined,
+              to: filter.to,
+              token_address: 'token_address' in filter ? filter.token_address : undefined,
             },
             pageUrl,
           )
