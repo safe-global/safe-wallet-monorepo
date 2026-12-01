@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import ChainLogos from './ChainLogos'
-import ContactCell from './ContactCell'
+import ContactCell, { CONTACT_AVATAR_SIZE } from './ContactCell'
 import GroupedAddress from './GroupedAddress'
 import { ADDRESSES, ALL_CHAINS, CHAINS } from './mocks/fixtures'
 
@@ -30,7 +30,7 @@ export const Contact: Story = {
         <ContactCell
           name="Treasury"
           address={ADDRESSES.treasury}
-          avatar={<Identicon address={ADDRESSES.treasury} size={24} />}
+          avatar={<Identicon address={ADDRESSES.treasury} size={CONTACT_AVATAR_SIZE} />}
         />
       </Row>
       <Row label="Default avatar">

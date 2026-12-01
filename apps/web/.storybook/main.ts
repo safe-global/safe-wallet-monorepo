@@ -12,7 +12,10 @@ const __dirname = path.dirname(__filename)
 const packageJsonPath = path.join(__dirname, '../package.json')
 const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf-8'))
 
-process.env.NEXT_PUBLIC_APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || packageJson.version
+// Fixed so a version bump does not change every screenshot that renders the footer
+const APP_VERSION = 'vistest'
+
+process.env.NEXT_PUBLIC_APP_VERSION = APP_VERSION
 process.env.NEXT_PUBLIC_APP_HOMEPAGE = process.env.NEXT_PUBLIC_APP_HOMEPAGE || packageJson.homepage
 
 const config: StorybookConfig = {
@@ -177,6 +180,27 @@ const config: StorybookConfig = {
       ],
     })
 
+    // Without fixed shared chunks, webpack copies a module that many stories import into each story's chunk,
+    // and the copies run the CI build out of memory. Modules used by 10+ stories go into one shared chunk instead.
+    const sharedChunk = (name: string, test: RegExp, priority: number) => ({
+      name,
+      test,
+      priority,
+      chunks: 'all' as const,
+      minChunks: 10,
+    })
+    config.optimization = {
+      ...config.optimization,
+      splitChunks: {
+        ...config.optimization?.splitChunks,
+        cacheGroups: {
+          vendors: sharedChunk('vendors', /[\\/]node_modules[\\/]/, -10),
+          packages: sharedChunk('packages', /[\\/]packages[\\/](views|utils|store|theme)[\\/]/, -15),
+          app: sharedChunk('app', /[\\/]apps[\\/]web[\\/]src[\\/]/, -20),
+        },
+      },
+    }
+
     return config
   },
 
@@ -186,7 +210,7 @@ const config: StorybookConfig = {
   env: (config) => ({
     ...config,
     NEXT_PUBLIC_HUBSPOT_CONFIG: process.env.NEXT_PUBLIC_HUBSPOT_CONFIG ?? '',
-    NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || packageJson.version,
+    NEXT_PUBLIC_APP_VERSION: APP_VERSION,
     NEXT_PUBLIC_APP_HOMEPAGE: process.env.NEXT_PUBLIC_APP_HOMEPAGE || packageJson.homepage,
     // Enable official host features (logo, branding) in Storybook
     NEXT_PUBLIC_IS_OFFICIAL_HOST: 'true',
