@@ -399,6 +399,25 @@ describe('TxFilterForm Component Tests', () => {
       expect(lastPushedQuery()).not.toHaveProperty('token_address')
     })
 
+    it('leaves the amount and nonce out of the URL when switched to who was paid', async () => {
+      renderComponent()
+      selectOutgoing()
+      await act(async () => {
+        fireEvent.change(screen.getByTestId('amount-input'), { target: { value: '1' } })
+        fireEvent.change(screen.getByTestId('nonce-input'), { target: { value: '64' } })
+      })
+      await typeRecipient()
+      await act(async () => {
+        fireEvent.click(paidOption())
+      })
+
+      await apply()
+
+      expect(lastPushedQuery()).toMatchObject({ type: 'Outgoing', to: RECIPIENT, transfers: 'true' })
+      expect(lastPushedQuery()).not.toHaveProperty('value')
+      expect(lastPushedQuery()).not.toHaveProperty('nonce')
+    })
+
     it('puts the transfers flag in the URL when applied with who was paid', async () => {
       renderComponent()
       selectOutgoing()
