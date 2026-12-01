@@ -4,7 +4,7 @@ name: Web Release CI
 # for every push to a release branch. Web Release ships a commit only after this workflow
 # succeeded for it.
 on:
-  # No paths filter: Web Release needs a run for every commit, including the branch creation.
+  # No paths filter: Web Release needs a run for the branch head, also after the branch creation.
   push:
     branches:
       - 'release/*-web'
@@ -12,8 +12,9 @@ on:
 permissions: {}
 
 concurrency:
+  # Web Release ships only the branch head, so the run of an older push is not needed.
   group: web-release-ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   checks:

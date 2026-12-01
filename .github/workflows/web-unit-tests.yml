@@ -20,7 +20,7 @@ on:
 concurrency:
   # A fixed name, because in a called workflow github.workflow is the name of the caller.
   group: web-unit-tests-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/heads/release/') }}
+  cancel-in-progress: true
 
 permissions: {}
 
