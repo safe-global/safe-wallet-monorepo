@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { ChevronDown, ListFilter } from 'lucide-react'
+import { ListFilter } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import TagMenu, { existingTagIds, sameTagIds, type TagActions } from './TagMenu'
@@ -17,7 +17,7 @@ export type TagFilterDropdownProps = {
   onFiltersChanged?: (tagIds: number[]) => void
 }
 
-/** The Filters dropdown: tick any number of tags; a tag created here isn't ticked, as it has no contacts yet. */
+/** The Filter dropdown: tick any number of tags; a tag created here isn't ticked, as it has no contacts yet. */
 const TagFilterDropdown = ({
   tags,
   value,
@@ -45,13 +45,12 @@ const TagFilterDropdown = ({
       triggerContent={
         <>
           <ListFilter aria-hidden="true" data-icon="inline-start" />
-          Filters
+          Filter
           {selected.length > 0 && (
             <Badge variant="secondary" size="sm" data-testid="tag-menu-count">
               {selected.length}
             </Badge>
           )}
-          <ChevronDown className="text-muted-foreground size-4" aria-hidden="true" />
         </>
       }
       tags={tags}

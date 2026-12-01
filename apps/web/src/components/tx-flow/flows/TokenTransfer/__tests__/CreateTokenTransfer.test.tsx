@@ -22,6 +22,7 @@ import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-app
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { act, fireEvent, waitFor, within } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
+import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/server'
 import { AbiCoder } from 'ethers'
@@ -135,33 +136,28 @@ describe('CreateTokenTransfer', () => {
   // With `delayError`, react-hook-form parked the "Invalid address format" from the typed search text
   // in a form-wide timer that setValue never cancelled and that the blur of ANY field flushed.
   it('does not bring back the search-text validation error when another field blurs', async () => {
-    jest.useFakeTimers()
-    try {
-      const contact = '0x1111111111111111111111111111111111111111'
-      const { getByLabelText, getByText, queryByText, getByTestId } = renderCreateTokenTransfer(
-        {},
-        { initialReduxState: { addressBook: { '4': { [contact]: 'E2E Contact' } } } },
-      )
+    const contact = '0x1111111111111111111111111111111111111111'
+    const { getByLabelText, getByText, queryByText, getByTestId } = renderCreateTokenTransfer(
+      {},
+      { initialReduxState: { addressBook: { '4': { [contact]: 'E2E Contact' } } } },
+    )
 
-      // waitFor advances the fake timers, so the debounced labels settle deterministically.
-      fireEvent.input(getByLabelText('Recipient address', { exact: false }), { target: { value: 'E2E' } })
-      await waitFor(() => expect(getByText('Invalid address format')).toBeInTheDocument())
+    // waitFor advances the fake timers, so the debounced labels settle deterministically.
+    fireEvent.input(getByLabelText('Recipient address', { exact: false }), { target: { value: 'E2E' } })
+    await waitFor(() => expect(getByText('Invalid address format')).toBeInTheDocument())
 
-      fireEvent.click(getByText('E2E Contact'))
-      await waitFor(() => expect(getByTestId('address-book-recipient')).toBeInTheDocument())
-      await waitFor(() => expect(queryByText('Invalid address format')).not.toBeInTheDocument())
+    fireEvent.click(getByText('E2E Contact'))
+    await waitFor(() => expect(getByTestId('address-book-recipient')).toBeInTheDocument())
+    await waitFor(() => expect(queryByText('Invalid address format')).not.toBeInTheDocument())
 
-      // Real focus moves, not fireEvent.blur: React maps onBlur to focusout.
-      act(() => getByTestId('token-amount-field').focus())
-      act(() => getByTestId('max-btn').focus())
-      // A flushed stale error lands on the next tick; the label would show it after its 500ms
-      // display debounce, which is only scheduled once that first render has happened.
-      act(() => jest.advanceTimersByTime(100))
-      await act(async () => jest.advanceTimersByTime(1000))
-      expect(queryByText('Invalid address format')).not.toBeInTheDocument()
-    } finally {
-      jest.useRealTimers()
-    }
+    // Real focus moves, not fireEvent.blur: React maps onBlur to focusout.
+    act(() => getByTestId('token-amount-field').focus())
+    act(() => getByTestId('max-btn').focus())
+    // A flushed stale error lands on the next tick; the label would show it after its 500ms
+    // display debounce, which is only scheduled once that first render has happened.
+    act(() => jest.advanceTimersByTime(100))
+    await act(async () => jest.advanceTimersByTime(1000))
+    expect(queryByText('Invalid address format')).not.toBeInTheDocument()
   })
 
   const mockSpendingLimitToken = () => {
@@ -390,6 +386,34 @@ describe('CreateTokenTransfer', () => {
     // The input should still have USDC address even though balances aren't loaded
     // This is the critical test - does the form preserve the token address?
     expect(input?.value).toBe(USDC_ADDRESS)
+  })
+
+  it('keeps the picked token while the balances load again', async () => {
+    const eth = balanceBuilder().build()
+    const usdc = balanceBuilder()
+      .with({ tokenInfo: erc20TokenBuilder().with({ address: USDC_ADDRESS, name: 'USD Coin' }).build() })
+      .build()
+    const balances = { fiatTotal: '0', items: [eth, usdc] }
+    const trustedBalances = jest
+      .spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
+      .mockReturnValue([balances, undefined, false])
+    const flow = (
+      <SafeShieldProvider>
+        <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={jest.fn()}>
+          <CreateTokenTransfer />
+        </TxFlowProvider>
+      </SafeShieldProvider>
+    )
+    const { user, getByTestId, findByRole, rerender } = renderWithUser(flow)
+    await user.click(within(getByTestId('token-selector')).getByRole('combobox'))
+    await user.click(await findByRole('option', { name: /USD Coin/ }))
+
+    trustedBalances.mockReturnValue([undefined, undefined, true])
+    rerender(flow)
+    trustedBalances.mockReturnValue([balances, undefined, false])
+    rerender(flow)
+
+    expect(getByTestId('token-selector').querySelector('input')?.value).toBe(USDC_ADDRESS)
   })
 
   // Test exactly how SendButton opens the flow - only tokenAddress is passed
