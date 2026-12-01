@@ -21,7 +21,7 @@ import DatePickerInput from '@/components/common/DatePickerInput'
 import { validateAmount } from '@safe-global/utils/utils/validation'
 import { trackEvent } from '@/services/analytics'
 import { TX_LIST_EVENTS } from '@/services/analytics/events/txList'
-import { txFilter, useTxFilter, TxFilterType, type TxFilter } from '@/utils/tx-history-filter'
+import { txFilter, useTxFilter, isTransfersOnlyFilter, TxFilterType, type TxFilter } from '@/utils/tx-history-filter'
 import { useCurrentChain } from '@/hooks/useChains'
 import NumberField from '@/components/common/NumberField'
 
@@ -111,13 +111,19 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
   const hasRecipient = isMultisigFilter && !!recipient
   const isTransfersOnly = hasRecipient && watch(TxFilterFormFieldNames.TRANSFERS)
 
+  // A link with a recipient already carries a choice
+  const chosenTransfersRef = useRef(
+    filter?.type === TxFilterType.MULTISIG && filter.filter.to ? isTransfersOnlyFilter(filter) : undefined,
+  )
+
   // Amount and nonce only work with the "Address called" search, so keep it when either is filled
   const hadRecipientRef = useRef(!!recipient)
   useEffect(() => {
     if (hadRecipientRef.current === !!recipient) return
     hadRecipientRef.current = !!recipient
     const hasAmountOrNonce = !!getValues(TxFilterFormFieldNames.AMOUNT) || !!getValues(TxFilterFormFieldNames.NONCE)
-    setValue(TxFilterFormFieldNames.TRANSFERS, !!recipient && !hasAmountOrNonce, { shouldDirty: true })
+    const isTransfers = !!recipient && !hasAmountOrNonce && (chosenTransfersRef.current ?? true)
+    setValue(TxFilterFormFieldNames.TRANSFERS, isTransfers, { shouldDirty: true })
   }, [recipient, getValues, setValue])
 
   const { dirtyFields, isValid } = useFormState({ control })
@@ -247,7 +253,10 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
                           </FieldLegend>
                           <RadioGroup
                             value={field.value ? RecipientMatch.PAID : RecipientMatch.CALLED}
-                            onValueChange={(value) => field.onChange(value === RecipientMatch.PAID)}
+                            onValueChange={(value) => {
+                              chosenTransfersRef.current = value === RecipientMatch.PAID
+                              field.onChange(chosenTransfersRef.current)
+                            }}
                           >
                             {RECIPIENT_MATCH_OPTIONS.map(({ value, label, description }) => (
                               <Field key={value} orientation="horizontal">

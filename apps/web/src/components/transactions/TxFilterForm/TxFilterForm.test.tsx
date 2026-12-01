@@ -328,6 +328,50 @@ describe('TxFilterForm Component Tests', () => {
       expect(screen.getByTestId('nonce-input')).toBeInTheDocument()
     })
 
+    it('keeps address called when the recipient is cleared and typed again', async () => {
+      renderComponent()
+      selectOutgoing()
+      await typeRecipient()
+      await act(async () => {
+        fireEvent.click(calledOption())
+      })
+
+      await typeRecipient('')
+      await typeRecipient()
+
+      expect(calledOption()).toBeChecked()
+    })
+
+    it('keeps address called from a link when the recipient is typed again', async () => {
+      ;(useRouter as jest.Mock).mockReturnValue({ ...mockRouter, query: { type: 'Outgoing', to: RECIPIENT } })
+      renderComponent()
+
+      await typeRecipient('')
+      await typeRecipient()
+
+      expect(calledOption()).toBeChecked()
+    })
+
+    it('selects address called over a chosen who was paid when a nonce is filled before the recipient', async () => {
+      renderComponent()
+      selectOutgoing()
+      await typeRecipient()
+      await act(async () => {
+        fireEvent.click(calledOption())
+      })
+      await act(async () => {
+        fireEvent.click(paidOption())
+      })
+      await typeRecipient('')
+      await act(async () => {
+        fireEvent.change(screen.getByTestId('nonce-input'), { target: { value: '64' } })
+      })
+
+      await typeRecipient()
+
+      expect(calledOption()).toBeChecked()
+    })
+
     it('puts the token address in the URL when applied with who was paid', async () => {
       const token = fakerChecksummedAddress()
       renderComponent()
