@@ -156,7 +156,7 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
       <FormProvider {...formMethods}>
         <form onSubmit={handleSubmit(onSubmit)}>
           <div data-testid="filter-modal" className="flex min-w-0 flex-col md:min-h-[320px] md:flex-row">
-            <div className="w-full shrink-0 p-6 md:w-[220px] md:p-8">
+            <div className="w-full shrink-0 p-6 md:w-[220px]">
               <div className="flex w-full flex-col">
                 <Label className={css.filterSectionTitle}>Transaction type</Label>
                 <Controller
@@ -185,12 +185,12 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
 
             <Separator orientation="vertical" className="hidden md:block md:self-stretch" />
 
-            <div className="w-full min-w-0 flex-1 p-6 md:p-8">
+            <div className="w-full min-w-0 flex-1 p-6">
               <div className="flex w-full flex-col">
                 <Label className={css.filterSectionTitle}>Parameters</Label>
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
                   {!isModuleFilter && (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="-mb-3 grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className={css.paramField} data-testid="start-date">
                         <DatePickerInput
                           name={TxFilterFormFieldNames.DATE_FROM}
@@ -348,7 +348,7 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
                 </div>
               </div>
 
-              <div className="mt-6 flex justify-end gap-2">
+              <div className="mt-4 flex justify-end gap-2">
                 <Button
                   data-testid="clear-btn"
                   type="button"
