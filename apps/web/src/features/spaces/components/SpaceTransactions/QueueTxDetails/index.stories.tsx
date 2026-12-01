@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import type { TokenInfo, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { createMockStory } from '@/stories/mocks'
+import { createMockStory } from '@/stories/mocks/createMockStory'
 import QueueTxDetails from '.'
 
 const SAFE = '0xA77DE01e157f9f57C7c4A326eeE9C4874D0598b6'
@@ -137,7 +137,7 @@ const QueueTxDetailsVariants = () => (
   <div className="grid max-w-xl grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 text-sm">
     {VARIANTS.map(([label, transaction]) => (
       <div key={label} className="contents">
-        <span className="flex items-center gap-1.5 rounded-md bg-muted px-2 py-1">
+        <span className="flex">
           <QueueTxDetails.Type tx={transaction} />
         </span>
         <span className="min-w-0">

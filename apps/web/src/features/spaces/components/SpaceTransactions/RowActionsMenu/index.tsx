@@ -13,13 +13,14 @@ import RowActionsMenuView, {
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import CheckWallet from '@/components/common/CheckWallet'
 import Track from '@/components/common/Track'
-import { TokenTransferFlow } from '@/components/tx-flow/flows'
+import { TokenTransferFlow } from '@/components/tx-flow/flows/TokenTransferFlow'
 import RejectTxFlow from '@/components/tx-flow/flows/RejectTx'
 import { useIsNonceDeletable } from '@/components/tx-flow/flows/ReplaceTx'
 import useSetScopedTxFlow from '@/components/tx-flow/safe-scope/useSetScopedTxFlow'
 import { AppRoutes } from '@/config/routes'
 import { useChain } from '@/hooks/useChains'
 import useIsPending from '@/hooks/useIsPending'
+import useIsSafeOwner from '@/hooks/useIsSafeOwner'
 import useOrigin from '@/hooks/useOrigin'
 import useWallet from '@/hooks/wallets/useWallet'
 import { useUrlSpaceId, withSpaceIdInUrl } from '@/hooks/useUrlSpaceId'
@@ -55,6 +56,8 @@ const useTxLink = (txId: string): string | undefined => {
 }
 
 const NOT_PROPOSER = 'Only the person who proposed it can delete it.'
+const NOT_SIGNER_REPLACE = 'Only signers of this Safe can replace it.'
+const NOT_SIGNER_REJECT = 'Only signers of this Safe can reject it.'
 const NOT_DELETABLE = 'Delete the later transactions first, or replace this one.'
 
 const TRACKED_EVENTS: Record<TrackedRowAction, { category: string; action: string }> = {
@@ -118,9 +121,11 @@ type RowActionsMenuProps = {
   tx: Transaction
   /** False when a rejection already holds this nonce */
   canReject: boolean
+  /** Another transaction at this nonce is executing, so a replacement or rejection would be dead on arrival */
+  nonceTaken?: boolean
 }
 
-const RowActionsMenu = ({ tx, canReject }: RowActionsMenuProps): ReactElement => {
+const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuProps): ReactElement => {
   const setTxFlow = useSetScopedTxFlow()
   const scope = useSafeScope()
   const openDeleteDialog = useOpenDeleteTxDialog()
@@ -128,6 +133,8 @@ const RowActionsMenu = ({ tx, canReject }: RowActionsMenuProps): ReactElement =>
   const isPending = useIsPending(tx.id)
   const link = useTxLink(tx.id)
   const nonce = getNonce(tx)
+  const wallet = useWallet()
+  const isSafeOwner = useIsSafeOwner()
 
   const copyLink = async () => {
     if (!link) return
@@ -145,14 +152,26 @@ const RowActionsMenu = ({ tx, canReject }: RowActionsMenuProps): ReactElement =>
   return (
     <CheckWallet noTooltip>
       {(isOk) => {
-        const canReplace = isOk && !isPending && nonce !== undefined
+        const canReplace = isOk && !isPending && !nonceTaken && nonce !== undefined
+        // A connected wallet that doesn't sign for this Safe: the menu says why it can't act
+        const notSigner = !isOk && !!wallet && !isSafeOwner
+        const takenReason = nonceTaken
+          ? `Another transaction at #${nonce} is executing. Available if it fails.`
+          : undefined
         return (
           <RowActionsMenuView
             nonce={nonce}
             canReplace={canReplace}
             canReject={canReplace && canReject}
+            replaceDisabledReason={notSigner ? NOT_SIGNER_REPLACE : takenReason}
             rejectDisabledReason={
-              canReject ? undefined : `Transaction with nonce ${nonce} already has a reject transaction`
+              notSigner
+                ? NOT_SIGNER_REJECT
+                : takenReason
+                  ? takenReason
+                  : canReject
+                    ? undefined
+                    : `Transaction with nonce ${nonce} already has a reject transaction`
             }
             link={link}
             deleteItem={<DeleteItem tx={tx} onDelete={onDelete} />}

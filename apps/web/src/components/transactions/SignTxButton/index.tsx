@@ -1,5 +1,5 @@
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { useIsExpiredSwap } from '@/features/swap'
+import useIsExpiredSwap from '@/features/swap/public/hooks/useIsExpiredSwap'
 import useIsSafeOwner from '@/hooks/useIsSafeOwner'
 import type { SyntheticEvent } from 'react'
 import { type ReactElement } from 'react'
@@ -13,18 +13,21 @@ import { TX_LIST_EVENTS } from '@/services/analytics/events/txList'
 import CheckWallet from '@/components/common/CheckWallet'
 import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import useSetScopedTxFlow from '@/components/tx-flow/safe-scope/useSetScopedTxFlow'
-import { ConfirmTxFlow } from '@/components/tx-flow/flows'
+import { ConfirmTxFlow } from '@/components/tx-flow/flows/ConfirmTxFlow'
 import { useNestedSafeOwners } from '@/hooks/useNestedSafeOwners'
 
 const SignTxButton = ({
   txSummary,
   compact = false,
   dense = false,
+  hint,
 }: {
   txSummary: Transaction
   compact?: boolean
   // The Space queue table's 24px row action, labelled "Sign" as in its design
   dense?: boolean
+  /** Shown in a tooltip while the user can sign */
+  hint?: string
 }): ReactElement => {
   const setTxFlow = useSetScopedTxFlow()
   const wallet = useWallet()
@@ -63,10 +66,16 @@ const SignTxButton = ({
           </span>
         )
 
-        return isOk && !isSignable && isSafeOwner ? (
+        const tooltip =
+          isOk && !isSignable && isSafeOwner
+            ? "You've already signed this transaction"
+            : isOk && !isDisabled
+              ? hint
+              : undefined
+        return tooltip ? (
           <Tooltip>
             <TooltipTrigger render={button} />
-            <TooltipContent>You&apos;ve already signed this transaction</TooltipContent>
+            <TooltipContent>{tooltip}</TooltipContent>
           </Tooltip>
         ) : (
           button
