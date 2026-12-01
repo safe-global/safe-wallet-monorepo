@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { mswLoader } from 'msw-storybook-addon'
-import { createMockStory } from '@/stories/mocks'
-import type { SpendingLimitState } from '../../types'
+import { createMockStory } from '@/stories/mocks/createMockStory'
+import type { SpendingLimitState } from '../../public/types'
+import { withSpendingLimits } from '../../stories/withSpendingLimits'
 import SpendingLimitsSettings from './index'
 
 const spendingLimits: SpendingLimitState[] = [
@@ -11,7 +12,7 @@ const spendingLimits: SpendingLimitState[] = [
       address: '0x0000000000000000000000000000000000000000',
       symbol: 'ETH',
       decimals: 18,
-      logoUri: 'https://safe-transaction-assets.staging.5afe.dev/chains/1/currency_logo.png',
+      logoUri: 'mock-assets/safe-transaction-assets.staging.5afe.dev/chains/1/currency_logo.webp',
     },
     amount: '1000000000000000000',
     nonce: '0',
@@ -25,7 +26,7 @@ const spendingLimits: SpendingLimitState[] = [
       address: '0x4d5F47FA6A74757f35C14fD3a6Ef8E3C9BC514E8',
       symbol: 'AWETH',
       decimals: 18,
-      logoUri: 'https://assets.coingecko.com/coins/images/32882/thumb/WETH_%281%29.png?1699716492',
+      logoUri: 'mock-assets/assets.coingecko.com/coins/images/32882/small/WETH_-1.webp',
     },
     amount: '5000000000000000000',
     nonce: '1',
@@ -35,24 +36,19 @@ const spendingLimits: SpendingLimitState[] = [
   },
 ]
 
-const spendingLimitsSlice = (data: SpendingLimitState[], loading: boolean) => ({
-  spendingLimits: { data, loaded: !loading, loading, error: undefined },
-})
-
-// Feature enabled, store empty and not loading -> renders the "how it works" explainer
+// Feature enabled, no limits read -> renders the "how it works" explainer
 const emptySetup = createMockStory({
   scenario: 'efSafe',
   wallet: 'owner',
   pathname: '/settings/spending-limits',
   shadcn: true,
-  store: spendingLimitsSlice([], false),
 })
 
 const meta = {
   title: 'Features/SpendingLimits/SpendingLimitsSettings',
   component: SpendingLimitsSettings,
   loaders: [mswLoader],
-  decorators: [emptySetup.decorator],
+  decorators: [withSpendingLimits([]), emptySetup.decorator],
   parameters: {
     layout: 'padded',
     ...emptySetup.parameters,
@@ -72,30 +68,12 @@ const populatedSetup = createMockStory({
   wallet: 'owner',
   pathname: '/settings/spending-limits',
   shadcn: true,
-  store: spendingLimitsSlice(spendingLimits, false),
 })
 
 export const WithLimits: Story = {
-  decorators: [populatedSetup.decorator],
+  decorators: [withSpendingLimits(spendingLimits), populatedSetup.decorator],
   parameters: {
     layout: 'padded',
     ...populatedSetup.parameters,
-  },
-}
-
-/** Limits are still loading — the table renders skeleton placeholder rows. */
-const loadingSetup = createMockStory({
-  scenario: 'efSafe',
-  wallet: 'owner',
-  pathname: '/settings/spending-limits',
-  shadcn: true,
-  store: spendingLimitsSlice(spendingLimits, true),
-})
-
-export const Loading: Story = {
-  decorators: [loadingSetup.decorator],
-  parameters: {
-    layout: 'padded',
-    ...loadingSetup.parameters,
   },
 }

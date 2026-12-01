@@ -19,7 +19,7 @@ permissions: {}
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
       pull-requests: write
@@ -112,7 +112,7 @@ jobs:
           include-hidden-files: true
 
   storybook:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
 
@@ -141,7 +141,7 @@ jobs:
   deploy:
     needs: [build, storybook]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
       pull-requests: write
@@ -172,7 +172,8 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE }}
+          # Pull request previews use their own role, which can only write previews.
+          role-to-assume: ${{ github.event_name == 'pull_request' && secrets.AWS_PREVIEW_ROLE || secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
 
       # Staging
@@ -232,7 +233,7 @@ jobs:
   dora:
     needs: deploy
     if: github.event_name == 'push' && needs.deploy.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     permissions:
       actions: read
     steps:

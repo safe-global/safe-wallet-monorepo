@@ -22,7 +22,7 @@ jobs:
     permissions:
       actions: write
       contents: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     outputs:
       version: ${{ steps.version.outputs.version }}
       version_number: ${{ steps.version.outputs.version_number }}
@@ -102,7 +102,7 @@ jobs:
       contents: write
       id-token: write
       pull-requests: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
 
     steps:
       - name: Checkout
@@ -125,7 +125,7 @@ jobs:
 
       - name: Create GitHub release (draft)
         if: needs.tag.outputs.version
-        uses: softprops/action-gh-release@v3.0.3
+        uses: softprops/action-gh-release@v3.0.4
         id: create_release
         with:
           draft: true
@@ -251,7 +251,7 @@ jobs:
       - name: Generate production promotion token
         id: promotions_token
         continue-on-error: true
-        uses: actions/create-github-app-token@v3.3.0
+        uses: actions/create-github-app-token@v3.4.0
         with:
           app-id: ${{ secrets.PROMOTIONS_APP_ID }}
           private-key: ${{ secrets.PROMOTIONS_APP_PRIVATE_KEY }}

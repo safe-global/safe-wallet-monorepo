@@ -1,8 +1,9 @@
-import type { SpendingLimitState } from '@/features/spending-limits'
+import type { SpendingLimitState } from '@safe-global/views/features/spending-limits/types'
 import { tokenInfoBuilder } from '@/tests/builders/balances'
 import { chainBuilder } from '@/tests/builders/chains'
 import { spendingLimitStateBuilder } from '@/tests/builders/spendingLimits'
 import { mockSafeInfo } from '@/tests/mocks/hooks'
+import useSpendingLimits from '@/features/spending-limits/public/hooks/useSpendingLimits'
 import { mockRole, type TestRole } from '@/tests/mocks/roles'
 import { render, screen } from '@/tests/test-utils'
 import SendButton from '../SendButton'
@@ -14,10 +15,12 @@ jest.mock('@/hooks/useProposers')
 jest.mock('@/hooks/useIsNestedSafeOwner')
 jest.mock('@/hooks/coreSDK/safeCoreSDK')
 jest.mock('@/hooks/useSafeInfo')
+jest.mock('@/features/spending-limits/public/hooks/useSpendingLimits')
 
-jest.mock('@/features/spending-limits', () => ({
-  ...jest.requireActual('@/features/spending-limits'),
-  useIsOnlySpendingLimitBeneficiary: jest.fn(),
+jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
+  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
+  __esModule: true,
+  default: jest.fn(),
 }))
 
 jest.mock('@/hooks/useChains', () => ({
@@ -42,10 +45,10 @@ const spendingLimitsOf = (beneficiary: string | undefined, limit: Limit): Spendi
   return [{ ...spendingLimit, beneficiary, token: { ...spendingLimit.token, address: token.address } }]
 }
 
-const renderSendButton = (spendingLimits: SpendingLimitState[]) =>
-  render(<SendButton tokenInfo={sentToken} />, {
-    initialReduxState: { spendingLimits: { data: spendingLimits, loading: false, loaded: true } },
-  })
+const renderSendButton = (spendingLimits: SpendingLimitState[]) => {
+  jest.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
+  return render(<SendButton tokenInfo={sentToken} />)
+}
 
 describe('SendButton role gating', () => {
   beforeEach(() => {

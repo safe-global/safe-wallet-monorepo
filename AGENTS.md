@@ -4,7 +4,7 @@ This repository is the Safe{Wallet} monorepo, containing both web and mobile app
 
 ## Nested guidance
 
-This monorepo uses nested AGENTS.md files. Agents working in a subtree automatically load the nearest one — for Claude Code this works via a one-line pointer `CLAUDE.md` next to each AGENTS.md, so every new AGENTS.md needs one. Start at root for cross-cutting rules, then drop into the relevant subtree (`expo-plugins/*` and `tools/codemods/*` are tooling workspaces without one):
+This monorepo uses nested AGENTS.md files. Agents working in a subtree automatically load the nearest one — for Claude Code this works via a one-line pointer `CLAUDE.md` next to each AGENTS.md, so every new AGENTS.md needs one. Start at root for cross-cutting rules, then drop into the relevant subtree (`expo-plugins/*` are tooling workspaces without one):
 
 | Subtree                | File                                                           | Covers                                                                                                                         |
 | ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -92,6 +92,8 @@ Before writing code for any non-trivial change (beyond a typo, doc tweak or sing
 ### Required CI checks
 
 A workflow that branch protection requires has no `pull_request` `paths` filter; it detects changes with the `pr-changes` action and reports one result job with `required-result`. See [docs/ci-required-checks.md](docs/ci-required-checks.md).
+
+Every job runs on `ubuntu-26.04-arm`: the Yarn and Next.js cache keys include the runner architecture, so a job on another runner restores nothing and saves a second copy.
 
 ### Commit and PR conventions
 
