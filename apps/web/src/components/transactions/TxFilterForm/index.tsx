@@ -13,7 +13,14 @@ import {
   FieldSet,
 } from '@safe-global/views/components/ui/field'
 import { isBefore, isAfter, startOfDay } from 'date-fns'
-import { Controller, FormProvider, useForm, useFormState, type DefaultValues } from 'react-hook-form'
+import {
+  Controller,
+  FormProvider,
+  useForm,
+  useFormState,
+  type DefaultValues,
+  type UseFormReturn,
+} from 'react-hook-form'
 import { useEffect, useMemo, useRef, type ReactElement } from 'react'
 
 import AddressBookInput from '@/components/common/AddressBookInput'
@@ -90,27 +97,12 @@ const getInitialFormValues = (filter: TxFilter | null): DefaultValues<TxFilterFo
     : defaultValues
 }
 
-const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
-  const [filter, setFilter] = useTxFilter()
-  const chain = useCurrentChain()
-
-  const formMethods = useForm<TxFilterFormState>({
-    mode: 'onChange',
-    shouldUnregister: true,
-    defaultValues: getInitialFormValues(filter),
-  })
-
-  const { control, watch, handleSubmit, reset, getValues, setValue } = formMethods
-
-  const filterType = watch(TxFilterFormFieldNames.FILTER_TYPE)
-
-  const isIncomingFilter = filterType === TxFilterType.INCOMING
-  const isMultisigFilter = filterType === TxFilterType.MULTISIG
-  const isModuleFilter = filterType === TxFilterType.MODULE
-  const recipient = watch(TxFilterFormFieldNames.RECIPIENT)
-  const hasRecipient = isMultisigFilter && !!recipient
-  const isTransfersOnly = hasRecipient && watch(TxFilterFormFieldNames.TRANSFERS)
-
+// Picks the recipient match when a recipient is entered or cleared, and returns a setter for the user's choice
+const useRecipientMatchDefault = (
+  filter: TxFilter | null,
+  recipient: string,
+  { getValues, setValue }: UseFormReturn<TxFilterFormState>,
+): ((isTransfers: boolean) => void) => {
   // A link with a recipient already carries a choice
   const chosenTransfersRef = useRef(
     filter?.type === TxFilterType.MULTISIG && filter.filter.to ? isTransfersOnlyFilter(filter) : undefined,
@@ -125,6 +117,34 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
     const isTransfers = !!recipient && !hasAmountOrNonce && (chosenTransfersRef.current ?? true)
     setValue(TxFilterFormFieldNames.TRANSFERS, isTransfers, { shouldDirty: true })
   }, [recipient, getValues, setValue])
+
+  return (isTransfers: boolean) => {
+    chosenTransfersRef.current = isTransfers
+  }
+}
+
+const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
+  const [filter, setFilter] = useTxFilter()
+  const chain = useCurrentChain()
+
+  const formMethods = useForm<TxFilterFormState>({
+    mode: 'onChange',
+    shouldUnregister: true,
+    defaultValues: getInitialFormValues(filter),
+  })
+
+  const { control, watch, handleSubmit, reset, getValues } = formMethods
+
+  const filterType = watch(TxFilterFormFieldNames.FILTER_TYPE)
+
+  const isIncomingFilter = filterType === TxFilterType.INCOMING
+  const isMultisigFilter = filterType === TxFilterType.MULTISIG
+  const isModuleFilter = filterType === TxFilterType.MODULE
+  const recipient = watch(TxFilterFormFieldNames.RECIPIENT)
+  const hasRecipient = isMultisigFilter && !!recipient
+  const isTransfersOnly = hasRecipient && watch(TxFilterFormFieldNames.TRANSFERS)
+
+  const rememberRecipientMatch = useRecipientMatchDefault(filter, recipient, formMethods)
 
   const { dirtyFields, isValid } = useFormState({ control })
 
@@ -254,8 +274,9 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
                           <RadioGroup
                             value={field.value ? RecipientMatch.PAID : RecipientMatch.CALLED}
                             onValueChange={(value) => {
-                              chosenTransfersRef.current = value === RecipientMatch.PAID
-                              field.onChange(chosenTransfersRef.current)
+                              const isTransfers = value === RecipientMatch.PAID
+                              rememberRecipientMatch(isTransfers)
+                              field.onChange(isTransfers)
                             }}
                           >
                             {RECIPIENT_MATCH_OPTIONS.map(({ value, label, description }) => (
