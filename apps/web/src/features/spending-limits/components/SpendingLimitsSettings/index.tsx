@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useMemo } from 'react'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { Button } from '@safe-global/views/components/ui/button'
 import AddIcon from '@/public/images/common/add.svg'
@@ -6,17 +6,19 @@ import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import { NoSpendingLimits } from '@safe-global/views/features/spending-limits/components/SpendingLimitsSettings/NoSpendingLimits'
 import { SpendingLimitsTable } from './SpendingLimitsTable'
 import { useHasFeature } from '@/hooks/useChains'
-import { NewSpendingLimitFlow } from '@/components/tx-flow/flows'
-import { SETTINGS_EVENTS, UpgradeFeature } from '@/services/analytics'
+import { NewSpendingLimitFlow } from '@/components/tx-flow/flows/NewSpendingLimitFlow'
+import { SETTINGS_EVENTS } from '@/services/analytics/events/settings'
+import { UpgradeFeature } from '@/services/analytics/mixpanel-events'
 import CheckWallet from '@/components/common/CheckWallet'
 import SafeProLock from '@/components/common/SafeProLock'
 import Track from '@/components/common/Track'
 import { TxModalContext } from '@/components/tx-flow'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import { useAppSelector } from '@/store'
-import { usePlanGate } from '@/features/spaces'
-import { selectSpendingLimits, selectSpendingLimitsLoading } from '../../store/spendingLimitsSlice'
+import { usePlanGate } from '@/features/spaces/public/hooks/usePlanGate'
+import useSpendingLimits from '../../public/hooks/useSpendingLimits'
 import useIsSpendingLimitSupported from '../../hooks/useIsSpendingLimitSupported'
+import { withKnownTokenInfo } from '../../public/services/withKnownTokenInfo'
+import useBalances from '@/hooks/useBalances'
 
 const SpendingLimitsSettings = () => {
   const { setTxFlow } = useContext(TxModalContext)
@@ -29,9 +31,16 @@ const SpendingLimitsSettings = () => {
     showProTag,
   } = usePlanGate(FEATURES.SPENDING_LIMIT_GATING)
 
-  // Read data from store (loaded on app start via SpendingLimitsLoader)
-  const spendingLimits = useAppSelector(selectSpendingLimits)
-  const spendingLimitsLoading = useAppSelector(selectSpendingLimitsLoading)
+  const { spendingLimits, loading: spendingLimitsLoading } = useSpendingLimits()
+  const { balances } = useBalances()
+  const spendingLimitsWithTokenInfo = useMemo(
+    () =>
+      withKnownTokenInfo(
+        spendingLimits,
+        balances.items.map(({ tokenInfo }) => tokenInfo),
+      ),
+    [spendingLimits, balances.items],
+  )
 
   const renderNewSpendingLimitButton = (
     <CheckWallet>
@@ -96,7 +105,7 @@ const SpendingLimitsSettings = () => {
 
               {isSupported && !spendingLimits.length && !spendingLimitsLoading && <NoSpendingLimits />}
               {spendingLimits.length > 0 && (
-                <SpendingLimitsTable isLoading={spendingLimitsLoading} spendingLimits={spendingLimits} />
+                <SpendingLimitsTable isLoading={spendingLimitsLoading} spendingLimits={spendingLimitsWithTokenInfo} />
               )}
             </div>
           ) : (

@@ -22,9 +22,15 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
   useAddressBooksUpsertAddressBookItemsV1Mutation: () => [mockUpsertAddressBook],
 }))
 
-jest.mock('@/features/spaces', () => ({
+jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '11111111-1111-1111-1111-111111111111',
-  useGetSpaceAddressBook: () => [{ id: 1 }, { id: 2 }],
+}))
+jest.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
+  ...jest.requireActual('../../../public/hooks/useGetSpaceAddressBook'),
+  __esModule: true,
+  default: () => [{ id: 1 }, { id: 2 }],
+}))
+jest.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
   useWorkspaceAddressBookLabel: () => 'Acme address book',
 }))
 
@@ -38,6 +44,8 @@ type CapturedProps = {
   onSuccess?: () => void
   workspaceTags?: unknown[]
   onTagLimitReached?: () => void
+  prefill?: { address: string; chainIds: string[] }
+  onClose?: () => void
 }
 
 let lastProps: CapturedProps | undefined
@@ -73,6 +81,15 @@ describe('AddContact', () => {
 
     expect(lastProps?.workspaceTags).toBe(workspaceTags)
     expect(lastProps?.onTagLimitReached).toBe(onTagLimitReached)
+  })
+
+  it('hands the prefilled contact and the close callback to the dialog', () => {
+    const prefill = { address: '0xabc', chainIds: ['137'] }
+    const onClose = jest.fn()
+    render(<AddContact prefill={prefill} onClose={onClose} />)
+
+    expect(lastProps?.prefill).toBe(prefill)
+    expect(lastProps?.onClose).toBe(onClose)
   })
 
   it('sends the tags picked for a new contact', async () => {

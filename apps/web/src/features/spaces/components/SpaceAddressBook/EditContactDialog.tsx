@@ -17,7 +17,8 @@ import {
   useAddressBooksUpsertAddressBookItemsV1Mutation,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { showNotification } from '@/store/notificationsSlice'
-import { useCurrentSpaceId, useWorkspaceAddressBookLabel } from '@/features/spaces'
+import { useCurrentSpaceId } from '../../public/hooks/useCurrentSpaceId'
+import { useWorkspaceAddressBookLabel } from '../../public/hooks/useWorkspaceAddressBookLabel'
 import { useAppDispatch } from '@/store'
 import { cn } from '@safe-global/views/utils/cn'
 import { useDarkMode } from '@/hooks/useDarkMode'
@@ -25,7 +26,7 @@ import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import type { SerializedError } from '@reduxjs/toolkit'
 import { getRtkQueryErrorMessage } from '@/utils/rtkQuery'
 import { getContactUpdatedMessage } from '@/utils/addressBookNotifications'
-import { isElevationRequiredError } from '@/features/oidc-auth/utils/elevation'
+import { isElevationRequiredError } from '@/features/oidc-auth/public/utils/elevation'
 import type { WorkspaceTag } from '@safe-global/views/features/spaces/components/AddressBookV2/types'
 import { existingTagIds, sameTagIds } from '@safe-global/views/features/spaces/components/AddressBookV2/tags/TagMenu'
 import { tagNamesOf } from '../SpaceAddressBookV2/utils'
@@ -167,7 +168,7 @@ const EditContactDialog = ({ entry, onClose, workspaceTags, onTagLimitReached }:
                 />
 
                 <div>
-                  <p className="mb-1 inline-flex items-center gap-1 text-sm font-bold">Select networks</p>
+                  <p className="mb-1 inline-flex items-center gap-1 text-sm font-bold">Networks</p>
                   <p className="text-muted-foreground mb-2 text-sm">
                     Add contact on all networks or only on specific ones of your choice.
                   </p>
