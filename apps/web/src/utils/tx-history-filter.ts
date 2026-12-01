@@ -74,6 +74,12 @@ export const isTransfersOnlyFilter = ({ type, filter }: TxFilter): boolean => {
   return type === TxFilterType.MULTISIG && 'transfers' in filter && filter.transfers === 'true'
 }
 
+// The transfers route can't filter by amount or nonce
+export const toTransfersFilter = ({ type, filter }: TxFilter): TxFilter => {
+  const { value: _value, nonce: _nonce, ...rest } = filter as { value?: string; nonce?: string }
+  return { type, filter: { ...rest, transfers: 'true' } }
+}
+
 const withoutChainPrefix = (address: string | undefined): string | undefined => {
   return address ? parsePrefixedAddress(address).address : undefined
 }

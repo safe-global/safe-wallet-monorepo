@@ -177,19 +177,7 @@ export const getIncomingTransfers = async (
   return result
 }
 
-/**
- * Fetch outgoing transfers from the gateway using RTK Query.
- * This function can be used in non-React contexts (e.g., async functions, services).
- * It dispatches the query and waits for the result.
- * Unlike multisig transactions, `to` matches the recipient of each transfer.
- *
- * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
- * @param query - Optional query parameters (trusted, execution_date__gte, execution_date__lte, to, token_address)
- * @param pageUrl - Optional pagination URL
- * @returns The outgoing transfer page
- * @throws Error if the store is not initialized or if the request fails
- */
+/** Unlike multisig transactions, `to` matches the recipient of each transfer */
 export const getOutgoingTransfers = async (
   chainId: string,
   safeAddress: string,

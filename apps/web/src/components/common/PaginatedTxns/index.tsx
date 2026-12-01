@@ -10,7 +10,13 @@ import SkeletonTxList from '@safe-global/views/components/common/PaginatedTxns/S
 import ShowTransfersHint from '@safe-global/views/components/common/PaginatedTxns/ShowTransfersHint'
 import Track from '@/components/common/Track'
 import { TX_LIST_EVENTS } from '@/services/analytics/events/txList'
-import { type TxFilter, TxFilterType, isTransfersOnlyFilter, useTxFilter } from '@/utils/tx-history-filter'
+import {
+  type TxFilter,
+  TxFilterType,
+  isTransfersOnlyFilter,
+  toTransfersFilter,
+  useTxFilter,
+} from '@/utils/tx-history-filter'
 import { isTransactionListItem } from '@/utils/transaction-guards'
 import NoTransactionsIcon from '@safe-global/views/assets/images/transactions/no-transactions.svg'
 import { useHasPendingTxs } from '@/hooks/usePendingTxs'
@@ -47,12 +53,6 @@ const isEmptyRecipientSearch = (filter: TxFilter, page: TransactionItemPage | Qu
     !page.next &&
     page.results.filter(isTransactionListItem).length === 0
   )
-}
-
-// The transfers route can't filter by amount or nonce
-const toTransfersFilter = ({ type, filter }: TxFilter): TxFilter => {
-  const { value: _value, nonce: _nonce, ...rest } = filter as { value?: string; nonce?: string }
-  return { type, filter: { ...rest, transfers: 'true' } }
 }
 
 const getFirstTxId = (page: QueuedItemPage): string | undefined => {
