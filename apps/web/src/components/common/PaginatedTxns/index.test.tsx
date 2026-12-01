@@ -1,4 +1,4 @@
-import type { TransactionItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { QueuedItemPage, TransactionItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TX_HISTORY_SAFE, transactionFixtures } from '@safe-global/test/msw/fixtures'
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
@@ -148,9 +148,9 @@ const serveTransfersByRecipient = (transfersByRecipient: Record<string, Transact
     }),
   )
 
-const renderTransfersTo = (recipient: string) => {
+const renderTransfersTo = (recipient: string, onPagesChange?: (pages: QueuedItemPage[]) => void) => {
   const routerProps = { pathname: AppRoutes.transactions.history, query: transfersTo(recipient) }
-  const { rerender } = render(<PaginatedTxns useTxns={useTxHistory} />, {
+  const { rerender } = render(<PaginatedTxns useTxns={useTxHistory} onPagesChange={onPagesChange} />, {
     routerProps,
     initialReduxState: {
       safeInfo: { data: historySafe, loading: false, loaded: true },
@@ -159,7 +159,7 @@ const renderTransfersTo = (recipient: string) => {
 
   return (nextRecipient: string) => {
     routerProps.query = transfersTo(nextRecipient)
-    rerender(<PaginatedTxns useTxns={useTxHistory} />)
+    rerender(<PaginatedTxns useTxns={useTxHistory} onPagesChange={onPagesChange} />)
   }
 }
 
@@ -225,6 +225,40 @@ describe('PaginatedTxns with the transfers only filter', () => {
 
     expect(await screen.findByText('3 outgoing payments found')).toBeInTheDocument()
     expect(screen.getAllByTestId('transaction-item')).toHaveLength(3)
+  })
+
+  it('passes on the new recipient page when it has as many transfers as the previous one', async () => {
+    const firstRecipient = fakerChecksummedAddress()
+    const secondRecipient = fakerChecksummedAddress()
+    serveTransfersByRecipient({ [firstRecipient]: transfers.slice(0, 2), [secondRecipient]: transfers.slice(2, 4) })
+    const onPagesChange = jest.fn()
+    const searchFor = renderTransfersTo(firstRecipient, onPagesChange)
+    await screen.findByText('2 outgoing payments found')
+
+    searchFor(secondRecipient)
+
+    await waitFor(() =>
+      expect(onPagesChange).toHaveBeenLastCalledWith([{ next: null, results: transfers.slice(2, 4) }]),
+    )
+  })
+
+  it('hides the count and shows the error when the new recipient fails to load', async () => {
+    const firstRecipient = fakerChecksummedAddress()
+    const secondRecipient = fakerChecksummedAddress()
+    server.use(
+      http.get(OUTGOING_TRANSFERS_URL, ({ request }) =>
+        new URL(request.url).searchParams.get('to') === firstRecipient
+          ? HttpResponse.json({ next: null, results: transfers.slice(0, 2) })
+          : HttpResponse.json({}, { status: 500 }),
+      ),
+    )
+    const searchFor = renderTransfersTo(firstRecipient)
+    await screen.findByText('2 outgoing payments found')
+
+    searchFor(secondRecipient)
+
+    expect(await screen.findByText('Error loading transactions')).toBeInTheDocument()
+    expect(screen.queryByText(/payments found/)).not.toBeInTheDocument()
   })
 
   it('sends the recipient, token and dates of the filter to the outgoing transfers route', async () => {

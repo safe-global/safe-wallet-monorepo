@@ -55,9 +55,16 @@ const toTransfersFilter = ({ type, filter }: TxFilter): TxFilter => {
   return { type, filter: { ...rest, transfers: 'true' } }
 }
 
+const getFirstTxId = (page: QueuedItemPage): string | undefined => {
+  return page.results.find(isTransactionListItem)?.transaction.id
+}
+
 // Transfer pages have no `count`, so two pages of different filters can share `count` and `next`
 const isSameLoadedPage = (pageA: QueuedItemPage, pageB: QueuedItemPage, isTransfersOnly: boolean): boolean => {
-  return isSamePage(pageA, pageB) && (!isTransfersOnly || pageA.results.length === pageB.results.length)
+  return (
+    isSamePage(pageA, pageB) &&
+    (!isTransfersOnly || (pageA.results.length === pageB.results.length && getFirstTxId(pageA) === getFirstTxId(pageB)))
+  )
 }
 
 const TxPage = ({
@@ -66,12 +73,14 @@ const TxPage = ({
   onNextPage,
   isFirstPage,
   onPageLoaded,
+  transfersResultCount,
 }: {
   pageUrl: string
   useTxns: typeof useTxHistory | typeof useTxQueue
   onNextPage?: (pageUrl: string) => void
   isFirstPage: boolean
   onPageLoaded: (page: QueuedItemPage) => void
+  transfersResultCount?: string
 }): ReactElement => {
   const { page, error, loading } = useTxns(pageUrl)
   const [filter, setFilter] = useTxFilter()
@@ -94,6 +103,10 @@ const TxPage = ({
     <>
       {isFirstPage && filter && !isTransfersOnly && page && (
         <div className="flex flex-col items-end pt-4 pb-6 sm:pt-0">{getFilterResultCount(filter, page)}</div>
+      )}
+
+      {transfersResultCount && !error && (
+        <div className="flex flex-col items-end pt-4 pb-6 sm:pt-0">{transfersResultCount}</div>
       )}
 
       {page && page.results.length > 0 && <TxList items={page.results} />}
@@ -171,23 +184,22 @@ const PaginatedTxns = ({
 
     if (
       pageItems.length !== lastPageItemsRef.current.length ||
-      pageItems.some((item, index) => !isSamePage(item, lastPageItemsRef.current[index]))
+      pageItems.some((item, index) => !isSameLoadedPage(item, lastPageItemsRef.current[index], isTransfersOnly))
     ) {
       onPagesChange?.(pageItems)
       lastPageItemsRef.current = pageItems
     }
-  }, [pages, loadedPages, onPagesChange])
+  }, [pages, loadedPages, onPagesChange, isTransfersOnly])
 
   return (
     <div className="relative">
-      {transfersResultCount && <div className="flex flex-col items-end pt-4 pb-6 sm:pt-0">{transfersResultCount}</div>}
-
       {pages.map((pageUrl, index) => (
         <TxPage
           key={pageUrl}
           pageUrl={pageUrl}
           useTxns={useTxns}
           isFirstPage={index === 0}
+          transfersResultCount={index === 0 ? transfersResultCount : undefined}
           onNextPage={index === pages.length - 1 ? onNextPage : undefined}
           onPageLoaded={handlePageLoaded(pageUrl)}
         />
