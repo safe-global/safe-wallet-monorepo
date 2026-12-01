@@ -3,15 +3,7 @@ import { Separator } from '@safe-global/views/components/ui/separator'
 import { RadioGroup, RadioGroupItem } from '@safe-global/views/components/ui/radio-group'
 import { Label } from '@safe-global/views/components/ui/label'
 import { cn } from '@safe-global/views/utils/cn'
-import { InfoTooltip } from '@safe-global/views/components/common/InfoTooltip'
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from '@safe-global/views/components/ui/field'
+import RecipientMatch from '@safe-global/views/components/transactions/TxFilterForm/RecipientMatch'
 import { isBefore, isAfter, startOfDay } from 'date-fns'
 import {
   Controller,
@@ -70,23 +62,6 @@ const defaultValues: DefaultValues<TxFilterFormState> = {
   [TxFilterFormFieldNames.NONCE]: '',
   [TxFilterFormFieldNames.TRANSFERS]: false,
 }
-
-enum RecipientMatch {
-  PAID = 'paid',
-  CALLED = 'called',
-}
-
-const RECIPIENT_MATCH_OPTIONS = [
-  { value: RecipientMatch.PAID, label: 'Who was paid', description: 'ETH and token payments, including batches' },
-  {
-    value: RecipientMatch.CALLED,
-    label: 'Address called',
-    description: 'Only transactions sent directly to this address',
-  },
-]
-
-const RECIPIENT_MATCH_INFO =
-  'Most payments are found with "Who was paid". Use "Address called" to find interactions with a contract, like a swap or an app.'
 
 const getInitialFormValues = (filter: TxFilter | null): DefaultValues<TxFilterFormState> => {
   return filter
@@ -262,34 +237,13 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
                       name={TxFilterFormFieldNames.TRANSFERS}
                       control={control}
                       render={({ field }) => (
-                        <FieldSet>
-                          <FieldLegend variant="label">
-                            Match recipient by
-                            <InfoTooltip
-                              title={RECIPIENT_MATCH_INFO}
-                              className="size-4"
-                              data-testid="recipient-match-info"
-                            />
-                          </FieldLegend>
-                          <RadioGroup
-                            value={field.value ? RecipientMatch.PAID : RecipientMatch.CALLED}
-                            onValueChange={(value) => {
-                              const isTransfers = value === RecipientMatch.PAID
-                              rememberRecipientMatch(isTransfers)
-                              field.onChange(isTransfers)
-                            }}
-                          >
-                            {RECIPIENT_MATCH_OPTIONS.map(({ value, label, description }) => (
-                              <Field key={value} orientation="horizontal">
-                                <RadioGroupItem value={value} id={`recipient-match-${value}`} aria-label={label} />
-                                <FieldContent>
-                                  <FieldLabel htmlFor={`recipient-match-${value}`}>{label}</FieldLabel>
-                                  <FieldDescription>{description}</FieldDescription>
-                                </FieldContent>
-                              </Field>
-                            ))}
-                          </RadioGroup>
-                        </FieldSet>
+                        <RecipientMatch
+                          isTransfers={field.value}
+                          onChange={(isTransfers) => {
+                            rememberRecipientMatch(isTransfers)
+                            field.onChange(isTransfers)
+                          }}
+                        />
                       )}
                     />
                   )}
