@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { createMockStory } from '@/stories/mocks'
+import { createMockStory } from '@/stories/mocks/createMockStory'
 import { DEFAULT_CHAIN_ID } from '@/config/constants'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import TxFilterForm from './index'
