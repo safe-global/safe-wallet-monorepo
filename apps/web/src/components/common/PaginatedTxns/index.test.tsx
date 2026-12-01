@@ -10,6 +10,7 @@ import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { server } from '@/tests/server'
 import { act, fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import { isTransactionListItem } from '@/utils/transaction-guards'
+import { initialState as settingsInitialState } from '@/store/settingsSlice'
 import PaginatedTxns from '.'
 
 jest.mock('@/services/analytics', () => ({
@@ -305,6 +306,27 @@ describe('PaginatedTxns with the transfers only filter', () => {
 
     expect(Object.fromEntries(requested)).toMatchObject(filter)
   })
+
+  it('asks for untrusted transfers too when suspicious transactions are shown', async () => {
+    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    let requested = new URLSearchParams()
+    server.use(
+      http.get(OUTGOING_TRANSFERS_URL, ({ request }) => {
+        requested = new URL(request.url).searchParams
+        return HttpResponse.json({ next: null, results: [] })
+      }),
+    )
+    render(<PaginatedTxns useTxns={useTxHistory} />, {
+      routerProps: { pathname: AppRoutes.transactions.history, query: transfersTo(fakerChecksummedAddress()) },
+      initialReduxState: {
+        safeInfo: { data: historySafe, loading: false, loaded: true },
+        settings: { ...settingsInitialState, hideSuspiciousTransactions: false },
+      },
+    })
+    await screen.findByText('0 outgoing payments found')
+
+    expect(requested.get('trusted')).toBe('false')
+  })
 })
 
 const MULTISIG_TXS_URL = `${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/multisig-transactions`
@@ -359,6 +381,33 @@ describe('PaginatedTxns hint to show transfers', () => {
     renderOutgoing({ nonce: '64' })
 
     await screen.findByText('0 outgoing transactions found')
+
+    expect(screen.queryByRole('button', { name: 'Show payments' })).not.toBeInTheDocument()
+  })
+
+  it('shows no hint when the payments search is empty', async () => {
+    server.use(http.get(OUTGOING_TRANSFERS_URL, () => HttpResponse.json({ next: null, results: [] })))
+    renderOutgoing({ to: RECIPIENT, transfers: 'true' })
+
+    await screen.findByText('0 outgoing payments found')
+
+    expect(screen.queryByRole('button', { name: 'Show payments' })).not.toBeInTheDocument()
+  })
+
+  it('shows no hint for an empty recipient page that still has a next page', async () => {
+    Object.defineProperty(window, 'IntersectionObserver', { configurable: true, value: SentinelObserver })
+    server.use(
+      http.get(MULTISIG_TXS_URL, () =>
+        HttpResponse.json({
+          next: `${GATEWAY_URL}/next-page?cursor=limit%3D20%26offset%3D20`,
+          previous: null,
+          results: [],
+        }),
+      ),
+    )
+    renderOutgoing({ to: RECIPIENT })
+
+    await screen.findByText('> 0 outgoing transactions found')
 
     expect(screen.queryByRole('button', { name: 'Show payments' })).not.toBeInTheDocument()
   })
