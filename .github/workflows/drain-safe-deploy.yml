@@ -70,7 +70,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE }}
+          role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Deploy to S3
