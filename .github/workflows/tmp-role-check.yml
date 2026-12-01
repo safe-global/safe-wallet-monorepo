@@ -15,7 +15,7 @@ jobs:
       - name: Try the deploy role
         id: deploy_role
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
@@ -28,7 +28,7 @@ jobs:
           [ "$OUTCOME" = "failure" ]
 
       - name: Use the preview role
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
