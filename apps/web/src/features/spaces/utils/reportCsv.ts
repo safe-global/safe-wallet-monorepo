@@ -65,7 +65,7 @@ const toSafeRows = (report: SpaceReport, safe: SpaceReportSafe, names: ReportCsv
     return [{ ...base, ...NO_ASSET, quantity: '', value: '', status: 'unavailable' }]
   }
   if (safe.assets.length === 0) {
-    return [{ ...base, ...NO_ASSET, quantity: '0', value: safe.total ?? '0', status: 'ok' }]
+    return [{ ...base, ...NO_ASSET, quantity: '0', value: safe.total ?? '', status: 'ok' }]
   }
   return safe.assets.map((asset) => ({ ...base, ...toAssetRow(asset), status: 'ok' }))
 }
