@@ -20,8 +20,15 @@ import DatePickerInput from '@/components/common/DatePickerInput'
 import { validateAmount } from '@safe-global/utils/utils/validation'
 import { trackEvent } from '@/services/analytics'
 import { TX_LIST_EVENTS } from '@/services/analytics/events/txList'
-import { txFilter, useTxFilter, isTransfersOnlyFilter, TxFilterType, type TxFilter } from '@/utils/tx-history-filter'
-import { useCurrentChain } from '@/hooks/useChains'
+import {
+  txFilter,
+  useSupportedTxFilter,
+  isTransfersOnlyFilter,
+  TxFilterType,
+  type TxFilter,
+} from '@/utils/tx-history-filter'
+import { useCurrentChain, useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import NumberField from '@/components/common/NumberField'
 
 import css from './styles.module.css'
@@ -77,6 +84,7 @@ const useRecipientMatchDefault = (
   filter: TxFilter | null,
   recipient: string,
   { getValues, setValue }: UseFormReturn<TxFilterFormState>,
+  isAvailable: boolean,
 ): ((isTransfers: boolean) => void) => {
   // A link with a recipient already carries a choice
   const chosenTransfersRef = useRef(
@@ -89,9 +97,9 @@ const useRecipientMatchDefault = (
     if (hadRecipientRef.current === !!recipient) return
     hadRecipientRef.current = !!recipient
     const hasAmountOrNonce = !!getValues(TxFilterFormFieldNames.AMOUNT) || !!getValues(TxFilterFormFieldNames.NONCE)
-    const isTransfers = !!recipient && !hasAmountOrNonce && (chosenTransfersRef.current ?? true)
+    const isTransfers = isAvailable && !!recipient && !hasAmountOrNonce && (chosenTransfersRef.current ?? true)
     setValue(TxFilterFormFieldNames.TRANSFERS, isTransfers, { shouldDirty: true })
-  }, [recipient, getValues, setValue])
+  }, [recipient, getValues, setValue, isAvailable])
 
   return (isTransfers: boolean) => {
     chosenTransfersRef.current = isTransfers
@@ -99,7 +107,7 @@ const useRecipientMatchDefault = (
 }
 
 const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
-  const [filter, setFilter] = useTxFilter()
+  const [filter, setFilter] = useSupportedTxFilter()
   const chain = useCurrentChain()
 
   const formMethods = useForm<TxFilterFormState>({
@@ -116,10 +124,11 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
   const isMultisigFilter = filterType === TxFilterType.MULTISIG
   const isModuleFilter = filterType === TxFilterType.MODULE
   const recipient = watch(TxFilterFormFieldNames.RECIPIENT)
-  const hasRecipient = isMultisigFilter && !!recipient
-  const isTransfersOnly = hasRecipient && watch(TxFilterFormFieldNames.TRANSFERS)
+  const hasOutgoingTransfers = !!useHasFeature(FEATURES.OUTGOING_TRANSFERS_FILTER)
+  const showsRecipientMatch = hasOutgoingTransfers && isMultisigFilter && !!recipient
+  const isTransfersOnly = showsRecipientMatch && watch(TxFilterFormFieldNames.TRANSFERS)
 
-  const rememberRecipientMatch = useRecipientMatchDefault(filter, recipient, formMethods)
+  const rememberRecipientMatch = useRecipientMatchDefault(filter, recipient, formMethods, hasOutgoingTransfers)
 
   const { dirtyFields, isValid } = useFormState({ control })
 
@@ -232,7 +241,7 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
                     </div>
                   )}
 
-                  {hasRecipient && (
+                  {showsRecipientMatch && (
                     <Controller
                       name={TxFilterFormFieldNames.TRANSFERS}
                       control={control}

@@ -16,9 +16,11 @@ import {
   isTransfersOnlyFilter,
   toAddressCalledFilter,
   toTransfersFilter,
-  useTxFilter,
+  useSupportedTxFilter,
 } from '@/utils/tx-history-filter'
 import { isTransactionListItem } from '@/utils/transaction-guards'
+import { useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import NoTransactionsIcon from '@safe-global/views/assets/images/transactions/no-transactions.svg'
 import { useHasPendingTxs } from '@/hooks/usePendingTxs'
 import useSafeInfo from '@/hooks/useSafeInfo'
@@ -83,8 +85,9 @@ const TxPage = ({
   transfersResultCount?: string
 }): ReactElement => {
   const { page, error, loading } = useTxns(pageUrl)
-  const [filter, setFilter] = useTxFilter()
+  const [filter, setFilter] = useSupportedTxFilter()
   const isTransfersOnly = !!filter && isTransfersOnlyFilter(filter)
+  const canSwitchSearch = !!useHasFeature(FEATURES.OUTGOING_TRANSFERS_FILTER) && !loading && !error
   const isQueue = useTxns === useTxQueue
   const recoveryQueue = useRecoveryQueue()
   const hasPending = useHasPendingTxs()
@@ -111,7 +114,7 @@ const TxPage = ({
 
       {page && page.results.length > 0 && <TxList items={page.results} />}
 
-      {isFirstPage && filter && page && !loading && !error && isEmptyRecipientSearch(filter, page) && (
+      {isFirstPage && filter && page && canSwitchSearch && isEmptyRecipientSearch(filter, page) && (
         <Track {...TX_LIST_EVENTS.FILTER} label={isTransfersOnly ? 'called_hint' : 'transfers_hint'} as="div">
           {isTransfersOnly ? (
             <FilterSwitchHint
@@ -153,7 +156,7 @@ const PaginatedTxns = ({
   onPagesChange?: (pages: QueuedItemPage[]) => void
 }): ReactElement => {
   const [pages, setPages] = useState<string[]>([''])
-  const [filter] = useTxFilter()
+  const [filter] = useSupportedTxFilter()
   const isTransfersOnly = !!filter && isTransfersOnlyFilter(filter)
   const { safeAddress, safe } = useSafeInfo()
   const [loadedPages, setLoadedPages] = useState<Map<string, QueuedItemPage>>(new Map())

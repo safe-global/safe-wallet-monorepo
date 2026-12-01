@@ -18,6 +18,7 @@ const storyWithFilter = (query: Record<string, string>): Story => {
     pathname: '/transactions/history',
     query,
     store: { addressBook: { 1: contacts, [DEFAULT_CHAIN_ID]: contacts } },
+    features: { outgoingTransfersFilter: true },
   })
 
   return { parameters: { ...setup.parameters }, decorators: [setup.decorator] }

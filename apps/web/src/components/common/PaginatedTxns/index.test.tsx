@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { AppRoutes } from '@/config/routes'
 import * as useChains from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import useTxHistory from '@/hooks/useTxHistory'
 import { chainBuilder } from '@/tests/builders/chains'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
@@ -164,8 +165,14 @@ const renderTransfersTo = (recipient: string, onPagesChange?: (pages: QueuedItem
   }
 }
 
+const turnOnOutgoingTransfersFilter = () =>
+  jest
+    .spyOn(useChains, 'useHasFeature')
+    .mockImplementation((feature) => (feature === FEATURES.OUTGOING_TRANSFERS_FILTER ? true : undefined))
+
 describe('PaginatedTxns with the transfers only filter', () => {
   beforeEach(() => {
+    turnOnOutgoingTransfersFilter()
     sentinelObservers.length = 0
     Object.defineProperty(window, 'IntersectionObserver', { configurable: true, value: SentinelObserver })
     jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
@@ -348,6 +355,7 @@ const renderOutgoing = (filter: Record<string, string>, push = jest.fn(() => Pro
 
 describe('PaginatedTxns hint to show transfers', () => {
   beforeEach(() => {
+    turnOnOutgoingTransfersFilter()
     jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
   })
 
@@ -451,6 +459,45 @@ describe('PaginatedTxns hint to show transfers', () => {
     renderOutgoing({ to: RECIPIENT })
 
     await screen.findByText('> 0 outgoing transactions found')
+
+    expect(screen.queryByRole('button', { name: 'Show payments' })).not.toBeInTheDocument()
+  })
+})
+
+describe('PaginatedTxns with the who was paid search off', () => {
+  beforeEach(() => {
+    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
+    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('searches address called for a who was paid link', async () => {
+    const requestedRoutes: string[] = []
+    server.use(
+      http.get(OUTGOING_TRANSFERS_URL, () => {
+        requestedRoutes.push('outgoing-transfers')
+        return HttpResponse.json({ next: null, results: [] })
+      }),
+      http.get(MULTISIG_TXS_URL, () => {
+        requestedRoutes.push('multisig-transactions')
+        return HttpResponse.json({ next: null, previous: null, results: [] })
+      }),
+    )
+    renderOutgoing({ to: RECIPIENT, transfers: 'true' })
+
+    await screen.findByText('0 outgoing transactions found')
+
+    expect(requestedRoutes).toEqual(['multisig-transactions'])
+  })
+
+  it('offers no payments search for an empty recipient search', async () => {
+    server.use(http.get(MULTISIG_TXS_URL, () => HttpResponse.json({ next: null, previous: null, results: [] })))
+    renderOutgoing({ to: RECIPIENT })
+
+    await screen.findByText('0 outgoing transactions found')
 
     expect(screen.queryByRole('button', { name: 'Show payments' })).not.toBeInTheDocument()
   })

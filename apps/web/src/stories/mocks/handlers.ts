@@ -994,6 +994,7 @@ export function createHandlers(config: MockStoryConfig = {}): RequestHandler[] {
     policyRecipientAllowlist: features.policyRecipientAllowlist ?? false,
     spaceAuditLog: features.spaceAuditLog ?? false,
     spaceOnboardingSurvey: features.spaceOnboardingSurvey ?? false,
+    outgoingTransfersFilter: features.outgoingTransfersFilter ?? false,
   }
 
   // Build handlers array

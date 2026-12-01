@@ -5,6 +5,8 @@ import '@testing-library/jest-dom'
 import TxFilterForm from './index'
 import { TxFilterType } from '@/utils/tx-history-filter'
 import { useRouter } from 'next/router'
+import * as useChains from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 
 jest.mock('next/router', () => ({
   useRouter: jest.fn(),
@@ -259,6 +261,26 @@ describe('TxFilterForm Component Tests', () => {
 
     beforeEach(() => {
       mockRouter.push.mockClear()
+      jest
+        .spyOn(useChains, 'useHasFeature')
+        .mockImplementation((feature) => (feature === FEATURES.OUTGOING_TRANSFERS_FILTER ? true : undefined))
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it('is not offered when the who was paid search is off', async () => {
+      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+      renderComponent()
+      selectOutgoing()
+
+      await typeRecipient()
+      await apply()
+
+      expect(screen.queryByRole('radio', { name: 'Who was paid' })).not.toBeInTheDocument()
+      expect(lastPushedQuery()).toMatchObject({ type: 'Outgoing', to: RECIPIENT })
+      expect(lastPushedQuery()).not.toHaveProperty('transfers')
     })
 
     it('is not offered for the incoming filter', () => {

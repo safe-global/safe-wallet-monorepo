@@ -18,6 +18,8 @@ import {
 } from '@/utils/transactions'
 import { parsePrefixedAddress } from '@safe-global/utils/utils/addresses'
 import { useSafeLinkQuery } from '@/hooks/useSafeLinkQuery'
+import { useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 
 // Filter types using snake_case for backward compatibility with forms
 // These correspond to the query parameters (excluding chainId/safeAddress) from the RTK Query API
@@ -186,6 +188,18 @@ export const useTxFilter = (): [TxFilter | null, (filter: TxFilter | null) => vo
   }
 
   return [filter, setQuery]
+}
+
+/** The URL filter, with a "Who was paid" search falling back to "Address called" on a chain without it */
+export const useSupportedTxFilter = (): ReturnType<typeof useTxFilter> => {
+  const [filter, setFilter] = useTxFilter()
+  const hasOutgoingTransfers = useHasFeature(FEATURES.OUTGOING_TRANSFERS_FILTER)
+  const supportedFilter = useMemo(
+    () => (filter && !hasOutgoingTransfers && isTransfersOnlyFilter(filter) ? toAddressCalledFilter(filter) : filter),
+    [filter, hasOutgoingTransfers],
+  )
+
+  return [supportedFilter, setFilter]
 }
 
 export const fetchFilteredTxHistory = async (
