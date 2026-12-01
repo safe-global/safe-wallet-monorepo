@@ -23,7 +23,7 @@ const MAX_NOTE_LENGTH = 280
 
 const Title = ({ locked = false }: { locked?: boolean }): ReactElement => (
   <TxSectionTitle>
-    Private note
+    Workspace note
     {locked && (
       <Badge variant="subtle" size="status" shape="status">
         <LockKeyhole aria-hidden />
@@ -48,8 +48,8 @@ const OLD_NOTES = 'Public notes already written stay readable.'
 const LOCKED: Record<Exclude<PrivateNoteAccess, 'ready'>, LockedCopy> = {
   signedOut: {
     testId: 'tx-note-signed-out',
-    line: 'Sign in to add a private note',
-    help: ({ workspaceName }) => `Only members of ${workspaceName} can write and read private notes.`,
+    line: 'Sign in to add a Workspace note',
+    help: ({ workspaceName }) => `Only members of ${workspaceName} can write and read its notes.`,
     action: (
       <Button size="sm" variant="outline">
         Sign in
@@ -91,7 +91,7 @@ const LockedField = ({ copy, help }: { copy: LockedCopy; help: string }): ReactE
   <div className="flex flex-col gap-2">
     <Title locked={copy.pro} />
     <InputGroup data-testid={copy.testId} inputSize="hero">
-      <InputGroupInput disabled aria-label="Private note" aria-describedby="tx-note-help" placeholder={copy.line} />
+      <InputGroupInput disabled aria-label="Workspace note" aria-describedby="tx-note-help" placeholder={copy.line} />
       <InputGroupAddon align="inline-end">{copy.action}</InputGroupAddon>
     </InputGroup>
     <Typography id="tx-note-help" data-testid="tx-note-alert" variant="paragraph-small" color="muted">
@@ -149,7 +149,7 @@ export default function TxNoteInput({
               <InputGroupTextarea
                 name={field.name}
                 id="tx-note-input"
-                aria-label="Private note"
+                aria-label="Workspace note"
                 aria-describedby="tx-note-help"
                 placeholder="Optional. For example an invoice number, or who approved this."
                 rows={1}
@@ -174,7 +174,7 @@ export default function TxNoteInput({
 
       <div className="flex items-start justify-between gap-4">
         <Typography id="tx-note-help" data-testid="tx-note-alert" variant="paragraph-small" color="muted">
-          Only members of {workspaceName} can read this. Cannot be edited after submit.
+          Only members of {workspaceName} can read this. You can delete it for 10 minutes, but not edit it.
         </Typography>
         <Typography
           variant="paragraph-small"

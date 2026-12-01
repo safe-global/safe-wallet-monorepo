@@ -3,7 +3,7 @@ import { withMockProvider } from '@/storybook/decorators'
 import { STORY_NOTES, withPrivateNotes } from '../../public/services/privateNotesStoryData'
 import TxNoteInput from './index'
 
-// Prototype. The note field on the Review step: private, 280 characters, written once by the proposer.
+// Prototype. The note field on the Review step: for the Workspace only, 280 characters, written once by the proposer.
 const meta = {
   title: 'Features/TxNotes/TxNoteInput',
   component: TxNoteInput,

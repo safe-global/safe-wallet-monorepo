@@ -10,7 +10,12 @@ export type PrivateNoteData = {
   /** The Workspace member who wrote it, by display name */
   author: string
   createdAt: number
+  /** Written by the person looking at it, who can delete it for a short while */
+  isMine?: boolean
 }
+
+/** How long after writing a note its author can delete it */
+export const NOTE_DELETE_WINDOW_MS = 10 * 60 * 1000
 
 /** A note the Workspace can no longer read: its plan ended, the note is kept */
 export const HIDDEN_NOTE = 'hidden'
@@ -38,6 +43,7 @@ export type PrivateNotesPrototype = {
   setDraft: (text: string) => void
   /** Attaches the note being written to the transaction it was written for */
   commitDraft: (txId: string) => void
+  deleteNote: (txId: string) => void
 }
 
 const DEFAULTS: PrivateNotesPrototype = {
@@ -48,6 +54,7 @@ const DEFAULTS: PrivateNotesPrototype = {
   notes: {},
   setDraft: () => {},
   commitDraft: () => {},
+  deleteNote: () => {},
 }
 
 const PrivateNotesPrototypeContext = createContext<PrivateNotesPrototype>(DEFAULTS)

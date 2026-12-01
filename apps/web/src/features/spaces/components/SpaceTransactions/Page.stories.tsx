@@ -81,7 +81,7 @@ export const PrivateNoteOpen: Story = {
     const canvas = within(canvasElement)
     const [note] = await canvas.findAllByTestId('queue-note', {}, { timeout: 10000 })
     await userEvent.hover(note)
-    await within(document.body).findByText('Private note · off-chain', {}, { timeout: 3000 })
+    await within(document.body).findByText('Workspace note · off-chain', {}, { timeout: 3000 })
   },
 }
 

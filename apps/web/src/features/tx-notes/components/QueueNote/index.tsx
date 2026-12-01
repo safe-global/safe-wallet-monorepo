@@ -1,6 +1,6 @@
 import { useRef, type ReactElement } from 'react'
 import Link, { type LinkProps } from 'next/link'
-import { LockKeyhole, StickyNote } from 'lucide-react'
+import { LockKeyhole, MessageSquareText } from 'lucide-react'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { AppRoutes } from '@/config/routes'
@@ -16,7 +16,7 @@ type QueueNoteProps = {
   showText?: boolean
 }
 
-/** A transaction's private note in the Workspace queue: an icon in the Note column, the note in its tooltip */
+/** A transaction's Workspace note in the Workspace queue: an icon in the Note column, the note in its tooltip */
 const QueueNote = ({ txId, nonce, href, showText = false }: QueueNoteProps): ReactElement | null => {
   const note = usePrivateNote(txId)
   const icon = useRef<SVGSVGElement>(null)
@@ -36,7 +36,7 @@ const QueueNote = ({ txId, nonce, href, showText = false }: QueueNoteProps): Rea
           <LockKeyhole className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
         </TooltipTrigger>
         <TooltipContent className="max-w-sm whitespace-normal">
-          <p className="font-medium">Private note hidden</p>
+          <p className="font-medium">Workspace note hidden</p>
           <p className="mt-1 leading-relaxed">Upgrade to Pro to read.</p>
         </TooltipContent>
       </Tooltip>
@@ -55,7 +55,7 @@ const QueueNote = ({ txId, nonce, href, showText = false }: QueueNoteProps): Rea
         }
         render={href ? <Link href={href} /> : undefined}
       >
-        <StickyNote
+        <MessageSquareText
           ref={icon}
           className={showText ? 'mt-0.5 size-4 shrink-0 text-muted-foreground' : 'size-4'}
           strokeWidth={ICON_STROKE}
@@ -65,7 +65,7 @@ const QueueNote = ({ txId, nonce, href, showText = false }: QueueNoteProps): Rea
       </TooltipTrigger>
       {/* Points at the icon, not the middle of the note text */}
       <TooltipContent anchor={icon} className="max-w-sm whitespace-normal">
-        <p className="font-medium">Private note · off-chain</p>
+        <p className="font-medium">Workspace note · off-chain</p>
         <p className="mt-1 leading-relaxed whitespace-pre-wrap break-words">{note.text}</p>
         <p className="mt-1 text-background/70">
           {note.author} · {formatNoteDate(note.createdAt)}

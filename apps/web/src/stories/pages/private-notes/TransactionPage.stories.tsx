@@ -40,6 +40,12 @@ export const PrivateNote: Story = txDetailStory(
   withPrivateNotes(() => ({ notes: { [QUEUED_ID]: STORY_NOTES.invoice() } })),
 )
 
+/** The proposer's own note, 3 minutes old: Delete is offered until it is 10 minutes old */
+export const JustWritten: Story = txDetailStory(
+  QUEUED_ID,
+  withPrivateNotes(() => ({ notes: { [QUEUED_ID]: STORY_NOTES.mine() } })),
+)
+
 /** The limit, 280 characters */
 export const LongNote: Story = txDetailStory(
   QUEUED_ID,
@@ -58,8 +64,8 @@ export const Hidden: Story = txDetailStory(QUEUED_ID, withPrivateNotes({ notes: 
 /** A signer outside the Workspace: no note, and nothing that says one exists */
 export const NonMember: Story = txDetailStory(QUEUED_ID)
 
-const publicNoteStory = (): Story => {
-  const story = txDetailStory(QUEUED_ID)
+const publicNoteStory = (notes?: ReturnType<typeof withPrivateNotes>): Story => {
+  const story = txDetailStory(QUEUED_ID, notes)
   const { safeData } = getFixtureData('efSafe')
   const handler = http.get(/\/v1\/chains\/\d+\/transactions\//, () =>
     HttpResponse.json({
@@ -71,5 +77,10 @@ const publicNoteStory = (): Story => {
   return { ...story, parameters: { ...story.parameters, msw: { handlers: [handler, ...handlers] } } }
 }
 
-/** A note written before private notes: still readable, labelled public */
+/** A note stored with the transaction, from before Workspace notes or added through the API: labelled public */
 export const PublicNote: Story = publicNoteStory()
+
+/** Rare: a Workspace note and a public note on one transaction. The Workspace note comes first. */
+export const BothNotes: Story = publicNoteStory(
+  withPrivateNotes(() => ({ notes: { [QUEUED_ID]: STORY_NOTES.invoice() } })),
+)

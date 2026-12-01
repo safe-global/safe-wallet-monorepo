@@ -53,6 +53,18 @@ describe('PrivateNotesAppProvider', () => {
     expect(screen.getByTestId('note')).toHaveTextContent(text)
   })
 
+  it('removes a note its author deletes', () => {
+    renderProvider()
+
+    act(() => {
+      prototype.setDraft(faker.lorem.sentence())
+      prototype.commitDraft(TX_ID)
+    })
+    act(() => prototype.deleteNote(TX_ID))
+
+    expect(screen.getByTestId('note')).toHaveTextContent('none')
+  })
+
   it('saves nothing when the field was left empty', () => {
     renderProvider()
 

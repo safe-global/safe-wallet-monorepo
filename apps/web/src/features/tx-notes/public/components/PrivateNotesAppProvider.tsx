@@ -52,7 +52,14 @@ const PrivateNotesAppProvider = ({ children }: { children: ReactNode }): ReactEl
       const text = draft.current.trim()
       draft.current = ''
       if (!text) return
-      setSaved((prev) => ({ ...prev, [txId]: { text, author: 'You', createdAt: Date.now() } }))
+      setSaved((prev) => ({ ...prev, [txId]: { text, author: 'You', createdAt: Date.now(), isMine: true } }))
+    },
+    [setSaved],
+  )
+
+  const deleteNote = useCallback(
+    (txId: string) => {
+      setSaved((prev) => Object.fromEntries(Object.entries(prev ?? {}).filter(([id]) => id !== txId)))
     },
     [setSaved],
   )
@@ -65,8 +72,8 @@ const PrivateNotesAppProvider = ({ children }: { children: ReactNode }): ReactEl
   }, [saved, settings.access])
 
   const value = useMemo(
-    () => ({ ...settings, workspaceName: 'your Workspace', notes, setDraft, commitDraft }),
-    [settings, notes, setDraft, commitDraft],
+    () => ({ ...settings, workspaceName: 'your Workspace', notes, setDraft, commitDraft, deleteNote }),
+    [settings, notes, setDraft, commitDraft, deleteNote],
   )
 
   return <PrivateNotesPrototypeProvider value={value}>{children}</PrivateNotesPrototypeProvider>

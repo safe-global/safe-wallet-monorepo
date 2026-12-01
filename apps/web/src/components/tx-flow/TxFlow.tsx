@@ -130,9 +130,9 @@ export const TxFlow = <T extends unknown>({
                   {...childrenArray}
 
                   <ReviewTransactionComponent onSubmit={() => nextStep()}>
+                    <TxNote />
                     <BalanceChanges />
                     <FeeCard />
-                    <TxNote />
                     <SignerSelect />
                     <RiskConfirmation />
                   </ReviewTransactionComponent>

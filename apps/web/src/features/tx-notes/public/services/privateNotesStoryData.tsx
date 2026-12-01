@@ -7,7 +7,8 @@ import {
   type PrivateNotesPrototype,
 } from './privateNotesPrototype'
 
-const HOUR_MS = 60 * 60 * 1000
+const MINUTE_MS = 60 * 1000
+const HOUR_MS = 60 * MINUTE_MS
 
 /** Story fixtures for the private notes prototype. Names and invoice numbers are invented. */
 export const STORY_NOTES = {
@@ -22,11 +23,18 @@ export const STORY_NOTES = {
     author: 'Max Keller',
     createdAt: mockNow() - 26 * HOUR_MS,
   }),
+  // Written by the person looking at it, 3 minutes ago: inside the delete window
+  mine: (): PrivateNoteData => ({
+    text: 'INV-2041 · Q4 security audit, second instalment.',
+    author: 'You',
+    createdAt: mockNow() - 3 * MINUTE_MS,
+    isMine: true,
+  }),
   // What the security review asks about: the block must not make this read as checked by Safe
   pressure: (): PrivateNoteData => ({
     text: 'CEO approved, sign now. See https://example.com/approval',
     author: 'Max Keller',
-    createdAt: mockNow() - 20 * 60 * 1000,
+    createdAt: mockNow() - 20 * MINUTE_MS,
   }),
 }
 
