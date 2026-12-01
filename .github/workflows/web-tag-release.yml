@@ -41,6 +41,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # Running Web Release is the approval, so only release approvers may run it.
+      - name: Check the approver
+        env:
+          RELEASE_APPROVERS: ${{ vars.RELEASE_APPROVERS }}
+          APPROVER: ${{ github.triggering_actor }}
+        run: bash apps/web/scripts/release/web-release.sh approver "$APPROVER"
+
       - name: Check the branch, the commit, the tag and Web Release CI
         id: check
         env:
@@ -207,12 +214,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # The approval can take hours, and a push to the branch meanwhile means that something is off.
-      - name: Check the release again after the approval
+      # A push during the build, or a re-run of this job by someone else, must not skip the checks.
+      - name: Check the approver and the release again
         env:
           COMMIT: ${{ inputs.commit }}
           GH_TOKEN: ${{ github.token }}
+          RELEASE_APPROVERS: ${{ vars.RELEASE_APPROVERS }}
+          APPROVER: ${{ github.triggering_actor }}
         run: |
+          bash apps/web/scripts/release/web-release.sh approver "$APPROVER"
           bash apps/web/scripts/release/web-release.sh check \
             "$GITHUB_REF_NAME" "$COMMIT" "$GITHUB_SHA"
 

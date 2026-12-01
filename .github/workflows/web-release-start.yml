@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Holds no secrets, so it shows the version to cut before anybody approves the cut.
+  # Holds no secrets: it checks the branch and calculates the version.
   version:
     runs-on: ubuntu-26.04-arm
     permissions:

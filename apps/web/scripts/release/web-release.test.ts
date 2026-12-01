@@ -463,6 +463,45 @@ describe('web-release.sh check', () => {
   })
 })
 
+describe('web-release.sh approver', () => {
+  const approver = (login: string, approvers?: string) =>
+    run(os.tmpdir(), ['approver', login], approvers === undefined ? {} : { RELEASE_APPROVERS: approvers })
+
+  it.each([
+    ['a comma list', 'alice,bob', 'bob'],
+    ['a list with spaces', 'alice, bob  carol', 'carol'],
+    ['other letter case', 'Alice,Bob', 'bOB'],
+  ])('allows a login that is on %s', (_, approvers, login) => {
+    expect(approver(login, approvers)).toEqual({
+      status: 0,
+      output: { approver: login.toLowerCase() },
+      stderr: '',
+    })
+  })
+
+  it.each([
+    ['a login that is not on the list', 'mallory', 'alice,bob'],
+    ['a login that only contains an approver', 'bo', 'alice,bob'],
+    ['an empty login', '', 'alice,bob'],
+  ])('refuses %s', (_, login, approvers) => {
+    const result = approver(login, approvers)
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('is not a release approver')
+    expect(result.output).toEqual({})
+  })
+
+  it.each([
+    ['empty', ''],
+    ['not set', undefined],
+  ])('refuses everybody when the list is %s', (_, approvers) => {
+    const result = approver('alice', approvers)
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('RELEASE_APPROVERS repository variable is empty')
+  })
+})
+
 it('explains the usage when the command is unknown', () => {
   const result = run(os.tmpdir(), ['next', 'major'])
 

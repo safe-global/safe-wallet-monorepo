@@ -6,6 +6,7 @@
 #   web-release.sh branch-version BRANCH    the version in a release/X.Y.Z-web branch name
 #   web-release.sh tag-info web-vX.Y.Z      the version and commit of a tag, and its position
 #   web-release.sh check BRANCH COMMIT HEAD whether Web Release may ship COMMIT from BRANCH
+#   web-release.sh approver LOGIN           whether LOGIN is on the RELEASE_APPROVERS list
 #
 # Prints key=value lines for $GITHUB_OUTPUT. Errors go to stderr as GitHub annotations.
 # Results of git and gh go into variables first, so that a failed call stops the script.
@@ -39,6 +40,22 @@ tag_commit() {
 
 contains() {
   grep -xF -- "$2" > /dev/null <<< "$1"
+}
+
+# The person who starts a release is its approver, so only people on RELEASE_APPROVERS may.
+approver() {
+  local login approvers
+  login=$(tr '[:upper:]' '[:lower:]' <<< "$1")
+  approvers=$(tr '[:upper:]' '[:lower:]' <<< "${RELEASE_APPROVERS:-}" |
+    tr ',' ' ' |
+    tr -s ' ' '\n' |
+    sed '/^$/d')
+  [ -n "$approvers" ] ||
+    fail 'Nobody can release: the RELEASE_APPROVERS repository variable is empty.'
+  if [ -z "$login" ] || ! contains "$approvers" "$login"; then
+    fail "'$1' is not a release approver. Ask someone on the RELEASE_APPROVERS list to run it."
+  fi
+  echo "approver=$login"
 }
 
 version_of_branch() {
@@ -143,7 +160,8 @@ check() {
   fi
   if [ -n "$tagged" ]; then
     published=$(release_published "web-v$version")
-    [ "$published" = false ] || fail "web-v$version is released already. Start a hotfix for a change."
+    [ "$published" = false ] ||
+      fail "web-v$version is released already. Start a hotfix for a change."
   fi
   runs=$(successful_ci_runs "$branch" "$head")
   if ! [[ "$runs" =~ ^[0-9]+$ ]] || [ "$runs" -eq 0 ]; then
@@ -157,7 +175,7 @@ check() {
 
 usage() {
   fail 'Usage: web-release.sh next regular | next hotfix [web-vX.Y.Z] | branch-version BRANCH |' \
-    'tag-info web-vX.Y.Z | check BRANCH COMMIT HEAD'
+    'tag-info web-vX.Y.Z | check BRANCH COMMIT HEAD | approver LOGIN'
 }
 
 case "${1:-}" in
@@ -174,5 +192,6 @@ case "${1:-}" in
     ;;
   tag-info) tag_info "${2:-}" ;;
   check) check "${2:-}" "${3:-}" "${4:-}" ;;
+  approver) approver "${2:-}" ;;
   *) usage ;;
 esac
