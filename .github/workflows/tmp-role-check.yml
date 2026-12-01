@@ -1,0 +1,42 @@
+name: Temporary role check
+
+# Temporary. Checks that pull request runs get the preview role only. Not to be merged.
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      id-token: write
+    steps:
+      - name: Try the deploy role
+        id: deploy_role
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: The deploy role must refuse pull requests
+        env:
+          OUTCOME: ${{ steps.deploy_role.outcome }}
+        run: |
+          echo "deploy role outcome: $OUTCOME"
+          [ "$OUTCOME" = "failure" ]
+
+      - name: Use the preview role
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: The preview role must not reach the staging bucket
+        env:
+          BUCKET: ${{ secrets.AWS_STAGING_BUCKET_NAME }}
+        run: |
+          if aws s3 ls "s3://$BUCKET/releases/" >/dev/null 2>&1; then echo "list: allowed"; exit 1; else echo "list: denied"; fi
+          echo test > probe.txt
+          if aws s3 cp probe.txt "s3://$BUCKET/tmp-role-check-probe.txt" >/dev/null 2>&1; then echo "write: allowed"; exit 1; else echo "write: denied"; fi
