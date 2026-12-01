@@ -80,6 +80,18 @@ export const toTransfersFilter = ({ type, filter }: TxFilter): TxFilter => {
   return { type, filter: { ...rest, transfers: 'true' } }
 }
 
+export const toAddressCalledFilter = ({ type, filter }: TxFilter): TxFilter => {
+  const {
+    transfers: _transfers,
+    token_address: _tokenAddress,
+    ...rest
+  } = filter as {
+    transfers?: string
+    token_address?: string
+  }
+  return { type, filter: rest }
+}
+
 const withoutChainPrefix = (address: string | undefined): string | undefined => {
   return address ? parsePrefixedAddress(address).address : undefined
 }

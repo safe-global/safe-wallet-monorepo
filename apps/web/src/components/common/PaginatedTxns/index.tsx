@@ -7,13 +7,14 @@ import useTxQueue from '@/hooks/useTxQueue'
 import PagePlaceholder from '@safe-global/views/components/common/PagePlaceholder'
 import InfiniteScroll from '../InfiniteScroll'
 import SkeletonTxList from '@safe-global/views/components/common/PaginatedTxns/SkeletonTxList'
-import ShowTransfersHint from '@safe-global/views/components/common/PaginatedTxns/ShowTransfersHint'
+import FilterSwitchHint from '@safe-global/views/components/common/PaginatedTxns/FilterSwitchHint'
 import Track from '@/components/common/Track'
 import { TX_LIST_EVENTS } from '@/services/analytics/events/txList'
 import {
   type TxFilter,
   TxFilterType,
   isTransfersOnlyFilter,
+  toAddressCalledFilter,
   toTransfersFilter,
   useTxFilter,
 } from '@/utils/tx-history-filter'
@@ -47,7 +48,6 @@ const getTransfersResultCount = (pages: Array<QueuedItemPage | undefined>): stri
 const isEmptyRecipientSearch = (filter: TxFilter, page: TransactionItemPage | QueuedItemPage): boolean => {
   return (
     filter.type === TxFilterType.MULTISIG &&
-    !isTransfersOnlyFilter(filter) &&
     'to' in filter.filter &&
     !!filter.filter.to &&
     !page.next &&
@@ -111,9 +111,21 @@ const TxPage = ({
 
       {page && page.results.length > 0 && <TxList items={page.results} />}
 
-      {isFirstPage && filter && page && isEmptyRecipientSearch(filter, page) && (
-        <Track {...TX_LIST_EVENTS.FILTER} label="transfers_hint" as="div">
-          <ShowTransfersHint onShowTransfers={() => setFilter(toTransfersFilter(filter))} />
+      {isFirstPage && filter && page && !loading && !error && isEmptyRecipientSearch(filter, page) && (
+        <Track {...TX_LIST_EVENTS.FILTER} label={isTransfersOnly ? 'called_hint' : 'transfers_hint'} as="div">
+          {isTransfersOnly ? (
+            <FilterSwitchHint
+              title="Can't find a transaction?"
+              actionLabel="Search address called"
+              onAction={() => setFilter(toAddressCalledFilter(filter))}
+            />
+          ) : (
+            <FilterSwitchHint
+              title="Can't find a payment?"
+              actionLabel="Show payments"
+              onAction={() => setFilter(toTransfersFilter(filter))}
+            />
+          )}
         </Track>
       )}
 

@@ -385,13 +385,56 @@ describe('PaginatedTxns hint to show transfers', () => {
     expect(screen.queryByRole('button', { name: 'Show payments' })).not.toBeInTheDocument()
   })
 
-  it('shows no hint when the payments search is empty', async () => {
+  it('offers the address called search, not payments, when the payments search is empty', async () => {
     server.use(http.get(OUTGOING_TRANSFERS_URL, () => HttpResponse.json({ next: null, results: [] })))
     renderOutgoing({ to: RECIPIENT, transfers: 'true' })
 
-    await screen.findByText('0 outgoing payments found')
-
+    expect(await screen.findByRole('button', { name: 'Search address called' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show payments' })).not.toBeInTheDocument()
+  })
+
+  it('switches an empty payments search to address called and drops the token', async () => {
+    server.use(http.get(OUTGOING_TRANSFERS_URL, () => HttpResponse.json({ next: null, results: [] })))
+    const push = renderOutgoing({ to: RECIPIENT, transfers: 'true', token_address: fakerChecksummedAddress() })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Search address called' }))
+
+    const { query } = (push.mock.calls[0] as unknown as [{ query: Record<string, string> }])[0]
+    expect(query).toMatchObject({ type: 'Outgoing', to: RECIPIENT })
+    expect(query).not.toHaveProperty('transfers')
+    expect(query).not.toHaveProperty('token_address')
+  })
+
+  it('shows no address called hint when the payments search finds payments', async () => {
+    server.use(
+      http.get(OUTGOING_TRANSFERS_URL, () => HttpResponse.json({ next: null, results: transfers.slice(0, 2) })),
+    )
+    renderOutgoing({ to: RECIPIENT, transfers: 'true' })
+
+    await screen.findByText('2 outgoing payments found')
+
+    expect(screen.queryByRole('button', { name: 'Search address called' })).not.toBeInTheDocument()
+  })
+
+  it('hides the hint of the previous search while the next one loads', async () => {
+    const firstRecipient = fakerChecksummedAddress()
+    const secondRecipient = fakerChecksummedAddress()
+    let releaseSecondRecipient = () => {}
+    const secondRecipientRequested = new Promise<void>((resolve) => (releaseSecondRecipient = resolve))
+    server.use(
+      http.get(OUTGOING_TRANSFERS_URL, async ({ request }) => {
+        if (new URL(request.url).searchParams.get('to') !== firstRecipient) await secondRecipientRequested
+        return HttpResponse.json({ next: null, results: [] })
+      }),
+    )
+    const searchFor = renderTransfersTo(firstRecipient)
+    await screen.findByRole('button', { name: 'Search address called' })
+
+    searchFor(secondRecipient)
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Search address called' })).not.toBeInTheDocument())
+    releaseSecondRecipient()
+    expect(await screen.findByRole('button', { name: 'Search address called' })).toBeInTheDocument()
   })
 
   it('shows no hint for an empty recipient page that still has a next page', async () => {
