@@ -34,9 +34,17 @@ const ReviewTokenTransfer = ({
     if (!balances) return
     if (scope && !scope.sdk) return
 
+    let isStale = false
     createMultiSendCallOnlyTx(createMultiTokenTransferParams(recipients, balances.items), scope)
-      .then(setSafeTx)
-      .catch(setSafeTxError)
+      .then((tx) => {
+        if (!isStale) setSafeTx(tx)
+      })
+      .catch((error) => {
+        if (!isStale) setSafeTxError(error)
+      })
+    return () => {
+      isStale = true
+    }
   }, [recipients, txNonce, setNonce, balances, scope, setSafeTx, setSafeTxError])
 
   return (

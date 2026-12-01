@@ -80,7 +80,7 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
   const canCreateStandardTx = useHasPermission(Permission.CreateTransaction)
   const canCreateSpendingLimitTx = useHasPermission(Permission.CreateSpendingLimitTransaction)
   const { tokens: balancesItems } = useVisibleTokens()
-  const { setNonce } = useContext(SafeTxContext)
+  const { setNonce, setSafeTx } = useContext(SafeTxContext)
   const [safeApps] = useRemoteSafeApps({ name: SafeAppsName.CSV })
   const isMassPayoutsEnabled = useHasFeature(FEATURES.MASS_PAYOUTS)
   const { onNext, data } = useContext(TxFlowContext) as TxFlowContextType<MultiTokenTransferParams>
@@ -92,6 +92,11 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
       setNonce(txNonce)
     }
   }, [setNonce, txNonce])
+
+  // Going back from the review leaves its transaction in the flow, but the form no longer describes it
+  useEffect(() => {
+    setSafeTx(undefined)
+  }, [setSafeTx])
 
   const formMethods = useForm<MultiTokenTransferParams>({
     defaultValues: {

@@ -133,6 +133,35 @@ describe('useDraftTransferGuardCheck', () => {
     await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx))
   })
 
+  it('should, when the rows change, stop handing the earlier draft to Safe Shield before the new one is built', async () => {
+    const draftTx = safeTxBuilder().build()
+    createMultiSendCallOnlyTxSpy.mockResolvedValue(draftTx)
+    const { rerender } = renderHook(({ recipients }) => useDraftTransferGuardCheck(recipients, tokens), {
+      initialProps: { recipients: [transferRow()] },
+      wrapper: inScope(guardedScope({} as Safe)),
+    })
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx))
+
+    rerender({ recipients: [transferRow()] })
+
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('should, when the rows are re-created with the same values, keep handing the draft to Safe Shield', async () => {
+    const row = transferRow()
+    const draftTx = safeTxBuilder().build()
+    createMultiSendCallOnlyTxSpy.mockResolvedValue(draftTx)
+    const { rerender } = renderHook(({ recipients }) => useDraftTransferGuardCheck(recipients, tokens), {
+      initialProps: { recipients: [row] },
+      wrapper: inScope(guardedScope({} as Safe)),
+    })
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx))
+
+    rerender({ recipients: [{ ...row }] })
+
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx)
+  })
+
   it('should, when the scoped Safe has a policy guard of other chains only, not build the draft', async () => {
     renderDraftInScope(guardedScope({} as Safe, { chainId: '1', guard: POLYGON_AND_SEPOLIA_GUARD }))
 

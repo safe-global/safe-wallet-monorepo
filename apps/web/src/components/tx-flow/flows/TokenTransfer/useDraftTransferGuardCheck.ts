@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { isAddress } from 'ethers'
+import isEqual from 'lodash/isEqual'
 import type { Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import useDebounce from '@safe-global/utils/hooks/useDebounce'
@@ -33,10 +34,11 @@ export const useDraftTransferGuardCheck = (recipients: TokenTransferParams[], to
     [isGuardCheckNeeded, recipients, tokens],
   )
   const debouncedTransfers = useDebounce(transfers, DRAFT_DEBOUNCE_MS)
-  const [draftTx] = useAsync(() => {
+  const [draft] = useAsync(() => {
     if (!debouncedTransfers.length || (scope && !scope.sdk)) return
-    return createMultiSendCallOnlyTx(debouncedTransfers, scope)
+    return createMultiSendCallOnlyTx(debouncedTransfers, scope).then((tx) => ({ transfers: debouncedTransfers, tx }))
   }, [debouncedTransfers, scope])
 
-  useSafeShieldForDraftTx(draftTx)
+  // A draft of earlier rows must not stand for the rows on screen while the new one waits for the pause
+  useSafeShieldForDraftTx(draft && isEqual(draft.transfers, transfers) ? draft.tx : undefined)
 }
