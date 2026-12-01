@@ -15,10 +15,13 @@ on:
       - package.json
       - .yarnrc.yml
       - .yarn/patches/**
+  # Web Release CI calls it for every push to a release branch.
+  workflow_call:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A fixed name, because in a called workflow github.workflow is the name of the caller.
+  group: web-checks-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/heads/release/') }}
 
 permissions: {}
 
