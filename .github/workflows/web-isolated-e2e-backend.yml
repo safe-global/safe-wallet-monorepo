@@ -21,7 +21,7 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [dev]
-  # Web Release CI calls it with the production backend for every push to a release branch.
+  # Web release 2 calls it with the production backend for every push to a release branch.
   workflow_call:
     inputs:
       backend:

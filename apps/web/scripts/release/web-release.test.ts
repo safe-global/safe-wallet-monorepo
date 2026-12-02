@@ -56,7 +56,7 @@ const cloneWith = ({ commits = [[]], branches = [] }: Origin): Clone => {
 }
 
 type GhAnswers = {
-  /** The count of successful Web Release CI runs. */
+  /** The count of successful runs of Web release 2. */
   runs?: string
   /** The state of the GitHub release of the tag. */
   release?: 'none' | 'published' | 'error'
@@ -332,11 +332,28 @@ describe('web-release.sh check', () => {
     expect(result.stderr).toContain('release/1.110.0-web does not exist on origin')
   })
 
-  it('allows a new version at the branch head after a successful Release CI run', () => {
+  it('allows a new version at the branch head after a successful run of step 2', () => {
     const clone = cloneWith(origin)
     const head = clone.shas[2]
 
     expect(check(clone, 'release/1.110.0-web', head.slice(0, 7), head).result).toEqual({
+      status: 0,
+      output: { version: '1.110.0', tag: 'web-v1.110.0', latest: 'true', previous_tag: 'web-v1.109.0' },
+      stderr: '',
+    })
+  })
+
+  it.each([
+    ['the commit page', ''],
+    ['a split diff', '?diff=split'],
+    ['a file anchor', '#diff-0123abcd'],
+    ['a trailing slash', '/'],
+  ])('accepts the commit URL of %s', (_, suffix) => {
+    const clone = cloneWith(origin)
+    const head = clone.shas[2]
+    const url = `https://github.com/${REPOSITORY}/commit/${head}${suffix}`
+
+    expect(check(clone, 'release/1.110.0-web', url, head).result).toEqual({
       status: 0,
       output: { version: '1.110.0', tag: 'web-v1.110.0', latest: 'true', previous_tag: 'web-v1.109.0' },
       stderr: '',
@@ -415,8 +432,22 @@ describe('web-release.sh check', () => {
   })
 
   it.each([
-    ['a branch that is not a release branch', 'dev', (head: string) => head, {}, 'is not a web release branch'],
+    ['a branch that is not a release branch', 'dev', (head: string) => head, {}, "Set 'Use workflow from'"],
     ['a value that is not a hash', 'release/1.110.0-web', () => 'HEAD~1', {}, 'is not a commit hash'],
+    [
+      'a commit URL of another repository',
+      'release/1.110.0-web',
+      (head: string) => `https://github.com/someone/fork/commit/${head}`,
+      {},
+      `is not a commit hash or a commit URL of ${REPOSITORY}`,
+    ],
+    [
+      'a URL that is not a commit URL',
+      'release/1.110.0-web',
+      (head: string) => `https://github.com/${REPOSITORY}/tree/${head}`,
+      {},
+      'is not a commit hash',
+    ],
     [
       'a hash shorter than 7 characters',
       'release/1.110.0-web',
@@ -439,7 +470,7 @@ describe('web-release.sh check', () => {
       'web-v1.109.0 exists already',
     ],
     [
-      'a commit with no successful Release CI run',
+      'a commit with no successful run of step 2',
       'release/1.110.0-web',
       (head: string) => head,
       { runs: '0' },
