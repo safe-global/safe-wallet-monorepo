@@ -190,7 +190,8 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx, bridge }: SpaceQue
 
 /** The drawer with the providers its actions need: flows, the address book and delete dialogs */
 const SpaceQueueTxDrawerWithProviders = (props: SpaceQueueTxDrawerProps): ReactElement => (
-  <UrlSafeTxFlowOpener>
+  // A flow opens in a modal of its own, so the drawer gets out of its way
+  <UrlSafeTxFlowOpener onFlowOpen={props.closeTx}>
     <AddToAddressBookProvider>
       <DeleteTxDialogProvider>
         <SpaceQueueTxDrawer {...props} />

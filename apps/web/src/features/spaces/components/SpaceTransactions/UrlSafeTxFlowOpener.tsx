@@ -2,6 +2,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -28,7 +29,7 @@ export const LOAD_TIMEOUT_MS = 15_000
  * Opens a Workspace flow on the URL Safe, like the Space dashboard does, so the header shows the Safe
  * being transacted on. Each flow waits until the URL Safe's info and SDK belong to its target Safe.
  */
-export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
+export const useUrlSafeTxFlow = (onFlowOpen?: () => void): ScopedTxFlowOpener => {
   const router = useRouter()
   const dispatch = useAppDispatch()
   const { txFlow: openTxFlow, setTxFlow } = useContext(TxModalContext)
@@ -36,6 +37,7 @@ export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
   const sdk = useSafeSDK()
   const [pending, setPending] = useState<PendingFlow>()
   const ownsUrlSafe = useRef(false)
+  const flowOpening = useEffectEvent(() => onFlowOpen?.())
 
   // Next hands out a new router on every route change: a ref keeps the opener, and the rows reading it, the same
   const routerRef = useRef(router)
@@ -105,6 +107,7 @@ export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
 
         setPending(undefined)
         ownsUrlSafe.current = true
+        flowOpening()
         setTxFlow(...pending.args)
       })
       .catch((error) => {
@@ -127,8 +130,15 @@ export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
 }
 
 /** Opens the queue rows' scoped flows on the URL Safe instead of in a SafeScope */
-const UrlSafeTxFlowOpener = ({ children }: { children: ReactNode }): ReactElement => {
-  const openFlow = useUrlSafeTxFlow()
+const UrlSafeTxFlowOpener = ({
+  children,
+  onFlowOpen,
+}: {
+  children: ReactNode
+  /** Runs just before a flow opens */
+  onFlowOpen?: () => void
+}): ReactElement => {
+  const openFlow = useUrlSafeTxFlow(onFlowOpen)
   return <ScopedTxFlowOpenerContext.Provider value={openFlow}>{children}</ScopedTxFlowOpenerContext.Provider>
 }
 
