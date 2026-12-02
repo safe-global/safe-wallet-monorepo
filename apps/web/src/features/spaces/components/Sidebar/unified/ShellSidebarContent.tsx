@@ -157,9 +157,10 @@ export const ShellSidebarContent = (): ReactElement => {
 
   const holdsPage = (keys: ShellPageKey[]) => !!listShell.pageKey && keys.includes(listShell.pageKey)
 
-  // The same four pages everywhere: locked in My accounts and on the Free tier, open on a paid plan.
+  // The same four pages everywhere. Below their plans the section folds away under one Pro chip.
+  const isMonitorLocked = MONITOR.every((key) => listShell.getLink(key).kind === 'preview')
   const monitor = (
-    <NavSection id="monitor" hasActive={holdsPage(MONITOR)}>
+    <NavSection id="monitor" hasActive={holdsPage(MONITOR)} isLocked={isMonitorLocked}>
       {items(MONITOR)}
     </NavSection>
   )

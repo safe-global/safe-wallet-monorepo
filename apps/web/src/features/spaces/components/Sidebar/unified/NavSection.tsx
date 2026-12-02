@@ -32,29 +32,31 @@ const SECTIONS: Record<SectionId, { label: string; icon: ComponentType<{ classNa
 }
 
 // Kept outside React, so a section stays as the user left it when the sidebar swaps levels or the drawer closes.
-// Connect starts folded away; the rest start open.
-const closedSections = new Set<SectionId>(['connect'])
+// Until the user folds or opens one, each starts as its default: Connect and a locked section folded, the rest open.
+const chosen = new Map<SectionId, boolean>()
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
 
-/** Whether a sidebar section is open. Sections start open. */
-export const useSectionOpen = (id: SectionId): [boolean, (isOpen: boolean) => void] => {
+/** Whether a sidebar section is open: as the user left it, else its default. */
+export const useSectionOpen = (
+  id: SectionId,
+  isOpenByDefault = id !== 'connect',
+): [boolean, (isOpen: boolean) => void] => {
   const isOpen = useSyncExternalStore(
     subscribe,
-    () => !closedSections.has(id),
-    () => true,
+    () => chosen.get(id) ?? isOpenByDefault,
+    () => isOpenByDefault,
   )
   const setIsOpen = useCallback(
     (next: boolean) => {
-      if (next === !closedSections.has(id)) return
-      if (next) closedSections.delete(id)
-      else closedSections.add(id)
+      if (next === (chosen.get(id) ?? isOpenByDefault)) return
+      chosen.set(id, next)
       listeners.forEach((listener) => listener())
     },
-    [id],
+    [id, isOpenByDefault],
   )
   return [isOpen, setIsOpen]
 }
@@ -63,6 +65,7 @@ type NavSectionProps = {
   id: SectionId
   /** Shown beside the label, as the number of Safes is. */
   count?: number
+  /** Every row is on a higher plan: the header carries one Pro chip for them all, and the section starts folded. */
   isLocked?: boolean
   /** The open page is one of this section's rows, so the section opens to show it. */
   hasActive?: boolean
@@ -78,7 +81,7 @@ export const NavSection = ({
   children,
 }: NavSectionProps): ReactElement => {
   const { label, icon: Icon } = SECTIONS[id]
-  const [isOpen, setIsOpen] = useSectionOpen(id)
+  const [isOpen, setIsOpen] = useSectionOpen(id, id !== 'connect' && !isLocked)
   const { state, isMobile } = useSidebar()
   const isRail = state === 'collapsed' && !isMobile
 
@@ -123,6 +126,7 @@ export const NavSection = ({
               <SidebarMenu
                 className={cn(
                   css.sectionList,
+                  isLocked && css.lockedSection,
                   'ml-4 w-auto gap-0 border-l border-sidebar-border pl-1 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:pl-0 [&_[data-sidebar=menu-button]]:font-medium',
                 )}
               >

@@ -28,9 +28,9 @@ import { formatSafeCount, type MockSafe } from './fixtures'
 import { formatApy, useSafeHoldings, useWorkspaceHoldings, type Holding, type PositionKind } from './holdings'
 import { PAGE_MAIN_CLASS, usd } from './HomePages'
 import { NewMenu } from './NewMenu'
-import { PageTabs } from './PageTabs'
-import { isSafeInPage } from './scenario'
-import { getShellLink, type ShellPageKey } from './shellPages'
+import { MoneyPageHeader, PageTabs } from './PageTabs'
+import { FreeAssetsPage } from './FreePages'
+import { getShellLink, isFreeView, SHELL_PAGES, type ShellPageKey } from './shellPages'
 import { COLUMN_SPLIT, ShareBar, Stat, StatCard } from './StatCard'
 import { useTreasuryOverlays } from './TreasuryOverlays'
 import { buildShelf, opportunityFor } from './treasuryShelf'
@@ -42,30 +42,6 @@ const percent = (part: number, total: number): string => (total ? `${Math.round(
 const hrefFor = (shell: Shell, key: ShellPageKey, safe?: string) => {
   const link = getShellLink(key, { ...shell.context, safe: safe ?? shell.context.safe })
   return link.kind === 'pickSafe' ? undefined : link.href
-}
-
-/**
- * The page's title, then its tabs or one line of secondary text, at the tabs' height so every page's card starts in the
- * same place. Under the Safe header, which already names the Safe, only the tabs stay.
- */
-export const MoneyPageHeader = ({
-  shell,
-  title,
-  subtitle,
-  tabs,
-}: {
-  shell: Shell
-  title: string
-  subtitle?: string
-  tabs?: ReactNode
-}) => {
-  if (shell.safe && isSafeInPage(shell.scenario)) return tabs ? <>{tabs}</> : null
-  return (
-    <header className="flex flex-col gap-2">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      {tabs ?? (subtitle && <p className="flex h-7 items-center text-sm text-muted-foreground">{subtitle}</p>)}
-    </header>
-  )
 }
 
 type Tab = 'tokens' | 'positions'
@@ -333,7 +309,7 @@ type Group = { key: string; title?: string; rows: AssetRow[] }
  * Assets is the inventory: tokens in one tab, positions (deposits, liquidity and debt) in the other. Positions have no
  * actions here; a deposit Safe manages opens the same drawer as in Treasury.
  */
-export const AssetsPage = ({ shell }: { shell: Shell }): ReactElement => {
+const FullAssetsPage = ({ shell }: { shell: Shell }): ReactElement => {
   const isAcrossSafes = !shell.safe
   const safeSummary = useSafeHoldings(shell.pickedSafe)
   const workspaceSummary = useWorkspaceHoldings(isAcrossSafes ? shell.workspace.safes : [])
@@ -581,3 +557,11 @@ export const AssetsPage = ({ shell }: { shell: Shell }): ReactElement => {
     </main>
   )
 }
+
+/** Below Starter the Workspace's Assets is its Free version; a Safe's own Assets is always the full page. */
+export const AssetsPage = ({ shell }: { shell: Shell }): ReactElement =>
+  !shell.safe && isFreeView(SHELL_PAGES.assets, shell.context) ? (
+    <FreeAssetsPage shell={shell} />
+  ) : (
+    <FullAssetsPage shell={shell} />
+  )

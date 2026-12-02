@@ -9,7 +9,8 @@ import { HypernativeStatus } from './HypernativeStatus'
 import { getQueuedForSafe, QueuePage } from './queue/QueuePage'
 import { isSafeInPage } from './scenario'
 import { PageTabs } from './PageTabs'
-import { getShellLink } from './shellPages'
+import { FreeTransactionsPage } from './FreePages'
+import { getShellLink, isFreeView, SHELL_PAGES } from './shellPages'
 import { COLUMN_SPLIT, Stat, StatCard } from './StatCard'
 import type { Shell } from './useShell'
 
@@ -71,7 +72,7 @@ const TABS: { value: TransactionsTab; label: string }[] = [
  * Pending is the queue design prototype's page, for every Safe at the Workspace level and filtered to the open Safe
  * inside one. Clearing that Safe filter goes back to the Workspace's page. History is the shipped page.
  */
-export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement => {
+const FullTransactions = ({ shell }: { shell: Shell }): ReactElement => {
   const router = useRouter()
   const urlTab: TransactionsTab = router.query.tab === 'history' ? 'history' : 'pending'
   const [pickedTab, setTab] = useState<TransactionsTab>(urlTab)
@@ -112,3 +113,11 @@ export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement
     </main>
   )
 }
+
+/** Below Starter the Workspace's Transactions is its Free version; inside a Safe it's that Safe's queue on every plan. */
+export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement =>
+  !shell.safe && isFreeView(SHELL_PAGES.transactions, shell.context) ? (
+    <FreeTransactionsPage shell={shell} />
+  ) : (
+    <FullTransactions shell={shell} />
+  )

@@ -1446,6 +1446,11 @@ button.statusItem:is(:hover, [aria-expanded='true']) {
   opacity: 1;
 }
 
+/* A locked section's header carries the one Pro chip, so its rows drop their own. */
+.lockedSection .hoverTag {
+  display: none;
+}
+
 /* On the icon rail the footer cards hide, and the footer drops the room it keeps for them. Important: the card's
    own layout rule above is more specific. */
 :global(.group[data-collapsible='icon']) .trialOverlay {

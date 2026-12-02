@@ -69,6 +69,9 @@ export type ShellPage = {
   workspaceIcon?: ComponentType<{ className?: string }>
   /** The lowest plan the Workspace page is on. Without one it's on Free, which groups Safes and invites a team. */
   plan?: PaidPlan
+  /** Below its plan the page still opens, built only from what Free already loads: each Safe's value, signers and
+   * pending count. */
+  hasFreeView?: boolean
   /** Locked-item copy: what it does, an example with the user's own Safe, and the read-only preview rows. */
   what?: string
   example?: (safeName: string) => string
@@ -94,6 +97,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     safeRoute: AppRoutes.balances.index,
     proposedRoute: '/spaces/assets',
     plan: 'starter',
+    hasFreeView: true,
     what: 'Every token across your Safes, in one table.',
     example: (safe) => `See what ${safe} holds next to your other Safes, with a network column.`,
     preview: ['Tokens, positions and NFTs', 'A Safe and a network column', 'One total across your Safes'],
@@ -106,6 +110,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     safeRoute: AppRoutes.transactions.history,
     workspaceRoute: AppRoutes.spaces.transactions,
     plan: 'starter',
+    hasFreeView: true,
     what: 'One queue for every Safe. Sign without switching.',
     example: (safe) => `See what is waiting on ${safe} and your other Safes without opening each one.`,
     preview: ['Pending across every Safe and network', 'Filter by Safe, network and signer', 'Sign from the list'],
@@ -120,6 +125,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     safeRoute: AppRoutes.earn,
     proposedRoute: '/spaces/treasury',
     plan: 'starter',
+    hasFreeView: true,
     what: 'Put idle cash to work across all your Safes.',
     example: (safe) => `See how much of ${safe} is idle and deposit it from the same page.`,
     preview: ['Idle and deposited, across your Safes', 'Your deposits and where they are', 'Deposit from any Safe'],
@@ -299,13 +305,20 @@ export type ShellLink =
 export const isOnPlan = (page: ShellPage, { hasPro, planRank }: ShellContext): boolean =>
   !page.plan || (planRank ?? (hasPro ? 3 : 0)) >= PLAN_RANK[page.plan]
 
+/** Below its plan, a Workspace page that opens its Free version instead of the preview. */
+export const isFreeView = (page: ShellPage, context: ShellContext): boolean =>
+  context.isWorkspace && !!page.hasFreeView && !isOnPlan(page, context)
+
+const opensOnPlan = (page: ShellPage, context: ShellContext): boolean =>
+  isOnPlan(page, context) || isFreeView(page, context)
+
 const standIn = (key: ShellPageKey, { isWorkspace, safe }: ShellContext): ShellHref => ({
   pathname: PREVIEW_ROUTE,
   query: { feature: key, ...(safe ? { safe } : {}), ...(isWorkspace ? { spaceId: MOCK_SPACE_ID } : {}) },
 })
 
 const getWorkspacePageLink = (page: ShellPage, context: ShellContext): ShellLink => {
-  if (!context.isWorkspace || !isOnPlan(page, context)) return { kind: 'preview', href: standIn(page.key, context) }
+  if (!context.isWorkspace || !opensOnPlan(page, context)) return { kind: 'preview', href: standIn(page.key, context) }
   if (!page.workspaceRoute) return { kind: 'placeholder', href: standIn(page.key, context) }
   // `&safe=` on a Workspace URL is prototype-only until developers confirm it.
   const safe = page.scope === 'workspace' ? context.safe : undefined
@@ -321,7 +334,7 @@ const getAllSafesLink = (page: ShellPage, context: ShellContext): ShellLink => {
     if (page.key === 'overview') return { kind: 'page', href: { pathname: AppRoutes.welcome.accounts, query: {} } }
     return page.scope === 'follows' ? { kind: 'preview', href: standIn(page.key, context) } : { kind: 'pickSafe' }
   }
-  if (!isOnPlan(page, context)) return { kind: 'preview', href: standIn(page.key, context) }
+  if (!opensOnPlan(page, context)) return { kind: 'preview', href: standIn(page.key, context) }
   if (!page.workspaceRoute) return { kind: 'placeholder', href: standIn(page.key, context) }
   return { kind: 'page', href: { pathname: page.workspaceRoute, query: { spaceId: MOCK_SPACE_ID } } }
 }

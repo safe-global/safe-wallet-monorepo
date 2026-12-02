@@ -4,7 +4,15 @@ import { ArrowRight, Sparkles } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { cn } from '@safe-global/views/utils/cn'
 import { getTrialStatus } from './fixtures'
-import { isOnPlan, PLAN_NAMES, PLAN_RANK, SHELL_PAGES, type PaidPlan, type ShellPageKey } from './shellPages'
+import {
+  isFreeView,
+  isOnPlan,
+  type PaidPlan,
+  PLAN_NAMES,
+  PLAN_RANK,
+  SHELL_PAGES,
+  type ShellPageKey,
+} from './shellPages'
 import type { Shell } from './useShell'
 import shellCss from '../styles.module.css'
 
@@ -32,6 +40,10 @@ const COMING_SOON = [
 const LINK_CLASS =
   'group/feature inline-flex w-fit items-center gap-1 rounded-sm text-sm text-foreground outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-ring'
 
+/** "A, B and C". */
+const listOf = (items: string[]) =>
+  items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : (items[0] ?? '')
+
 const labelOf = (key: ShellPageKey) => SHELL_PAGES[key].workspaceLabel ?? SHELL_PAGES[key].label
 
 /**
@@ -42,16 +54,24 @@ export const PlanCallout = ({ shell }: { shell: Shell }): ReactElement | null =>
   if (!shell.isWorkspace) return null
   const { summary } = shell.workspace
   const trial = getTrialStatus(shell.scenario)
-  const included = FEATURES.filter((key) => isOnPlan(SHELL_PAGES[key], shell.context))
+  const included = FEATURES.filter(
+    (key) => isOnPlan(SHELL_PAGES[key], shell.context) || isFreeView(SHELL_PAGES[key], shell.context),
+  )
   const locked = FEATURES.filter((key) => !isOnPlan(SHELL_PAGES[key], shell.context))
   const nextPlan = locked
     .map((key) => SHELL_PAGES[key].plan)
     .filter((plan): plan is PaidPlan => !!plan)
     .sort((a, b) => PLAN_RANK[a] - PLAN_RANK[b])[0]
-  const unlocks = locked.filter((key) => SHELL_PAGES[key].plan === nextPlan).map(labelOf)
+  // A page with a Free version is already listed, so the next plan adds its full version.
+  const nextKeys = locked.filter((key) => SHELL_PAGES[key].plan === nextPlan)
+  const fuller = nextKeys.filter((key) => isFreeView(SHELL_PAGES[key], shell.context)).map(labelOf)
+  const unlocks = [
+    ...nextKeys.filter((key) => !isFreeView(SHELL_PAGES[key], shell.context)).map(labelOf),
+    ...(fuller.length ? [`the full ${listOf(fuller)}`] : []),
+  ]
   // Business has every page, so the prompt names what only Enterprise adds (made up for the demo).
   const upgrade = nextPlan
-    ? `${PLAN_NAMES[nextPlan]} adds ${unlocks.join(', ')}`
+    ? `${PLAN_NAMES[nextPlan]} adds ${listOf(unlocks)}`
     : shell.scenario.tier !== 'enterprise'
       ? 'Enterprise adds SSO, custom roles and audit exports'
       : undefined

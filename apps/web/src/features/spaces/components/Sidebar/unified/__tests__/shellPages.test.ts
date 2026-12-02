@@ -9,6 +9,7 @@ import {
   getPickSafeHref,
   getShellLink,
   getShellPageKey,
+  isFreeView,
   PRO_MAIN,
   MONITOR,
   SHELL_PAGES,
@@ -131,6 +132,18 @@ describe('getShellLink with All Safes', () => {
       kind: 'page',
       href: { pathname: '/spaces/address-book', query },
     })
+  })
+
+  it('opens the Free versions of Assets, Transactions and Treasury on a Workspace without Pro', () => {
+    expect(getShellLink('assets', lapsed()).kind).toBe('placeholder')
+    expect(getShellLink('earn', lapsed()).kind).toBe('placeholder')
+    expect(getShellLink('transactions', lapsed()).kind).toBe('page')
+    expect(isFreeView(SHELL_PAGES.assets, lapsed())).toBe(true)
+    expect(isFreeView(SHELL_PAGES.assets, pro())).toBe(false)
+  })
+
+  it('keeps Monitor pages as previews on a Workspace without Pro', () => {
+    MONITOR.forEach((key) => expect(getShellLink(key, lapsed()).kind).toBe('preview'))
   })
 
   it('shows a placeholder for Workspace Assets and Treasury, which have no route', () => {

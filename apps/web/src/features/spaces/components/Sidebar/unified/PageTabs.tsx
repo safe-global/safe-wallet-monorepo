@@ -1,5 +1,7 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { cn } from '@safe-global/views/utils/cn'
+import { isSafeInPage } from './scenario'
+import type { Shell } from './useShell'
 
 /** A page's own views under its title, as a small segmented control. Transactions and Assets share it. */
 export const PageTabs = <T extends string>({
@@ -37,3 +39,27 @@ export const PageTabs = <T extends string>({
     })}
   </div>
 )
+
+/**
+ * The page's title, then its tabs or one line of secondary text, at the tabs' height so every page's card starts in the
+ * same place. Under the Safe header, which already names the Safe, only the tabs stay.
+ */
+export const MoneyPageHeader = ({
+  shell,
+  title,
+  subtitle,
+  tabs,
+}: {
+  shell: Shell
+  title: string
+  subtitle?: string
+  tabs?: ReactNode
+}) => {
+  if (shell.safe && isSafeInPage(shell.scenario)) return tabs ? <>{tabs}</> : null
+  return (
+    <header className="flex flex-col gap-2">
+      <h1 className="text-2xl font-bold">{title}</h1>
+      {tabs ?? (subtitle && <p className="flex h-7 items-center text-sm text-muted-foreground">{subtitle}</p>)}
+    </header>
+  )
+}

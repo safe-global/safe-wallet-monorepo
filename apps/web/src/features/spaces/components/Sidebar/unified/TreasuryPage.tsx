@@ -18,11 +18,12 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@safe-global/views
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { cn } from '@safe-global/views/utils/cn'
 import { formatSafeCount, type MockSafe } from './fixtures'
-import { MoneyPageHeader } from './AssetsPage'
+import { MoneyPageHeader } from './PageTabs'
 import { formatApy, useSafeHoldings, useWorkspaceHoldings } from './holdings'
 import { PAGE_MAIN_CLASS, Panel, usd } from './HomePages'
 import { Stat } from './StatCard'
-import { getShellLink, type ShellPageKey } from './shellPages'
+import { PlanNote } from './FreePages'
+import { getShellLink, isFreeView, SHELL_PAGES, type ShellPageKey } from './shellPages'
 import { ChainLogos } from './ChainLogos'
 import { buildShelf, chainIdsOf, type ShelfRow } from './treasuryShelf'
 import { useTreasuryOverlays } from './TreasuryOverlays'
@@ -280,6 +281,7 @@ const ShelfTable = ({
   onOpen,
   onDeposit,
   appsHref,
+  isFree = false,
 }: {
   deposits: ShelfRow[]
   opportunities: ShelfRow[]
@@ -287,6 +289,8 @@ const ShelfTable = ({
   onOpen: (row: ShelfRow) => void
   onDeposit: (row: ShelfRow) => void
   appsHref?: Href
+  /** Free: the shelf alone, with no deposits and no position column to fill. */
+  isFree?: boolean
 }) => (
   <Card radius="xl" size="none" bordered className={shellCss.surfaceCard}>
     <CardContent>
@@ -303,9 +307,9 @@ const ShelfTable = ({
         <TableHeader>
           <TableRow data-no-hover>
             <TableHead className="text-xs text-muted-foreground">
-              Your deposits
+              {isFree ? 'Opportunities' : 'Your deposits'}
               <Badge variant="subtle" className="ml-2">
-                {deposits.length}
+                {isFree ? opportunities.length : deposits.length}
               </Badge>
             </TableHead>
             {COLUMNS.map((column) => (
@@ -313,14 +317,14 @@ const ShelfTable = ({
                 {column}
               </TableHead>
             ))}
-            <TableHead className="text-xs text-muted-foreground">Your position</TableHead>
+            <TableHead className="text-xs text-muted-foreground">{!isFree && 'Your position'}</TableHead>
             <TableHead>
               <span className="sr-only">Action</span>
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {deposits.length === 0 && (
+          {!isFree && deposits.length === 0 && (
             <TableRow data-no-hover>
               <TableCell colSpan={COLUMN_WIDTHS.length} className="py-6 text-center text-muted-foreground">
                 Nothing deposited yet
@@ -337,7 +341,18 @@ const ShelfTable = ({
               appsHref={appsHref}
             />
           ))}
-          {opportunities.length > 0 && (
+          {isFree &&
+            opportunities.map((row) => (
+              <ShelfRowView
+                key={row.id}
+                row={row}
+                isAcrossSafes={isAcrossSafes}
+                onOpen={onOpen}
+                onDeposit={onDeposit}
+                appsHref={appsHref}
+              />
+            ))}
+          {!isFree && opportunities.length > 0 && (
             <Fragment>
               <TableRow data-no-hover data-no-divider>
                 <TableCell className={`rounded-l-lg ${BAND_CELL}`}>
@@ -387,7 +402,7 @@ const matches = (row: ShelfRow, query: string) =>
  * Treasury: is your money working, and where could idle money go. Your deposits and the shelf in one table, for one
  * Safe or every Safe in the Workspace. A row opens the DES-201 fact sheet; Deposit, Swap and Bridge open its dialog.
  */
-export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
+const FullTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
   const isAcrossSafes = !shell.safe
   const safeSummary = useSafeHoldings(shell.pickedSafe)
   const workspaceSummary = useWorkspaceHoldings(isAcrossSafes ? shell.workspace.safes : [])
@@ -554,3 +569,100 @@ export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
     </main>
   )
 }
+
+/**
+ * Free Treasury: the shelf, with Deposit from any one Safe. Deposits and earnings across Safes need the positions API
+ * for every Safe, so they wait for Starter.
+ */
+const FreeTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
+  const { safes } = shell.workspace
+  const [query, setQuery] = useState('')
+  const [isShowingAll, setShowingAll] = useState(false)
+  const all = buildShelf([]).opportunities.filter((row) => matches(row, query))
+  const isPreview = !isShowingAll && !query && all.length > PREVIEW_OPPORTUNITIES
+  const opportunities = isPreview ? all.slice(0, PREVIEW_OPPORTUNITIES) : all
+  const { open, openHub, overlays } = useTreasuryOverlays({ shell, holdings: [], list: opportunities })
+  const total = safes.reduce((sum, safe) => sum + (Number.isFinite(safe.balance) ? safe.balance : 0), 0)
+  const best = all[0]
+  const apps = linkTo(shell, 'apps', safes[0]?.safe)
+
+  return (
+    <main className={PAGE_MAIN_CLASS} data-testid="unified-free-treasury">
+      <MoneyPageHeader
+        shell={shell}
+        title="Treasury"
+        subtitle={`Put idle cash to work, from any of your ${formatSafeCount(safes.length)}`}
+      />
+      <Panel>
+        <Stat
+          label="Total value"
+          value={usd(total)}
+          caption={
+            best
+              ? `Best rate on the shelf: ${formatApy(best.apy)} on ${best.asset}, with ${best.name}`
+              : `Across ${formatSafeCount(safes.length)}`
+          }
+          testId="unified-free-treasury-total"
+        />
+      </Panel>
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <InputGroup variant="search" className="min-w-48 flex-1">
+            <InputGroupAddon align="inline-start">
+              <Search className="size-4" aria-hidden />
+            </InputGroupAddon>
+            <InputGroupInput
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search opportunities and providers"
+              aria-label="Search opportunities"
+            />
+          </InputGroup>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={() => openHub('swap')}>
+              <Repeat2 aria-hidden />
+              Swap
+            </Button>
+            <Button variant="outline" onClick={() => openHub('bridge')}>
+              <Orbit aria-hidden />
+              Bridge
+            </Button>
+            <Button size="action" onClick={() => openHub('deposit')}>
+              <Plus className="text-green-500" aria-hidden />
+              Deposit
+            </Button>
+          </div>
+        </div>
+        <ShelfTable
+          deposits={[]}
+          opportunities={opportunities}
+          isAcrossSafes
+          onOpen={open}
+          onDeposit={(row) => openHub('deposit', row)}
+          appsHref={apps}
+          isFree
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {isPreview ? (
+            <Button variant="ghost" size="sm" onClick={() => setShowingAll(true)}>
+              Show all {all.length} opportunities
+            </Button>
+          ) : (
+            <span />
+          )}
+          <PlanNote shell={shell}>See your deposits and what they’ve earned across Safes</PlanNote>
+        </div>
+      </section>
+      {overlays}
+    </main>
+  )
+}
+
+/** Below Starter the Workspace's Treasury is its Free version; a Safe's own Treasury is always the full page. */
+export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement =>
+  !shell.safe && isFreeView(SHELL_PAGES.earn, shell.context) ? (
+    <FreeTreasuryPage shell={shell} />
+  ) : (
+    <FullTreasuryPage shell={shell} />
+  )

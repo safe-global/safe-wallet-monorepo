@@ -24,7 +24,7 @@ import { getSafeAddress, getSafeSwitcherDetails, getTrialStatus, MOCK_SPACE_ID, 
 import { SafeTags } from './SafeHeader'
 import { SafesTable } from './SafesTable'
 import { PlanCallout } from './PlanCallout'
-import { isOnPlan, PLAN_NAMES, SHELL_PAGES, type ShellPageKey } from './shellPages'
+import { isFreeView, isOnPlan, PLAN_NAMES, SHELL_PAGES, type ShellPageKey } from './shellPages'
 import { isSafeInPage } from './scenario'
 import type { Shell } from './useShell'
 
@@ -103,7 +103,7 @@ export const SafeAvatar = ({ safe }: { safe: MockSafe }): ReactElement => (
 /** The plan a link needs, when the open Workspace isn't on it: the same tag the sidebar shows. */
 const PlanTag = ({ shell, page }: { shell: Shell; page: ShellPageKey }): ReactElement | null => {
   const { plan } = SHELL_PAGES[page]
-  if (!plan || isOnPlan(SHELL_PAGES[page], shell.context)) return null
+  if (!plan || isOnPlan(SHELL_PAGES[page], shell.context) || isFreeView(SHELL_PAGES[page], shell.context)) return null
   return <span className={shellCss.planTag}>{PLAN_NAMES[plan]}</span>
 }
 

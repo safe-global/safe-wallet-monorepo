@@ -26,7 +26,7 @@ import {
   SWITCH_KEY,
   type Scenario,
 } from './scenario'
-import { getShellPageKey, isOnPlan, SHELL_PAGES } from './shellPages'
+import { getShellPageKey, isFreeView, isOnPlan, SHELL_PAGES } from './shellPages'
 
 type Location = { pathname: string; query: Record<string, string> }
 
@@ -82,9 +82,13 @@ const Canvas = (): ReactElement => {
   const shell = useShell()
 
   if (pathname === AppRoutes.spaces.transactions) return <WorkspaceTransactions shell={shell} />
-  // Assets and Treasury open for one Safe, or across the Workspace on a plan that has them; locked ones stay previews.
+  // Assets and Treasury open for one Safe, or across the Workspace: in full on a plan that has them, else their Free version.
   const isMoneyPage = key === 'assets' || key === 'earn'
-  if (isMoneyPage && (pathname !== PREVIEW_ROUTE || (shell.isWorkspace && isOnPlan(SHELL_PAGES[key], shell.context)))) {
+  if (
+    isMoneyPage &&
+    (pathname !== PREVIEW_ROUTE ||
+      (shell.isWorkspace && (isOnPlan(SHELL_PAGES[key], shell.context) || isFreeView(SHELL_PAGES[key], shell.context))))
+  ) {
     return key === 'assets' ? <AssetsPage shell={shell} /> : <TreasuryPage shell={shell} />
   }
   if (pathname === PREVIEW_ROUTE || pathname.startsWith(AppRoutes.spaces.index)) return <ProPreview />
