@@ -15,7 +15,7 @@ import { cn } from '@safe-global/views/utils/cn'
 import { DEVELOPER_PORTAL_URL } from '@/config/constants'
 import { createMockStory } from '@/stories/mocks'
 import { PlanLocation } from '@/services/analytics/mixpanel-events'
-import ProChip from '@/public/images/safe-pro/pro-chip.svg'
+import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
 import CompareFeaturesCard from '../Plans/CompareFeaturesCard'
 import { COMPARE_FEATURES_ID } from '@safe-global/views/features/spaces/components/Plans/planCatalog'
 import { PlanCatalog } from './prototype/devPlans/PlanCatalog'
@@ -234,7 +234,12 @@ const SLIDES: Slide[] = [
     title: (
       <span className="flex items-center gap-1.5">
         Safe
-        <ProChip aria-label="Pro" style={{ width: 30, height: 20, flexShrink: 0 }} />
+        <span
+          aria-label="Pro"
+          className="flex h-5 shrink-0 items-center rounded-sm border border-transparent bg-mint px-1.5 text-foreground dark:border-mint dark:bg-transparent dark:text-mint"
+        >
+          <ProWordmark className="h-2 w-[21px] overflow-visible" />
+        </span>
       </span>
     ),
     description: '14 days of Business free.\nNo card.',
