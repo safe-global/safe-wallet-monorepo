@@ -43,6 +43,7 @@ export const TWAP_FALLBACK_HANDLER_NETWORKS = [
   '59144',
   '9745',
   '57073',
+  '4663',
 ]
 
 export const getExecutionPrice = (
