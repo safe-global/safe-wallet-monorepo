@@ -39,6 +39,7 @@ import { useAppDispatch, useAppSelector } from '@/store'
 import { selectCurrency } from '@/store/settingsSlice'
 import type { SignerWallet } from '@/components/common/WalletProvider/WalletContext'
 import { supportsNestedTxEnvelope, type NestedTxEnvelope } from '@/services/tx/nestedTxEnvelope'
+import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 
 // The in-app nested signer only ever proposes in its parent
 const executesImmediately = (signer: SignerWallet): boolean =>
@@ -85,6 +86,7 @@ export const useTxActions = (): TxActions => {
     nestedChildTx?: NestedTxEnvelope
   }>
   const nestedChildTx = flowData?.nestedChildTx
+  const getWorkspaceNote = useGetWorkspaceNoteProposal()
 
   return useMemo<TxActions>(() => {
     // While a scoped Safe's SafeState is still loading, `safe` is `defaultSafeInfo` — the scope's own
@@ -116,6 +118,7 @@ export const useTxActions = (): TxActions => {
         scope,
         nestedTransaction: nestedChildTx,
         declared,
+        workspaceNote: getWorkspaceNote(),
       })
     }
 
@@ -183,6 +186,7 @@ export const useTxActions = (): TxActions => {
             scope,
             nestedTransaction: nestedChildTx,
             declared,
+            workspaceNote: getWorkspaceNote(),
           })
           return { txId: nestedTxId, isNestedSigning: true }
         }
@@ -311,6 +315,7 @@ export const useTxActions = (): TxActions => {
     currency,
     nestedChildTx,
     declared,
+    getWorkspaceNote,
   ])
 }
 

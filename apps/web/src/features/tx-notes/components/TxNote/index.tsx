@@ -1,31 +1,51 @@
-import type { ReactElement } from 'react'
+import { useCallback, type ReactElement } from 'react'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { useSpaceTransactionsDeleteNoteV1Mutation } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
-import { AppRoutes } from '@/config/routes'
 import EthHashInfo from '@/components/common/EthHashInfo'
+import { logError } from '@/services/exceptions'
+import { useAppDispatch } from '@/store'
+import { showNotification } from '@/store/notificationsSlice'
 import PrivateNote from '../PrivateNote'
-import {
-  HIDDEN_NOTE,
-  NOTE_DELETE_WINDOW_MS,
-  usePrivateNote,
-  usePrivateNotesPrototype,
-} from '../../public/services/privateNotesPrototype'
+import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
+import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
+import { WORKSPACE_NOTE_DELETE_WINDOW_MS } from '../../constants'
 
-const WorkspaceNote = ({ txId }: { txId: string | undefined }): ReactElement | null => {
-  const note = usePrivateNote(txId)
-  const { deleteNote } = usePrivateNotesPrototype()
+const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefined }): ReactElement | null => {
+  const { note, noteRef } = useWorkspaceNote(txDetails)
+  const [deleteNote] = useSpaceTransactionsDeleteNoteV1Mutation()
+  const dispatch = useAppDispatch()
 
-  if (!txId || !note) return null
-  if (note === HIDDEN_NOTE) return <PrivateNote variant="hidden" upgradeHref={AppRoutes.spaces.plans} />
+  const onDelete = useCallback(async () => {
+    if (!noteRef) return
+    try {
+      await deleteNote(noteRef).unwrap()
+    } catch (error) {
+      logError(ErrorCodes._823, error)
+      dispatch(
+        showNotification({
+          message: 'The note could not be deleted. Its delete window may have passed.',
+          variant: 'error',
+          groupKey: 'workspace-note-delete-failed',
+        }),
+      )
+    }
+  }, [noteRef, deleteNote, dispatch])
+
+  if (!note || !noteRef) return null
+  if (note.hidden) return <PrivateNote variant="hidden" upgradeHref={getPlansHref(noteRef.spaceId)} />
+
+  const createdAt = getNoteCreatedAt(note)
 
   return (
     <PrivateNote
       variant="private"
-      text={note.text}
-      author={note.author}
-      createdAt={note.createdAt}
-      deleteUntil={note.isMine ? note.createdAt + NOTE_DELETE_WINDOW_MS : undefined}
-      onDelete={() => deleteNote(txId)}
+      text={note.text ?? ''}
+      author={getNoteAuthor(note)}
+      createdAt={createdAt}
+      deleteUntil={note.isMine && createdAt !== undefined ? createdAt + WORKSPACE_NOTE_DELETE_WINDOW_MS : undefined}
+      onDelete={onDelete}
     />
   )
 }
@@ -53,13 +73,13 @@ const PublicNote = ({ txDetails }: { txDetails: TransactionDetails }): ReactElem
 
 /** The transaction's notes: the Workspace's note, then the public note stored with the transaction */
 export default function TxNote({ txDetails }: { txDetails: TransactionDetails | undefined }) {
-  const workspaceNote = usePrivateNote(txDetails?.txId)
+  const { note: workspaceNote } = useWorkspaceNote(txDetails)
 
   if (!workspaceNote && !txDetails?.note) return null
 
   return (
     <div className="flex flex-col gap-2">
-      <WorkspaceNote txId={txDetails?.txId} />
+      <WorkspaceNote txDetails={txDetails} />
       {txDetails && <PublicNote txDetails={txDetails} />}
     </div>
   )

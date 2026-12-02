@@ -1,25 +1,44 @@
 import type { ReactElement } from 'react'
-import { useContext } from 'react'
+import { useCallback, useContext } from 'react'
+import { FEATURES } from '@safe-global/utils/utils/chains'
+import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { TxFlowContext } from '@/components/tx-flow/TxFlowProvider'
+import { useHasFeature } from '@/hooks/useChains'
 import TxNoteForm from '@/features/tx-notes/public/components/TxNoteForm'
-import { usePrivateNote, usePrivateNotesPrototype } from '@/features/tx-notes/public/services/privateNotesPrototype'
+import { encodeTxNote } from '@/features/tx-notes/public/utils/encodeTxNote'
+import { useWorkspaceNote } from '@/features/tx-notes/public/hooks/useWorkspaceNote'
+import { useWorkspaceNoteDraft } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 import { SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
 import { withSlot } from '@/components/tx-flow/slots/withSlot'
 
-const TxNote = (): ReactElement => {
+export const TxNote = (): ReactElement => {
+  const { txOrigin, setTxOrigin } = useContext(SafeTxContext)
   const { txDetails, isCreation } = useContext(TxFlowContext)
+  const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
+  const { setDraft } = useWorkspaceNoteDraft()
 
-  // Prototype: a private note is kept for the Workspace, never written to the transaction's public origin
-  const { setDraft } = usePrivateNotesPrototype()
+  // A Workspace note goes to CGW with the proposal; a public note is written into the transaction's origin
+  const onPublicNoteChange = useCallback(
+    (note: string) => {
+      setTxOrigin(encodeTxNote(note, txOrigin))
+    },
+    [setTxOrigin, txOrigin],
+  )
 
-  return <TxNoteForm isCreation={isCreation} onChange={setDraft} txDetails={txDetails} />
+  return (
+    <TxNoteForm
+      isCreation={isCreation}
+      onChange={isWorkspaceNotes ? setDraft : onPublicNoteChange}
+      txDetails={txDetails}
+    />
+  )
 }
 
 const useShouldRegisterSlot = () => {
   const { txDetails, isCreation } = useContext(TxFlowContext)
-  const privateNote = usePrivateNote(txDetails?.txId)
+  const { note: workspaceNote } = useWorkspaceNote(txDetails)
 
-  return isCreation || !!txDetails?.note || !!privateNote
+  return isCreation || !!txDetails?.note || !!workspaceNote
 }
 
 const TxNoteSlot = withSlot({

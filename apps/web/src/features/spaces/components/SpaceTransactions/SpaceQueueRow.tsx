@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { TableCell, TableRow } from '@safe-global/views/components/ui/table'
 import {
@@ -125,7 +125,7 @@ const HIGHLIGHT_CLASSES: Record<HighlightPhase, string> = {
 }
 
 type SpaceQueueRowProps = {
-  item: TransactionQueuedItem
+  item: SpaceTransactionQueuedItem
   chainId: string
   status: QueueStatus
   nextNonce?: number
@@ -270,7 +270,7 @@ const SpaceQueueRow = ({
                 <QueueTxDetails.Summary tx={tx} />
               </span>
               {warnings.length > 0 && <QueueWarningMarker warnings={warnings} />}
-              <QueueNote txId={tx.id} nonce={nonce} href={txLink} />
+              <QueueNote note={item.note} spaceId={spaceId} nonce={nonce} href={txLink} />
             </span>
             {/* Wraps under the gauge sooner than overflow: the action has to stay in view */}
             <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -309,7 +309,9 @@ const SpaceQueueRow = ({
                   <QueueProposedTime timestamp={tx.timestamp} />
                 </span>
                 {proposedOnly && executionInfo && <QueueProposerMark threshold={executionInfo.confirmationsRequired} />}
-                {noteDisplay === 'inline' && <QueueNote txId={tx.id} nonce={nonce} href={txLink} />}
+                {noteDisplay === 'inline' && (
+                  <QueueNote note={item.note} spaceId={spaceId} nonce={nonce} href={txLink} />
+                )}
               </DetailsSlot>
             </span>
           </TableCell>
@@ -318,7 +320,13 @@ const SpaceQueueRow = ({
             <TableCell className="p-0!" />
           ) : (
             <TableCell className={noteDisplay === 'text' ? 'py-2 whitespace-normal' : 'py-2'}>
-              <QueueNote txId={tx.id} nonce={nonce} href={txLink} showText={noteDisplay === 'text'} />
+              <QueueNote
+                note={item.note}
+                spaceId={spaceId}
+                nonce={nonce}
+                href={txLink}
+                showText={noteDisplay === 'text'}
+              />
             </TableCell>
           )}
 

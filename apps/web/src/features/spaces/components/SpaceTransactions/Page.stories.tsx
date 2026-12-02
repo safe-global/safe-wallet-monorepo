@@ -2,12 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { delay, http, HttpResponse } from 'msw'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import SpaceTransactionsPage from './Page'
-import { QUEUE_SECTIONS, SPACE_QUEUE_URL, TX_DETAILS_HANDLER, toQueuePage } from './SpaceTransactionQueue.storyData'
 import {
-  HIDDEN_STORY_NOTE,
-  STORY_NOTES,
-  withPrivateNotes,
-} from '@/features/tx-notes/public/services/privateNotesStoryData'
+  QUEUE_SECTIONS,
+  SPACE_QUEUE_URL,
+  TX_DETAILS_HANDLER,
+  toQueuePage,
+  withQueueNotes,
+} from './SpaceTransactionQueue.storyData'
+import { hiddenStoryNote, storyNote } from '@/features/tx-notes/public/services/workspaceNotesStoryData'
 
 const SPACE_ID = '1'
 
@@ -62,20 +64,30 @@ export const UpdatingResults: Story = {
   },
 }
 
-// Prototype: private notes, by the table's width. Under 1050px a note's icon sits in Details; from 1050px it has a Note
+// Workspace notes, by the table's width. Under 1050px a note's icon sits in Details; from 1050px it has a Note
 // column; from 1880px the column shows the note's text. The note is always in the icon's tooltip.
+const withNotesQueue = (notes: () => Parameters<typeof withQueueNotes>[1]): Story['parameters'] => ({
+  msw: {
+    handlers: [
+      TX_DETAILS_HANDLER,
+      http.get(SPACE_QUEUE_URL, () => HttpResponse.json(toQueuePage(withQueueNotes(QUEUE_SECTIONS, notes())))),
+      ...setup.handlers,
+    ],
+  },
+})
+
 const QUEUE_NOTES = () => ({
-  'a-1-56': STORY_NOTES.invoice(),
-  'a-1-57a': STORY_NOTES.pressure(),
-  'b-1-4': STORY_NOTES.long(),
+  'a-1-56': storyNote('invoice'),
+  'a-1-57a': storyNote('pressure'),
+  'b-1-4': storyNote('long'),
 })
 
 /** Three of five transactions carry a note */
-export const PrivateNotes: Story = { decorators: [withPrivateNotes(() => ({ notes: QUEUE_NOTES() }))] }
+export const PrivateNotes: Story = { parameters: withNotesQueue(QUEUE_NOTES) }
 
 /** The first note's tooltip, opened by hovering its icon */
 export const PrivateNoteOpen: Story = {
-  decorators: [withPrivateNotes(() => ({ notes: QUEUE_NOTES() }))],
+  parameters: withNotesQueue(QUEUE_NOTES),
   play: async ({ canvasElement }) => {
     const { userEvent, within } = await import('storybook/test')
     const canvas = within(canvasElement)
@@ -90,16 +102,15 @@ export const PrivateNoteOpen: Story = {
  * Needs a window about 1950px wide; narrower, it looks like PrivateNotes.
  */
 export const PrivateNotesExtraWide: Story = {
-  decorators: [withPrivateNotes(() => ({ notes: QUEUE_NOTES() }))],
-  parameters: { viewport: { defaultViewport: 'responsive' } },
+  parameters: { ...withNotesQueue(QUEUE_NOTES), viewport: { defaultViewport: 'responsive' } },
   tags: ['skip-visual-test'],
 }
 
 /** After a downgrade or the end of a trial: the notes are kept, members cannot read them */
 export const PrivateNotesHidden: Story = {
-  decorators: [
-    withPrivateNotes({
-      notes: { 'a-1-56': HIDDEN_STORY_NOTE, 'a-1-57a': HIDDEN_STORY_NOTE, 'b-1-4': HIDDEN_STORY_NOTE },
-    }),
-  ],
+  parameters: withNotesQueue(() => ({
+    'a-1-56': hiddenStoryNote(),
+    'a-1-57a': hiddenStoryNote(),
+    'b-1-4': hiddenStoryNote(),
+  })),
 }

@@ -51,6 +51,7 @@ import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-s
 import { concat, dataLength } from 'ethers'
 import { encodeNestedTxPayload, supportsNestedTxEnvelope, type NestedTxEnvelope } from '../nestedTxEnvelope'
 import type { DeclaredAttribution } from '@safe-global/utils/utils/declaredAttribution'
+import type { WorkspaceNoteProposal } from '@/features/tx-notes/public/types'
 import { withChildDeclared } from '../nestedSignerDeclared'
 
 /**
@@ -65,6 +66,7 @@ export const dispatchTxProposal = async ({
   origin,
   scope,
   nestedTransaction,
+  workspaceNote,
 }: {
   chainId: string
   safeAddress: string
@@ -75,6 +77,7 @@ export const dispatchTxProposal = async ({
   scope?: TxSenderScope
   // Verified child tx of a nested approveHash, proposed alongside the parent tx
   nestedTransaction?: NestedTxEnvelope
+  workspaceNote?: WorkspaceNoteProposal
 }): Promise<TransactionDetails> => {
   const safeSDK = getAndValidateSafeSDK(scope)
   const safeTxHash = await safeSDK.getTransactionHash(safeTx)
@@ -85,6 +88,7 @@ export const dispatchTxProposal = async ({
       declared,
       origin,
       nestedTransaction,
+      workspaceNote,
     })
   } catch (error) {
     txDispatch(TxEvent.PROPOSE_FAILED, { error: asError(error) })
@@ -303,6 +307,7 @@ export const dispatchNestedTxCreation = async ({
   origin,
   scope,
   nestedTransaction,
+  workspaceNote,
 }: {
   safeTx: SafeTransaction
   wallet: ConnectedWallet
@@ -315,6 +320,7 @@ export const dispatchNestedTxCreation = async ({
   origin?: string
   scope?: TxSenderScope
   nestedTransaction?: NestedTxEnvelope
+  workspaceNote?: WorkspaceNoteProposal
 }): Promise<string> => {
   const sdk = await getSafeSDKWithSigner(parentProvider, scope)
   const safeTxHash = await sdk.getTransactionHash(safeTx)
@@ -335,6 +341,7 @@ export const dispatchNestedTxCreation = async ({
     origin,
     scope,
     nestedTransaction,
+    workspaceNote,
   })
 
   txDispatch(TxEvent.NESTED_SAFE_TX_CREATED, {

@@ -23,6 +23,7 @@ export const DEFAULT_FEATURES: Required<FeatureFlags> = {
   policyRecipientAllowlist: false,
   spaceAuditLog: false,
   spaceOnboardingSurvey: false,
+  workspaceNotes: false,
 }
 
 /**
@@ -44,6 +45,7 @@ const FEATURE_MAP: Record<keyof FeatureFlags, string> = {
   policyRecipientAllowlist: 'POLICY_RECIPIENT_ALLOWLIST',
   spaceAuditLog: 'SPACE_AUDIT_LOG',
   spaceOnboardingSurvey: 'SPACE_ONBOARDING_SURVEY',
+  workspaceNotes: 'WORKSPACE_NOTES',
 }
 
 /**

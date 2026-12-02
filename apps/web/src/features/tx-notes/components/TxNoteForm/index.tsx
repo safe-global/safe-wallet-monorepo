@@ -1,21 +1,51 @@
+import type { ReactElement } from 'react'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { FEATURES } from '@safe-global/utils/utils/chains'
+import { useHasFeature } from '@/hooks/useChains'
 import TxNote from '../TxNote'
 import TxNoteInput from '../TxNoteInput'
-import { usePrivateNote } from '../../public/services/privateNotesPrototype'
+import PublicNoteInput from '../PublicNoteInput'
+import { useWorkspaceNoteAccess } from '../../hooks/useWorkspaceNoteAccess'
+import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
+
+const WorkspaceNoteInput = ({ onChange }: { onChange: (note: string) => void }): ReactElement | null => {
+  const accessState = useWorkspaceNoteAccess()
+  if (!accessState) return null
+
+  return (
+    <div className="pt-6">
+      <TxNoteInput onChange={onChange} accessState={accessState} />
+    </div>
+  )
+}
 
 export default function TxNoteForm({
   isCreation,
-  txDetails,
   onChange,
+  txDetails,
 }: {
   isCreation: boolean
   txDetails?: TransactionDetails
   onChange: (note: string) => void
 }) {
-  const privateNote = usePrivateNote(txDetails?.txId)
-  if (!isCreation && !txDetails?.note && !privateNote) return null
+  const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
+  const { note: workspaceNote } = useWorkspaceNote(txDetails)
+
+  if (!isCreation && !txDetails?.note && !workspaceNote) return null
+
+  if (!isCreation) {
+    return (
+      <div className="pt-6">
+        <TxNote txDetails={txDetails} />
+      </div>
+    )
+  }
+
+  if (isWorkspaceNotes) return <WorkspaceNoteInput onChange={onChange} />
 
   return (
-    <div className="pt-6">{isCreation ? <TxNoteInput onChange={onChange} /> : <TxNote txDetails={txDetails} />}</div>
+    <div className="pt-6">
+      <PublicNoteInput onChange={onChange} />
+    </div>
   )
 }

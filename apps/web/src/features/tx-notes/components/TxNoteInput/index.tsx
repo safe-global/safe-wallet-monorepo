@@ -17,9 +17,9 @@ import {
 } from '@safe-global/views/components/ui/input-group'
 import { cn } from '@safe-global/views/utils/cn'
 import TxSectionTitle from '@safe-global/views/components/tx-flow/common/TxSectionTitle'
-import { usePrivateNotesPrototype, type PrivateNoteAccess } from '../../public/services/privateNotesPrototype'
-
-const MAX_NOTE_LENGTH = 280
+import { WORKSPACE_NOTE_MAX_LENGTH } from '../../constants'
+import { getPlansHref } from '../../utils'
+import type { WorkspaceNoteAccess, WorkspaceNoteAccessState } from '../../types'
 
 const Title = ({ locked = false }: { locked?: boolean }): ReactElement => (
   <TxSectionTitle>
@@ -37,24 +37,20 @@ type LockedCopy = {
   testId: string
   /** What the disabled field says, where the note would go */
   line: string
-  help: (args: { workspaceName: string; planName: string }) => string
+  help: (state: WorkspaceNoteAccessState) => string
   oldNotes?: boolean
-  action: ReactElement
+  action?: (state: WorkspaceNoteAccessState) => ReactElement
   pro: boolean
 }
 
 const OLD_NOTES = 'Public notes already written stay readable.'
 
-const LOCKED: Record<Exclude<PrivateNoteAccess, 'ready'>, LockedCopy> = {
+const LOCKED: Record<Exclude<WorkspaceNoteAccess, 'ready'>, LockedCopy> = {
+  // The Safe page asks a signed-out user to sign in to the Workspace of its URL
   signedOut: {
     testId: 'tx-note-signed-out',
     line: 'Sign in to add a Workspace note',
     help: ({ workspaceName }) => `Only members of ${workspaceName} can write and read its notes.`,
-    action: (
-      <Button size="sm" variant="outline">
-        Sign in
-      </Button>
-    ),
     pro: false,
   },
   lockedPlan: {
@@ -63,8 +59,8 @@ const LOCKED: Record<Exclude<PrivateNoteAccess, 'ready'>, LockedCopy> = {
     help: ({ workspaceName, planName }) =>
       `Notes are now private and part of Safe Pro. ${workspaceName} is on ${planName}.`,
     oldNotes: true,
-    action: (
-      <Button size="sm" render={<Link href={AppRoutes.spaces.plans} />}>
+    action: ({ spaceId }) => (
+      <Button size="sm" render={<Link href={getPlansHref(spaceId)} />}>
         Upgrade to Pro
         <ArrowRight aria-hidden />
       </Button>
@@ -76,7 +72,7 @@ const LOCKED: Record<Exclude<PrivateNoteAccess, 'ready'>, LockedCopy> = {
     line: 'Tell your signers why this transaction exists',
     help: () => 'Notes are now private and part of Safe Pro, for Safes in a Workspace.',
     oldNotes: true,
-    action: (
+    action: () => (
       <Button size="sm" render={<Link href={AppRoutes.welcome.spaces} />}>
         Explore Safe Pro
         <ArrowRight aria-hidden />
@@ -86,16 +82,16 @@ const LOCKED: Record<Exclude<PrivateNoteAccess, 'ready'>, LockedCopy> = {
   },
 }
 
-/** The field when the proposer cannot write a note: disabled, one line, one action */
-const LockedField = ({ copy, help }: { copy: LockedCopy; help: string }): ReactElement => (
+/** The field when the proposer cannot write a note: disabled, one line, at most one action */
+const LockedField = ({ copy, state }: { copy: LockedCopy; state: WorkspaceNoteAccessState }): ReactElement => (
   <div className="flex flex-col gap-2">
     <Title locked={copy.pro} />
     <InputGroup data-testid={copy.testId} inputSize="hero">
       <InputGroupInput disabled aria-label="Workspace note" aria-describedby="tx-note-help" placeholder={copy.line} />
-      <InputGroupAddon align="inline-end">{copy.action}</InputGroupAddon>
+      {copy.action && <InputGroupAddon align="inline-end">{copy.action(state)}</InputGroupAddon>}
     </InputGroup>
     <Typography id="tx-note-help" data-testid="tx-note-alert" variant="paragraph-small" color="muted">
-      {help}
+      {copy.help(state)}
       {copy.oldNotes && <span className="block">{OLD_NOTES}</span>}
     </Typography>
   </div>
@@ -103,12 +99,14 @@ const LockedField = ({ copy, help }: { copy: LockedCopy; help: string }): ReactE
 
 export default function TxNoteInput({
   onChange,
+  accessState,
   defaultValue = '',
 }: {
   onChange: (note: string) => void
+  accessState: WorkspaceNoteAccessState
   defaultValue?: string
 }) {
-  const { access, workspaceName, planName, outsideSigners } = usePrivateNotesPrototype()
+  const { access, spaceId, workspaceName, outsideSigners } = accessState
   const {
     control,
     watch,
@@ -132,8 +130,7 @@ export default function TxNoteInput({
   }, [isDirty, note])
 
   if (access !== 'ready') {
-    const copy = LOCKED[access]
-    return <LockedField copy={copy} help={copy.help({ workspaceName, planName })} />
+    return <LockedField copy={LOCKED[access]} state={accessState} />
   }
 
   return (
@@ -155,9 +152,9 @@ export default function TxNoteInput({
                 rows={1}
                 className="min-h-0"
                 value={field.value || ''}
-                maxLength={MAX_NOTE_LENGTH}
+                maxLength={WORKSPACE_NOTE_MAX_LENGTH}
                 onChange={(e) => {
-                  const limitedValue = e.target.value.slice(0, MAX_NOTE_LENGTH)
+                  const limitedValue = e.target.value.slice(0, WORKSPACE_NOTE_MAX_LENGTH)
                   field.onChange(limitedValue)
                   onChange(limitedValue)
                 }}
@@ -179,9 +176,9 @@ export default function TxNoteInput({
         <Typography
           variant="paragraph-small"
           color="muted"
-          className={cn('shrink-0 tabular-nums', note.length >= MAX_NOTE_LENGTH && 'text-warning-strong')}
+          className={cn('shrink-0 tabular-nums', note.length >= WORKSPACE_NOTE_MAX_LENGTH && 'text-warning-strong')}
         >
-          {note.length}/{MAX_NOTE_LENGTH}
+          {note.length}/{WORKSPACE_NOTE_MAX_LENGTH}
         </Typography>
       </div>
 
@@ -195,7 +192,10 @@ export default function TxNoteInput({
           <span>
             {outsideSigners} {outsideSigners === 1 ? 'signer is' : 'signers are'} not in this Workspace and will not see
             this note.{' '}
-            <Link href={AppRoutes.spaces.members} className="font-medium underline underline-offset-2">
+            <Link
+              href={{ pathname: AppRoutes.spaces.members, query: spaceId ? { spaceId } : undefined }}
+              className="font-medium underline underline-offset-2"
+            >
               Invite
             </Link>
           </span>

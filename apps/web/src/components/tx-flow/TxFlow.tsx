@@ -9,7 +9,7 @@ import ReviewTransaction, { type ReviewTransactionProps } from '../tx/ReviewTran
 import { ConfirmTxReceipt } from '../tx/ConfirmTxReceipt'
 import { ExecuteTxStep } from '../tx/ExecuteTxStep'
 import TxNote from '@/components/tx-flow/features/TxNote'
-import { usePrivateNotesPrototype } from '@/features/tx-notes/public/services/privateNotesPrototype'
+import WorkspaceNoteDraftProvider from '@/features/tx-notes/public/components/WorkspaceNoteDraftProvider'
 import SignerSelect from '@/components/tx-flow/features/SignerSelect'
 import BalanceChanges from '@/components/tx-flow/features/BalanceChanges'
 import FeeCard from '@/components/tx-flow/features/FeeCard'
@@ -83,24 +83,20 @@ export const TxFlow = <T extends unknown>({
 
   const trackTimeSpent = useTrackTimeSpent()
 
-  const { commitDraft: saveNote } = usePrivateNotesPrototype()
-
   const handleFlowSubmit = useCallback<SubmitCallback>(
     (props) => {
-      if (props?.txId) saveNote(props.txId)
       onSubmit?.({ ...props, data })
       trackTimeSpent()
     },
-    [onSubmit, data, trackTimeSpent, saveNote],
+    [onSubmit, data, trackTimeSpent],
   )
 
   const handleContinueToExecute = useCallback(
     (txId: string) => {
-      saveNote(txId)
       setSignedTxId(txId)
       nextStep()
     },
-    [nextStep, saveNote],
+    [nextStep],
   )
 
   return (
@@ -126,36 +122,38 @@ export const TxFlow = <T extends unknown>({
               onContinueToExecute={handleContinueToExecute}
             >
               <FeePayerProvider>
-                <TxFlowContent>
-                  {...childrenArray}
+                <WorkspaceNoteDraftProvider>
+                  <TxFlowContent>
+                    {...childrenArray}
 
-                  <ReviewTransactionComponent onSubmit={() => nextStep()}>
-                    <TxNote />
-                    <BalanceChanges />
-                    <FeeCard />
-                    <SignerSelect />
-                    <RiskConfirmation />
-                  </ReviewTransactionComponent>
+                    <ReviewTransactionComponent onSubmit={() => nextStep()}>
+                      <TxNote />
+                      <BalanceChanges />
+                      <FeeCard />
+                      <SignerSelect />
+                      <RiskConfirmation />
+                    </ReviewTransactionComponent>
 
-                  {isReadyToExecute ? (
-                    <ExecuteTxStep />
-                  ) : (
-                    <ConfirmTxReceipt onSubmit={handleFlowSubmit}>
-                      <Counterfactual />
+                    {isReadyToExecute ? (
+                      <ExecuteTxStep />
+                    ) : (
+                      <ConfirmTxReceipt onSubmit={handleFlowSubmit}>
+                        <Counterfactual />
 
-                      <ComboSubmit>
-                        <Sign />
-                        <Execute />
-                        <ExecuteThroughRole />
-                        <Batching />
-                      </ComboSubmit>
+                        <ComboSubmit>
+                          <Sign />
+                          <Execute />
+                          <ExecuteThroughRole />
+                          <Batching />
+                        </ComboSubmit>
 
-                      <Propose />
-                    </ConfirmTxReceipt>
-                  )}
+                        <Propose />
+                      </ConfirmTxReceipt>
+                    )}
 
-                  {signedTxId && <ExecuteTxStep afterSigning />}
-                </TxFlowContent>
+                    {signedTxId && <ExecuteTxStep afterSigning />}
+                  </TxFlowContent>
+                </WorkspaceNoteDraftProvider>
               </FeePayerProvider>
               <LedgerHashComparison />
             </TxFlowProvider>
