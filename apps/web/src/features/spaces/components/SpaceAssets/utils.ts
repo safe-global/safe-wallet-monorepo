@@ -187,6 +187,8 @@ export type HoldingsRow = {
   fiat: number
   /** The 24h change of its holdings, weighted by their value; undefined when none has one */
   change?: number
+  /** Value per unit, averaged across its networks; undefined without a value or an amount */
+  price?: number
 }
 
 export type HoldingsGroup = {
@@ -227,6 +229,13 @@ const weightedChange = (items: AssetHolding[]): number | undefined => {
   return withChange.reduce((total, item) => total + (item.change ?? 0) * Math.abs(item.fiat), 0) / weight
 }
 
+// Holdings without a price come with no value: leave them out, or they would pull the average down
+const priceOf = (items: AssetHolding[]): number | undefined => {
+  const priced = items.filter((item) => item.fiat !== 0)
+  const amount = sum(priced, 'amount')
+  return priced.length === 0 || amount === 0 ? undefined : Math.abs(sum(priced, 'fiat') / amount)
+}
+
 const toRow = (id: string, items: AssetHolding[]): HoldingsRow => {
   const [first] = [...items].sort((a, b) => b.fiat - a.fiat)
   return {
@@ -242,6 +251,7 @@ const toRow = (id: string, items: AssetHolding[]): HoldingsRow => {
     amount: sum(items, 'amount'),
     fiat: sum(items, 'fiat'),
     change: weightedChange(items),
+    price: priceOf(items),
   }
 }
 

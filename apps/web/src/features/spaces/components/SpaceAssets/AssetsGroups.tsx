@@ -85,6 +85,7 @@ const AssetsGroups = ({ groups, isCollapsed, onToggle }: AssetsGroupsProps): Rea
                   title={row.name}
                   subtitle={subtitleOf(row)}
                   chains={chainsOf(row.chainIds)}
+                  price={<FiatValue value={row.price ?? null} precise />}
                   balance={`${formatAmount(row.amount)} ${row.symbol}`}
                   weight={weightOf(row.fiat, rowsBase)}
                   value={<FiatValue value={row.fiat} precise />}

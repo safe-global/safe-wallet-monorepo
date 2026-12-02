@@ -135,7 +135,7 @@ describe('SpaceAssets', () => {
       expect(within(eth).getByText(formatPercentage(0.05))).toBeInTheDocument()
     })
 
-    it('shows the weight of each token in the tokens and of the tokens in the total, before the value', () => {
+    it('shows the weight of each token in the tokens and of the tokens in the total, and the columns in order', () => {
       render(<SpaceAssets />)
 
       const [band] = screen.getAllByTestId('space-assets-group')
@@ -147,6 +147,7 @@ describe('SpaceAssets', () => {
         expect.any(String),
         'Asset',
         'Network',
+        'Price',
         'Balance',
         'Weight',
         'Value',

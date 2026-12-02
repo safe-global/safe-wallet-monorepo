@@ -46,6 +46,9 @@ const SpaceAssetsTable = ({ collapseAll, scrollsX, panelRef, children }: SpaceAs
             Network
           </TableHead>
           <TableHead scope="col" className="px-4 py-2.5 text-right">
+            Price
+          </TableHead>
+          <TableHead scope="col" className="px-4 py-2.5 text-right">
             Balance
           </TableHead>
           <TableHead scope="col" className="px-4 py-2.5 text-right">

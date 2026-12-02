@@ -80,6 +80,7 @@ export const AssetsGroupRow = ({
       <Networks chains={chains} />
     </TableCell>
     <TableCell className={BAND_CELL} />
+    <TableCell className={BAND_CELL} />
     <TableCell className={`text-right text-sm tabular-nums text-muted-foreground ${BAND_CELL}`}>{weight}</TableCell>
     <TableCell className={`rounded-r-lg text-right text-sm font-semibold tabular-nums ${BAND_CELL}`}>{value}</TableCell>
   </TableRow>
@@ -90,6 +91,7 @@ type AssetHoldingRowProps = {
   title: string
   subtitle?: string
   chains: ChainInfo[]
+  price: ReactNode
   balance: string
   /** Share of its band's value, tokens or positions */
   weight?: string
@@ -107,6 +109,7 @@ export const AssetHoldingRow = ({
   title,
   subtitle,
   chains,
+  price,
   balance,
   weight,
   value,
@@ -135,6 +138,7 @@ export const AssetHoldingRow = ({
     <TableCell>
       <Networks chains={chains} />
     </TableCell>
+    <TableCell className="text-right tabular-nums text-muted-foreground">{price}</TableCell>
     <TableCell className="text-right tabular-nums text-muted-foreground">
       <span className="block truncate">{balance}</span>
     </TableCell>

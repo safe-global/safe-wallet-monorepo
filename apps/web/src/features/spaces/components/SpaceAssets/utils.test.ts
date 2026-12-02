@@ -276,6 +276,30 @@ describe('groupHoldings', () => {
     expect(tokens.rows[0].change).toBe(5)
   })
 
+  it('prices an asset at its value per unit, averaged across its networks', () => {
+    const [tokens] = groupHoldings([
+      holding({ chainId: '1', amount: 1, fiat: 3000 }),
+      holding({ chainId: '10', amount: 1, fiat: 3010 }),
+    ])
+
+    expect(tokens.rows[0].price).toBe(3005)
+  })
+
+  it('leaves the networks where an asset has no price out of its average price', () => {
+    const [tokens] = groupHoldings([
+      holding({ chainId: '1', amount: 1, fiat: 1 }),
+      holding({ chainId: '10', amount: 1, fiat: 0 }),
+    ])
+
+    expect(tokens.rows[0].price).toBe(1)
+  })
+
+  it('has no price for an asset without a value', () => {
+    const [tokens] = groupHoldings([holding({ amount: 5, fiat: 0 })])
+
+    expect(tokens.rows[0].price).toBeUndefined()
+  })
+
   it('has no 24h change when no holding of the asset has one', () => {
     const [tokens] = groupHoldings([holding({ fiat: 10 })])
 
