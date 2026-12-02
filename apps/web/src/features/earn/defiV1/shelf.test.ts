@@ -19,6 +19,8 @@ import {
   MAX_SHELF,
   nudgeOptions,
   sortOpportunities,
+  sponsoredFirst,
+  apyTrend,
   summariseTreasury,
 } from './shelf'
 import type { Opportunity } from './types'
@@ -122,7 +124,7 @@ describe('sortOpportunities', () => {
   it('sorts by asset type in a fixed order', () => {
     const staking = opportunity({ type: 'staking' })
     const lending = opportunity({ type: 'lending' })
-    const rwa = opportunity({ type: 'rwa' })
+    const rwa = opportunity({ type: 'tbill' })
 
     expect(sortOpportunities([staking, rwa, lending], { key: 'type', direction: 'asc' })).toEqual([
       lending,
@@ -382,5 +384,26 @@ describe('holdingsFor', () => {
 
   it('returns nothing for an opportunity without positions', () => {
     expect(holdingsFor([], 'none')).toBeUndefined()
+  })
+})
+
+describe('sponsoredFirst', () => {
+  it('moves sponsored listings to the top and keeps the rest in order', () => {
+    const first = opportunity({ placement: 'base' })
+    const sponsored = opportunity({ placement: 'sponsored' })
+    const second = opportunity({ placement: 'featured' })
+
+    expect(sponsoredFirst([first, sponsored, second])).toEqual([sponsored, first, second])
+  })
+})
+
+describe('apyTrend', () => {
+  it('returns a week of rates that ends on the current rate', () => {
+    const item = opportunity({ id: 'aave-usdc', apy: 0.04 })
+    const trend = apyTrend(item)
+
+    expect(trend).toHaveLength(7)
+    expect(trend.at(-1)).toBe(0.04)
+    expect(apyTrend(item)).toEqual(trend)
   })
 })

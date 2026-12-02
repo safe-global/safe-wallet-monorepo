@@ -4,7 +4,7 @@ import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@safe-global/views/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
-import { DEFI_V1_COPY, formatApy, formatCompactUsd, formatLiveFor } from '../copy'
+import { DEFI_V1_COPY, formatApy, formatLiveFor, formatMarketUsd } from '../copy'
 import type { Opportunity } from '../types'
 import { OpportunityMark } from './TreasuryTables'
 
@@ -66,7 +66,7 @@ const SECTIONS: CompareSection[] = [
   {
     title: COPY.trust,
     rows: [
-      { feature: COPY.tvl, value: (item) => <span className="tabular-nums">{formatCompactUsd(item.tvl)}</span> },
+      { feature: COPY.tvl, value: (item) => <span className="tabular-nums">{formatMarketUsd(item.tvl)}</span> },
       { feature: COPY.liveFor, value: (item) => formatLiveFor(item.liveSince) },
       { feature: COPY.audits, value: (item) => item.audits.join(', ') },
     ],

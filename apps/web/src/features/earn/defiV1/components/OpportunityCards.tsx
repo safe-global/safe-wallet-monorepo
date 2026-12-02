@@ -4,7 +4,8 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
-import { DEFI_V1_COPY, formatApy } from '../copy'
+import { DEFI_V1_COPY } from '../copy'
+import { ApyValue } from './ApyCell'
 import type { Holding, Operation, Opportunity } from '../types'
 import {
   ClassBadge,
@@ -63,7 +64,7 @@ const OpportunityCard = ({
 
       <div className="flex items-end justify-between gap-3">
         <div className="flex flex-col">
-          <span className="text-2xl font-semibold tabular-nums">{formatApy(opportunity.apy)}</span>
+          <ApyValue opportunity={opportunity} size="lg" />
           <span className="text-xs text-muted-foreground">{COLUMNS.apy}</span>
         </div>
         <div className="flex flex-col items-end gap-1 text-sm">

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
-import { ArrowRight, Orbit, Repeat2 } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Orbit, Repeat2 } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import {
   DropdownMenu,
@@ -11,7 +11,7 @@ import {
 } from '@safe-global/views/components/ui/dropdown-menu'
 import { AppRoutes } from '@/config/routes'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import { DEFI_V1_COPY, formatCompactUsd } from '../copy'
+import { DEFI_V1_COPY, formatCompactUsd, setBalancesHidden } from '../copy'
 import {
   EXISTING_POSITIONS,
   IDLE_MIX,
@@ -33,6 +33,7 @@ import {
   isLocked,
   operationsFor,
   sortOpportunities,
+  sponsoredFirst,
   summariseTreasury,
 } from '../shelf'
 import type { AssetType, DefiV1Config, GroupBy, Operation, Opportunity, Position, Sort, SortKey } from '../types'
@@ -102,6 +103,8 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const [isMoving, setIsMoving] = useState(false)
   const [depositFor, setDepositFor] = useState<Opportunity | null>(null)
   const [operations, setOperations] = useState<Operation[]>(OPERATIONS)
+  const [hideBalances, setHideBalances] = useState(false)
+  setBalancesHidden(hideBalances)
   const router = useRouter()
   const isPro = config.plan === 'pro'
   const isWorkspace = config.scope === 'workspace'
@@ -146,13 +149,14 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
         ...group,
         title: groupBy === 'type' ? DEFI_V1_COPY.assetType[group.key as AssetType].label : group.key,
       }))
-    const others = listed.filter((item) => !investedIds.includes(item.id))
+    const unheld = listed.filter((item) => !investedIds.includes(item.id))
+    const others = sort ? unheld : sponsoredFirst(unheld)
     if (!hasInvestments) return [{ key: 'opportunities', items: others }]
     return [
       { key: 'invested', items: listed.filter((item) => investedIds.includes(item.id)) },
       { key: 'opportunities', title: DEFI_V1_COPY.sections.opportunities, showColumns: true, items: others },
     ]
-  }, [listed, groupBy, investedIds, hasInvestments])
+  }, [listed, groupBy, investedIds, hasInvestments, sort])
   const heldInOf = (item: Opportunity) => (isPro ? heldIn(operations, item.id) : undefined)
   const setupOptions = RANKED.filter((item) => !locked(item))
   const createInvestment = ({ operation, opportunity, amount, safe }: CreatedInvestment) => {
@@ -206,6 +210,16 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
             </Typography>
           </div>
           <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setHideBalances((current) => !current)}
+              aria-label={hideBalances ? DEFI_V1_COPY.balances.show : DEFI_V1_COPY.balances.hide}
+              aria-pressed={hideBalances}
+              data-testid="hide-balances"
+            >
+              {hideBalances ? <EyeOff /> : <Eye />}
+            </Button>
             <Button variant="outline" onClick={() => openHub('swap')}>
               <Repeat2 />
               {DEFI_V1_COPY.swap}

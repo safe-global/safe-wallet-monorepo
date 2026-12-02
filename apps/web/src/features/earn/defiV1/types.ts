@@ -1,10 +1,13 @@
 export type OpportunityCategory = 'cash' | 'yield' | 'staking'
 /** What kind of product it is, shown as a column so it reads at a glance. */
-export type AssetType = 'rwa' | 'lending' | 'staking'
+export type AssetType = 'tbill' | 'credit' | 'lending' | 'staking'
 export type RiskLevel = 'low' | 'medium' | 'higher'
 /** Paid tiers buy a labelled slot, never a better rank. */
 export type Placement = 'base' | 'featured' | 'premium' | 'sponsored'
 export type Access = 'all' | 'pro'
+
+/** Rewards on top of the base rate, already counted in apy. */
+export type Incentive = { kind: 'issuer' | 'protocol'; apy: number; token: string; ends: string }
 
 export type Opportunity = {
   id: string
@@ -38,6 +41,7 @@ export type Opportunity = {
   operators: string
   /** Safe is paid by this partner, so the fact sheet says so. */
   safeIsPaid?: boolean
+  incentive?: Incentive
 }
 
 export type DefiV1Framing = 'treasury' | 'defi'
