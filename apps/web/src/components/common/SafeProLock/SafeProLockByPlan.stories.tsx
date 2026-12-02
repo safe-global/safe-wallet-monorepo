@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import type { ReactElement } from 'react'
-import { Lock } from 'lucide-react'
+import { ArrowRight, Lock } from 'lucide-react'
 import AddIcon from '@/public/images/common/add.svg'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import { ProHighlight, highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
@@ -38,7 +38,10 @@ const FreeMessage = ({ feature }: { feature: Feature }) => (
     </AlertTitle>
     <AlertDescription>
       <Typography>Existing ones stay active.</Typography>
-      <Button size="action">Explore Safe Pro</Button>
+      <Button size="action">
+        Try for free
+        <ArrowRight data-icon="inline-end" className="text-green-400" />
+      </Button>
     </AlertDescription>
   </Alert>
 )
