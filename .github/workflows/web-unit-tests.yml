@@ -14,7 +14,7 @@ on:
       - package.json
       - .yarnrc.yml
       - .yarn/patches/**
-  # Web Release CI calls it for every push to a release branch.
+  # Web release 2 calls it for every push to a release branch.
   workflow_call:
 
 concurrency:

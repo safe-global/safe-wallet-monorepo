@@ -5,7 +5,7 @@
 #   web-release.sh next hotfix [web-vX.Y.Z] the next patch, from a tag (default: the highest)
 #   web-release.sh branch-version BRANCH    the version in a release/X.Y.Z-web branch name
 #   web-release.sh tag-info web-vX.Y.Z      the version and commit of a tag, and its position
-#   web-release.sh check BRANCH COMMIT HEAD whether Web Release may ship COMMIT from BRANCH
+#   web-release.sh check BRANCH COMMIT HEAD whether step 3 may publish COMMIT from BRANCH
 #
 # Prints key=value lines for $GITHUB_OUTPUT. Errors go to stderr as GitHub annotations.
 # Results of git and gh go into variables first, so that a failed call stops the script.
@@ -120,17 +120,30 @@ release_published() {
   fi
 }
 
+# Prints the hash from a commit hash or from a GitHub commit URL of this repository.
+commit_hash() {
+  local input=$1 prefix="https://github.com/$GITHUB_REPOSITORY/commit/" hash=$1
+  if [[ "$input" == "$prefix"* ]]; then
+    hash=${input#"$prefix"}
+    hash=${hash%%[?#/]*}
+  fi
+  [[ "$hash" =~ ^[0-9a-f]{7,40}$ ]] ||
+    fail "'$input' is not a commit hash or a commit URL of $GITHUB_REPOSITORY." \
+      'Copy at least 7 characters from the sign-off, or the commit URL.'
+  echo "$hash"
+}
+
 successful_ci_runs() {
   gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/web-release-ci.yml/runs" \
     -f branch="$1" -f head_sha="$2" -f status=success --jq '.total_count'
 }
 
 check() {
-  local branch=$1 commit=$2 head=$3 version live tagged published runs tags
+  local branch=$1 commit head=$3 version live tagged published runs tags
   : "${GITHUB_REPOSITORY:?Set GITHUB_REPOSITORY to owner/repo}"
-  version=$(version_of_branch "$branch")
-  [[ "$commit" =~ ^[0-9a-f]{7,40}$ ]] ||
-    fail "'$commit' is not a commit hash. Copy at least 7 characters from the sign-off."
+  version=$(version_of_branch "$branch") ||
+    fail "Set 'Use workflow from' to the release branch, for example release/X.Y.Z-web."
+  commit=$(commit_hash "$2")
   [[ "$head" == "$commit"* ]] ||
     fail "The head of $branch is ${head:0:7}, not $commit. QA must sign off on the head."
   live=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
@@ -148,7 +161,7 @@ check() {
   fi
   runs=$(successful_ci_runs "$branch" "$head")
   if ! [[ "$runs" =~ ^[0-9]+$ ]] || [ "$runs" -eq 0 ]; then
-    fail "Web Release CI has no successful run for ${head:0:7} on $branch. Wait for it, or fix it."
+    fail "Web release 2 has no successful run for ${head:0:7} on $branch. Wait for it, or fix it."
   fi
   tags=$(tag_versions)
   echo "version=$version"

@@ -1,4 +1,5 @@
-name: Web Release
+name: 'Web release 3: Publish'
+run-name: Publish ${{ github.ref_name }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 # Ships the commit that QA signed off on a release/X.Y.Z-web branch. Run it from that branch
 # ("Use workflow from"). It builds and attests the production build, creates the signed tag and
@@ -7,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: 'The commit QA signed off: 7+ characters, from the footer or the Linear release'
+        description: 'The commit QA signed off: its hash (7+ characters) or its GitHub commit URL'
         required: true
         type: string
       dry_run:
@@ -40,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the branch, the commit, the tag and Web Release CI
+      - name: Check the branch, the commit, the tag and step 2
         id: check
         env:
           COMMIT: ${{ inputs.commit }}
