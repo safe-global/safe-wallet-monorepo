@@ -133,7 +133,7 @@ const setup = createMockStory({ scenario: 'efSafe', wallet: 'owner', layout: 'fu
 const handlers = [http.get(/\/v2\/chains$/, () => HttpResponse.json(chainsWithEarn)), ...setup.handlers]
 
 const meta = {
-  title: 'Prototypes/Unified shell',
+  title: 'Prototypes/One Safe{Wallet}',
   component: Canvas,
   args: {
     layout: DEFAULT_SCENARIO.layout,
