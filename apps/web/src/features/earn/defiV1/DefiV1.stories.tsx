@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react'
 import type { Decorator, Meta, StoryObj } from '@storybook/react'
+import { getRouter } from '@storybook/nextjs/router.mock'
 import { expect, within } from 'storybook/test'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { spaceWithSafesHandler } from '@/stories/mocks/handlers'
 import { localItem } from '@/services/local-storage/local'
 import Home from '@/pages/home'
 import Earn from '@/pages/earn'
+import { AppRoutes } from '@/config/routes'
 import { EARN_CONSENT_STORAGE_KEY } from '../public/constants'
 import { DefiV1Context } from './context'
 import type { DefiV1Nudge, DefiV1Plan, DefiV1Scope } from './types'
@@ -37,6 +40,39 @@ const workspaceSetup = createMockStory({
   shadcn: true,
 })
 
+const PAGE_BY_PATH: Record<string, Page> = { [AppRoutes.home]: 'home', [AppRoutes.earn]: 'earn' }
+
+const pathOf = (url: unknown) =>
+  typeof url === 'string' ? url.split('?')[0] : ((url as { pathname?: string } | null)?.pathname ?? '')
+
+/** Next links are mocked in Storybook, so clicks on links to Home or Earn switch the rendered page here. */
+const PrototypePage = ({ page }: { page: Page }) => {
+  const [current, setCurrent] = useState(page)
+
+  useEffect(() => setCurrent(page), [page])
+
+  useEffect(() => {
+    const go = (url: unknown) => {
+      const next = PAGE_BY_PATH[pathOf(url)]
+      if (!next) return
+      setCurrent(next)
+      window.scrollTo(0, 0)
+    }
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.('a[href]')
+      if (link) go(new URL(link.getAttribute('href') ?? '', window.location.href).pathname)
+    }
+    getRouter().push.mockImplementation(async (url: unknown) => {
+      go(url)
+      return true
+    })
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+
+  return current === 'home' ? <Home /> : <Earn />
+}
+
 const withLayout: Decorator<Args> = (Story, context) =>
   (context.args.scope === 'workspace' ? workspaceSetup : setup).decorator(Story, context)
 
@@ -62,7 +98,7 @@ const meta = {
     plan: { control: 'inline-radio', options: ['free', 'pro'] },
     scope: { control: 'inline-radio', options: ['safe', 'workspace'] },
   },
-  render: ({ page }) => (page === 'home' ? <Home /> : <Earn />),
+  render: ({ page }) => <PrototypePage page={page} />,
 } satisfies Meta<Args>
 
 export default meta

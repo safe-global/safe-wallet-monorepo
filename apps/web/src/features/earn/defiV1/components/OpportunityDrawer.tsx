@@ -7,7 +7,7 @@ import { Drawer } from '@safe-global/views/components/common/Drawer/Drawer'
 import { DrawerBody } from '@safe-global/views/components/common/Drawer/components/DrawerBody'
 import { DrawerHeader } from '@safe-global/views/components/common/Drawer/components/DrawerHeader'
 import { DrawerSection } from '@safe-global/views/components/common/Drawer/components/DrawerSection'
-import { DEFI_V1_COPY, formatApy, formatCompactUsd, formatLiveFor, formatUsd } from '../copy'
+import { DEFI_V1_COPY, formatApy, formatLiveFor, formatMarketUsd, formatUsd } from '../copy'
 import type { Holding, Operation, Opportunity } from '../types'
 import { ActionPanel, type ActionResult } from './ActionPanel'
 import { SigningBlock } from './SigningBlock'
@@ -122,7 +122,7 @@ export const OpportunityDrawer = ({
                   <Row label={COPY.netApy} value={formatApy(opportunity.apy)} strong />
                   <Row label={COPY.exit} value={opportunity.exitLabel} />
                   <Row label={COPY.access} value={accessLabel(opportunity)} />
-                  <Row label={COPY.tvl} value={formatCompactUsd(opportunity.tvl)} />
+                  <Row label={COPY.tvl} value={formatMarketUsd(opportunity.tvl)} />
                   <Row label={COPY.liveFor} value={formatLiveFor(opportunity.liveSince)} />
                 </Frame>
               </DrawerSection>

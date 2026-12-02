@@ -21,12 +21,13 @@ import { cn } from '@safe-global/views/utils/cn'
 import { DEFI_V1_COPY, formatApy, formatCompactUsd } from '../copy'
 import { CHAIN_IDS } from '../opportunities'
 import { budgetLeft } from '../shelf'
+import { ApyValue } from './ApyCell'
 import type { AssetType, Holding, Operation, Opportunity, Sort, SortKey } from '../types'
 import { GroupBand, TableCard } from './GroupedTable'
 import { TransactionsLink } from './TransactionsLink'
 
 const OPS = DEFI_V1_COPY.operations
-const COLUMN_WIDTHS = ['', 'w-24', 'w-28', 'w-32', 'w-24', 'w-32 @6xl:w-44', 'w-40']
+const COLUMN_WIDTHS = ['', 'w-36', 'w-32', 'w-28', 'w-24', 'w-32 @6xl:w-44', 'w-36']
 const COLUMN_COUNT = COLUMN_WIDTHS.length
 const COLUMNS = DEFI_V1_COPY.columns
 const HEADERS: { label: string; sortKey?: SortKey }[] = [
@@ -195,7 +196,8 @@ export const alertFor = (holding?: Holding, operation?: Operation): { label: str
 }
 
 const CLASS_STYLE: Record<AssetType, { icon: LucideIcon; variant: 'info' | 'mint' | 'outline' }> = {
-  rwa: { icon: Landmark, variant: 'info' },
+  tbill: { icon: Landmark, variant: 'info' },
+  credit: { icon: Landmark, variant: 'info' },
   lending: { icon: HandCoins, variant: 'outline' },
   staking: { icon: Layers, variant: 'mint' },
 }
@@ -373,7 +375,9 @@ const OpportunityRow = ({
       <TableCell>
         <NameCell opportunity={opportunity} operation={heldIn} holding={holding} selection={selection} />
       </TableCell>
-      <TableCell className="font-semibold tabular-nums">{formatApy(opportunity.apy)}</TableCell>
+      <TableCell>
+        <ApyValue opportunity={opportunity} />
+      </TableCell>
       <TableCell>
         <ClassBadge type={opportunity.type} />
       </TableCell>
