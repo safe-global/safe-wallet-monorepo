@@ -22,7 +22,7 @@
     "verify:changed": "node ../../scripts/verify.mjs --changed --workspace=web-tanstack"
   },
   "dependencies": {
-    "@safe-global/protocol-kit": "^8.0.11",
+    "@safe-global/protocol-kit": "^8.0.13",
     "@safe-global/store": "workspace:*",
     "@safe-global/theme": "workspace:*",
     "@safe-global/types-kit": "^4.0.1",
