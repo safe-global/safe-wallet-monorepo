@@ -41,13 +41,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # Running Web Release is the approval, so only release approvers may run it.
-      - name: Check the approver
-        env:
-          RELEASE_APPROVERS: ${{ vars.RELEASE_APPROVERS }}
-          APPROVER: ${{ github.triggering_actor }}
-        run: bash apps/web/scripts/release/web-release.sh approver "$APPROVER"
-
       - name: Check the branch, the commit, the tag and Web Release CI
         id: check
         env:
@@ -209,20 +202,16 @@ jobs:
         ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}-sha256-checksum.txt
 
     steps:
+      # Keeps the job's token for the tag push. This job runs no dependency code.
       - name: Checkout
         uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
 
-      # A push during the build, or a re-run of this job by someone else, must not skip the checks.
-      - name: Check the approver and the release again
+      # The approval can come long after the start, and a push meanwhile means something is off.
+      - name: Check the release again after the approval
         env:
           COMMIT: ${{ inputs.commit }}
           GH_TOKEN: ${{ github.token }}
-          RELEASE_APPROVERS: ${{ vars.RELEASE_APPROVERS }}
-          APPROVER: ${{ github.triggering_actor }}
         run: |
-          bash apps/web/scripts/release/web-release.sh approver "$APPROVER"
           bash apps/web/scripts/release/web-release.sh check \
             "$GITHUB_REF_NAME" "$COMMIT" "$GITHUB_SHA"
 
@@ -251,16 +240,13 @@ jobs:
           git_committer_email: 'gh-signer-bot@safe.global'
 
       - name: Create the signed tag
-        env:
-          RELEASE_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
         run: |
           # The check job made sure that an existing tag points to this commit.
           if git ls-remote --exit-code origin "refs/tags/$TAG" > /dev/null; then
             echo "$TAG exists already on this commit, so this is a re-run."
           else
             git tag -s "$TAG" -m "$TAG" "$GITHUB_SHA"
-            remote="https://x-access-token:${RELEASE_BOT_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-            git push "$remote" "refs/tags/$TAG"
+            git push origin "refs/tags/$TAG"
           fi
 
       - name: Create the draft GitHub release

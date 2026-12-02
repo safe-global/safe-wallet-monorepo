@@ -343,7 +343,7 @@ describe('web-release.sh check', () => {
     })
   })
 
-  it('asks GitHub for successful push runs of the head commit on the branch', () => {
+  it('asks GitHub for successful runs of the head commit on the branch, from any trigger', () => {
     const clone = cloneWith(origin)
     const head = clone.shas[2]
 
@@ -351,8 +351,9 @@ describe('web-release.sh check', () => {
 
     expect(ghCalls()).toContain(`repos/${REPOSITORY}/actions/workflows/web-release-ci.yml/runs`)
     expect(ghCalls().split(' ')).toEqual(
-      expect.arrayContaining(['branch=release/1.110.0-web', `head_sha=${head}`, 'event=push', 'status=success']),
+      expect.arrayContaining(['branch=release/1.110.0-web', `head_sha=${head}`, 'status=success']),
     )
+    expect(ghCalls()).not.toContain('event=')
   })
 
   it('allows a re-run when the tag points to the branch head and the release is still a draft', () => {
@@ -460,45 +461,6 @@ describe('web-release.sh check', () => {
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(message)
     expect(result.output).toEqual({})
-  })
-})
-
-describe('web-release.sh approver', () => {
-  const approver = (login: string, approvers?: string) =>
-    run(os.tmpdir(), ['approver', login], approvers === undefined ? {} : { RELEASE_APPROVERS: approvers })
-
-  it.each([
-    ['a comma list', 'alice,bob', 'bob'],
-    ['a list with spaces', 'alice, bob  carol', 'carol'],
-    ['other letter case', 'Alice,Bob', 'bOB'],
-  ])('allows a login that is on %s', (_, approvers, login) => {
-    expect(approver(login, approvers)).toEqual({
-      status: 0,
-      output: { approver: login.toLowerCase() },
-      stderr: '',
-    })
-  })
-
-  it.each([
-    ['a login that is not on the list', 'mallory', 'alice,bob'],
-    ['a login that only contains an approver', 'bo', 'alice,bob'],
-    ['an empty login', '', 'alice,bob'],
-  ])('refuses %s', (_, login, approvers) => {
-    const result = approver(login, approvers)
-
-    expect(result.status).toBe(1)
-    expect(result.stderr).toContain('is not a release approver')
-    expect(result.output).toEqual({})
-  })
-
-  it.each([
-    ['empty', ''],
-    ['not set', undefined],
-  ])('refuses everybody when the list is %s', (_, approvers) => {
-    const result = approver('alice', approvers)
-
-    expect(result.status).toBe(1)
-    expect(result.stderr).toContain('RELEASE_APPROVERS repository variable is empty')
   })
 })
 

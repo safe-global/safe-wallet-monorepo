@@ -4,10 +4,12 @@ name: Web Release CI
 # for every push to a release branch. Web Release ships a commit only after this workflow
 # succeeded for it.
 on:
-  # No paths filter: Web Release needs a run for the branch head, also after the branch creation.
+  # No paths filter: Web Release needs a run for the branch head.
   push:
     branches:
       - 'release/*-web'
+  # Start Web Release starts it for a new branch, because that branch creation starts no workflow.
+  workflow_dispatch:
 
 permissions: {}
 

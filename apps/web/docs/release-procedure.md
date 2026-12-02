@@ -17,11 +17,11 @@ Mobile, tx-builder and drain-safe release on their own, and none of this blocks 
 
 Everybody with write access to the repository can cut a release.
 
-The workflow takes the next minor version after the highest `web-v*` tag or `release/*-web` branch. It creates `release/X.Y.Z-web` from the `dev` head, moves the Linear "Wallet" release to Code Freeze and posts in Slack.
+The workflow takes the next minor version after the highest `web-v*` tag or `release/*-web` branch. It creates `release/X.Y.Z-web` from the `dev` head, starts Web Release CI on it, moves the Linear "Wallet" release to Code Freeze and posts in Slack.
 
 ## 2. Web Release CI and the preview
 
-Every push to the release branch, including its creation, starts **Web Release CI**:
+The cut and every later push to the release branch start **Web Release CI**:
 
 - lint, Prettier, type-check and unused exports;
 - unit tests;
@@ -57,19 +57,16 @@ When QA agrees, they write the approved commit in the Linear release. They copy 
 1. Go to **Actions → Web Release**.
 2. Set **Use workflow from** to `release/X.Y.Z-web`, enter the commit from the sign-off and run it.
 
-Running Web Release is the approval: nobody clicks anything after it. Only release approvers can run it. For now, they are the members of the web team.
+A first job, with no secrets, checks four things:
 
-A first job, with no secrets, checks five things:
-
-- you are a release approver;
 - the branch has the form `release/X.Y.Z-web`;
 - the commit is the branch head;
 - the tag `web-vX.Y.Z` does not exist, or it points to the same commit and its GitHub release is still a draft (a re-run);
 - Web Release CI passed for this commit on this branch.
 
-Then the workflow builds the commit for production and attests the archive in a separate job. Neither job has the release secrets. After that, the publish job creates the signed tag and the GitHub release (generated notes), uploads the files of the attested archive to S3 and starts the Docker image build. A last job, again without the release secrets, completes the Linear release, hands the build to infra and posts in Slack.
+Then the workflow builds the commit for production and attests the archive in a separate job. Neither job has the release secrets. After that, the publish job waits for a member of the web team to approve it: open the run, then **Review deployments → Approve and deploy**. Only then does it create the signed tag and the GitHub release (generated notes), uploads the files of the attested archive to S3 and starts the Docker image build. A last job, again without the release secrets, completes the Linear release, hands the build to infra and posts in Slack.
 
-If someone merged into the branch after the sign-off, the check fails. The publish job checks this again before it publishes, because the build takes a while. QA then tests the new head and signs off again. A commit cannot be removed from a release branch: if it is not needed, revert it with a PR, and QA signs off on that new head.
+If someone merged into the branch after the sign-off, the check fails. The publish job checks this again after the approval, because the approval can come much later. QA then tests the new head and signs off again. A commit cannot be removed from a release branch: if it is not needed, revert it with a PR, and QA signs off on that new head.
 
 For a first run, or when in doubt, use **dry_run**: it builds and attests only, and skips the publish job.
 
@@ -88,6 +85,8 @@ If the publish job failed, re-run the failed jobs. It reuses the build, the tag 
 A hotfix of an older line does not move "Latest" on GitHub or the Docker `:latest` tag.
 
 A hotfix branch runs the workflows of its tag. If a workflow fix landed on `dev` since that tag, cherry-pick it into the hotfix branch first.
+
+A tag that is older than this procedure has none of its workflows, so Start Web Release cannot start Web Release CI on the hotfix branch. Make the first cherry-pick PR the commit that introduced this procedure on `dev`. Its merge starts Web Release CI, and the hotfix continues as above.
 
 If a regular release is in QA at the same time, check that its branch has the fix. If it was cut after the fix landed on `dev`, it has it. If not, it needs its own cherry-pick PR.
 

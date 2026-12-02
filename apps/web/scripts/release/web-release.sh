@@ -6,7 +6,6 @@
 #   web-release.sh branch-version BRANCH    the version in a release/X.Y.Z-web branch name
 #   web-release.sh tag-info web-vX.Y.Z      the version and commit of a tag, and its position
 #   web-release.sh check BRANCH COMMIT HEAD whether Web Release may ship COMMIT from BRANCH
-#   web-release.sh approver LOGIN           whether LOGIN is on the RELEASE_APPROVERS list
 #
 # Prints key=value lines for $GITHUB_OUTPUT. Errors go to stderr as GitHub annotations.
 # Results of git and gh go into variables first, so that a failed call stops the script.
@@ -40,22 +39,6 @@ tag_commit() {
 
 contains() {
   grep -xF -- "$2" > /dev/null <<< "$1"
-}
-
-# The person who starts a release is its approver, so only people on RELEASE_APPROVERS may.
-approver() {
-  local login approvers
-  login=$(tr '[:upper:]' '[:lower:]' <<< "$1")
-  approvers=$(tr '[:upper:]' '[:lower:]' <<< "${RELEASE_APPROVERS:-}" |
-    tr ',' ' ' |
-    tr -s ' ' '\n' |
-    sed '/^$/d')
-  [ -n "$approvers" ] ||
-    fail 'Nobody can release: the RELEASE_APPROVERS repository variable is empty.'
-  if [ -z "$login" ] || ! contains "$approvers" "$login"; then
-    fail "'$1' is not a release approver. Ask someone on the RELEASE_APPROVERS list to run it."
-  fi
-  echo "approver=$login"
 }
 
 version_of_branch() {
@@ -139,7 +122,7 @@ release_published() {
 
 successful_ci_runs() {
   gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/web-release-ci.yml/runs" \
-    -f branch="$1" -f head_sha="$2" -f event=push -f status=success --jq '.total_count'
+    -f branch="$1" -f head_sha="$2" -f status=success --jq '.total_count'
 }
 
 check() {
@@ -175,7 +158,7 @@ check() {
 
 usage() {
   fail 'Usage: web-release.sh next regular | next hotfix [web-vX.Y.Z] | branch-version BRANCH |' \
-    'tag-info web-vX.Y.Z | check BRANCH COMMIT HEAD | approver LOGIN'
+    'tag-info web-vX.Y.Z | check BRANCH COMMIT HEAD'
 }
 
 case "${1:-}" in
@@ -192,6 +175,5 @@ case "${1:-}" in
     ;;
   tag-info) tag_info "${2:-}" ;;
   check) check "${2:-}" "${3:-}" "${4:-}" ;;
-  approver) approver "${2:-}" ;;
   *) usage ;;
 esac

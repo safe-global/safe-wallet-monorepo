@@ -1,7 +1,7 @@
 name: 🚀 Start Web Release
 
 # Cuts release/X.Y.Z-web: from dev for a regular release, or from a release tag for a hotfix.
-# The push of the new branch starts Web Release CI, which deploys the preview for QA.
+# Then it starts Web Release CI on the new branch, which deploys the preview for QA.
 on:
   workflow_dispatch:
     inputs:
@@ -69,10 +69,10 @@ jobs:
 
   start-release:
     needs: version
-    environment: web-release
     runs-on: ubuntu-26.04-arm
     permissions:
-      contents: read
+      actions: write # starts Web Release CI
+      contents: write # creates the release branch
     env:
       VERSION: ${{ needs.version.outputs.version }}
       BASE: ${{ needs.version.outputs.base_tag || 'dev' }}
@@ -80,7 +80,7 @@ jobs:
     steps:
       - name: Create the release branch
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           BASE_COMMIT: ${{ needs.version.outputs.base_commit }}
         run: |
           # The API refuses an existing branch, so two runs cannot cut the same version.
@@ -136,6 +136,19 @@ jobs:
           jq -n --arg text "$text" '{text: $text}' |
             curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
               -H 'Content-Type: application/json' -d @-
+
+      # A branch that the workflow token creates starts no workflow, so start Release CI here.
+      - name: Start Web Release CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh workflow run web-release-ci.yml \
+            --repo "$GITHUB_REPOSITORY" --ref "release/$VERSION-web"; then
+            message="Cannot start Web Release CI on release/$VERSION-web."
+            message+=" For a hotfix from an older tag, see the release procedure."
+            echo "::error::$message"
+            exit 1
+          fi
 
       - name: Summary
         env:
