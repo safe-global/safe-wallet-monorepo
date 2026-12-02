@@ -90,7 +90,7 @@ const ProLearnMore = () => {
   const openTrial = useContext(OpenTryProContext)
   return (
     <Button size="xs" onClick={() => openTrial()}>
-      Learn more
+      Try for free
       <ArrowRight data-icon="inline-end" className="text-green-400" />
     </Button>
   )
