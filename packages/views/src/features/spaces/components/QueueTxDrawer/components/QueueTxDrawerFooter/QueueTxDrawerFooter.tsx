@@ -113,7 +113,13 @@ const QueueTxDrawerFooter = ({
     }
     hint={hint}
   >
-    {(primary || menu) && <DrawerActions primary={primary ?? menu} secondary={primary ? menu : undefined} />}
+    {(primary || menu) && (
+      <DrawerActions
+        // The app's action buttons sit inside their own wrappers, so the cell stretches the button itself
+        primary={<div className="min-w-0 [&_button]:w-full">{primary ?? menu}</div>}
+        secondary={primary ? menu : undefined}
+      />
+    )}
   </DrawerFooter>
 )
 
