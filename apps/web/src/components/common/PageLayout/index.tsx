@@ -24,11 +24,7 @@ import SafeWorkspaceChooserDialog from '@/features/spaces/public/components/Safe
 import WorkspaceTour from '@/features/spaces/public/components/WorkspaceTour'
 import UnifiedShellStandIn from '@/features/spaces/public/components/UnifiedShellStandIn'
 import UnifiedSafeHeader from '@/features/spaces/public/components/UnifiedSafeHeader'
-import {
-  useIsMockWorkspacePage,
-  useIsUnifiedShell,
-  useIsUnifiedShellWithoutSidebar,
-} from '@/features/spaces/public/hooks/useIsUnifiedShell'
+import { useIsMockWorkspacePage, useIsUnifiedShell } from '@/features/spaces/public/hooks/useIsUnifiedShell'
 
 const STATIC_PAGE_ROUTES = [AppRoutes.licenses, AppRoutes.imprint, AppRoutes.cookie]
 
@@ -58,8 +54,7 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
   const [isProductionSidebarRoute, isAnimated] = useIsSidebarRoute(pathname)
   // Design prototype, off in production builds: one app bar across the top, with the sidebar under it.
   const isUnifiedShell = useIsUnifiedShell()
-  const isShellWithoutSidebar = useIsUnifiedShellWithoutSidebar()
-  const isSidebarRoute = isUnifiedShell ? !isShellWithoutSidebar : isProductionSidebarRoute
+  const isSidebarRoute = isUnifiedShell || isProductionSidebarRoute
   const isMockWorkspacePage = useIsMockWorkspacePage()
   const [isSidebarOpen, setSidebarOpen] = useState<boolean>(true)
   const [isSidebarExpanded, setSidebarExpanded] = useState<boolean>(true)
@@ -71,7 +66,7 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
   const parentSafe = useParentSafe()
   // The shell's app bar folds the sidebar to its icon rail instead of hiding it.
   const isBelowMd = useIsBelowMd()
-  const isRailToggle = isUnifiedShell && !isBelowMd && !isShellWithoutSidebar
+  const isRailToggle = isUnifiedShell && !isBelowMd
   const menuToggleHandler = isRailToggle ? setSidebarExpanded : isSidebarRoute ? setSidebarOpen : undefined
 
   useRouterGuard({ useGuard: usePageGuard })

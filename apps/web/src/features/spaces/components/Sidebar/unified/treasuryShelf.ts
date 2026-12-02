@@ -62,13 +62,15 @@ const MATCHES: { pattern: RegExp; id: string }[] = [
 
 export type Position = { invested: number; earned: number; safes: MockSafe[] }
 
-export type ShelfRow = Opportunity & { position?: Position }
+/** `viaApp`: opened in an app Safe doesn't list, so it can only be managed there. */
+export type ShelfRow = Opportunity & { position?: Position; viaApp?: boolean }
 
 /** Made up: what each deposit has earned so far, as about five months at its rate. */
 const EARNED_SHARE_OF_YEAR = 5 / 12
 
 /** A deposit the shelf doesn't know still gets a row, named after the token. */
-const fromHolding = (holding: Holding): Opportunity => ({
+const fromHolding = (holding: Holding): ShelfRow => ({
+  viaApp: true,
   ...AAVE,
   id: holding.name,
   name: holding.name,
@@ -82,7 +84,8 @@ const fromHolding = (holding: Holding): Opportunity => ({
   onShelf: false,
 })
 
-const opportunityFor = (holding: Holding): Opportunity => {
+/** The shelf's opportunity a held deposit is in, or a stand-in for one opened through an app. */
+export const opportunityFor = (holding: Holding): ShelfRow => {
   const id = MATCHES.find(({ pattern }) => pattern.test(holding.name))?.id
   return CATALOGUE.find((o) => o.id === id) ?? fromHolding(holding)
 }

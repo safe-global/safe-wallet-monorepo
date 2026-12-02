@@ -3,15 +3,64 @@ import { useRouter } from 'next/router'
 import { cn } from '@safe-global/views/utils/cn'
 import css from '../styles.module.css'
 import SpaceTransactionHistory from '../../SpaceTransactions/SpaceTransactionHistory'
-import { MOCK_SPACE_ID } from './fixtures'
-import { PAGE_MAIN_CLASS } from './HomePages'
+import { getSafeSwitcherDetails, MOCK_SPACE_ID, type MockSafe } from './fixtures'
+import { PAGE_MAIN_CLASS, usd } from './HomePages'
 import { HypernativeStatus } from './HypernativeStatus'
-import { QueuePage } from './queue/QueuePage'
+import { getQueuedForSafe, QueuePage } from './queue/QueuePage'
 import { isSafeInPage } from './scenario'
+import { PageTabs } from './PageTabs'
 import { getShellLink } from './shellPages'
+import { COLUMN_SPLIT, Stat, StatCard } from './StatCard'
 import type { Shell } from './useShell'
 
 type TransactionsTab = 'pending' | 'history'
+
+// Made up: 30 days of executed transactions, across the Workspace or for one Safe.
+const EXECUTED = {
+  workspace: { count: 38, out: 4_100_000, in: 1_900_000 },
+  safe: { count: 9, out: 380_000, in: 420_000 },
+}
+
+/** What's pending, what waits on you, what would go out, and what executed: the same card height as Assets and Treasury. */
+const TransactionsCard = ({ safes, isOneSafe }: { safes: MockSafe[]; isOneSafe: boolean }): ReactElement => {
+  const queued = safes.map((safe) => ({ safe, ...getQueuedForSafe(safe.name) }))
+  const pending = queued.reduce((sum, q) => sum + q.count, 0)
+  const withPending = queued.filter((q) => q.count > 0).length
+  const outflow = queued.reduce((sum, q) => sum + q.outflow, 0)
+  const toSign = safes.reduce((sum, safe) => sum + getSafeSwitcherDetails(safe, false).pending, 0)
+  const executed = isOneSafe ? EXECUTED.safe : EXECUTED.workspace
+  return (
+    <StatCard>
+      <Stat
+        label="Pending"
+        value={pending}
+        caption={isOneSafe ? 'In this Safe' : `In ${withPending} of ${safes.length} Safes`}
+        testId="unified-transactions-pending"
+      />
+      <Stat
+        label="Waiting on you"
+        value={toSign}
+        caption={toSign ? 'Oldest has waited 2 days' : 'Nothing to sign'}
+        className={COLUMN_SPLIT[1]}
+        testId="unified-transactions-to-sign"
+      />
+      <Stat
+        label="Going out"
+        value={usd(outflow)}
+        caption="If everything pending executes"
+        className={COLUMN_SPLIT[2]}
+        testId="unified-transactions-outflow"
+      />
+      <Stat
+        label="Executed, 30 days"
+        value={executed.count}
+        caption={`${usd(executed.out)} out, ${usd(executed.in)} in`}
+        className={COLUMN_SPLIT[3]}
+        testId="unified-transactions-executed"
+      />
+    </StatCard>
+  )
+}
 
 const TABS: { value: TransactionsTab; label: string }[] = [
   { value: 'pending', label: 'Pending' },
@@ -43,30 +92,13 @@ export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement
             <h1 className="text-2xl font-bold">Transactions</h1>
             {tab === 'pending' && <HypernativeStatus />}
           </div>
-          <div role="tablist" aria-label="Transactions" className="flex w-fit gap-0.5 rounded-[7px] bg-muted p-0.5">
-            {TABS.map(({ value, label }) => {
-              const isSelected = value === tab
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setTab(value)}
-                  className={cn(
-                    'h-6 cursor-pointer rounded-[5px] px-2.5 text-xs whitespace-nowrap transition-colors',
-                    isSelected
-                      ? 'bg-background font-medium text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
+          <PageTabs label="Transactions" tabs={TABS} value={tab} onChange={setTab} />
         </header>
       )}
+      <TransactionsCard
+        safes={shell.safe && shell.pickedSafe ? [shell.pickedSafe] : shell.workspace.safes}
+        isOneSafe={!!shell.safe}
+      />
       {tab === 'pending' ? (
         <QueuePage
           key={shell.safe ?? 'all'}

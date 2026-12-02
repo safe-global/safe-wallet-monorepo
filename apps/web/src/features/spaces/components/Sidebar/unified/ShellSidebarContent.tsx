@@ -138,14 +138,14 @@ const useWorkspaceListShell = (shell: Shell, isKept: boolean): Shell =>
   }, [shell, isKept])
 
 /**
- * The shell's sidebar. An opened Safe swaps the workspace's list for the Safe's own, under a Back row. In the
- * "In page" layout a Workspace keeps its list, and the Safe's pages are tabs in the page.
+ * The shell's sidebar. An opened Safe swaps the list for the Safe's own, under a Back row. In the "In page" layouts the
+ * Workspace or My accounts keeps its list, and the Safe's pages are tabs in the page.
  */
 export const ShellSidebarContent = (): ReactElement => {
   const shell = useShell()
   const { isWorkspace, safe } = shell
   const rules = useSafeItemRules(!!safe)
-  const keepsWorkspaceList = !!safe && isWorkspace && isSafeInPage(shell.scenario)
+  const keepsWorkspaceList = !!safe && isSafeInPage(shell.scenario)
   const listShell = useWorkspaceListShell(shell, keepsWorkspaceList)
   const isSafeLevel = !!safe && !keepsWorkspaceList
   const hasBack = isSafeLevel && shell.hasAllSafes

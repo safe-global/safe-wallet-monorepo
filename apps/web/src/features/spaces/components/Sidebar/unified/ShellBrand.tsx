@@ -34,7 +34,7 @@ export const ShellBrand = ({ isRail, onToggle, onSearch, className }: ShellBrand
   }
   // Inside a Safe the logo gives way to the way back to its Workspace.
   // The "In page" layout keeps the Workspace's sidebar inside a Safe, so there's nothing to go back to.
-  const hasBack = !!shell.safe && shell.hasAllSafes && !(shell.isWorkspace && isSafeInPage(shell.scenario))
+  const hasBack = !!shell.safe && shell.hasAllSafes && !isSafeInPage(shell.scenario)
 
   return (
     <div className={cn('flex min-w-0 shrink-0 items-center justify-between gap-2', css.refinedBar, className)}>

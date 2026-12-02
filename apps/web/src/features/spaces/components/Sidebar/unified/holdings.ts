@@ -5,6 +5,8 @@ import { getSafeAddress, type MockSafe } from './fixtures'
 
 // The open Safe's holdings are real; every other Safe's are a made-up mix scaled to its mock balance.
 
+export type PositionKind = 'deposit' | 'liquidity' | 'debt'
+
 export type Holding = {
   /** The Safe holding it. */
   safe: MockSafe
@@ -16,6 +18,8 @@ export type Holding = {
   value: number
   /** Deposited somewhere that earns, as opposed to sitting idle. */
   isDeposit: boolean
+  /** Held in a protocol rather than as a token. Debt counts against the total. */
+  position?: PositionKind
   protocol?: string
   /** Yearly rate, as a fraction: 0.041 is 4.1%. */
   apy?: number
@@ -36,7 +40,17 @@ const tokenLogo = (address: string) => `${ASSETS_CDN}/tokens/logos/${address}.pn
 const USDC_LOGO = tokenLogo('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')
 const ETH_LOGO = `${ASSETS_CDN}/chains/1/currency_logo.png`
 
-const MIX: { name: string; symbol: string; logoUri?: string; share: number; protocol?: string; apy?: number }[] = [
+type MixItem = {
+  name: string
+  symbol: string
+  logoUri?: string
+  share: number
+  position?: PositionKind
+  protocol?: string
+  apy?: number
+}
+
+const MIX: MixItem[] = [
   { name: 'USD Coin', symbol: 'USDC', logoUri: USDC_LOGO, share: 0.36 },
   { name: 'Ether', symbol: 'ETH', logoUri: ETH_LOGO, share: 0.2 },
   { name: 'Tether USD', symbol: 'USDT', share: 0.1 },
@@ -47,6 +61,7 @@ const MIX: { name: string; symbol: string; logoUri?: string; share: number; prot
   },
   {
     name: 'Aave v3 USDC',
+    position: 'deposit',
     symbol: 'aUSDC',
     logoUri: USDC_LOGO,
     share: 0.16,
@@ -55,6 +70,7 @@ const MIX: { name: string; symbol: string; logoUri?: string; share: number; prot
   },
   {
     name: 'Steakhouse USDC Morpho Vault',
+    position: 'deposit',
     symbol: 'steakUSDC',
     logoUri: USDC_LOGO,
     share: 0.08,
@@ -63,25 +79,46 @@ const MIX: { name: string; symbol: string; logoUri?: string; share: number; prot
   },
   {
     name: 'Lido staked ETH',
+    position: 'deposit',
     symbol: 'stETH',
     logoUri: ETH_LOGO,
     share: 0.04,
     protocol: 'Lido',
     apy: 0.029,
   },
+  // Opened in an app Safe doesn't list, so Treasury can only send you there.
+  { name: 'Pendle PT USDe', symbol: 'PT-USDe', share: 0.03, position: 'deposit', protocol: 'Pendle', apy: 0.071 },
+  // Positions that aren't deposits: they count in Assets, not in Treasury.
+  {
+    name: 'Uniswap v3 USDC/ETH',
+    symbol: 'UNI-V3-POS',
+    logoUri: ETH_LOGO,
+    share: 0.03,
+    position: 'liquidity',
+    protocol: 'Uniswap',
+  },
+  {
+    name: 'Aave v3 USDC debt',
+    symbol: 'variableDebtUSDC',
+    logoUri: USDC_LOGO,
+    share: -0.02,
+    position: 'debt',
+    protocol: 'Aave',
+  },
 ]
 
 /** Every third Safe has deposited nothing, so Treasury has idle funds to show. */
 const getMockHoldings = (safe: MockSafe, index: number, logos: Map<string, string>): Holding[] => {
   const hasDeposits = index % 3 !== 2
-  const idleBoost = MIX.filter((m) => m.protocol).reduce((sum, m) => sum + m.share, 0)
-  return MIX.filter((m) => hasDeposits || !m.protocol).map((m) => ({
+  const idleBoost = MIX.filter((m) => m.position).reduce((sum, m) => sum + m.share, 0)
+  return MIX.filter((m) => hasDeposits || !m.position).map((m) => ({
     safe,
     name: m.name,
     symbol: m.symbol,
     logoUri: logos.get(m.symbol) ?? m.logoUri,
     value: safe.balance * (m.share + (!hasDeposits && m.symbol === 'USDC' ? idleBoost : 0)),
-    isDeposit: !!m.protocol,
+    isDeposit: m.position === 'deposit',
+    position: m.position,
     protocol: m.protocol,
     apy: m.apy,
   }))
@@ -91,6 +128,9 @@ export type HoldingsSummary = {
   holdings: Holding[]
   total: number
   deposited: number
+  /** Everything held in a protocol: deposits, liquidity, less debt. */
+  positions: number
+  /** Held as plain tokens. */
   idle: number
   /** Weighted yearly rate on what's deposited. */
   apy: number
@@ -103,7 +143,16 @@ export const summarise = (holdings: Holding[]): HoldingsSummary => {
   const deposits = holdings.filter((h) => h.isDeposit)
   const deposited = deposits.reduce((sum, h) => sum + h.value, 0)
   const yearly = deposits.reduce((sum, h) => sum + h.value * (h.apy ?? 0), 0)
-  return { holdings, total, deposited, idle: total - deposited, apy: deposited ? yearly / deposited : 0, yearly }
+  const positions = holdings.filter((h) => h.position).reduce((sum, h) => sum + h.value, 0)
+  return {
+    holdings,
+    total,
+    deposited,
+    positions,
+    idle: total - positions,
+    apy: deposited ? yearly / deposited : 0,
+    yearly,
+  }
 }
 
 const formatAmount = (balance: string, decimals: number | undefined): string => {
@@ -128,6 +177,7 @@ const useRealHoldings = (safe: MockSafe | undefined): Holding[] => {
                 amount: `${formatAmount(balance, tokenInfo.decimals)} ${tokenInfo.symbol}`,
                 value: Number(fiatBalance) || 0,
                 isDeposit: !!match,
+                position: match ? ('deposit' as const) : undefined,
                 protocol: match?.protocol,
                 apy: match?.apy,
               }

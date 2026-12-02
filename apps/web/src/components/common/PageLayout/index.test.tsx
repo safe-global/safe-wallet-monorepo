@@ -90,7 +90,6 @@ jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
 }))
 jest.mock('@/features/spaces/public/hooks/useIsUnifiedShell', () => ({
   useIsUnifiedShell: () => false,
-  useIsUnifiedShellWithoutSidebar: () => false,
   useIsMockWorkspacePage: () => false,
 }))
 

@@ -197,7 +197,7 @@ const PageLoader = (): ReactElement => {
  * White page: a thin strip under the page, like a desktop app's status bar, with system state on the right.
  * The page above ends in a rounded corner, so it reads as a window of its own.
  */
-export const StatusBar = ({ isRail, isFullWidth }: { isRail: boolean; isFullWidth?: boolean }): ReactElement => {
+export const StatusBar = ({ isRail }: { isRail: boolean }): ReactElement => {
   useEffect(() => {
     const { style } = document.body
     style.paddingBottom = 'var(--shell-status-height, 32px)'
@@ -208,13 +208,7 @@ export const StatusBar = ({ isRail, isFullWidth }: { isRail: boolean; isFullWidt
 
   return (
     <footer
-      className={cn(
-        'pointer-events-auto',
-        css.statusBar,
-        css.whitePageChrome,
-        isRail && css.statusBarRail,
-        isFullWidth && css.statusBarFull,
-      )}
+      className={cn('pointer-events-auto', css.statusBar, css.whitePageChrome, isRail && css.statusBarRail)}
       data-testid="unified-status-bar"
     >
       <PageLoader />

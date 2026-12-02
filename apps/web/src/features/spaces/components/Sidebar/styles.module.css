@@ -952,24 +952,15 @@
   transition: box-shadow 150ms ease-out;
 }
 
-/* Transactions takes the overview's cards: the table and search sit on the page like its sections do. */
+/* Transactions takes the overview's cards: the table sits on the page like its sections do. Search keeps the shared field, as on Assets and Treasury. */
 .txPage [data-slot='card'] {
   border: 1px solid var(--border);
   background-color: var(--background);
 }
 
-.txPage [data-slot='input-group'] {
-  border-color: var(--border);
-  background-color: var(--background);
-}
-
-:global(html[data-shell-surface='whitePage']) .txPage :is([data-slot='card'], [data-slot='input-group']) {
+:global(html[data-shell-surface='whitePage']) .txPage [data-slot='card'] {
   border-color: transparent;
   box-shadow: var(--shell-shadow-1);
-}
-
-:global(html[data-shell-surface='whitePage']) .txPage [data-slot='input-group']:focus-within {
-  box-shadow: 0 0 0 1px var(--color-text-primary);
 }
 
 .txPage [data-slot='table-head'] {
@@ -1115,18 +1106,6 @@
 }
 
 /* No sidebar: the bar runs the full width, with no page corner to draw. */
-.statusBarFull {
-  left: 0;
-}
-
-.statusBarFull::before {
-  display: none;
-}
-
-.statusBarFull::after {
-  left: 0;
-}
-
 /* The page's bottom-left corner: grey fills outside the curve, and the ring follows it. */
 .statusBar::before {
   content: '';

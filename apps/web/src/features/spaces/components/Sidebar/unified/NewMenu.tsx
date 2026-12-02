@@ -34,7 +34,10 @@ import useWallet from '@/hooks/wallets/useWallet'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import { cn } from '@safe-global/views/utils/cn'
 import css from '../styles.module.css'
+import type { HubTab } from './defi/components/MoveFundsDialog'
+import { useSafeHoldings, useWorkspaceHoldings } from './holdings'
 import type { ShellPageKey } from './shellPages'
+import { useTreasuryOverlays } from './TreasuryOverlays'
 import { useSafeRequest, type Shell } from './useShell'
 
 type NewMenuProps = {
@@ -64,6 +67,21 @@ export const NewMenu = ({
   const [, setSafeRequest] = useSafeRequest()
   const wallet = useWallet()
   const [isQrOpen, setIsQrOpen] = useState(false)
+  // Swap, Bridge and Deposit open the Treasury dialog, from the open Safe or with a Safe to pick in the Workspace.
+  const safeHoldings = useSafeHoldings(pickedSafe)
+  const workspaceHoldings = useWorkspaceHoldings(safe ? [] : shell.workspace.safes)
+  const { openHub, overlays } = useTreasuryOverlays({
+    shell,
+    holdings: (safe ? safeHoldings : workspaceHoldings).holdings,
+    list: [],
+  })
+
+  const hubItem = (tab: HubTab, label: string, Icon: typeof Repeat2): ReactElement => (
+    <DropdownMenuItem className={ITEM_CLASS} onClick={() => openHub(tab)} data-testid={`unified-new-${tab}`}>
+      <Icon aria-hidden />
+      {label}
+    </DropdownMenuItem>
+  )
 
   const pageItem = (key: ShellPageKey, label: string, Icon: typeof Repeat2): ReactElement => {
     const link = shell.getLink(key)
@@ -145,10 +163,10 @@ export const NewMenu = ({
                 Receive
               </DropdownMenuItem>
             )}
-            {pageItem('swap', 'Swap', Repeat2)}
-            {pageItem('bridge', 'Bridge', Orbit)}
+            {hubItem('swap', 'Swap', Repeat2)}
+            {hubItem('bridge', 'Bridge', Orbit)}
             {pageItem('stake', 'Stake', Database)}
-            {pageItem('earn', 'Deposit', TrendingUp)}
+            {hubItem('deposit', 'Deposit', TrendingUp)}
             {safe ? (
               <DropdownMenuItem className={ITEM_CLASS} render={<Link href={txBuilder.link} />}>
                 <SquareTerminal aria-hidden />
@@ -189,6 +207,7 @@ export const NewMenu = ({
         </DropdownMenuContent>
       </DropdownMenu>
       {isQrOpen && <QrModal onClose={() => setIsQrOpen(false)} />}
+      {overlays}
     </>
   )
 }

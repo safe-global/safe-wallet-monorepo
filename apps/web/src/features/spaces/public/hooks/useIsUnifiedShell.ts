@@ -1,8 +1,7 @@
 import { useRouter } from 'next/compat/router'
 import { AppRoutes } from '@/config/routes'
 import { useSafeQueryParam } from '@/hooks/useSafeAddressFromUrl'
-import { isInWorkspace } from '../../components/Sidebar/unified/fixtures'
-import { isSafeInPage, PREVIEW_ROUTE, useIsShellOn, useScenario } from '../../components/Sidebar/unified/scenario'
+import { PREVIEW_ROUTE, useIsShellOn } from '../../components/Sidebar/unified/scenario'
 
 const NO_SHELL_PREFIXES = [AppRoutes.welcome.index, '/new-safe', '/share']
 
@@ -26,11 +25,4 @@ export const useIsUnifiedShell = (): boolean => {
 export const useIsMockWorkspacePage = (): boolean => {
   const pathname = useRouter()?.pathname ?? ''
   return useIsUnifiedShell() && pathname.startsWith(AppRoutes.spaces.index)
-}
-
-/** Safe pages in the page (tabs or one page), outside a Workspace: the shell has no sidebar at all. Always false in production builds. */
-export const useIsUnifiedShellWithoutSidebar = (): boolean => {
-  const isShell = useIsUnifiedShell()
-  const [scenario] = useScenario()
-  return isShell && isSafeInPage(scenario) && !isInWorkspace(scenario)
 }
