@@ -18,6 +18,13 @@ on:
 
 permissions: {}
 
+concurrency:
+  # Release images wait for each other, so each run decides about :latest after the one before it.
+  group: >-
+    ${{ github.event_name == 'workflow_dispatch' && 'web-docker-release'
+    || format('web-docker-{0}', github.ref) }}
+  cancel-in-progress: false
+
 jobs:
   dockerhub-push:
     runs-on: ubuntu-26.04-arm

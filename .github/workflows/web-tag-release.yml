@@ -32,7 +32,6 @@ jobs:
     outputs:
       version: ${{ steps.check.outputs.version }}
       tag: ${{ steps.check.outputs.tag }}
-      latest: ${{ steps.check.outputs.latest }}
       previous_tag: ${{ steps.check.outputs.previous_tag }}
 
     steps:
@@ -280,11 +279,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run web-deploy-dockerhub.yml -f tag="$TAG"
 
+      # Another release can publish while this one waits for its approval, so ask again now.
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          LATEST: ${{ needs.check.outputs.latest }}
-        run: gh release edit "$TAG" --draft=false --latest="$LATEST"
+        run: |
+          info=$(bash apps/web/scripts/release/web-release.sh tag-info "$TAG")
+          latest=$(sed -n 's/^latest=//p' <<< "$info")
+          gh release edit "$TAG" --draft=false --latest="$latest"
 
   # Runs third-party actions, so it has no release secrets. Infra gets the build only after the
   # publish job succeeded, so a failed publish can run again first.
