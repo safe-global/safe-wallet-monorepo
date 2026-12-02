@@ -1,0 +1,201 @@
+import type { ReactElement } from 'react'
+import Identicon from '@safe-global/views/components/common/Identicon'
+import { ArrowUpRight } from 'lucide-react'
+import { Button } from '@safe-global/views/components/ui/button'
+import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
+import QueueTypeTag from '@safe-global/views/features/spaces/components/SpaceQueue/QueueTypeTag'
+import RowActionsMenuView from '@safe-global/views/features/spaces/components/SpaceQueue/RowActionsMenuView'
+import PartyIdentity from './components/PartyIdentity'
+import PartyInline from './components/PartyInline'
+import type { RenderParty } from './components/RowValue'
+import type { QueueTxDrawerModel, QueueTxParty, QueueTxSecurity, SectionsState } from './types'
+import { TypeSectionKind, type BatchAction, type TypeSectionProps } from './variants/types'
+
+const noop = () => {}
+
+export const SAFE_ADDRESS = '0xfF4d10D0FeA34148Daeee39269cF1055A4c0e3E8'
+const RECIPIENT = '0x11FfE7cba8C57D57f91942c99a15F97614A0A365'
+const OWNER_A = '0x295CF4F5cA849D5AeE2bc9588759C669B4a13006'
+const OWNER_B = '0x283eCAf60dbB3Df501C5E4f1eD19DAfc6B4a8997'
+const OWNER_C = '0x8A12D7493d0d4470e117C36Eb7dD95B6AaC66F84'
+const MULTISEND = '0x85dCB0430c57C097783eF5a71f42CB59a41272b0'
+const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+
+export const DEFAULT_SECTIONS: SectionsState = { mode: 'default', version: 0 }
+
+export const renderStoryParty: RenderParty = (party: QueueTxParty, options): ReactElement =>
+  options?.inline ? (
+    <PartyInline
+      address={party.address}
+      name={party.name}
+      avatar={<Identicon address={party.address} size={20} />}
+      tag={options.tag}
+      copied={false}
+      onCopy={noop}
+    />
+  ) : (
+    <PartyIdentity
+      address={party.address}
+      name={party.name}
+      avatar={<Identicon address={party.address} size={20} />}
+      copied={false}
+      onCopy={noop}
+      explorer={{ href: `https://etherscan.io/address/${party.address}`, label: 'Etherscan' }}
+      onAddToAddressBook={party.name ? undefined : noop}
+    />
+  )
+
+export const storySecurity: QueueTxSecurity = {
+  simulation: (
+    <Button variant="outline" size="xs">
+      Simulate
+    </Button>
+  ),
+  verdict: { state: 'notRun', label: 'Not run yet' },
+}
+
+export const storySlots = {
+  typeTag: (
+    <QueueTypeTag title="Send" hint="Transfers tokens out of this Safe.">
+      <ArrowUpRight className="size-4 text-destructive" strokeWidth={ICON_STROKE} />
+      <span className="min-w-0 truncate">Send</span>
+    </QueueTypeTag>
+  ),
+  action: <span>2,500 USDC</span>,
+  security: storySecurity,
+}
+
+export const renderStoryMenu = (variant: 'ghost' | 'outline'): ReactElement => (
+  <RowActionsMenuView nonce={42} canReplace canReject onReplace={noop} onReject={noop} labelled={{ variant }} />
+)
+
+export const baseModel: QueueTxDrawerModel = {
+  id: 'multisig_0xA77D_0x01',
+  nonce: 42,
+  header: { safeName: 'Treasury', safeAddress: SAFE_ADDRESS, subtitle: 'Nonce #42 · Ethereum' },
+  alerts: [],
+  summary: {
+    status: { label: 'Ready to sign', tone: 'success', hint: 'Your signature is the last one needed.' },
+    rows: [
+      { label: 'From', value: { kind: 'party', party: { address: SAFE_ADDRESS, name: 'Treasury' } } },
+      { label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } },
+    ],
+    proposed: 'Nov 30, 2026 - 10:12:03 AM · 2 days ago',
+    createdBy: { kind: 'party', party: { address: OWNER_A, name: 'Alice' }, inline: true },
+  },
+  conflicts: { sameNonce: [], flags: [] },
+  hint: 'Yours is the last signature. You can execute right after.',
+  typeSection: { kind: TypeSectionKind.NONE },
+  technical: {
+    state: 'ready',
+    method: 'transfer',
+    data: [
+      { label: 'To', value: USDC, mono: true },
+      { label: 'Value', value: '0', mono: true },
+      {
+        label: 'Data',
+        value: '0xa9059cbb00000000000000000000000011ffe7cba8c57d57f91942c99a15f97614a0a365',
+        mono: true,
+      },
+      { label: 'Operation', value: '0 (call)' },
+    ],
+    hashes: [
+      { label: 'Domain hash', value: '0x1c2b3a4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809', mono: true },
+      {
+        label: 'Message hash',
+        value: '0x4b3a29180f7e6d5c4b3a29180f7e6d5c4b3a29180f7e6d5c4b3a29180f7e6d5c',
+        mono: true,
+      },
+      { label: 'safeTxHash', value: '0x9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0', mono: true },
+    ],
+    json: '{\n  "to": "0xA0b8…eB48",\n  "value": "0"\n}',
+  },
+  signatures: {
+    count: 1,
+    threshold: 2,
+    tone: 'warning',
+    loading: false,
+    rows: [
+      { id: 'created', status: 'created', name: 'Alice', time: '2 days ago' },
+      { id: OWNER_A, status: 'signed', signer: { address: OWNER_A, name: 'Alice' }, time: '2 days ago' },
+      { id: OWNER_B, status: 'needed', signer: { address: OWNER_B, name: 'Bob' }, you: true },
+      { id: OWNER_C, status: 'needed', signer: { address: OWNER_C } },
+    ],
+    meta: '1 more from 2 signers',
+  },
+}
+
+export const conflictsModel: QueueTxDrawerModel = {
+  ...baseModel,
+  summary: { ...baseModel.summary, status: undefined },
+  hint: undefined,
+  conflicts: {
+    summary: { kind: 'chip', label: 'Blocked by #40', tone: 'warning' },
+    runsAfter: { nonce: 40, earlier: 2, detail: 'Add owner · Waiting for 1 more signature', onOpen: noop },
+    sameNonce: [{ id: 'other', nonce: 42, label: 'Reject #42', signatures: '0 of 2 signed', onOpen: noop }],
+    flags: [
+      {
+        key: 'delegateCall',
+        label: 'Delegate call',
+        variant: 'warning',
+        hint: 'The called contract runs with the Safe’s storage and funds.',
+      },
+    ],
+  },
+  alerts: [
+    {
+      id: 'untrustedToken',
+      tone: 'warning',
+      title: 'Unverified token',
+      description: 'This token isn’t on the default token list.',
+    },
+  ],
+  note: { text: 'Monthly payroll for the design contractors.', author: 'Alice', date: 'Nov 30, 2026' },
+}
+
+const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) => ({
+  id: String(index),
+  method: index % 2 ? 'approve' : 'transfer',
+  to: { address: USDC, name: 'USD Coin' },
+  value: { kind: 'text', text: index % 3 ? '0 ETH' : '0.1 ETH' },
+}))
+
+export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE>, TypeSectionProps> = {
+  [TypeSectionKind.BATCH]: {
+    kind: TypeSectionKind.BATCH,
+    summary: '12 actions',
+    rows: [
+      { label: 'Via', value: { kind: 'party', party: { address: MULTISEND, name: 'MultiSendCallOnly' } } },
+      { label: 'Total value', value: { kind: 'text', text: '0.4 ETH' } },
+    ],
+    actions: { state: 'ready', items: batchActions },
+  },
+  [TypeSectionKind.SWAP_ORDER]: {
+    kind: TypeSectionKind.SWAP_ORDER,
+    expired: false,
+    rows: [
+      { label: 'Order', value: { kind: 'text', text: 'Limit sell order' } },
+      { label: 'Limit price', value: { kind: 'text', text: '1 WETH = 3,000 USDC' } },
+      { label: 'Expiry', value: { kind: 'text', text: 'Dec 2, 2026 - 4:00:00 PM' } },
+      { label: 'Filled', value: { kind: 'unavailable' } },
+      { label: 'Surplus', value: { kind: 'unavailable' } },
+      { label: 'Order ID', value: { kind: 'mono', text: '0x5e2c…9a1f' } },
+    ],
+  },
+  [TypeSectionKind.CONTRACT_CALL]: {
+    kind: TypeSectionKind.CONTRACT_CALL,
+    rows: [
+      { label: 'Method', value: { kind: 'code', method: 'setApprovalForAll' } },
+      { label: 'operator', value: { kind: 'party', party: { address: RECIPIENT } } },
+      { label: 'approved', value: { kind: 'text', text: 'true' } },
+    ],
+  },
+}
+
+export const loadingModel: QueueTxDrawerModel = {
+  ...baseModel,
+  technical: { state: 'loading' },
+  signatures: { ...baseModel.signatures, rows: [], loading: true, meta: undefined },
+}
+
+export const EXPANDED_SECTIONS: SectionsState = { mode: 'expanded', version: 0 }
