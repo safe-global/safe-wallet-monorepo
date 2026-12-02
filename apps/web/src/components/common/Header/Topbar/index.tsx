@@ -7,6 +7,7 @@ import { AppRoutes } from '@/config/routes'
 import { HeaderNavigation } from '@/features/spaces/public/components/HeaderNavigation'
 import HeaderAccountInfo from '@/features/spaces/public/components/HeaderAccountInfo'
 import UnifiedAppBar from '@/features/spaces/public/components/UnifiedAppBar'
+import UnifiedAccountSlot from '@/features/spaces/public/components/UnifiedAccountSlot'
 import { useIsUnifiedShell } from '@/features/spaces/public/hooks/useIsUnifiedShell'
 import useWalletPopover from '@/features/wallet/public/hooks/useWalletPopover'
 import { useDraftBatch } from '@/features/batching/public/hooks/useDraftBatch'
@@ -155,6 +156,7 @@ const Topbar = ({ onMenuToggle, onBatchToggle, isSidebarOpen = true }: TopbarPro
               walletConnectSlot={showSafeTools ? navigationProps.walletConnectSlot : null}
               showBatch={showSafeTools && showBatchButton}
               isCompact={isCompact}
+              renderWallet={(walletChip) => <UnifiedAccountSlot realWallet={walletChip} isCompact={isCompact} />}
             />
           )}
         />

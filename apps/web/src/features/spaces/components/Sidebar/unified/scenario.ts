@@ -21,6 +21,14 @@ export type SafeNav = 'sidebar' | 'tabs' | 'onePage'
 /** Hypernative for the open Safe: you're logged in, logged out, or logged in with its Guard on the Safe. */
 export type HypernativeState = 'in' | 'out' | 'guard'
 
+/**
+ * Who's signed in, as one account: `real` keeps today's wallet chip; the rest are mock. `mismatch` is signed in with one
+ * wallet while another is connected.
+ */
+export type AccountState = 'real' | 'out' | 'wallet' | 'email' | 'emailWallet' | 'mismatch'
+
+export const ACCOUNT_STATES: AccountState[] = ['real', 'out', 'wallet', 'email', 'emailWallet', 'mismatch']
+
 export type Scenario = {
   plan: PlanState
   safes: SafeCount
@@ -33,6 +41,7 @@ export type Scenario = {
   surface: Surface
   safeNav: SafeNav
   hypernative: HypernativeState
+  account: AccountState
   /** Safes pinned to the top of the Safes section, as `<chain>:<address>`. */
   pinnedSafes: string[]
 }
@@ -48,6 +57,7 @@ export const DEFAULT_SCENARIO: Scenario = {
   surface: 'whitePage',
   safeNav: 'onePage',
   hypernative: 'in',
+  account: 'real',
   pinnedSafes: [],
 }
 
@@ -129,6 +139,7 @@ const parseScenario = (raw: string | null): Scenario => {
       (scenario.layout === 'today' || scenario.layout === 'filter') &&
       ['sidebar', 'tabs', 'onePage'].includes(scenario.safeNav) &&
       ['in', 'out', 'guard'].includes(scenario.hypernative) &&
+      ACCOUNT_STATES.includes(scenario.account) &&
       PLAN_OPTIONS.some((option) => option.value === scenario.plan)
     return isKnown ? scenario : DEFAULT_SCENARIO
   } catch {

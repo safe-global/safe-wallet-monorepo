@@ -71,6 +71,15 @@ const SAFE_NAV_OPTIONS: Option<Scenario['safeNav']>[] = [
   { value: 'tabs', label: 'Tabs' },
   { value: 'onePage', label: 'One page' },
 ]
+const ACCOUNT_OPTIONS: Option<Scenario['account']>[] = [
+  { value: 'real', label: 'Real wallet' },
+  { value: 'out', label: 'Signed out' },
+  { value: 'wallet', label: 'Wallet' },
+  { value: 'email', label: 'Email' },
+  { value: 'emailWallet', label: 'Email + wallet' },
+  { value: 'mismatch', label: 'Other wallet' },
+]
+
 const HYPERNATIVE_OPTIONS: Option<Scenario['hypernative']>[] = [
   { value: 'in', label: 'Logged in' },
   { value: 'out', label: 'Logged out' },
@@ -274,6 +283,12 @@ export const ScenarioBar = (): ReactElement | null => {
               options={SAFE_NAV_OPTIONS}
               value={scenario.safeNav}
               onChange={(safeNav) => update({ safeNav })}
+            />
+            <Segment
+              label="Account"
+              options={ACCOUNT_OPTIONS}
+              value={scenario.account}
+              onChange={(account) => update({ account })}
             />
             <Segment
               label="Hypernative"
