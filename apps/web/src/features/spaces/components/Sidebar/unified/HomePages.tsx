@@ -10,7 +10,6 @@ import {
   PiggyBank,
   Repeat2,
   ShieldOff,
-  Sparkles,
   Users,
   Wallet,
 } from 'lucide-react'
@@ -21,16 +20,10 @@ import { cn } from '@safe-global/views/utils/cn'
 import shellCss from '../styles.module.css'
 import { useVisibleBalances } from '@/hooks/useVisibleBalances'
 import { AppRoutes } from '@/config/routes'
-import {
-  getSafeAddress,
-  getSafeSwitcherDetails,
-  getTrialStatus,
-  MOCK_SPACE_ID,
-  shortAddress,
-  type MockSafe,
-} from './fixtures'
+import { getSafeAddress, getSafeSwitcherDetails, getTrialStatus, MOCK_SPACE_ID, type MockSafe } from './fixtures'
 import { SafeTags } from './SafeHeader'
-import { getShellLink, isOnPlan, PLAN_NAMES, SHELL_PAGES, type ShellPageKey } from './shellPages'
+import { SafesTable } from './SafesTable'
+import { isOnPlan, PLAN_NAMES, SHELL_PAGES, type ShellPageKey } from './shellPages'
 import { isSafeInPage } from './scenario'
 import type { Shell } from './useShell'
 
@@ -232,31 +225,6 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
         <WorkspaceTags shell={shell} />
       </header>
 
-      {/* With no sidebar, the account list is the way into each Safe. */}
-      {!shell.isWorkspace && isSafeInPage(shell.scenario) && (
-        <Section title="Your Safes">
-          <Panel>
-            {safes.map((safe) => {
-              const link = getShellLink('overview', { ...shell.context, safe: safe.safe })
-              return (
-                <Row key={safe.safe}>
-                  <SafeAvatar safe={safe} />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-medium">{safe.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">{shortAddress(safe.safe)}</span>
-                  </div>
-                  {link.kind !== 'pickSafe' && (
-                    <Button size="2xs" variant="outline" nativeButton={false} render={<Link href={link.href} />}>
-                      Open
-                    </Button>
-                  )}
-                </Row>
-              )
-            })}
-          </Panel>
-        </Section>
-      )}
-
       {isOnStarter ? (
         <div className="grid gap-8 xl:grid-cols-2">
           <Section
@@ -349,35 +317,7 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
         </div>
       </Section>
 
-      <Section title="Signer health">
-        <Panel>
-          {[
-            { text: `One signer is on ${Math.max(safes.length - 1, 1)} of ${safes.length} Safes`, critical: true },
-            { text: `${third.name} needs only 1 of 3 signatures`, critical: true },
-            { text: `${second.name} has no recovery set up`, critical: false },
-          ].map(({ text, critical }) => (
-            <Row key={text}>
-              <span
-                className={cn(
-                  'size-2 shrink-0 rounded-full',
-                  critical ? 'bg-warning-strong' : 'bg-muted-foreground/40',
-                )}
-                aria-hidden
-              />
-              <span className="text-sm">{text}</span>
-            </Row>
-          ))}
-        </Panel>
-      </Section>
-
-      <Panel className="flex items-center gap-4 p-4">
-        <Sparkles className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-semibold">Next step: require 2 of 3 on {third.name}</span>
-          <span className="text-xs text-muted-foreground">Today one key can move its funds.</span>
-        </div>
-        <InsightAction shell={shell} page="policies" label="Fix it" />
-      </Panel>
+      <SafesTable shell={shell} />
     </main>
   )
 }

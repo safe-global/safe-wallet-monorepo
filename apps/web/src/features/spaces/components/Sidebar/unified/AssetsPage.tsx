@@ -22,11 +22,24 @@ const hrefFor = (shell: Shell, key: ShellPageKey, safe?: string) => {
 }
 
 /** The page's own title, left out under the Safe header, which already names the Safe and the view. */
-export const MoneyPageHeader = ({ shell, title, subtitle }: { shell: Shell; title: string; subtitle?: string }) =>
+export const MoneyPageHeader = ({
+  shell,
+  title,
+  subtitle,
+  actions,
+}: {
+  shell: Shell
+  title: string
+  subtitle?: string
+  actions?: ReactNode
+}) =>
   shell.safe && isSafeInPage(shell.scenario) ? null : (
-    <header className="flex flex-col gap-1">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">{title}</h1>
+        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex gap-2">{actions}</div>}
     </header>
   )
 
