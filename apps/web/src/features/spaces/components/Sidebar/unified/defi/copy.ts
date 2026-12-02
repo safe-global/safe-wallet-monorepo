@@ -325,7 +325,7 @@ export const DEFI_V1_COPY = {
     afterSetup: (threshold: number, owners: number) =>
       `After setup, ${threshold} of ${owners} signers can deposit and withdraw in it.`,
     customise: 'Customise setup',
-    investment: 'Opportunity',
+    investment: 'Deposit into',
     oneTime: 'One time',
     recurringLabel: 'Recurring',
     oneTimeHint: 'Deposit this amount once',
@@ -425,8 +425,15 @@ export const DEFI_V1_COPY = {
     variableApy: (apy: string) => `${apy} variable net APY`,
     moreToApprove: (count: number) => `${count} more signer${count === 1 ? '' : 's'} need to approve`,
     youSignedShort: 'You signed',
-    viewInvestment: 'View deposit',
     close: 'Close',
+    share: {
+      copy: 'Copy link',
+      copied: 'Link copied',
+      email: 'Email signers',
+      subject: (deposit: string) => `Please sign: ${deposit}`,
+      body: (deposit: string, signed: number, threshold: number, link: string) =>
+        `I proposed a deposit of ${deposit}. It has ${signed} of ${threshold} signatures.\n\nReview and sign it here: ${link}`,
+    },
     back: 'Back',
     stepperSteps: ['Deposit', 'Safe', 'Signers', 'Budget', 'Review'],
     stepHeadings: [

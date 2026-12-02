@@ -53,12 +53,7 @@ export const useTreasuryOverlays = ({
             options={options}
             nested={shell.hasPro}
             safes={shell.safe ? undefined : shell.workspace.safes.map((safe) => safe.name)}
-            onClose={() => setHub(null)}
             onCreate={() => undefined}
-            onView={(opportunity) => {
-              setHub(null)
-              setSelected(opportunity)
-            }}
           />
         )}
         onClose={() => setHub(null)}

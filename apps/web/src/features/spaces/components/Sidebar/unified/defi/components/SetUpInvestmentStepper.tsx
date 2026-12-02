@@ -105,18 +105,14 @@ export const SetUpInvestmentFlow = ({
   options,
   nested,
   safes,
-  onClose,
   onCreate,
-  onView,
   tabs,
 }: {
   opportunity: Opportunity | null
   options: Opportunity[]
   nested: boolean
   safes?: string[]
-  onClose: () => void
   onCreate: (created: CreatedInvestment) => void
-  onView: (opportunity: Opportunity) => void
   tabs?: ReactNode
 }) => {
   const form = useInvestmentForm(opportunity, options, { nested, safes })
@@ -181,14 +177,6 @@ export const SetUpInvestmentFlow = ({
   const view = views[current]
   const isLast = current === views.length - 1
 
-  const close = () => {
-    setCurrent(0)
-    setReached(0)
-    setProposed(false)
-    form.reset()
-    onClose()
-  }
-
   const next = () => {
     if (isLast) {
       const created = form.toCreated()
@@ -245,13 +233,7 @@ export const SetUpInvestmentFlow = ({
 
       <DialogFooter divided="subtle">
         {proposed ? (
-          <ProposedActions
-            onClose={close}
-            onView={() => {
-              close()
-              onView(investment)
-            }}
-          />
+          <ProposedActions form={form} />
         ) : (
           <>
             <Stepper

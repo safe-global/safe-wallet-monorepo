@@ -334,12 +334,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
             options={setupOptions}
             nested={isPro}
             safes={isWorkspace ? (safeFilter === ALL ? SAFE_NAMES : [safeFilter]) : undefined}
-            onClose={() => setIsMoving(false)}
             onCreate={createInvestment}
-            onView={(item) => {
-              setIsMoving(false)
-              setSelected(item)
-            }}
           />
         )}
         onClose={() => setIsMoving(false)}

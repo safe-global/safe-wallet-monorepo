@@ -4,6 +4,7 @@ import { Clock, Eye, EyeOff, ListFilter, Orbit, Plus, Repeat2, Search } from 'lu
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@safe-global/views/components/ui/hover-card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +18,7 @@ import {
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@safe-global/views/components/ui/input-group'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { cn } from '@safe-global/views/utils/cn'
-import { formatSafeCount, type MockSafe } from './fixtures'
+import { formatSafeCount } from './fixtures'
 import { MoneyPageHeader } from './PageTabs'
 import { formatApy, useSafeHoldings, useWorkspaceHoldings } from './holdings'
 import { PAGE_MAIN_CLASS, Panel } from './HomePages'
@@ -28,7 +29,7 @@ import { Stat } from './StatCard'
 import { PlanNote } from './FreePages'
 import { getShellLink, isFreeView, SHELL_PAGES, type ShellPageKey } from './shellPages'
 import { ChainLogos } from './ChainLogos'
-import { buildShelf, chainIdsOf, type ShelfRow } from './treasuryShelf'
+import { buildShelf, chainIdsOf, type Position, type ShelfRow } from './treasuryShelf'
 import { useTreasuryOverlays } from './TreasuryOverlays'
 import { ClassBadge, OpportunityMark } from './defi/components/TreasuryTables'
 import shellCss from '../styles.module.css'
@@ -186,18 +187,62 @@ const useHiddenBalances = () => {
 }
 
 const COLUMNS = ['Net APY', 'Strategy', 'Exit time', 'Networks']
-const COLUMN_WIDTHS = ['', 'w-24', 'w-28', 'w-28', 'w-24', 'w-56', 'w-28']
+const COLUMN_WIDTHS = ['', 'w-40', 'w-32', 'w-28', 'w-24', 'w-56', 'w-28']
 const BAND_CELL = 'bg-foreground/[0.03] py-0!'
 const BAND_LABEL = 'text-xs font-semibold uppercase text-muted-foreground'
 const PREVIEW_OPPORTUNITIES = 4
-
-const safeNames = (safes: MockSafe[]) =>
-  safes.length > 2 ? `${safes[0].name}, ${safes[1].name} +${safes.length - 2}` : safes.map((s) => s.name).join(', ')
 
 const stop = (action: () => void) => (event: MouseEvent) => {
   event.stopPropagation()
   action()
 }
+
+const BREAKDOWN_ROWS = 5
+
+/** Deposited and earned in one line; hovering shows what each Safe holds in it. */
+const PositionValue = ({ position, isAcrossSafes }: { position: Position; isAcrossSafes: boolean }) => (
+  <HoverCard>
+    <HoverCardTrigger
+      delay={150}
+      render={
+        <span
+          className="flex w-fit cursor-default items-center gap-2 tabular-nums"
+          onClick={(event) => event.stopPropagation()}
+          data-testid="unified-position-value"
+        />
+      }
+    >
+      <span className="font-semibold underline decoration-muted-foreground/50 decoration-dotted underline-offset-4">
+        {formatCompactUsd(position.invested)}
+      </span>
+      {position.earned > 0 && <Badge variant="brand">+{formatCompactUsd(position.earned)}</Badge>}
+    </HoverCardTrigger>
+    <HoverCardContent className="flex w-72 flex-col gap-2 text-xs">
+      <span className="flex justify-between gap-4 font-medium">
+        <span>Deposited</span>
+        <span className="tabular-nums">{formatUsd(position.invested)}</span>
+      </span>
+      <span className="flex justify-between gap-4">
+        <span className="text-muted-foreground">Earned so far</span>
+        <span className="text-success-strong tabular-nums">+{formatUsd(position.earned)}</span>
+      </span>
+      {isAcrossSafes && (
+        <ul className="flex flex-col gap-1 border-t border-border pt-2 tabular-nums">
+          <li className="text-muted-foreground">In {formatSafeCount(position.safes.length)}</li>
+          {position.bySafe.slice(0, BREAKDOWN_ROWS).map(({ safe, invested }) => (
+            <li key={safe.safe} className="flex justify-between gap-4">
+              <span className="truncate">{safe.name}</span>
+              <span>{formatCompactUsd(invested)}</span>
+            </li>
+          ))}
+          {position.bySafe.length > BREAKDOWN_ROWS && (
+            <li className="text-muted-foreground">{position.bySafe.length - BREAKDOWN_ROWS} more</li>
+          )}
+        </ul>
+      )}
+    </HoverCardContent>
+  </HoverCard>
+)
 
 const ShelfRowView = ({
   row,
@@ -255,15 +300,7 @@ const ShelfRowView = ({
       </TableCell>
       <TableCell>
         {position ? (
-          <span className="flex min-w-0 flex-col gap-0.5 tabular-nums">
-            <span className="flex items-center gap-2">
-              <span className="font-semibold">{formatCompactUsd(position.invested)}</span>
-              {position.earned > 0 && <Badge variant="brand">+{formatCompactUsd(position.earned)}</Badge>}
-            </span>
-            {isAcrossSafes && (
-              <span className="truncate text-xs text-muted-foreground">In {safeNames(position.safes)}</span>
-            )}
-          </span>
+          <PositionValue position={position} isAcrossSafes={isAcrossSafes} />
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
@@ -318,7 +355,7 @@ const ShelfTable = ({
       <Table
         aria-label="Positions and opportunities"
         variant="panel"
-        className="table-fixed min-w-[960px] [&_td]:px-4 [&_th]:px-4"
+        className="table-fixed min-w-[1040px] [&_td]:px-4 [&_th]:px-4"
       >
         <colgroup>
           {COLUMN_WIDTHS.map((width, index) => (

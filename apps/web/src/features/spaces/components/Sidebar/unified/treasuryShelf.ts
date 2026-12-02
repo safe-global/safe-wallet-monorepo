@@ -63,7 +63,13 @@ const MATCHES: { pattern: RegExp; id: string }[] = [
   { pattern: /lido|steth/i, id: 'lido-steth' },
 ]
 
-export type Position = { invested: number; earned: number; safes: MockSafe[] }
+/** `bySafe`: what each Safe holds in it, biggest first once built. */
+export type Position = {
+  invested: number
+  earned: number
+  safes: MockSafe[]
+  bySafe: { safe: MockSafe; invested: number; earned: number }[]
+}
 
 /** `viaApp`: opened in an app Safe doesn't list, so it can only be managed there. */
 export type ShelfRow = Opportunity & { position?: Position; viaApp?: boolean }
@@ -101,13 +107,23 @@ export const buildShelf = (holdings: Holding[]): { deposits: ShelfRow[]; opportu
     .filter((h) => h.isDeposit)
     .forEach((h) => {
       const opportunity = opportunityFor(h)
-      const row = byId.get(opportunity.id) ?? { ...opportunity, position: { invested: 0, earned: 0, safes: [] } }
+      const row = byId.get(opportunity.id) ?? {
+        ...opportunity,
+        position: { invested: 0, earned: 0, safes: [], bySafe: [] },
+      }
       const position = row.position as Position
       position.invested += h.value
       position.earned += h.value * (h.apy ?? opportunity.apy) * EARNED_SHARE_OF_YEAR
       if (!position.safes.includes(h.safe)) position.safes.push(h.safe)
+      const earned = h.value * (h.apy ?? opportunity.apy) * EARNED_SHARE_OF_YEAR
+      const inSafe = position.bySafe.find((entry) => entry.safe === h.safe)
+      if (inSafe) {
+        inSafe.invested += h.value
+        inSafe.earned += earned
+      } else position.bySafe.push({ safe: h.safe, invested: h.value, earned })
       byId.set(opportunity.id, row)
     })
+  byId.forEach((row) => row.position?.bySafe.sort((x, y) => y.invested - x.invested))
   const deposits = [...byId.values()].sort((a, b) => (b.position?.invested ?? 0) - (a.position?.invested ?? 0))
   const opportunities = sponsoredFirst(
     CATALOGUE.filter((o) => o.onShelf && !byId.has(o.id)).sort((a, b) => b.apy - a.apy),

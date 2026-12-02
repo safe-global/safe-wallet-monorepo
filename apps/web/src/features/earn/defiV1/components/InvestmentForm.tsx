@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import {
   ArrowRightLeft,
+  Check,
   CheckCircle2,
   Coins,
   Info,
+  Link2,
   type LucideIcon,
+  Mail,
   Repeat,
   ShieldCheck,
   ShieldPlus,
@@ -32,6 +35,8 @@ import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import InitialsAvatar from '@/components/common/InitialsAvatar'
 import useSafeInfo from '@/hooks/useSafeInfo'
+import { AppRoutes } from '@/config/routes'
+import { useRouter } from 'next/router'
 import { TransactionsLink } from './TransactionsLink'
 import { DEFI_V1_COPY, formatAmount, formatApy } from '../copy'
 import { idleBalance } from '../opportunities'
@@ -53,9 +58,11 @@ const parseAmount = (value: string) => Number(value.replace(/[^0-9.]/g, '')) || 
 /** `nested` offers a nested Safe with its own signers and budget (Safe Pro); `safes` lets a workspace pick the Safe to deposit from. */
 export const useInvestmentForm = (
   opportunity: Opportunity | null,
-  options: Opportunity[],
+  shelf: Opportunity[],
   { nested = true, safes }: { nested?: boolean; safes?: string[] } = {},
 ) => {
+  // The opportunity Deposit was clicked on leads the list, even when the shelf doesn't carry it.
+  const options = opportunity ? [opportunity, ...shelf.filter((item) => item.id !== opportunity.id)] : shelf
   const { safe } = useSafeInfo()
   const owners = safe.owners.map((owner) => owner.value)
   const [pickedId, setPickedId] = useState(opportunity?.id ?? options[0]?.id ?? '')
@@ -649,14 +656,45 @@ export const ProposedView = ({ form }: { form: InvestmentForm }) => {
   )
 }
 
-/** Close, or jump straight to the deposit that was just proposed. */
-export const ProposedActions = ({ onClose, onView }: { onClose: () => void; onView: () => void }) => (
-  <div className="flex w-full gap-2">
-    <Button variant="outline" size="lg" className="flex-1" onClick={onClose}>
-      {COPY.close}
-    </Button>
-    <Button size="lg" className="flex-1" onClick={onView} data-testid="view-investment">
-      {COPY.viewInvestment}
-    </Button>
-  </div>
-)
+/** Share the proposed deposit so the other signers sign it: copy its link, or email it to them. */
+export const ProposedActions = ({ form }: { form: InvestmentForm }) => {
+  const router = useRouter()
+  const [isCopied, setIsCopied] = useState(false)
+  const { investment } = form
+  if (!investment) return null
+  const query = new URLSearchParams(
+    Object.entries(router.query).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : [])),
+  )
+  const link = `${window.location.origin}${AppRoutes.transactions.queue}?${query}`
+  const deposit = COPY.share.subject(`${formatAmount(form.amount)} ${investment.asset} into ${investment.name}`)
+  const body = COPY.share.body(
+    `${formatAmount(form.amount)} ${investment.asset} into ${investment.name}`,
+    1,
+    form.safe.threshold,
+    link,
+  )
+  const copy = () =>
+    void navigator.clipboard?.writeText(link).then(() => {
+      setIsCopied(true)
+      setTimeout(() => setIsCopied(false), 2000)
+    })
+
+  return (
+    <div className="flex w-full gap-2">
+      <Button variant="outline" size="lg" className="flex-1" onClick={copy} data-testid="copy-deposit-link">
+        {isCopied ? <Check aria-hidden /> : <Link2 aria-hidden />}
+        {isCopied ? COPY.share.copied : COPY.share.copy}
+      </Button>
+      <Button
+        size="lg"
+        className="flex-1"
+        nativeButton={false}
+        render={<a href={`mailto:?subject=${encodeURIComponent(deposit)}&body=${encodeURIComponent(body)}`} />}
+        data-testid="email-signers"
+      >
+        <Mail aria-hidden />
+        {COPY.share.email}
+      </Button>
+    </div>
+  )
+}
