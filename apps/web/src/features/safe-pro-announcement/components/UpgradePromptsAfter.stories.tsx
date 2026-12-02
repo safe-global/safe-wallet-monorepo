@@ -7,13 +7,16 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Card } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
-import { ProUpsell } from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
+import GasPayerSelector, { ProUpsell } from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
+import type { FeePayerView } from '@safe-global/views/features/fee-payment/types'
+import { withMockProvider } from '@/storybook/decorators'
+import TokenIcon from '@/components/common/TokenIcon'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
 import { SAFE_PRO_HEADLINE } from '../utils/safeProHeadline'
 import bannerCss from './SafeProWorkspacesBanner/styles.module.css'
 
-// Prototype for DES-243: the upgrade prompts already in the app, with their new labels. Every button opens the free trial window.
+// Prototype: the upgrade prompts already in the app, with their new labels. Every button opens the free trial window.
 
 /** Small hint button: outline, extra small, PRO tag, no arrow. */
 const UpgradeToPro = () => (
@@ -42,27 +45,67 @@ const Frame = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 )
 
+const ETH = {
+  address: '0x0000000000000000000000000000000000000000',
+  symbol: 'ETH',
+  logoUri: 'mock-assets/safe-transaction-assets.safe.global/chains/1/currency_logo.webp',
+}
+const signerFee = { amount: '0.0004', currency: 'ETH', fiatAmount: '$1.46' }
+
+const feesView = (view: Pick<FeePayerView, 'payer' | 'sponsored' | 'sponsorKind'>): FeePayerView => ({
+  ...view,
+  gasToken: { tokens: [ETH], selected: ETH.address, locked: true },
+  executionFee: {},
+  gasFee: signerFee,
+  totalOutgoing: { primary: [{ amount: '0.5466', currency: 'ETH' }], fiatTotal: '$1,995.09' },
+  footer: { kind: 'none' },
+})
+
+const FeesCard = ({ view, footer }: { view: FeePayerView; footer: ReactNode }) => (
+  <div className="w-[600px]">
+    <GasPayerSelector
+      view={view}
+      onChoiceChange={() => {}}
+      currency="usd"
+      renderTokenIcon={({ logoUri, symbol }) => <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />}
+      footer={footer}
+    />
+  </div>
+)
+
 const TxFlowFees = () => (
-  <Frame label="Fees card in the transaction flow, footer">
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <ProUpsell upgradeButton={<UpgradeToPro />} />
-    </div>
+  <Frame label="Fees card in the transaction flow">
+    <FeesCard
+      view={feesView({
+        payer: { kind: 'choice', value: 'WALLET', options: ['PAY_FROM_SAFE', 'WALLET'] },
+        sponsored: false,
+        sponsorKind: 'plan',
+      })}
+      footer={<ProUpsell upgradeButton={<UpgradeToPro />} />}
+    />
   </Frame>
 )
 
 const SponsoredCounter = () => (
-  <Frame label="Fees card footer with free daily sponsored transactions">
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex items-center justify-between gap-3 bg-muted px-4 py-2">
-        <Typography variant="paragraph-small" className="inline-flex items-center gap-1">
-          <span>
-            <span className="font-semibold">1</span> sponsored transaction left today
-          </span>
-          <Info className="size-4 text-muted-foreground" />
-        </Typography>
-        <UpgradeToPro />
-      </div>
-    </div>
+  <Frame label="Fees card with free daily sponsored transactions">
+    <FeesCard
+      view={feesView({
+        payer: { kind: 'choice', value: 'SPONSORED', options: ['SPONSORED', 'WALLET'] },
+        sponsored: true,
+        sponsorKind: 'free',
+      })}
+      footer={
+        <div className="flex items-center justify-between gap-3 bg-muted px-4 py-2">
+          <Typography variant="paragraph-small" className="inline-flex items-center gap-1">
+            <span>
+              <span className="font-semibold">1</span> sponsored transaction left today
+            </span>
+            <Info className="size-4 text-muted-foreground" />
+          </Typography>
+          <UpgradeToPro />
+        </div>
+      }
+    />
   </Frame>
 )
 
@@ -135,6 +178,7 @@ const meta = {
   title: 'Prototypes/Upgrade prompts, after',
   component: AllPrompts,
   parameters: { layout: 'padded' },
+  decorators: [withMockProvider()],
   tags: ['skip-visual-test'],
 } satisfies Meta<typeof AllPrompts>
 
