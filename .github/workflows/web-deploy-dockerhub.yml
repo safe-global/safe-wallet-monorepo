@@ -16,9 +16,6 @@ on:
       - apps/web/**
       - packages/**
 
-  release:
-    types: [released]
-
   workflow_dispatch:
     inputs:
       tag:
@@ -34,11 +31,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    if: >-
-      github.ref == 'refs/heads/main' ||
-      github.ref == 'refs/heads/dev' ||
-      (github.event_name == 'release' && github.event.action == 'released') ||
-      github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: docker/setup-qemu-action@v4.4.0
@@ -57,9 +50,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Deploy Main
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v7.4.0
         with:
+          # Keep .git: the app reads its commit with git rev-parse when the container starts.
+          build-args: BUILDKIT_CONTEXT_KEEP_GIT_DIR=1
           push: true
           tags: |
             safeglobal/safe-wallet-web:staging
@@ -68,9 +63,10 @@ jobs:
             linux/amd64
             linux/arm64
       - name: Deploy Develop
-        if: github.ref == 'refs/heads/dev'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         uses: docker/build-push-action@v7.4.0
         with:
+          build-args: BUILDKIT_CONTEXT_KEEP_GIT_DIR=1
           push: true
           tags: |
             safeglobal/safe-wallet-web:dev
@@ -78,23 +74,45 @@ jobs:
           platforms: |
             linux/amd64
             linux/arm64
-      - name: Resolve Docker tag
-        if: (github.event_name == 'release' && github.event.action == 'released') || github.event_name == 'workflow_dispatch'
-        id: docker_tag
+      - name: Resolve release tag
+        if: github.event_name == 'workflow_dispatch'
+        id: release
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          RAW_TAG="${{ github.event.release.tag_name || inputs.tag }}"
-          # Strip app prefix if present (e.g. web-v1.85.0 -> v1.85.0)
-          echo "tag=${RAW_TAG#web-}" >> $GITHUB_OUTPUT
+          if [[ ! "$RELEASE_TAG" =~ ^web-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$RELEASE_TAG' is not a web release tag. Use the form web-vX.Y.Z."
+            exit 1
+          fi
+          commit=$(git ls-remote origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" | tail -1 | cut -f1)
+          if [ -z "$commit" ]; then
+            echo "::error::Tag $RELEASE_TAG does not exist on origin."
+            exit 1
+          fi
+          # Only final releases count: version sort puts web-vX.Y.Z-rc1 above web-vX.Y.Z.
+          highest=$(git ls-remote --tags --refs origin 'web-v*' | cut -f2 |
+            grep -E '^refs/tags/web-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          image_tag="${RELEASE_TAG#web-}"
+          {
+            echo "commit=$commit"
+            echo 'tags<<EOF'
+            echo "safeglobal/safe-wallet-web:$image_tag"
+            echo "ghcr.io/safe-global/safe-wallet-web:$image_tag"
+            if [ "$highest" = "refs/tags/$RELEASE_TAG" ]; then
+              echo 'safeglobal/safe-wallet-web:latest'
+              echo 'ghcr.io/safe-global/safe-wallet-web:latest'
+            fi
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
       - name: Deploy Tag
-        if: (github.event_name == 'release' && github.event.action == 'released') || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch'
         uses: docker/build-push-action@v7.4.0
         with:
+          # The release workflow dispatches this from dev, so build the tagged commit explicitly.
+          context: https://github.com/${{ github.repository }}.git#${{ steps.release.outputs.commit }}
+          build-args: BUILDKIT_CONTEXT_KEEP_GIT_DIR=1
           push: true
-          tags: |
-            safeglobal/safe-wallet-web:${{ steps.docker_tag.outputs.tag }}
-            safeglobal/safe-wallet-web:latest
-            ghcr.io/safe-global/safe-wallet-web:${{ steps.docker_tag.outputs.tag }}
-            ghcr.io/safe-global/safe-wallet-web:latest
+          tags: ${{ steps.release.outputs.tags }}
           platforms: |
             linux/amd64
             linux/arm64
