@@ -3,8 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { Provider } from 'react-redux'
 import { http, HttpResponse } from 'msw'
-import type { SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SpaceQueuedItemPage, SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { TransactionListItemType, TransactionStatus } from '@safe-global/store/gateway/types'
 import { cgwClient, setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import { POLLING_INTERVAL } from '@/config/constants'
@@ -46,9 +45,10 @@ const safeAddress = faker.finance.ethereumAddress()
 const wallet = faker.finance.ethereumAddress()
 
 const queuedTx = (missingSigners: string[], txStatus = TransactionStatus.AWAITING_CONFIRMATIONS) => {
-  const item: TransactionQueuedItem = {
+  const item: SpaceTransactionQueuedItem = {
     type: TransactionListItemType.TRANSACTION,
     conflictType: 'None',
+    note: null,
     transaction: safeTxSummaryBuilder()
       .with({
         id: `multisig_${safeAddress}_${faker.string.hexadecimal({ length: 64 })}`,
@@ -62,7 +62,7 @@ const queuedTx = (missingSigners: string[], txStatus = TransactionStatus.AWAITIN
   return item
 }
 
-const page = (items: TransactionQueuedItem[]): SpaceQueuedItemPage => ({
+const page = (items: SpaceTransactionQueuedItem[]): SpaceQueuedItemPage => ({
   count: items.length,
   next: null,
   previous: null,
@@ -92,7 +92,7 @@ const messages = (store: ReturnType<typeof makeStore>) => selectNotifications(st
 
 describe('useSpaceQueuePolling', () => {
   let spaceId: string
-  let queue: TransactionQueuedItem[]
+  let queue: SpaceTransactionQueuedItem[]
   let requests: URL[]
 
   beforeEach(() => {
@@ -171,7 +171,7 @@ describe('useSpaceQueuePolling', () => {
     return utils
   }
 
-  const pollWith = async (store: ReturnType<typeof makeStore>, items: TransactionQueuedItem[]) => {
+  const pollWith = async (store: ReturnType<typeof makeStore>, items: SpaceTransactionQueuedItem[]) => {
     queue = items
     const previous = fulfilledRequestId(store)
     await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL))

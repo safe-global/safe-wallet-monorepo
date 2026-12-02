@@ -1,53 +1,44 @@
 import { faker } from '@faker-js/faker'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { render, screen } from '@/tests/test-utils'
-import {
-  HIDDEN_NOTE,
-  PrivateNotesPrototypeProvider,
-  type PrivateNoteEntry,
-} from '../../../public/services/privateNotesPrototype'
+import { hiddenWorkspaceNoteBuilder, workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import QueueNote from '..'
 
-const TX_ID = faker.string.uuid()
+const SPACE_ID = faker.string.uuid()
 
-const renderNote = (note: PrivateNoteEntry | undefined, props: { href?: string; showText?: boolean } = {}) =>
-  render(
-    <PrivateNotesPrototypeProvider value={{ notes: note ? { [TX_ID]: note } : {} }}>
-      <QueueNote txId={TX_ID} nonce={7} {...props} />
-    </PrivateNotesPrototypeProvider>,
-  )
-
-const note = () => ({ text: faker.lorem.sentence(), author: faker.person.fullName(), createdAt: Date.now() })
+const renderNote = (note: WorkspaceNoteDto | null, props: { href?: string; showText?: boolean } = {}) =>
+  render(<QueueNote note={note} spaceId={SPACE_ID} nonce={7} {...props} />)
 
 describe('QueueNote', () => {
   it('renders nothing for a transaction without a note', () => {
-    const { container } = renderNote(undefined)
+    const { container } = renderNote(null)
 
     expect(container).toBeEmptyDOMElement()
   })
 
   it('shows an icon that links to the transaction, without the text', () => {
-    const entry = note()
+    const note = workspaceNoteBuilder().build()
     const href = faker.internet.url()
 
-    renderNote(entry, { href })
+    renderNote(note, { href })
 
     expect(screen.getByRole('link', { name: 'Note for transaction 7' })).toHaveAttribute('href', href)
-    expect(screen.queryByText(entry.text)).not.toBeInTheDocument()
+    expect(screen.queryByText(note.text ?? '')).not.toBeInTheDocument()
   })
 
   it('shows the text beside the icon on an extra-wide table', () => {
-    const entry = note()
+    const note = workspaceNoteBuilder().build()
 
-    renderNote(entry, { showText: true })
+    renderNote(note, { showText: true })
 
-    expect(screen.getByTestId('queue-note')).toHaveTextContent(entry.text)
+    expect(screen.getByTestId('queue-note')).toHaveTextContent(note.text ?? '')
   })
 
-  it('shows a lock for a hidden note, never its text, and links to the plans', () => {
-    renderNote(HIDDEN_NOTE, { showText: true })
+  it('shows a lock for a hidden note, never its text, and links to the plans of the Workspace', () => {
+    renderNote(hiddenWorkspaceNoteBuilder().build(), { showText: true })
 
     const link = screen.getByRole('link', { name: 'Hidden note for transaction 7. Upgrade to Pro to read.' })
-    expect(link).toHaveAttribute('href', '/spaces/plans')
+    expect(link).toHaveAttribute('href', `/spaces/plans?spaceId=${SPACE_ID}`)
     expect(screen.getByTestId('queue-note')).toHaveTextContent('')
   })
 })

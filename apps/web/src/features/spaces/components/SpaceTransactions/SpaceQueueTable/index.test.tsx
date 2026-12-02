@@ -25,7 +25,7 @@ import { PendingStatus, PendingTxType } from '@/store/pendingTxsSlice'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { QUEUE_TOOLTIP_DELAY } from '@safe-global/views/features/spaces/components/SpaceQueue/tooltip'
@@ -100,7 +100,7 @@ jest.mock('../SpaceQueueRow', () => ({
     nextStatus,
     compact,
   }: {
-    item: TransactionQueuedItem
+    item: SpaceTransactionQueuedItem
     status: string
     chainId: string
     safeAddress: string
@@ -143,11 +143,12 @@ const signedIn: RootState['auth'] = {
 const transactionItem = (
   txStatus: Transaction['txStatus'],
   nonce: number,
-  conflictType: TransactionQueuedItem['conflictType'] = 'None',
+  conflictType: SpaceTransactionQueuedItem['conflictType'] = 'None',
   missingSigners: string[] = [],
-): TransactionQueuedItem => ({
+): SpaceTransactionQueuedItem => ({
   type: 'TRANSACTION',
   conflictType,
+  note: null,
   transaction: safeTxSummaryBuilder()
     .with({
       txStatus,
@@ -576,7 +577,7 @@ describe('SpaceQueueTable', () => {
 
   it('renders only the rows near the viewport of a long queue', () => {
     stubRowHeights()
-    const items: TransactionQueuedItem[] = Array.from({ length: 300 }, (_, nonce) =>
+    const items: SpaceTransactionQueuedItem[] = Array.from({ length: 300 }, (_, nonce) =>
       transactionItem('AWAITING_CONFIRMATIONS', nonce),
     )
 
@@ -631,7 +632,7 @@ describe('SpaceQueueTable', () => {
     describe('to sign', () => {
       const awaitingSignature = (signer: string) =>
         transactionItem('AWAITING_CONFIRMATIONS', faker.number.int({ max: 100 }), 'None', [signer])
-      const queueOf = (waiting: TransactionQueuedItem, toSign: TransactionQueuedItem) => [
+      const queueOf = (waiting: SpaceTransactionQueuedItem, toSign: SpaceTransactionQueuedItem) => [
         section(safeB, [{ chainId, items: [{ type: 'LABEL', label: 'Next' }, waiting] }]),
         section(safeA, [{ chainId, items: [{ type: 'LABEL', label: 'Next' }, toSign] }]),
       ]
@@ -737,7 +738,7 @@ describe('SpaceQueueTable', () => {
         { chainId, items: [{ type: 'LABEL', label: 'Next' }, blocker, { type: 'LABEL', label: 'Queued' }, blocked] },
       ]),
     ]
-    const rowOf = (item: TransactionQueuedItem) =>
+    const rowOf = (item: SpaceTransactionQueuedItem) =>
       renderedRows().find((row) => row.textContent?.startsWith(item.transaction.id))
     const goFromBlocked = () =>
       fireEvent.click(screen.getByRole('button', { name: `Go from ${blocked.transaction.id}` }))
@@ -856,7 +857,7 @@ describe('SpaceQueueTable', () => {
       expect(screen.queryByTestId('space-queue-row-details')).not.toBeInTheDocument()
     })
 
-    const renderRow = (item: TransactionQueuedItem) =>
+    const renderRow = (item: SpaceTransactionQueuedItem) =>
       render(
         <DeleteTxDialogProvider>
           <Table>

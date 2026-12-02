@@ -1,9 +1,20 @@
 import { faker } from '@faker-js/faker'
+import { http, HttpResponse } from 'msw'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { fakerChecksummedAddress, fireEvent, render, screen, within } from '@/tests/test-utils'
+import { GATEWAY_URL } from '@/config/gateway'
+import { server } from '@/tests/server'
+import { fakerChecksummedAddress, fireEvent, render, screen, waitFor, within } from '@/tests/test-utils'
 import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { HIDDEN_NOTE, PrivateNotesPrototypeProvider } from '../../../public/services/privateNotesPrototype'
+import { hiddenWorkspaceNoteBuilder, workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
+import type { WorkspaceNoteRef } from '../../../public/hooks/useWorkspaceNote'
 import TxNote from '..'
+
+jest.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
+jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
+
+const mockUseWorkspaceNote = jest.requireMock('../../../public/hooks/useWorkspaceNote').useWorkspaceNote as jest.Mock
+const mockLogError = jest.requireMock('@/services/exceptions').logError as jest.Mock
 
 const noteByProposer = (note: string | null, proposer: string) =>
   transactionDetailsBuilder()
@@ -15,7 +26,25 @@ const noteByProposer = (note: string | null, proposer: string) =>
     })
     .build()
 
+const noteRefBuilder = (): WorkspaceNoteRef => ({
+  spaceId: faker.string.uuid(),
+  chainId: faker.string.numeric(3),
+  safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+})
+
+const withWorkspaceNote = (note: WorkspaceNoteDto | undefined, noteRef: WorkspaceNoteRef = noteRefBuilder()) => {
+  mockUseWorkspaceNote.mockReturnValue({ note, noteRef })
+  return noteRef
+}
+
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60 * 1000).toISOString()
+
 describe('TxNote', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    withWorkspaceNote(undefined)
+  })
+
   it('shows a public note as read-only text, labelled public', () => {
     const note = faker.lorem.sentence()
 
@@ -36,69 +65,83 @@ describe('TxNote', () => {
 
   it('shows the Workspace note above a public note stored with the transaction', () => {
     const publicText = faker.lorem.sentence()
-    const txDetails = noteByProposer(publicText, fakerChecksummedAddress())
-    const text = faker.lorem.sentence()
+    const note = workspaceNoteBuilder().build()
+    withWorkspaceNote(note)
 
-    render(
-      <PrivateNotesPrototypeProvider
-        value={{ notes: { [txDetails.txId]: { text, author: 'Ana Ruiz', createdAt: Date.now() } } }}
-      >
-        <TxNote txDetails={txDetails} />
-      </PrivateNotesPrototypeProvider>,
-    )
+    render(<TxNote txDetails={noteByProposer(publicText, fakerChecksummedAddress())} />)
 
     const [workspaceNote, publicNote] = screen.getAllByTestId('tx-note-block')
     expect(within(workspaceNote).getByTestId('tx-note-label')).toHaveTextContent('Workspace note')
-    expect(within(workspaceNote).getByTestId('tx-note')).toHaveTextContent(text)
-    expect(within(workspaceNote).getByTestId('note-creator')).toHaveTextContent('Ana Ruiz')
+    expect(within(workspaceNote).getByTestId('tx-note')).toHaveTextContent(note.text ?? '')
+    expect(within(workspaceNote).getByTestId('note-creator')).toHaveTextContent(note.author ?? '')
     expect(within(publicNote).getByTestId('tx-note-label')).toHaveTextContent('Public note')
     expect(within(publicNote).getByTestId('tx-note')).toHaveTextContent(publicText)
   })
 
   it('says who can read a Workspace note', () => {
-    const txDetails = noteByProposer(null, fakerChecksummedAddress())
+    withWorkspaceNote(workspaceNoteBuilder().build())
 
-    render(
-      <PrivateNotesPrototypeProvider
-        value={{ notes: { [txDetails.txId]: { text: faker.lorem.sentence(), author: 'Ana Ruiz', createdAt: 0 } } }}
-      >
-        <TxNote txDetails={txDetails} />
-      </PrivateNotesPrototypeProvider>,
-    )
+    render(<TxNote txDetails={noteByProposer(null, fakerChecksummedAddress())} />)
 
     expect(screen.getByTestId('tx-note-scope')).toHaveTextContent('Members only')
   })
 
+  it('credits the caller as "You" on their own note', () => {
+    withWorkspaceNote(workspaceNoteBuilder().with({ isMine: true }).build())
+
+    render(<TxNote txDetails={noteByProposer(null, fakerChecksummedAddress())} />)
+
+    expect(screen.getByTestId('note-creator')).toHaveTextContent('You')
+  })
+
   describe('deleting a note', () => {
-    const renderOwnNote = (minutesAgo: number, isMine = true) => {
-      const txDetails = noteByProposer(null, fakerChecksummedAddress())
-      const deleteNote = jest.fn()
-      const createdAt = Date.now() - minutesAgo * 60 * 1000
+    const deleteUrl = ({ spaceId, chainId, safeTxHash }: WorkspaceNoteRef) =>
+      `${GATEWAY_URL}/v1/spaces/${spaceId}/transactions/notes/${chainId}/${safeTxHash}`
 
-      render(
-        <PrivateNotesPrototypeProvider
-          value={{
-            notes: { [txDetails.txId]: { text: faker.lorem.sentence(), author: 'You', createdAt, isMine } },
-            deleteNote,
-          }}
-        >
-          <TxNote txDetails={txDetails} />
-        </PrivateNotesPrototypeProvider>,
+    const renderOwnNote = (minutes: number, isMine = true) => {
+      const noteRef = withWorkspaceNote(
+        workspaceNoteBuilder()
+          .with({ isMine, createdAt: minutesAgo(minutes) })
+          .build(),
       )
-
-      return { txDetails, deleteNote }
+      render(<TxNote txDetails={noteByProposer(null, fakerChecksummedAddress())} />)
+      return noteRef
     }
 
-    it('lets the author delete a note in its first 10 minutes, after confirming', async () => {
-      const { txDetails, deleteNote } = renderOwnNote(2)
+    const confirmDelete = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete note' }))
+    }
+
+    it('deletes the note through the Workspace in its first 10 minutes, after confirming', async () => {
+      const onDelete = jest.fn()
+      const noteRef = renderOwnNote(2)
+      server.use(
+        http.delete(deleteUrl(noteRef), () => {
+          onDelete()
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
 
       expect(screen.getByTestId('tx-note-delete')).toHaveTextContent('8 min left to delete')
 
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-      expect(deleteNote).not.toHaveBeenCalled()
+      expect(onDelete).not.toHaveBeenCalled()
 
       fireEvent.click(await screen.findByRole('button', { name: 'Delete note' }))
-      expect(deleteNote).toHaveBeenCalledWith(txDetails.txId)
+      await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1))
+      expect(mockLogError).not.toHaveBeenCalled()
+    })
+
+    it('logs and reports a delete CGW refuses', async () => {
+      const noteRef = renderOwnNote(2)
+      server.use(http.delete(deleteUrl(noteRef), () => HttpResponse.json({ message: 'Gone' }, { status: 409 })))
+
+      await confirmDelete()
+
+      await waitFor(() =>
+        expect(mockLogError).toHaveBeenCalledWith('823: Error deleting a Workspace note', expect.anything()),
+      )
     })
 
     it('offers no delete once the 10 minutes have passed', () => {
@@ -115,32 +158,28 @@ describe('TxNote', () => {
   })
 
   it('keeps a link in a note as plain text', () => {
-    const txDetails = noteByProposer(null, fakerChecksummedAddress())
-
-    render(
-      <PrivateNotesPrototypeProvider
-        value={{
-          notes: { [txDetails.txId]: { text: 'See https://example.com', author: 'Ana Ruiz', createdAt: Date.now() } },
-        }}
-      >
-        <TxNote txDetails={txDetails} />
-      </PrivateNotesPrototypeProvider>,
+    withWorkspaceNote(
+      workspaceNoteBuilder()
+        .with({ text: `See ${faker.internet.url()}` })
+        .build(),
     )
+
+    render(<TxNote txDetails={noteByProposer(null, fakerChecksummedAddress())} />)
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('hides the text of a note the plan no longer covers', () => {
-    const txDetails = noteByProposer(null, fakerChecksummedAddress())
+  it('hides the text of a note the plan no longer covers, linking to the plans of the Workspace', () => {
+    const noteRef = withWorkspaceNote(hiddenWorkspaceNoteBuilder().build())
 
-    render(
-      <PrivateNotesPrototypeProvider value={{ notes: { [txDetails.txId]: HIDDEN_NOTE } }}>
-        <TxNote txDetails={txDetails} />
-      </PrivateNotesPrototypeProvider>,
-    )
+    render(<TxNote txDetails={noteByProposer(null, fakerChecksummedAddress())} />)
 
     expect(screen.queryByTestId('tx-note')).not.toBeInTheDocument()
     expect(screen.getByTestId('tx-note-hidden')).toHaveTextContent('Note hidden. Upgrade to Pro to read.')
+    expect(screen.getByRole('link', { name: /Upgrade to Pro/ })).toHaveAttribute(
+      'href',
+      `/spaces/plans?spaceId=${noteRef.spaceId}`,
+    )
   })
 
   it('renders nothing without a note', () => {

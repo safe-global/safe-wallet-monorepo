@@ -295,6 +295,29 @@ describe('txSender', () => {
       expect(body?.declared).toEqual(declared)
     })
 
+    it('should propose through the Workspace with the Workspace note', async () => {
+      const spaceId = faker.string.uuid()
+      const text = faker.lorem.sentence()
+      let body: Record<string, unknown> | undefined
+      server.use(
+        http.post(`${GATEWAY_URL}/v1/spaces/${spaceId}/transactions/4/0x123/propose`, async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json({ txId: '123', txStatus: 'AWAITING_CONFIRMATIONS', workspaceNote: null })
+        }),
+      )
+
+      await dispatchTxProposal({
+        chainId: '4',
+        safeAddress: '0x123',
+        sender: '0x456',
+        safeTx: createMockSafeTransaction({ to: '0x123', data: '0x0' }),
+        declared: undefined,
+        workspaceNote: { spaceId, text },
+      })
+
+      expect(body?.workspaceNote).toBe(text)
+    })
+
     it('should fail to propose a new tx', async () => {
       server.use(
         http.post(`${GATEWAY_URL}/v1/chains/4/transactions/0x123/propose`, () => {

@@ -4,7 +4,7 @@ import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { Table, TableBody } from '@safe-global/views/components/ui/table'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/safeTx'
 import SpaceQueueRow, { Counterparty } from './SpaceQueueRow'
 
@@ -99,9 +99,10 @@ describe('Counterparty', () => {
 
 describe('SpaceQueueRow', () => {
   const safeAddress = checksumAddress(faker.finance.ethereumAddress())
-  const item = (nonce: number): TransactionQueuedItem => ({
+  const item = (nonce: number): SpaceTransactionQueuedItem => ({
     type: 'TRANSACTION',
     conflictType: 'None',
+    note: null,
     transaction: safeTxSummaryBuilder()
       .with({
         txStatus: 'AWAITING_CONFIRMATIONS',

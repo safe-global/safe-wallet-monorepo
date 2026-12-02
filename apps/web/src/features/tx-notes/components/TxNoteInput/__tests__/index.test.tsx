@@ -1,11 +1,9 @@
+import { faker } from '@faker-js/faker'
 import { fireEvent, waitFor, screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
 import TxNoteInput from '..'
 import * as analytics from '@/services/analytics'
-import {
-  PrivateNotesPrototypeProvider,
-  type PrivateNotesPrototype,
-} from '../../../public/services/privateNotesPrototype'
+import type { WorkspaceNoteAccessState } from '../../../types'
 
 // Mock analytics
 jest.mock('@/services/analytics', () => ({
@@ -18,12 +16,22 @@ jest.mock('@/services/analytics/events/modals', () => ({
   },
 }))
 
+const accessStateBuilder = (overrides: Partial<WorkspaceNoteAccessState> = {}): WorkspaceNoteAccessState => ({
+  access: 'ready',
+  spaceId: faker.string.uuid(),
+  workspaceName: faker.company.name(),
+  planName: faker.word.noun(),
+  outsideSigners: 0,
+  ...overrides,
+})
+
 describe('TxNoteInput', () => {
   const mockOnChange = jest.fn()
+  let accessState: WorkspaceNoteAccessState
 
   // Helper functions to reduce code duplication
   const setupInput = () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
     return screen.getByLabelText('Workspace note') as HTMLInputElement
   }
 
@@ -40,10 +48,11 @@ describe('TxNoteInput', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    accessState = accessStateBuilder()
   })
 
   it('should render with default empty value', () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
     expect(input).toBeInTheDocument()
@@ -53,16 +62,16 @@ describe('TxNoteInput', () => {
   })
 
   it('should say who reads the note and that it can only be deleted, for 10 minutes', () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     expect(screen.getByText('Workspace note')).toBeInTheDocument()
     expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
-      'Only members of Northwind Treasury can read this. You can delete it for 10 minutes, but not edit it.',
+      `Only members of ${accessState.workspaceName} can read this. You can delete it for 10 minutes, but not edit it.`,
     )
   })
 
   it('should call onChange when user types', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -75,7 +84,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should update character counter as user types', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -93,7 +102,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should enforce maximum length of 280 characters', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
     const longText = 'a'.repeat(300)
@@ -108,7 +117,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should not track analytics on focus without changes', () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -119,7 +128,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should not track analytics when note is empty on blur', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -134,7 +143,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should track analytics when note is changed and non-empty on blur', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -182,7 +191,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should allow clearing the input', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -204,45 +213,50 @@ describe('TxNoteInput', () => {
   })
 
   describe('when the proposer cannot write a note', () => {
-    const renderWith = (value: Partial<PrivateNotesPrototype>) =>
-      render(
-        <PrivateNotesPrototypeProvider value={value}>
-          <TxNoteInput onChange={mockOnChange} />
-        </PrivateNotesPrototypeProvider>,
-      )
+    const renderWith = (overrides: Partial<WorkspaceNoteAccessState>) => {
+      const state = accessStateBuilder(overrides)
+      render(<TxNoteInput onChange={mockOnChange} accessState={state} />)
+      return state
+    }
 
-    it('warns about signers outside the Workspace once there is a note to miss', () => {
-      renderWith({ outsideSigners: 2 })
+    it('warns about signers outside the Workspace once there is a note to miss, with an invite link', () => {
+      const { spaceId } = renderWith({ outsideSigners: 2 })
 
       expect(screen.queryByTestId('tx-note-outside-signers')).not.toBeInTheDocument()
 
-      fireEvent.change(screen.getByLabelText('Workspace note'), { target: { value: 'Invoice 12' } })
+      fireEvent.change(screen.getByLabelText('Workspace note'), { target: { value: faker.lorem.words(2) } })
 
       expect(screen.getByTestId('tx-note-outside-signers')).toHaveTextContent(
         '2 signers are not in this Workspace and will not see this note.',
       )
-      expect(screen.getByRole('link', { name: 'Invite' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Invite' })).toHaveAttribute('href', `/spaces/members?spaceId=${spaceId}`)
     })
 
-    it('disables the field and asks a signed-out user to sign in', () => {
-      renderWith({ access: 'signedOut' })
+    it('disables the field for a signed-out user, leaving sign-in to the Safe page', () => {
+      const { workspaceName } = renderWith({ access: 'signedOut' })
 
       expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
-      expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
-    })
-
-    it('disables the field with an upgrade prompt when the plan has no private notes', () => {
-      renderWith({ access: 'lockedPlan', planName: 'Free' })
-
-      expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
-      expect(screen.getByRole('link', { name: 'Upgrade to Pro' })).toBeInTheDocument()
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
       expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
-        'Notes are now private and part of Safe Pro. Northwind Treasury is on Free.',
+        `Only members of ${workspaceName} can write and read its notes.`,
+      )
+    })
+
+    it('disables the field with an upgrade link to the plans of the Workspace when its plan has no notes', () => {
+      const { spaceId, workspaceName, planName } = renderWith({ access: 'lockedPlan' })
+
+      expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
+      expect(screen.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute(
+        'href',
+        `/spaces/plans?spaceId=${spaceId}`,
+      )
+      expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
+        `Notes are now private and part of Safe Pro. ${workspaceName} is on ${planName}.`,
       )
     })
 
     it('disables the field for a Safe outside a Workspace', () => {
-      renderWith({ access: 'noWorkspace' })
+      renderWith({ access: 'noWorkspace', spaceId: null })
 
       expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
       expect(screen.getByRole('link', { name: 'Explore Safe Pro' })).toBeInTheDocument()

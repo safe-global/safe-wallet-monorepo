@@ -8,9 +8,9 @@ import { cgwClient, setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import {
   cgwApi as spacesApi,
   type SpaceQueuedItemPage,
+  type SpaceTransactionQueuedItem,
   type SpaceTransactionsGetTransactionQueueV1ApiArg,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TransactionListItemType, TransactionStatus } from '@safe-global/store/gateway/types'
 import type { RootState } from '@/store'
 import {
@@ -55,9 +55,10 @@ const makeTestStore = () => {
 
 type TestStore = ReturnType<typeof makeTestStore>
 
-const queuedTx = (txId: string, nonce: number, missingSigners: string[] = []): TransactionQueuedItem => ({
+const queuedTx = (txId: string, nonce: number, missingSigners: string[] = []): SpaceTransactionQueuedItem => ({
   type: TransactionListItemType.TRANSACTION,
   conflictType: 'None',
+  note: null,
   transaction: safeTxSummaryBuilder()
     .with({
       id: txId,
@@ -71,7 +72,7 @@ const queuedTx = (txId: string, nonce: number, missingSigners: string[] = []): T
 
 type QueueResults = SpaceQueuedItemPage['results']
 
-const results = (items: TransactionQueuedItem[], chain = chainId, safe = safeAddress): QueueResults => ({
+const results = (items: SpaceTransactionQueuedItem[], chain = chainId, safe = safeAddress): QueueResults => ({
   [safe]: { [chain]: items },
 })
 
