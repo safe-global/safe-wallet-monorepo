@@ -70,12 +70,9 @@ const SmallProChip = () => (
 const SharedTabUpsell = () => (
   <TableCard>
     <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
-      <div className="flex flex-col gap-1">
-        <Typography variant="paragraph-bold">{highlightSafePro('Shared address book requires Safe Pro')}</Typography>
-        <Typography variant="paragraph-small" color="muted">
-          {HINT}
-        </Typography>
-      </div>
+      <Typography variant="paragraph-bold">
+        {highlightSafePro('Sharing contacts with your team requires Safe Pro')}
+      </Typography>
       {/* Banner style at the standard size: dedicated upsell spaces get the main CTA. */}
       <Button>
         Try for free
