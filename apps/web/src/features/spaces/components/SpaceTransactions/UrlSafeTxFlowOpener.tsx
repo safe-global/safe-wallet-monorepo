@@ -1,4 +1,13 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { useRouter } from 'next/router'
 import type { SafeScopeTarget } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
@@ -28,18 +37,23 @@ export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
   const [pending, setPending] = useState<PendingFlow>()
   const ownsUrlSafe = useRef(false)
 
-  const setUrlSafe = useCallback(
-    (shortName: string | undefined, safeAddress?: string) =>
-      router.replace({
-        pathname: router.pathname,
-        query: {
-          ...router.query,
-          safe: shortName && safeAddress ? `${shortName}:${safeAddress}` : undefined,
-          chain: shortName,
-        },
-      }),
-    [router],
-  )
+  // Next hands out a new router on every route change: a ref keeps the opener, and the rows reading it, the same
+  const routerRef = useRef(router)
+  useLayoutEffect(() => {
+    routerRef.current = router
+  }, [router])
+
+  const setUrlSafe = useCallback((shortName: string | undefined, safeAddress?: string) => {
+    const current = routerRef.current
+    return current.replace({
+      pathname: current.pathname,
+      query: {
+        ...current.query,
+        safe: shortName && safeAddress ? `${shortName}:${safeAddress}` : undefined,
+        chain: shortName,
+      },
+    })
+  }, [])
 
   const openFlow = useCallback<ScopedTxFlowOpener>(
     (target, ...args) => {

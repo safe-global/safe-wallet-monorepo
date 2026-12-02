@@ -19,7 +19,9 @@ import {
   type SpaceQueueFilters,
 } from '../../hooks/useSpaceQueue'
 import { selectQueueGroupBy, setQueueGroupBy } from '../../public/store/spaceQueueViewSlice'
+import QueueTxDrawerHost from './QueueTxDrawer/QueueTxDrawerHost'
 import SpaceQueueTable from './SpaceQueueTable'
+import { createQueueDrawerBridge, type QueueDrawerBridge } from './SpaceQueueTable/queueNavigation'
 import TransactionsToolbar from './TransactionsToolbar/TransactionsToolbar'
 
 const QueueBody = memo(function QueueBody({
@@ -28,8 +30,10 @@ const QueueBody = memo(function QueueBody({
   isFiltered,
   isSearching,
   onClearFilters,
+  drawer,
 }: {
   queue: SpaceQueue
+  drawer: QueueDrawerBridge
   groupBy: QueueGroupBy
   isFiltered: boolean
   isSearching: boolean
@@ -42,7 +46,7 @@ const QueueBody = memo(function QueueBody({
       {!queue.isComplete && <QueueTruncatedNotice shown={queue.shownCount} total={queue.totalCount} />}
 
       {sections.length > 0 ? (
-        <SpaceQueueTable sections={sections} groupBy={groupBy} />
+        <SpaceQueueTable sections={sections} groupBy={groupBy} drawer={drawer} />
       ) : isFiltered || isSearching ? (
         <QueueNoMatches hasFilters={isFiltered} isSearching={isSearching} onClear={onClearFilters} />
       ) : (
@@ -57,6 +61,7 @@ const SpaceTransactionQueue = ({ spaceId }: { spaceId: string }): ReactElement =
   const [search, setSearch] = useState('')
   // Remounts the toolbar so the search box, which holds its own text, empties too
   const [toolbarKey, setToolbarKey] = useState(0)
+  const [drawer] = useState(createQueueDrawerBridge)
   const dispatch = useAppDispatch()
   const groupBy = useAppSelector(selectQueueGroupBy)
   const tableGroupBy = useDeferredValue(groupBy)
@@ -108,6 +113,7 @@ const SpaceTransactionQueue = ({ spaceId }: { spaceId: string }): ReactElement =
               isFiltered={hasSpaceQueueFilters(queueQuery.filters)}
               isSearching={!!queueQuery.search}
               onClearFilters={clearFilters}
+              drawer={drawer}
             />
           </div>
         </div>
@@ -116,6 +122,8 @@ const SpaceTransactionQueue = ({ spaceId }: { spaceId: string }): ReactElement =
       ) : (
         <SkeletonTxList />
       )}
+
+      <QueueTxDrawerHost spaceId={spaceId} bridge={drawer} />
     </div>
   )
 }
