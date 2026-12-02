@@ -114,6 +114,7 @@ export const ROUTES = {
   welcomeSpaces: '/welcome/spaces',
   spacesPolicies: '/spaces/policies',
   spacesTransactions: '/spaces/transactions',
+  spacesAssets: '/spaces/assets',
   welcomeAccounts: '/welcome/accounts',
   balances: '/balances',
   balancesNfts: '/balances/nfts',

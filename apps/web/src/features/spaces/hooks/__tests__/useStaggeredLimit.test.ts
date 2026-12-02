@@ -2,8 +2,7 @@ import { act, renderHook } from '@/tests/test-utils'
 import useStaggeredLimit from '../useStaggeredLimit'
 
 describe('useStaggeredLimit', () => {
-  beforeEach(() => jest.useFakeTimers())
-  afterEach(() => jest.useRealTimers())
+  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
 
   it('starts with one step', () => {
     const { result } = renderHook(() => useStaggeredLimit(10, 3, 300))
