@@ -58,7 +58,10 @@ const StarterMessage = ({ feature }: { feature: Feature }) => (
       <Typography>
         On Business, {FEATURE[feature].name} are policies you set up from your Workspace. Existing ones stay active.
       </Typography>
-      <Button size="action">Upgrade to Business</Button>
+      <Button size="action">
+        Upgrade to Business
+        <ArrowRight data-icon="inline-end" className="text-green-400" />
+      </Button>
     </AlertDescription>
   </Alert>
 )
