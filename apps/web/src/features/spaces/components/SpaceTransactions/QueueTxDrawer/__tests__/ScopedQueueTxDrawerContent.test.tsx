@@ -1,0 +1,163 @@
+import { http, HttpResponse } from 'msw'
+import { GATEWAY_URL } from '@/config/gateway'
+import { server } from '@/tests/server'
+import { act, render, screen, waitFor } from '@/tests/test-utils'
+import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
+import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
+import QueueTxDrawer from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
+import type { QueueTxEntry } from '../types'
+import { customTxInfo, queueTxEntry, txAtNonce } from '../utils/test-helpers'
+
+const SAFE_NONCE = 4
+const CHAIN_ID = '1'
+
+jest.mock('@/hooks/useSafeInfo', () => ({
+  __esModule: true,
+  default: () => ({
+    safe: { chainId: '1', nonce: 4, version: '1.4.1', owners: [], address: { value: '0x1' } },
+    safeLoaded: true,
+  }),
+}))
+jest.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => false }))
+jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
+jest.mock('@/features/hypernative/public/hooks/useShowHypernativeAssessment', () => ({
+  useShowHypernativeAssessment: () => false,
+}))
+jest.mock('@/features/hypernative/public/hooks/useHnQueueAssessmentResult', () => ({
+  useHnQueueAssessmentResult: () => undefined,
+}))
+jest.mock('@/features/hypernative/public/hooks/useHypernativeOAuth', () => ({
+  useHypernativeOAuth: () => ({ isAuthenticated: false }),
+}))
+jest.mock('../hooks/useDrawerSimulation', () => ({
+  ...jest.requireActual('../hooks/useDrawerSimulation'),
+  useDrawerSimulation: () => ({ kind: 'unavailable', reason: 'Only signers can simulate' }),
+}))
+jest.mock('../../PendingRowAction', () => ({ useIsNonceExecutingElsewhere: () => false }))
+jest.mock('../../RowActionsMenu', () => ({ __esModule: true, default: () => <button>More actions</button> }))
+jest.mock('../../QueueTxDetails', () => ({
+  __esModule: true,
+  default: { Type: () => <span>Contract call</span>, Summary: () => <span>approve</span> },
+}))
+jest.mock('../components/DrawerPrimaryAction', () => ({
+  __esModule: true,
+  default: ({ action, onGoTo }: { action: { kind: string }; onGoTo?: () => void }) => (
+    <button onClick={onGoTo}>Primary {action.kind}</button>
+  ),
+}))
+
+const entryAt = (nonce: number, overrides: Partial<QueueTxEntry> = {}) =>
+  queueTxEntry(txAtNonce(nonce, { txInfo: customTxInfo({ methodName: 'approve' }) }), {
+    chainId: CHAIN_ID,
+    nextNonce: SAFE_NONCE,
+    ...overrides,
+  })
+
+const content = (entry: QueueTxEntry, all: QueueTxEntry[], isComplete = true) => (
+  <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction">
+    <ScopedQueueTxDrawerContent
+      entry={entry}
+      all={all}
+      isComplete={isComplete}
+      signers={new Set()}
+      onOpen={jest.fn()}
+      navigation={{ onPrevious: jest.fn(), onNext: jest.fn(), hasPrevious: false, hasNext: false }}
+      sections={{ mode: 'default', version: 0 }}
+      onToggleSections={jest.fn()}
+      linkCopied={false}
+      onCopyLink={jest.fn()}
+    />
+  </QueueTxDrawer>
+)
+
+const renderContent = (entry: QueueTxEntry, all: QueueTxEntry[], isComplete = true) =>
+  render(content(entry, all, isComplete))
+
+describe('ScopedQueueTxDrawerContent', () => {
+  beforeEach(() => {
+    setBaseUrl(GATEWAY_URL)
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
+        HttpResponse.json({ message: 'down' }, { status: 500 }),
+      ),
+    )
+  })
+
+  it('warns about the nonce nothing uses, between the scope Safe nonce and this one, once the queue is complete', async () => {
+    const entry = entryAt(6, { status: 'blocked' })
+    renderContent(entry, [entryAt(SAFE_NONCE), entry])
+
+    expect(await screen.findByText('#5 has no proposal')).toBeInTheDocument()
+  })
+
+  it('says nothing about a missing nonce while the queue is incomplete', async () => {
+    const entry = entryAt(6, { status: 'blocked' })
+    renderContent(entry, [entryAt(SAFE_NONCE), entry], false)
+    await screen.findByText('Primary goTo')
+
+    expect(screen.queryByText('#5 has no proposal')).not.toBeInTheDocument()
+  })
+
+  it('offers to go to the loaded blocker, with why in the footer', async () => {
+    const entry = entryAt(5, { status: 'blocked', nextStatus: 'sign' })
+    renderContent(entry, [entryAt(SAFE_NONCE), entry])
+
+    expect(await screen.findByRole('button', { name: 'Primary goTo' })).toBeInTheDocument()
+    expect(screen.getByText('#4 needs your signature first.')).toBeInTheDocument()
+  })
+
+  it('has no main action when the blocker is not loaded', async () => {
+    const entry = entryAt(5, { status: 'blocked', nextStatus: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByText('#4 needs your signature first.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Primary/ })).not.toBeInTheDocument()
+  })
+
+  it('offers to sign a transaction the user can sign, without a hint', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByRole('button', { name: 'Primary sign' })).toBeInTheDocument()
+  })
+
+  it('shows that the details failed and a Security verdict from no checks run', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByText("Some details couldn't load")).toBeInTheDocument()
+    expect(screen.getByText('Not run yet')).toBeInTheDocument()
+  })
+
+  it('asks for the details again only when the row says someone signed', async () => {
+    let requests = 0
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => {
+        requests++
+        return HttpResponse.json({ message: 'down' }, { status: 500 })
+      }),
+    )
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    const { rerender } = renderContent(entry, [entry])
+    await waitFor(() => expect(requests).toBe(1))
+
+    rerender(content({ ...entry }, [entry]))
+    await act(() => Promise.resolve())
+    expect(requests).toBe(1)
+
+    const tx = entry.item.transaction
+    const signed = {
+      ...entry,
+      item: {
+        ...entry.item,
+        transaction: {
+          ...tx,
+          executionInfo: multisigExecutionInfoBuilder().with({ nonce: SAFE_NONCE, confirmationsSubmitted: 9 }).build(),
+        },
+      },
+    }
+    rerender(content(signed, [signed]))
+    await waitFor(() => expect(requests).toBe(2))
+  })
+})
