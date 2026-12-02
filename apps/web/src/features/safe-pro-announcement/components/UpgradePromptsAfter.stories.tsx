@@ -95,7 +95,7 @@ const SponsoredCounter = () => (
         sponsorKind: 'free',
       })}
       footer={
-        <div className="flex items-center justify-between gap-3 bg-muted px-4 py-2">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
           <Typography variant="paragraph-small" className="inline-flex items-center gap-1">
             <span>
               <span className="font-semibold">1</span> sponsored transaction left today
