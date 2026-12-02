@@ -93,7 +93,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const [safeFilter, setSafeFilter] = useState(ALL)
   const [search, setSearch] = useState('')
   const [groupBy, setGroupBy] = useState<GroupBy>('none')
-  const [view, setView] = useState<OpportunityView>('cards')
+  const [view, setView] = useState<OpportunityView>('table')
   const [sort, setSort] = useState<Sort | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [compareIds, setCompareIds] = useState<string[]>([])
