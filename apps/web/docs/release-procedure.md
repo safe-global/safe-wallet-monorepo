@@ -1,97 +1,103 @@
-# Releasing to production
+# Releasing the web app
 
-> **⚠️ NOTICE: This document describes the LEGACY manual release process.**
->
-> **For the NEW automated process using GitHub Actions (recommended), see:** > **[📖 Automated Release Procedure](./release-procedure-automated.md)**
->
-> ---
+Each web release has its own branch, `release/X.Y.Z-web`, cut from `dev`. Fixes go into it through cherry-pick PRs, and production gets the exact commit that QA signed off. Nothing merges into `main`, and nothing merges back into `dev`. This is the [branch for release](https://trunkbaseddevelopment.com/branch-for-release/) model.
 
-## Legacy Manual Process
+Mobile, tx-builder and drain-safe release on their own, and none of this blocks them.
 
-The code is being actively developed on the `dev` branch. Pull requests are made against this branch.
+## Rules for everyone
 
-We prepare at least one release every sprint. Sprints are two weeks long.
+- **Merged to `dev` means it ships at the next cut.** Put unfinished work behind a feature flag.
+- **Fix on `dev` first,** then open the cherry-pick PR into the release branch.
+- **QA signs off on a commit.** Web Release ships that commit, and only if it is still the branch head.
 
-When it's time to make a release, we "freeze" the code by creating a release branch off of the `dev` branch. A release PR is created from that branch, and sent to QA.
+## 1. Cut the release
 
-### Preparing a release branch
+1. Go to **Actions → 🚀 Start Web Release**.
+2. Keep **Use workflow from** on `dev`, choose `regular`, and run it.
 
-- Create a code-freeze branch named `release`
-  - If it's a regular release, this branch is typically based off of `dev`
-  - For hot fixes, it would be `main` + cherry-picked commits
-- Bump the version in the `package.json` as a separate commit with the commit message equal to the exact version
-- Create a PR with the list of changes
+Everybody with write access to the repository can cut a release.
 
-  > 💡 To generate a quick changelog:
-  >
-  > ```bash
-  > git log origin/main..origin/dev --pretty=format:'* %s'
-  > ```
-  >
-  > To generate a more structured table layout:
-  >
-  > ```
-  > bash ./scripts/release-notes.sh <target branch> <source branch>
-  > ```
+The workflow takes the next minor version after the highest `web-v*` tag or `release/*-web` branch. It creates `release/X.Y.Z-web` from the `dev` head, starts Web Release CI on it, moves the Linear "Wallet" release to Code Freeze and posts in Slack.
 
-```bash
-git checkout release # switch to the release branch
-git fetch --all; git reset --hard origin/dev # sync it with dev
-```
+## 2. Web Release CI and the preview
 
-Change the version in `app/web/package.json` to the new version.
+The cut and every later push to the release branch start **Web Release CI**:
 
-```bash
-git add .
-git commit -m '1.54.0' # where 1.54.0 is the new version
-git push
-```
+- lint, Prettier, type-check and unused exports;
+- unit tests;
+- the isolated E2E suite against the service versions that production runs;
+- the preview deploy at `https://release-X-Y-Z-web--walletweb.review.5afe.dev`.
 
-Once pushed:
+When it finishes, it posts the result, the commit and the preview link in Slack. The preview footer shows the version and the commit.
 
-- Create a PR from `release` to `main`.
-- Add the PR to the Wallet project and set the status to `Ready for QA`
+## 3. QA and fixes
 
-### QA
+QA records each bug as a Linear issue in the release. To fix one:
 
-- The QA team do regression testing on this branch
-- If issues are found, bugfixes are merged into this branch
-- Once the QA is done, proceed to the next step
+1. Merge the fix into `dev` with a normal PR.
+2. Cherry-pick it onto a short branch from the release branch, and open a PR into `release/X.Y.Z-web`:
 
-### Releasing to production
+   ```bash
+   git fetch origin
+   git switch -c fix/<name> origin/release/X.Y.Z-web
+   git cherry-pick <commit on dev>
+   git push -u origin fix/<name>
+   ```
 
-After the PR is tested and approved by QA:
+3. The PR needs one approval and a squash merge. The merge starts Web Release CI again.
 
-- Switch to the main branch and make sure it's up to date:
+PRs into a release branch run E2E against the production service versions.
 
-```
-git checkout main
-git fetch --all
-git reset --hard origin/main
-```
+## 4. Sign-off
 
-- Pull from the release branch:
+When QA agrees, they write the approved commit in the Linear release. They copy it from the preview footer.
 
-```
-git pull origin release
-```
+## 5. Release
 
-- Push:
+1. Go to **Actions → Web Release**.
+2. Set **Use workflow from** to `release/X.Y.Z-web`, enter the commit from the sign-off and run it.
 
-```
-git push
-```
+A first job, with no secrets, checks four things:
 
-A deployment workflow will be triggered and it will do the following things:
+- the branch has the form `release/X.Y.Z-web`;
+- the commit is the branch head;
+- the tag `web-vX.Y.Z` does not exist, or it points to the same commit and its GitHub release is still a draft (a re-run);
+- Web Release CI passed for this commit on this branch.
 
-- Create a new git tag from the version in `package.json`
-- Create and publish a [GitHub release](https://github.com/safe-global/safe-wallet-web/releases) linked to this tag, with a changelog taken from the release PR
-- Build production assets
-- Upload to S3
-- Prepare production deployment
+Then the workflow builds the commit for production and attests the archive in a separate job. Neither job has the release secrets. After that, the publish job waits for a member of the web team to approve it: open the run, then **Review deployments → Approve and deploy**. Only then does it create the signed tag and the GitHub release (generated notes), uploads the files of the attested archive to S3 and starts the Docker image build. A last job, again without the release secrets, completes the Linear release, hands the build to infra and posts in Slack.
 
-After that, the release manager should:
+If someone merged into the branch after the sign-off, the check fails. The publish job checks this again after the approval, because the approval can come much later. QA then tests the new head and signs off again. A commit cannot be removed from a release branch: if it is not needed, revert it with a PR, and QA signs off on that new head.
 
-- Notify devops on Slack and send them the release link to deploy to production
+For a first run, or when in doubt, use **dry_run**: it builds and attests only, and skips the publish job.
 
-**Note:** The `main` branch is automatically back-merged into `dev` by the workflow
+### Running it again
+
+If the publish job failed, re-run the failed jobs. It reuses the build, the tag and the draft release. When the GitHub release is published, Web Release refuses the version, so infra never gets the same release twice.
+
+## Hotfix
+
+1. Fix the bug on `dev`.
+2. Run **🚀 Start Web Release** from `dev` with `hotfix`. Leave **base_tag** empty to fix the highest tag, or enter an older one, for example `web-v1.108.0`. The workflow creates `release/X.Y.(Z+1)-web` from that tag, so the hotfix holds what is in production and nothing else.
+3. Open the cherry-pick PR into the hotfix branch.
+4. QA tests and signs off on a commit.
+5. Run **Web Release** on the hotfix branch with that commit.
+
+A hotfix of an older line does not move "Latest" on GitHub or the Docker `:latest` tag.
+
+A hotfix branch runs the workflows of its tag. If a workflow fix landed on `dev` since that tag, cherry-pick it into the hotfix branch first.
+
+A tag that is older than this procedure has none of its workflows, so Start Web Release cannot start Web Release CI on the hotfix branch. Make the first cherry-pick PR the commit that introduced this procedure on `dev`. Its merge starts Web Release CI, and the hotfix continues as above.
+
+If a regular release is in QA at the same time, check that its branch has the fix. If it was cut after the fix landed on `dev`, it has it. If not, it needs its own cherry-pick PR.
+
+## After a release
+
+The enterprise rules forbid the deletion of branches under `release/`, so the branch stays. Web Release refuses it, because its GitHub release is published. A later fix needs a hotfix branch.
+
+## Versions
+
+The branch name carries the version. The build writes it into `apps/web/package.json` while it runs, and nobody commits it. On `dev` and in PR previews, the app shows the number in `package.json` and the commit in the footer.
+
+The list of releases is the list of tags: the Releases page, or `git tag --list 'web-v*' --sort=-v:refname`.
+
+To repair a Linear release by hand, run **Linear Release (Web)** with the version.

@@ -14,8 +14,12 @@ on:
       - package.json
       - .yarnrc.yml
       - .yarn/patches/**
+  # Web Release CI calls it for every push to a release branch.
+  workflow_call:
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A fixed name, because in a called workflow github.workflow is the name of the caller.
+  group: web-unit-tests-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}
@@ -92,7 +96,7 @@ jobs:
 
       - name: Notify Slack on failure
         if: failure() && github.event_name == 'push'
-        uses: slackapi/slack-github-action@v4.0.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_DEV_ALERT }}
           webhook-type: incoming-webhook

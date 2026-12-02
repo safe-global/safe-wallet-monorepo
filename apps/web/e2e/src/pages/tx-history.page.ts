@@ -42,6 +42,15 @@ export class TxHistoryPage {
     await this.applyFilterButton.click()
   }
 
+  /** Filter the outgoing history by `recipient`, matched as `match` */
+  async filterOutgoingByRecipient(recipient: string, match: 'Who was paid' | 'Address called'): Promise<void> {
+    await this.filterButton.click()
+    await this.page.getByRole('radio', { name: 'Outgoing' }).click()
+    await this.page.getByLabel('Recipient', { exact: true }).fill(recipient)
+    await this.page.getByRole('radio', { name: match }).check()
+    await this.applyFilterButton.click()
+  }
+
   /** The rows whose type label is `label`, e.g. "Received" or "Sent" */
   transactionsLabelled(label: string): Locator {
     return this.transactions.filter({ hasText: label })
