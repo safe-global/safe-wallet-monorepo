@@ -26,7 +26,7 @@ export const WorkspaceTransactions = ({ shell }: { shell: Shell }): ReactElement
   const router = useRouter()
   const urlTab: TransactionsTab = router.query.tab === 'history' ? 'history' : 'pending'
   const [pickedTab, setTab] = useState<TransactionsTab>(urlTab)
-  // The Safe header above names the Safe and switches Transactions and Activity, so the page drops its own.
+  // The Safe header above names the Safe and switches Transactions and History, so the page drops its own.
   const hasSafeHeader = !!shell.safe && isSafeInPage(shell.scenario)
   const tab = hasSafeHeader ? urlTab : pickedTab
 

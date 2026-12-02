@@ -19,7 +19,7 @@ const VISIBLE_SAFES = 3
 const ROW_CLASS = `h-9 gap-3 ${css.sidebarInteractive} ${css.sidebarNavItem}`
 const LABEL_CLASS = 'truncate group-data-[collapsible=icon]:hidden'
 
-/** "Treasury" over "0xBd69…6415 · 2 networks · 2 to sign", for the rail's tooltip. */
+/** "Core funds" over "0xBd69…6415 · 2 networks · 2 to sign", for the rail's tooltip. */
 const getRailTip = (safe: MockSafe, isPersonal: boolean): string => {
   const { chainIds, pending } = getSafeSwitcherDetails(safe, isPersonal)
   const networks = chainIds.length === 1 ? '1 network' : `${chainIds.length} networks`

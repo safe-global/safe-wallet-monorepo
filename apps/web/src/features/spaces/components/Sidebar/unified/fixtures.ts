@@ -4,9 +4,9 @@ import type { Context, PlanState, SafeCount, Scenario, Tier, WorkspaceId } from 
 export type MockSafe = { name: string; safe: string; threshold: number; owners: number; balance: number }
 
 // Public Sepolia test Safes from cypress/fixtures/safes/static.js, so every page loads real data without login.
-const SAFES: MockSafe[] = [
+const NAMED_SAFES: MockSafe[] = [
   {
-    name: 'Treasury',
+    name: 'Core funds',
     safe: 'sep:0xBd69b0a9DC90eB6F9bAc3E4a5875f437348b6415',
     threshold: 3,
     owners: 5,
@@ -19,7 +19,8 @@ const SAFES: MockSafe[] = [
     owners: 3,
     balance: 182450,
   },
-  { name: 'Grants', safe: 'sep:0x03042B890b99552b60A073F808100517fb148F60', threshold: 2, owners: 4, balance: 96020 },
+  // Nobody named this one, so it goes by its short address, as production shows an unnamed Safe.
+  { name: '', safe: 'sep:0x03042B890b99552b60A073F808100517fb148F60', threshold: 2, owners: 4, balance: 96020 },
   { name: 'Vesting', safe: 'sep:0x33C4AA5729D91FfB3B87AEf8a324bb6304Fb905c', threshold: 3, owners: 4, balance: 740000 },
   {
     name: 'Marketing',
@@ -67,9 +68,16 @@ const SAFES: MockSafe[] = [
   },
 ]
 
+const shortSafeName = (safe: string): string => {
+  const address = safe.split(':').pop() ?? safe
+  return `${address.slice(0, 6)}…${address.slice(-4)}`
+}
+
+const SAFES: MockSafe[] = NAMED_SAFES.map((s) => (s.name ? s : { ...s, name: shortSafeName(s.safe) }))
+
 export const getMockSafes = (count: SafeCount): MockSafe[] => SAFES.slice(0, count)
 
-// My accounts. Treasury comes first and is in the Workspace too, as a Safe can be in both.
+// My accounts. Core funds comes first and is in the Workspace too, as a Safe can be in both.
 const PERSONAL_ORDER = [0, 10, 11, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 export const getPersonalSafes = (count: SafeCount = 3): MockSafe[] =>
@@ -88,11 +96,11 @@ export const orderByPins = (safes: MockSafe[], pinned: string[]): MockSafe[] => 
 
 /** Made up for the Safe switcher: the networks each Safe is on, what waits for signatures, and Safes not verified yet. */
 const NETWORKS_BY_NAME: Record<string, string[]> = {
-  Treasury: ['11155111', '1', '8453'],
-  Grants: ['11155111', '42161'],
+  'Core funds': ['11155111', '1', '8453'],
+  '0x0304…8F60': ['11155111', '42161'],
   Liquidity: ['11155111', '10'],
 }
-const PENDING_BY_NAME: Record<string, number> = { Treasury: 2, 'Ops payroll': 1, Vesting: 3 }
+const PENDING_BY_NAME: Record<string, number> = { 'Core funds': 2, 'Ops payroll': 1, Vesting: 3 }
 const UNVERIFIED_PERSONAL = ['Cold storage']
 
 export type SafeSwitcherDetails = { chainIds: string[]; pending: number; isUnverified: boolean }

@@ -57,11 +57,14 @@ const hrefOf = (shell: Shell, key: ShellPageKey) => {
 
 export const Section = ({
   title,
+  count,
   description,
   action,
   children,
 }: {
   title: string
+  /** Beside the title, as Needs you shows its count, so every header stays one line. */
+  count?: number
   description?: string
   action?: ReactNode
   children: ReactNode
@@ -69,7 +72,10 @@ export const Section = ({
   <section className="flex flex-col gap-3">
     <div className="flex items-end justify-between gap-4">
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="flex items-baseline gap-1.5 text-sm font-semibold">
+          {title}
+          {count !== undefined && <span className="text-xs font-normal text-muted-foreground">{count}</span>}
+        </h2>
         {description && <p className="text-xs text-muted-foreground">{description}</p>}
       </div>
       {action}
@@ -377,11 +383,16 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
 }
 
 /** Safe Overview: one account at a glance, with what to do next. */
+/** The open Safe's total: its real balance where it has one, else its mock balance, as the sidebar's Safe card shows it. */
+export const useSafeBalance = (shell: Shell): number => {
+  const safe = shell.pickedSafe
+  const { balances } = useVisibleBalances()
+  return Number(balances.fiatTotal) || (safe && Number.isFinite(safe.balance) ? safe.balance : 0)
+}
+
 export const SafeOverview = ({ shell }: { shell: Shell }): ReactElement => {
   const safe = shell.pickedSafe
-  // The same total as the Safe card in the sidebar, so the two never disagree.
-  const { balances } = useVisibleBalances()
-  const balance = Number(balances.fiatTotal) || (safe && Number.isFinite(safe.balance) ? safe.balance : 0)
+  const balance = useSafeBalance(shell)
   const swap = hrefOf(shell, 'swap')
   const treasury = hrefOf(shell, 'earn')
   const transactions = hrefOf(shell, 'transactions')

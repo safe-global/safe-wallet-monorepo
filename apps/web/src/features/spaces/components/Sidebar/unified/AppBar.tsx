@@ -36,6 +36,7 @@ import { ShellBrand } from './ShellBrand'
 import { ScenarioBar } from './ScenarioBar'
 import { useIsUnifiedShellWithoutSidebar } from '../../../public/hooks/useIsUnifiedShell'
 import { StatusBar } from './StatusBar'
+import { isSafeInPage } from './scenario'
 import { SHELL_PAGES } from './shellPages'
 import { SafeList } from './SafeList'
 import { SafeRequestDialog } from './SafeRequestDialog'
@@ -54,7 +55,9 @@ const Breadcrumbs = ({ shell }: { shell: Shell }): ReactElement => {
   const { workspace, pickedSafe, pageKey } = shell
   const page = pageKey ? SHELL_PAGES[pageKey] : undefined
   const isWorkspaceHome = pageKey === 'overview' && !pickedSafe
-  const pageLabel = isWorkspaceHome ? undefined : page && ((!pickedSafe && page.workspaceLabel) || page.label)
+  const pageLabel = isWorkspaceHome
+    ? undefined
+    : page && ((!pickedSafe && page.workspaceLabel) || (isSafeInPage(shell.scenario) && page.inPageLabel) || page.label)
 
   return (
     <nav
@@ -157,7 +160,8 @@ const AddressText = ({ safe, isFull }: { safe: string; isFull: boolean }): React
 }
 
 /** Copy, drawn with the bar's own outline icon. CopyButton still handles the copying and its tooltip. */
-export const CrumbCopy = ({ text }: { text: string }): ReactElement => {
+/** Copies the address. `isCompact` is the 24px version, with a 14px icon, for beside a page title. */
+export const CrumbCopy = ({ text, isCompact = false }: { text: string; isCompact?: boolean }): ReactElement => {
   const [isCopied, setIsCopied] = useState(false)
   useEffect(() => {
     if (!isCopied) return
@@ -166,7 +170,14 @@ export const CrumbCopy = ({ text }: { text: string }): ReactElement => {
   }, [isCopied])
   return (
     <CopyButton text={text} initialToolTipText="Copy address" onCopy={() => setIsCopied(true)}>
-      <span className={css.crumbCopy} data-testid="unified-crumb-copy">
+      <span
+        className={
+          isCompact
+            ? 'inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-3.5'
+            : css.crumbCopy
+        }
+        data-testid="unified-crumb-copy"
+      >
         {isCopied ? (
           <Check data-testid="copy-btn-icon" strokeWidth={1.5} />
         ) : (

@@ -29,7 +29,7 @@ import { StepsReviewDrawer } from './components/ReviewDrawer/steps/StepsReviewDr
 const SCENARIO = '10-safes'
 const PERSONA: Persona = 'owner'
 
-/** The queue's Safe that shares the shell Safe's name, exact first, then "Treasury" for "Treasury Main". */
+/** The queue's Safe that shares the shell Safe's name, exact first, then by prefix ("Reserve" for "Reserve Ethereum"). */
 const findAccountIds = (accounts: Account[], safeName: string | undefined): string[] | undefined => {
   if (!safeName) return undefined
   const name = safeName.toLowerCase()
@@ -37,6 +37,14 @@ const findAccountIds = (accounts: Account[], safeName: string | undefined): stri
   const exact = accounts.filter((account) => label(account) === name)
   const matches = exact.length ? exact : accounts.filter((account) => label(account).startsWith(`${name} `))
   return matches.length ? matches.map((account) => account.id) : ['none']
+}
+
+/** What Needs you lists for a Safe on first load: how many, and the dollars they move. */
+export const getQueuedForSafe = (safeName: string | undefined): { count: number; outflow: number } => {
+  const ids = findAccountIds(getScenarioAccounts(SCENARIO), safeName)
+  const items = createPreviewQueue(SCENARIO).items.filter((tx) => !ids || ids.includes(tx.account))
+  const outflow = items.reduce((sum, tx) => sum + (Number(tx.fiat?.replace(/[^\d.]/g, '')) || 0), 0)
+  return { count: items.length, outflow }
 }
 
 /** The queue as one section of a page: a title, the first few rows and a way to the rest. */

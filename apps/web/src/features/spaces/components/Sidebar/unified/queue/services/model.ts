@@ -44,7 +44,7 @@ export const getSignerName = (id: string) => {
 export const accounts: Account[] = [
   {
     id: 'treasury',
-    name: 'Treasury Main',
+    name: 'Core funds',
     network: 'Ethereum',
     chainId: '1',
     address: '0x8675…c3d2',
@@ -320,9 +320,9 @@ const allTypesProposals = (): Proposal[] => {
       fees: '0.01 ETH',
     }),
     contractor,
-    queued('payroll', 18, 'Treasury Main · 0x8675…c3d2', '', [], '20m ago', {
+    queued('payroll', 18, 'Core funds · 0x8675…c3d2', '', [], '20m ago', {
       type: 'nested',
-      parentSafe: 'Treasury Main',
+      parentSafe: 'Core funds',
       parentNonce: 45,
     }),
     grantsSigner,
@@ -903,9 +903,9 @@ const realisticProposals: Proposal[] = [
     id: 'payroll-20',
     account: 'payroll',
     nonce: 20,
-    recipient: 'Treasury Main · 0x8675…c3d2',
+    recipient: 'Core funds · 0x8675…c3d2',
     amount: '',
-    kind: { type: 'nested', parentSafe: 'Treasury Main', parentNonce: 44 },
+    kind: { type: 'nested', parentSafe: 'Core funds', parentNonce: 44 },
     age: '20m ago',
     signers: [],
     eligible: true,
@@ -1301,7 +1301,7 @@ export const getScenario = (scenario: Scenario): Proposal[] => {
         id: 'treasury-42-threshold',
         account: 'treasury',
         nonce: 42,
-        recipient: 'Treasury Main policy',
+        recipient: 'Core funds policy',
         amount: '',
         kind: { type: 'settings', change: { kind: 'changeThreshold', threshold: 2 } },
         age: '1d ago',

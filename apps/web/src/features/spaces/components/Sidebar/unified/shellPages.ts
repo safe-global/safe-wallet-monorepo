@@ -63,6 +63,8 @@ export type ShellPage = {
   proposedRoute?: string
   /** The name in the workspace's main list, where the page covers every Safe. */
   workspaceLabel?: string
+  /** The name in a Safe's own tabs, when the Safe sits in the page rather than the sidebar. */
+  inPageLabel?: string
   /** The icon in the workspace's main list, where the page goes by its workspace name. */
   workspaceIcon?: ComponentType<{ className?: string }>
   /** The lowest plan the Workspace page is on. Without one it's on Free, which groups Safes and invites a team. */
@@ -112,6 +114,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
     key: 'earn',
     label: 'Earn',
     workspaceLabel: 'Treasury',
+    inPageLabel: 'Treasury',
     icon: TrendingUp,
     scope: 'follows',
     safeRoute: AppRoutes.earn,
@@ -179,7 +182,7 @@ export const SHELL_PAGES: Record<ShellPageKey, ShellPage> = {
   },
   activity: {
     key: 'activity',
-    label: 'Activity',
+    label: 'Activity log',
     icon: History,
     scope: 'workspace',
     workspaceRoute: AppRoutes.spaces.activity,

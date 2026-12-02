@@ -174,7 +174,7 @@ describe('getTrialStatus', () => {
 
 describe('getSafeName', () => {
   it('names a scenario Safe and shortens any other', () => {
-    expect(getSafeName('sep:0xBd69b0a9DC90eB6F9bAc3E4a5875f437348b6415')).toBe('Treasury')
+    expect(getSafeName('sep:0xBd69b0a9DC90eB6F9bAc3E4a5875f437348b6415')).toBe('Core funds')
     expect(getSafeName('eth:0xfF501B324DC6d78dC9F983f140B9211c3EdB4dc7')).toBe('0xfF50…4dc7')
   })
 })
@@ -214,19 +214,19 @@ describe('useUnifiedSidebarSafes', () => {
     act(() => result.current[1]({ plan: 'paid', safes: 12, context: 'workspace' }))
     expect(result.current[0]).toMatchObject({ isWorkspace: true })
     expect(result.current[0]?.safes).toHaveLength(12)
-    expect(result.current[0]?.safes[0]).toMatchObject({ chainId: '11155111', name: 'Treasury' })
+    expect(result.current[0]?.safes[0]).toMatchObject({ chainId: '11155111', name: 'Core funds' })
 
     act(() => result.current[1]({ context: 'accounts' }))
     expect(result.current[0]).toMatchObject({ isWorkspace: false })
     expect(result.current[0]?.safes).toHaveLength(12)
-    expect(result.current[0]?.safes.slice(0, 3).map((s) => s.name)).toEqual(['Treasury', 'Savings', 'Cold storage'])
+    expect(result.current[0]?.safes.slice(0, 3).map((s) => s.name)).toEqual(['Core funds', 'Savings', 'Cold storage'])
   })
 })
 
 describe('mock workspaces', () => {
   it('sizes My accounts with the Safe count, keeping Treasury in both', () => {
-    expect(getPersonalSafes(1).map((s) => s.name)).toEqual(['Treasury'])
-    expect(getPersonalSafes(3).map((s) => s.name)).toEqual(['Treasury', 'Savings', 'Cold storage'])
+    expect(getPersonalSafes(1).map((s) => s.name)).toEqual(['Core funds'])
+    expect(getPersonalSafes(3).map((s) => s.name)).toEqual(['Core funds', 'Savings', 'Cold storage'])
     expect(getPersonalSafes(12)).toHaveLength(12)
   })
 
@@ -253,7 +253,7 @@ describe('orderByPins', () => {
 
   it('puts pinned Safes first, in the order they were pinned, and keeps the rest in order', () => {
     const ordered = orderByPins(safes, [safes[9].safe, safes[4].safe.toLowerCase()])
-    expect(ordered.slice(0, 4).map((s) => s.name)).toEqual(['Reserve', 'Marketing', 'Treasury', 'Ops payroll'])
+    expect(ordered.slice(0, 4).map((s) => s.name)).toEqual(['Reserve', 'Marketing', 'Core funds', 'Ops payroll'])
     expect(ordered).toHaveLength(12)
   })
 

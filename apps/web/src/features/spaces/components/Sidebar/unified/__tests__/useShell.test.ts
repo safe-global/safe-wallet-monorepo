@@ -35,7 +35,7 @@ describe('useShell', () => {
     const { result } = renderHook(() => useShell())
 
     expect(result.current).toMatchObject({ isWorkspace: true, hasPro: true, hasAllSafes: true, pageKey: 'overview' })
-    expect(result.current.pickedSafe).toMatchObject({ name: 'Treasury', safe: TREASURY })
+    expect(result.current.pickedSafe).toMatchObject({ name: 'Core funds', safe: TREASURY })
     expect(result.current.workspaces.map((w) => w.name)).toEqual([
       'My accounts',
       'Side project',

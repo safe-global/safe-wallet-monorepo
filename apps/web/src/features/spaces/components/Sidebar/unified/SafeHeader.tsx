@@ -1,19 +1,19 @@
-import { useContext, type ReactElement, type ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Badge } from '@safe-global/views/components/ui/badge'
+import { Button } from '@safe-global/views/components/ui/button'
 import { cn } from '@safe-global/views/utils/cn'
 import css from '../styles.module.css'
-import CheckWallet from '@/components/common/CheckWallet'
-import { TxModalContext } from '@/components/tx-flow'
-import { TokenTransferFlow } from '@/components/tx-flow/flows/TokenTransferFlow'
 import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { CrumbCopy } from './AppBar'
 import { getSafeAddress } from './fixtures'
 import { HypernativeTags } from './HypernativeStatus'
+import { NewMenu } from './NewMenu'
+import { getQueuedForSafe } from './queue/QueuePage'
 import { isSafeInPage } from './scenario'
 import { SHELL_PAGES, type ShellPageKey } from './shellPages'
 import { useShell, type Shell } from './useShell'
@@ -32,19 +32,20 @@ const SAFE_TABS: { key: ShellPageKey; label?: string }[] = [
   { key: 'settings' },
 ]
 
-/** One page: the views worth switching between, as a small segmented control. Activity is the Safe's history. */
+/**
+ * One page: the views worth switching between, as a small segmented control. Transactions opens on what's pending, with
+ * its count; History is what executed.
+ */
 const ONE_PAGE_VIEWS: { key: ShellPageKey; label: string; isHistory?: boolean }[] = [
   { key: 'overview', label: 'Overview' },
   { key: 'assets', label: 'Assets' },
+  { key: 'earn', label: 'Treasury' },
   { key: 'transactions', label: 'Transactions' },
-  { key: 'transactions', label: 'Activity', isHistory: true },
+  { key: 'transactions', label: 'History', isHistory: true },
   { key: 'apps', label: 'Apps' },
   { key: 'addressBook', label: 'Contacts' },
   { key: 'settings', label: 'Settings' },
 ]
-
-/** One page: the verbs that used to be tabs, as icon buttons. Send leads, filled. */
-const ACTION_PAGES: ShellPageKey[] = ['swap', 'bridge', 'stake', 'earn']
 
 const hrefOf = (shell: Shell, key: ShellPageKey) => {
   const link = shell.getLink(key)
@@ -79,55 +80,27 @@ export const SafeTags = ({ children }: { children?: ReactNode }): ReactElement =
   )
 }
 
-/** The switch and the action bar share one look: a grey track of 28px segments with 12px labels. */
+/** The views switch: a grey track of 28px segments with 12px labels. */
 const TRACK_CLASS = 'flex w-fit gap-0.5 rounded-[7px] bg-muted p-0.5'
 const SEGMENT_CLASS =
   'flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-xs whitespace-nowrap transition-colors [&_svg]:size-3.5'
-const ACTION_CLASS = cn(
-  SEGMENT_CLASS,
-  'cursor-pointer text-muted-foreground hover:bg-background hover:text-foreground disabled:cursor-default disabled:opacity-50',
-)
 
-/** One page: Send, Receive, Swap, Bridge, Stake and Earn, labelled like the switch beside them. Send leads. */
-const SafeActionBar = ({ shell }: { shell: Shell }): ReactElement => {
-  const { setTxFlow } = useContext(TxModalContext)
-  return (
-    <div role="toolbar" aria-label="Safe actions" className={TRACK_CLASS} data-testid="unified-safe-actions">
-      <CheckWallet allowSpendingLimit noTooltip>
-        {(isOk) => (
-          <button
-            type="button"
-            className={cn(ACTION_CLASS, 'font-medium text-foreground')}
-            disabled={!isOk}
-            onClick={() => setTxFlow(<TokenTransferFlow />)}
-          >
-            <ArrowUpRight aria-hidden />
-            Send
-          </button>
-        )}
-      </CheckWallet>
-      <button type="button" className={ACTION_CLASS}>
-        <ArrowDownLeft aria-hidden />
-        Receive
-      </button>
-      {ACTION_PAGES.map((key) => {
-        const href = hrefOf(shell, key)
-        if (!href) return null
-        const { label, icon: Icon } = SHELL_PAGES[key]
-        return (
-          <Link key={key} href={href} className={ACTION_CLASS}>
-            <Icon aria-hidden />
-            {label}
-          </Link>
-        )
-      })}
-    </div>
-  )
-}
+/** One page: every action on the open Safe behind one primary button, the same menu as the sidebar's New. */
+const SafeNewButton = ({ shell }: { shell: Shell }): ReactElement => (
+  <NewMenu
+    shell={shell}
+    align="end"
+    openOnHover={false}
+    trigger={<Button size="sm" className="shrink-0" data-testid="unified-safe-new" />}
+  >
+    New
+    <ChevronDown aria-hidden />
+  </NewMenu>
+)
 
 /**
  * The open Safe heads the page instead of taking over the sidebar: with its pages as tabs, or on one page with its
- * views (Settings last) and actions as two matching bars on one row, and its address a click away beside its name.
+ * views (Settings last) and New on one row, and its address a click away beside its name.
  */
 export const SafeHeader = (): ReactElement | null => {
   const shell = useShell()
@@ -136,6 +109,7 @@ export const SafeHeader = (): ReactElement | null => {
   if (!isSafeInPage(shell.scenario) || !pickedSafe) return null
   const isHistory = query.tab === 'history'
   const isOnePage = shell.scenario.safeNav === 'onePage'
+  const pendingCount = getQueuedForSafe(pickedSafe.name).count
   const name = <h1 className="truncate text-2xl leading-none font-bold">{pickedSafe.name}</h1>
   // Where you sign: the Overview's queue and pending Transactions.
   const hasHypernative = shell.pageKey === 'transactions' ? !isHistory : shell.pageKey === 'overview'
@@ -151,15 +125,20 @@ export const SafeHeader = (): ReactElement | null => {
             <Identicon address={getSafeAddress(pickedSafe.safe)} size={24} />
           </span>
           {name}
-          <CrumbCopy text={getSafeAddress(pickedSafe.safe)} />
+          <CrumbCopy text={getSafeAddress(pickedSafe.safe)} isCompact />
         </div>
         <SafeTags>
           <HypernativeTags showLogin={hasHypernative} />
         </SafeTags>
       </div>
       {isOnePage && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label={`${pickedSafe.name} views`} className={TRACK_CLASS} data-testid="unified-safe-views">
+        <div className="flex items-center justify-between gap-3">
+          {/* Narrow, the views scroll and New keeps its place. */}
+          <nav
+            aria-label={`${pickedSafe.name} views`}
+            className={cn(TRACK_CLASS, 'min-w-0 overflow-x-auto [scrollbar-width:none]')}
+            data-testid="unified-safe-views"
+          >
             {ONE_PAGE_VIEWS.map((view) => {
               const href = hrefOf(shell, view.key)
               if (!href) return null
@@ -177,11 +156,19 @@ export const SafeHeader = (): ReactElement | null => {
                   )}
                 >
                   {view.label}
+                  {view.key === 'transactions' && !view.isHistory && pendingCount > 0 && (
+                    <span
+                      className="rounded-full bg-muted-foreground/15 px-1.5 text-[10px] leading-4 font-medium tabular-nums"
+                      aria-label={`${pendingCount} pending`}
+                    >
+                      {pendingCount}
+                    </span>
+                  )}
                 </Link>
               )
             })}
           </nav>
-          <SafeActionBar shell={shell} />
+          <SafeNewButton shell={shell} />
         </div>
       )}
       {!isOnePage && (

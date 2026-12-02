@@ -13,7 +13,9 @@ import { getMockSafes, getPersonalSafes, hasWorkspace, MOCK_SPACE_ID } from './f
 import { ProPreview } from './ProPreview'
 import { PAGE_MAIN_CLASS, SafeOverview, WorkspaceHome } from './HomePages'
 import { WorkspaceTransactions } from './WorkspaceTransactions'
+import { AssetsPage } from './AssetsPage'
 import { SafeOnePage } from './SafeOnePage'
+import { TreasuryPage } from './TreasuryPage'
 import { useShell } from './useShell'
 import {
   DEFAULT_SCENARIO,
@@ -24,7 +26,7 @@ import {
   SWITCH_KEY,
   type Scenario,
 } from './scenario'
-import { getShellPageKey, SHELL_PAGES } from './shellPages'
+import { getShellPageKey, isOnPlan, SHELL_PAGES } from './shellPages'
 
 type Location = { pathname: string; query: Record<string, string> }
 
@@ -80,6 +82,11 @@ const Canvas = (): ReactElement => {
   const shell = useShell()
 
   if (pathname === AppRoutes.spaces.transactions) return <WorkspaceTransactions shell={shell} />
+  // Assets and Treasury open for one Safe, or across the Workspace on a plan that has them; locked ones stay previews.
+  const isMoneyPage = key === 'assets' || key === 'earn'
+  if (isMoneyPage && (pathname !== PREVIEW_ROUTE || (shell.isWorkspace && isOnPlan(SHELL_PAGES[key], shell.context)))) {
+    return key === 'assets' ? <AssetsPage shell={shell} /> : <TreasuryPage shell={shell} />
+  }
   if (pathname === PREVIEW_ROUTE || pathname.startsWith(AppRoutes.spaces.index)) return <ProPreview />
   if (key === 'overview' && shell.safe && shell.scenario.safeNav === 'onePage') return <SafeOnePage shell={shell} />
   if (key === 'overview') return shell.safe ? <SafeOverview shell={shell} /> : <WorkspaceHome shell={shell} />
@@ -105,19 +112,30 @@ type Args = Pick<
   Scenario,
   'layout' | 'context' | 'plan' | 'safes' | 'role' | 'tier' | 'surface' | 'safeNav' | 'hypernative' | 'pinnedSafes'
 > & {
-  /** Where the story opens: every Safe of the workspace, or its first Safe. */
-  start: 'allSafes' | 'safe'
+  /** Where the story opens: every Safe of the workspace, its first Safe, or a Safe nobody has named. */
+  start: 'allSafes' | 'safe' | 'unnamedSafe'
+  /** Open on Assets or Treasury instead of the overview. */
+  startPage?: 'assets' | 'earn'
 }
 
-const getStart = ({ context, plan, safes, start }: Args): Location => {
+// The mock Safe nobody named, third in the Safes list.
+const UNNAMED_SAFE = 'sep:0x03042B890b99552b60A073F808100517fb148F60'
+
+const getStart = ({ context, plan, safes, start, startPage }: Args): Location => {
   const isWorkspace = context === 'workspace' && hasWorkspace(plan)
+  if (start === 'allSafes' && startPage && isWorkspace) {
+    return { pathname: PREVIEW_ROUTE, query: { feature: startPage, spaceId: MOCK_SPACE_ID } }
+  }
   if (start === 'allSafes') {
     return isWorkspace
       ? { pathname: AppRoutes.spaces.index, query: { spaceId: MOCK_SPACE_ID } }
       : { pathname: AppRoutes.welcome.accounts, query: {} }
   }
-  const safe = (isWorkspace ? getMockSafes(safes) : getPersonalSafes(safes))[0].safe
-  return { pathname: AppRoutes.home, query: { safe, ...(isWorkspace ? { spaceId: MOCK_SPACE_ID } : {}) } }
+  const safe =
+    start === 'unnamedSafe' ? UNNAMED_SAFE : (isWorkspace ? getMockSafes(safes) : getPersonalSafes(safes))[0].safe
+  const pathname =
+    startPage === 'assets' ? AppRoutes.balances.index : startPage === 'earn' ? AppRoutes.earn : AppRoutes.home
+  return { pathname, query: { safe, ...(isWorkspace ? { spaceId: MOCK_SPACE_ID } : {}) } }
 }
 
 const chains = createChainsPageDataV2(createChainData())
@@ -169,8 +187,11 @@ const meta = {
       options: ['sidebar', 'tabs', 'onePage'],
     },
     start: {
-      control: { type: 'inline-radio', labels: { allSafes: 'All Safes', safe: 'First Safe' } },
-      options: ['allSafes', 'safe'],
+      control: {
+        type: 'inline-radio',
+        labels: { allSafes: 'All Safes', safe: 'First Safe', unnamedSafe: 'Unnamed Safe' },
+      },
+      options: ['allSafes', 'safe', 'unnamedSafe'],
     },
   },
   parameters: { layout: 'fullscreen', ...setup.parameters, msw: { handlers } },
@@ -179,7 +200,7 @@ const meta = {
   decorators: [
     setup.decorator,
     (Story, { args }) => {
-      const { start: _start, ...scenarioArgs } = args as Args
+      const { start: _start, startPage: _startPage, ...scenarioArgs } = args as Args
       const scenario: Scenario = { ...DEFAULT_SCENARIO, ...scenarioArgs }
       try {
         window.localStorage.setItem(SWITCH_KEY, 'on')
@@ -240,6 +261,21 @@ export const NoWorkspaceInPage: Story = {
  * what needs you, assets, setup, activity and apps, each with a link to its full view.
  */
 export const OnePageSafe: Story = { args: { start: 'safe', safeNav: 'onePage' } }
+
+/** Assets across the Workspace: every token and deposit, by asset or by Safe. */
+export const WorkspaceAssets: Story = { args: { startPage: 'assets' } }
+
+/** Treasury across the Workspace: what earns, what's idle and where it could go. */
+export const WorkspaceTreasury: Story = { args: { startPage: 'earn' } }
+
+/** Assets for one Safe, under the One page header. */
+export const OnePageAssets: Story = { args: { start: 'safe', safeNav: 'onePage', startPage: 'assets' } }
+
+/** Treasury for one Safe, under the One page header. */
+export const OnePageTreasury: Story = { args: { start: 'safe', safeNav: 'onePage', startPage: 'earn' } }
+
+/** "One page" for a Safe with no name: its short address stands in, as production shows it. */
+export const OnePageUnnamedSafe: Story = { args: { start: 'unnamedSafe', safeNav: 'onePage' } }
 
 /** "One page" with no Workspace: no sidebar, just the Safe's page. */
 export const NoWorkspaceOnePage: Story = {
