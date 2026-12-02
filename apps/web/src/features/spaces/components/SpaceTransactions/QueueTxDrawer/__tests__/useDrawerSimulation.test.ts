@@ -1,8 +1,12 @@
+import { createElement, type ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { FETCH_STATUS } from '@safe-global/utils/components/tx/security/tenderly/types'
 import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { renderHook } from '@/tests/test-utils'
+import { renderHook, waitFor } from '@/tests/test-utils'
+import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
+import { createExistingTx } from '@/services/tx/tx-sender/create'
 import { useDrawerSimulation } from '../hooks/useDrawerSimulation'
 
 const mockChain = { current: undefined as Chain | undefined }
@@ -16,6 +20,7 @@ const mockSimulation = {
 }
 const mockOwnerAddress = faker.finance.ethereumAddress()
 const mockPro = { hasProFeatures: true, isLoading: false }
+const mockSdk = { current: undefined as object | undefined }
 
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
@@ -34,7 +39,8 @@ jest.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { owners: [{ value: mockOwnerAddress }] } }),
 }))
 jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => undefined }))
+jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => mockSdk.current }))
+jest.mock('@/services/tx/tx-sender/create', () => ({ createExistingTx: jest.fn() }))
 jest.mock('@/components/tx/security/tenderly/useSimulation', () => ({ useSimulation: () => mockSimulation }))
 jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({ useSafeProAccess: () => mockPro }))
 jest.mock('@safe-global/utils/components/tx/security/tenderly/utils', () => ({
@@ -53,6 +59,7 @@ describe('useDrawerSimulation', () => {
     mockSigner.current = { address: faker.finance.ethereumAddress() }
     mockSimulation._simulationRequestStatus = FETCH_STATUS.NOT_ASKED
     mockPro.hasProFeatures = true
+    mockSdk.current = undefined
   })
 
   it('says the network does not support it', () => {
@@ -90,5 +97,26 @@ describe('useDrawerSimulation', () => {
     mockSimulation._simulationRequestStatus = FETCH_STATUS.LOADING
 
     expect(simulate()).toEqual({ kind: 'running' })
+  })
+
+  it("builds the transaction on the drawer's Safe, so it can be simulated", async () => {
+    const safeTx = { data: {} }
+    jest.mocked(createExistingTx).mockResolvedValue(safeTx as never)
+    mockSdk.current = {}
+    const web3ReadOnly = {}
+    const safeAddress = faker.finance.ethereumAddress()
+    const scope = { scope: { chainId: '1', safeAddress, web3ReadOnly } } as unknown as SafeScopeContextValue
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(SafeScopeContext.Provider, { value: scope }, children)
+
+    const { result } = renderHook(() => useDrawerSimulation(details), { wrapper })
+
+    await waitFor(() => expect(result.current).toEqual({ kind: 'ready', onSimulate: expect.any(Function) }))
+    expect(createExistingTx).toHaveBeenCalledWith('1', details.txId, details, {
+      chainId: '1',
+      safeAddress,
+      sdk: mockSdk.current,
+      web3ReadOnly,
+    })
   })
 })

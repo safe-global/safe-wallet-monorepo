@@ -3,6 +3,8 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import { getSimulationStatus, isTxSimulationEnabled } from '@safe-global/utils/components/tx/security/tenderly/utils'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
+import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { useSimulation } from '@/components/tx/security/tenderly/useSimulation'
 import { useSafeProAccess } from '@/features/spaces/public/hooks/useSafeProAccess'
 import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
@@ -55,10 +57,18 @@ export const useDrawerSimulation = (details?: TransactionDetails): DrawerSimulat
   const simulation = useSimulation()
   const { hasProFeatures, isLoading: isProAccessLoading } = useSafeProAccess()
   const hasOwnTenderly = useAppSelector(selectHasOwnTenderly)
+  const scope = useSafeScope()
+  const scopeSafeAddress = scope?.safeAddress
+  const web3ReadOnly = scope?.web3ReadOnly
+  // Without it, building the transaction inside a SafeScope throws and the simulation can never run
+  const txSenderScope = useMemo<TxSenderScope | undefined>(
+    () => (scopeSafeAddress ? { chainId, safeAddress: scopeSafeAddress, sdk, web3ReadOnly } : undefined),
+    [chainId, scopeSafeAddress, sdk, web3ReadOnly],
+  )
 
   const [safeTx, safeTxError] = useAsync(
-    () => (sdk && details ? createExistingTx(chainId, details.txId, details) : undefined),
-    [chainId, details, sdk],
+    () => (sdk && details ? createExistingTx(chainId, details.txId, details, txSenderScope) : undefined),
+    [chainId, details, sdk, txSenderScope],
   )
   const executionOwner = useMemo(
     () =>
