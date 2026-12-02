@@ -216,7 +216,8 @@ describe('createQueueDrawerBridge', () => {
 })
 
 describe('QueueDrawerProvider', () => {
-  const useBothSides = ({ items, txId, openTx }: { items: QueueListItem[]; txId?: string; openTx: jest.Mock }) => {
+  type Sides = { items: QueueListItem[]; txId?: string; openTx: jest.Mock }
+  const useBothSides = ({ items, txId, openTx }: Sides) => {
     const goTo = jest.fn()
     useQueueDrawerHost(txId, openTx)
     return { table: useQueueDrawerTable(items, goTo), drawer: useQueueDrawerRows(), goTo }
@@ -226,7 +227,7 @@ describe('QueueDrawerProvider', () => {
     const items = [row(1, 'sign'), row(2, 'sign')]
     const openTx = jest.fn()
     const wrapper = ({ children }: { children: ReactNode }) => createElement(QueueDrawerProvider, null, children)
-    const { result, rerender } = renderHook(useBothSides, { wrapper, initialProps: { items, openTx } })
+    const { result, rerender } = renderHook(useBothSides, { wrapper, initialProps: { items, openTx } as Sides })
 
     result.current.table?.openTx('tx1')
     expect(openTx).toHaveBeenCalledWith('tx1')
