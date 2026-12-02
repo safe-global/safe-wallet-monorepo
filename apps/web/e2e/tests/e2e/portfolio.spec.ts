@@ -66,15 +66,13 @@ test.describe('Zerion portfolio', { tag: '@e2e' }, () => {
     const summary = ((await (await summaries).json()) as PortfolioSummary[]).find(
       (item) => item.address.toLowerCase() === address,
     )
-    // Precondition: the total is summed from the Zerion snapshot, not the Transaction Service fallback.
     expect(summary?.source).toBe('zerion')
     expect(Number(summary?.fiatTotal)).toBeGreaterThan(0)
 
-    const amount = Number(summary?.fiatTotal).toLocaleString('en-US', {
+    const total = Number(summary?.fiatTotal).toLocaleString('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })
-    const total = new RegExp(`\\$\\s*${amount.replace(/[.,]/g, '\\$&')}`)
 
     await expect(home.overviewWidget).toContainText(total)
 

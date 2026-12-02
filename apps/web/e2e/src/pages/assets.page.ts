@@ -15,9 +15,9 @@ export class AssetsPage {
   /** Token rows only — the loading skeleton rows carry no symbol. */
   readonly tokenRows: Locator
   /** "N tokens selected" counter in the hide-tokens bar. */
+  readonly selectedTokensCount: Locator
   /** The "Total assets value" heading and the figure under it. */
   readonly totalValue: Locator
-  readonly selectedTokensCount: Locator
   readonly saveHiddenTokensButton: Locator
   readonly cancelHiddenTokensButton: Locator
   readonly deselectAllButton: Locator
