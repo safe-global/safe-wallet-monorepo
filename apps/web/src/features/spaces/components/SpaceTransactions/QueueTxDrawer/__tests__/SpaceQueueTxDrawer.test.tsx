@@ -5,7 +5,7 @@ import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { act, fireEvent, renderWithUserEvent, screen } from '@/tests/test-utils'
 import type { SpaceQueueSection } from '../../../../hooks/useSpaceQueue'
 import { buildQueueList } from '../../SpaceQueueTable/queueList'
-import { createQueueDrawerBridge } from '../../SpaceQueueTable/queueNavigation'
+import { createQueueDrawerBridge, QueueDrawerContext } from '../../SpaceQueueTable/queueNavigation'
 import { isTxEntry } from '../utils/navigation'
 import SpaceQueueTxDrawer, { getDrawerLink } from '..'
 
@@ -96,9 +96,13 @@ const renderDrawer = (
   bridge.setVisible(visibleRows.filter((row) => visible.includes(row.item.transaction.id)))
   const reveal = jest.fn()
   bridge.setRevealer(reveal)
-  const props = { spaceId: SPACE_ID, openTx: jest.fn(), closeTx: jest.fn(), bridge }
-  const result = renderWithUserEvent(<SpaceQueueTxDrawer txId={txId} {...props} />)
-  return { ...result, ...props, reveal, refetch }
+  const props = { spaceId: SPACE_ID, openTx: jest.fn(), closeTx: jest.fn() }
+  const result = renderWithUserEvent(
+    <QueueDrawerContext.Provider value={bridge}>
+      <SpaceQueueTxDrawer txId={txId} {...props} />
+    </QueueDrawerContext.Provider>,
+  )
+  return { ...result, ...props, bridge, reveal, refetch }
 }
 
 const pressInDrawer = (init: KeyboardEventInit) =>
@@ -174,7 +178,11 @@ describe('SpaceQueueTxDrawer', () => {
     const { rerender, openTx, closeTx, bridge } = renderDrawer(second)
     await screen.findByText(`Showing ${second}`)
 
-    rerender(<SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} bridge={bridge} />)
+    rerender(
+      <QueueDrawerContext.Provider value={bridge}>
+        <SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} />
+      </QueueDrawerContext.Provider>,
+    )
 
     expect(mockContent).toHaveBeenLastCalledWith(
       expect.objectContaining({ entry: expect.objectContaining({ key: `tx-${second}` }) }),
@@ -220,8 +228,16 @@ describe('SpaceQueueTxDrawer', () => {
     pressInDrawer({ key: 'e' })
     expect(await screen.findByText('Sections collapsed')).toBeInTheDocument()
 
-    rerender(<SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} bridge={bridge} />)
-    rerender(<SpaceQueueTxDrawer spaceId={SPACE_ID} txId={third} openTx={openTx} closeTx={closeTx} bridge={bridge} />)
+    rerender(
+      <QueueDrawerContext.Provider value={bridge}>
+        <SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} />
+      </QueueDrawerContext.Provider>,
+    )
+    rerender(
+      <QueueDrawerContext.Provider value={bridge}>
+        <SpaceQueueTxDrawer spaceId={SPACE_ID} txId={third} openTx={openTx} closeTx={closeTx} />
+      </QueueDrawerContext.Provider>,
+    )
     expect(await screen.findByText('Sections default')).toBeInTheDocument()
   })
 
@@ -292,7 +308,11 @@ describe('SpaceQueueTxDrawer', () => {
     expect(screen.getByRole('button', { name: 'Simulation successful' })).toBeInTheDocument()
 
     pressInDrawer({ key: 'j' })
-    rerender(<SpaceQueueTxDrawer spaceId={SPACE_ID} txId={third} openTx={openTx} closeTx={closeTx} bridge={bridge} />)
+    rerender(
+      <QueueDrawerContext.Provider value={bridge}>
+        <SpaceQueueTxDrawer spaceId={SPACE_ID} txId={third} openTx={openTx} closeTx={closeTx} />
+      </QueueDrawerContext.Provider>,
+    )
 
     expect(await screen.findByText(`Showing ${third}`)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Simulation not run' })).toBeInTheDocument()
@@ -344,11 +364,19 @@ describe('SpaceQueueTxDrawer', () => {
   it('keeps the last queue while closed instead of rebuilding it on every poll', async () => {
     const { rerender, openTx, closeTx, bridge } = renderDrawer(second)
     await screen.findByText(`Showing ${second}`)
-    rerender(<SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} bridge={bridge} />)
+    rerender(
+      <QueueDrawerContext.Provider value={bridge}>
+        <SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} />
+      </QueueDrawerContext.Provider>,
+    )
     const closedAll = mockContent.mock.lastCall?.[0].all
 
     mockUseSpaceQueue.mockReturnValue({ queue: { sections: [...sections], isComplete: true } })
-    rerender(<SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} bridge={bridge} />)
+    rerender(
+      <QueueDrawerContext.Provider value={bridge}>
+        <SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} />
+      </QueueDrawerContext.Provider>,
+    )
 
     expect(mockContent.mock.lastCall?.[0].all).toBe(closedAll)
   })
@@ -357,7 +385,11 @@ describe('SpaceQueueTxDrawer', () => {
     const { rerender, openTx, closeTx, bridge } = renderDrawer(second)
     await screen.findByText(`Showing ${second}`)
     const inside = screen.getByRole('button', { name: /^Showing/ })
-    rerender(<SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} bridge={bridge} />)
+    rerender(
+      <QueueDrawerContext.Provider value={bridge}>
+        <SpaceQueueTxDrawer spaceId={SPACE_ID} openTx={openTx} closeTx={closeTx} />
+      </QueueDrawerContext.Provider>,
+    )
 
     fireEvent.keyDown(inside, { key: 'j' })
 

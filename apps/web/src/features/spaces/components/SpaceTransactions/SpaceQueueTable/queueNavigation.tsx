@@ -1,4 +1,14 @@
-import { createContext, useCallback, useContext, useSyncExternalStore } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { getNonce } from '../utils'
 import { getChainKey, getGroupId, type QueueGroup } from './queueGroups'
@@ -188,6 +198,52 @@ export const createQueueDrawerBridge = () => {
 }
 
 export type QueueDrawerBridge = ReturnType<typeof createQueueDrawerBridge>
+
+/** Exported for tests, which hand in a bridge they can drive; the app mounts QueueDrawerProvider */
+export const QueueDrawerContext = createContext<QueueDrawerBridge | undefined>(undefined)
+
+/** One bridge for the table and the drawer, which sits outside the table so it stays when the table unmounts */
+export const QueueDrawerProvider = ({ children }: { children: ReactNode }): ReactElement => {
+  const [bridge] = useState(createQueueDrawerBridge)
+  return <QueueDrawerContext.Provider value={bridge}>{children}</QueueDrawerContext.Provider>
+}
+
+const useRequiredBridge = (): QueueDrawerBridge => {
+  const bridge = useContext(QueueDrawerContext)
+  if (!bridge) throw new Error('The queue drawer must be used within a QueueDrawerProvider')
+  return bridge
+}
+
+/**
+ * The table's side: hands the drawer the rows it shows and a way to scroll to one, and returns what the rows need
+ * to open a transaction and mark the one shown. Without a provider, rows don't open the drawer.
+ */
+export const useQueueDrawerTable = (
+  items: QueueListItem[],
+  goTo: (target: QueueTarget, options?: GoToOptions) => void,
+): Pick<QueueDrawerBridge, 'openTx' | 'active'> | undefined => {
+  const bridge = useContext(QueueDrawerContext)
+  useEffect(() => bridge?.setRevealer((target, txId) => goTo(target, { quiet: true, txId })), [bridge, goTo])
+  useEffect(() => bridge?.setVisible(items.filter((item) => item.kind === 'transaction')), [bridge, items])
+  return useMemo(() => bridge && { openTx: bridge.openTx, active: bridge.active }, [bridge])
+}
+
+/** The host's side: row clicks open `openTx`, and the row of `txId` shows as the one in the drawer */
+export const useQueueDrawerHost = (txId: string | undefined, openTx: (txId: string) => void): void => {
+  const bridge = useRequiredBridge()
+  useEffect(() => bridge.setOpener(openTx), [bridge, openTx])
+  useEffect(() => {
+    bridge.active.set(txId)
+    if (!txId) bridge.cancelReveal()
+  }, [bridge, txId])
+}
+
+/** The drawer's side: the rows the table shows, in order, and a way to scroll the table to one */
+export const useQueueDrawerRows = (): { visibleRows: QueueTxRow[]; reveal: QueueDrawerBridge['reveal'] } => {
+  const bridge = useRequiredBridge()
+  const visibleRows = useSyncExternalStore(bridge.subscribeVisible, bridge.getVisible, bridge.getVisible)
+  return { visibleRows, reveal: bridge.reveal }
+}
 
 /** `quiet` only scrolls to the row, so the drawer keeps the focus. `txId` picks that row among the options at the nonce. */
 export type GoToOptions = { quiet?: boolean; txId?: string }

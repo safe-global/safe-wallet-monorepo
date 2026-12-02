@@ -35,8 +35,8 @@ import {
   findTargetGroupId,
   findTargetIndex,
   QueueNavigationContext,
+  useQueueDrawerTable,
   type GoToOptions,
-  type QueueDrawerBridge,
   type QueueTarget,
 } from './queueNavigation'
 import { createScopeStore, PooledScope, ScopePool, type ScopeStore, type ScopeTarget } from './scopePool'
@@ -215,12 +215,9 @@ const prefersReducedMotion = (): boolean => window.matchMedia?.('(prefers-reduce
 const SpaceQueueTable = ({
   sections,
   groupBy,
-  drawer,
 }: {
   sections: SpaceQueueSection[]
   groupBy: QueueGroupBy
-  /** Rows open the transaction drawer through it; without one they don't open */
-  drawer?: QueueDrawerBridge
 }): ReactElement => {
   const signers = useSignerWallets()
   const compact = useIsMobile()
@@ -338,12 +335,11 @@ const SpaceQueueTable = ({
     setGoToTarget({ target, options })
   }, [])
 
+  const drawer = useQueueDrawerTable(items, goTo)
   const navigation = useMemo(
     () => ({ goTo, highlights, openTx: drawer?.openTx, active: drawer?.active }),
     [goTo, highlights, drawer],
   )
-  useEffect(() => drawer?.setRevealer((target, txId) => goTo(target, { quiet: true, txId })), [drawer, goTo])
-  useEffect(() => drawer?.setVisible(items.filter((item) => item.kind === 'transaction')), [drawer, items])
 
   // Once the target's band is open, its row is in `items`: scroll it into view and highlight it
   useEffect(() => {

@@ -12,7 +12,11 @@ import {
   createQueueDrawerBridge,
   findTargetIndex,
   QueueNavigationContext,
+  QueueDrawerProvider,
   useIsRowActive,
+  useQueueDrawerHost,
+  useQueueDrawerRows,
+  useQueueDrawerTable,
 } from './queueNavigation'
 
 const safeAddress = checksumAddress(faker.finance.ethereumAddress())
@@ -208,5 +212,43 @@ describe('createQueueDrawerBridge', () => {
     cleanupB()
     await Promise.resolve()
     expect(bridge.getVisibleIds()).toEqual([])
+  })
+})
+
+describe('QueueDrawerProvider', () => {
+  const useBothSides = ({ items, txId, openTx }: { items: QueueListItem[]; txId?: string; openTx: jest.Mock }) => {
+    const goTo = jest.fn()
+    useQueueDrawerHost(txId, openTx)
+    return { table: useQueueDrawerTable(items, goTo), drawer: useQueueDrawerRows(), goTo }
+  }
+
+  it('links the table, the host and the drawer through one bridge', () => {
+    const items = [row(1, 'sign'), row(2, 'sign')]
+    const openTx = jest.fn()
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueueDrawerProvider, null, children)
+    const { result, rerender } = renderHook(useBothSides, { wrapper, initialProps: { items, openTx } })
+
+    result.current.table?.openTx('tx1')
+    expect(openTx).toHaveBeenCalledWith('tx1')
+    expect(result.current.drawer.visibleRows).toEqual(items)
+
+    rerender({ items, openTx, txId: 'tx1' })
+    expect(result.current.table?.active.isActive('tx1')).toBe(true)
+
+    act(() => result.current.drawer.reveal({ safeAddress, chainId, nonce: 2 }, 'tx2'))
+    expect(result.current.goTo).toHaveBeenCalledWith({ safeAddress, chainId, nonce: 2 }, { quiet: true, txId: 'tx2' })
+  })
+
+  it('keeps the table working without a drawer: rows have nothing to open', () => {
+    const { result } = renderHook(() => useQueueDrawerTable([row(1, 'sign')], jest.fn()))
+
+    expect(result.current).toBeUndefined()
+  })
+
+  it('says what is missing when the drawer side is used outside the provider', () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(() => renderHook(() => useQueueDrawerRows())).toThrow('within a QueueDrawerProvider')
+    consoleError.mockRestore()
   })
 })

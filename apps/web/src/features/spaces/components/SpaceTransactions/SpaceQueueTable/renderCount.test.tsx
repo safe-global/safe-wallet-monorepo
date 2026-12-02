@@ -10,6 +10,7 @@ import { act, render, screen } from '@/tests/test-utils'
 import QueueTxDrawerHost from '../QueueTxDrawer/QueueTxDrawerHost'
 import {
   createQueueDrawerBridge,
+  QueueDrawerContext,
   useIsRowActive as mockUseIsRowActive,
   useQueueGoTo as mockUseQueueGoTo,
   useQueueOpenTx as mockUseQueueOpenTx,
@@ -111,8 +112,12 @@ describe('row renders while the drawer opens and steps', () => {
     const bridge = createQueueDrawerBridge()
     render(
       <NextLikeRouter>
-        <MemoTable sections={sections} groupBy="safe" drawer={bridge} />
-        <QueueTxDrawerHost spaceId="1" bridge={bridge} />
+        <QueueDrawerContext.Provider value={bridge}>
+          <MemoTable sections={sections} groupBy="safe" />
+        </QueueDrawerContext.Provider>
+        <QueueDrawerContext.Provider value={bridge}>
+          <QueueTxDrawerHost spaceId="1" />
+        </QueueDrawerContext.Provider>
       </NextLikeRouter>,
     )
     const ids = items.map((item) => item.transaction.id)

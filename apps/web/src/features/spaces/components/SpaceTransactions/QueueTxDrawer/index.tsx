@@ -6,7 +6,6 @@ import {
   useEffectEvent,
   useMemo,
   useState,
-  useSyncExternalStore,
   type ReactElement,
 } from 'react'
 import QueueTxDrawer, {
@@ -24,7 +23,7 @@ import { useSpaceQueue } from '../../../hooks/useSpaceQueue'
 import { AddToAddressBookProvider } from '../QueueParty/AddToAddressBook'
 import { DeleteTxDialogProvider } from '../RowActionsMenu/DeleteTxDialog'
 import { buildQueueList } from '../SpaceQueueTable/queueList'
-import type { QueueDrawerBridge } from '../SpaceQueueTable/queueNavigation'
+import { useQueueDrawerRows } from '../SpaceQueueTable/queueNavigation'
 import UrlSafeTxFlowOpener from '../UrlSafeTxFlowOpener'
 import { getNonce } from '../utils'
 import ScopedQueueTxDrawerContent from './components/ScopedQueueTxDrawerContent'
@@ -58,11 +57,10 @@ type SpaceQueueTxDrawerProps = {
   txId?: string
   openTx: (txId: string) => void
   closeTx: () => void
-  bridge: QueueDrawerBridge
 }
 
 /** The open transaction of the Workspace queue, from the `tx` query param */
-const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx, bridge }: SpaceQueueTxDrawerProps): ReactElement => {
+const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDrawerProps): ReactElement => {
   const open = !!txId
   // Kept while the drawer slides out, so it doesn't empty as it closes
   const [shownId, setShownId] = useState(txId)
@@ -103,7 +101,7 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx, bridge }: SpaceQue
   )
   const queueEntry = shownId ? queueList.find((candidate) => candidate.item.transaction.id === shownId) : undefined
 
-  const visibleRows = useSyncExternalStore(bridge.subscribeVisible, bridge.getVisible, bridge.getVisible)
+  const { visibleRows, reveal: revealRow } = useQueueDrawerRows()
   const visibleIds = useMemo(() => visibleRows.map((row) => row.item.transaction.id), [visibleRows])
 
   // A row the table shows that the loaded, unfiltered queue lacks, e.g. past its first pages
@@ -138,7 +136,7 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx, bridge }: SpaceQue
     const nonce = entry && getNonce(entry.item.transaction)
     if (!entry || nonce === undefined) return
     const { safeAddress, chainId, status } = entry
-    bridge.reveal({ safeAddress, chainId, nonce, status }, entry.item.transaction.id)
+    revealRow({ safeAddress, chainId, nonce, status }, entry.item.transaction.id)
   })
   const entryId = open ? entry?.item.transaction.id : undefined
   useEffect(() => {
