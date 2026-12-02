@@ -23,6 +23,7 @@ import { AppRoutes } from '@/config/routes'
 import { getSafeAddress, getSafeSwitcherDetails, getTrialStatus, MOCK_SPACE_ID, type MockSafe } from './fixtures'
 import { SafeTags } from './SafeHeader'
 import { SafesTable } from './SafesTable'
+import { PlanCallout } from './PlanCallout'
 import { isOnPlan, PLAN_NAMES, SHELL_PAGES, type ShellPageKey } from './shellPages'
 import { isSafeInPage } from './scenario'
 import type { Shell } from './useShell'
@@ -318,6 +319,7 @@ export const WorkspaceHome = ({ shell }: { shell: Shell }): ReactElement => {
       </Section>
 
       <SafesTable shell={shell} />
+      <PlanCallout shell={shell} />
     </main>
   )
 }

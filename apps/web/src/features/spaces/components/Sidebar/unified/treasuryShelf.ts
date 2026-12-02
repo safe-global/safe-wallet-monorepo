@@ -1,166 +1,63 @@
 import type { Holding } from './holdings'
 import type { MockSafe } from './fixtures'
+import { CHAIN_IDS, OPPORTUNITIES } from './defi/opportunities'
+import type { Opportunity } from './defi/types'
 
-// The DES-201 shelf, cut down: what the Treasury table lists. Names are real products; rates and exits are made up.
+// The DES-201 shelf, plus the vaults the demo's real Safe holds. Names are real products; figures are made up.
 
 const PROTOCOL_ICONS = 'https://protocol-icons.s3.amazonaws.com/icons'
 
-export type AssetType = 'lending' | 'staking' | 'rwa'
+const AAVE = OPPORTUNITIES.find((o) => o.id === 'aave-usdc') as Opportunity
 
-export type Opportunity = {
-  id: string
-  name: string
-  /** Initials when there's no logo. */
-  mark: string
-  logo?: string
-  asset: string
-  runBy: string
-  type: AssetType
-  apy: number
-  exit: string
-  chainIds: string[]
-  kyc?: boolean
-  /** Which held tokens are a deposit in it. */
-  pattern?: RegExp
-}
+const morphoVault = (id: string, name: string, curator: string, asset: string, apy: number): Opportunity => ({
+  ...AAVE,
+  id,
+  name,
+  mark: name.slice(0, 2),
+  logo: `${PROTOCOL_ICONS}/morpho-blue.jpg`,
+  runBy: 'Morpho',
+  curator,
+  category: 'yield',
+  asset,
+  holds: `${name} shares, redeemable for ${asset}`,
+  apy,
+  audits: ['Spearbit', 'Cantina'],
+  liveSince: '2024-03',
+  chains: ['Ethereum', 'Base'],
+  tvl: 400_000_000,
+  managementFee: 0,
+  protocolFee: 'None on this vault',
+  yieldSource: `Interest from ${asset} lent through Morpho markets the curator picks.`,
+  operators: `${curator} (curator), Morpho (protocol)`,
+  onShelf: false,
+})
 
-export const ASSET_TYPES: Record<AssetType, { label: string; hint: string }> = {
-  lending: { label: 'Lending', hint: 'Lent out to borrowers for interest' },
-  staking: { label: 'Staking', hint: 'Helps secure a network for rewards' },
-  rwa: { label: 'RWA', hint: 'Real-world assets, like tokenised funds' },
-}
-
-const ETHEREUM = '1'
-const BASE = '8453'
-const ARBITRUM = '42161'
-
-export const SHELF: Opportunity[] = [
+const EXTRA: Opportunity[] = [
   {
-    id: 'aave-usdc',
-    name: 'Aave USDC',
-    mark: 'A',
-    logo: `${PROTOCOL_ICONS}/aave-v3.jpg`,
-    asset: 'USDC',
-    runBy: 'Aave DAO',
-    type: 'lending',
-    apy: 0.031,
-    exit: 'Instant',
-    chainIds: [ETHEREUM, BASE, ARBITRUM],
-    pattern: /aave.*usdc|ausdc/i,
-  },
-  {
+    ...AAVE,
     id: 'aave-weth',
     name: 'Aave WETH',
-    mark: 'A',
-    logo: `${PROTOCOL_ICONS}/aave-v3.jpg`,
     asset: 'ETH',
-    runBy: 'Aave DAO',
-    type: 'lending',
+    holds: 'aWETH, redeemable 1:1 for ETH',
     apy: 0.021,
-    exit: 'Instant',
-    chainIds: [ETHEREUM, ARBITRUM],
-    pattern: /aave.*w?eth/i,
+    chains: ['Ethereum', 'Arbitrum'],
+    onShelf: false,
   },
-  {
-    id: 'steakhouse-usdc',
-    name: 'Steakhouse USDC',
-    mark: 'S',
-    logo: `${PROTOCOL_ICONS}/morpho-blue.jpg`,
-    asset: 'USDC',
-    runBy: 'Morpho · Steakhouse',
-    type: 'lending',
-    apy: 0.054,
-    exit: 'Instant',
-    chainIds: [ETHEREUM, BASE],
-    pattern: /steakhouse.*usdc|steakusdc/i,
-  },
-  {
-    id: 'steakhouse-eth',
-    name: 'Steakhouse ETH',
-    mark: 'S',
-    logo: `${PROTOCOL_ICONS}/morpho-blue.jpg`,
-    asset: 'ETH',
-    runBy: 'Morpho · Steakhouse',
-    type: 'lending',
-    apy: 0.042,
-    exit: 'Instant',
-    chainIds: [ETHEREUM],
-    pattern: /steakhouse.*eth/i,
-  },
-  {
-    id: 'gauntlet-usdc',
-    name: 'Gauntlet USDC Prime',
-    mark: 'G',
-    logo: `${PROTOCOL_ICONS}/morpho-blue.jpg`,
-    asset: 'USDC',
-    runBy: 'Morpho · Gauntlet',
-    type: 'lending',
-    apy: 0.051,
-    exit: 'Instant',
-    chainIds: [ETHEREUM, BASE],
-    pattern: /gauntlet/i,
-  },
-  {
-    id: 'lido-steth',
-    name: 'Lido staked ETH',
-    mark: 'L',
-    logo: `${PROTOCOL_ICONS}/lido.jpg`,
-    asset: 'ETH',
-    runBy: 'Lido DAO',
-    type: 'staking',
-    apy: 0.029,
-    exit: '1–5 days',
-    chainIds: [ETHEREUM],
-    pattern: /lido|steth/i,
-  },
-  {
-    id: 't-bill',
-    name: 'Tokenised T-bill fund',
-    mark: 'T',
-    asset: 'USDC',
-    runBy: 'Regulated fund manager',
-    type: 'rwa',
-    apy: 0.039,
-    exit: 'Same day',
-    chainIds: [ETHEREUM, BASE],
-    kyc: true,
-  },
-  {
-    id: 'kiln',
-    name: 'Kiln native staking',
-    mark: 'K',
-    logo: `${PROTOCOL_ICONS}/kiln.jpg`,
-    asset: 'ETH',
-    runBy: 'Kiln',
-    type: 'staking',
-    apy: 0.03,
-    exit: 'Queue',
-    chainIds: [ETHEREUM],
-  },
-  {
-    id: 'spark-usdc',
-    name: 'Spark savings USDC',
-    mark: 'S',
-    logo: `${PROTOCOL_ICONS}/spark.jpg`,
-    asset: 'USDC',
-    runBy: 'Spark',
-    type: 'lending',
-    apy: 0.045,
-    exit: 'Instant',
-    chainIds: [ETHEREUM, BASE, ARBITRUM],
-  },
-  {
-    id: 'compound-usdc',
-    name: 'Compound USDC',
-    mark: 'C',
-    logo: `${PROTOCOL_ICONS}/compound-v3.jpg`,
-    asset: 'USDC',
-    runBy: 'Compound',
-    type: 'lending',
-    apy: 0.038,
-    exit: 'Instant',
-    chainIds: [ETHEREUM, BASE, ARBITRUM],
-  },
+  morphoVault('steakhouse-usdc', 'Steakhouse USDC', 'Steakhouse', 'USDC', 0.054),
+  morphoVault('steakhouse-eth', 'Steakhouse ETH', 'Steakhouse', 'ETH', 0.042),
+  morphoVault('gauntlet-usdc', 'Gauntlet USDC Prime', 'Gauntlet', 'USDC', 0.051),
+]
+
+export const CATALOGUE: Opportunity[] = [...OPPORTUNITIES, ...EXTRA]
+
+/** Which held token is a deposit in which opportunity. */
+const MATCHES: { pattern: RegExp; id: string }[] = [
+  { pattern: /aave.*usdc|ausdc/i, id: 'aave-usdc' },
+  { pattern: /aave.*w?eth/i, id: 'aave-weth' },
+  { pattern: /steakhouse.*usdc|steakusdc/i, id: 'steakhouse-usdc' },
+  { pattern: /steakhouse.*eth/i, id: 'steakhouse-eth' },
+  { pattern: /gauntlet/i, id: 'gauntlet-usdc' },
+  { pattern: /lido|steth/i, id: 'lido-steth' },
 ]
 
 export type Position = { invested: number; earned: number; safes: MockSafe[] }
@@ -170,27 +67,33 @@ export type ShelfRow = Opportunity & { position?: Position }
 /** Made up: what each deposit has earned so far, as about five months at its rate. */
 const EARNED_SHARE_OF_YEAR = 5 / 12
 
-/** A deposit the shelf doesn't list still gets a row, named after the token. */
+/** A deposit the shelf doesn't know still gets a row, named after the token. */
 const fromHolding = (holding: Holding): Opportunity => ({
+  ...AAVE,
   id: holding.name,
   name: holding.name,
-  mark: holding.name.charAt(0),
+  mark: holding.name.slice(0, 2),
   logo: holding.logoUri,
-  asset: holding.symbol,
   runBy: holding.protocol ?? 'Vault',
-  type: 'lending',
+  asset: holding.symbol,
+  holds: holding.symbol,
   apy: holding.apy ?? 0,
-  exit: 'Instant',
-  chainIds: [ETHEREUM],
+  chains: ['Ethereum'],
+  onShelf: false,
 })
 
-/** Your deposits (biggest first), then the rest of the shelf as opportunities (best rate first). */
+const opportunityFor = (holding: Holding): Opportunity => {
+  const id = MATCHES.find(({ pattern }) => pattern.test(holding.name))?.id
+  return CATALOGUE.find((o) => o.id === id) ?? fromHolding(holding)
+}
+
+/** Your deposits (biggest first), then what's on the shelf and not yet deposited in (best rate first). */
 export const buildShelf = (holdings: Holding[]): { deposits: ShelfRow[]; opportunities: ShelfRow[] } => {
   const byId = new Map<string, ShelfRow>()
   holdings
     .filter((h) => h.isDeposit)
     .forEach((h) => {
-      const opportunity = SHELF.find((o) => o.pattern?.test(h.name)) ?? fromHolding(h)
+      const opportunity = opportunityFor(h)
       const row = byId.get(opportunity.id) ?? { ...opportunity, position: { invested: 0, earned: 0, safes: [] } }
       const position = row.position as Position
       position.invested += h.value
@@ -199,6 +102,9 @@ export const buildShelf = (holdings: Holding[]): { deposits: ShelfRow[]; opportu
       byId.set(opportunity.id, row)
     })
   const deposits = [...byId.values()].sort((a, b) => (b.position?.invested ?? 0) - (a.position?.invested ?? 0))
-  const opportunities = SHELF.filter((o) => !byId.has(o.id)).sort((a, b) => b.apy - a.apy)
+  const opportunities = CATALOGUE.filter((o) => o.onShelf && !byId.has(o.id)).sort((a, b) => b.apy - a.apy)
   return { deposits, opportunities }
 }
+
+/** The chain's id for its logo, or its name when the demo has no id for it. */
+export const chainIdsOf = (row: Opportunity): string[] => row.chains.map((chain) => CHAIN_IDS[chain] ?? chain)

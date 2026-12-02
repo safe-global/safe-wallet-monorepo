@@ -1,21 +1,26 @@
-import { Fragment, useState, type ReactElement } from 'react'
+import { Fragment, useState, type MouseEvent, type ReactElement } from 'react'
 import Link from 'next/link'
-import { Clock, HandCoins, Landmark, Layers, Orbit, Repeat2, Search, type LucideIcon } from 'lucide-react'
-import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
+import { Clock, Orbit, Repeat2, Search } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@safe-global/views/components/ui/input-group'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { cn } from '@safe-global/views/utils/cn'
 import { formatSafeCount, type MockSafe } from './fixtures'
 import { MoneyPageHeader } from './AssetsPage'
-import { formatApy, useSafeHoldings, useWorkspaceHoldings, type Holding } from './holdings'
+import { formatApy, useSafeHoldings, useWorkspaceHoldings } from './holdings'
 import { PAGE_MAIN_CLASS, Panel, usd } from './HomePages'
 import { getShellLink, type ShellPageKey } from './shellPages'
 import { ChainLogos } from './ChainLogos'
-import { ASSET_TYPES, buildShelf, type AssetType, type ShelfRow } from './treasuryShelf'
+import { buildShelf, CATALOGUE, chainIdsOf, type ShelfRow } from './treasuryShelf'
+import { MoveFundsDialog, type HubTab } from './defi/components/MoveFundsDialog'
+import { OpportunityDrawer } from './defi/components/OpportunityDrawer'
+import { SetUpInvestmentFlow } from './defi/components/SetUpInvestmentStepper'
+import { ClassBadge, OpportunityMark } from './defi/components/TreasuryTables'
+import { OPERATIONS } from './defi/opportunities'
+import { operationsFor } from './defi/shelf'
+import type { Opportunity } from './defi/types'
 import shellCss from '../styles.module.css'
 import type { Shell } from './useShell'
 
@@ -23,8 +28,6 @@ const linkTo = (shell: Shell, key: ShellPageKey, safe?: string) => {
   const link = getShellLink(key, { ...shell.context, safe: safe ?? shell.context.safe })
   return link.kind === 'pickSafe' ? undefined : link.href
 }
-
-type Href = ReturnType<typeof linkTo>
 
 const formatWholeUsd = (value: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
@@ -160,62 +163,52 @@ const BAND_CELL = 'bg-foreground/[0.03] py-0!'
 const BAND_LABEL = 'text-xs font-semibold uppercase text-muted-foreground'
 const PREVIEW_OPPORTUNITIES = 4
 
-const TYPE_STYLE: Record<AssetType, { icon: LucideIcon; variant: 'info' | 'mint' | 'outline' }> = {
-  rwa: { icon: Landmark, variant: 'info' },
-  lending: { icon: HandCoins, variant: 'outline' },
-  staking: { icon: Layers, variant: 'mint' },
-}
-
-const TypeBadge = ({ type }: { type: AssetType }) => {
-  const { icon: Icon, variant } = TYPE_STYLE[type]
-  return (
-    <Tooltip delay={150}>
-      <TooltipTrigger render={<span className="flex w-fit shrink-0" />}>
-        <Badge variant={variant}>
-          <Icon data-icon="inline-start" />
-          {ASSET_TYPES[type].label}
-        </Badge>
-      </TooltipTrigger>
-      <TooltipContent>{ASSET_TYPES[type].hint}</TooltipContent>
-    </Tooltip>
-  )
-}
-
 const safeNames = (safes: MockSafe[]) =>
   safes.length > 2 ? `${safes[0].name}, ${safes[1].name} +${safes.length - 2}` : safes.map((s) => s.name).join(', ')
 
-const ShelfRowView = ({ row, href, isAcrossSafes }: { row: ShelfRow; href?: Href; isAcrossSafes: boolean }) => {
+const stop = (action: () => void) => (event: MouseEvent) => {
+  event.stopPropagation()
+  action()
+}
+
+const ShelfRowView = ({
+  row,
+  isAcrossSafes,
+  onOpen,
+  onDeposit,
+}: {
+  row: ShelfRow
+  isAcrossSafes: boolean
+  onOpen: (row: ShelfRow) => void
+  onDeposit: (row: ShelfRow) => void
+}) => {
   const { position } = row
   return (
-    <TableRow data-testid={`unified-treasury-row-${row.id}`}>
+    <TableRow className="cursor-pointer" onClick={() => onOpen(row)} data-testid={`unified-treasury-row-${row.id}`}>
       <TableCell>
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar size="sm" className="rounded-md" aria-hidden>
-            {row.logo && <AvatarImage src={row.logo} alt="" className="rounded-md" />}
-            <AvatarFallback className="rounded-md text-xs font-semibold">{row.mark}</AvatarFallback>
-            {position && <AvatarBadge className="bg-badge-dot-success ring-card" />}
-          </Avatar>
+          <OpportunityMark opportunity={row} invested={Boolean(position)} />
           <div className="flex min-w-0 flex-col">
             <span className="truncate font-medium text-foreground">{row.name}</span>
             <span className="truncate text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{row.asset}</span> · {row.runBy}
-              {row.kyc && ' · KYC'}
+              <span className="font-medium text-foreground">{row.asset}</span> ·{' '}
+              {[row.runBy, row.curator, row.kyc && 'KYC'].filter(Boolean).join(' · ')}
             </span>
           </div>
         </div>
       </TableCell>
       <TableCell className="font-semibold tabular-nums">{formatApy(row.apy)}</TableCell>
       <TableCell>
-        <TypeBadge type={row.type} />
+        <ClassBadge type={row.type} />
       </TableCell>
       <TableCell>
         <span className="flex min-w-0 items-center gap-1.5">
           <Clock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="truncate">{row.exit}</span>
+          <span className="truncate">{row.exitShort}</span>
         </span>
       </TableCell>
       <TableCell>
-        <ChainLogos chainIds={row.chainIds} />
+        <ChainLogos chainIds={chainIdsOf(row)} />
       </TableCell>
       <TableCell>
         {position ? (
@@ -233,16 +226,14 @@ const ShelfRowView = ({ row, href, isAcrossSafes }: { row: ShelfRow; href?: Href
         )}
       </TableCell>
       <TableCell className="text-right">
-        {href && (
-          <Button
-            variant="outline"
-            size="xs"
-            nativeButton={false}
-            render={<Link href={href} aria-label={`${position ? 'Manage' : 'Deposit into'} ${row.name}`} />}
-          >
-            {position ? 'Manage' : 'Deposit'}
-          </Button>
-        )}
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={stop(() => (position ? onOpen(row) : onDeposit(row)))}
+          aria-label={`${position ? 'Manage' : 'Deposit into'} ${row.name}`}
+        >
+          {position ? 'Manage' : 'Deposit'}
+        </Button>
       </TableCell>
     </TableRow>
   )
@@ -251,13 +242,15 @@ const ShelfRowView = ({ row, href, isAcrossSafes }: { row: ShelfRow; href?: Href
 const ShelfTable = ({
   deposits,
   opportunities,
-  hrefFor,
   isAcrossSafes,
+  onOpen,
+  onDeposit,
 }: {
   deposits: ShelfRow[]
   opportunities: ShelfRow[]
-  hrefFor: (row: ShelfRow) => Href
   isAcrossSafes: boolean
+  onOpen: (row: ShelfRow) => void
+  onDeposit: (row: ShelfRow) => void
 }) => (
   <Card radius="xl" size="none" bordered className={shellCss.surfaceCard}>
     <CardContent>
@@ -299,7 +292,7 @@ const ShelfTable = ({
             </TableRow>
           )}
           {deposits.map((row) => (
-            <ShelfRowView key={row.id} row={row} href={hrefFor(row)} isAcrossSafes={isAcrossSafes} />
+            <ShelfRowView key={row.id} row={row} isAcrossSafes={isAcrossSafes} onOpen={onOpen} onDeposit={onDeposit} />
           ))}
           {opportunities.length > 0 && (
             <Fragment>
@@ -318,7 +311,13 @@ const ShelfTable = ({
                 <TableCell colSpan={2} className={`rounded-r-lg ${BAND_CELL}`} />
               </TableRow>
               {opportunities.map((row) => (
-                <ShelfRowView key={row.id} row={row} href={hrefFor(row)} isAcrossSafes={isAcrossSafes} />
+                <ShelfRowView
+                  key={row.id}
+                  row={row}
+                  isAcrossSafes={isAcrossSafes}
+                  onOpen={onOpen}
+                  onDeposit={onDeposit}
+                />
               ))}
             </Fragment>
           )}
@@ -328,16 +327,12 @@ const ShelfTable = ({
   </Card>
 )
 
-const STABLES = ['USDC', 'USDT', 'DAI', 'USDS']
-const holdsAsset = (holding: Holding, asset: string) =>
-  asset === 'USDC' ? STABLES.includes(holding.symbol.toUpperCase()) : holding.symbol.toUpperCase().includes(asset)
-
 const matches = (row: ShelfRow, query: string) =>
-  [row.name, row.asset, row.runBy].some((text) => text.toLowerCase().includes(query.toLowerCase()))
+  [row.name, row.asset, row.runBy, row.curator ?? ''].some((text) => text.toLowerCase().includes(query.toLowerCase()))
 
 /**
  * Treasury: is your money working, and where could idle money go. Your deposits and the shelf in one table, for one
- * Safe or every Safe in the Workspace. Assets is the inventory; this is where you act on it.
+ * Safe or every Safe in the Workspace. A row opens the DES-201 fact sheet; Deposit, Swap and Bridge open its dialog.
  */
 export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
   const isAcrossSafes = !shell.safe
@@ -346,20 +341,19 @@ export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
   const { holdings } = isAcrossSafes ? workspaceSummary : safeSummary
   const [query, setQuery] = useState('')
   const [isShowingAll, setShowingAll] = useState(false)
+  const [selected, setSelected] = useState<Opportunity | null>(null)
+  const [hub, setHub] = useState<{ tab: HubTab; opportunity: Opportunity | null } | null>(null)
 
   const shelf = buildShelf(holdings)
   const idle = holdings.filter((h) => !h.isDeposit)
+  const idleSlices = sumByLabel(idle.map((h) => ({ label: h.symbol, value: h.value })))
   const parts: Part[] = [
     {
       label: 'Idle',
       value: idle.reduce((sum, h) => sum + h.value, 0),
       className: 'bg-foreground/25',
       format: usd,
-      breakdown: shade(sumByLabel(idle.map((h) => ({ label: h.symbol, value: h.value }))), [
-        'bg-foreground/50',
-        'bg-foreground/30',
-        'bg-foreground/15',
-      ]),
+      breakdown: shade(idleSlices, ['bg-foreground/50', 'bg-foreground/30', 'bg-foreground/15']),
     },
     {
       label: 'Deposited',
@@ -387,19 +381,12 @@ export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
   const allOpportunities = shelf.opportunities.filter((row) => matches(row, query))
   const isPreview = !isShowingAll && !query && allOpportunities.length > PREVIEW_OPPORTUNITIES
   const opportunities = isPreview ? allOpportunities.slice(0, PREVIEW_OPPORTUNITIES) : allOpportunities
-
-  // Manage opens the Safe that holds it; Deposit opens the Safe with the most of that asset sitting idle.
-  const hrefFor = (row: ShelfRow) => {
-    if (row.position) return linkTo(shell, 'earn', row.position.safes[0]?.safe)
-    if (!isAcrossSafes) return linkTo(shell, 'earn')
-    const source = idle.filter((h) => holdsAsset(h, row.asset)).sort((a, b) => b.value - a.value)[0]
-    return linkTo(shell, 'earn', (source?.safe ?? shell.workspace.safes[0])?.safe)
-  }
+  const listed: ShelfRow[] = [...deposits, ...opportunities]
+  const selectedRow = selected && listed.find((row) => row.id === selected.id)
+  const options = CATALOGUE.filter((o) => o.onShelf || shelf.deposits.some((row) => row.id === o.id))
   const firstSafe = shell.safe ?? shell.workspace.safes[0]?.safe
-  const depositHref = shelf.opportunities[0] && hrefFor(shelf.opportunities[0])
-  const swap = linkTo(shell, 'swap', firstSafe)
-  const bridge = linkTo(shell, 'bridge', firstSafe)
   const apps = linkTo(shell, 'apps', firstSafe)
+  const openHub = (tab: HubTab, opportunity: Opportunity | null = null) => setHub({ tab, opportunity })
 
   return (
     <main className={PAGE_MAIN_CLASS} data-testid="unified-treasury-page">
@@ -409,18 +396,14 @@ export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
         subtitle={isAcrossSafes ? `Across ${formatSafeCount(shell.workspace.safes.length)}` : undefined}
         actions={
           <>
-            {swap && (
-              <Button variant="outline" nativeButton={false} render={<Link href={swap} />}>
-                <Repeat2 aria-hidden />
-                Swap
-              </Button>
-            )}
-            {bridge && (
-              <Button variant="outline" nativeButton={false} render={<Link href={bridge} />}>
-                <Orbit aria-hidden />
-                Bridge
-              </Button>
-            )}
+            <Button variant="outline" onClick={() => openHub('swap')}>
+              <Repeat2 aria-hidden />
+              Swap
+            </Button>
+            <Button variant="outline" onClick={() => openHub('bridge')}>
+              <Orbit aria-hidden />
+              Bridge
+            </Button>
           </>
         }
       />
@@ -441,14 +424,18 @@ export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
               aria-label="Search deposits and opportunities"
             />
           </InputGroup>
-          {depositHref && (
-            <Button size="action" nativeButton={false} render={<Link href={depositHref} />}>
-              Deposit
-            </Button>
-          )}
+          <Button size="action" onClick={() => openHub('deposit')}>
+            Deposit
+          </Button>
         </div>
 
-        <ShelfTable deposits={deposits} opportunities={opportunities} hrefFor={hrefFor} isAcrossSafes={isAcrossSafes} />
+        <ShelfTable
+          deposits={deposits}
+          opportunities={opportunities}
+          isAcrossSafes={isAcrossSafes}
+          onOpen={setSelected}
+          onDeposit={(row) => openHub('deposit', row)}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           {isPreview ? (
@@ -465,6 +452,47 @@ export const TreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
           )}
         </div>
       </section>
+
+      <MoveFundsDialog
+        open={hub !== null}
+        tab={hub?.tab ?? 'deposit'}
+        onTabChange={(tab) => setHub((current) => ({ tab, opportunity: current?.opportunity ?? null }))}
+        balances={idleSlices}
+        deposit={(tabs) => (
+          <SetUpInvestmentFlow
+            key={hub?.opportunity?.id ?? 'any'}
+            tabs={tabs}
+            opportunity={hub?.opportunity ?? null}
+            options={options}
+            nested={shell.hasPro}
+            safes={isAcrossSafes ? shell.workspace.safes.map((safe) => safe.name) : undefined}
+            onClose={() => setHub(null)}
+            onCreate={() => undefined}
+            onView={(opportunity) => {
+              setHub(null)
+              setSelected(opportunity)
+            }}
+          />
+        )}
+        onClose={() => setHub(null)}
+      />
+
+      <OpportunityDrawer
+        opportunity={selected}
+        list={listed}
+        onNavigate={setSelected}
+        locked={false}
+        operations={selected ? operationsFor(OPERATIONS, selected.id) : []}
+        canCreate={shell.hasPro}
+        onDeposit={() => openHub('deposit', selected)}
+        holding={
+          selectedRow?.position
+            ? { invested: selectedRow.position.invested, pending: 0, earned: selectedRow.position.earned }
+            : undefined
+        }
+        onClose={() => setSelected(null)}
+        onWithdrawn={() => undefined}
+      />
     </main>
   )
 }
