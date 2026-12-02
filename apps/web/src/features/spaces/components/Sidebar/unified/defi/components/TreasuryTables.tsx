@@ -1,16 +1,5 @@
 import { Fragment, type MouseEvent, type ReactNode } from 'react'
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Clock,
-  HandCoins,
-  Landmark,
-  Layers,
-  Lock,
-  Sprout,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Clock, Lock, Sprout } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
@@ -22,12 +11,13 @@ import { cn } from '@safe-global/views/utils/cn'
 import { DEFI_V1_COPY, formatApy, formatCompactUsd } from '../copy'
 import { CHAIN_IDS } from '../opportunities'
 import { budgetLeft } from '../shelf'
+import { ApyValue } from './ApyCell'
 import { TransactionsLink } from './TransactionsLink'
 import type { AssetType, Holding, Operation, Opportunity, Sort, SortKey } from '../types'
 
 const BAND_CELL = 'bg-foreground/[0.03] py-0!'
 const OPS = DEFI_V1_COPY.operations
-const COLUMN_WIDTHS = ['', 'w-24', 'w-28', 'w-32', 'w-24', 'w-32 @6xl:w-44', 'w-40']
+const COLUMN_WIDTHS = ['', 'w-36', 'w-32', 'w-28', 'w-24', 'w-32 @6xl:w-44', 'w-36']
 const COLUMN_COUNT = COLUMN_WIDTHS.length
 const COLUMNS = DEFI_V1_COPY.columns
 const HEADERS: { label: string; sortKey?: SortKey }[] = [
@@ -224,20 +214,20 @@ export const alertFor = (holding?: Holding, operation?: Operation): { label: str
   return undefined
 }
 
-const CLASS_STYLE: Record<AssetType, { icon: LucideIcon; variant: 'info' | 'mint' | 'outline' }> = {
-  rwa: { icon: Landmark, variant: 'info' },
-  lending: { icon: HandCoins, variant: 'outline' },
-  staking: { icon: Layers, variant: 'mint' },
+const CLASS_VARIANT: Record<AssetType, 'info' | 'mint' | 'outline'> = {
+  tbill: 'info',
+  credit: 'info',
+  lending: 'outline',
+  staking: 'mint',
 }
 
 export const ClassBadge = ({ type }: { type: AssetType }) => {
-  const { icon: Icon, variant } = CLASS_STYLE[type]
+  const variant = CLASS_VARIANT[type]
   const { label, hint } = DEFI_V1_COPY.assetType[type]
   return (
     <Tooltip delay={150}>
       <TooltipTrigger render={<span className="flex w-fit shrink-0" onClick={(event) => event.stopPropagation()} />}>
         <Badge variant={variant} data-testid={`class-${type}`}>
-          <Icon data-icon="inline-start" />
           {label}
         </Badge>
       </TooltipTrigger>
@@ -403,7 +393,9 @@ const OpportunityRow = ({
       <TableCell>
         <NameCell opportunity={opportunity} operation={heldIn} holding={holding} selection={selection} />
       </TableCell>
-      <TableCell className="font-semibold tabular-nums">{formatApy(opportunity.apy)}</TableCell>
+      <TableCell>
+        <ApyValue opportunity={opportunity} />
+      </TableCell>
       <TableCell>
         <ClassBadge type={opportunity.type} />
       </TableCell>

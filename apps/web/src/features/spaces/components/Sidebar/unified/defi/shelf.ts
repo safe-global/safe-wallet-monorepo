@@ -18,7 +18,28 @@ export const NUDGE_MAX_EXIT_HOURS = 24
 export const byExitTime = (a: Opportunity, b: Opportunity): number =>
   a.exitHours - b.exitHours || a.name.localeCompare(b.name)
 
-export const ASSET_TYPE_ORDER: AssetType[] = ['lending', 'rwa', 'staking']
+export const ASSET_TYPE_ORDER: AssetType[] = ['lending', 'tbill', 'credit', 'staking']
+
+/** Paid placements go first, as treasuries asked. Everything else keeps its order. */
+export const sponsoredFirst = (opportunities: Opportunity[]): Opportunity[] => [
+  ...opportunities.filter((item) => item.placement === 'sponsored'),
+  ...opportunities.filter((item) => item.placement !== 'sponsored'),
+]
+
+const TREND_DAYS = 7
+
+/** Mock daily APY for the last week, stable per opportunity and ending on today's rate. */
+export const apyTrend = (opportunity: Opportunity): number[] => {
+  const seed = [...opportunity.id].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+  return Array.from({ length: TREND_DAYS }, (_, day) =>
+    day === TREND_DAYS - 1
+      ? opportunity.apy
+      : opportunity.apy * (1 + 0.06 * Math.sin(seed + day * 1.7) - 0.03 * Math.cos(seed * 0.5 + day)),
+  )
+}
+
+export const average = (values: number[]): number =>
+  values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
 
 const SORT_VALUE: Record<
   Sort['key'],

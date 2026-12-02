@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
 import type { NextRouter } from 'next/router'
 import { useRouter } from 'next/router'
@@ -24,6 +24,7 @@ import {
   PREVIEW_ROUTE,
   SCENARIO_KEY,
   SWITCH_KEY,
+  turnPrototypeOff,
   type Scenario,
 } from './scenario'
 import { getShellPageKey, isFreeView, isOnPlan, SHELL_PAGES } from './shellPages'
@@ -110,6 +111,12 @@ const Canvas = (): ReactElement => {
       <code className="break-all text-sm">{asPath}</code>
     </main>
   )
+}
+
+/** The shell stays on only while these stories are open, so other stories in the same Storybook render as today. */
+const ShellOnWhileOpen = ({ children }: { children: ReactNode }): ReactElement => {
+  useEffect(() => () => turnPrototypeOff(), [])
+  return <>{children}</>
 }
 
 type Args = Pick<
@@ -213,9 +220,11 @@ const meta = {
         // Storage blocked: the page falls back to today's layout.
       }
       return (
-        <StoryRouter key={JSON.stringify(args)} start={getStart(args as Args)}>
-          <Story />
-        </StoryRouter>
+        <ShellOnWhileOpen>
+          <StoryRouter key={JSON.stringify(args)} start={getStart(args as Args)}>
+            <Story />
+          </StoryRouter>
+        </ShellOnWhileOpen>
       )
     },
   ],

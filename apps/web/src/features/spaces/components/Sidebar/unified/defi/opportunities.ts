@@ -31,6 +31,7 @@ export const OPPORTUNITIES: Opportunity[] = [
     protocolFee: '10% of interest (reserve factor)',
     yieldSource: 'Interest paid by over-collateralised borrowers on Aave.',
     operators: 'Aave DAO (governance), Aave Labs (development)',
+    incentive: { kind: 'issuer', apy: 0.008, token: 'USDC', ends: 'Jun 30, 2027' },
   },
   {
     id: 'tbill-fund',
@@ -38,7 +39,7 @@ export const OPPORTUNITIES: Opportunity[] = [
     mark: 'T',
     runBy: 'Regulated fund manager',
     category: 'cash',
-    type: 'rwa',
+    type: 'tbill',
     risk: 'low',
     asset: 'USDC',
     holds: 'Shares of a short-term US Treasury fund',
@@ -62,7 +63,7 @@ export const OPPORTUNITIES: Opportunity[] = [
   },
   {
     id: 'partner-vault',
-    name: 'Partner vault (USD)',
+    name: 'Morpho USDC vault',
     mark: 'M',
     logo: `${PROTOCOL_ICONS}/morpho-blue.jpg`,
     runBy: 'Morpho',
@@ -88,6 +89,7 @@ export const OPPORTUNITIES: Opportunity[] = [
     protocolFee: '10% of rewards',
     yieldSource: 'Loans to over-collateralised borrowers on Morpho markets the curator selects.',
     operators: 'Independent risk curator, Morpho (protocol)',
+    incentive: { kind: 'protocol', apy: 0.012, token: 'MORPHO', ends: 'Mar 31, 2027' },
     safeIsPaid: true,
   },
   {
@@ -96,7 +98,7 @@ export const OPPORTUNITIES: Opportunity[] = [
     mark: 'C',
     runBy: 'Regulated fund manager',
     category: 'yield',
-    type: 'rwa',
+    type: 'credit',
     risk: 'medium',
     asset: 'USDC',
     holds: 'Shares of a fund holding AAA-rated loan notes',
@@ -304,13 +306,14 @@ export const OPPORTUNITIES: Opportunity[] = [
     kyc: false,
     access: 'all',
     placement: 'sponsored',
-    onShelf: false,
+    onShelf: true,
     tvl: 25000000,
     managementFee: 0.01,
     protocolFee: '1% a year',
     yieldSource: 'Lending on a newer network, with launch incentives.',
     operators: 'Partner protocol',
     safeIsPaid: true,
+    incentive: { kind: 'protocol', apy: 0.025, token: 'Launch rewards', ends: 'Jan 31, 2027' },
   },
 ]
 

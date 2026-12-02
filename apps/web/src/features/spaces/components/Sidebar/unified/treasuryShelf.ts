@@ -1,6 +1,7 @@
 import type { Holding } from './holdings'
 import type { MockSafe } from './fixtures'
 import { CHAIN_IDS, OPPORTUNITIES } from './defi/opportunities'
+import { sponsoredFirst } from './defi/shelf'
 import type { Opportunity } from './defi/types'
 
 // The DES-201 shelf, plus the vaults the demo's real Safe holds. Names are real products; figures are made up.
@@ -11,6 +12,7 @@ const AAVE = OPPORTUNITIES.find((o) => o.id === 'aave-usdc') as Opportunity
 
 const morphoVault = (id: string, name: string, curator: string, asset: string, apy: number): Opportunity => ({
   ...AAVE,
+  incentive: undefined,
   id,
   name,
   mark: name.slice(0, 2),
@@ -35,6 +37,7 @@ const morphoVault = (id: string, name: string, curator: string, asset: string, a
 const EXTRA: Opportunity[] = [
   {
     ...AAVE,
+    incentive: undefined,
     id: 'aave-weth',
     name: 'Aave WETH',
     asset: 'ETH',
@@ -72,6 +75,7 @@ const EARNED_SHARE_OF_YEAR = 5 / 12
 const fromHolding = (holding: Holding): ShelfRow => ({
   viaApp: true,
   ...AAVE,
+  incentive: undefined,
   id: holding.name,
   name: holding.name,
   mark: holding.name.slice(0, 2),
@@ -90,7 +94,7 @@ export const opportunityFor = (holding: Holding): ShelfRow => {
   return CATALOGUE.find((o) => o.id === id) ?? fromHolding(holding)
 }
 
-/** Your deposits (biggest first), then what's on the shelf and not yet deposited in (best rate first). */
+/** Your positions (biggest first), then what's on the shelf and not yet deposited in: sponsored first, then best rate. */
 export const buildShelf = (holdings: Holding[]): { deposits: ShelfRow[]; opportunities: ShelfRow[] } => {
   const byId = new Map<string, ShelfRow>()
   holdings
@@ -105,7 +109,9 @@ export const buildShelf = (holdings: Holding[]): { deposits: ShelfRow[]; opportu
       byId.set(opportunity.id, row)
     })
   const deposits = [...byId.values()].sort((a, b) => (b.position?.invested ?? 0) - (a.position?.invested ?? 0))
-  const opportunities = CATALOGUE.filter((o) => o.onShelf && !byId.has(o.id)).sort((a, b) => b.apy - a.apy)
+  const opportunities = sponsoredFirst(
+    CATALOGUE.filter((o) => o.onShelf && !byId.has(o.id)).sort((a, b) => b.apy - a.apy),
+  )
   return { deposits, opportunities }
 }
 

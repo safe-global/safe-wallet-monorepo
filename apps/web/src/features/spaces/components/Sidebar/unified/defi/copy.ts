@@ -10,8 +10,17 @@ const compactUsd = new Intl.NumberFormat('en-US', {
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-export const formatUsd = (value: number) => usd.format(value)
-export const formatCompactUsd = (value: number) => compactUsd.format(value)
+let balancesHidden = false
+/** Prototype shortcut: the page sets this on every render, so all balances mask at once. */
+export const setBalancesHidden = (hidden: boolean) => {
+  balancesHidden = hidden
+}
+const HIDDEN = '••••'
+
+export const formatUsd = (value: number) => (balancesHidden ? HIDDEN : usd.format(value))
+export const formatCompactUsd = (value: number) => (balancesHidden ? HIDDEN : compactUsd.format(value))
+/** Market figures like TVL stay visible when balances are hidden. */
+export const formatMarketUsd = (value: number) => compactUsd.format(value)
 export const formatAmount = (value: number) => amount.format(value)
 export const formatApy = (value: number) => percent.format(value)
 
@@ -33,14 +42,15 @@ export const DEFI_V1_COPY = {
     defi: 'Lending, staking and tokenised funds you can use from this Safe. Filter by asset, network and exit time.',
   } satisfies Record<DefiV1Framing, string>,
   assetType: {
-    rwa: { label: 'RWA', hint: 'Real-world assets, like tokenised funds' },
+    tbill: { label: 'T-bill', hint: 'Short-term US government debt, held in a regulated fund' },
+    credit: { label: 'Private credit', hint: 'Rated loans to businesses, held in a regulated fund' },
     lending: { label: 'Lending', hint: 'Lent out to borrowers for interest' },
     staking: { label: 'Staking', hint: 'Helps secure a network for rewards' },
   } satisfies Record<AssetType, { label: string; hint: string }>,
   columns: {
     name: 'Opportunity',
     apy: 'Net APY',
-    type: 'Asset type',
+    type: 'Strategy',
     exit: 'Exit time',
     networks: 'Networks',
     position: 'Your position',
@@ -124,7 +134,7 @@ export const DEFI_V1_COPY = {
     compare: 'Compare',
     groupByOption: {
       asset: 'Asset',
-      type: 'Asset type',
+      type: 'Strategy',
       network: 'Network',
     } satisfies Record<Exclude<GroupBy, 'none'>, string>,
   },
@@ -181,7 +191,7 @@ export const DEFI_V1_COPY = {
     lockedNote: 'Upgrade to Safe Pro to deposit into this option.',
   },
   sections: {
-    investments: 'Your deposits',
+    investments: 'Positions',
     opportunities: 'Opportunities',
   },
   move: {
@@ -272,7 +282,7 @@ export const DEFI_V1_COPY = {
     kyc: 'KYC required',
     liveFor: 'Live for',
     rate: 'Net rate',
-    type: 'Asset type',
+    type: 'Strategy',
     exit: 'Exit time',
     access: 'Access',
     networks: 'Networks',
@@ -284,7 +294,7 @@ export const DEFI_V1_COPY = {
   summary: {
     invested: 'Deposited',
     sections: {
-      investments: 'Your deposits',
+      investments: 'Positions',
       opportunities: 'Opportunities',
       investedBadge: (amount: string) => `${amount} deposited`,
       investmentsSummary: (earned: string, apy: string) => `+${earned} earned YTD · ${apy} blended`,
@@ -434,7 +444,18 @@ export const DEFI_V1_COPY = {
     },
     submit: 'Create proposal',
   },
-  sponsoredHint: "The provider pays to be listed here. It doesn't change its place in the list.",
+  sponsoredHint: 'The provider pays to be listed here, so it shows first in opportunities.',
+  apyCard: {
+    net: 'Net APY',
+    base: 'Base rate',
+    rewards: (count: number) => `${count} reward${count === 1 ? '' : 's'}`,
+    kind: { issuer: 'Issuer reward', protocol: 'Protocol incentive' },
+    ends: (date: string) => `ends ${date}`,
+    average: '7D avg.',
+    note: 'Rates and rewards change and can end. Returns are not guaranteed.',
+    hasRewards: 'Includes rewards',
+  },
+  balances: { hide: 'Hide balances', show: 'Show balances' },
   seePro: 'See Safe Pro',
   workspace: {
     title: 'Treasury',

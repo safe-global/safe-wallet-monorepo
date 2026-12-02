@@ -101,8 +101,9 @@ export const useShell = (): Shell => {
       const next = workspaces.find((w) => w.id === target) ?? workspaces[0]
       if (next.id !== workspace.id)
         update(next.id === 'accounts' ? { context: 'accounts' } : { context: 'workspace', tier: next.id })
-      const current = page ?? pageKey
-      // A Safe's own sidebar has no Workspace pages, so opening a Safe from one lands on its Overview.
+      // Opening a Safe lands on its Overview unless the caller asks for a page; All Safes keeps the page you're on.
+      const current = page ?? (nextSafe ? 'overview' : pageKey)
+      // A Safe's own sidebar has no Workspace pages, so a Workspace page asked for in a Safe lands on its Overview.
       const leavesWorkspacePage = !!nextSafe && !!current && isWorkspacePage(SHELL_PAGES[current])
       return router.push(
         getPickSafeHref(leavesWorkspacePage ? 'overview' : current, {

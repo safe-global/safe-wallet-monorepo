@@ -1,6 +1,6 @@
 import { Fragment, useState, type MouseEvent, type ReactElement } from 'react'
 import Link from 'next/link'
-import { Clock, ListFilter, Orbit, Plus, Repeat2, Search } from 'lucide-react'
+import { Clock, Eye, EyeOff, ListFilter, Orbit, Plus, Repeat2, Search } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
@@ -20,7 +20,10 @@ import { cn } from '@safe-global/views/utils/cn'
 import { formatSafeCount, type MockSafe } from './fixtures'
 import { MoneyPageHeader } from './PageTabs'
 import { formatApy, useSafeHoldings, useWorkspaceHoldings } from './holdings'
-import { PAGE_MAIN_CLASS, Panel, usd } from './HomePages'
+import { PAGE_MAIN_CLASS, Panel } from './HomePages'
+import { ApyValue } from './defi/components/ApyCell'
+import { DEFI_V1_COPY, formatCompactUsd, formatUsd, setBalancesHidden } from './defi/copy'
+import type { AssetType } from './defi/types'
 import { Stat } from './StatCard'
 import { PlanNote } from './FreePages'
 import { getShellLink, isFreeView, SHELL_PAGES, type ShellPageKey } from './shellPages'
@@ -37,9 +40,6 @@ const linkTo = (shell: Shell, key: ShellPageKey, safe?: string) => {
 }
 
 type Href = ReturnType<typeof linkTo>
-
-const formatWholeUsd = (value: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
 
 const percent = (value: number, total: number) => (total > 0 ? `${Math.round((value / total) * 100)}%` : '–')
 
@@ -146,7 +146,7 @@ const TreasurySummary = ({ parts }: { parts: Part[] }) => {
     <Panel>
       <Stat
         label="Total"
-        value={usd(total)}
+        value={formatCompactUsd(total)}
         bar={<StackedBar parts={parts} />}
         caption={
           <span className="flex flex-wrap items-center gap-x-5">
@@ -166,7 +166,26 @@ const TreasurySummary = ({ parts }: { parts: Part[] }) => {
   )
 }
 
-const COLUMNS = ['Net APY', 'Asset type', 'Exit time', 'Networks']
+/** Masks every dollar amount on the page and in its drawer and dialog; rates and TVL stay visible. */
+const useHiddenBalances = () => {
+  const [isHidden, setHidden] = useState(false)
+  setBalancesHidden(isHidden)
+  const button = (
+    <Button
+      variant="outline"
+      size="icon"
+      onClick={() => setHidden((current) => !current)}
+      aria-label={isHidden ? DEFI_V1_COPY.balances.show : DEFI_V1_COPY.balances.hide}
+      aria-pressed={isHidden}
+      data-testid="unified-hide-balances"
+    >
+      {isHidden ? <EyeOff /> : <Eye />}
+    </Button>
+  )
+  return button
+}
+
+const COLUMNS = ['Net APY', 'Strategy', 'Exit time', 'Networks']
 const COLUMN_WIDTHS = ['', 'w-24', 'w-28', 'w-28', 'w-24', 'w-56', 'w-28']
 const BAND_CELL = 'bg-foreground/[0.03] py-0!'
 const BAND_LABEL = 'text-xs font-semibold uppercase text-muted-foreground'
@@ -219,7 +238,9 @@ const ShelfRowView = ({
           </div>
         </div>
       </TableCell>
-      <TableCell className="font-semibold tabular-nums">{formatApy(row.apy)}</TableCell>
+      <TableCell>
+        <ApyValue opportunity={row} />
+      </TableCell>
       <TableCell>
         <ClassBadge type={row.type} />
       </TableCell>
@@ -236,8 +257,8 @@ const ShelfRowView = ({
         {position ? (
           <span className="flex min-w-0 flex-col gap-0.5 tabular-nums">
             <span className="flex items-center gap-2">
-              <span className="font-semibold">{usd(position.invested)}</span>
-              {position.earned > 0 && <Badge variant="brand">+{usd(position.earned)}</Badge>}
+              <span className="font-semibold">{formatCompactUsd(position.invested)}</span>
+              {position.earned > 0 && <Badge variant="brand">+{formatCompactUsd(position.earned)}</Badge>}
             </span>
             {isAcrossSafes && (
               <span className="truncate text-xs text-muted-foreground">In {safeNames(position.safes)}</span>
@@ -295,7 +316,7 @@ const ShelfTable = ({
   <Card radius="xl" size="none" bordered className={shellCss.surfaceCard}>
     <CardContent>
       <Table
-        aria-label="Your deposits and opportunities"
+        aria-label="Positions and opportunities"
         variant="panel"
         className="table-fixed min-w-[960px] [&_td]:px-4 [&_th]:px-4"
       >
@@ -307,7 +328,7 @@ const ShelfTable = ({
         <TableHeader>
           <TableRow data-no-hover>
             <TableHead className="text-xs text-muted-foreground">
-              {isFree ? 'Opportunities' : 'Your deposits'}
+              {isFree ? 'Opportunities' : 'Positions'}
               <Badge variant="subtle" className="ml-2">
                 {isFree ? opportunities.length : deposits.length}
               </Badge>
@@ -387,10 +408,11 @@ const ShelfTable = ({
 )
 
 const TYPE_OPTIONS = [
-  { value: 'all', label: 'All types' },
-  { value: 'lending', label: 'Lending' },
-  { value: 'staking', label: 'Staking' },
-  { value: 'rwa', label: 'RWA' },
+  { value: 'all', label: 'All strategies' },
+  ...(Object.keys(DEFI_V1_COPY.assetType) as AssetType[]).map((type) => ({
+    value: type,
+    label: DEFI_V1_COPY.assetType[type].label,
+  })),
 ]
 
 const ASSET_OPTIONS = ['all', 'USDC', 'ETH']
@@ -403,6 +425,7 @@ const matches = (row: ShelfRow, query: string) =>
  * Safe or every Safe in the Workspace. A row opens the DES-201 fact sheet; Deposit, Swap and Bridge open its dialog.
  */
 const FullTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
+  const hideBalancesButton = useHiddenBalances()
   const isAcrossSafes = !shell.safe
   const safeSummary = useSafeHoldings(shell.pickedSafe)
   const workspaceSummary = useWorkspaceHoldings(isAcrossSafes ? shell.workspace.safes : [])
@@ -420,14 +443,14 @@ const FullTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
       label: 'Idle',
       value: idle.reduce((sum, h) => sum + h.value, 0),
       className: 'bg-foreground/25',
-      format: usd,
+      format: formatCompactUsd,
       breakdown: shade(idleSlices, ['bg-foreground/50', 'bg-foreground/30', 'bg-foreground/15']),
     },
     {
       label: 'Deposited',
       value: shelf.deposits.reduce((sum, row) => sum + (row.position?.invested ?? 0), 0),
       className: 'bg-badge-dot-success',
-      format: usd,
+      format: formatCompactUsd,
       breakdown: shade(
         shelf.deposits.map((row) => ({ label: row.name, value: row.position?.invested ?? 0 })),
         ['bg-badge-dot-success', 'bg-badge-dot-success/60', 'bg-badge-dot-success/30'],
@@ -437,7 +460,7 @@ const FullTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
       label: 'Earned',
       value: shelf.deposits.reduce((sum, row) => sum + (row.position?.earned ?? 0), 0),
       className: 'bg-chart-3',
-      format: formatWholeUsd,
+      format: formatUsd,
       breakdown: shade(
         shelf.deposits.map((row) => ({ label: row.name, value: row.position?.earned ?? 0 })),
         ['bg-chart-3', 'bg-chart-3/60', 'bg-chart-3/30'],
@@ -492,6 +515,7 @@ const FullTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
             />
           </InputGroup>
           <div className="flex flex-wrap items-center gap-2">
+            {hideBalancesButton}
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" data-testid="unified-treasury-filter" />}>
                 <ListFilter />
@@ -500,7 +524,7 @@ const FullTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>Asset type</DropdownMenuLabel>
+                  <DropdownMenuLabel>Strategy</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={typeFilter} onValueChange={(value) => setTypeFilter(value as string)}>
                     {TYPE_OPTIONS.map((option) => (
                       <DropdownMenuRadioItem key={option.value} value={option.value}>
@@ -575,6 +599,7 @@ const FullTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
  * for every Safe, so they wait for Starter.
  */
 const FreeTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
+  const hideBalancesButton = useHiddenBalances()
   const { safes } = shell.workspace
   const [query, setQuery] = useState('')
   const [isShowingAll, setShowingAll] = useState(false)
@@ -596,7 +621,7 @@ const FreeTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
       <Panel>
         <Stat
           label="Total value"
-          value={usd(total)}
+          value={formatCompactUsd(total)}
           caption={
             best
               ? `Best rate on the shelf: ${formatApy(best.apy)} on ${best.asset}, with ${best.name}`
@@ -620,6 +645,7 @@ const FreeTreasuryPage = ({ shell }: { shell: Shell }): ReactElement => {
             />
           </InputGroup>
           <div className="flex flex-wrap items-center gap-2">
+            {hideBalancesButton}
             <Button variant="outline" onClick={() => openHub('swap')}>
               <Repeat2 aria-hidden />
               Swap

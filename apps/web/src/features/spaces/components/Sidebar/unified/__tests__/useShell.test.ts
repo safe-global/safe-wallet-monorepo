@@ -77,16 +77,13 @@ describe('useShell', () => {
     expect(result.current.pickedSafe?.balance).toBeNaN()
   })
 
-  it('keeps the page when another Safe is picked', () => {
+  it('opens the Overview of another Safe picked from any page', () => {
     open('/transactions/queue', { safe: TREASURY, spaceId: MOCK_SPACE_ID })
     const { result } = renderHook(() => useShell())
 
     act(() => void result.current.pickSafe('business', OPS))
 
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/spaces/transactions',
-      query: { spaceId: MOCK_SPACE_ID, safe: OPS },
-    })
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/home', query: { safe: OPS, spaceId: MOCK_SPACE_ID } })
   })
 
   it('opens a requested page for the picked Safe instead of the current one', () => {
