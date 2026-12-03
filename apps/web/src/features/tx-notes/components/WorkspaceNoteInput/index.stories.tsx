@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { withMockProvider } from '@/storybook/decorators'
 import { storyNote } from '../../public/services/workspaceNotesStoryData'
 import type { WorkspaceNoteAccessState } from '../../types'
-import TxNoteInput from './index'
+import WorkspaceNoteInput from './index'
 
 const READY: WorkspaceNoteAccessState = {
   access: 'ready',
@@ -14,8 +14,8 @@ const READY: WorkspaceNoteAccessState = {
 
 // The note field on the Review step: for the Workspace only, 280 characters, written once by the proposer.
 const meta = {
-  title: 'Features/TxNotes/TxNoteInput',
-  component: TxNoteInput,
+  title: 'Features/TxNotes/WorkspaceNoteInput',
+  component: WorkspaceNoteInput,
   parameters: { layout: 'padded' },
   args: { onChange: () => {}, accessState: READY },
   decorators: [
@@ -26,7 +26,7 @@ const meta = {
     ),
     withMockProvider({ shadcn: true, withPaper: true }),
   ],
-} satisfies Meta<typeof TxNoteInput>
+} satisfies Meta<typeof WorkspaceNoteInput>
 
 export default meta
 type Story = StoryObj<typeof meta>

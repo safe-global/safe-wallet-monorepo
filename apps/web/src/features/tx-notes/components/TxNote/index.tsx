@@ -9,7 +9,7 @@ import { useHasFeature } from '@/hooks/useChains'
 import { logError } from '@/services/exceptions'
 import { useAppDispatch } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
-import PrivateNote from '../PrivateNote'
+import NoteBlock from '../NoteBlock'
 import PublicNote from '../PublicNote'
 import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
 import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
@@ -37,13 +37,13 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
   }, [noteRef, deleteNote, dispatch])
 
   if (!note || !noteRef) return null
-  if (note.hidden) return <PrivateNote variant="hidden" upgradeHref={getPlansHref(noteRef.spaceId)} />
+  if (note.hidden) return <NoteBlock variant="hidden" upgradeHref={getPlansHref(noteRef.spaceId)} />
 
   const createdAt = getNoteCreatedAt(note)
 
   return (
-    <PrivateNote
-      variant="private"
+    <NoteBlock
+      variant="workspace"
       text={note.text ?? ''}
       author={getNoteAuthor(note)}
       createdAt={createdAt}
@@ -60,7 +60,7 @@ const PublicNoteBlock = ({ txDetails }: { txDetails: TransactionDetails }): Reac
     isMultisigDetailedExecutionInfo(txDetails.detailedExecutionInfo) && txDetails.detailedExecutionInfo.proposer
 
   return (
-    <PrivateNote
+    <NoteBlock
       variant="public"
       text={txDetails.note}
       author={

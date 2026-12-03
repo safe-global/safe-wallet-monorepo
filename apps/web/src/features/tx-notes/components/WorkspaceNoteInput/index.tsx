@@ -97,7 +97,7 @@ const LockedField = ({ copy, state }: { copy: LockedCopy; state: WorkspaceNoteAc
   </div>
 )
 
-export default function TxNoteInput({
+export default function WorkspaceNoteInput({
   onChange,
   accessState,
   defaultValue = '',

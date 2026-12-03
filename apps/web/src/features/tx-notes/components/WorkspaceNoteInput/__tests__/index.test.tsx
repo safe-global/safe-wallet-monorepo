@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { fireEvent, waitFor, screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
-import TxNoteInput from '..'
+import WorkspaceNoteInput from '..'
 import * as analytics from '@/services/analytics'
 import type { WorkspaceNoteAccessState } from '../../../types'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES } from '../../../constants'
@@ -26,13 +26,13 @@ const accessStateBuilder = (overrides: Partial<WorkspaceNoteAccessState> = {}): 
   ...overrides,
 })
 
-describe('TxNoteInput', () => {
+describe('WorkspaceNoteInput', () => {
   const mockOnChange = jest.fn()
   let accessState: WorkspaceNoteAccessState
 
   // Helper functions to reduce code duplication
   const setupInput = () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
     return screen.getByLabelText('Workspace note') as HTMLInputElement
   }
 
@@ -53,7 +53,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should render with default empty value', () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
     expect(input).toBeInTheDocument()
@@ -63,7 +63,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should say who reads the note and that it can only be deleted, for the delete window', () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     expect(screen.getByText('Workspace note')).toBeInTheDocument()
     expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
@@ -72,7 +72,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should call onChange when user types', async () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -85,7 +85,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should update character counter as user types', async () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -103,7 +103,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should enforce maximum length of 280 characters', async () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
     const longText = 'a'.repeat(300)
@@ -118,7 +118,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should not track analytics on focus without changes', () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -129,7 +129,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should not track analytics when note is empty on blur', async () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -144,7 +144,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should track analytics when note is changed and non-empty on blur', async () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -192,7 +192,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should allow clearing the input', async () => {
-    render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
+    render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     const input = screen.getByLabelText('Workspace note') as HTMLInputElement
 
@@ -216,7 +216,7 @@ describe('TxNoteInput', () => {
   describe('when the proposer cannot write a note', () => {
     const renderWith = (overrides: Partial<WorkspaceNoteAccessState>) => {
       const state = accessStateBuilder(overrides)
-      render(<TxNoteInput onChange={mockOnChange} accessState={state} />)
+      render(<WorkspaceNoteInput onChange={mockOnChange} accessState={state} />)
       return state
     }
 

@@ -3,20 +3,20 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/hooks/useChains'
 import TxNote from '../TxNote'
-import TxNoteInput from '../TxNoteInput'
+import WorkspaceNoteInput from '../WorkspaceNoteInput'
 import PublicNoteInput from '../PublicNoteInput'
 import { useWorkspaceNoteAccess } from '../../hooks/useWorkspaceNoteAccess'
 import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
 import { useWorkspaceNoteDraft } from '../../public/hooks/useWorkspaceNoteDraft'
 
-const WorkspaceNoteInput = ({ onChange }: { onChange: (note: string) => void }): ReactElement | null => {
+const WorkspaceNoteField = ({ onChange }: { onChange: (note: string) => void }): ReactElement | null => {
   const accessState = useWorkspaceNoteAccess()
   const { getDraft } = useWorkspaceNoteDraft()
   if (!accessState) return null
 
   return (
     <div className="pt-6">
-      <TxNoteInput onChange={onChange} accessState={accessState} defaultValue={getDraft()} />
+      <WorkspaceNoteInput onChange={onChange} accessState={accessState} defaultValue={getDraft()} />
     </div>
   )
 }
@@ -43,7 +43,7 @@ export default function TxNoteForm({
     )
   }
 
-  if (isWorkspaceNotes) return <WorkspaceNoteInput onChange={onChange} />
+  if (isWorkspaceNotes) return <WorkspaceNoteField onChange={onChange} />
 
   return (
     <div className="pt-6">

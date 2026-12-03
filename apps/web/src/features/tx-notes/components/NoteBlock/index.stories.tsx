@@ -3,22 +3,22 @@ import { withMockProvider } from '@/storybook/decorators'
 import { AppRoutes } from '@/config/routes'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MS } from '../../constants'
 import { storyNote, toNoteProps } from '../../public/services/workspaceNotesStoryData'
-import PrivateNote from './index'
+import NoteBlock from './index'
 
 // The block a signer reads a note in, in the Safe: transaction details and the confirm screen.
 const meta = {
-  title: 'Features/TxNotes/PrivateNote',
-  component: PrivateNote,
+  title: 'Features/TxNotes/NoteBlock',
+  component: NoteBlock,
   parameters: { layout: 'padded' },
   decorators: [withMockProvider({ shadcn: true, withPaper: true })],
-} satisfies Meta<typeof PrivateNote>
+} satisfies Meta<typeof NoteBlock>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 const note = (key: Parameters<typeof storyNote>[0]) => toNoteProps(storyNote(key))
 
-export const Private: Story = { args: { variant: 'private', ...note('invoice') } }
+export const Workspace: Story = { args: { variant: 'workspace', ...note('invoice') } }
 
 const deletable = () => {
   const props = note('mine')
@@ -26,13 +26,13 @@ const deletable = () => {
 }
 
 /** The author's own note in its first 10 minutes: it can be deleted, never edited */
-export const JustWritten: Story = { args: { variant: 'private', ...deletable() } }
+export const JustWritten: Story = { args: { variant: 'workspace', ...deletable() } }
 
 /** The limit, 280 characters, in full */
-export const PrivateLong: Story = { args: { variant: 'private', ...note('long') } }
+export const WorkspaceLong: Story = { args: { variant: 'workspace', ...note('long') } }
 
 /** A note that pushes the signer. The link is plain text and the label says who wrote it. */
-export const Pressure: Story = { args: { variant: 'private', ...note('pressure') } }
+export const Pressure: Story = { args: { variant: 'workspace', ...note('pressure') } }
 
 /** After a downgrade or the end of a trial: the note is kept, members cannot read it */
 export const Hidden: Story = { args: { variant: 'hidden', upgradeHref: AppRoutes.spaces.plans } }
@@ -43,15 +43,15 @@ export const Public: Story = {
 }
 
 export const AllVariants: Story = {
-  args: { variant: 'private' },
+  args: { variant: 'workspace' },
   render: () => (
     <div className="flex max-w-2xl flex-col gap-4">
-      <PrivateNote variant="private" {...note('invoice')} />
-      <PrivateNote variant="private" {...deletable()} />
-      <PrivateNote variant="private" {...note('long')} />
-      <PrivateNote variant="private" {...note('pressure')} />
-      <PrivateNote variant="hidden" upgradeHref={AppRoutes.spaces.plans} />
-      <PrivateNote variant="public" text="Monthly contributor payroll, batch 2 of 3" author="transaction creator" />
+      <NoteBlock variant="workspace" {...note('invoice')} />
+      <NoteBlock variant="workspace" {...deletable()} />
+      <NoteBlock variant="workspace" {...note('long')} />
+      <NoteBlock variant="workspace" {...note('pressure')} />
+      <NoteBlock variant="hidden" upgradeHref={AppRoutes.spaces.plans} />
+      <NoteBlock variant="public" text="Monthly contributor payroll, batch 2 of 3" author="transaction creator" />
     </div>
   ),
 }

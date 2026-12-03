@@ -19,9 +19,9 @@ import { cn } from '@safe-global/views/utils/cn'
 import useNow from '@/hooks/useNow'
 import { formatNoteDate } from '../../utils'
 
-type PrivateNoteProps = {
-  /** `private`: Workspace members only. `hidden`: the plan no longer includes notes. `public`: anyone can read it */
-  variant: 'private' | 'hidden' | 'public'
+type NoteBlockProps = {
+  /** `workspace`: Workspace members only. `hidden`: the plan no longer includes notes. `public`: anyone can read it */
+  variant: 'workspace' | 'hidden' | 'public'
   text?: string
   /** Who wrote it: a member's name, or the proposer's address for a public note */
   author?: ReactNode
@@ -35,13 +35,13 @@ type PrivateNoteProps = {
 }
 
 const LABELS = {
-  private: { icon: Users, title: 'Workspace note', scope: 'Members only · Off-chain' },
+  workspace: { icon: Users, title: 'Workspace note', scope: 'Members only · Off-chain' },
   hidden: { icon: Users, title: 'Workspace note', scope: 'Off-chain' },
   public: { icon: Globe, title: 'Public note', scope: 'Visible to anyone' },
 }
 
 const HINTS = {
-  private:
+  workspace:
     'Written by a member of your Workspace. Only members can read it. It is not part of the transaction and Safe does not verify it.',
   hidden: 'Your Workspace keeps this note. Members can read it again on Safe Pro.',
   public: 'Stored with the transaction. Anyone who looks up this transaction can read it.',
@@ -83,7 +83,7 @@ const DeleteNote = ({ deleteUntil, onDelete }: { deleteUntil: number; onDelete: 
 }
 
 /** A transaction's note, set apart from the transaction data so it never reads as something Safe checked */
-const PrivateNote = ({
+const NoteBlock = ({
   variant,
   text,
   author,
@@ -92,7 +92,7 @@ const PrivateNote = ({
   onDelete,
   upgradeHref,
   className,
-}: PrivateNoteProps): ReactElement => {
+}: NoteBlockProps): ReactElement => {
   const { icon: Icon, title, scope } = LABELS[variant]
 
   return (
@@ -164,4 +164,4 @@ const PrivateNote = ({
   )
 }
 
-export default PrivateNote
+export default NoteBlock
