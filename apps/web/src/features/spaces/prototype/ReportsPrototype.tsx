@@ -2,38 +2,34 @@ import { ReportsPage } from '@safe-global/views/features/spaces/components/Repor
 
 import { useCopyValue } from './hooks/useCopyValue'
 import { useReport } from './hooks/useReport'
-import { useReportCurrency } from './hooks/useReportCurrency'
 import { useReportExport } from './hooks/useReportExport'
-import type { ReportScenario } from './reportScenario'
+import { useReportNavigation } from './hooks/useReportNavigation'
+import { DEFAULT_SCENARIO, type ReportsScenario } from './reportScenario'
 
-type ReportsPrototypeProps = {
-  scenario?: ReportScenario
-  isAdmin?: boolean
-  onChoosePlan?: () => void
-  onUnavailableAction?: () => void
+export type ReportsPrototypeProps = Partial<ReportsScenario> & {
+  onChangeCurrency: () => void
+  onChoosePlan: () => void
+  onAddAccounts: () => void
 }
 
-const noop = (): void => undefined
-
 export const ReportsPrototype = ({
-  scenario = 'active',
-  isAdmin = true,
-  onChoosePlan = noop,
-  onUnavailableAction = noop,
+  onChangeCurrency,
+  onChoosePlan,
+  onAddAccounts,
+  ...overrides
 }: ReportsPrototypeProps) => {
-  const { selected, ...currency } = useReportCurrency()
-  const { snapshots, ...report } = useReport(scenario, isAdmin, selected)
-  const copy = useCopyValue()
-  const reportExport = useReportExport(scenario, snapshots)
+  const scenario = { ...DEFAULT_SCENARIO, ...overrides }
+  const { snapshots, ...report } = useReport(scenario)
 
   return (
     <ReportsPage
-      {...currency}
       {...report}
-      {...reportExport}
-      {...copy}
+      {...useReportNavigation(scenario)}
+      {...useReportExport(scenario, snapshots)}
+      {...useCopyValue()}
+      onChangeCurrency={onChangeCurrency}
       onChoosePlan={onChoosePlan}
-      onUnavailableAction={onUnavailableAction}
+      onAddAccounts={onAddAccounts}
     />
   )
 }

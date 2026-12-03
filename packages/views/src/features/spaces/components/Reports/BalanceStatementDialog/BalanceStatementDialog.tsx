@@ -19,13 +19,11 @@ import type { BalanceStatement } from '../types'
 
 export const BalanceStatementDialog = ({
   statement,
-  copiedValue,
   onClose,
   onDownload,
   onCopy,
 }: {
   statement?: BalanceStatement
-  copiedValue?: string
   onClose: () => void
   onDownload: () => void
   onCopy: (value: string) => void
@@ -39,7 +37,7 @@ export const BalanceStatementDialog = ({
               <Typography variant="paragraph-small" color="muted">
                 {statement.workspaceName}
               </Typography>
-              <DialogTitle className="text-2xl font-semibold">Balance statement</DialogTitle>
+              <DialogTitle className="text-2xl font-bold">Balance statement</DialogTitle>
               <DialogDescription>{statement.asOf}</DialogDescription>
             </div>
             <div className="flex flex-col gap-1.5 sm:items-end">
@@ -47,15 +45,10 @@ export const BalanceStatementDialog = ({
                 Total balance
               </Typography>
               <div className="flex items-center gap-1">
-                <Typography variant="h2" as="p" className="select-all">
+                <Typography variant="h2" as="p" className="whitespace-nowrap select-all">
                   {statement.total}
                 </Typography>
-                <CopyValueButton
-                  value={statement.totalCopyValue}
-                  label="Copy total balance"
-                  copiedValue={copiedValue}
-                  onCopy={onCopy}
-                />
+                <CopyValueButton value={statement.totalCopyValue} label="Copy total balance" onCopy={onCopy} />
               </div>
             </div>
           </div>
@@ -69,7 +62,7 @@ export const BalanceStatementDialog = ({
                 <TableHead className="text-muted-foreground max-md:hidden">Network</TableHead>
                 <TableHead className="text-right text-muted-foreground">Quantity</TableHead>
                 <TableHead className="text-right text-muted-foreground max-md:hidden">Price</TableHead>
-                <TableHead className="text-right text-muted-foreground">Value</TableHead>
+                <TableHead className="text-right text-muted-foreground">Balance</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -96,13 +89,13 @@ export const BalanceStatementDialog = ({
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Typography variant="paragraph-small-medium">{line.asset}</Typography>
-                          {line.protocol && <Badge variant="secondary">{line.protocol}</Badge>}
+                          {line.protocol && <Badge variant="subtle">{line.protocol}</Badge>}
                         </div>
                       </TableCell>
                       <TableCell className="max-md:hidden">{line.network}</TableCell>
                       <TableCell className="text-right tabular-nums">{line.quantity}</TableCell>
                       <TableCell className="text-right tabular-nums max-md:hidden">{line.price}</TableCell>
-                      <TableCell className="text-right tabular-nums">{line.value}</TableCell>
+                      <TableCell className="text-right tabular-nums">{line.balance}</TableCell>
                     </TableRow>
                   ))}
                 </Fragment>

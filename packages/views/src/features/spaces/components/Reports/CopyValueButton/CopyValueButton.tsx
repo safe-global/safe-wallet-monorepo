@@ -1,28 +1,27 @@
 import type { ReactElement } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Copy } from 'lucide-react'
 
 import { Button } from '@safe-global/views/components/ui/button'
 
 export const CopyValueButton = ({
   value,
   label,
-  copiedValue,
   onCopy,
 }: {
   value: string
   label: string
-  copiedValue?: string
   onCopy: (value: string) => void
 }): ReactElement => (
   <Button
-    variant="ghost"
+    variant="ghost-muted"
     size="icon-sm"
     aria-label={label}
+    title="Copy"
     onClick={(event) => {
       event.stopPropagation()
       onCopy(value)
     }}
   >
-    {copiedValue === value ? <Check /> : <Copy />}
+    <Copy />
   </Button>
 )

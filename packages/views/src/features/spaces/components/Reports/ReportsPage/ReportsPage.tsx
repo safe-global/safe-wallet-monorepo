@@ -1,107 +1,114 @@
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
+import { Lock } from 'lucide-react'
+
+import { Typography } from '@safe-global/views/components/ui/typography'
 
 import { BalanceStatementDialog } from '../BalanceStatementDialog'
 import { BalanceSummaryCard } from '../BalanceSummaryCard'
+import { ReportsEmpty } from '../ReportsEmpty'
 import { ReportsHeader } from '../ReportsHeader'
+import { ReportsLoadFailed } from '../ReportsLoadFailed'
+import { ReportsLocked } from '../ReportsLocked'
 import { ReportsNotices } from '../ReportsNotices'
+import { ReportsSkeleton } from '../ReportsSkeleton'
 import { ReportsTable } from '../ReportsTable'
-import { ReportsUnavailable } from '../ReportsUnavailable'
-import type { BalanceStatement, ReportBar, ReportCurrencyOption, ReportRow, ReportsNotice } from '../types'
+import type { BalanceStatement, BreakdownView, ReportChart, ReportRow, ReportsNotice } from '../types'
 
 export type ReportsPageProps = {
+  status: 'ready' | 'loading' | 'failed' | 'empty' | 'locked'
   currency: string
-  currencies: ReportCurrencyOption[]
+  isAdmin: boolean
   total: string
   totalCopyValue: string
-  copiedValue?: string
-  bars: ReportBar[]
+  chart: ReportChart
   rows: ReportRow[]
-  unavailable?: { title: string; description: string; actionLabel?: string }
-  exportError?: string
+  lockNote?: string
   planNotice?: ReportsNotice
   unreadNotice?: ReportsNotice
+  exportError?: string
+  openRowId?: string
+  loadingRowId?: string
+  breakdownView: BreakdownView
+  openSafeLineIds: string[]
   exportingRowId?: string
   statement?: BalanceStatement
-  onCurrencyChange: (currency: string) => void
+  onChangeCurrency: () => void
   onCopy: (value: string) => void
+  onToggleRow: (id: string) => void
+  onSelectPoint: (id: string) => void
+  onBreakdownViewChange: (view: BreakdownView) => void
+  onToggleSafeLine: (id: string) => void
   onExport: (id: string) => void
   onCloseStatement: () => void
   onDownload: () => void
   onChoosePlan: () => void
-  onRetry: () => void
-  onUnavailableAction: () => void
+  onAddAccounts: () => void
+  onRetryUnread: () => void
+  onReload: () => void
 }
 
-export const ReportsPage = ({
-  currency,
-  currencies,
-  total,
-  totalCopyValue,
-  copiedValue,
-  bars,
-  rows,
-  unavailable,
-  exportError,
-  planNotice,
-  unreadNotice,
-  exportingRowId,
-  statement,
-  onCurrencyChange,
-  onCopy,
-  onExport,
-  onCloseStatement,
-  onDownload,
-  onChoosePlan,
-  onRetry,
-  onUnavailableAction,
-}: ReportsPageProps): ReactElement => {
-  const [openRowId, setOpenRowId] = useState<string>()
+const ReportBody = (props: ReportsPageProps): ReactElement => (
+  <>
+    <ReportsNotices
+      exportError={props.exportError}
+      planNotice={props.planNotice}
+      unreadNotice={props.unreadNotice}
+      onChoosePlan={props.onChoosePlan}
+      onRetryUnread={props.onRetryUnread}
+    />
+    <BalanceSummaryCard
+      total={props.total}
+      totalCopyValue={props.totalCopyValue}
+      chart={props.chart}
+      onSelectPoint={props.onSelectPoint}
+      onCopy={props.onCopy}
+    />
+    <div className="flex flex-col gap-4">
+      <ReportsTable
+        rows={props.rows}
+        openRowId={props.openRowId}
+        loadingRowId={props.loadingRowId}
+        breakdownView={props.breakdownView}
+        openSafeLineIds={props.openSafeLineIds}
+        exportingRowId={props.exportingRowId}
+        onToggleRow={props.onToggleRow}
+        onBreakdownViewChange={props.onBreakdownViewChange}
+        onToggleSafeLine={props.onToggleSafeLine}
+        onExport={props.onExport}
+        onCopy={props.onCopy}
+      />
+      {props.lockNote && (
+        <Typography variant="paragraph-small" color="muted" as="p" className="flex items-center gap-2">
+          <Lock className="size-3.5" />
+          {props.lockNote}
+        </Typography>
+      )}
+    </div>
+    <BalanceStatementDialog
+      statement={props.statement}
+      onClose={props.onCloseStatement}
+      onDownload={props.onDownload}
+      onCopy={props.onCopy}
+    />
+  </>
+)
+
+export const ReportsPage = (props: ReportsPageProps): ReactElement => {
+  const { status } = props
+  const hasReport = status === 'ready' || status === 'loading'
 
   return (
     <div className="flex flex-col gap-6">
       <ReportsHeader
-        currency={unavailable ? undefined : currency}
-        currencies={currencies}
-        onCurrencyChange={onCurrencyChange}
+        currency={hasReport ? props.currency : undefined}
+        canChangeCurrency={props.isAdmin}
+        onChangeCurrency={props.onChangeCurrency}
       />
-
-      {unavailable ? (
-        <ReportsUnavailable {...unavailable} onAction={onUnavailableAction} />
-      ) : (
-        <>
-          <ReportsNotices
-            exportError={exportError}
-            planNotice={planNotice}
-            unreadNotice={unreadNotice}
-            onChoosePlan={onChoosePlan}
-            onRetry={onRetry}
-          />
-          <BalanceSummaryCard
-            total={total}
-            totalCopyValue={totalCopyValue}
-            copiedValue={copiedValue}
-            bars={bars}
-            onSelectBar={setOpenRowId}
-            onCopy={onCopy}
-          />
-          <ReportsTable
-            rows={rows}
-            openRowId={openRowId}
-            exportingRowId={exportingRowId}
-            copiedValue={copiedValue}
-            onToggleRow={(id) => setOpenRowId(id === openRowId ? undefined : id)}
-            onExport={onExport}
-            onCopy={onCopy}
-          />
-          <BalanceStatementDialog
-            statement={statement}
-            copiedValue={copiedValue}
-            onClose={onCloseStatement}
-            onDownload={onDownload}
-            onCopy={onCopy}
-          />
-        </>
-      )}
+      {status === 'locked' && <ReportsLocked canChoosePlan={props.isAdmin} onChoosePlan={props.onChoosePlan} />}
+      {status === 'empty' && <ReportsEmpty canAddAccounts={props.isAdmin} onAddAccounts={props.onAddAccounts} />}
+      {status === 'failed' && <ReportsLoadFailed onReload={props.onReload} />}
+      {status === 'loading' && <ReportsSkeleton />}
+      {status === 'ready' && <ReportBody {...props} />}
     </div>
   )
 }

@@ -8,13 +8,17 @@ export type SampleAsset = {
   priceUsd: number
 }
 
+export type SampleChain = { name: string; chainId: number; logoUri: string; assets: SampleAsset[] }
+
 export type SampleSafe = {
   name: string
   address: string
   /** Balances that do not move between months, so the change column shows "No change". */
   isStatic: boolean
-  chains: { name: string; chainId: number; assets: SampleAsset[] }[]
+  chains: SampleChain[]
 }
+
+export type SampleCurrencyChange = { from: string; code: string }
 
 export type SampleCurrency = {
   code: string
@@ -25,16 +29,8 @@ export type SampleCurrency = {
   usdPrice?: number
 }
 
-export type SampleMonth = {
-  id: string
-  label: string
-  shortLabel: string
-  asOf: string
-  asOfIso: string
-  fileDate: string
-  step: number
-  priceScale: number
-}
+const chainLogo = (chainId: number): string =>
+  `mock-assets/safe-transaction-assets.safe.global/chains/${chainId}/chain_logo.webp`
 
 const ETH_USD = 3412.55
 const BTC_USD = 96210
@@ -96,7 +92,6 @@ export const SAMPLE_DEFAULT_CURRENCY = SAMPLE_CURRENCIES[0]
 
 export const SAMPLE_WORKSPACE_NAME = 'Acme Treasury'
 export const SAMPLE_WORKSPACE_SLUG = 'acme-treasury'
-export const SAMPLE_TRIAL_END = '31 December 2026'
 export const SAMPLE_UNREADABLE_SAFE = 'Revenue inflows'
 
 export const SAMPLE_SAFES: SampleSafe[] = [
@@ -108,6 +103,7 @@ export const SAMPLE_SAFES: SampleSafe[] = [
       {
         name: 'Ethereum',
         chainId: 1,
+        logoUri: chainLogo(1),
         assets: [
           token('ETH', 'Ether', '', 412.5, ETH_USD),
           token('USDC', 'USD Coin', USDC_ETHEREUM, 2150000, 1),
@@ -119,6 +115,7 @@ export const SAMPLE_SAFES: SampleSafe[] = [
       {
         name: 'Arbitrum',
         chainId: 42161,
+        logoUri: chainLogo(42161),
         assets: [token('USDC', 'USD Coin', USDC_ARBITRUM, 340000.5, 1), token('ETH', 'Ether', '', 12.04, ETH_USD)],
       },
     ],
@@ -131,9 +128,15 @@ export const SAMPLE_SAFES: SampleSafe[] = [
       {
         name: 'Ethereum',
         chainId: 1,
+        logoUri: chainLogo(1),
         assets: [token('USDC', 'USD Coin', USDC_ETHEREUM, 185400.12, 1), token('ETH', 'Ether', '', 6.3, ETH_USD)],
       },
-      { name: 'Base', chainId: 8453, assets: [token('USDC', 'USD Coin', USDC_BASE, 42310, 1)] },
+      {
+        name: 'Base',
+        chainId: 8453,
+        logoUri: chainLogo(8453),
+        assets: [token('USDC', 'USD Coin', USDC_BASE, 42310, 1)],
+      },
     ],
   },
   {
@@ -144,6 +147,7 @@ export const SAMPLE_SAFES: SampleSafe[] = [
       {
         name: 'Base',
         chainId: 8453,
+        logoUri: chainLogo(8453),
         assets: [token('USDC', 'USD Coin', USDC_BASE, 96000, 1), token('ETH', 'Ether', '', 0.8, ETH_USD)],
       },
     ],
@@ -156,13 +160,19 @@ export const SAMPLE_SAFES: SampleSafe[] = [
       {
         name: 'Ethereum',
         chainId: 1,
+        logoUri: chainLogo(1),
         assets: [
           token('USDC', 'USD Coin', USDC_ETHEREUM, 512330.77, 1),
           token('USDT', 'Tether USD', USDT_ETHEREUM, 88104.2, 1),
           token('DAI', 'Dai Stablecoin', DAI_ETHEREUM, 12400, 1),
         ],
       },
-      { name: 'Optimism', chainId: 10, assets: [token('USDC', 'USD Coin', USDC_OPTIMISM, 73250, 1)] },
+      {
+        name: 'Optimism',
+        chainId: 10,
+        logoUri: chainLogo(10),
+        assets: [token('USDC', 'USD Coin', USDC_OPTIMISM, 73250, 1)],
+      },
     ],
   },
   {
@@ -173,6 +183,7 @@ export const SAMPLE_SAFES: SampleSafe[] = [
       {
         name: 'Ethereum',
         chainId: 1,
+        logoUri: chainLogo(1),
         assets: [
           position('Lido', 'stETH', 'Liquid staked Ether', STETH_ETHEREUM, 950, ETH_USD),
           token('ETH', 'Ether', '', 2.1, ETH_USD),
@@ -184,7 +195,14 @@ export const SAMPLE_SAFES: SampleSafe[] = [
     name: 'Grants',
     address: '0xb0865f9490666975dc9c05a9434d2324662d0b76',
     isStatic: true,
-    chains: [{ name: 'Ethereum', chainId: 1, assets: [token('DAI', 'Dai Stablecoin', DAI_ETHEREUM, 250000, 1)] }],
+    chains: [
+      {
+        name: 'Ethereum',
+        chainId: 1,
+        logoUri: chainLogo(1),
+        assets: [token('DAI', 'Dai Stablecoin', DAI_ETHEREUM, 250000, 1)],
+      },
+    ],
   },
   {
     name: 'Cold reserve',
@@ -194,6 +212,7 @@ export const SAMPLE_SAFES: SampleSafe[] = [
       {
         name: 'Ethereum',
         chainId: 1,
+        logoUri: chainLogo(1),
         assets: [
           token('ETH', 'Ether', '', 1500, ETH_USD),
           token('WBTC', 'Wrapped Bitcoin', WBTC_ETHEREUM, 40, BTC_USD),
@@ -205,46 +224,20 @@ export const SAMPLE_SAFES: SampleSafe[] = [
     name: 'Legacy 2023',
     address: '0x08cf3a4362ddf6005be1cb7629b00aac8dcd1eb3',
     isStatic: false,
-    chains: [{ name: 'Ethereum', chainId: 1, assets: [] }],
+    chains: [{ name: 'Ethereum', chainId: 1, logoUri: chainLogo(1), assets: [] }],
   },
 ]
 
-const monthEnd = (
-  id: string,
-  month: string,
-  shortLabel: string,
-  nextMonth: string,
-  fileDate: string,
-  asOfIso: string,
-  step: number,
-  priceScale: number,
-): SampleMonth => ({
-  id,
-  label: `End of ${month}`,
-  shortLabel,
-  asOf: `End of ${month}. Prices at 00:00 UTC on 1 ${nextMonth}.`,
-  asOfIso,
-  fileDate,
-  step,
-  priceScale,
-})
+/** The sample "today": 15 December 2026, the release month. */
+export const SAMPLE_TODAY = '2026-12-15'
+export const SAMPLE_NOW_TIME = '14:10'
+export const SAMPLE_MONTH_END_COUNT = 6
+/** Price level of each sample month end, picked by the month's position in a 6-month cycle. */
+export const SAMPLE_PRICE_SCALES = [0.82, 0.88, 0.93, 0.9, 0.97, 1.02]
 
-/** Newest first: now, then the last 6 month ends. */
-export const SAMPLE_MONTHS: SampleMonth[] = [
-  {
-    id: 'now',
-    label: 'Now',
-    shortLabel: 'Now',
-    asOf: 'As of 15 December 2026, 14:10 UTC',
-    asOfIso: '2026-12-15T14:10:22Z',
-    fileDate: '2026-12-15',
-    step: 6,
-    priceScale: 1,
-  },
-  monthEnd('2026-11', 'November 2026', 'Nov', 'December 2026', '2026-11-30', '2026-12-01T00:00:00Z', 4, 0.97),
-  monthEnd('2026-10', 'October 2026', 'Oct', 'November 2026', '2026-10-31', '2026-11-01T00:00:00Z', 3, 0.9),
-  monthEnd('2026-09', 'September 2026', 'Sep', 'October 2026', '2026-09-30', '2026-10-01T00:00:00Z', 2, 0.93),
-  monthEnd('2026-08', 'August 2026', 'Aug', 'September 2026', '2026-08-31', '2026-09-01T00:00:00Z', 1, 0.88),
-  monthEnd('2026-07', 'July 2026', 'Jul', 'August 2026', '2026-07-31', '2026-08-01T00:00:00Z', 0, 0.82),
-  monthEnd('2026-06', 'June 2026', 'Jun', 'July 2026', '2026-06-30', '2026-07-01T00:00:00Z', 5, 1.02),
+export const SAMPLE_CURRENCY_HISTORY: SampleCurrencyChange[] = [{ from: '0000-00-00', code: 'USD' }]
+/** USD until 15 October 2026, then EUR: November and October month ends are in EUR, older ones in USD. */
+export const SAMPLE_MIXED_CURRENCY_HISTORY: SampleCurrencyChange[] = [
+  { from: '0000-00-00', code: 'USD' },
+  { from: '2026-10-15', code: 'EUR' },
 ]

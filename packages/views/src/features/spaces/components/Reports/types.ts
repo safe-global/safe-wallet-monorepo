@@ -1,36 +1,69 @@
-export type ReportCurrencyOption = { value: string; label: string }
+import type { ChainInfo } from '@safe-global/views/features/spaces/types'
 
-export type ReportBar = {
+export type ReportChangeTone = 'up' | 'down' | 'muted'
+
+/** A finished change: "+$1,200.00" with "+2.1%", "No change" or a dash. */
+export type ReportChange = { amount: string; percent?: string; tone: ReportChangeTone }
+
+export type ReportChartPoint = {
   id: string
   label: string
   tooltipTitle: string
   value: string
-  heightPercent: number
+  /** The dot's distance from the top of the plot, as a CSS percentage. */
+  dotTop: string
   isCurrent: boolean
 }
 
-export type ReportBreakdownLine = {
+export type ReportChart = { viewBox: string; linePath: string; areaPath: string; points: ReportChartPoint[] }
+
+export type ReportNetworkLine = {
+  id: string
+  network: ChainInfo
+  change: ReportChange
+  balance: string
+  balanceCopyValue: string
+}
+
+export type ReportSafeLine = {
   id: string
   name: string
-  detail?: string
-  quantity?: string
-  change: string
-  changePercent?: string
-  value: string
-  isUnavailable?: boolean
+  address: string
+  networks: ChainInfo[]
+  networkLabel: string
+  change: ReportChange
+  balance: string
+  balanceCopyValue: string
+  isUnavailable: boolean
+  /** One line per network. Empty when the Safe account is on one network and does not expand. */
+  networkLines: ReportNetworkLine[]
+}
+
+export type ReportAssetLine = {
+  id: string
+  symbol: string
+  kind: string
+  quantity: string
+  quantityChange: ReportChange
+  balance: string
+  balanceCopyValue: string
 }
 
 export type ReportRow = {
   id: string
   label: string
   safeAccounts: string
-  change: string
-  changePercent?: string
+  currency: string
+  /** Set for a past month end: its currency is locked. */
+  lockedCurrencyHint?: string
+  change: ReportChange
   total: string
   totalCopyValue: string
-  bySafeAccount: ReportBreakdownLine[]
-  byAsset: ReportBreakdownLine[]
+  bySafeAccount: ReportSafeLine[]
+  byAsset: ReportAssetLine[]
 }
+
+export type BreakdownView = 'safeAccount' | 'asset'
 
 export type StatementLine = {
   id: string
@@ -39,7 +72,7 @@ export type StatementLine = {
   network: string
   quantity: string
   price: string
-  value: string
+  balance: string
 }
 
 export type StatementGroup = {
@@ -60,8 +93,4 @@ export type BalanceStatement = {
   groups: StatementGroup[]
 }
 
-export type ReportsNotice = {
-  title: string
-  description?: string
-  actionLabel?: string
-}
+export type ReportsNotice = { title: string; description?: string; actionLabel?: string }

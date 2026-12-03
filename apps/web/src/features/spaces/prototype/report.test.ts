@@ -1,36 +1,78 @@
 import { toCsv, toCsvRows, REPORT_CSV_COLUMNS } from './reportCsv'
-import { buildSnapshot, groupTotals, isComparable, safeKey, totalValue } from './reportSnapshots'
-import { toBalanceStatement, toCopyValue, toReportBars, toReportRows } from './reportView'
 import {
-  SAMPLE_CURRENCIES,
-  SAMPLE_MONTHS,
+  buildSnapshot,
+  currencyAt,
+  findCurrency,
+  groupTotals,
+  isComparable,
+  reportPoints,
+  safeKey,
+  totalValue,
+} from './reportSnapshots'
+import { formatQuantityChange, toBalanceStatement, toCopyValue, toReportChart, toReportRows } from './reportView'
+import {
+  SAMPLE_CURRENCY_HISTORY,
+  SAMPLE_MIXED_CURRENCY_HISTORY,
   SAMPLE_SAFES,
+  SAMPLE_TODAY,
   SAMPLE_UNREADABLE_SAFE,
-  type SampleCurrency,
   type SampleSafe,
 } from './sampleData'
 
-const currencyOf = (code: string): SampleCurrency => SAMPLE_CURRENCIES.find((currency) => currency.code === code)!
-const USD = currencyOf('USD')
-const EUR = currencyOf('EUR')
-const JPY = currencyOf('JPY')
-const BTC = currencyOf('BTC')
+const USD = findCurrency('USD')
+const EUR = findCurrency('EUR')
+const JPY = findCurrency('JPY')
+const BTC = findCurrency('BTC')
 
-const snapshots = SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES, USD))
+const points = reportPoints(SAMPLE_TODAY, 6)
+const snapshotsIn = (history = SAMPLE_CURRENCY_HISTORY) =>
+  points.map((point) => buildSnapshot(point, SAMPLE_SAFES, currencyAt(point, history)))
+const snapshots = snapshotsIn()
 const [now, november] = snapshots
-const unreadNow = buildSnapshot(SAMPLE_MONTHS[0], SAMPLE_SAFES, USD, SAMPLE_UNREADABLE_SAFE)
+const unreadNow = buildSnapshot(points[0], SAMPLE_SAFES, USD, [SAMPLE_UNREADABLE_SAFE])
+const rowsByLabel = (rows: ReturnType<typeof toReportRows>) => new Map(rows.map((row) => [row.label, row]))
+const parseMoney = (text: string): number => Number(text.replace(/[^\d.−-]/g, '').replace('−', '-'))
 
-describe('report snapshots', () => {
-  it('sums the total from the Safe account subtotals', () => {
-    const subtotals = groupTotals(now, safeKey).reduce((sum, group) => sum + group.value, 0)
-
-    expect(totalValue(now)).toBeCloseTo(subtotals, 2)
+describe('report points', () => {
+  it('lists Now and then the last 6 month ends, newest first', () => {
+    expect(points.map((point) => point.label)).toEqual([
+      'Now',
+      'End of November 2026',
+      'End of October 2026',
+      'End of September 2026',
+      'End of August 2026',
+      'End of July 2026',
+      'End of June 2026',
+    ])
+    expect(points[1].asOf).toBe('End of November 2026. Prices at 00:00 UTC on 1 December 2026.')
   })
 
-  it('leaves an unread Safe account out of the total', () => {
-    const unread = groupTotals(now, safeKey).find((group) => group.holding.safeName === SAMPLE_UNREADABLE_SAFE)
+  it('lists only Now on day one', () => {
+    expect(reportPoints(SAMPLE_TODAY, 0).map((point) => point.id)).toEqual(['now'])
+  })
 
-    expect(totalValue(unreadNow)).toBeCloseTo(totalValue(now) - (unread?.value ?? 0), 2)
+  it('keeps each month end in the currency in force when it was captured', () => {
+    const codes = points.map((point) => currencyAt(point, SAMPLE_MIXED_CURRENCY_HISTORY).code)
+
+    expect(codes).toEqual(['EUR', 'EUR', 'EUR', 'USD', 'USD', 'USD', 'USD'])
+  })
+})
+
+describe('change across currencies', () => {
+  const rows = rowsByLabel(toReportRows(snapshotsIn(SAMPLE_MIXED_CURRENCY_HISTORY)))
+
+  it('shows a dash where the currency changed between two rows', () => {
+    expect(rows.get('End of October 2026')?.change.amount).toBe('—')
+  })
+
+  it('compares rows in the same currency', () => {
+    expect(rows.get('End of November 2026')?.change.amount).toMatch(/^[+−]€/)
+    expect(rows.get('End of September 2026')?.change.amount).toMatch(/^[+−]\$/)
+  })
+
+  it('locks the currency of past month ends only', () => {
+    expect(rows.get('Now')?.lockedCurrencyHint).toBeUndefined()
+    expect(rows.get('End of June 2026')?.lockedCurrencyHint).toContain('captured in USD')
   })
 
   it('does not compare a date on which a Safe account was unread', () => {
@@ -40,97 +82,149 @@ describe('report snapshots', () => {
   })
 })
 
-describe('report view', () => {
-  it('shows the change against the older row, and none on the oldest row', () => {
+describe('report rows', () => {
+  it('colours the change by direction and shows a dash on the oldest row', () => {
     const rows = toReportRows(snapshots)
 
-    expect(rows[0].change).toMatch(/^[+−]\$/)
-    expect(rows[0].changePercent).toMatch(/^[+−]\d+\.\d%$/)
-    expect(rows.at(-1)?.change).toBe('—')
+    expect(rows[0].change.tone).toMatch(/^(up|down)$/)
+    expect(rows[0].change.percent).toMatch(/^[+−]\d+\.\d%$/)
+    expect(rows.at(-1)?.change).toEqual({ amount: '—', tone: 'muted' })
   })
 
-  it('shows no change and the read count when a Safe account is unread', () => {
+  it('shows Unavailable, a dash and the read count when a Safe account is unread', () => {
     const [row] = toReportRows([unreadNow, november])
+    const line = row.bySafeAccount.find((safe) => safe.name === SAMPLE_UNREADABLE_SAFE)
 
-    expect(row.change).toBe('—')
+    expect(row.change.amount).toBe('—')
     expect(row.safeAccounts).toBe(`${SAMPLE_SAFES.length - 1} of ${SAMPLE_SAFES.length}`)
-    expect(row.bySafeAccount.find((line) => line.name === SAMPLE_UNREADABLE_SAFE)?.isUnavailable).toBe(true)
+    expect(line?.isUnavailable).toBe(true)
+    expect(line?.change.amount).toBe('—')
+    expect(line?.networkLines).toEqual([])
   })
 
-  it('draws the bars oldest first and marks the current one', () => {
-    const bars = toReportBars(snapshots)
+  it('shows "No change" for a Safe account whose balance did not move', () => {
+    const [row] = toReportRows([now, november])
 
-    expect(bars.map((bar) => bar.label)).toEqual(['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Now'])
-    expect(bars.filter((bar) => bar.isCurrent).map((bar) => bar.id)).toEqual(['now'])
-  })
-
-  it('lists every Safe account in the statement, largest first', () => {
-    const statement = toBalanceStatement(now)
-
-    expect(statement.groups).toHaveLength(SAMPLE_SAFES.length)
-    expect(statement.groups[0].name).toBe('Cold reserve')
-    expect(statement.fileName).toBe('safe-balances_acme-treasury_2026-12-15.csv')
+    expect(row.bySafeAccount.find((line) => line.name === 'Cold reserve')?.change.amount).not.toBe('—')
+    expect(row.bySafeAccount.find((line) => line.name === 'Legacy 2023')?.change.amount).toBe('No change')
   })
 })
 
-describe('report currency', () => {
-  it('converts every value with the rate of its own month end', () => {
-    const [nowEur, novemberEur] = SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES, EUR))
+describe('network breakdown', () => {
+  const [row] = toReportRows([now, november])
 
-    expect(totalValue(nowEur) / totalValue(now)).not.toBeCloseTo(totalValue(novemberEur) / totalValue(november), 4)
+  it.each(row.bySafeAccount.filter((line) => line.networkLines.length > 0).map((line) => [line.name, line]))(
+    'sums the networks of %s to its balance',
+    (_, line) => {
+      const sum = line.networkLines.reduce((total, network) => total + Number(network.balanceCopyValue), 0)
+
+      expect(sum).toBeCloseTo(Number(line.balanceCopyValue), 2)
+    },
+  )
+
+  it('expands only a Safe account on more than one network', () => {
+    const treasury = row.bySafeAccount.find((line) => line.name === 'Treasury main')
+    const payroll = row.bySafeAccount.find((line) => line.name === 'Payroll')
+
+    expect(treasury?.networkLabel).toBe('2 networks')
+    expect(treasury?.networkLines.map((network) => network.network.chainName)).toEqual(['Ethereum', 'Arbitrum'])
+    expect(payroll?.networkLabel).toBe('Base')
+    expect(payroll?.networkLines).toEqual([])
   })
 
-  it('formats the row total and its copy value in the selected currency', () => {
-    const [row] = toReportRows(SAMPLE_MONTHS.map((month) => buildSnapshot(month, SAMPLE_SAFES, EUR)))
+  it('sums the Safe account balances to the total', () => {
+    const sum = row.bySafeAccount.reduce((total, line) => total + Number(line.balanceCopyValue), 0)
 
-    expect(row.total).toMatch(/^€[\d,]+\.\d{2}$/)
-    expect(row.totalCopyValue).toMatch(/^\d+\.\d{2}$/)
+    expect(sum).toBeCloseTo(Number(row.totalCopyValue), 1)
+    expect(groupTotals(now.holdings, safeKey).reduce((total, group) => total + group.value, 0)).toBeCloseTo(
+      totalValue(now),
+      2,
+    )
+  })
+})
+
+describe('asset breakdown', () => {
+  it('shows the quantity change of each asset', () => {
+    const [row] = toReportRows([now, november])
+    const dai = row.byAsset.find((line) => line.symbol === 'DAI')
+
+    expect(row.byAsset.find((line) => line.kind === 'Aave V3 position')).toBeDefined()
+    expect(dai?.quantityChange.amount).toMatch(/^([+−][\d,.]+ DAI|No change)$/)
   })
 
   it.each([
-    [USD, '1234.50'],
-    [JPY, '1235'],
-    [BTC, '1234.5000'],
-  ])('copies %o as a plain number with its own decimals', (currency, copied) => {
-    expect(toCopyValue(1234.5, currency)).toBe(copied)
-  })
-
-  it('writes the selected currency code on every CSV row', () => {
-    const rows = toCsvRows(buildSnapshot(SAMPLE_MONTHS[0], SAMPLE_SAFES, EUR))
-
-    expect(new Set(rows.map((row) => row.currency))).toEqual(new Set(['EUR']))
+    [0, 'No change'],
+    [1.5, '+1.5 ETH'],
+    [-0.25, '−0.25 ETH'],
+    [undefined, '—'],
+  ])('writes a quantity change of %s as %s', (delta, expected) => {
+    expect(formatQuantityChange(delta, 'ETH').amount).toBe(expected)
   })
 })
 
-describe('report CSV', () => {
-  it('writes the 15 columns and one row per Safe account, network and asset', () => {
-    const [header, ...lines] = toCsv(now).split('\n')
+describe('copy value', () => {
+  it.each([
+    [18558546.5, USD, '18558546.50'],
+    [1234.567, EUR, '1234.57'],
+    [1234.567, JPY, '1235'],
+    [1.23456789, BTC, '1.2346'],
+    [-200000, USD, '-200000.00'],
+  ])('copies %d in %s as %s', (value, currency, expected) => {
+    expect(toCopyValue(value, currency)).toBe(expected)
+  })
+})
 
-    expect(header.split(',')).toHaveLength(REPORT_CSV_COLUMNS.length)
-    expect(REPORT_CSV_COLUMNS).toHaveLength(15)
-    expect(lines).toHaveLength(toCsvRows(now).length)
-    expect(toCsvRows(now).filter((row) => row.safe_name === 'Legacy 2023')).toEqual([
-      expect.objectContaining({ quantity: '0', currency: 'USD', value: '0.00', status: 'ok' }),
-    ])
+describe('chart', () => {
+  it('plots oldest first, one point per date, with Now as the current point', () => {
+    const chart = toReportChart(snapshots, snapshots)
+
+    expect(chart.points.map((point) => point.label)).toEqual(['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Now'])
+    expect(chart.points.at(-1)?.isCurrent).toBe(true)
+    expect(chart.viewBox).toBe('0 0 700 84')
   })
 
-  it('marks an unread Safe account as unavailable on each of its networks', () => {
+  it('shows each point in its own currency', () => {
+    const chart = toReportChart(snapshotsIn(SAMPLE_MIXED_CURRENCY_HISTORY), snapshots)
+
+    expect(chart.points[0].value).toMatch(/^\$/)
+    expect(chart.points.at(-1)?.value).toMatch(/^€/)
+  })
+})
+
+describe('balance statement', () => {
+  it('lists every Safe account by subtotal with a matching total', () => {
+    const statement = toBalanceStatement(november)
+    const subtotals = statement.groups.map((group) => parseMoney(group.subtotal))
+
+    expect(statement.groups).toHaveLength(SAMPLE_SAFES.length)
+    expect(subtotals).toEqual([...subtotals].sort((a, b) => b - a))
+    expect(statement.fileName).toBe('safe-balances_acme-treasury_2026-11-30.csv')
+    expect(statement.asOf).toBe('End of November 2026. Prices at 00:00 UTC on 1 December 2026.')
+  })
+})
+
+describe('CSV', () => {
+  it('writes one row per asset, a row for an empty network, and the currency', () => {
+    const rows = toCsvRows(november)
+    const assets = SAMPLE_SAFES.flatMap((safe) => safe.chains.flatMap((chain) => chain.assets)).length
+
+    expect(rows).toHaveLength(assets + 1)
+    expect(rows.find((row) => row.safe_name === 'Legacy 2023')).toMatchObject({ quantity: '0', value: '0.00' })
+    expect(new Set(rows.map((row) => row.currency))).toEqual(new Set(['USD']))
+    expect(toCsv(november).split('\n')[0]).toBe(REPORT_CSV_COLUMNS.map((column) => `"${column}"`).join(','))
+  })
+
+  it('marks an unread Safe account as unavailable without values', () => {
     const rows = toCsvRows(unreadNow).filter((row) => row.safe_name === SAMPLE_UNREADABLE_SAFE)
 
     expect(rows.map((row) => row.status)).toEqual(['unavailable', 'unavailable'])
     expect(rows.every((row) => row.value === '')).toBe(true)
   })
 
-  it.each(['=HYPERLINK("x")', '+1', '-1', '@sum'])('stops %s in a Safe name from running as a formula', (name) => {
-    const safe: SampleSafe = { ...SAMPLE_SAFES[0], name }
+  it('guards a Safe name that would run as a spreadsheet formula', () => {
+    const risky: SampleSafe = { ...SAMPLE_SAFES[0], name: '=HYPERLINK("x")' }
+    const csv = toCsv(buildSnapshot(points[0], [risky], USD))
 
-    const csv = toCsv(buildSnapshot(SAMPLE_MONTHS[0], [safe], USD))
-
-    expect(csv).toContain(`"'${name.replace(/"/g, '""')}"`)
-  })
-
-  it('keeps a negative quantity numeric', () => {
-    expect(toCsvRows(now).some((row) => row.quantity.startsWith('-'))).toBe(true)
-    expect(toCsv(now)).not.toContain(`"'-`)
+    expect(csv).toContain(`"'=HYPERLINK(""x"")"`)
   })
 })

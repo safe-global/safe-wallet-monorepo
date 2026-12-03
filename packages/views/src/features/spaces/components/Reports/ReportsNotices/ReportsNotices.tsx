@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { CalendarClock } from 'lucide-react'
 
 import {
   Alert,
@@ -16,24 +17,24 @@ export const ReportsNotices = ({
   planNotice,
   unreadNotice,
   onChoosePlan,
-  onRetry,
+  onRetryUnread,
 }: {
   exportError?: string
   planNotice?: ReportsNotice
   unreadNotice?: ReportsNotice
   onChoosePlan: () => void
-  onRetry: () => void
+  onRetryUnread: () => void
 }): ReactElement => (
   <>
     {exportError && (
-      <Alert variant="destructive" outlined={false}>
+      <Alert variant="destructive">
         <AlertSeverityIcon variant="destructive" />
         <AlertTitle>{exportError}</AlertTitle>
       </Alert>
     )}
     {planNotice && (
       <Alert variant="warning" outlined={false}>
-        <AlertSeverityIcon variant="warning" />
+        <CalendarClock />
         <AlertTitle>{planNotice.title}</AlertTitle>
         {planNotice.description && <AlertDescription>{planNotice.description}</AlertDescription>}
         {planNotice.actionLabel && (
@@ -51,7 +52,7 @@ export const ReportsNotices = ({
         <AlertTitle>{unreadNotice.title}</AlertTitle>
         {unreadNotice.actionLabel && (
           <AlertAction>
-            <Button variant="outline" size="sm" onClick={onRetry}>
+            <Button variant="outline" size="sm" onClick={onRetryUnread}>
               {unreadNotice.actionLabel}
             </Button>
           </AlertAction>

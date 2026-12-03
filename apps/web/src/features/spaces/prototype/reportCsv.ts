@@ -36,7 +36,7 @@ export const toCsvRows = (snapshot: Snapshot): CsvRow[] =>
   snapshot.safes.flatMap((safe) =>
     safe.chains.flatMap((chain): CsvRow[] => {
       const base = {
-        as_of_utc: snapshot.month.asOfIso,
+        as_of_utc: snapshot.point.asOfIso,
         safe_name: safe.name,
         safe_address: safe.address,
         network: chain.name,
@@ -59,7 +59,7 @@ export const toCsvRows = (snapshot: Snapshot): CsvRow[] =>
         asset_symbol: holding.symbol,
         asset_name: holding.name,
         token_address: holding.tokenAddress,
-        quantity: String(holding.quantity),
+        quantity: String(Number(holding.quantity.toFixed(4))),
         price: toCopyValue(holding.price, snapshot.currency),
         value: toCopyValue(holding.value, snapshot.currency),
         status: 'ok',

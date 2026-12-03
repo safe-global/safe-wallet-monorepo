@@ -2,37 +2,35 @@ import type { ReactElement } from 'react'
 
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { BalanceBars } from '../BalanceBars'
+import { BalanceLineChart } from '../BalanceLineChart'
 import { CopyValueButton } from '../CopyValueButton'
-import type { ReportBar } from '../types'
+import type { ReportChart } from '../types'
 
 export const BalanceSummaryCard = ({
   total,
   totalCopyValue,
-  copiedValue,
-  bars,
-  onSelectBar,
+  chart,
+  onSelectPoint,
   onCopy,
 }: {
   total: string
   totalCopyValue: string
-  copiedValue?: string
-  bars: ReportBar[]
-  onSelectBar: (id: string) => void
+  chart: ReportChart
+  onSelectPoint: (id: string) => void
   onCopy: (value: string) => void
 }): ReactElement => (
-  <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 rounded-xl bg-card px-6 pt-5 pb-3">
-    <div className="flex flex-col gap-2 pb-3">
+  <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 rounded-xl bg-card px-6 pt-5 pb-2.5">
+    <div className="flex flex-col gap-2 pb-3.5">
       <Typography variant="paragraph-small" color="muted">
         Total balance
       </Typography>
-      <div className="flex items-center gap-1">
-        <Typography variant="h2" className="select-all">
+      <div className="flex items-center gap-1.5">
+        <Typography variant="h2" as="p" className="whitespace-nowrap select-all">
           {total}
         </Typography>
-        <CopyValueButton value={totalCopyValue} label="Copy total balance" copiedValue={copiedValue} onCopy={onCopy} />
+        <CopyValueButton value={totalCopyValue} label="Copy total balance" onCopy={onCopy} />
       </div>
     </div>
-    <BalanceBars bars={bars} onSelect={onSelectBar} />
+    <BalanceLineChart chart={chart} onSelect={onSelectPoint} />
   </div>
 )

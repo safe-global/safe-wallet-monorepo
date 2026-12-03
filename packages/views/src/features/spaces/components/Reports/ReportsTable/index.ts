@@ -1,1 +1,1 @@
-export { ReportsTable } from './ReportsTable'
+export { ReportsTable, ReportsTableFrame } from './ReportsTable'

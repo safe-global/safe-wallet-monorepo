@@ -1,17 +1,15 @@
-import { useState } from 'react'
+import { toast } from 'sonner'
 
-import type { ReportsPageProps } from '@safe-global/views/features/spaces/components/Reports/ReportsPage'
 import useCopyToClipboard from '@/hooks/useCopyToClipboard'
 
-export const useCopyValue = (): Pick<ReportsPageProps, 'copiedValue' | 'onCopy'> => {
-  const { copied, copy } = useCopyToClipboard()
-  const [value, setValue] = useState<string>()
+/** Copies a plain number such as 18558546.50 and confirms it in a toast. */
+export const useCopyValue = (): { onCopy: (value: string) => void } => {
+  const { copy } = useCopyToClipboard()
 
   return {
-    copiedValue: copied ? value : undefined,
-    onCopy: (next) => {
-      setValue(next)
-      void copy(next)
+    onCopy: (value) => {
+      void copy(value)
+      toast(`Copied ${value}`)
     },
   }
 }

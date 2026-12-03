@@ -1,106 +1,170 @@
-import { Fragment, type ReactElement } from 'react'
-import { ChevronDown, ChevronRight, Download } from 'lucide-react'
+import { Fragment, type ReactElement, type ReactNode } from 'react'
+import { ChevronDown, ChevronRight, Download, Info, Lock } from 'lucide-react'
 
+import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Spinner } from '@safe-global/views/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { CopyValueButton } from '../CopyValueButton'
-import { ReportBreakdown } from '../ReportBreakdown'
-import type { ReportRow } from '../types'
+import { ChangeValue } from '../ChangeValue'
+import { CopyableValue } from '../CopyValueButton'
+import { ReportBreakdownRows } from '../ReportBreakdownRows'
+import type { BreakdownView, ReportRow } from '../types'
+
+/** Fixed column widths: nothing shifts when a row opens or the breakdown view switches. */
+export const ReportsTableFrame = ({ children }: { children: ReactNode }): ReactElement => (
+  <div className="rounded-xl bg-card pb-2">
+    <Table variant="panel" className="min-w-225 table-fixed max-md:min-w-0 max-md:table-auto">
+      <colgroup>
+        <col />
+        <col className="w-30 max-md:w-auto" />
+        <col className="w-25 max-md:w-auto" />
+        <col className="w-54 max-md:w-auto" />
+        <col className="w-45 max-md:w-auto" />
+        <col className="w-40 max-xl:w-19 max-md:w-auto" />
+      </colgroup>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Date</TableHead>
+          <TableHead className="text-center max-md:hidden">Safe accounts</TableHead>
+          <TableHead className="max-md:hidden">Currency</TableHead>
+          <TableHead className="text-right max-md:hidden">Change</TableHead>
+          <TableHead className="text-right">
+            <span className="inline-flex items-center gap-1">
+              Total balance
+              <Tooltip>
+                <TooltipTrigger render={<span tabIndex={0} aria-label="Month-end prices are taken at midnight UTC." />}>
+                  <Info className="size-3.5" />
+                </TooltipTrigger>
+                <TooltipContent>Month-end prices are taken at midnight UTC.</TooltipContent>
+              </Tooltip>
+            </span>
+          </TableHead>
+          <TableHead />
+        </TableRow>
+      </TableHeader>
+      <TableBody>{children}</TableBody>
+    </Table>
+  </div>
+)
+
+const CurrencyCell = ({ row }: { row: ReportRow }): ReactElement =>
+  row.lockedCurrencyHint ? (
+    <Tooltip>
+      <TooltipTrigger render={<Badge variant="subtle" />}>
+        {row.currency}
+        <Lock />
+        <span className="sr-only">locked</span>
+      </TooltipTrigger>
+      <TooltipContent>{row.lockedCurrencyHint}</TooltipContent>
+    </Tooltip>
+  ) : (
+    <Typography variant="paragraph-small-medium">{row.currency}</Typography>
+  )
 
 export const ReportsTable = ({
   rows,
   openRowId,
+  loadingRowId,
+  breakdownView,
+  openSafeLineIds,
   exportingRowId,
-  copiedValue,
   onToggleRow,
+  onBreakdownViewChange,
+  onToggleSafeLine,
   onExport,
   onCopy,
 }: {
   rows: ReportRow[]
   openRowId?: string
+  loadingRowId?: string
+  breakdownView: BreakdownView
+  openSafeLineIds: string[]
   exportingRowId?: string
-  copiedValue?: string
   onToggleRow: (id: string) => void
+  onBreakdownViewChange: (view: BreakdownView) => void
+  onToggleSafeLine: (id: string) => void
   onExport: (id: string) => void
   onCopy: (value: string) => void
 }): ReactElement => (
-  <div className="rounded-xl bg-card pb-1">
-    <Table variant="panel">
-      <TableHeader>
-        <TableRow>
-          <TableHead>Date</TableHead>
-          <TableHead className="text-center max-md:hidden">Safe accounts</TableHead>
-          <TableHead className="text-right max-md:hidden">Change</TableHead>
-          <TableHead className="text-right">Total balance</TableHead>
-          <TableHead />
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <Fragment key={row.id}>
-            <TableRow
-              className="cursor-pointer"
-              tabIndex={0}
-              aria-expanded={row.id === openRowId}
-              onClick={() => onToggleRow(row.id)}
-              onKeyDown={(event) => event.key === 'Enter' && onToggleRow(row.id)}
-            >
-              <TableCell>
-                <div className="flex items-center gap-3">
-                  {row.id === openRowId ? (
-                    <ChevronDown className="size-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronRight className="size-4 text-muted-foreground" />
-                  )}
-                  <Typography variant="paragraph-small-medium">{row.label}</Typography>
-                </div>
-              </TableCell>
-              <TableCell className="text-center tabular-nums max-md:hidden">{row.safeAccounts}</TableCell>
-              <TableCell className="text-right tabular-nums max-md:hidden">
-                {row.change}
-                {row.changePercent && <span className="ml-1.5 text-muted-foreground">{row.changePercent}</span>}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                <div className="flex items-center justify-end gap-1">
-                  <span className="cursor-text select-all" onClick={(event) => event.stopPropagation()}>
-                    {row.total}
-                  </span>
-                  <CopyValueButton
-                    value={row.totalCopyValue}
-                    label={`Copy balance, ${row.label}`}
-                    copiedValue={copiedValue}
-                    onCopy={onCopy}
-                  />
-                </div>
-              </TableCell>
-              <TableCell className="text-right">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={exportingRowId !== undefined}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onExport(row.id)
-                  }}
-                >
-                  {row.id === exportingRowId ? <Spinner /> : <Download />}
-                  <span className="max-md:sr-only">{row.id === exportingRowId ? 'Preparing' : 'Export CSV'}</span>
-                </Button>
-              </TableCell>
-            </TableRow>
-            {row.id === openRowId && (
-              <TableRow data-no-hover>
-                <TableCell colSpan={5} className="bg-muted/40">
-                  <ReportBreakdown bySafeAccount={row.bySafeAccount} byAsset={row.byAsset} />
-                </TableCell>
-              </TableRow>
-            )}
-          </Fragment>
-        ))}
-      </TableBody>
-    </Table>
-  </div>
+  <ReportsTableFrame>
+    {rows.map((row) => {
+      const isOpen = row.id === openRowId
+      const isExporting = row.id === exportingRowId
+      return (
+        <Fragment key={row.id}>
+          <TableRow
+            className="group/row cursor-pointer"
+            data-no-divider={isOpen || undefined}
+            tabIndex={0}
+            aria-expanded={isOpen}
+            onClick={() => onToggleRow(row.id)}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+              event.preventDefault()
+              onToggleRow(row.id)
+            }}
+          >
+            <TableCell>
+              <div className="flex items-center gap-3">
+                {isOpen ? (
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                ) : (
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                )}
+                <Typography variant="paragraph-small-medium" className="truncate">
+                  {row.label}
+                </Typography>
+              </div>
+            </TableCell>
+            <TableCell className="text-center tabular-nums max-md:hidden">{row.safeAccounts}</TableCell>
+            <TableCell className="max-md:hidden">
+              <CurrencyCell row={row} />
+            </TableCell>
+            <TableCell className="text-right max-md:hidden">
+              <ChangeValue change={row.change} />
+            </TableCell>
+            <TableCell className="text-right">
+              <CopyableValue
+                value={row.total}
+                copyValue={row.totalCopyValue}
+                label={`Copy balance, ${row.label}`}
+                onCopy={onCopy}
+              />
+            </TableCell>
+            <TableCell className="text-right">
+              <Button
+                variant="outline"
+                size="sm"
+                title="Export CSV"
+                aria-label={`Export CSV, ${row.label}`}
+                disabled={exportingRowId !== undefined}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onExport(row.id)
+                }}
+              >
+                {isExporting ? <Spinner /> : <Download />}
+                {isExporting ? 'Preparing' : <span className="max-xl:hidden">Export CSV</span>}
+              </Button>
+            </TableCell>
+          </TableRow>
+          {isOpen && (
+            <ReportBreakdownRows
+              bySafeAccount={row.bySafeAccount}
+              byAsset={row.byAsset}
+              isLoading={row.id === loadingRowId}
+              view={breakdownView}
+              openSafeLineIds={openSafeLineIds}
+              onViewChange={onBreakdownViewChange}
+              onToggleSafeLine={onToggleSafeLine}
+              onCopy={onCopy}
+            />
+          )}
+        </Fragment>
+      )
+    })}
+  </ReportsTableFrame>
 )

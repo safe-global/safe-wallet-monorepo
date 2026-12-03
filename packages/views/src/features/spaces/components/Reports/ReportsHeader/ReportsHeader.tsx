@@ -1,43 +1,38 @@
 import type { ReactElement } from 'react'
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@safe-global/views/components/ui/select'
+import { Link } from '@safe-global/views/components/ui/link'
+import { Separator } from '@safe-global/views/components/ui/separator'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import type { ReportCurrencyOption } from '../types'
-
+/** The page title and, once there is a report, the read-only Workspace currency. */
 export const ReportsHeader = ({
   currency,
-  currencies,
-  onCurrencyChange,
+  canChangeCurrency,
+  onChangeCurrency,
 }: {
   currency?: string
-  currencies: ReportCurrencyOption[]
-  onCurrencyChange: (currency: string) => void
+  canChangeCurrency?: boolean
+  onChangeCurrency?: () => void
 }): ReactElement => (
   <div className="flex flex-wrap items-start justify-between gap-4">
-    <div className="flex flex-col gap-3">
-      <Typography variant="h2" className="font-bold leading-[1] tracking-tight">
-        Reports
-      </Typography>
-      {currency && (
-        <Typography variant="paragraph-small" color="muted">
-          Month-end prices are taken at midnight UTC.
-        </Typography>
-      )}
-    </div>
+    <Typography variant="h2" className="font-bold leading-none tracking-tight">
+      Reports
+    </Typography>
     {currency && (
-      <Select items={currencies} value={currency} onValueChange={(value) => value && onCurrencyChange(value)}>
-        <SelectTrigger size="lg" aria-label="Currency">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {currencies.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="flex h-10 items-center gap-2 rounded-xl bg-card px-3.5">
+        <Typography variant="paragraph-small" color="muted">
+          Currency
+        </Typography>
+        <Typography variant="paragraph-small-bold">{currency}</Typography>
+        {canChangeCurrency && (
+          <>
+            <Separator orientation="vertical" className="h-4" />
+            <Link render={<button type="button" />} className="text-sm" onClick={onChangeCurrency}>
+              Change
+            </Link>
+          </>
+        )}
+      </div>
     )}
   </div>
 )
