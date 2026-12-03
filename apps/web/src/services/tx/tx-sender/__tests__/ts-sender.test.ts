@@ -23,6 +23,9 @@ import * as sdk from '../sdk'
 import { BrowserProvider, concat, type TransactionReceipt, zeroPadValue, type JsonRpcSigner } from 'ethers'
 import { encodeNestedTxPayload } from '../../nestedTxEnvelope'
 import { getChildDeclared } from '../../nestedSignerDeclared'
+import { getChildWorkspaceNote } from '../../nestedSignerWorkspaceNote'
+import { workspaceNoteProposalBuilder } from '@/tests/builders/workspaceNote'
+import type { WorkspaceNoteProposal } from '@/features/tx-notes/public/types'
 import * as safeContracts from '@/services/contracts/safeContracts'
 
 import * as web3 from '@/hooks/wallets/web3'
@@ -1166,6 +1169,15 @@ describe('txSender', () => {
       return seen
     }
 
+    const captureChildWorkspaceNoteOnSend = (response: string) => {
+      const seen: Array<WorkspaceNoteProposal | undefined> = []
+      jest.mocked(MockEip1193Provider.request).mockImplementation(async () => {
+        seen.push(getChildWorkspaceNote(CHILD_SAFE_TX_HASH))
+        return response
+      })
+      return seen
+    }
+
     it('dispatchOnChainSigning emits NESTED_SAFE_TX_CREATED with executed=false when the parent only queues the approveHash', async () => {
       jest.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
       const parentSafeTxHash = zeroPadValue('0x01', 32)
@@ -1311,6 +1323,29 @@ describe('txSender', () => {
         expect(getChildDeclared(CHILD_SAFE_TX_HASH)).toBeUndefined()
       })
 
+      it("exposes the child flow's Workspace note to the parent Safe only while the approveHash is sent", async () => {
+        const seen = captureChildWorkspaceNoteOnSend(zeroPadValue('0x01', 32))
+        const workspaceNote = workspaceNoteProposalBuilder().build()
+
+        await dispatchOnChainSigning(
+          buildSafeTx(),
+          undefined,
+          MockEip1193Provider,
+          '1',
+          PARENT_SAFE,
+          CHILD_SAFE,
+          true,
+          false,
+          '1.3.0',
+          undefined,
+          undefined,
+          workspaceNote,
+        )
+
+        expect(seen).toEqual([workspaceNote])
+        expect(getChildWorkspaceNote(CHILD_SAFE_TX_HASH)).toBeUndefined()
+      })
+
       it('appends the child tx envelope for a Safe signer when the child Safe is >= 1.3.0', async () => {
         const safeTx = buildSafeTx()
 
@@ -1428,6 +1463,31 @@ describe('txSender', () => {
 
         expect(seen).toEqual([declared])
         expect(getChildDeclared(CHILD_SAFE_TX_HASH)).toBeUndefined()
+      })
+
+      it("exposes the child flow's Workspace note to the parent Safe only while the execTransaction is sent", async () => {
+        const seen = captureChildWorkspaceNoteOnSend(zeroPadValue('0x01', 32))
+        const workspaceNote = workspaceNoteProposalBuilder().build()
+
+        await dispatchTxExecution(
+          '1',
+          buildSafeTx(),
+          { nonce: 1 },
+          undefined,
+          MockEip1193Provider,
+          PARENT_SAFE,
+          CHILD_SAFE,
+          true,
+          false,
+          true,
+          '1.3.0',
+          undefined,
+          undefined,
+          workspaceNote,
+        )
+
+        expect(seen).toEqual([workspaceNote])
+        expect(getChildWorkspaceNote(CHILD_SAFE_TX_HASH)).toBeUndefined()
       })
 
       it('appends the child tx envelope for a Safe executor when the child Safe is >= 1.3.0', async () => {

@@ -192,6 +192,8 @@ export const useTxActions = (): TxActions => {
         }
 
         const id = txId || (carriesEnvelope ? undefined : (await _propose(signer.address, txToSign, origin)).txId)
+        // With an envelope the parent proposes the new child tx, so its note goes along
+        const childWorkspaceNote = carriesEnvelope && !txId ? getWorkspaceNote() : undefined
         const signedTxId = await dispatchOnChainSigning(
           txToSign,
           id,
@@ -204,6 +206,7 @@ export const useTxActions = (): TxActions => {
           safe.version,
           scope,
           signer.isSafe ? declared : undefined,
+          childWorkspaceNote,
         )
         return { txId: signedTxId, isNestedSigning: viaSafe }
       }
@@ -296,6 +299,7 @@ export const useTxActions = (): TxActions => {
         safe.version,
         scope,
         signer.isSafe ? declared : undefined,
+        viaSafe && !txId ? getWorkspaceNote() : undefined,
       )
 
       return { txId: executedTxId, isExecuted: executed }

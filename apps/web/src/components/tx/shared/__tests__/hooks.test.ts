@@ -30,6 +30,7 @@ import { type NestedWallet } from '@/utils/nested-safe-wallet'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { declaredAttributionBuilder } from '@/tests/builders/declaredAttribution'
+import { workspaceNoteProposalBuilder } from '@/tests/builders/workspaceNote'
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { type NestedTxEnvelope } from '@/services/tx/nestedTxEnvelope'
 import { FeePayerContext } from '@/components/tx-flow/FeePayerContext'
@@ -40,6 +41,12 @@ const chainInfo = chainBuilder().with({ chainId: '1' }).build()
 // The GS026 pre-checks have their own suite (services/tx/__tests__/executionPreChecks.test.ts);
 // these tests exercise the dispatch orchestration, where the mocked wallet is not
 // an owner of the mocked Safe and would otherwise be blocked by NOT_SIGNER.
+const mockGetWorkspaceNote = jest.fn()
+jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', () => ({
+  ...jest.requireActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'),
+  useGetWorkspaceNoteProposal: () => mockGetWorkspaceNote,
+}))
+
 jest.mock('@/services/tx/executionPreChecks', () => ({
   ...jest.requireActual('@/services/tx/executionPreChecks'),
   runExecutionPreChecks: jest.fn(() => Promise.resolve()),
@@ -56,6 +63,7 @@ describe('SignOrExecute hooks', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockGetWorkspaceNote.mockReturnValue(undefined)
 
     // Onboard
     jest.spyOn(onboardHooks, 'default').mockReturnValue({
@@ -456,6 +464,7 @@ describe('SignOrExecute hooks', () => {
         '1.3.0',
         undefined,
         undefined,
+        undefined,
       )
       expect(id).toEqual({ txId: '123', isNestedSigning: false })
     })
@@ -508,6 +517,7 @@ describe('SignOrExecute hooks', () => {
         true,
         false,
         '1.3.0',
+        undefined,
         undefined,
         undefined,
       )
@@ -710,6 +720,7 @@ describe('SignOrExecute hooks', () => {
         '1.1.1',
         undefined,
         undefined,
+        undefined,
       )
       expect(id).toEqual({ txId: '123', isNestedSigning: true })
     })
@@ -754,6 +765,7 @@ describe('SignOrExecute hooks', () => {
           '1.1.1',
           undefined,
           undefined,
+          undefined,
         )
       },
     )
@@ -793,6 +805,7 @@ describe('SignOrExecute hooks', () => {
         true,
         false,
         '1.1.1',
+        undefined,
         undefined,
         undefined,
       )
@@ -853,6 +866,7 @@ describe('SignOrExecute hooks', () => {
           '1.3.0',
           undefined,
           declared,
+          undefined,
         )
       })
 
@@ -873,6 +887,7 @@ describe('SignOrExecute hooks', () => {
           '1.3.0',
           undefined,
           declared,
+          undefined,
         )
       })
 
@@ -896,6 +911,7 @@ describe('SignOrExecute hooks', () => {
           false,
           expect.any(Boolean),
           '1.3.0',
+          undefined,
           undefined,
           undefined,
         )
@@ -926,6 +942,7 @@ describe('SignOrExecute hooks', () => {
           '1.3.0',
           undefined,
           undefined,
+          undefined,
         )
       })
 
@@ -946,6 +963,7 @@ describe('SignOrExecute hooks', () => {
           expect.any(Boolean),
           true,
           '1.3.0',
+          undefined,
           undefined,
           undefined,
         )
@@ -970,6 +988,7 @@ describe('SignOrExecute hooks', () => {
           '1.3.0',
           undefined,
           declared,
+          undefined,
         )
       })
 
@@ -992,6 +1011,7 @@ describe('SignOrExecute hooks', () => {
           '1.3.0',
           undefined,
           declared,
+          undefined,
         )
       })
 
@@ -1019,7 +1039,64 @@ describe('SignOrExecute hooks', () => {
           '1.3.0',
           undefined,
           undefined,
+          undefined,
         )
+      })
+
+      // The parent proposes a new child tx as `nestedTransaction`, so the child's note travels with the envelope
+      describe("the child flow's Workspace note", () => {
+        const workspaceNote = workspaceNoteProposalBuilder().build()
+
+        beforeEach(() => {
+          mockGetWorkspaceNote.mockReturnValue(workspaceNote)
+        })
+
+        it('goes along when the parent Safe signs a new tx', async () => {
+          const signSpy = mockOnChainSigning()
+
+          await renderWithDeclared().signTx(createSafeTx())
+
+          expect(signSpy.mock.lastCall?.[11]).toEqual(workspaceNote)
+        })
+
+        it('stays out when the parent Safe signs a tx already in the queue', async () => {
+          const signSpy = mockOnChainSigning()
+
+          await renderWithDeclared().signTx(createSafeTx(), '456')
+
+          expect(signSpy.mock.lastCall?.[11]).toBeUndefined()
+        })
+
+        it('goes along when the parent Safe executes a new tx', async () => {
+          const executeSpy = mockExecution()
+
+          await renderWithDeclared().executeTx({ gasPrice: 1 }, createSafeTx())
+
+          expect(executeSpy.mock.lastCall?.[13]).toEqual(workspaceNote)
+        })
+
+        it('stays out when the parent Safe executes a tx already in the queue', async () => {
+          const executeSpy = mockExecution()
+
+          await renderWithDeclared().executeTx({ gasPrice: 1 }, createSafeTx(), '456')
+
+          expect(executeSpy.mock.lastCall?.[13]).toBeUndefined()
+        })
+
+        it('is proposed with the tx, not sent with the execution, when an EOA executes', async () => {
+          const eoaSigner = { chainId: '1', address: zeroPadValue('0x0456', 20), provider: MockEip1193Provider }
+          jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(false)
+          const proposeSpy = jest
+            .spyOn(txSender, 'dispatchTxProposal')
+            .mockImplementation((() =>
+              Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+          const executeSpy = mockExecution()
+
+          await renderWithDeclared(eoaSigner as SignerWallet).executeTx({ gasPrice: 1 }, createSafeTx())
+
+          expect(proposeSpy).toHaveBeenCalledWith(expect.objectContaining({ workspaceNote }))
+          expect(executeSpy.mock.lastCall?.[13]).toBeUndefined()
+        })
       })
     })
 
@@ -1107,6 +1184,7 @@ describe('SignOrExecute hooks', () => {
         '1.3.0',
         undefined,
         undefined,
+        undefined,
       )
       expect(id).toEqual({ txId: 'derived_id', isExecuted: false })
     })
@@ -1158,6 +1236,7 @@ describe('SignOrExecute hooks', () => {
         '1.3.0',
         undefined,
         undefined,
+        undefined,
       )
       expect(id).toEqual({ txId: 'derived_id', isExecuted: false })
     })
@@ -1207,6 +1286,7 @@ describe('SignOrExecute hooks', () => {
         true,
         true,
         '1.3.0',
+        undefined,
         undefined,
         undefined,
       )
