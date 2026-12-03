@@ -1,10 +1,12 @@
-import { useCallback, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
 import { TxFlowType } from '@/services/analytics/types'
+import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import CreateRecipientAllowlistPolicy from './CreateStep'
-import type { CalloutSection } from './CreateStep/RecipientAllowlistForm'
+import { EditRecipientAllowlistInScope } from './EditFlow'
+import ReviewRecipientAllowlist from './ReviewStep'
 import { createDefaultAllowlistValues, type RecipientAllowlistFlowData } from './types'
 import { CREATE_STEP_TITLE } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
 import { FLOW_SUBTITLE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
@@ -12,28 +14,26 @@ import RecipientAllowlistIcon from '@safe-global/views/features/spaces/component
 
 /** The SafeScopeProvider sits above TxFlow so every tx-flow provider and hook resolves the Safe picked in step 1. */
 const RecipientAllowlistFlow = (): ReactElement => {
-  // TxFlow renders one step at a time, so callout dismissals must outlive a trip to the next step and back.
-  const [dismissedCallouts, setDismissedCallouts] = useState<Record<CalloutSection, boolean>>({
-    tokens: false,
-    recipients: false,
-  })
-  const dismissCallout = useCallback(
-    (section: CalloutSection) => setDismissedCallouts((current) => ({ ...current, [section]: true })),
-    [],
-  )
+  // A Safe picked with a live allowlist turns the setup into the edit of that allowlist
+  const [editedPolicy, setEditedPolicy] = useState<ActiveAllowlistPolicy>()
 
   return (
     <SafeScopeProvider>
-      <TxFlow<RecipientAllowlistFlowData>
-        icon={RecipientAllowlistIcon}
-        subtitle={FLOW_SUBTITLE}
-        eventCategory={TxFlowType.SETUP_SPACE_RECIPIENT_ALLOWLIST}
-        initialData={{ ...createDefaultAllowlistValues(), rules: [] }}
-      >
-        <TxFlowStep title={CREATE_STEP_TITLE} hideNonce>
-          <CreateRecipientAllowlistPolicy dismissedCallouts={dismissedCallouts} onDismissCallout={dismissCallout} />
-        </TxFlowStep>
-      </TxFlow>
+      {editedPolicy ? (
+        <EditRecipientAllowlistInScope policy={editedPolicy} />
+      ) : (
+        <TxFlow<RecipientAllowlistFlowData>
+          icon={RecipientAllowlistIcon}
+          subtitle={FLOW_SUBTITLE}
+          ReviewTransactionComponent={ReviewRecipientAllowlist}
+          eventCategory={TxFlowType.SETUP_SPACE_RECIPIENT_ALLOWLIST}
+          initialData={{ ...createDefaultAllowlistValues(), rules: [] }}
+        >
+          <TxFlowStep title={CREATE_STEP_TITLE} hideNonce>
+            <CreateRecipientAllowlistPolicy onEditAllowlist={setEditedPolicy} />
+          </TxFlowStep>
+        </TxFlow>
+      )}
     </SafeScopeProvider>
   )
 }
