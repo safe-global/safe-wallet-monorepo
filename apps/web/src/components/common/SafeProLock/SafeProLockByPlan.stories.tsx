@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { linkTo } from '@storybook/addon-links'
 import type { ReactElement } from 'react'
 import { ArrowRight, Lock } from 'lucide-react'
 import AddIcon from '@/public/images/common/add.svg'
@@ -38,7 +39,8 @@ const FreeMessage = ({ feature }: { feature: Feature }) => (
     </AlertTitle>
     <AlertDescription>
       <Typography>Existing ones stay active.</Typography>
-      <Button size="action">
+      {/* Prototype: goes to the Workspaces sign-in. */}
+      <Button size="action" onClick={() => linkTo('Pages/Onboarding/SpacesList', 'Signed out')()}>
         Try for free
         <ArrowRight data-icon="inline-end" className="text-green-400" />
       </Button>
