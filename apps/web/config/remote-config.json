@@ -904,7 +904,7 @@
       "key": "OUTGOING_TRANSFERS_FILTER",
       "description": "\"Who was paid\" recipient search in the outgoing history filter.",
       "scope": "PER_CHAIN",
-      "enabled": false,
+      "enabled": true,
       "defaultChains": []
     }
   ]
