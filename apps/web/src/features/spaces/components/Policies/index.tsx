@@ -268,7 +268,12 @@ const Policies = ({
       />
 
       {openedPolicy && isProposerPolicy(openedPolicy) && openedPolicy.data.proposers[0] && (
-        <ProposerDetails policy={openedPolicy} proposer={openedPolicy.data.proposers[0]} onClose={closeDetails} />
+        <ProposerDetails
+          policy={openedPolicy}
+          proposer={openedPolicy.data.proposers[0]}
+          onClose={closeDetails}
+          isLocked={locked?.lockedPolicies.includes('proposer')}
+        />
       )}
 
       {openedPolicy && isActiveAllowlistPolicy(openedPolicy) && (
@@ -277,6 +282,7 @@ const Policies = ({
           policies={policies}
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
+          isLocked={locked?.lockedPolicies.includes('recipient-allowlist')}
         />
       )}
 

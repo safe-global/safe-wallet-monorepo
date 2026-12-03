@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { asActivePolicy, MOCK_ADDRESSES, MOCK_SAFES, mockProposerPolicy } from '../../../../../public/utils/policies'
 import { ProposerStatus } from '@safe-global/views/features/spaces/components/Policies/ProposerDrawer/variants/types'
-import { REMOVE_NESTED_PROPOSER_HINT, useActiveProposer } from '../useActiveProposer'
+import { REMOVE_LOCKED_PROPOSER_HINT, REMOVE_NESTED_PROPOSER_HINT, useActiveProposer } from '../useActiveProposer'
 
 const mockUseWallet = jest.fn()
 const mockConnectWallet = jest.fn()
@@ -96,6 +96,24 @@ describe('useActiveProposer', () => {
     expect(onRemove).toHaveBeenCalledTimes(1)
   })
 
+  it('should, when the plan does not include proposers and the wallet granted the role, disable the remove action and point to the upgrade', () => {
+    const { result } = renderHook(() => useActiveProposer({ ...args, isLocked: true }))
+
+    expect(result.current).toMatchObject({
+      actionLabel: 'Remove proposer',
+      actionDisabled: true,
+      actionHint: REMOVE_LOCKED_PROPOSER_HINT,
+    })
+  })
+
+  it('should, when the plan does not include proposers and no wallet is connected, still offer to connect one', () => {
+    mockUseWallet.mockReturnValue(null)
+
+    const { result } = renderHook(() => useActiveProposer({ ...args, isLocked: true }))
+
+    expect(result.current).toMatchObject({ actionLabel: 'Connect wallet', onAction: mockConnectWallet })
+  })
+
   describe('when a parent Safe granted the role', () => {
     const nestedPolicy = asActivePolicy(
       mockProposerPolicy({
@@ -123,6 +141,17 @@ describe('useActiveProposer', () => {
           settingsHref: { pathname: '/settings/setup', query: { safe: `eth:${MOCK_SAFES.treasury.address}` } },
         },
       })
+    })
+
+    it('should, when the plan does not include proposers, point to the upgrade and not to the Safe settings', () => {
+      const { result } = renderHook(() => useActiveProposer({ ...nestedArgs, isLocked: true }))
+
+      expect(result.current).toMatchObject({
+        actionLabel: 'Remove proposer',
+        actionDisabled: true,
+        actionHint: REMOVE_LOCKED_PROPOSER_HINT,
+      })
+      expect(result.current.nestedSafeGrant).toBeUndefined()
     })
 
     it('should, even for the proposer itself, disable the remove action', () => {

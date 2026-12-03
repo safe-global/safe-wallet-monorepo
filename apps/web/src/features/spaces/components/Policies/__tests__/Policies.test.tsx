@@ -13,6 +13,7 @@ import useWallet from '@/hooks/wallets/useWallet'
 import { mockStarterPlan } from '../mocks/plan'
 import {
   asActivePolicy,
+  MOCK_ADDRESSES,
   mockActivatingPolicy,
   mockActiveSpendingLimit,
   mockMultiSpenderPolicy,
@@ -881,6 +882,87 @@ describe('Policies', () => {
 
       expect(await screen.findByTestId('proposer-intro-dialog')).toBeInTheDocument()
       expect(onUpgrade).not.toHaveBeenCalled()
+    })
+
+    it('should, when the plan does not include proposers, keep Remove proposer disabled and point to the upgrade', () => {
+      mockWallet({ address: MOCK_ADDRESSES.alice })
+
+      render(
+        <Policies
+          policies={[asActivePolicy(mockProposerPolicy())]}
+          locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }}
+        />,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Open Proposer for 0x8675...a19b' }))
+
+      expect(screen.getByRole('button', { name: 'Remove proposer' })).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to remove proposers.')).toBeInTheDocument()
+    })
+
+    it('should, when the plan includes proposers and the wallet granted the role, keep Remove proposer enabled', () => {
+      mockWallet({ address: MOCK_ADDRESSES.alice })
+
+      render(
+        <Policies
+          policies={[asActivePolicy(mockProposerPolicy())]}
+          locked={{ ...mockStarterPlan, lockedPolicies: ['spending-limit'], onUpgrade: jest.fn() }}
+        />,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Open Proposer for 0x8675...a19b' }))
+
+      expect(screen.getByRole('button', { name: 'Remove proposer' })).toBeEnabled()
+      expect(screen.queryByText('Upgrade to Business to remove proposers.')).not.toBeInTheDocument()
+    })
+
+    it('should, when the plan does not include the recipient allowlist, keep Edit and Remove disabled in its panel', () => {
+      const policy = mockActiveAllowlist()
+      mockWallet()
+      mockUseSpaceSafes.mockReturnValue({
+        allSafes: [
+          safeItemBuilder()
+            .with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false })
+            .build(),
+        ],
+        isLoading: false,
+        isError: false,
+        error: undefined,
+        refetch: jest.fn(),
+        isUninitialized: false,
+      })
+
+      render(<Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />)
+      fireEvent.click(screen.getByTestId('policy-open-button'))
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    })
+
+    it('should, when the plan includes the recipient allowlist, keep Edit and Remove enabled in its panel', () => {
+      const policy = mockActiveAllowlist()
+      mockWallet()
+      mockUseSpaceSafes.mockReturnValue({
+        allSafes: [
+          safeItemBuilder()
+            .with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false })
+            .build(),
+        ],
+        isLoading: false,
+        isError: false,
+        error: undefined,
+        refetch: jest.fn(),
+        isUninitialized: false,
+      })
+
+      render(
+        <Policies
+          policies={[policy]}
+          locked={{ ...mockStarterPlan, lockedPolicies: ['spending-limit'], onUpgrade: jest.fn() }}
+        />,
+      )
+      fireEvent.click(screen.getByTestId('policy-open-button'))
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
     })
   })
 

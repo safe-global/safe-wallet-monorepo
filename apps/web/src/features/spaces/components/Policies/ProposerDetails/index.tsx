@@ -9,11 +9,12 @@ export type ProposerDetailsProps = {
   policy: ProposerPolicy
   proposer: Proposer
   onClose: () => void
+  isLocked?: boolean
 }
 
-const ProposerDetails = ({ policy, proposer, onClose }: ProposerDetailsProps) => {
+const ProposerDetails = ({ policy, proposer, onClose, isLocked }: ProposerDetailsProps) => {
   const [isRemoveOpen, setIsRemoveOpen] = useState(false)
-  const drawer = useProposerDetails({ policy, proposer, onRemove: () => setIsRemoveOpen(true) })
+  const drawer = useProposerDetails({ policy, proposer, onRemove: () => setIsRemoveOpen(true), isLocked })
 
   // The removed proposer leaves the table, so the drawer describing it closes too.
   const onRemoved = useCallback(() => {

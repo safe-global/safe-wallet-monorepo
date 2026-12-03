@@ -14,6 +14,7 @@ import type { ProposerDetailsArgs } from '@safe-global/views/features/spaces/com
 import { useUrlSpaceId, withSpaceId } from '@/hooks/useUrlSpaceId'
 
 export const REMOVE_NESTED_PROPOSER_HINT = 'Remove this proposer from the Safe account settings'
+export const REMOVE_LOCKED_PROPOSER_HINT = 'Upgrade to Business to remove proposers.'
 
 export const useActiveProposer = (args: ProposerDetailsArgs): ProposerDrawerContentProps => {
   const { chainId, address: safeAddress } = args.policy.safe
@@ -50,6 +51,18 @@ export const useActiveProposer = (args: ProposerDetailsArgs): ProposerDrawerCont
       actionLabel: 'Connect wallet',
       actionHint: `Connect a signer wallet of ${safeName} to edit.`,
       onAction: connectWallet,
+    }
+  }
+
+  if (args.isLocked) {
+    return {
+      status: ProposerStatus.ACTIVE,
+      overview,
+      actionLabel: 'Remove proposer',
+      actionVariant: 'secondary',
+      actionDisabled: true,
+      actionHint: REMOVE_LOCKED_PROPOSER_HINT,
+      onAction: args.onRemove,
     }
   }
 
