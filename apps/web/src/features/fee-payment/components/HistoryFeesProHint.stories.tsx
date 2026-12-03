@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { linkTo } from '@storybook/addon-links'
 import type { ReactElement } from 'react'
 import {
   Accordion,
@@ -36,7 +37,12 @@ const Chip = () => (
 
 /** Same button as the Fees card upsell in the transaction flow. */
 const TryButton = () => (
-  <Button variant="outline" size="xs" className="shrink-0">
+  <Button
+    variant="outline"
+    size="xs"
+    className="shrink-0"
+    onClick={() => linkTo('Pages/Onboarding/SpacesList', 'Signed out')()}
+  >
     Upgrade to
     <span className="block h-4 w-6" aria-label="Safe Pro">
       <ProChip className="size-full" />
