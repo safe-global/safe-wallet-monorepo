@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import type { PropsWithChildren } from 'react'
 import { render, screen } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
+import { FEATURES } from '@safe-global/utils/utils/chains'
+import * as useChains from '@/hooks/useChains'
 import { TxFlow } from '../TxFlow'
 import TxFlowProvider from '../TxFlowProvider'
 
@@ -35,7 +37,7 @@ jest.mock('../FeePayerProvider', () => ({
 }))
 jest.mock('@/components/tx-flow/features/TxNote', () => ({
   __esModule: true,
-  default: () => null,
+  default: () => <span data-testid="review-section">note</span>,
 }))
 jest.mock('@/components/tx-flow/features/SignerSelect', () => ({
   __esModule: true,
@@ -43,11 +45,11 @@ jest.mock('@/components/tx-flow/features/SignerSelect', () => ({
 }))
 jest.mock('@/components/tx-flow/features/BalanceChanges', () => ({
   __esModule: true,
-  default: () => null,
+  default: () => <span data-testid="review-section">balance changes</span>,
 }))
 jest.mock('@/components/tx-flow/features/FeeCard', () => ({
   __esModule: true,
-  default: () => null,
+  default: () => <span data-testid="review-section">fees</span>,
 }))
 jest.mock('@/components/tx-flow/features/RiskConfirmation', () => ({
   ...jest.requireActual('@/components/tx-flow/features/RiskConfirmation'),
@@ -88,7 +90,7 @@ jest.mock('@/components/tx-flow/actions/Sign', () => ({
 }))
 jest.mock('@/components/tx/ReviewTransactionV2', () => ({
   __esModule: true,
-  default: () => <div data-testid="review-step" />,
+  default: ({ children }: PropsWithChildren) => <div data-testid="review-step">{children}</div>,
 }))
 jest.mock('@/components/tx/ConfirmTxReceipt', () => ({
   ConfirmTxReceipt: () => <div data-testid="confirm-receipt-step" />,
@@ -102,10 +104,25 @@ jest.mock('@/components/tx/ExecuteTxStep', () => ({
 describe('TxFlow', () => {
   const txId = `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`
 
+  afterEach(() => jest.restoreAllMocks())
+
   it.each([true, false])('passes isBatchable=%s to the flow provider', (isBatchable) => {
     render(<TxFlow isBatchable={isBatchable} />)
 
     expect(jest.mocked(TxFlowProvider).mock.lastCall?.[0]).toMatchObject({ isBatchable })
+  })
+
+  it.each([
+    [false, ['balance changes', 'fees', 'note']],
+    [true, ['note', 'balance changes', 'fees']],
+  ])('orders the Review step with Workspace notes %s', (isWorkspaceNotes, order) => {
+    jest
+      .spyOn(useChains, 'useHasFeature')
+      .mockImplementation((feature) => isWorkspaceNotes && feature === FEATURES.WORKSPACE_NOTES)
+
+    render(<TxFlow />)
+
+    expect(screen.getAllByTestId('review-section').map((section) => section.textContent)).toEqual(order)
   })
 
   it('renders the signing receipt for a new transaction', () => {

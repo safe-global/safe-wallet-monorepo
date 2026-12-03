@@ -2,12 +2,15 @@ import { useCallback, type ReactElement } from 'react'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useSpaceTransactionsDeleteNoteV1Mutation } from '@safe-global/store/gateway/workspaceNotes'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
 import EthHashInfo from '@/components/common/EthHashInfo'
+import { useHasFeature } from '@/hooks/useChains'
 import { logError } from '@/services/exceptions'
 import { useAppDispatch } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
 import PrivateNote from '../PrivateNote'
+import PublicNote from '../PublicNote'
 import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
 import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MS } from '../../constants'
@@ -50,7 +53,7 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
   )
 }
 
-const PublicNote = ({ txDetails }: { txDetails: TransactionDetails }): ReactElement | null => {
+const PublicNoteBlock = ({ txDetails }: { txDetails: TransactionDetails }): ReactElement | null => {
   if (!txDetails.note) return null
 
   const creator =
@@ -71,8 +74,8 @@ const PublicNote = ({ txDetails }: { txDetails: TransactionDetails }): ReactElem
   )
 }
 
-/** The transaction's notes: the Workspace's note, then the public note stored with the transaction */
-export default function TxNote({ txDetails }: { txDetails: TransactionDetails | undefined }) {
+/** The Workspace's note, then the public note stored with the transaction */
+const TxNotes = ({ txDetails }: { txDetails: TransactionDetails | undefined }): ReactElement | null => {
   const { note: workspaceNote } = useWorkspaceNote(txDetails)
 
   if (!workspaceNote && !txDetails?.note) return null
@@ -80,7 +83,13 @@ export default function TxNote({ txDetails }: { txDetails: TransactionDetails | 
   return (
     <div className="flex flex-col gap-2">
       <WorkspaceNote txDetails={txDetails} />
-      {txDetails && <PublicNote txDetails={txDetails} />}
+      {txDetails && <PublicNoteBlock txDetails={txDetails} />}
     </div>
   )
+}
+
+export default function TxNote({ txDetails }: { txDetails: TransactionDetails | undefined }) {
+  const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
+
+  return isWorkspaceNotes ? <TxNotes txDetails={txDetails} /> : <PublicNote txDetails={txDetails} />
 }

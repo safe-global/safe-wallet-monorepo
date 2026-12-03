@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
@@ -8,6 +9,7 @@ import { fakerChecksummedAddress, fireEvent, render, screen, waitFor, within } f
 import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { hiddenWorkspaceNoteBuilder, workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import type { WorkspaceNoteRef } from '../../../public/hooks/useWorkspaceNote'
+import * as useChains from '@/hooks/useChains'
 import TxNote from '..'
 
 jest.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
@@ -43,6 +45,20 @@ describe('TxNote', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     withWorkspaceNote(undefined)
+    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.WORKSPACE_NOTES)
+  })
+
+  afterEach(() => jest.restoreAllMocks())
+
+  it('shows the public note as it looked before Workspace notes while they are off', () => {
+    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    const note = faker.lorem.sentence()
+
+    render(<TxNote txDetails={noteByProposer(note, fakerChecksummedAddress())} />)
+
+    expect(screen.getByTestId('tx-note')).toHaveTextContent(note)
+    expect(screen.getByTestId('tx-note-tooltip')).toBeInTheDocument()
+    expect(screen.queryByTestId('tx-note-block')).not.toBeInTheDocument()
   })
 
   it('shows a public note as read-only text, labelled public', () => {

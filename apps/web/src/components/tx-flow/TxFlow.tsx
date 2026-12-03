@@ -26,6 +26,8 @@ import { useTrackTimeSpent } from '@/components/tx/shared/tracking'
 import { SafeShieldProvider } from '@/features/safe-shield/public/components/SafeShieldProvider'
 import type { SubmitCallback, SubmitCallbackProps } from '@safe-global/views/components/tx-flow/types'
 import LedgerHashComparison from '@/features/ledger/public/components/LedgerHashComparison'
+import { useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 
 export type { SubmitCallback } from '@safe-global/views/components/tx-flow/types'
 export type SubmitCallbackWithData<T> = (args: SubmitCallbackProps & { data?: T }) => void
@@ -72,6 +74,7 @@ export const TxFlow = <T extends unknown>({
   ...txLayoutProps
 }: TxFlowProps<T>) => {
   const { step, data, nextStep, prevStep } = useTxStepper(initialData, eventCategory, initialStep)
+  const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
 
   const childrenArray = Array.isArray(children) ? children : [children]
   const [signedTxId, setSignedTxId] = useState<string>()
@@ -127,9 +130,10 @@ export const TxFlow = <T extends unknown>({
                     {...childrenArray}
 
                     <ReviewTransactionComponent onSubmit={() => nextStep()}>
-                      <TxNote />
+                      {isWorkspaceNotes && <TxNote />}
                       <BalanceChanges />
                       <FeeCard />
+                      {!isWorkspaceNotes && <TxNote />}
                       <SignerSelect />
                       <RiskConfirmation />
                     </ReviewTransactionComponent>
