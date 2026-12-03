@@ -11,6 +11,7 @@ import ReviewRecipientRow from './ReviewRecipientRow'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import ReviewTransaction from '@/components/tx/ReviewTransactionV2'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 
 const ReviewTokenTransfer = ({
   params,
@@ -25,6 +26,7 @@ const ReviewTokenTransfer = ({
   const { setSafeTx, setSafeTxError, setNonce } = useContext(SafeTxContext)
   const [balances] = useTrustedTokenBalances()
   const scope = useSafeScope()
+  const safeSDK = useSafeSDK()
 
   const recipients = useMemo(() => params?.recipients || [], [params?.recipients])
 
@@ -34,7 +36,7 @@ const ReviewTokenTransfer = ({
     }
 
     if (!balances) return
-    if (scope && !scope.sdk) return
+    if (scope ? !scope.sdk : !safeSDK) return
 
     const calls = recipients
       .map((recipient) => {
@@ -52,7 +54,7 @@ const ReviewTokenTransfer = ({
       .filter((transfer): transfer is MetaTransactionData => !!transfer)
 
     createMultiSendCallOnlyTx(calls, scope).then(setSafeTx).catch(setSafeTxError)
-  }, [recipients, txNonce, setNonce, balances, scope, setSafeTx, setSafeTxError])
+  }, [recipients, txNonce, setNonce, balances, scope, safeSDK, setSafeTx, setSafeTxError])
 
   return (
     <ReviewTransaction onSubmit={onSubmit}>
