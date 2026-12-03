@@ -331,12 +331,21 @@ describe('SpaceQueueTable', () => {
       expect(noteWidth(container)).toBe('0px')
     })
 
+    it('is left out while tx notes are off, even with Workspace notes on', () => {
+      mockHasFeature.mockImplementation((feature) => feature === FEATURES.WORKSPACE_NOTES)
+      panelOf(1880)
+      const { container } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
+
+      expect(screen.queryByText('Note')).not.toBeInTheDocument()
+      expect(noteWidth(container)).toBe('0px')
+    })
+
     it.each([
       [1002, 'inline'],
       [1050, 'icon'],
       [1880, 'text'],
     ] as const)('follows a %ipx panel (%s) while Workspace notes are on', (width, display) => {
-      mockHasFeature.mockImplementation((feature) => feature === FEATURES.WORKSPACE_NOTES)
+      mockHasFeature.mockImplementation((feature) => [FEATURES.TX_NOTES, FEATURES.WORKSPACE_NOTES].includes(feature))
       panelOf(width)
       const { container } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
 

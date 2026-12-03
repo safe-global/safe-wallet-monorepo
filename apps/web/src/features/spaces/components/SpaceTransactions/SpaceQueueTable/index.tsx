@@ -293,7 +293,8 @@ const SpaceQueueTable = ({
   const panelRef = useRef<HTMLDivElement>(null)
   const [scrollsX, setScrollsX] = useState(false)
   const [panelNoteDisplay, setPanelNoteDisplay] = useState<QueueNoteDisplay>('inline')
-  const hasNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
+  const hasTxNotes = useHasFeature(FEATURES.TX_NOTES) === true
+  const hasNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true && hasTxNotes
   const noteDisplay = !hasNotes ? 'none' : compact ? 'inline' : panelNoteDisplay
   useLayoutEffect(() => {
     const panel = panelRef.current

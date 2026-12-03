@@ -185,7 +185,9 @@ describe('SpaceQueueRow', () => {
     const cellsOf = () => within(screen.getByTestId('space-queue-row')).getAllByRole('cell')
 
     beforeEach(() => {
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.WORKSPACE_NOTES)
+      jest
+        .spyOn(useChains, 'useHasFeature')
+        .mockImplementation((feature) => [FEATURES.TX_NOTES, FEATURES.WORKSPACE_NOTES].includes(feature))
     })
 
     afterEach(() => jest.restoreAllMocks())
@@ -204,14 +206,23 @@ describe('SpaceQueueRow', () => {
       expect(within(cellsOf()[3]).queryByTestId('queue-note')).not.toBeInTheDocument()
     })
 
+    it('sits in the compact row', async () => {
+      renderRow({ note, noteDisplay: 'inline', compact: true })
+
+      expect(await screen.findByTestId('queue-note')).toBeInTheDocument()
+    })
+
     it('shows its text only in the wide Note column', async () => {
       renderRow({ note, noteDisplay: 'text' })
 
       expect(await screen.findByText(note.text ?? '')).toBeInTheDocument()
     })
 
-    it.each([false, true])('is not shown while Workspace notes are off (compact: %s)', (compact) => {
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    it.each([false, true])('is not shown when the table leaves notes out (compact: %s)', async (compact) => {
+      const shown = renderRow({ note, noteDisplay: 'inline', compact })
+      await screen.findByTestId('queue-note')
+      shown.unmount()
+
       renderRow({ note, noteDisplay: 'none', compact })
 
       expect(screen.queryByTestId('queue-note')).not.toBeInTheDocument()

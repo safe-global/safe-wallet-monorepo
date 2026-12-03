@@ -270,7 +270,7 @@ const SpaceQueueRow = ({
                 <QueueTxDetails.Summary tx={tx} />
               </span>
               {warnings.length > 0 && <QueueWarningMarker warnings={warnings} />}
-              <QueueNote note={item.note} spaceId={spaceId} nonce={nonce} href={txLink} />
+              {noteDisplay !== 'none' && <QueueNote note={item.note} spaceId={spaceId} nonce={nonce} href={txLink} />}
             </span>
             {/* Wraps under the gauge sooner than overflow: the action has to stay in view */}
             <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
