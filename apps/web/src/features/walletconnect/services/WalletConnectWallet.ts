@@ -21,11 +21,10 @@ function assertWeb3Wallet<T extends Web3WalletType | null>(web3Wallet: T): asser
 /**
  * An abstraction over the WalletConnect SDK to simplify event subscriptions
  * and add workarounds for dapps requesting wrong required chains.
- * Should be kept stateless except for the web3Wallet instance and the responses it sent.
+ * Should be kept stateless exept for the web3Wallet instance.
  */
 class WalletConnectWallet {
   private web3Wallet: Web3WalletType | null = null
-  private readonly sentResponses = new Map<number, { topic: string; response: JsonRpcResponse<unknown> }>()
 
   /**
    * Initialize WalletConnect wallet SDK
@@ -284,16 +283,7 @@ class WalletConnectWallet {
   public async sendSessionResponse(topic: string, response: JsonRpcResponse<unknown>) {
     assertWeb3Wallet(this.web3Wallet)
 
-    await this.web3Wallet.respondSessionRequest({ topic, response })
-    this.sentResponses.set(response.id, { topic, response })
-  }
-
-  /**
-   * Get the response that was sent for a request of a session
-   */
-  public getSentResponse(topic: string, requestId: number): JsonRpcResponse<unknown> | undefined {
-    const sent = this.sentResponses.get(requestId)
-    return sent?.topic === topic ? sent.response : undefined
+    return await this.web3Wallet.respondSessionRequest({ topic, response })
   }
 
   /**
