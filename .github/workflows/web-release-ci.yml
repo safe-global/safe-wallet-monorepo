@@ -79,13 +79,15 @@ jobs:
             exit 0
           fi
           nl=$'\n'
-          where="\`$GITHUB_REF_NAME\` at commit <$COMMIT_URL|${GITHUB_SHA:0:7}>"
+          version=${GITHUB_REF_NAME#release/}
+          version=${version%-web}
+          commit="commit <$COMMIT_URL|${GITHUB_SHA:0:7}>"
           if jq -e 'all(.[]; .result == "success")' > /dev/null <<< "$NEEDS"; then
-            text="✅ $where is ready for QA${nl}<$PREVIEW_URL|Open the preview>"
+            text="✅ *web-v$version* · ready for QA at $commit${nl}<$PREVIEW_URL|Open the preview>"
           else
-            summary='to_entries | map("\(.key): \(.value.result)") | join(", ")'
-            results=$(jq -r "$summary" <<< "$NEEDS")
-            text="❌ Web release 2 failed for $where${nl}$results"
+            names='[to_entries[] | select(.value.result != "success") | .key] | join(", ")'
+            failed=$(jq -r "$names" <<< "$NEEDS")
+            text="❌ *web-v$version* · failed: $failed at $commit"
           fi
           text+="${nl}<$RUN_URL|Web release 2 run>"
           jq -n --arg text "$text" '{text: $text}' |

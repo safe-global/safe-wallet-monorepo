@@ -136,7 +136,7 @@ jobs:
             exit 0
           fi
           nl=$'\n'
-          text="🚀 *web-v$VERSION* has been cut from $BASE ($RELEASE_TYPE)"
+          text="🚀 *web-v$VERSION* · cut from $BASE ($RELEASE_TYPE)"
           text+="${nl}Branch: \`release/$VERSION-web\`"
           [ -z "$LINEAR_URL" ] || text+="${nl}<$LINEAR_URL|View release in Linear>"
           text+="${nl}_QA team: the preview opens when Web release 2 is done_ 🧪"

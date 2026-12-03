@@ -3,7 +3,6 @@ name: Web Deploy to Dockerhub
 on:
   push:
     branches:
-      - main
       - dev
     paths:
       - apps/web/**
@@ -48,23 +47,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Deploy Main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: docker/build-push-action@v7.4.0
-        with:
-          # Keep .git: the app reads its commit with git rev-parse when the container starts.
-          build-args: BUILDKIT_CONTEXT_KEEP_GIT_DIR=1
-          push: true
-          tags: |
-            safeglobal/safe-wallet-web:staging
-            ghcr.io/safe-global/safe-wallet-web:staging
-          platforms: |
-            linux/amd64
-            linux/arm64
       - name: Deploy Develop
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         uses: docker/build-push-action@v7.4.0
         with:
+          # Keep .git: the app reads its commit with git rev-parse when the container starts.
           build-args: BUILDKIT_CONTEXT_KEEP_GIT_DIR=1
           push: true
           tags: |
