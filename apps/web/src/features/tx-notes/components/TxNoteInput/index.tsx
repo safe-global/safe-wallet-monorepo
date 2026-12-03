@@ -17,7 +17,7 @@ import {
 } from '@safe-global/views/components/ui/input-group'
 import { cn } from '@safe-global/views/utils/cn'
 import TxSectionTitle from '@safe-global/views/components/tx-flow/common/TxSectionTitle'
-import { WORKSPACE_NOTE_MAX_LENGTH } from '../../constants'
+import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES, WORKSPACE_NOTE_MAX_LENGTH } from '../../constants'
 import { getPlansHref } from '../../utils'
 import type { WorkspaceNoteAccess, WorkspaceNoteAccessState } from '../../types'
 
@@ -171,7 +171,8 @@ export default function TxNoteInput({
 
       <div className="flex items-start justify-between gap-4">
         <Typography id="tx-note-help" data-testid="tx-note-alert" variant="paragraph-small" color="muted">
-          Only members of {workspaceName} can read this. You can delete it for 10 minutes, but not edit it.
+          Only members of {workspaceName} can read this. You can delete it for {WORKSPACE_NOTE_DELETE_WINDOW_MINUTES}{' '}
+          minutes, but not edit it.
         </Typography>
         <Typography
           variant="paragraph-small"

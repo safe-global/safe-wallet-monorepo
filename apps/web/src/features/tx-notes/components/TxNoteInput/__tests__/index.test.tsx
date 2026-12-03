@@ -4,6 +4,7 @@ import { render } from '@/tests/test-utils'
 import TxNoteInput from '..'
 import * as analytics from '@/services/analytics'
 import type { WorkspaceNoteAccessState } from '../../../types'
+import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES } from '../../../constants'
 
 // Mock analytics
 jest.mock('@/services/analytics', () => ({
@@ -61,12 +62,12 @@ describe('TxNoteInput', () => {
     expect(screen.getByText('0/280')).toBeInTheDocument()
   })
 
-  it('should say who reads the note and that it can only be deleted, for 10 minutes', () => {
+  it('should say who reads the note and that it can only be deleted, for the delete window', () => {
     render(<TxNoteInput onChange={mockOnChange} accessState={accessState} />)
 
     expect(screen.getByText('Workspace note')).toBeInTheDocument()
     expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
-      `Only members of ${accessState.workspaceName} can read this. You can delete it for 10 minutes, but not edit it.`,
+      `Only members of ${accessState.workspaceName} can read this. You can delete it for ${WORKSPACE_NOTE_DELETE_WINDOW_MINUTES} minutes, but not edit it.`,
     )
   })
 
