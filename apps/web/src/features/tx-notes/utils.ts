@@ -1,6 +1,6 @@
 import type { LinkProps } from 'next/link'
 import { format } from 'date-fns'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
 import { AppRoutes } from '@/config/routes'
 
 /** "You" for the caller's own note; undefined once the author has left the Workspace */

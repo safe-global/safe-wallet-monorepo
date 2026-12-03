@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'

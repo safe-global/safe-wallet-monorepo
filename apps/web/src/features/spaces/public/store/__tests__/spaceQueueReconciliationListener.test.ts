@@ -8,9 +8,9 @@ import { cgwClient, setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import {
   cgwApi as spacesApi,
   type SpaceQueuedItemPage,
-  type SpaceTransactionQueuedItem,
   type SpaceTransactionsGetTransactionQueueV1ApiArg,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/workspaceNotes'
 import { TransactionListItemType, TransactionStatus } from '@safe-global/store/gateway/types'
 import type { RootState } from '@/store'
 import {

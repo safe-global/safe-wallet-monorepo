@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { http, HttpResponse } from 'msw'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { hiddenStoryNote, storyNote } from '@/features/tx-notes/public/services/workspaceNotesStoryData'
 import SpaceTransactionsPage from './Page'

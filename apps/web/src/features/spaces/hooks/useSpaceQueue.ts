@@ -7,8 +7,8 @@ import {
   type SpaceQueuedItemPage,
   type SpaceQueueSafe,
   type SpaceTransactionsGetTransactionQueueV1ApiArg,
-  type SpaceTransactionQueuedItem,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/workspaceNotes'
 import { TransactionListItemType } from '@safe-global/store/gateway/types'
 import { POLLING_INTERVAL } from '@/config/constants'
 import { TxEvent, txSubscribe } from '@/services/tx/txEvents'

@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { renderHook, waitFor } from '@/tests/test-utils'

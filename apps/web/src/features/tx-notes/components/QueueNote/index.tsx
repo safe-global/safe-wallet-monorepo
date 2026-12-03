@@ -1,7 +1,7 @@
 import { useRef, type ReactElement } from 'react'
 import Link, { type LinkProps } from 'next/link'
 import { LockKeyhole, MessageSquareText } from 'lucide-react'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { formatNoteDate, getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'

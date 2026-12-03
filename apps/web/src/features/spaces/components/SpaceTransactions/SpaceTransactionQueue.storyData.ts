@@ -1,8 +1,5 @@
-import type {
-  SpaceQueuedItemPage,
-  SpaceTransactionQueuedItem,
-  WorkspaceNoteDto,
-} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
 import {
   DetailedExecutionInfoType,
   TransactionInfoType,

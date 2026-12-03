@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react'
-import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/workspaceNotes'
 import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { TableCell, TableRow } from '@safe-global/views/components/ui/table'
 import {

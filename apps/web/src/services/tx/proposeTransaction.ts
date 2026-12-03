@@ -5,7 +5,7 @@ import type {
   Operation,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { cgwApi } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { cgwApi as spacesApi } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { workspaceNotesApi } from '@safe-global/store/gateway/workspaceNotes'
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import type { SerializedError } from '@reduxjs/toolkit'
 import type { SafeTransaction } from '@safe-global/types-kit'
@@ -53,7 +53,7 @@ const proposeWithWorkspaceNote = async (
   { spaceId, text }: WorkspaceNoteProposal,
 ): Promise<TransactionDetails | undefined> => {
   const result = await getStoreInstance().dispatch(
-    spacesApi.endpoints.spaceTransactionsProposeTransactionV1.initiate({
+    workspaceNotesApi.endpoints.spaceTransactionsProposeTransactionV1.initiate({
       spaceId,
       chainId,
       safeAddress,

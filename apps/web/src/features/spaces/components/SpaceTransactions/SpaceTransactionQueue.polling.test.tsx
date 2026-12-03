@@ -1,7 +1,8 @@
 import { faker } from '@faker-js/faker'
 import { act } from 'react'
 import { http, HttpResponse } from 'msw'
-import type { SpaceQueuedItemPage, SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TransactionListItemType, TransactionStatus } from '@safe-global/store/gateway/types'
 import { cgwClient, setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import { POLLING_INTERVAL } from '@/config/constants'
@@ -37,9 +38,9 @@ jest.mock('./SpaceQueueTable', () => ({
       {sections.flatMap(({ chains }) =>
         chains.flatMap(({ items }) =>
           items.map((item) => {
-            const { executionInfo } = (item as SpaceTransactionQueuedItem).transaction
+            const { executionInfo } = (item as TransactionQueuedItem).transaction
             const submitted = isMultisigExecutionInfo(executionInfo) ? executionInfo.confirmationsSubmitted : 0
-            return <div key={(item as SpaceTransactionQueuedItem).transaction.id}>{submitted} of 3 signatures</div>
+            return <div key={(item as TransactionQueuedItem).transaction.id}>{submitted} of 3 signatures</div>
           }),
         ),
       )}
@@ -57,7 +58,6 @@ const queuePage = (confirmationsSubmitted: number): SpaceQueuedItemPage => ({
         {
           type: TransactionListItemType.TRANSACTION,
           conflictType: 'None',
-          note: null,
           transaction: safeTxSummaryBuilder()
             .with({
               id: txId,
