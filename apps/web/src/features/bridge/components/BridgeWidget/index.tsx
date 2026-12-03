@@ -10,6 +10,20 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { BRIDGE_WIDGET_URL } from '../../public/constants'
 
+// Smart Deposits deliver to a LI.FI deposit address, so the Safe review shows that address as the recipient
+const SMART_DEPOSITS = 'smartDeposits'
+// denyBridges replaces the iframe's own deny list, so it repeats that list
+const DENIED_BRIDGES = [
+  'cbridge',
+  'celerim',
+  'stargateV2',
+  'stargateV2Bus',
+  'mayan',
+  'mayanWH',
+  'mayanMCTP',
+  SMART_DEPOSITS,
+]
+
 export function BridgeWidget(): ReactElement | null {
   const isDarkMode = useDarkMode()
   const chain = useCurrentChain()
@@ -40,6 +54,8 @@ export function _getAppData(isDarkMode: boolean, chain: Chain): SafeAppDataWithP
   const appUrl = new URL(BRIDGE_WIDGET_URL)
   appUrl.searchParams.set('fromChain', chain.chainId)
   appUrl.searchParams.set('theme', theme)
+  appUrl.searchParams.set('denyBridges', DENIED_BRIDGES.join(','))
+  appUrl.searchParams.set('denyExchanges', SMART_DEPOSITS)
 
   return {
     ...getEmptySafeApp(),

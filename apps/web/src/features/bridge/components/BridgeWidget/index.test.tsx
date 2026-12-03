@@ -47,7 +47,7 @@ describe('BridgeWidget', () => {
         safeAppsPermissions: [],
         socialProfiles: [],
         tags: [],
-        url: `https://iframe.jumper.exchange/bridge?fromChain=${chain.chainId}&theme=light`,
+        url: expect.stringContaining(`https://iframe.jumper.exchange/bridge?fromChain=${chain.chainId}&theme=light&`),
       })
     })
 
@@ -70,8 +70,25 @@ describe('BridgeWidget', () => {
         safeAppsPermissions: [],
         socialProfiles: [],
         tags: [],
-        url: `https://iframe.jumper.exchange/bridge?fromChain=${chain.chainId}&theme=dark`,
+        url: expect.stringContaining(`https://iframe.jumper.exchange/bridge?fromChain=${chain.chainId}&theme=dark&`),
       })
+    })
+
+    it('denies Smart Deposits routes and keeps the default denied bridges', () => {
+      const chain = chainBuilder().build()
+      const params = new URL(_getAppData(false, chain).url).searchParams
+
+      expect(params.get('denyBridges')?.split(',')).toEqual([
+        'cbridge',
+        'celerim',
+        'stargateV2',
+        'stargateV2Bus',
+        'mayan',
+        'mayanWH',
+        'mayanMCTP',
+        'smartDeposits',
+      ])
+      expect(params.get('denyExchanges')).toBe('smartDeposits')
     })
   })
 })
