@@ -44,20 +44,20 @@ describe('QueueTxDrawerHost', () => {
   })
 
   it('lets the rows open a transaction through the bridge', async () => {
-    const replace = jest.fn()
+    const push = jest.fn()
     const bridge = createQueueDrawerBridge()
     render(
       <QueueDrawerContext.Provider value={bridge}>
         <QueueTxDrawerHost spaceId="5" />
       </QueueDrawerContext.Provider>,
       {
-        routerProps: { pathname, query: { spaceId: '5' }, replace },
+        routerProps: { pathname, query: { spaceId: '5' }, push },
       },
     )
 
     act(() => bridge.openTx('tx2'))
 
-    expect(replace).toHaveBeenCalledWith({ pathname, query: { spaceId: '5', tx: 'tx2' } }, undefined, {
+    expect(push).toHaveBeenCalledWith({ pathname, query: { spaceId: '5', tx: 'tx2' } }, undefined, {
       shallow: true,
       scroll: false,
     })

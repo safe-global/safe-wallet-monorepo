@@ -19,18 +19,19 @@ export const useQueueTxDrawerUrl = (): {
     routerRef.current = router
   }, [router])
 
-  const setTx = useCallback((next: string | undefined) => {
+  const setTx = useCallback((next: string | undefined, navigate: 'push' | 'replace') => {
     const current = routerRef.current
     const { [TX_QUERY_PARAM]: _current, ...query } = current.query
-    void current.replace(
+    void current[navigate](
       { pathname: current.pathname, query: next ? { ...query, [TX_QUERY_PARAM]: next } : query },
       undefined,
       { shallow: true, scroll: false },
     )
   }, [])
 
-  const openTx = useCallback((next: string) => setTx(next), [setTx])
-  const closeTx = useCallback(() => setTx(undefined), [setTx])
+  // Opening pushes an entry so Back closes the drawer; closing replaces so the drawer leaves no extra entry behind
+  const openTx = useCallback((next: string) => setTx(next, 'push'), [setTx])
+  const closeTx = useCallback(() => setTx(undefined, 'replace'), [setTx])
 
   return { txId, openTx, closeTx }
 }
