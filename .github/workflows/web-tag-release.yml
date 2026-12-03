@@ -359,8 +359,8 @@ jobs:
             exit 0
           fi
           nl=$'\n'
-          text="✅ *Safe Wallet $TAG is ready for going live*"
-          text+="${nl}<$RELEASE_URL|View Release on GitHub>"
+          text="✅ *$TAG* · published, ready to go live"
+          text+="${nl}<$RELEASE_URL|View release on GitHub>"
           [ -z "$LINEAR_URL" ] || text+="${nl}<$LINEAR_URL|View release in Linear>"
           jq -n --arg text "$text" '{channel: "#topic-wallet-releases", text: $text}' |
             curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
