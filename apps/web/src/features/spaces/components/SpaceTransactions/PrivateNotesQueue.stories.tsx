@@ -19,6 +19,7 @@ const queueStory = (notes: () => Record<string, WorkspaceNoteDto>) => {
     scenario: 'efSafe',
     wallet: 'owner',
     authenticated: true,
+    features: { workspaceNotes: true },
     pathname: '/spaces/transactions',
     query: { spaceId: SPACE_ID },
     layout: 'fullPage',

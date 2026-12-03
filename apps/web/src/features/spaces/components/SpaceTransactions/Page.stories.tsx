@@ -17,6 +17,7 @@ const setup = createMockStory({
   scenario: 'efSafe',
   wallet: 'owner',
   authenticated: true,
+  features: { workspaceNotes: true },
   pathname: '/spaces/transactions',
   query: { spaceId: SPACE_ID },
   layout: 'paper',

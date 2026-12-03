@@ -25,7 +25,8 @@ import {
 import type { QueueGroupBy } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { QUEUE_TOOLTIP_DELAY } from '@safe-global/views/features/spaces/components/SpaceQueue/tooltip'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import useChains from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
+import useChains, { useHasFeature } from '@/hooks/useChains'
 import { useAppDispatch, useAppSelector } from '@/store'
 import { selectQueueCollapseAll, setQueueCollapseAll } from '../../../public/store/spaceQueueViewSlice'
 import { toChainInfos } from '../../../utils'
@@ -292,7 +293,8 @@ const SpaceQueueTable = ({
   const panelRef = useRef<HTMLDivElement>(null)
   const [scrollsX, setScrollsX] = useState(false)
   const [panelNoteDisplay, setPanelNoteDisplay] = useState<QueueNoteDisplay>('inline')
-  const noteDisplay = compact ? 'inline' : panelNoteDisplay
+  const hasNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
+  const noteDisplay = !hasNotes ? 'none' : compact ? 'inline' : panelNoteDisplay
   useLayoutEffect(() => {
     const panel = panelRef.current
     const table = panel?.querySelector('table')

@@ -30,6 +30,7 @@ const QueueTableHeader = ({
   const button = collapseAll && <CollapseAllButton {...collapseAll} iconOnly={compact} />
   const widthOf = (label: (typeof QUEUE_COLUMNS)[number]) =>
     label === 'Note' ? QUEUE_NOTE_WIDTHS[note] : QUEUE_COLUMN_WIDTHS[label]
+  const noteHidden = note === 'none' || note === 'inline'
   return (
     <>
       {/* Compact keeps every column so the band rows' spans still line up */}
@@ -58,18 +59,19 @@ const QueueTableHeader = ({
                 key={label}
                 scope="col"
                 data-pin={QUEUE_PINNED_COLUMNS[label]}
+                aria-hidden={(label === 'Note' && note === 'none') || undefined}
                 className={cn(
                   'px-4 py-2.5',
                   label === 'Nonce' && 'px-0! text-center',
-                  label === 'Note' && note === 'inline' && 'overflow-hidden px-0!',
+                  label === 'Note' && noteHidden && 'overflow-hidden px-0!',
                   // The collapse-all button is taller than a label: keep the bar at its 40px height
                   label === 'Action' && 'py-0',
                 )}
               >
                 {label === 'Action' ? (
                   <ActionHead label={label}>{button}</ActionHead>
-                ) : label === 'Note' && note === 'inline' ? (
-                  <span className="sr-only">{label}</span>
+                ) : label === 'Note' && noteHidden ? (
+                  note === 'inline' && <span className="sr-only">{label}</span>
                 ) : (
                   label
                 )}

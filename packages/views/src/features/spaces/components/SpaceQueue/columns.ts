@@ -2,10 +2,10 @@ export const QUEUE_COLUMNS = ['Nonce', 'Safe', 'Transaction', 'Details', 'Note',
 
 export type QueueColumn = (typeof QUEUE_COLUMNS)[number]
 
-/** `inline`: the note's icon in Details, no Note column. `icon`: a Note column. `text`: a wider one with the text */
-export type QueueNoteDisplay = 'inline' | 'icon' | 'text'
+/** `none`: notes are off. `inline`: the note's icon in Details. `icon`: a Note column. `text`: a wider one with the text */
+export type QueueNoteDisplay = 'none' | 'inline' | 'icon' | 'text'
 
-export const QUEUE_NOTE_WIDTHS: Record<QueueNoteDisplay, number> = { inline: 0, icon: 68, text: 320 }
+export const QUEUE_NOTE_WIDTHS: Record<QueueNoteDisplay, number> = { none: 0, inline: 0, icon: 68, text: 320 }
 
 /**
  * Layout B's column widths in px, the 16px cell padding included. Details has none: it takes the rest. The same in

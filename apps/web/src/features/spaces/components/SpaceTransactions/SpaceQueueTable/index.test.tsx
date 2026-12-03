@@ -24,6 +24,7 @@ import { setQueueCollapseAll, spaceQueueViewSlice } from '../../../public/store/
 import { PendingStatus, PendingTxType } from '@/store/pendingTxsSlice'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -57,6 +58,7 @@ jest.mock('./queueList', () => {
 })
 
 const mockChainNames: Record<string, string> = {}
+const mockHasFeature = jest.fn<boolean, [FEATURES]>(() => false)
 const mockScopeProps = jest.fn()
 const mockScopeMounts = jest.fn()
 jest.mock('@/hooks/useChains', () => ({
@@ -66,7 +68,7 @@ jest.mock('@/hooks/useChains', () => ({
     loading: false,
   }),
   useCurrentChain: () => undefined,
-  useHasFeature: () => false,
+  useHasFeature: (feature: FEATURES) => mockHasFeature(feature),
   useChain: () => undefined,
 }))
 jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
@@ -197,6 +199,7 @@ describe('SpaceQueueTable', () => {
     mockChainNames[otherChainId] = otherChainName
     mockScopeMounts.mockClear()
     mockIsMobile.mockReturnValue(false)
+    mockHasFeature.mockImplementation(() => false)
   })
 
   afterEach(() => {
@@ -270,7 +273,7 @@ describe('SpaceQueueTable', () => {
       render(<SpaceQueueTable sections={sections} groupBy={groupBy} />)
 
       const headers = screen.getAllByRole('columnheader')
-      expect(headers).toHaveLength(7)
+      expect(headers).toHaveLength(6)
       const titled = headers.filter((header) => !header.querySelector('.sr-only'))
       expect(titled.map((header) => header.textContent)).toEqual(['Nonce', 'Safe', 'Transaction', 'Details', 'Status'])
     },
@@ -284,7 +287,7 @@ describe('SpaceQueueTable', () => {
       expect(container.querySelector('table')).toHaveClass(QUEUE_TABLE_MIN_WIDTH)
       expect([...container.querySelectorAll('col')].map((col) => col.style.width)).toEqual(
         QUEUE_COLUMNS.map((column) => {
-          const width = column === 'Note' ? QUEUE_NOTE_WIDTHS.inline : QUEUE_COLUMN_WIDTHS[column]
+          const width = column === 'Note' ? QUEUE_NOTE_WIDTHS.none : QUEUE_COLUMN_WIDTHS[column]
           return width === undefined ? '' : `${width}px`
         }),
       )
@@ -296,7 +299,7 @@ describe('SpaceQueueTable', () => {
 
     const headers = screen.getAllByRole('columnheader')
     expect(headers[0]).toHaveAttribute('data-pin', 'start')
-    expect(headers[6]).toHaveAttribute('data-pin', 'end')
+    expect(headers.at(-1)).toHaveAttribute('data-pin', 'end')
     expect(container.querySelector('table')?.parentElement).toHaveClass('overflow-x-auto', '@container')
     renderedRows().forEach((row) => expect(row).toHaveAttribute('data-compact', 'false'))
   })
@@ -312,6 +315,35 @@ describe('SpaceQueueTable', () => {
     widths.clientWidth = 720
     const narrow = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
     expect(narrow.container.querySelector('table')?.parentElement).toHaveAttribute('data-scrolls-x')
+  })
+
+  describe('the Note column', () => {
+    const panelOf = (width: number) => jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+    const noteWidth = (container: HTMLElement) =>
+      container.querySelectorAll('col')[QUEUE_COLUMNS.indexOf('Note')].style.width
+
+    it('is left out while Workspace notes are off, however wide the panel', () => {
+      panelOf(1880)
+      const { container } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
+
+      expect(screen.queryByText('Note')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('columnheader')).toHaveLength(QUEUE_COLUMNS.length - 1)
+      expect(noteWidth(container)).toBe('0px')
+    })
+
+    it.each([
+      [1002, 'inline'],
+      [1050, 'icon'],
+      [1880, 'text'],
+    ] as const)('follows a %ipx panel (%s) while Workspace notes are on', (width, display) => {
+      mockHasFeature.mockImplementation((feature) => feature === FEATURES.WORKSPACE_NOTES)
+      panelOf(width)
+      const { container } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
+
+      expect(screen.getByRole('columnheader', { name: 'Note' })).toBeInTheDocument()
+      expect(screen.getAllByRole('columnheader')).toHaveLength(QUEUE_COLUMNS.length)
+      expect(noteWidth(container)).toBe(`${QUEUE_NOTE_WIDTHS[display]}px`)
+    })
   })
 
   describe('below the mobile breakpoint', () => {

@@ -140,7 +140,7 @@ type SpaceQueueRowProps = {
   rowProps?: ComponentProps<'tr'>
   /** Phones: one cell beside the nonce */
   compact?: boolean
-  /** Where the note shows: in Details, in the Note column, or there with its text */
+  /** Where the note shows: nowhere, in Details, in the Note column, or there with its text */
   noteDisplay?: QueueNoteDisplay
 }
 
@@ -316,8 +316,8 @@ const SpaceQueueRow = ({
             </span>
           </TableCell>
 
-          {noteDisplay === 'inline' ? (
-            <TableCell className="p-0!" />
+          {noteDisplay === 'none' || noteDisplay === 'inline' ? (
+            <TableCell className="p-0!" aria-hidden={noteDisplay === 'none' || undefined} />
           ) : (
             <TableCell className={noteDisplay === 'text' ? 'py-2 whitespace-normal' : 'py-2'}>
               <QueueNote
