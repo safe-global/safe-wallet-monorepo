@@ -11,7 +11,7 @@ import type { SerializedError } from '@reduxjs/toolkit'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { getStoreInstance } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
-import { asError } from '@safe-global/utils/services/exceptions/utils'
+import { asError, getHttpStatusFromError } from '@safe-global/utils/services/exceptions/utils'
 import type { WorkspaceNoteProposal } from '@/features/tx-notes/public/types'
 import type { NestedTxEnvelope } from './nestedTxEnvelope'
 import type { DeclaredAttribution } from '@safe-global/utils/utils/declaredAttribution'
@@ -29,15 +29,9 @@ const toNestedTransactionDto = (envelope: NestedTxEnvelope): NestedTransactionDt
   nonce: String(envelope.nonce),
 })
 
-const getHttpStatus = (error: FetchBaseQueryError | SerializedError | undefined): number | undefined => {
-  if (!error || !('status' in error)) return undefined
-  if (typeof error.status === 'number') return error.status
-  return error.status === 'PARSING_ERROR' ? error.originalStatus : undefined
-}
-
 // CGW runs every Workspace and note check before it proposes, so a 4xx means nothing was proposed
 const isRejectedBeforeProposal = (error: FetchBaseQueryError | SerializedError | undefined): boolean => {
-  const status = getHttpStatus(error)
+  const status = getHttpStatusFromError(error)
   return status !== undefined && status >= 400 && status < 500
 }
 
