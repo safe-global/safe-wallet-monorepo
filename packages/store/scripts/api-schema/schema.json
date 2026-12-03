@@ -8580,7 +8580,7 @@
     },
     "/v1/spaces/{spaceId}/transactions/notes/{chainId}/{safeTxHash}": {
       "delete": {
-        "description": "Deletes the Workspace note on this transaction, and the note written with it on the other transaction of a nested proposal. Only its author may, and only within the delete window after writing it. The transaction cannot get a new note afterwards.",
+        "description": "Deletes the Workspace note on this transaction. For a nested proposal, that is the note on the child transaction. Only its author may, and only within the delete window after writing it. The transaction cannot get a new note afterwards.",
         "operationId": "spaceTransactionsDeleteNoteV1",
         "parameters": [
           {
