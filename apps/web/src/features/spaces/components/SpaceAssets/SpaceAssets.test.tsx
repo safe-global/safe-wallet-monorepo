@@ -135,16 +135,13 @@ describe('SpaceAssets', () => {
       expect(within(eth).getByText(formatPercentage(0.05))).toBeInTheDocument()
     })
 
-    it('shows the weight of each token in the tokens and of the tokens in the total, and the columns in order', () => {
+    it('shows the weight of each token in the tokens held, and the columns in order', () => {
       render(<SpaceAssets />)
 
-      const [band] = screen.getAllByTestId('space-assets-group')
       const [eth, usdc] = screen.getAllByTestId('space-assets-row')
-      expect(within(band).getByText(formatPercentage(1))).toBeInTheDocument()
       expect(within(eth).getByText(formatPercentage(6000 / 6001))).toBeInTheDocument()
       expect(within(usdc).getByText(formatPercentage(1 / 6001))).toBeInTheDocument()
       expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
-        expect.any(String),
         'Asset',
         'Network',
         'Price',
@@ -181,17 +178,6 @@ describe('SpaceAssets', () => {
       expect(totals().getAllByText('$ 6,001')).toHaveLength(2)
     })
 
-    it('collapses and expands the tokens at once', async () => {
-      const { user } = renderWithUserEvent(<SpaceAssets />)
-
-      await user.click(screen.getByRole('button', { name: 'Collapse all' }))
-      const collapsedRows = screen.queryAllByTestId('space-assets-row').length
-      await user.click(screen.getByRole('button', { name: 'Expand all' }))
-
-      expect(collapsedRows).toBe(0)
-      expect(screen.getAllByTestId('space-assets-row')).toHaveLength(2)
-    })
-
     it('narrows the assets and the totals to the search', async () => {
       const { user } = renderWithUserEvent(<SpaceAssets />)
 
@@ -211,7 +197,7 @@ describe('SpaceAssets', () => {
     })
   })
 
-  it('shows tokens, then positions, each in its own band', () => {
+  it('shows the tokens in the Assets tab and the positions in the Positions tab', async () => {
     givenSpaceSafes({ address: treasury, chainId: '1' })
     givenAssets({
       [`1:${treasury}`]: {
@@ -248,17 +234,16 @@ describe('SpaceAssets', () => {
       },
     })
 
-    render(<SpaceAssets />)
+    const { user } = renderWithUserEvent(<SpaceAssets />)
+    const assetsRows = screen.getAllByTestId('space-assets-row').map((row) => row.textContent)
+    await user.click(screen.getByRole('tab', { name: 'Positions' }))
 
-    const bands = screen.getAllByTestId('space-assets-group')
-    expect(bands.map((band) => within(band).getByRole('button').getAttribute('aria-label'))).toEqual([
-      'Collapse Tokens',
-      'Collapse Positions',
-    ])
+    expect(assetsRows).toEqual([expect.stringContaining('ETH token')])
+    expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
     expect(screen.getByText('ETH · Staking · Staking')).toBeInTheDocument()
   })
 
-  it('weighs a debt as a negative share of what is held, the other positions adding up to 100%', () => {
+  it('weighs a debt as a negative share of what is held, the other positions adding up to 100%', async () => {
     const position = (name: string, fiatBalance: string, positionType: 'deposit' | 'loan') => ({
       balance: '1000000',
       fiatBalance,
@@ -289,14 +274,15 @@ describe('SpaceAssets', () => {
       },
     })
 
-    render(<SpaceAssets />)
+    const { user } = renderWithUserEvent(<SpaceAssets />)
+    await user.click(screen.getByRole('tab', { name: 'Positions' }))
 
     const [deposit, loan] = screen.getAllByTestId('space-assets-row')
     expect(within(deposit).getByText(formatPercentage(1))).toBeInTheDocument()
     expect(within(loan).getByText(`-${formatPercentage(0.2)}`)).toBeInTheDocument()
   })
 
-  it('shows a debt too small to round to a share as 0%, without a minus', () => {
+  it('shows a debt too small to round to a share as 0%, without a minus', async () => {
     givenSpaceSafes({ address: treasury, chainId: '1' })
     givenAssets({
       [`1:${treasury}`]: {
@@ -348,7 +334,8 @@ describe('SpaceAssets', () => {
       },
     })
 
-    render(<SpaceAssets />)
+    const { user } = renderWithUserEvent(<SpaceAssets />)
+    await user.click(screen.getByRole('tab', { name: 'Positions' }))
 
     const [, loan] = screen.getAllByTestId('space-assets-row')
     expect(within(loan).getByText(formatPercentage(0))).toBeInTheDocument()

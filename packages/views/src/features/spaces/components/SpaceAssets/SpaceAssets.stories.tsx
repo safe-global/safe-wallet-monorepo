@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { Coins, Layers } from 'lucide-react'
 import { fn } from 'storybook/test'
 import { SearchInput } from '@safe-global/views/components/ui/search-input'
 import { FiatChange } from '@safe-global/views/components/balances/AssetsTable/FiatChange'
 import SignersList from '@safe-global/views/features/spaces/components/SpaceQueue/SignersList'
 import AssetLogo from './AssetLogo'
-import { AssetHoldingRow, AssetsGroupRow, AssetsNoteRow } from './AssetsRows'
+import { AssetHoldingRow, AssetsNoteRow } from './AssetsRows'
 import SpaceAssetsTable from './SpaceAssetsTable'
 import SpaceAssetsToolbar from './SpaceAssetsToolbar'
 import SpaceAssetsTotals from './SpaceAssetsTotals'
@@ -16,12 +15,6 @@ const OPERATIONS = '0xA77DE01e157f9f57C7c4A326eeEaf0BDD2CFcD01'
 const ETHEREUM = { chainId: '1', chainName: 'Ethereum', chainLogoUri: null, shortName: 'eth' }
 const GNOSIS = { chainId: '100', chainName: 'Gnosis Chain', chainLogoUri: null, shortName: 'gno' }
 const BASE = { chainId: '8453', chainName: 'Base', chainLogoUri: null, shortName: 'base' }
-
-const GroupIcon = ({ positions = false }: { positions?: boolean }) => (
-  <span className="flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground">
-    {positions ? <Layers className="size-4" /> : <Coins className="size-4" />}
-  </span>
-)
 
 const ETH_OWNERS = (
   <SignersList
@@ -43,19 +36,10 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Tokens, then positions: each asset once, summed across Safes and networks, with the networks holding it */
-export const Table: Story = {
+/** The Assets tab: each token once, summed across Safes and networks, with the networks holding it */
+export const AssetsTab: Story = {
   render: () => (
-    <SpaceAssetsTable collapseAll={{ allCollapsed: false, count: 2, onToggle: fn() }}>
-      <AssetsGroupRow
-        logo={<GroupIcon />}
-        title="Tokens"
-        weight="89.09%"
-        chains={[ETHEREUM, GNOSIS, BASE]}
-        value="$ 17,818"
-        collapsed={false}
-        onToggle={fn()}
-      />
+    <SpaceAssetsTable>
       <AssetHoldingRow
         logo={<AssetLogo label="SAFE" />}
         title="Safe Token"
@@ -90,26 +74,35 @@ export const Table: Story = {
         owners={ETH_OWNERS}
         ownersLabel="Ether: held by 2 Safe accounts"
       />
-      <AssetsGroupRow
-        logo={<GroupIcon positions />}
-        title="Positions"
-        weight="10.91%"
+      <AssetsNoteRow isLoading>Loading the assets of 3 more Safe networks…</AssetsNoteRow>
+    </SpaceAssetsTable>
+  ),
+}
+
+/** The Positions tab, with a debt as a negative share of what is held */
+export const PositionsTab: Story = {
+  render: () => (
+    <SpaceAssetsTable>
+      <AssetHoldingRow
+        logo={<AssetLogo label="USDC" />}
+        title="USD Coin"
+        subtitle="USDC · Lending protocol · Deposited"
         chains={[ETHEREUM]}
-        value="$ 2,182"
-        collapsed={false}
-        onToggle={fn()}
+        price="$ 1.00"
+        balance="1,000 USDC"
+        weight="100.00%"
+        value="$ 1,000"
       />
       <AssetHoldingRow
-        logo={<AssetLogo label="ETH" />}
-        title="Ether"
-        subtitle="ETH · Staking protocol · Staked"
+        logo={<AssetLogo label="GHO" />}
+        title="GHO"
+        subtitle="GHO · Lending protocol · Debt"
         chains={[ETHEREUM]}
-        price="$ 1,091.00"
-        balance="2 ETH"
-        weight="100.00%"
-        value="$ 2,182"
+        price="$ 1.00"
+        balance="-200 GHO"
+        weight="-20.00%"
+        value="-$ 200"
       />
-      <AssetsNoteRow isLoading>Loading the assets of 3 more Safe networks…</AssetsNoteRow>
     </SpaceAssetsTable>
   ),
 }

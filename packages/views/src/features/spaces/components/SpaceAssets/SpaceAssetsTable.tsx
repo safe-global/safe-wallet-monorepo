@@ -1,22 +1,18 @@
 import type { ReactElement, ReactNode, Ref } from 'react'
 import { TableBody, TableHead, TableHeader, TableRow, tableVariants } from '@safe-global/views/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
-import CollapseAllButton, {
-  type CollapseAllButtonProps,
-} from '@safe-global/views/features/spaces/components/SpaceQueue/CollapseAllButton'
 import { cn } from '@safe-global/views/utils/cn'
 import { ASSETS_COLUMN_WIDTHS, ASSETS_COLUMNS, ASSETS_TABLE_MIN_WIDTH } from './columns'
 
 type SpaceAssetsTableProps = {
-  collapseAll?: CollapseAllButtonProps
   /** The table is wider than its panel: its first column stays pinned */
   scrollsX?: boolean
   panelRef?: Ref<HTMLDivElement>
   children: ReactNode
 }
 
-/** The queue's table, with the assets' columns: a band for tokens and one for positions, then a row per asset */
-const SpaceAssetsTable = ({ collapseAll, scrollsX, panelRef, children }: SpaceAssetsTableProps): ReactElement => (
+/** The queue's table, with the assets' columns: a row per asset */
+const SpaceAssetsTable = ({ scrollsX, panelRef, children }: SpaceAssetsTableProps): ReactElement => (
   // A container, so a wider table scrolls in the panel instead of widening the page
   <div
     ref={panelRef}
@@ -34,12 +30,7 @@ const SpaceAssetsTable = ({ collapseAll, scrollsX, panelRef, children }: SpaceAs
       </colgroup>
       <TableHeader>
         <TableRow data-no-hover className="group/head">
-          <TableHead scope="col" data-pin="start" className="px-0! py-0">
-            <span className="flex min-h-10 items-center justify-center">
-              {collapseAll ? <CollapseAllButton {...collapseAll} iconOnly /> : <span className="sr-only">Expand</span>}
-            </span>
-          </TableHead>
-          <TableHead scope="col" className="px-4 py-2.5">
+          <TableHead scope="col" data-pin="start" className="px-4 py-2.5">
             Asset
           </TableHead>
           <TableHead scope="col" className="px-4 py-2.5">
@@ -55,10 +46,7 @@ const SpaceAssetsTable = ({ collapseAll, scrollsX, panelRef, children }: SpaceAs
             {/* As on the Safe's Assets page */}
             <Tooltip>
               <TooltipTrigger render={<span>Weight</span>} />
-              <TooltipContent>
-                Share of what is held: of the tokens or positions for an asset, of the total for a group. Debt shows as
-                a negative share.
-              </TooltipContent>
+              <TooltipContent>Share of the assets or positions held. Debt shows as a negative share.</TooltipContent>
             </Tooltip>
           </TableHead>
           <TableHead scope="col" className="px-4 py-2.5 text-right">

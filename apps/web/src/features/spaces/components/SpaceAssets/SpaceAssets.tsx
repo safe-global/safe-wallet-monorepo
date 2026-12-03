@@ -3,6 +3,7 @@ import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
 import SkeletonTxList from '@safe-global/views/components/common/PaginatedTxns/SkeletonTxList'
 import { AssetsNoteRow } from '@safe-global/views/features/spaces/components/SpaceAssets/AssetsRows'
 import SpaceAssetsTable from '@safe-global/views/features/spaces/components/SpaceAssets/SpaceAssetsTable'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import SpaceAssetsToolbar from '@safe-global/views/features/spaces/components/SpaceAssets/SpaceAssetsToolbar'
 import SpaceAssetsTotals from '@safe-global/views/features/spaces/components/SpaceAssets/SpaceAssetsTotals'
 import {
@@ -18,7 +19,7 @@ import { selectCurrency } from '@/store/settingsSlice'
 import { useSpaceSafes } from '../../public/hooks/useSpaceSafes'
 import useStaggeredLimit from '../../hooks/useStaggeredLimit'
 import SearchTransactions from '../SpaceTransactions/TransactionsToolbar/SearchTransactions'
-import AssetsGroups from './AssetsGroups'
+import HoldingsRows from './HoldingsRows'
 import ChainAssetsLoader from './ChainAssetsLoader'
 import UnavailableAssetsAlert from './UnavailableAssetsAlert'
 import { useAssetsToolbar } from './useAssetsToolbar'
@@ -35,10 +36,17 @@ import {
   type AssetHolding,
   type AssetsFilters,
   type ChainAssetsReport,
+  type HoldingsGroup,
 } from './utils'
 
 const LOAD_BATCH_SIZE = 3
 const LOAD_BATCH_DELAY_MS = 300
+type AssetsTab = 'assets' | 'positions'
+
+const TAB_GROUPS: Record<AssetsTab, HoldingsGroup['id']> = { assets: 'tokens', positions: 'positions' }
+
+const EMPTY_LABELS: Record<AssetsTab, string> = { assets: 'No assets', positions: 'No positions' }
+
 const isSameReport = (a: ChainAssetsReport | undefined, b: ChainAssetsReport) =>
   a?.state === b.state && a.isPartial === b.isPartial && a.holdings === b.holdings
 
@@ -50,8 +58,7 @@ const SpaceAssets = (): ReactElement => {
   const [filters, setFilters] = useState<AssetsFilters>(NO_ASSETS_FILTERS)
   const [search, setSearch] = useState('')
   const [searchKey, setSearchKey] = useState(0)
-  const [collapsedByDefault, setCollapsedByDefault] = useState(false)
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
+  const [tab, setTab] = useState<AssetsTab>('assets')
   const [reports, setReports] = useState<Record<string, ChainAssetsReport>>({})
   const [retryKey, setRetryKey] = useState(0)
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
@@ -105,18 +112,6 @@ const SpaceAssets = (): ReactElement => {
   const groups = useMemo(() => groupHoldings(searched), [searched])
   const summary = summarizeHoldings(searched)
 
-  const isCollapsed = (id: string) => collapsedByDefault !== toggled.has(id)
-  const allCollapsed = groups.length > 0 && groups.every((group) => isCollapsed(group.id))
-  const toggleGroup = (id: string) =>
-    setToggled((current) => {
-      const next = new Set(current)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-  const toggleAll = () => {
-    setCollapsedByDefault(!allCollapsed)
-    setToggled(new Set())
-  }
   const clearAll = () => {
     toolbar.onClear()
     setSearch('')
@@ -128,8 +123,27 @@ const SpaceAssets = (): ReactElement => {
   if (safes.length === 0) return <SpaceAssetsEmpty />
 
   const isNarrowed = hasAssetsFilters(filters) || search !== ''
-  const hasNoMatches =
-    shownSafes.length === 0 || (isNarrowed && !isLoadingAssets && groups.length === 0 && failedPairs.length === 0)
+  const rowsOf = (id: AssetsTab) => groups.find((group) => group.id === TAB_GROUPS[id])?.rows ?? []
+
+  const tabContent = (id: AssetsTab) => {
+    const rows = rowsOf(id)
+    const hasNoMatches =
+      shownSafes.length === 0 || (isNarrowed && !isLoadingAssets && rows.length === 0 && failedPairs.length === 0)
+
+    if (hasNoMatches) return <SpaceAssetsNoMatches onClear={clearAll} />
+
+    return (
+      <SpaceAssetsTable panelRef={setPanel} scrollsX={scrollsX}>
+        <HoldingsRows rows={rows} />
+        {isLoadingAssets && (
+          <AssetsNoteRow isLoading>
+            {`Loading the assets of ${loadingCount} more Safe ${loadingCount === 1 ? 'network' : 'networks'}…`}
+          </AssetsNoteRow>
+        )}
+        {!isLoadingAssets && rows.length === 0 && <AssetsNoteRow>{EMPTY_LABELS[id]}</AssetsNoteRow>}
+      </SpaceAssetsTable>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -152,47 +166,40 @@ const SpaceAssets = (): ReactElement => {
         isPartial={isPartial}
       />
 
-      <SpaceAssetsToolbar
-        {...toolbar}
-        search={
-          <SearchTransactions
-            key={searchKey}
-            onSearch={setSearch}
-            label="Search assets"
-            placeholder="Assets, Safes, networks, protocols…"
-          />
-        }
-      />
+      {/* The Transactions page's tabs */}
+      <Tabs value={tab} onValueChange={(value) => setTab(value as AssetsTab)}>
+        <TabsList variant="underline" className="mb-4">
+          <TabsTrigger value="assets" className="cursor-pointer">
+            Assets
+          </TabsTrigger>
+          <TabsTrigger value="positions" className="cursor-pointer">
+            Positions
+          </TabsTrigger>
+        </TabsList>
 
-      {hasNoMatches ? (
-        <SpaceAssetsNoMatches onClear={clearAll} />
-      ) : (
-        <>
+        <div className="flex flex-col gap-6">
+          <SpaceAssetsToolbar
+            {...toolbar}
+            search={
+              <SearchTransactions
+                key={searchKey}
+                onSearch={setSearch}
+                label="Search assets"
+                placeholder="Assets, Safes, networks, protocols…"
+              />
+            }
+          />
+
           {failedPairs.length > 0 && (
             <div className="flex justify-end">
               <UnavailableAssetsAlert safes={failedPairs} onRetry={() => setRetryKey((key) => key + 1)} />
             </div>
           )}
 
-          <SpaceAssetsTable
-            panelRef={setPanel}
-            scrollsX={scrollsX}
-            collapseAll={
-              groups.length > 0
-                ? { allCollapsed, count: groups.length, unit: ['group', 'groups'], onToggle: toggleAll }
-                : undefined
-            }
-          >
-            <AssetsGroups groups={groups} isCollapsed={isCollapsed} onToggle={toggleGroup} />
-            {isLoadingAssets && (
-              <AssetsNoteRow isLoading>
-                {`Loading the assets of ${loadingCount} more Safe ${loadingCount === 1 ? 'network' : 'networks'}…`}
-              </AssetsNoteRow>
-            )}
-            {!isLoadingAssets && groups.length === 0 && <AssetsNoteRow>No assets</AssetsNoteRow>}
-          </SpaceAssetsTable>
-        </>
-      )}
+          <TabsContent value="assets">{tabContent('assets')}</TabsContent>
+          <TabsContent value="positions">{tabContent('positions')}</TabsContent>
+        </div>
+      </Tabs>
     </div>
   )
 }
