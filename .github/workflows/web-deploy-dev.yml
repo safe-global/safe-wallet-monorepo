@@ -11,7 +11,7 @@ on:
       - apps/web/**
       - packages/**
 
-  # Web Release CI calls it for every push to a release branch, which gets a preview like a PR.
+  # Web release 2 calls it for every push to a release branch, which gets a preview like a PR.
   workflow_call:
     outputs:
       preview-url:

@@ -21,7 +21,7 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [dev]
-  # Web Release CI calls it with the production backend for every push to a release branch.
+  # Web release 2 calls it with the production backend for every push to a release branch.
   workflow_call:
     inputs:
       backend:
@@ -138,6 +138,8 @@ jobs:
           { echo "### Backend: $backend"; echo '```'; echo "$images"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   build:
+    # The e2e job waits for this name. A calling workflow puts its own job name in front of it.
+    name: Isolated E2E build
     needs: plan
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-26.04-arm
@@ -257,8 +259,8 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           for _ in $(seq 1 120); do
-            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
-              --jq '.jobs[] | select(.name == "build") | .conclusion')
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.name | test("(^| / )Isolated E2E build$")) | .conclusion')
             case "$conclusion" in
               success) exit 0 ;;
               failure | cancelled | skipped)
