@@ -53,6 +53,8 @@ export interface FeatureFlags {
   spaceOnboardingSurvey?: boolean
   /** WORKSPACE_NOTES - Workspace notes on transactions, read and written through CGW (default: false) */
   workspaceNotes?: boolean
+  /** OUTGOING_TRANSFERS_FILTER - the "Who was paid" search in the outgoing history filter (default: false) */
+  outgoingTransfersFilter?: boolean
 }
 
 /**

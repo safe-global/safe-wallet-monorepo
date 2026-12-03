@@ -11,8 +11,16 @@ on:
       - apps/web/**
       - packages/**
 
+  # Web release 2 calls it for every push to a release branch, which gets a preview like a PR.
+  workflow_call:
+    outputs:
+      preview-url:
+        description: The preview URL of the release branch
+        value: ${{ jobs.deploy.outputs.preview-url }}
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A fixed name, because in a called workflow github.workflow is the name of the caller.
+  group: web-deploy-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
@@ -149,6 +157,11 @@ jobs:
 
     name: Deploy to dev/staging
 
+    outputs:
+      preview-url: >-
+        ${{ steps.extract_branch.outputs.slug &&
+        format('https://{0}--walletweb.review.5afe.dev', steps.extract_branch.outputs.slug) || '' }}
+
     steps:
       # This job also runs when a build failed, so that the PR comment below reports the failure
       - name: Stop if a build failed
@@ -172,8 +185,10 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
-          # Pull request previews use their own role, which can only write previews.
-          role-to-assume: ${{ github.event_name == 'pull_request' && secrets.AWS_PREVIEW_ROLE || secrets.AWS_ROLE }}
+          # PR and release branch previews use their own role, which can only write previews.
+          role-to-assume: >-
+            ${{ (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/release/'))
+            && secrets.AWS_PREVIEW_ROLE || secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
 
       # Staging
@@ -199,9 +214,20 @@ jobs:
         id: extract_branch
         uses: $/.github/actions/branch-slug
 
-      # Deploy to S3
-      - name: Deploy PR branch
+      # A PR branch named like release-1.2.3-web would overwrite the preview that QA tests.
+      - name: Refuse the preview slug of a release branch
         if: github.event.number
+        env:
+          SLUG: ${{ steps.extract_branch.outputs.slug }}
+        run: |
+          if [[ "$SLUG" =~ ^release-[0-9]+-[0-9]+-[0-9]+-web$ ]]; then
+            echo "::error::The preview $SLUG belongs to a release branch. Rename the PR branch."
+            exit 1
+          fi
+
+      # Deploy to S3
+      - name: Deploy PR or release branch
+        if: github.event.number || startsWith(github.ref, 'refs/heads/release/')
         env:
           BUCKET: s3://${{ secrets.AWS_REVIEW_BUCKET_NAME }}/walletweb/${{ steps.extract_branch.outputs.slug }}
         working-directory: apps/web
@@ -232,7 +258,9 @@ jobs:
   # call the private reusable workflows. Best-effort: a failure only warns.
   dora:
     needs: deploy
-    if: github.event_name == 'push' && needs.deploy.result == 'success'
+    if: >-
+      github.event_name == 'push' && (github.ref_name == 'dev' || github.ref_name == 'main') &&
+      needs.deploy.result == 'success'
     runs-on: ubuntu-26.04-arm
     permissions:
       actions: read

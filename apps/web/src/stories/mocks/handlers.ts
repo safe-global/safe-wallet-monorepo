@@ -995,6 +995,7 @@ export function createHandlers(config: MockStoryConfig = {}): RequestHandler[] {
     spaceAuditLog: features.spaceAuditLog ?? false,
     workspaceNotes: features.workspaceNotes ?? false,
     spaceOnboardingSurvey: features.spaceOnboardingSurvey ?? false,
+    outgoingTransfersFilter: features.outgoingTransfersFilter ?? false,
   }
 
   // Build handlers array

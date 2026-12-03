@@ -653,8 +653,8 @@
     {
       "key": "PORTFOLIO_SUMMARIES",
       "description": "Portfolio summary of each Safe, shown as its total balance on every screen.",
-      "scope": "PER_CHAIN",
-      "enabled": false,
+      "scope": "GLOBAL",
+      "enabled": true,
       "defaultChains": []
     },
     {
@@ -905,6 +905,13 @@
       "description": "New workspace setup wizard in the onboarding.",
       "scope": "GLOBAL",
       "enabled": true,
+      "defaultChains": []
+    },
+    {
+      "key": "OUTGOING_TRANSFERS_FILTER",
+      "description": "\"Who was paid\" recipient search in the outgoing history filter.",
+      "scope": "PER_CHAIN",
+      "enabled": false,
       "defaultChains": []
     }
   ]
