@@ -204,7 +204,7 @@ yarn install
 
 ## Release process
 
-For information on releasing the web app, see the [Automated Release Procedure](apps/web/docs/release-procedure-automated.md).
+For information on releasing the web app, see the [release procedure](apps/web/docs/release-procedure.md).
 
 ## Useful links
 
