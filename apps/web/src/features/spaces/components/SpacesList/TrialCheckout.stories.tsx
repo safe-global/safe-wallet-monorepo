@@ -37,9 +37,7 @@ const TrialCheckoutMock = ({ plan }: { plan: CheckoutPlan }) => {
           <button
             type="button"
             className="flex items-center gap-2 self-start text-sm font-medium text-neutral-600 hover:text-neutral-900"
-            onClick={() =>
-              linkTo('Prototypes/Safe Pro tab in the sidebar', 'Full flow, from banner to Workspace setup')()
-            }
+            onClick={() => linkTo('Prototypes/Safe Pro tab in the sidebar', 'Banner carousel and Plans tab')()}
           >
             <ArrowLeft className="size-4" />
             Safe

@@ -1,15 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Decorator, Meta, StoryObj } from '@storybook/react'
 import { mswLoader } from 'msw-storybook-addon'
 import { linkTo } from '@storybook/addon-links'
 import Home from '@/pages/home'
-import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, ListChecks, Minus, Sparkles } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, ListChecks, Sparkles } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@safe-global/views/components/ui/dialog'
-import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
-import { Tabs, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
 import { DEVELOPER_PORTAL_URL } from '@/config/constants'
@@ -19,7 +16,6 @@ import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
 import CompareFeaturesCard from '../Plans/CompareFeaturesCard'
 import { COMPARE_FEATURES_ID } from '@safe-global/views/features/spaces/components/Plans/planCatalog'
 import { PlanCatalog } from './prototype/devPlans/PlanCatalog'
-import { InfoTip } from '../Plans/PlanStatusCard'
 import SalesPromptCard from '../Plans/SalesPromptCard'
 import { buildPlanTiers } from './prototype/devPlans/planTiers'
 import { PAID_PLANS } from '../Plans/plans.storyData'
@@ -83,149 +79,15 @@ const BRAND_GLOW = {
 
 type Slide = { id: string; badge: ReactNode; title: ReactNode; description?: string; cta: ReactNode; glow?: boolean }
 
-/** Opens the free-trial window as it is on dev. */
-const OpenTryProContext = createContext<() => void>(() => {})
+// Prototype: Try for free sends the user to the Workspaces sign-in.
+const ProLearnMore = () => (
+  <Button size="xs" onClick={() => linkTo('Pages/Onboarding/SpacesList', 'Signed out')()}>
+    Try for free
+    <ArrowRight data-icon="inline-end" className="text-green-400" />
+  </Button>
+)
 
-const ProLearnMore = () => {
-  const openTrial = useContext(OpenTryProContext)
-  return (
-    <Button size="xs" onClick={() => openTrial()}>
-      Try for free
-      <ArrowRight data-icon="inline-end" className="text-green-400" />
-    </Button>
-  )
-}
-
-// Prototype: mirrors ClaimTrialModal and TrialPlanParts on dev, which aren't in this production copy yet.
 const TRIAL_DAYS = 14
-// Prototype: Start free trial opens a mock of the Stripe trial checkout.
-const TRIAL_CHECKOUT_TITLE = 'Prototypes/Stripe trial checkout (mock)'
-const TRIAL_FEATURES: { label: string | Record<'Starter' | 'Business', string>; isBusinessOnly?: boolean }[] = [
-  { label: { Starter: '10 sponsored txs/month', Business: '50 sponsored txs/month' } },
-  { label: 'Unlimited members' },
-  { label: 'Recipient checks' },
-  { label: 'Transaction simulation' },
-  { label: 'Shared address book' },
-  { label: 'Activity log and 2FA' },
-  { label: 'Policies', isBusinessOnly: true },
-  { label: 'Proposers', isBusinessOnly: true },
-  { label: 'Priority support', isBusinessOnly: true },
-  { label: 'Guided onboarding', isBusinessOnly: true },
-]
-const TRIAL_END_TOOLTIP =
-  "Your paid subscription only starts once you add a payment method. If you don't add one or choose another plan before your free access ends, your Workspace will be locked. Its data is kept for 90 days and your Safe accounts remain available in My accounts."
-
-type TrialSize = { seats: number; planName: string; subtitle?: string; monthlyPrice: number | null; currency: string }
-
-const trialSizes = (): TrialSize[] =>
-  tiers
-    .filter((tier) => tier.billingCycle === 'month' && (tier.name === 'Starter' || tier.name === 'Business'))
-    .flatMap((tier) =>
-      tier.options.flatMap((option) =>
-        typeof option.seats === 'number'
-          ? [
-              {
-                seats: option.seats,
-                planName: tier.name,
-                subtitle: tier.copy?.subtitle,
-                monthlyPrice: option.price,
-                currency: tier.currency,
-              },
-            ]
-          : [],
-      ),
-    )
-    .sort((a, b) => a.seats - b.seats)
-
-const formatPrice = (amount: number, currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
-
-const TrialModal = ({ onComparePlans, onClose }: { onComparePlans: () => void; onClose: () => void }) => {
-  const sizes = useMemo(trialSizes, [])
-  const [seats, setSeats] = useState(sizes[0]?.seats)
-  const size = sizes.find((candidate) => candidate.seats === seats) ?? sizes[0]
-  if (!size) return null
-  const plan = size.planName === 'Business' ? 'Business' : 'Starter'
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="xs" surface="card" padding="sm" showCloseButton={false} data-testid="claim-trial-modal">
-        <div className="flex flex-col gap-6 pt-5">
-          <div className="flex flex-col gap-1">
-            <Typography variant="h3" as={DialogTitle}>
-              {highlightSafePro(`Safe Pro ${size.planName}`)}
-            </Typography>
-            <Typography color="muted" className="min-h-[2lh]">
-              {size.subtitle}
-            </Typography>
-          </div>
-
-          <Tabs value={String(size.seats)} onValueChange={(value) => setSeats(Number(value))}>
-            <TabsList className="w-full" aria-label="Safe accounts">
-              {sizes.map((option) => (
-                <TabsTrigger key={option.seats} value={String(option.seats)}>
-                  {option.seats} Safes
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-            {TRIAL_FEATURES.map(({ label, isBusinessOnly }) => {
-              const text = typeof label === 'string' ? label : label[plan]
-              const included = plan === 'Business' || !isBusinessOnly
-              return (
-                <li key={text} className="flex items-start gap-2">
-                  <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted">
-                    {included ? (
-                      <Check className="size-3" strokeWidth={2} />
-                    ) : (
-                      <Minus className="size-3 text-muted-foreground" />
-                    )}
-                  </span>
-                  <Typography variant="paragraph-small" color={included ? 'default' : 'muted'}>
-                    {text}
-                  </Typography>
-                </li>
-              )
-            })}
-          </ul>
-
-          <div className="flex flex-col gap-2">
-            <Typography variant="paragraph-small" color="muted" align="center">
-              {size.monthlyPrice !== null && (
-                <span className="line-through">{formatPrice(size.monthlyPrice, size.currency)}/mo</span>
-              )}{' '}
-              <span className="font-semibold text-badge-dot-success">Free for {TRIAL_DAYS} days</span>
-            </Typography>
-            <Button
-              size="lg"
-              weight="semibold"
-              accentIcon
-              className="w-full"
-              onClick={() => linkTo(TRIAL_CHECKOUT_TITLE, size.planName)()}
-            >
-              Start free trial
-              <ArrowRight data-icon="inline-end" />
-            </Button>
-            <Button size="lg" variant="outline" className="w-full" onClick={onComparePlans}>
-              Compare plans
-            </Button>
-          </div>
-          <Typography
-            variant="paragraph-small"
-            color="muted"
-            align="center"
-            className="flex items-center justify-center gap-1.5"
-          >
-            No card needed. You won&apos;t be charged after the trial ends.
-            <InfoTip text={TRIAL_END_TOOLTIP} />
-          </Typography>
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
-}
 
 const SLIDES: Slide[] = [
   {
@@ -494,7 +356,6 @@ const setOverviewActive = (isActive: boolean) => {
 /** Overview and the plans entry in the sidebar switch the page in place, so it all lives in one story. */
 const WithPageSwitch = ({ children }: { children: ReactNode }) => {
   const [page, setPage] = useState<Page>('overview')
-  const [isTrialOpen, setIsTrialOpen] = useState(false)
 
   useEffect(() => setOverviewActive(page === 'overview'), [page])
 
@@ -509,20 +370,9 @@ const WithPageSwitch = ({ children }: { children: ReactNode }) => {
 
   return (
     <PageContext.Provider value={page}>
-      <OpenTryProContext.Provider value={() => setIsTrialOpen(true)}>
-        <WithPlansItem isActive={page === 'safe-pro'}>
-          <div onClickCapture={onClickCapture}>{children}</div>
-        </WithPlansItem>
-        {isTrialOpen && (
-          <TrialModal
-            onClose={() => setIsTrialOpen(false)}
-            onComparePlans={() => {
-              setIsTrialOpen(false)
-              setPage('safe-pro')
-            }}
-          />
-        )}
-      </OpenTryProContext.Provider>
+      <WithPlansItem isActive={page === 'safe-pro'}>
+        <div onClickCapture={onClickCapture}>{children}</div>
+      </WithPlansItem>
     </PageContext.Provider>
   )
 }
@@ -620,9 +470,4 @@ export const BannerCarousel: Story = {
   render: () => <CurrentPage />,
   parameters: prototypeSetup.parameters,
   decorators: [prototypeSetup.decorator, withFooterCarousel, withPageSwitch],
-}
-
-export const FullFlow: Story = {
-  ...BannerCarousel,
-  name: 'Full flow, from banner to Workspace setup',
 }
