@@ -1,4 +1,6 @@
+import { faker } from '@faker-js/faker'
 import { toBeHex } from 'ethers'
+import { formatJsonRpcResult } from '@walletconnect/jsonrpc-utils'
 import type { ProposalTypes, SessionTypes, SignClientTypes, Verify } from '@walletconnect/types'
 import type { IWalletKit, WalletKitTypes } from '@reown/walletkit'
 
@@ -555,6 +557,32 @@ describe('WalletConnectWallet', () => {
         topic: 'topic1',
         response: { id: 1, jsonrpc: '2.0', result: 'result' },
       })
+    })
+  })
+
+  describe('getSentResponse', () => {
+    const sdkOf = (instance: WalletConnectWallet) => (instance as unknown as { web3Wallet: IWalletKit }).web3Wallet
+    const topic = faker.string.hexadecimal({ length: 64 })
+    const response = formatJsonRpcResult(faker.number.int(), faker.string.hexadecimal({ length: 64 }))
+
+    it('returns the response that was sent for the request', async () => {
+      await wallet.sendSessionResponse(topic, response)
+
+      expect(wallet.getSentResponse(topic, response.id)).toEqual(response)
+    })
+
+    it('returns nothing for a request with the same id from another session', async () => {
+      await wallet.sendSessionResponse(topic, response)
+
+      expect(wallet.getSentResponse(faker.string.hexadecimal({ length: 64 }), response.id)).toBeUndefined()
+    })
+
+    it('returns nothing when the response could not be sent', async () => {
+      jest.spyOn(sdkOf(wallet), 'respondSessionRequest').mockRejectedValue(new Error('Publish failed'))
+
+      await expect(wallet.sendSessionResponse(topic, response)).rejects.toThrow('Publish failed')
+
+      expect(wallet.getSentResponse(topic, response.id)).toBeUndefined()
     })
   })
 })
