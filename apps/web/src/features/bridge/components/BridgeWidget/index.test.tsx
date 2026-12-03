@@ -74,21 +74,12 @@ describe('BridgeWidget', () => {
       })
     })
 
-    it('denies Smart Deposits routes and keeps the default denied bridges', () => {
+    it('denies Smart Deposits routes without replacing the default denied bridges', () => {
       const chain = chainBuilder().build()
       const params = new URL(_getAppData(false, chain).url).searchParams
 
-      expect(params.get('denyBridges')?.split(',')).toEqual([
-        'cbridge',
-        'celerim',
-        'stargateV2',
-        'stargateV2Bus',
-        'mayan',
-        'mayanWH',
-        'mayanMCTP',
-        'smartDeposits',
-      ])
       expect(params.get('denyExchanges')).toBe('smartDeposits')
+      expect(params.has('denyBridges')).toBe(false)
     })
   })
 })
