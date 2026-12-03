@@ -23,5 +23,3 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-
-export const MyAccounts: Story = { args: { location: 'my_accounts' } }
