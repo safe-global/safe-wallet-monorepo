@@ -51,6 +51,8 @@ export interface FeatureFlags {
   spaceAuditLog?: boolean
   /** SPACE_ONBOARDING_SURVEY on Sepolia, the default chain the onboarding reads it from (default: false) */
   spaceOnboardingSurvey?: boolean
+  /** OUTGOING_TRANSFERS_FILTER - the "Who was paid" search in the outgoing history filter (default: false) */
+  outgoingTransfersFilter?: boolean
 }
 
 /**
