@@ -11,6 +11,9 @@ import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-sco
 import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { createMockSafeTransaction } from '@/tests/transactions'
 import { createTx } from '@/services/tx/tx-sender/create'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import { safeSDKCreating } from '@/tests/mocks/safeSDK'
+import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 
 jest.mock('@/services/exceptions', () => ({
   ...jest.requireActual('@/services/exceptions'),
@@ -74,11 +77,16 @@ const ScopeWrapper = ({ scope, children }: { scope: SafeScope; children: ReactNo
 
 /** Hands the provider a built transaction once, as a Space-level review step does. */
 const BuiltFlow = ({ tx }: { tx: SafeTransaction }) => {
-  const { setSafeTx, safeTxError } = useContext(SafeTxContext)
+  const { safeTx, setSafeTx, safeTxError } = useContext(SafeTxContext)
   useEffect(() => {
     setSafeTx(tx)
   }, [tx, setSafeTx])
-  return <div data-testid="safe-tx-error">{safeTxError?.message ?? 'none'}</div>
+  return (
+    <>
+      <div data-testid="safe-tx-to">{safeTx?.data.to}</div>
+      <div data-testid="safe-tx-error">{safeTxError?.message ?? 'none'}</div>
+    </>
+  )
 }
 
 describe('SafeTxProvider', () => {
@@ -88,6 +96,27 @@ describe('SafeTxProvider', () => {
     mockUseSafeTxGas.mockReturnValue(undefined)
     mockedLogError.mockClear()
     mockedCreateTx.mockClear()
+  })
+
+  afterEach(() => act(() => setSafeSDK(undefined)))
+
+  it('rebuilds the transaction for the nonce once the Safe SDK is ready when the review opens before it', async () => {
+    mockUseRecommendedNonce.mockReturnValue(5)
+    const tx = createMockSafeTransaction({ to: SCOPED_SAFE, data: '0x' })
+    const rebuilt = safeTxBuilder()
+      .with({ data: safeTxDataBuilder().with({ nonce: 5, gasPrice: '0', baseGas: '0' }).build() })
+      .build()
+
+    render(
+      <SafeTxProvider>
+        <BuiltFlow tx={tx} />
+      </SafeTxProvider>,
+    )
+    act(() => setSafeSDK(safeSDKCreating(rebuilt)))
+
+    await waitFor(() => expect(screen.getByTestId('safe-tx-to')).toHaveTextContent(rebuilt.data.to))
+    expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('none')
+    expect(mockedLogError).not.toHaveBeenCalled()
   })
 
   describe('Space-level scope', () => {
@@ -153,6 +182,7 @@ describe('SafeTxProvider', () => {
       tx.data.baseGas = '72094'
       tx.data.gasPrice = '1000018'
       tx.data.refundReceiver = '0x53b3BDD8dB8352D9aB7bF39A527F9C24fC404DcD'
+      setSafeSDK(safeSDKCreating(tx))
 
       render(
         <SafeTxProvider>
@@ -169,6 +199,7 @@ describe('SafeTxProvider', () => {
     it('still rebuilds a signer-paid payload with the recommended safeTxGas', async () => {
       mockUseSafeTxGas.mockReturnValue('50000')
       const tx = createMockSafeTransaction({ to: SCOPED_SAFE, data: '0x' })
+      setSafeSDK(safeSDKCreating(tx))
 
       render(
         <SafeTxProvider>
