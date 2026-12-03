@@ -4,7 +4,8 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
-import type { SpaceQueuedItemPage, TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/workspaceNotes'
 import { TransactionListItemType } from '@safe-global/store/gateway/types'
 import { safeTxSummaryBuilder } from '@/tests/builders/safeTx'
 import { txDispatch, TxEvent } from '@/services/tx/txEvents'
@@ -13,10 +14,11 @@ import { getPollingInterval, toSpaceQueue, useSpaceQueue, type SpaceQueueFilters
 const spaceId = faker.string.uuid()
 const queueUrl = `${GATEWAY_URL}/v1/spaces/${spaceId}/transactions/queued`
 
-const transactions = (count: number): TransactionQueuedItem[] =>
+const transactions = (count: number): SpaceTransactionQueuedItem[] =>
   Array.from({ length: count }, () => ({
     type: TransactionListItemType.TRANSACTION,
     conflictType: 'None',
+    note: null,
     transaction: safeTxSummaryBuilder().build(),
   }))
 

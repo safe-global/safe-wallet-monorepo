@@ -86,6 +86,11 @@ export const MODALS_EVENTS = {
     category: MODALS_CATEGORY,
     event: EventType.CLICK,
   },
+  SUBMIT_WORKSPACE_NOTE: {
+    action: 'Submit Workspace note',
+    category: MODALS_CATEGORY,
+    event: EventType.CLICK,
+  },
   CONFIRM_SIGN_CHECKBOX: {
     action: 'Confirm sign checkbox',
     category: MODALS_CATEGORY,

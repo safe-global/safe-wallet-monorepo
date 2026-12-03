@@ -9,7 +9,7 @@ import TxSectionTitle from '@safe-global/views/components/tx-flow/common/TxSecti
 
 const MAX_NOTE_LENGTH = 60
 
-export default function TxNoteInput({ onChange }: { onChange: (note: string) => void }) {
+export default function PublicNoteInput({ onChange }: { onChange: (note: string) => void }) {
   const {
     control,
     watch,

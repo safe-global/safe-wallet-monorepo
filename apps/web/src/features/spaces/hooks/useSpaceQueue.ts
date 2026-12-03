@@ -8,6 +8,8 @@ import {
   type SpaceQueueSafe,
   type SpaceTransactionsGetTransactionQueueV1ApiArg,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/workspaceNotes'
+import { TransactionListItemType } from '@safe-global/store/gateway/types'
 import { POLLING_INTERVAL } from '@/config/constants'
 import { TxEvent, txSubscribe } from '@/services/tx/txEvents'
 import type { RootState } from '@/store'
@@ -17,6 +19,10 @@ import { selectSpaceQueuePolling, toSpaceQueueKey } from '../public/store/spaceQ
 export type SpaceQueueItems = SpaceQueuedItemPage['results'][string][string]
 export type SpaceQueueChain = { chainId: string; items: SpaceQueueItems }
 export type SpaceQueueSection = { safeAddress: string; chains: SpaceQueueChain[] }
+
+/** A Workspace queue transaction, with the `note` CGW sends on each one */
+export const isSpaceQueuedTransaction = (item: { type: string }): item is SpaceTransactionQueuedItem =>
+  item.type === TransactionListItemType.TRANSACTION
 
 export const SPACE_QUEUE_STATUSES = ['execute', 'sign', 'blocked', 'waiting'] as const
 export const SPACE_QUEUE_FLAGS = ['conflicting', 'stale'] as const

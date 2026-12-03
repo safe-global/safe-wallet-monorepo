@@ -1,6 +1,6 @@
 import { fireEvent, waitFor, screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
-import TxNoteInput from '..'
+import PublicNoteInput from '..'
 import * as analytics from '@/services/analytics'
 
 // Mock analytics
@@ -14,12 +14,12 @@ jest.mock('@/services/analytics/events/modals', () => ({
   },
 }))
 
-describe('TxNoteInput', () => {
+describe('PublicNoteInput', () => {
   const mockOnChange = jest.fn()
 
   // Helper functions to reduce code duplication
   const setupInput = () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
     return screen.getByLabelText('Note') as HTMLInputElement
   }
 
@@ -39,7 +39,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should render with default empty value', () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     const input = screen.getByLabelText('Note') as HTMLInputElement
     expect(input).toBeInTheDocument()
@@ -49,7 +49,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should display note heading and privacy warning', () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     expect(screen.getByText('Note')).toBeInTheDocument()
     expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
@@ -58,7 +58,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should call onChange when user types', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     const input = screen.getByLabelText('Note') as HTMLInputElement
 
@@ -71,7 +71,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should update character counter as user types', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     const input = screen.getByLabelText('Note') as HTMLInputElement
 
@@ -89,7 +89,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should enforce maximum length of 60 characters', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     const input = screen.getByLabelText('Note') as HTMLInputElement
     const longText = 'a'.repeat(100) // Try to enter 100 characters
@@ -104,7 +104,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should not track analytics on focus without changes', () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     const input = screen.getByLabelText('Note') as HTMLInputElement
 
@@ -115,7 +115,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should not track analytics when note is empty on blur', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     const input = screen.getByLabelText('Note') as HTMLInputElement
 
@@ -130,7 +130,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should track analytics when note is changed and non-empty on blur', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     const input = screen.getByLabelText('Note') as HTMLInputElement
 
@@ -178,7 +178,7 @@ describe('TxNoteInput', () => {
   })
 
   it('should allow clearing the input', async () => {
-    render(<TxNoteInput onChange={mockOnChange} />)
+    render(<PublicNoteInput onChange={mockOnChange} />)
 
     const input = screen.getByLabelText('Note') as HTMLInputElement
 
