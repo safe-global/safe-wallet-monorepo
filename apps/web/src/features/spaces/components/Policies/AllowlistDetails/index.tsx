@@ -11,18 +11,10 @@ export type AllowlistDetailsProps = {
   policies: Policy[]
   onClose: () => void
   justActivated?: boolean
-  /** Set when the Workspace's plan does not include the allowlist: `Edit` and `Remove` stay disabled. */
-  isLocked?: boolean
 }
 
 /** Active allowlists only: pending ones are not wired to CGW yet. */
-const AllowlistDetails = ({
-  policy,
-  policies,
-  onClose,
-  justActivated,
-  isLocked,
-}: AllowlistDetailsProps): ReactElement => {
+const AllowlistDetails = ({ policy, policies, onClose, justActivated }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
   const { txFlow } = useContext(TxModalContext)
 
@@ -34,8 +26,8 @@ const AllowlistDetails = ({
       {...content}
       justActivated={justActivated}
       // TODO: placeholder handlers so the buttons look live; replace with the edit and remove flows
-      onEdit={isLocked ? undefined : () => console.log('Edit allowlist', policy)}
-      onRemove={isLocked ? undefined : () => console.log('Remove allowlist', policy)}
+      onEdit={() => console.log('Edit allowlist', policy)}
+      onRemove={() => console.log('Remove allowlist', policy)}
     />
   )
 }

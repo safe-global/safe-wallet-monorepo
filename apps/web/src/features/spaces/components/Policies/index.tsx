@@ -282,7 +282,6 @@ const Policies = ({
           policies={policies}
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
-          isLocked={locked?.lockedPolicies.includes('recipient-allowlist')}
         />
       )}
 

@@ -913,57 +913,6 @@ describe('Policies', () => {
       expect(screen.getByRole('button', { name: 'Remove proposer' })).toBeEnabled()
       expect(screen.queryByText('Upgrade to Business to remove proposers.')).not.toBeInTheDocument()
     })
-
-    it('should, when the plan does not include the recipient allowlist, keep Edit and Remove disabled in its panel', () => {
-      const policy = mockActiveAllowlist()
-      mockWallet()
-      mockUseSpaceSafes.mockReturnValue({
-        allSafes: [
-          safeItemBuilder()
-            .with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false })
-            .build(),
-        ],
-        isLoading: false,
-        isError: false,
-        error: undefined,
-        refetch: jest.fn(),
-        isUninitialized: false,
-      })
-
-      render(<Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />)
-      fireEvent.click(screen.getByTestId('policy-open-button'))
-
-      expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
-      expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
-    })
-
-    it('should, when the plan includes the recipient allowlist, keep Edit and Remove enabled in its panel', () => {
-      const policy = mockActiveAllowlist()
-      mockWallet()
-      mockUseSpaceSafes.mockReturnValue({
-        allSafes: [
-          safeItemBuilder()
-            .with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false })
-            .build(),
-        ],
-        isLoading: false,
-        isError: false,
-        error: undefined,
-        refetch: jest.fn(),
-        isUninitialized: false,
-      })
-
-      render(
-        <Policies
-          policies={[policy]}
-          locked={{ ...mockStarterPlan, lockedPolicies: ['spending-limit'], onUpgrade: jest.fn() }}
-        />,
-      )
-      fireEvent.click(screen.getByTestId('policy-open-button'))
-
-      expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
-      expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
-    })
   })
 
   describe('editing a spending limit', () => {
