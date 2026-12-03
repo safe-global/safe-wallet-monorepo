@@ -5,6 +5,11 @@ import { DrawerBody } from '@safe-global/views/components/common/Drawer/componen
 import { DrawerFooter } from '@safe-global/views/components/common/Drawer/components/DrawerFooter'
 import { DrawerHeader } from '@safe-global/views/components/common/Drawer/components/DrawerHeader'
 import { DrawerActions } from '@safe-global/views/components/common/Drawer/components/DrawerActions'
+import {
+  DrawerSignatures,
+  DrawerSignaturesBadge,
+} from '@safe-global/views/components/common/Drawer/components/DrawerSignatures'
+import Identicon from '@safe-global/views/components/common/Identicon'
 import { DrawerList } from '@safe-global/views/components/common/Drawer/components/DrawerList'
 import { DrawerSection } from '@safe-global/views/components/common/Drawer/components/DrawerSection'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -157,28 +162,52 @@ export const OnlyTitle: Story = {
   },
 }
 
-export const NoHeader: Story = {
-  args: {
-    ariaLabel: 'Headerless drawer',
-    children: (
-      <DrawerBody>
-        <Paragraphs count={3} />
-      </DrawerBody>
-    ),
-  },
-}
+const payments: [string, number][] = [
+  ['Engineering payroll', 18400],
+  ['Design payroll', 6200],
+  ['Operations payroll', 4800],
+  ['Audit retainer', 5000],
+  ['Legal retainer', 2500],
+  ['Cloud hosting', 1350],
+  ['Data provider', 900],
+  ['Grants: tooling', 3000],
+  ['Grants: research', 2000],
+  ['Office rent', 2100],
+  ['Recruiting', 750],
+  ['Community events', 600],
+  ['Bug bounty', 500],
+  ['Insurance', 500],
+]
+const usdc = (amount: number) => `${amount.toLocaleString('en-US')} USDC`
 
+/** A batch long enough to scroll: the body scrolls while the header and footer stay put. */
 export const LongContent: Story = {
   args: {
-    ariaLabel: 'Scrolling drawer',
+    ariaLabel: 'Batch transaction',
     children: (
       <>
-        <DrawerHeader title="Scrolling body" />
+        <DrawerHeader title={`Batch of ${payments.length} payments`} subtitle="Nonce #43 · Ethereum" />
         <DrawerBody>
-          <Paragraphs count={30} />
+          <div className="flex flex-col gap-6">
+            <DrawerSection title="Summary">
+              <DrawerList
+                items={[
+                  { label: 'Total', content: usdc(payments.reduce((sum, [, amount]) => sum + amount, 0)) },
+                  { label: 'Payments', content: payments.length },
+                  { label: 'Network', content: 'Ethereum' },
+                ]}
+              />
+            </DrawerSection>
+            <DrawerSection title="Payments">
+              <DrawerList items={payments.map(([label, amount]) => ({ label, content: usdc(amount) }))} />
+            </DrawerSection>
+          </div>
         </DrawerBody>
         <DrawerFooter>
-          <Button className="w-full">Submit delegation</Button>
+          <DrawerActions
+            secondary={<Button variant="secondary">Reject</Button>}
+            primary={<Button>Review and sign</Button>}
+          />
         </DrawerFooter>
       </>
     ),
@@ -222,6 +251,7 @@ export const Navigation: Story = {
             hasPrevious: true,
             hasNext: false,
             position: '12 of 12',
+            shortcuts: { previous: 'K', next: 'J' },
           }}
         />
         <DrawerBody>
@@ -386,5 +416,154 @@ export const Resizable: Story = {
   args: {
     ...Expandable.args,
     resizable: true,
+  },
+}
+
+const signer = (name: string, address: string) => (
+  <span className="flex min-w-0 items-center gap-2">
+    <Identicon address={address} size={24} />
+    <span className="truncate text-sm">{name}</span>
+  </span>
+)
+
+/** Who has signed, folded above the actions. Open it to see the timeline; Notify is the app's own button. */
+export const SignaturesFooter: Story = {
+  args: {
+    ariaLabel: 'Transaction',
+    children: (
+      <>
+        <DrawerHeader media={iconTile} title="Send 1,250 USDC" subtitle="Nonce #42 · Ethereum" />
+        <DrawerBody>
+          <DrawerList items={summaryRows} />
+        </DrawerBody>
+        <DrawerFooter
+          summary={
+            <DrawerSignatures
+              status={<DrawerSignaturesBadge tone="warning">1 of 3 required</DrawerSignaturesBadge>}
+              meta="6 days left"
+              defaultOpen
+              actions={
+                <Button variant="ghost-muted" size="icon-sm" aria-label="Copy link">
+                  <Copy />
+                </Button>
+              }
+              rows={[
+                { id: 'created', status: 'created', signer: 'Ops lead', time: 'Nov 12, 10:02' },
+                {
+                  id: 'a',
+                  status: 'signed',
+                  signer: signer('Ops lead', '0x1000000000000000000000000000000000000001'),
+                  time: 'Nov 12, 10:04',
+                },
+                {
+                  id: 'b',
+                  status: 'needed',
+                  signer: signer('Finance', '0x2000000000000000000000000000000000000002'),
+                  you: true,
+                },
+                {
+                  id: 'c',
+                  status: 'needed',
+                  signer: signer('Treasury', '0x3000000000000000000000000000000000000003'),
+                  action: (
+                    <Button variant="outline" size="xs">
+                      Notify
+                    </Button>
+                  ),
+                },
+              ]}
+            />
+          }
+        >
+          <DrawerActions
+            secondary={<Button variant="secondary">Reject</Button>}
+            primary={<Button>Review and sign</Button>}
+          />
+        </DrawerFooter>
+      </>
+    ),
+  },
+}
+
+/** The threshold is met without you, so your row asks for nothing and the action is execute. */
+export const SignaturesThresholdMet: Story = {
+  args: {
+    ariaLabel: 'Transaction',
+    children: (
+      <>
+        <DrawerHeader media={iconTile} title="Send 1,250 USDC" subtitle="Nonce #42 · Ethereum" />
+        <DrawerBody>
+          <DrawerList items={summaryRows} />
+        </DrawerBody>
+        <DrawerFooter
+          summary={
+            <DrawerSignatures
+              status={<DrawerSignaturesBadge tone="success">2 of 2 signed</DrawerSignaturesBadge>}
+              defaultOpen
+              rows={[
+                { id: 'created', status: 'created', signer: 'Ops lead', time: 'Nov 12, 10:02' },
+                {
+                  id: 'a',
+                  status: 'signed',
+                  signer: signer('Ops lead', '0x1000000000000000000000000000000000000001'),
+                  time: 'Nov 12, 10:04',
+                },
+                {
+                  id: 'c',
+                  status: 'signed',
+                  signer: signer('Treasury', '0x3000000000000000000000000000000000000003'),
+                  time: 'Nov 12, 11:30',
+                },
+                {
+                  id: 'b',
+                  status: 'not-needed',
+                  signer: signer('Finance', '0x2000000000000000000000000000000000000002'),
+                  you: true,
+                },
+              ]}
+            />
+          }
+        >
+          <DrawerActions primary={<Button>Execute</Button>} />
+        </DrawerFooter>
+      </>
+    ),
+  },
+}
+
+/** A page can pass its own status, such as a gauge, and add a note under it. */
+export const SignaturesNotSigner: Story = {
+  args: {
+    ariaLabel: 'Transaction',
+    children: (
+      <>
+        <DrawerHeader media={iconTile} title="Send 1,250 USDC" subtitle="Nonce #42 · Ethereum" />
+        <DrawerBody>
+          <DrawerList items={summaryRows} />
+        </DrawerBody>
+        <DrawerFooter
+          summary={
+            <DrawerSignatures
+              status={<span className="text-xs font-medium tabular-nums">1/3</span>}
+              note="You aren't a signer of this Safe"
+              rows={[
+                {
+                  id: 'a',
+                  status: 'signed',
+                  signer: signer('Ops lead', '0x1000000000000000000000000000000000000001'),
+                },
+                {
+                  id: 'b',
+                  status: 'needed',
+                  signer: signer('Finance', '0x2000000000000000000000000000000000000002'),
+                },
+              ]}
+            />
+          }
+        >
+          <DrawerActions primary={<Button disabled>Sign</Button>} />
+        </DrawerFooter>
+      </>
+    ),
   },
 }
