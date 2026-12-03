@@ -33,11 +33,12 @@ import {
   isStakingTxDepositInfo,
   isStakingTxExitInfo,
   isStakingTxWithdrawInfo,
-  isTwapOrderTxInfo,
 } from '@/utils/transaction-guards'
 import {
   formatQueueAmount,
   getNonce,
+  getOrderClassLabel,
+  getPlainSummary,
   getQueueAmount,
   getQueueTypeLabel,
   getSettingsSummary,
@@ -74,11 +75,6 @@ const QueueTxType = ({ tx }: { tx: Transaction }): ReactElement => {
 }
 
 const WithHint = QueueSummary
-
-const ORDER_CLASSES: Record<string, string> = { market: 'Market order', limit: 'Limit order' }
-
-const getOrderHint = (info: OrderTransactionInfo): string | undefined =>
-  isTwapOrderTxInfo(info) ? 'TWAP order' : ORDER_CLASSES[info.orderClass]
 
 const getSettingsHint = (tx: Transaction, txInfo: SettingsChangeTransaction): string | undefined => {
   const { settingsInfo } = txInfo
@@ -131,11 +127,11 @@ const OrderSummary = ({ info }: { info: OrderTransactionInfo }): ReactElement =>
   const bought = toQueueAmount(info.buyAmount, info.buyToken)
   const sold = toQueueAmount(info.sellAmount, info.sellToken)
   return info.kind === 'buy' ? (
-    <WithHint hint={getOrderHint(info)} label={`${info.sellToken.symbol} → ${formatQueueAmount(bought)}`}>
+    <WithHint hint={getOrderClassLabel(info)} label={`${info.sellToken.symbol} → ${formatQueueAmount(bought)}`}>
       <Exchange from={<TokenSymbol token={info.sellToken} />} to={<Amount amount={bought} />} />
     </WithHint>
   ) : (
-    <WithHint hint={getOrderHint(info)} label={`${formatQueueAmount(sold)} → ${info.buyToken.symbol}`}>
+    <WithHint hint={getOrderClassLabel(info)} label={`${formatQueueAmount(sold)} → ${info.buyToken.symbol}`}>
       <Exchange from={<Amount amount={sold} />} to={<TokenSymbol token={info.buyToken} />} />
     </WithHint>
   )
@@ -148,15 +144,6 @@ const getDefaultHint = (txInfo: Transaction['txInfo']): string | undefined => {
   }
   if (isStakingTxWithdrawInfo(txInfo)) return 'Claims exited stake from Kiln'
   return undefined
-}
-
-// What TxInfo shows for the types without an amount, as text
-const getPlainSummary = (txInfo: Transaction['txInfo']): string | undefined => {
-  if (isMultiSendTxInfo(txInfo)) return `${txInfo.actionCount} action${maybePlural(txInfo.actionCount)}`
-  if (!isCustomTxInfo(txInfo)) return undefined
-  // Read the method before the migration guard, which narrows txInfo to never when it returns false
-  const { methodName } = txInfo
-  return isMigrateToL2TxInfo(txInfo) ? 'Migrate base contract' : (methodName ?? undefined)
 }
 
 const QueueTxSummary = ({ tx }: { tx: Transaction }): ReactElement => {

@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import {
   useTransactionsGetTransactionByIdV1Query,
@@ -123,9 +123,11 @@ type RowActionsMenuProps = {
   canReject: boolean
   /** Another transaction at this nonce is executing, so a replacement or rejection would be dead on arrival */
   nonceTaken?: boolean
+  /** The drawer's labelled button, without "Copy link": the drawer copies its own link */
+  labelled?: ComponentProps<typeof RowActionsMenuView>['labelled']
 }
 
-const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuProps): ReactElement => {
+const RowActionsMenu = ({ tx, canReject, nonceTaken = false, labelled }: RowActionsMenuProps): ReactElement => {
   const setTxFlow = useSetScopedTxFlow()
   const scope = useSafeScope()
   const openDeleteDialog = useOpenDeleteTxDialog()
@@ -177,8 +179,9 @@ const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuPro
             deleteItem={<DeleteItem tx={tx} onDelete={onDelete} />}
             onReplace={() => nonce !== undefined && setTxFlow(<TokenTransferFlow txNonce={nonce} />)}
             onReject={() => nonce !== undefined && setTxFlow(<RejectTxFlow txNonce={nonce} />)}
-            onCopyLink={copyLink}
+            onCopyLink={labelled ? undefined : copyLink}
             wrapItem={trackItem}
+            labelled={labelled}
           />
         )
       }}

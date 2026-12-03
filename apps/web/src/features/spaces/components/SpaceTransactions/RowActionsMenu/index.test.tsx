@@ -143,6 +143,31 @@ describe('RowActionsMenu', () => {
     expect(screen.getByText('reject flow 7')).toBeInTheDocument()
   })
 
+  it('opens the same flows from the drawer\'s labelled "More actions" button', async () => {
+    render(
+      <DeleteTxDialogProvider>
+        <RowActionsMenu tx={tx(9)} canReject labelled={{ variant: 'outline' }} />
+      </DeleteTxDialogProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Reject' }))
+
+    render(mockSetTxFlow.mock.calls[0][0])
+    expect(screen.getByText('reject flow 9')).toBeInTheDocument()
+  })
+
+  it("leaves Copy link out of the drawer's menu, which has its own", async () => {
+    render(
+      <DeleteTxDialogProvider>
+        <RowActionsMenu tx={tx(9)} canReject labelled={{ variant: 'outline' }} />
+      </DeleteTxDialogProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Reject' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Copy link' })).not.toBeInTheDocument()
+  })
+
   it('does not offer a second rejection of a nonce', async () => {
     renderMenu(tx(7), false)
     openMenu()

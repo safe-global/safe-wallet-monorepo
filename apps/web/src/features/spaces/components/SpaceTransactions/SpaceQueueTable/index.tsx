@@ -35,6 +35,8 @@ import {
   findTargetGroupId,
   findTargetIndex,
   QueueNavigationContext,
+  useQueueDrawerTable,
+  type GoToOptions,
   type QueueTarget,
 } from './queueNavigation'
 import { createScopeStore, PooledScope, ScopePool, type ScopeStore, type ScopeTarget } from './scopePool'
@@ -314,11 +316,11 @@ const SpaceQueueTable = ({
   // The go-to reads the latest bands through a ref, so the context value, and the rows reading it, stay the same
   const [highlights] = useState(createHighlightStore)
   useEffect(() => highlights.dispose, [highlights])
-  const [goToTarget, setGoToTarget] = useState<QueueTarget>()
+  const [goToTarget, setGoToTarget] = useState<{ target: QueueTarget; options?: GoToOptions }>()
   const latest = useRef({ groups, collapsedGroups, collapsedSafes, collapsedChains })
   latest.current = { groups, collapsedGroups, collapsedSafes, collapsedChains }
 
-  const goTo = useCallback((target: QueueTarget) => {
+  const goTo = useCallback((target: QueueTarget, options?: GoToOptions) => {
     const { groups, collapsedGroups, collapsedSafes } = latest.current
     // Expanded with the one-by-one toggles, so the saved Collapse all pick stays as it is
     if (groups) {
@@ -330,17 +332,30 @@ const SpaceQueueTable = ({
       const chainKey = getChainKey(target.safeAddress, target.chainId)
       setCollapsedChains((prev) => (prev.has(chainKey) ? toggle(prev, chainKey) : prev))
     }
-    setGoToTarget(target)
+    setGoToTarget({ target, options })
   }, [])
-  const navigation = useMemo(() => ({ goTo, highlights }), [goTo, highlights])
+
+  const drawer = useQueueDrawerTable(items, goTo)
+  const navigation = useMemo(
+    () => ({ goTo, highlights, openTx: drawer?.openTx, active: drawer?.active }),
+    [goTo, highlights, drawer],
+  )
 
   // Once the target's band is open, its row is in `items`: scroll it into view and highlight it
   useEffect(() => {
     if (!goToTarget) return
     setGoToTarget(undefined)
-    const index = findTargetIndex(items, goToTarget)
+    const { target, options } = goToTarget
+    const byId = options?.txId
+      ? items.findIndex((item) => item.kind === 'transaction' && item.item.transaction.id === options.txId)
+      : -1
+    const index = byId >= 0 ? byId : findTargetIndex(items, target)
     const item = items[index]
     if (item?.kind !== 'transaction') return
+    if (options?.quiet) {
+      virtualizer.scrollToIndex(index, { align: 'auto' })
+      return
+    }
     virtualizer.scrollToIndex(index, { align: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
     highlights.highlight(item.item.transaction.id)
   }, [goToTarget, items, virtualizer, highlights])

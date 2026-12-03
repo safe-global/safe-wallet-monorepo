@@ -57,6 +57,11 @@ jest.mock('./SpaceQueueTable', () => ({
   ),
 }))
 
+jest.mock('./QueueTxDrawer/QueueTxDrawerHost', () => ({
+  __esModule: true,
+  default: ({ spaceId }: { spaceId: string }) => <div data-testid="queue-tx-drawer-host">{spaceId}</div>,
+}))
+
 const transactions = (count: number): TransactionQueuedItem[] =>
   Array.from({ length: count }, () => ({
     type: TransactionListItemType.TRANSACTION,
@@ -303,6 +308,18 @@ describe('SpaceTransactionQueue', () => {
 
     expect(await screen.findByText('No proposals match these filters')).toBeInTheDocument()
     expect(screen.queryByText('Pending transactions of your Safe accounts will appear here')).not.toBeInTheDocument()
+  })
+
+  it('keeps the transaction drawer while the table is gone', async () => {
+    respondWith(page({}, { count: 0 }))
+    render(<SpaceTransactionQueue spaceId={spaceId} />)
+
+    expect(screen.getByTestId('queue-tx-drawer-host')).toHaveTextContent(spaceId)
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by sign' }))
+    await screen.findByText('No proposals match these filters')
+
+    expect(screen.queryByTestId('space-queue-table')).not.toBeInTheDocument()
+    expect(screen.getByTestId('queue-tx-drawer-host')).toBeInTheDocument()
   })
 
   it('clears the filters and the search from the no-match state', async () => {

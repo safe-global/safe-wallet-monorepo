@@ -1,0 +1,126 @@
+import type { ReactElement, ReactNode } from 'react'
+import { Check, Copy } from 'lucide-react'
+import { Button } from '@safe-global/views/components/ui/button'
+import { Skeleton } from '@safe-global/views/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
+import Identicon from '@safe-global/views/components/common/Identicon'
+import { DrawerActions } from '@safe-global/views/components/common/Drawer/components/DrawerActions'
+import { DrawerFooter } from '@safe-global/views/components/common/Drawer/components/DrawerFooter'
+import {
+  DrawerSignatures,
+  type DrawerSignatureRow,
+} from '@safe-global/views/components/common/Drawer/components/DrawerSignatures'
+import SignatureGauge from '@safe-global/views/features/spaces/components/SpaceQueue/SignatureGauge'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import type { QueueTxParty, QueueTxSignatures } from '../../types'
+import { NOT_AVAILABLE } from '../../utils'
+
+const SignerIdentity = ({ signer }: { signer: QueueTxParty }): ReactElement => (
+  <span className="flex min-w-0 items-center gap-2" title={signer.address}>
+    <span className="flex shrink-0">
+      <Identicon address={signer.address} size={24} />
+    </span>
+    <span className="min-w-0">
+      {signer.name && <span className="block truncate text-sm">{signer.name}</span>}
+      <span className="block truncate font-mono text-xs text-muted-foreground">{shortenAddress(signer.address)}</span>
+    </span>
+  </span>
+)
+
+// Reminding signers has no backend yet: the design keeps its place
+const NotifyButton = (): ReactElement => (
+  <Tooltip>
+    <TooltipTrigger render={<span tabIndex={0} className="flex" />}>
+      <Button variant="outline" size="xs" disabled>
+        Notify
+      </Button>
+    </TooltipTrigger>
+    <TooltipContent>{NOT_AVAILABLE}</TooltipContent>
+  </Tooltip>
+)
+
+const toRows = (signatures: QueueTxSignatures): DrawerSignatureRow[] =>
+  signatures.rows.map((row) =>
+    row.status === 'created'
+      ? { id: row.id, status: 'created', signer: row.name, time: row.time }
+      : {
+          id: row.id,
+          status: row.status,
+          signer: <SignerIdentity signer={row.signer} />,
+          time: row.time,
+          you: row.you,
+          action: row.status === 'needed' && !row.you ? <NotifyButton /> : undefined,
+        },
+  )
+
+export type QueueTxDrawerFooterProps = {
+  signatures: QueueTxSignatures
+  hint?: string
+  /** The main action, such as Sign or Execute; absent when there is nothing for the user to do */
+  primary?: ReactNode
+  /** More actions */
+  menu?: ReactNode
+  linkCopied: boolean
+  onCopyLink: () => void
+}
+
+/** Who has signed, then what the user can do next */
+const QueueTxDrawerFooter = ({
+  signatures,
+  hint,
+  primary,
+  menu,
+  linkCopied,
+  onCopyLink,
+}: QueueTxDrawerFooterProps): ReactElement => (
+  <DrawerFooter
+    summary={
+      <DrawerSignatures
+        defaultOpen
+        rows={signatures.loading ? [] : toRows(signatures)}
+        status={
+          <span className="flex items-center gap-1.5 text-xs font-medium tabular-nums">
+            <SignatureGauge count={signatures.count} threshold={signatures.threshold} tone={signatures.tone} />
+            {signatures.count}/{signatures.threshold}
+          </span>
+        }
+        meta={signatures.meta}
+        note={
+          signatures.loading ? (
+            <Skeleton aria-label="Loading signatures" className="mt-3 h-10 w-full" />
+          ) : (
+            signatures.note
+          )
+        }
+        actions={
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost-muted"
+                  size="icon-sm"
+                  aria-label={linkCopied ? 'Transaction link copied' : 'Copy transaction link'}
+                  onClick={onCopyLink}
+                />
+              }
+            >
+              {linkCopied ? <Check /> : <Copy />}
+            </TooltipTrigger>
+            <TooltipContent>{linkCopied ? 'Copied' : 'Copy transaction link'}</TooltipContent>
+          </Tooltip>
+        }
+      />
+    }
+    hint={hint}
+  >
+    {(primary || menu) && (
+      <DrawerActions
+        // The app's action buttons sit inside their own wrappers, so the cell stretches the button itself
+        primary={<div className="min-w-0 [&_button]:w-full">{primary ?? menu}</div>}
+        secondary={primary ? menu : undefined}
+      />
+    )}
+  </DrawerFooter>
+)
+
+export default QueueTxDrawerFooter

@@ -19,7 +19,9 @@ import {
   type SpaceQueueFilters,
 } from '../../hooks/useSpaceQueue'
 import { selectQueueGroupBy, setQueueGroupBy } from '../../public/store/spaceQueueViewSlice'
+import QueueTxDrawerHost from './QueueTxDrawer/QueueTxDrawerHost'
 import SpaceQueueTable from './SpaceQueueTable'
+import { QueueDrawerProvider } from './SpaceQueueTable/queueNavigation'
 import TransactionsToolbar from './TransactionsToolbar/TransactionsToolbar'
 
 const QueueBody = memo(function QueueBody({
@@ -78,45 +80,49 @@ const SpaceTransactionQueue = ({ spaceId }: { spaceId: string }): ReactElement =
   }, [])
 
   return (
-    <div className="flex flex-col gap-6">
-      <TransactionsToolbar
-        key={toolbarKey}
-        spaceId={spaceId}
-        counts={counts}
-        filters={filters}
-        onFiltersChange={setFilters}
-        onSearchChange={setSearch}
-        groupBy={groupBy}
-        onGroupByChange={changeGroupBy}
-      />
+    <QueueDrawerProvider>
+      <div className="flex flex-col gap-6">
+        <TransactionsToolbar
+          key={toolbarKey}
+          spaceId={spaceId}
+          counts={counts}
+          filters={filters}
+          onFiltersChange={setFilters}
+          onSearchChange={setSearch}
+          groupBy={groupBy}
+          onGroupByChange={changeGroupBy}
+        />
 
-      {queue && isRefreshFailing && <QueueRefreshFailed />}
+        {queue && isRefreshFailing && <QueueRefreshFailed />}
 
-      {queue ? (
-        // Old rows stay to avoid a flicker, but inert: they may no longer match the new search or filter
-        <div className={cn('relative', isStale && 'cursor-progress')}>
-          <QueueUpdatingStatus isStale={isStale} />
-          <div
-            data-testid="space-queue-body"
-            aria-busy={isStale}
-            inert={isStale}
-            className={cn('flex flex-col gap-6 transition-opacity', isStale && 'opacity-50')}
-          >
-            <QueueBody
-              queue={queue}
-              groupBy={tableGroupBy}
-              isFiltered={hasSpaceQueueFilters(queueQuery.filters)}
-              isSearching={!!queueQuery.search}
-              onClearFilters={clearFilters}
-            />
+        {queue ? (
+          // Old rows stay to avoid a flicker, but inert: they may no longer match the new search or filter
+          <div className={cn('relative', isStale && 'cursor-progress')}>
+            <QueueUpdatingStatus isStale={isStale} />
+            <div
+              data-testid="space-queue-body"
+              aria-busy={isStale}
+              inert={isStale}
+              className={cn('flex flex-col gap-6 transition-opacity', isStale && 'opacity-50')}
+            >
+              <QueueBody
+                queue={queue}
+                groupBy={tableGroupBy}
+                isFiltered={hasSpaceQueueFilters(queueQuery.filters)}
+                isSearching={!!queueQuery.search}
+                onClearFilters={clearFilters}
+              />
+            </div>
           </div>
-        </div>
-      ) : isError ? (
-        <QueueLoadError onRetry={refetch} isRetrying={isRetryingError} />
-      ) : (
-        <SkeletonTxList />
-      )}
-    </div>
+        ) : isError ? (
+          <QueueLoadError onRetry={refetch} isRetrying={isRetryingError} />
+        ) : (
+          <SkeletonTxList />
+        )}
+
+        <QueueTxDrawerHost spaceId={spaceId} />
+      </div>
+    </QueueDrawerProvider>
   )
 }
 
