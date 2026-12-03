@@ -136,8 +136,7 @@ test.describe('Send with a spending limit', { tag: '@e2e' }, () => {
       .poll(() => tokenBalanceOf(journey.env, { token: usdc, holder: recipient }))
       .toBe(parseUnits(USDC_AMOUNT, decimals))
 
-    // The flow closes itself once the wallet returns the hash, which can be after the chain mined it
-    await expect(new TxReviewPage(safePage).closeButton).toBeHidden()
+    await new TxReviewPage(safePage).waitForFlowToClose()
     await sendTokens.open()
     await sendTokens.selectToken(symbol)
 
