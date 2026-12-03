@@ -11,14 +11,10 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
 import { DEVELOPER_PORTAL_URL } from '@/config/constants'
 import { createMockStory } from '@/stories/mocks'
-import { PlanLocation } from '@/services/analytics/mixpanel-events'
 import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
-import CompareFeaturesCard from '../Plans/CompareFeaturesCard'
-import { COMPARE_FEATURES_ID } from '@safe-global/views/features/spaces/components/Plans/planCatalog'
-import { PlanCatalog } from './prototype/devPlans/PlanCatalog'
-import SalesPromptCard from '../Plans/SalesPromptCard'
-import { buildPlanTiers } from './prototype/devPlans/planTiers'
-import { PAID_PLANS } from '../Plans/plans.storyData'
+import { PlansComparison } from './prototype/PlansComparison'
+import { Card, CardContent } from '@safe-global/views/components/ui/card'
+import { CONTACT_SALES_URL } from '@/features/spaces/constants'
 
 const SAFE_PRO_HREF = '/safe-pro'
 const PLANS_ITEM_ID = 'plans-nav-item'
@@ -86,8 +82,6 @@ const ProLearnMore = () => (
     <ArrowRight data-icon="inline-end" className="text-green-400" />
   </Button>
 )
-
-const TRIAL_DAYS = 14
 
 const SLIDES: Slide[] = [
   {
@@ -392,41 +386,45 @@ const prototypeSetup = createMockStory({
   pathname: OVERVIEW_HREF,
 })
 
-const tiers = buildPlanTiers(PAID_PLANS)
+// Prototype: SalesPromptCard without the Safe Pro logo, which now sits in the table.
+const SalesPrompt = () => (
+  <Card radius="xl" size="sm">
+    <CardContent className="flex items-center justify-between gap-4">
+      <Typography variant="paragraph-bold">Not sure which plan fits?</Typography>
+      <Button
+        variant="outline"
+        size="sm"
+        weight="semibold"
+        render={<a href={CONTACT_SALES_URL} target="_blank" rel="noopener noreferrer" />}
+      >
+        Talk to sales
+        <ArrowUpRight data-icon="inline-end" />
+      </Button>
+    </CardContent>
+  </Card>
+)
 
-const SafeProPage = () => {
-  const [isCompareExpanded, setIsCompareExpanded] = useState(false)
-  const showCompareFeatures = () => {
-    setIsCompareExpanded(true)
-    document.getElementById(COMPARE_FEATURES_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-  return (
-    <main>
-      <div className="flex flex-col gap-6">
-        <div className="flex items-end justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <Typography variant="h2" className="font-bold leading-[1] tracking-tight">
-              Plans
-            </Typography>
-            <Typography color="muted">Advanced security and smarter controls for teams and power users.</Typography>
-          </div>
-          {/* Prototype: opens the Safe Pro demo video once it's ready. */}
-          <Button variant="outline" className="shrink-0">
-            Explore Safe Pro
-          </Button>
-        </div>
-        <PlanCatalog
-          tiers={tiers}
-          location={PlanLocation.PLANS_PAGE}
-          trialDays={TRIAL_DAYS}
-          onCompareFeatures={showCompareFeatures}
-        />
-        <CompareFeaturesCard isExpanded={isCompareExpanded} onExpandedChange={setIsCompareExpanded} />
-        <SalesPromptCard />
+const SafeProPage = () => (
+  <main>
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between gap-4">
+        <Typography variant="h2" className="font-bold leading-[1] tracking-tight">
+          Plans
+        </Typography>
+        <Button
+          variant="ghost"
+          className="shrink-0"
+          render={<a href="https://safe.global/pro" target="_blank" rel="noopener noreferrer" />}
+        >
+          Learn more about Safe Pro
+          <ArrowUpRight data-icon="inline-end" />
+        </Button>
       </div>
-    </main>
-  )
-}
+      <PlansComparison />
+      <SalesPrompt />
+    </div>
+  </main>
+)
 
 const HIDE_DEV_TOGGLES = `[data-sidebar="footer"] > div:has(#dark-mode-toggle) { display: none; }`
 // Prototype: tries Safe mint (#7FFAB7) as the dark theme's main green instead of #12FF80.
