@@ -182,6 +182,23 @@ describe('TxFlowProvider', () => {
     expect(result.current.isCreation).toBe(false)
   })
 
+  it('should, when a flow disables the submit, report the submit as disabled', () => {
+    const { result } = renderContext({})
+
+    act(() => result.current.setIsSubmitDisabled(true))
+
+    expect(result.current.isSubmitDisabled).toBe(true)
+  })
+
+  it('should, when a flow enables the submit again, report the submit as enabled', () => {
+    const { result } = renderContext({})
+    act(() => result.current.setIsSubmitDisabled(true))
+
+    act(() => result.current.setIsSubmitDisabled(false))
+
+    expect(result.current.isSubmitDisabled).toBe(false)
+  })
+
   describe('trackTxEvent', () => {
     const buildTxId = () => `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`
     const isCreationArg = () => jest.mocked(trackTxEvents).mock.calls[0][1]
