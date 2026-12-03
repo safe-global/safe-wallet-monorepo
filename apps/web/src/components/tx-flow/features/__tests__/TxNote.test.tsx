@@ -15,6 +15,10 @@ import TxNoteSlot, { TxNote } from '../TxNote'
 import * as useChainsHooks from '@/hooks/useChains'
 
 jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
+jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
 jest.mock('@/features/tx-notes/public/components/TxNoteForm', () => ({
   __esModule: true,
   default: ({ onChange }: { onChange: (note: string) => void }) => (
@@ -25,6 +29,8 @@ jest.mock('@/features/tx-notes/public/components/TxNoteForm', () => ({
 const mockUseHasFeature = jest.spyOn(useChainsHooks, 'useHasFeature')
 const mockUseWorkspaceNote = jest.requireMock('@/features/tx-notes/public/hooks/useWorkspaceNote')
   .useWorkspaceNote as jest.Mock
+const mockUseIsCounterfactualSafe = jest.requireMock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe')
+  .default as jest.Mock
 
 // Reads the draft the way the signing step does: when it proposes, not on render
 const DraftProbe = () => {
@@ -41,6 +47,7 @@ describe('TxNote in the tx flow', () => {
     jest.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockUseWorkspaceNote.mockReturnValue({ note: undefined, noteRef: undefined })
+    mockUseIsCounterfactualSafe.mockReturnValue(false)
   })
 
   const renderTxNote = () =>
@@ -105,6 +112,19 @@ describe('TxNote in the tx flow', () => {
       const txDetails = transactionDetailsBuilder().with({ note: faker.lorem.sentence() }).build()
 
       expect(renderSlotIds({ isCreation: false, txDetails })).toContain('txNote')
+    })
+
+    it('does not register when an undeployed Safe creates a transaction, as nothing is proposed', () => {
+      mockUseIsCounterfactualSafe.mockReturnValue(true)
+
+      expect(renderSlotIds({ isCreation: true })).not.toContain('txNote')
+    })
+
+    it('keeps the public note when an undeployed Safe creates a transaction with WORKSPACE_NOTES off', () => {
+      mockUseHasFeature.mockReturnValue(false)
+      mockUseIsCounterfactualSafe.mockReturnValue(true)
+
+      expect(renderSlotIds({ isCreation: true })).toContain('txNote')
     })
 
     it('does not register for an existing transaction without a note', () => {

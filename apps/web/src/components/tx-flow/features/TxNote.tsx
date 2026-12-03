@@ -10,6 +10,7 @@ import { useWorkspaceNote } from '@/features/tx-notes/public/hooks/useWorkspaceN
 import { useWorkspaceNoteDraft } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 import { SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
 import { withSlot } from '@/components/tx-flow/slots/withSlot'
+import useIsCounterfactualSafe from '@/features/counterfactual/public/hooks/useIsCounterfactualSafe'
 
 export const TxNote = (): ReactElement => {
   const { txOrigin, setTxOrigin } = useContext(SafeTxContext)
@@ -37,8 +38,13 @@ export const TxNote = (): ReactElement => {
 const useShouldRegisterSlot = () => {
   const { txDetails, isCreation } = useContext(TxFlowContext)
   const { note: workspaceNote } = useWorkspaceNote(txDetails)
+  const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
+  const isCounterfactualSafe = useIsCounterfactualSafe()
 
-  return isCreation || !!txDetails?.note || !!workspaceNote
+  // An undeployed Safe deploys and executes without a proposal, so a Workspace note has nowhere to go
+  const canWriteNote = isCreation && !(isWorkspaceNotes && isCounterfactualSafe)
+
+  return canWriteNote || !!txDetails?.note || !!workspaceNote
 }
 
 const TxNoteSlot = withSlot({
