@@ -32,7 +32,6 @@ const mockUseWorkspaceNote = jest.requireMock('@/features/tx-notes/public/hooks/
 const mockUseIsCounterfactualSafe = jest.requireMock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe')
   .default as jest.Mock
 
-// Reads the draft the way the signing step does: when it proposes, not on render
 const DraftProbe = () => {
   const { getDraft } = useWorkspaceNoteDraft()
   const [draft, setDraft] = useState<string>()

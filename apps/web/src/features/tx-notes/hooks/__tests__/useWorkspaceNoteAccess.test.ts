@@ -124,7 +124,6 @@ describe('useWorkspaceNoteAccess', () => {
     expect(result.current).toBeUndefined()
   })
 
-  // CGW checks the plan before proposing; a refused note is proposed without it, with a warning
   it('lets the member write when the plan cannot be read, leaving the check to CGW', () => {
     mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: undefined, isError: true, planName: undefined })
 

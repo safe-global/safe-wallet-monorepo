@@ -64,8 +64,7 @@ export const UpdatingResults: Story = {
   },
 }
 
-// Workspace notes, by the table's width. Under 1050px a note's icon sits in Details; from 1050px it has a Note
-// column; from 1880px the column shows the note's text. The note is always in the icon's tooltip.
+// Notes by panel width: in Details under 1050px, a Note column from 1050px, the note's text from 1880px
 const withNotesQueue = (notes: () => Parameters<typeof withQueueNotes>[1]): Story['parameters'] => ({
   msw: {
     handlers: [
@@ -97,10 +96,7 @@ export const PrivateNoteOpen: Story = {
   },
 }
 
-/**
- * Extra-wide: from a 1880px panel the Note column widens and shows the note's text, cut at two lines.
- * Needs a window about 1950px wide; narrower, it looks like PrivateNotes.
- */
+/** Shows the note's text from a 1880px panel: needs a window about 1950px wide, or it looks like PrivateNotes */
 export const PrivateNotesExtraWide: Story = {
   parameters: { ...withNotesQueue(QUEUE_NOTES), viewport: { defaultViewport: 'responsive' } },
   tags: ['skip-visual-test'],

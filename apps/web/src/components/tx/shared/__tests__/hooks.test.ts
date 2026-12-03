@@ -1043,8 +1043,7 @@ describe('SignOrExecute hooks', () => {
         )
       })
 
-      // The parent proposes a new child tx as `nestedTransaction`, so the child's note travels with the envelope
-      describe("the child flow's Workspace note", () => {
+      describe("the child flow's Workspace note, sent with the nestedTransaction envelope", () => {
         const workspaceNote = workspaceNoteProposalBuilder().build()
 
         beforeEach(() => {

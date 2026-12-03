@@ -20,11 +20,7 @@ import useNow from '@/hooks/useNow'
 import { formatNoteDate } from '../../utils'
 
 type PrivateNoteProps = {
-  /**
-   * - `private`: a Workspace member's note, readable by the Workspace only
-   * - `hidden`: a note exists but the Workspace's plan no longer includes notes
-   * - `public`: a note stored with the transaction, readable by anyone
-   */
+  /** `private`: Workspace members only. `hidden`: the plan no longer includes notes. `public`: anyone can read it */
   variant: 'private' | 'hidden' | 'public'
   text?: string
   /** Who wrote it: a member's name, or the proposer's address for a public note */
@@ -86,10 +82,7 @@ const DeleteNote = ({ deleteUntil, onDelete }: { deleteUntil: number; onDelete: 
   )
 }
 
-/**
- * The note on a transaction, where a signer reads it in the Safe: transaction details and the confirm screen. Set
- * apart from the transaction data and labelled, so it never reads as something Safe checked.
- */
+/** A transaction's note, set apart from the transaction data so it never reads as something Safe checked */
 const PrivateNote = ({
   variant,
   text,

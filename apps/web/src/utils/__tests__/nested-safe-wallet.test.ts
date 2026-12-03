@@ -451,8 +451,7 @@ describe('getNestedWallet send', () => {
       expect(proposedNote()).toEqual(workspaceNote)
     })
 
-    // Without an envelope the child was proposed with its note already, and CGW would put this one on the parent
-    it('does not send the note with an approveHash without envelope', async () => {
+    it('does not send the note with an approveHash without envelope, as the child was proposed with it', async () => {
       const approvedHash = keccak256('0x01')
 
       await withChildWorkspaceNote(approvedHash, workspaceNoteProposalBuilder().build(), () =>

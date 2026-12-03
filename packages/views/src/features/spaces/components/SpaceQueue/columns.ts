@@ -2,10 +2,7 @@ export const QUEUE_COLUMNS = ['Nonce', 'Safe', 'Transaction', 'Details', 'Note',
 
 export type QueueColumn = (typeof QUEUE_COLUMNS)[number]
 
-/**
- * How a transaction's note shows, by the panel's width: `inline` puts its icon in Details and gives the Note column
- * no width, `icon` gives it the Note column, `text` widens the column for the note's text.
- */
+/** `inline`: the note's icon in Details, no Note column. `icon`: a Note column. `text`: a wider one with the text */
 export type QueueNoteDisplay = 'inline' | 'icon' | 'text'
 
 export const QUEUE_NOTE_WIDTHS: Record<QueueNoteDisplay, number> = { inline: 0, icon: 68, text: 320 }
