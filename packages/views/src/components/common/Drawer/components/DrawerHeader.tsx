@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import { ArrowLeft, ChevronDown, ChevronUp, Maximize2, Minimize2, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { ButtonGroup } from '@safe-global/views/components/ui/button-group'
 import { Kbd } from '@safe-global/views/components/ui/kbd'
+import { SheetTitle } from '@safe-global/views/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { useDrawerContext } from '@safe-global/views/components/common/Drawer/components/DrawerContext'
@@ -69,6 +70,9 @@ const FittedTitle = ({ children }: { children: ReactNode }): ReactElement => {
     </span>
   )
 }
+
+/** Names the dialog, so screen readers announce the title when the drawer opens. */
+const DialogHeading = (props: ComponentProps<'h2'>): ReactElement => <SheetTitle render={<h2 />} {...props} />
 
 const HeaderButton = ({ label, icon, onClick, disabled, pressed, shortcut }: DrawerHeaderAction): ReactElement => (
   <Tooltip>
@@ -154,7 +158,11 @@ export const DrawerHeader = ({
       {media && <div className="flex shrink-0 items-center">{media}</div>}
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Typography as="div" variant="paragraph-bold" className="min-w-0 leading-tight">
+        <Typography
+          as={drawer?.titleNamesDialog ? DialogHeading : 'h2'}
+          variant="paragraph-bold"
+          className="min-w-0 leading-tight"
+        >
           <FittedTitle>{title}</FittedTitle>
         </Typography>
         {secondLine && (
