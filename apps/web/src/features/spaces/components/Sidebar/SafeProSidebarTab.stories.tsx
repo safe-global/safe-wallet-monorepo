@@ -413,7 +413,7 @@ const SafeProPage = () => (
         </Typography>
         <Button
           variant="ghost"
-          className="shrink-0"
+          className="shrink-0 hover:bg-foreground/[0.06] dark:hover:bg-foreground/[0.06]"
           render={<a href="https://safe.global/pro" target="_blank" rel="noopener noreferrer" />}
         >
           Learn more about Safe Pro
