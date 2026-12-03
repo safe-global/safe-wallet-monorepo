@@ -52,11 +52,11 @@ export const playwrightSpecs = {
   'e2e/spending-limit.spec.ts': { flags: ['SPENDING_LIMIT'] },
   'e2e/workspace-safe-spending-limit.spec.ts': { flags: ['SPENDING_LIMIT'] },
   'e2e/workspace-pending-transactions.spec.ts': { chains: [1, 137], flags: ['SPACE_TRANSACTIONS'] },
-  'e2e/tx-history-filter.spec.ts': {},
+  'e2e/tx-history-filter.spec.ts': { flags: ['OUTGOING_TRANSFERS_FILTER'] },
   'e2e/portfolio.spec.ts': {
     scenarios: ['prepareZerionPortfolioScenario'],
     chains: [1],
-    flags: ['PORTFOLIO_ENDPOINT'],
+    flags: ['PORTFOLIO_ENDPOINT', 'PORTFOLIO_SUMMARIES'],
   },
   'e2e/token-lists.spec.ts': {
     scenarios: ['prepareBalancesEndpointsScenario'],
@@ -103,13 +103,14 @@ export const playwrightSpecs = {
     scenarios: ['prepareBasicScenario'],
     flags: ['WORKSPACES_ADDRESS_BOOK_V2'],
   },
-  'regression/workspace-tour-after-checkout.spec.ts': {},
+  'regression/workspace-tour-after-checkout.spec.ts': { flags: ['WORKSPACE_TOUR'] },
   'regression/step-up-auth.spec.ts': {},
   'smoke/balances.spec.ts': {
     scenarios: ['prepareAssetsScenario'],
   },
   'smoke/dashboard.spec.ts': {
     scenarios: ['prepareBasicScenario', 'prepareDashboardScenario'],
+    flags: ['PORTFOLIO_SUMMARIES'],
   },
   'smoke/landing.spec.ts': {},
   'smoke/tx-history.spec.ts': {
