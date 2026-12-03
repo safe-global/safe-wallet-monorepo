@@ -1,8 +1,12 @@
 import { faker } from '@faker-js/faker'
+import { fireEvent } from '@testing-library/react'
 import { render, screen } from '@/tests/test-utils'
 import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import TxNoteForm from '..'
+import WorkspaceNoteDraftProvider from '../../../public/components/WorkspaceNoteDraftProvider'
+import { useWorkspaceNoteDraft } from '../../../public/hooks/useWorkspaceNoteDraft'
+import { WORKSPACE_NOTE_MAX_LENGTH } from '../../../constants'
 import * as useChainsHooks from '@/hooks/useChains'
 
 jest.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
@@ -33,6 +37,25 @@ describe('TxNoteForm', () => {
     render(<TxNoteForm isCreation onChange={jest.fn()} />)
 
     expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeInTheDocument()
+  })
+
+  it('shows the draft again when the Review step mounts after Back', () => {
+    const text = faker.lorem.words(3)
+    const ReviewStep = () => {
+      const { setDraft } = useWorkspaceNoteDraft()
+      return <TxNoteForm isCreation onChange={setDraft} />
+    }
+    const Flow = ({ onReview }: { onReview: boolean }) => (
+      <WorkspaceNoteDraftProvider>{onReview && <ReviewStep />}</WorkspaceNoteDraftProvider>
+    )
+    const { rerender } = render(<Flow onReview />)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Workspace note' }), { target: { value: text } })
+
+    rerender(<Flow onReview={false} />)
+    rerender(<Flow onReview />)
+
+    expect(screen.getByRole('textbox', { name: 'Workspace note' })).toHaveValue(text)
+    expect(screen.getByText(`${text.length}/${WORKSPACE_NOTE_MAX_LENGTH}`)).toBeInTheDocument()
   })
 
   it('shows nothing while what the user can do with a note is unknown', () => {

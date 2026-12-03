@@ -7,14 +7,16 @@ import TxNoteInput from '../TxNoteInput'
 import PublicNoteInput from '../PublicNoteInput'
 import { useWorkspaceNoteAccess } from '../../hooks/useWorkspaceNoteAccess'
 import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
+import { useWorkspaceNoteDraft } from '../../public/hooks/useWorkspaceNoteDraft'
 
 const WorkspaceNoteInput = ({ onChange }: { onChange: (note: string) => void }): ReactElement | null => {
   const accessState = useWorkspaceNoteAccess()
+  const { getDraft } = useWorkspaceNoteDraft()
   if (!accessState) return null
 
   return (
     <div className="pt-6">
-      <TxNoteInput onChange={onChange} accessState={accessState} />
+      <TxNoteInput onChange={onChange} accessState={accessState} defaultValue={getDraft()} />
     </div>
   )
 }
