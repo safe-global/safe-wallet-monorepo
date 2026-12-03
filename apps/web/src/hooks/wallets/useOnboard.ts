@@ -155,10 +155,14 @@ const connectLastWallet = async (onboard: OnboardAPI) => {
   const lastWalletLabel = lastWalletStorage.get()
   if (!lastWalletLabel) return
 
-  if (await isWalletUnlocked(lastWalletLabel)) {
-    await connectWallet(onboard, {
-      autoSelect: { label: lastWalletLabel, disableModals: true },
-    })
+  const isUnlocked = await isWalletUnlocked(lastWalletLabel)
+  if (!isUnlocked || isConnecting) return
+
+  // Bypasses the isConnecting guard: a reconnect that never settles must not block a manual connect
+  try {
+    await onboard.connectWallet({ autoSelect: { label: lastWalletLabel, disableModals: true } })
+  } catch (e) {
+    logError(Errors._107, e)
   }
 }
 
