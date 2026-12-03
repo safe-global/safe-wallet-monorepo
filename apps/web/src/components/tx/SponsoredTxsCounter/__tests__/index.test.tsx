@@ -82,6 +82,7 @@ describe('SponsoredTxsCounter', () => {
     expect(screen.queryByTestId('sponsored-txs-info')).not.toBeInTheDocument()
     expect(screen.getByTestId('sponsored-txs-upgrade')).toHaveAttribute('href', '/welcome/spaces')
     expect(screen.getByTestId('sponsored-txs-upgrade')).toHaveTextContent('Upgrade to')
+    expect(screen.getByTestId('sponsored-txs-upgrade').querySelector('.lucide-arrow-right')).not.toBeInTheDocument()
   })
 
   it('shows neither the PRO chip nor the upgrade nudge while the plan is unknown', () => {
