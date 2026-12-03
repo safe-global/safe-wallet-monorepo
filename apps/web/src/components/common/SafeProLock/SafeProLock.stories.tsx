@@ -5,7 +5,7 @@ import SafeProLock from './index'
 const meta = {
   title: 'Components/Common/SafeProLock',
   component: SafeProLock,
-  args: { title: 'Adding proposers requires Safe Pro', href: '/spaces/plans', feature: UpgradeFeature.PROPOSERS },
+  args: { title: 'Adding proposers requires Safe Pro', feature: UpgradeFeature.PROPOSERS },
 } satisfies Meta<typeof SafeProLock>
 
 export default meta
