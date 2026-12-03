@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import { render, waitFor } from '@/tests/test-utils'
+import { act, render, waitFor } from '@/tests/test-utils'
+import type { SafeTransaction } from '@safe-global/types-kit'
+import { safeTxBuilder } from '@/tests/builders/safeTx'
 import ReviewTokenTransfer from '../ReviewTokenTransfer'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import * as useTrustedTokenBalances from '@/hooks/loadables/useTrustedTokenBalances'
@@ -147,6 +149,18 @@ describe('ReviewTokenTransfer', () => {
     await waitFor(() => {
       expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith([], undefined)
     })
+  })
+
+  it('should, when it closes before the transfer is built, not hand the late transfer to the flow', async () => {
+    let finishBuild: (tx: SafeTransaction) => void = () => {}
+    createMultiSendCallOnlyTxSpy.mockReturnValue(new Promise((resolve) => (finishBuild = resolve)))
+    const { unmount } = renderComponent()
+    await waitFor(() => expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalled())
+
+    unmount()
+    await act(async () => finishBuild(safeTxBuilder().build()))
+
+    expect(mockSetSafeTx).not.toHaveBeenCalled()
   })
 
   it('should set nonce when txNonce is provided', async () => {
