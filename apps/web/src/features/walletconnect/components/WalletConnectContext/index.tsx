@@ -125,14 +125,6 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
       }
 
       const { topic } = event
-
-      // WalletConnect can emit an answered request again, and holds back the next request until it gets a response
-      const sentResponse = walletConnect.getSentResponse(topic, event.id)
-      if (sentResponse) {
-        await walletConnect.sendSessionResponse(topic, sentResponse).catch((e) => setError(asError(e)))
-        return
-      }
-
       const session = walletConnect.getActiveSessions().find((s) => s.topic === topic)
       const requestChainId = stripEip155Prefix(event.params.chainId)
       const peerName = (session && getPeerName(session.peer)) || FALLBACK_PEER_NAME
