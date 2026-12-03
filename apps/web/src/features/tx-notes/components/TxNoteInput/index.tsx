@@ -125,7 +125,7 @@ export default function TxNoteInput({
 
   const onBlur = useCallback(() => {
     if (isDirty && note.length > 0) {
-      trackEvent(MODALS_EVENTS.SUBMIT_TX_NOTE)
+      trackEvent(MODALS_EVENTS.SUBMIT_WORKSPACE_NOTE)
     }
   }, [isDirty, note])
 

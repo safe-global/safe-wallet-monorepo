@@ -13,7 +13,7 @@ jest.mock('@/services/analytics', () => ({
 jest.mock('@/services/analytics/events/modals', () => ({
   ...jest.requireActual('@/services/analytics/events/modals'),
   MODALS_EVENTS: {
-    SUBMIT_TX_NOTE: { category: 'modals', action: 'submit_tx_note' },
+    SUBMIT_WORKSPACE_NOTE: { category: 'modals', action: 'submit_workspace_note' },
   },
 }))
 
@@ -155,7 +155,7 @@ describe('TxNoteInput', () => {
       expect(analytics.trackEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           category: 'modals',
-          action: 'submit_tx_note',
+          action: 'submit_workspace_note',
         }),
       )
     })
