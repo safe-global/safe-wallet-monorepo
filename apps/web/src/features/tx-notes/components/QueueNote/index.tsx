@@ -4,8 +4,7 @@ import { LockKeyhole, MessageSquareText } from 'lucide-react'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
-import { formatNoteDate } from '../PrivateNote'
-import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
+import { formatNoteDate, getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
 
 type QueueNoteProps = {
   /** The note CGW returns with the queue item */

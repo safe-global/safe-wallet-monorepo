@@ -1,7 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import Link from 'next/link'
 import type { LinkProps } from 'next/link'
-import { format } from 'date-fns'
 import { Globe, Info, Trash2, Users } from 'lucide-react'
 import {
   AlertDialog,
@@ -18,6 +17,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { cn } from '@safe-global/views/utils/cn'
 import useNow from '@/hooks/useNow'
+import { formatNoteDate } from '../../utils'
 
 type PrivateNoteProps = {
   /**
@@ -52,9 +52,6 @@ const HINTS = {
 }
 
 const MINUTE_MS = 60 * 1000
-
-/** "11 Nov, 09:40", as in the Workspace queue */
-export const formatNoteDate = (timestamp: number): string => format(timestamp, 'd MMM, HH:mm')
 
 const DeleteNote = ({ deleteUntil, onDelete }: { deleteUntil: number; onDelete: () => void }): ReactElement | null => {
   const msLeft = deleteUntil - useNow()
