@@ -3,7 +3,9 @@ import { AbiCoder, parseEther } from 'ethers'
 import { http, HttpResponse } from 'msw'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import { fakerChecksummedAddress, fireEvent, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import type Safe from '@safe-global/protocol-kit'
+import { act, fakerChecksummedAddress, fireEvent, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { balanceBuilder, nativeTokenBuilder } from '@/tests/builders/balances'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
@@ -24,7 +26,14 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
 jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ __esModule: true, default: () => null }))
 
 describe('TokenTransferFlow back from the review', () => {
-  afterEach(() => jest.restoreAllMocks())
+  // The review builds only once an SDK is ready; the build itself is mocked
+  beforeEach(() => setSafeSDK({} as Safe))
+
+  afterEach(() => {
+    // Before the mocks are restored: dropping the SDK re-renders the flow, which must still see the mocked hooks
+    act(() => setSafeSDK(undefined))
+    jest.restoreAllMocks()
+  })
 
   it('should, when the user goes back from the review and changes the amount, review a transaction with the new amount', async () => {
     const eth = balanceBuilder()
