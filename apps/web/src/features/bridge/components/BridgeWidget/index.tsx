@@ -40,6 +40,8 @@ export function _getAppData(isDarkMode: boolean, chain: Chain): SafeAppDataWithP
   const appUrl = new URL(BRIDGE_WIDGET_URL)
   appUrl.searchParams.set('fromChain', chain.chainId)
   appUrl.searchParams.set('theme', theme)
+  // Smart Deposits deliver to a LI.FI deposit address, so the Safe review shows that address as the recipient
+  appUrl.searchParams.set('denyExchanges', 'smartDeposits')
 
   return {
     ...getEmptySafeApp(),

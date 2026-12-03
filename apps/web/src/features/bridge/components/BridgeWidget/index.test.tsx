@@ -47,7 +47,7 @@ describe('BridgeWidget', () => {
         safeAppsPermissions: [],
         socialProfiles: [],
         tags: [],
-        url: `https://iframe.jumper.exchange/bridge?fromChain=${chain.chainId}&theme=light`,
+        url: expect.stringContaining(`https://iframe.jumper.exchange/bridge?fromChain=${chain.chainId}&theme=light&`),
       })
     })
 
@@ -70,8 +70,16 @@ describe('BridgeWidget', () => {
         safeAppsPermissions: [],
         socialProfiles: [],
         tags: [],
-        url: `https://iframe.jumper.exchange/bridge?fromChain=${chain.chainId}&theme=dark`,
+        url: expect.stringContaining(`https://iframe.jumper.exchange/bridge?fromChain=${chain.chainId}&theme=dark&`),
       })
+    })
+
+    it('denies Smart Deposits routes without replacing the default denied bridges', () => {
+      const chain = chainBuilder().build()
+      const params = new URL(_getAppData(false, chain).url).searchParams
+
+      expect(params.get('denyExchanges')).toBe('smartDeposits')
+      expect(params.has('denyBridges')).toBe(false)
     })
   })
 })
