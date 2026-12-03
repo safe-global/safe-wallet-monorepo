@@ -29,7 +29,7 @@ export const useWorkspaceNoteAccess = (): WorkspaceNoteAccessState | undefined =
   const spaceId = useCurrentSpaceId()
   const isSignedIn = useAppSelector(isAuthenticated)
   const isSessionPending = useIsWorkspaceSessionPending()
-  const { isGranted, planName } = useSpaceFeatureGrant(spaceId, WORKSPACE_NOTES_ENTITLEMENT)
+  const { isGranted, isError: isGrantUnknown, planName } = useSpaceFeatureGrant(spaceId, WORKSPACE_NOTES_ENTITLEMENT)
   const { currentData: space } = useSpacesGetOneV1Query({ id: spaceId ?? '' }, { skip: !isSignedIn || !spaceId })
   const { activeMembers } = useSpaceMembersByStatus()
   const { safe } = useSafeInfo()
@@ -46,6 +46,8 @@ export const useWorkspaceNoteAccess = (): WorkspaceNoteAccessState | undefined =
   if (!spaceId) return { access: 'noWorkspace', ...details }
   if (isSessionPending) return undefined
   if (!isSignedIn) return { access: 'signedOut', ...details }
+  // CGW checks the plan before it proposes, and a refused note is proposed without it
+  if (isGrantUnknown) return { access: 'ready', ...details }
   if (isGranted === undefined) return undefined
   return { access: isGranted ? 'ready' : 'lockedPlan', ...details }
 }

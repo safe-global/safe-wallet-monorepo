@@ -63,7 +63,7 @@ describe('useWorkspaceNoteAccess', () => {
     jest.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({ safe: { owners: [] } })
     mockUseSpaceMembersByStatus.mockReturnValue({ activeMembers: [], invitedMembers: [] })
-    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: true, planName })
+    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: true, isError: false, planName })
     mockUseIsWorkspaceSessionPending.mockReturnValue(false)
     server.use(http.get(`${GATEWAY_URL}/v1/spaces/${SPACE_ID}`, () => HttpResponse.json(spaceBuilder().build())))
   })
@@ -81,7 +81,7 @@ describe('useWorkspaceNoteAccess', () => {
   })
 
   it('locks the field when the plan of the Workspace has no notes', () => {
-    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: false, planName })
+    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: false, isError: false, planName })
 
     const { result } = renderAccess()
 
@@ -89,7 +89,7 @@ describe('useWorkspaceNoteAccess', () => {
   })
 
   it('reads as a Free plan when the plan has no name', () => {
-    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: false, planName: undefined })
+    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: false, isError: false, planName: undefined })
 
     const { result } = renderAccess()
 
@@ -117,11 +117,28 @@ describe('useWorkspaceNoteAccess', () => {
   })
 
   it('is unknown while the plan of the Workspace loads', () => {
-    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: undefined, planName: undefined })
+    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: undefined, isError: false, planName: undefined })
 
     const { result } = renderAccess()
 
     expect(result.current).toBeUndefined()
+  })
+
+  // CGW checks the plan before proposing; a refused note is proposed without it, with a warning
+  it('lets the member write when the plan cannot be read, leaving the check to CGW', () => {
+    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: undefined, isError: true, planName: undefined })
+
+    const { result } = renderAccess()
+
+    expect(result.current?.access).toBe('ready')
+  })
+
+  it('still asks a signed-out user to sign in when the plan cannot be read', () => {
+    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: undefined, isError: true, planName: undefined })
+
+    const { result } = renderAccess({ auth: signedOutAuthState() })
+
+    expect(result.current?.access).toBe('signedOut')
   })
 
   it('counts the signers of the Safe outside the Workspace', () => {
