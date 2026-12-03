@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
+import { linkTo } from '@storybook/addon-links'
 import { mswLoader } from 'msw-storybook-addon'
 import { getAddress } from 'ethers'
 import { ArrowRight } from 'lucide-react'
@@ -14,8 +15,6 @@ import { createMockStory } from '@/stories/mocks/createMockStory'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import LocalContacts from './LocalContacts'
 import { toLocalContacts } from './utils'
-
-const HINT = 'Share contacts with your team. Get a shared address book with Pro.'
 
 // A mix of one, two, four and eight networks per contact, to test the Networks column.
 const SAMPLE_CONTACTS: { name: string; address: string; chainIds: string[] }[] = [
@@ -40,25 +39,8 @@ const CONTACTS = SAMPLE_CONTACTS.reduce<Record<string, Record<string, string>>>(
   return books
 }, {})
 
-/** Same button as the Pro hint in the transaction history. */
-const UpgradeButton = () => (
-  <Button variant="outline" size="xs" className="shrink-0">
-    Upgrade to
-    <span className="block h-4 w-6" aria-label="Safe Pro">
-      <ProChip className="size-full" />
-    </span>
-  </Button>
-)
-
-type Placement = 'tab' | 'title' | 'footer' | 'strip'
-
-// Prototype: the shared address book is the Pro part, so it gets the same strip as the transaction history.
-const ProStrip = () => (
-  <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border-light)] bg-[var(--color-background-paper)] px-4 py-3">
-    <Typography variant="paragraph-small">{HINT}</Typography>
-    <UpgradeButton />
-  </div>
-)
+// Prototype: every upsell sends the user to the Workspaces sign-in.
+const goToSignIn = linkTo('Pages/Onboarding/SpacesList', 'Signed out')
 
 const SmallProChip = () => (
   <span className="block h-4 w-6 shrink-0" aria-label="Safe Pro">
@@ -74,7 +56,7 @@ const SharedTabUpsell = () => (
         {highlightSafePro('Sharing contacts with your team requires Safe Pro')}
       </Typography>
       {/* Banner style at the standard size: dedicated upsell spaces get the main CTA. */}
-      <Button>
+      <Button onClick={goToSignIn}>
         Try for free
         <ArrowRight data-icon="inline-end" className="text-green-400" />
       </Button>
@@ -83,7 +65,7 @@ const SharedTabUpsell = () => (
 )
 
 /** The Workspace address book v2 layout for a free Safe: local contacts only, nothing shared. */
-const SafeAddressBookPage = ({ placement }: { placement: Placement }) => {
+const SafeAddressBookPage = () => {
   const localBooks = useAllAddressBooks()
   const { configs } = useChains()
   const contacts = useMemo(() => toLocalContacts(localBooks, [], configs), [localBooks, configs])
@@ -106,51 +88,27 @@ const SafeAddressBookPage = ({ placement }: { placement: Placement }) => {
           <Typography variant="h2" className="font-bold leading-[1] tracking-tight">
             Address book
           </Typography>
-          {placement === 'title' && (
-            <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground">
-              Share with your team
-              <SmallProChip />
-            </Button>
-          )}
         </div>
 
-        {placement === 'strip' && <ProStrip />}
-
-        {placement === 'tab' ? (
-          <Tabs defaultValue="mine">
-            <div className="mb-2.5 pb-1.5">
-              <TabsList variant="underline">
-                <TabsTrigger value="mine" className="cursor-pointer">
-                  My contacts ({contacts.length})
-                </TabsTrigger>
-                <TabsTrigger value="shared" className="cursor-pointer">
-                  <span className="flex items-center gap-1.5">
-                    Shared contacts
-                    <SmallProChip />
-                  </span>
-                </TabsTrigger>
-              </TabsList>
-            </div>
-            <TabsContent value="mine">{localContacts}</TabsContent>
-            <TabsContent value="shared">
-              <SharedTabUpsell />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          localContacts
-        )}
-
-        {placement === 'footer' && (
-          <div className="flex items-center justify-center gap-2">
-            <Typography variant="paragraph-small" color="muted">
-              {HINT}
-            </Typography>
-            <Button variant="ghost" size="xs">
-              Upgrade to
-              <SmallProChip />
-            </Button>
+        <Tabs defaultValue="mine">
+          <div className="mb-2.5 pb-1.5">
+            <TabsList variant="underline">
+              <TabsTrigger value="mine" className="cursor-pointer">
+                My contacts ({contacts.length})
+              </TabsTrigger>
+              <TabsTrigger value="shared" className="cursor-pointer">
+                <span className="flex items-center gap-1.5">
+                  Shared contacts
+                  <SmallProChip />
+                </span>
+              </TabsTrigger>
+            </TabsList>
           </div>
-        )}
+          <TabsContent value="mine">{localContacts}</TabsContent>
+          <TabsContent value="shared">
+            <SharedTabUpsell />
+          </TabsContent>
+        </Tabs>
       </div>
     </main>
   )
@@ -171,24 +129,11 @@ const meta = {
   title: 'Prototypes/Address book with Pro hint',
   component: SafeAddressBookPage,
   loaders: [mswLoader],
-  args: { placement: 'tab' },
-  argTypes: { placement: { control: 'inline-radio', options: ['tab', 'title', 'footer', 'strip'] } },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof SafeAddressBookPage>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const SharedTab: Story = { name: 'A · Shared tab', args: { placement: 'tab' }, ...pageStory(CONTACTS) }
-export const NextToTitle: Story = {
-  name: 'B · Next to the title',
-  args: { placement: 'title' },
-  ...pageStory(CONTACTS),
-}
-export const UnderTable: Story = { name: 'C · Under the table', args: { placement: 'footer' }, ...pageStory(CONTACTS) }
-export const FullStrip: Story = {
-  name: 'D · Full strip (before)',
-  args: { placement: 'strip' },
-  ...pageStory(CONTACTS),
-}
-export const Empty: Story = { name: 'No contacts yet, shared tab', args: { placement: 'tab' }, ...pageStory({}) }
+export const SharedTab: Story = { name: 'Shared tab', ...pageStory(CONTACTS) }
+export const Empty: Story = { name: 'No contacts yet', ...pageStory({}) }

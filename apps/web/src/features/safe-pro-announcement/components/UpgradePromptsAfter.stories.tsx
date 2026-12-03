@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
+import { linkTo } from '@storybook/addon-links'
 import { ArrowRight, Info, Lock } from 'lucide-react'
 import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Alert, AlertDescription, AlertTitle } from '@safe-global/views/components/ui/alert'
@@ -16,11 +17,12 @@ import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
 import { SAFE_PRO_HEADLINE } from '../utils/safeProHeadline'
 import bannerCss from './SafeProWorkspacesBanner/styles.module.css'
 
-// Prototype: the upgrade prompts already in the app, with their new labels. Every button opens the free trial window.
+// Prototype: the upgrade prompts already in the app, with their new labels. Every button goes to the Workspaces sign-in.
+const goToSignIn = linkTo('Pages/Onboarding/SpacesList', 'Signed out')
 
 /** Small hint button: outline, extra small, PRO tag, no arrow. */
 const UpgradeToPro = () => (
-  <Button variant="outline" size="xs" className="shrink-0">
+  <Button variant="outline" size="xs" className="shrink-0" onClick={goToSignIn}>
     Upgrade to
     <span className="block h-4 w-6" aria-label="Safe Pro">
       <ProChip className="size-full" />
@@ -30,7 +32,7 @@ const UpgradeToPro = () => (
 
 /** Dedicated space button: dark, green arrow. */
 const TryForFree = ({ className }: { className?: string }) => (
-  <Button className={cn('shrink-0', className)}>
+  <Button className={cn('shrink-0', className)} onClick={goToSignIn}>
     Try for free
     <ArrowRight data-icon="inline-end" className="text-green-400" />
   </Button>
@@ -117,7 +119,7 @@ const SafeShieldProChecks = () => (
         <span className="block h-5 w-8" aria-label="Safe Pro">
           <ProChip className="size-full" />
         </span>
-        <Button variant="outline" size="xs">
+        <Button variant="outline" size="xs" onClick={goToSignIn}>
           Upgrade
         </Button>
       </div>
@@ -134,7 +136,7 @@ const SettingsLock = () => (
       </AlertTitle>
       <AlertDescription>
         <Typography>Existing ones stay active.</Typography>
-        <Button size="action">
+        <Button size="action" onClick={goToSignIn}>
           Try for free
           <ArrowRight data-icon="inline-end" className="text-green-400" />
         </Button>
