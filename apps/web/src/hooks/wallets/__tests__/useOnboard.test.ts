@@ -5,7 +5,7 @@ import { connectWallet, getConnectedWallet, switchWallet, trackWalletType, useIn
 import { trackEvent } from '@/services/analytics'
 import { localItem } from '@/services/local-storage/local'
 import { chainBuilder } from '@/tests/builders/chains'
-import { act, renderHook, waitFor } from '@/tests/test-utils'
+import { act, advanceClock, renderHook, waitFor } from '@/tests/test-utils'
 
 // mock wallets
 jest.mock('@/hooks/wallets/wallets', () => ({
@@ -264,6 +264,7 @@ describe('useOnboard', () => {
   describe('useInitOnboard', () => {
     const LAST_WALLET = 'WalletConnect'
     const SILENT_RECONNECT = { autoSelect: { label: LAST_WALLET, disableModals: true } }
+    const RECONNECT_TIME_LIMIT_MS = 3_000
     const chain = chainBuilder().build()
     const pendingConnects: Array<() => void> = []
     const onboardConnect = jest.fn<Promise<WalletState[]>, [Parameters<OnboardAPI['connectWallet']>[0]?]>(
@@ -290,11 +291,23 @@ describe('useOnboard', () => {
       await act(async () => pendingConnects.splice(0).forEach((settle) => settle()))
     })
 
-    it('opens the connect modal while the reconnect of the last wallet has not settled', async () => {
+    it('ignores a manual connect while the reconnect of the last wallet is within its time limit', async () => {
       localItem<string>('lastWallet').set(LAST_WALLET)
       mockIsWalletUnlocked.mockResolvedValue(true)
       renderHook(() => useInitOnboard())
       await waitFor(() => expect(onboardConnect).toHaveBeenCalledWith(SILENT_RECONNECT))
+
+      void connectWallet(onboard)
+
+      expect(onboardConnect).toHaveBeenCalledTimes(1)
+    })
+
+    it('opens the connect modal when the reconnect of the last wallet does not settle within its time limit', async () => {
+      localItem<string>('lastWallet').set(LAST_WALLET)
+      mockIsWalletUnlocked.mockResolvedValue(true)
+      renderHook(() => useInitOnboard())
+      await waitFor(() => expect(onboardConnect).toHaveBeenCalledWith(SILENT_RECONNECT))
+      await advanceClock(RECONNECT_TIME_LIMIT_MS)
 
       void connectWallet(onboard)
 

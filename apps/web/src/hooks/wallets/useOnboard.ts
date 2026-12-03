@@ -12,6 +12,7 @@ import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { useAppSelector } from '@/store'
 import { selectRpc } from '@/store/settingsSlice'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
+import { delay } from '@safe-global/utils/utils/helpers'
 import { localItem } from '@/services/local-storage/local'
 import { isWalletConnect, isWalletUnlocked } from '@/utils/wallets'
 import type { EnvState } from '@safe-global/store/settingsSlice'
@@ -151,6 +152,9 @@ export const switchWallet = async (onboard: OnboardAPI) => {
 
 const lastWalletStorage = localItem<string>('lastWallet')
 
+// A reconnect can hang forever in web3-onboard; after this, it stops blocking a manual connect
+const RECONNECT_TIME_LIMIT_MS = 3_000
+
 const connectLastWallet = async (onboard: OnboardAPI) => {
   const lastWalletLabel = lastWalletStorage.get()
   if (!lastWalletLabel) return
@@ -158,12 +162,12 @@ const connectLastWallet = async (onboard: OnboardAPI) => {
   const isUnlocked = await isWalletUnlocked(lastWalletLabel)
   if (!isUnlocked || isConnecting) return
 
-  // Bypasses the isConnecting guard: a reconnect that never settles must not block a manual connect
-  try {
-    await onboard.connectWallet({ autoSelect: { label: lastWalletLabel, disableModals: true } })
-  } catch (e) {
-    logError(Errors._107, e)
-  }
+  isConnecting = true
+  const reconnect = onboard
+    .connectWallet({ autoSelect: { label: lastWalletLabel, disableModals: true } })
+    .catch((e) => logError(Errors._107, e))
+  await Promise.race([reconnect, delay(RECONNECT_TIME_LIMIT_MS)])
+  isConnecting = false
 }
 
 const saveLastWallet = (walletLabel: string) => {
