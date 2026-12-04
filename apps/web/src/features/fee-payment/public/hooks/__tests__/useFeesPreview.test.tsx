@@ -654,14 +654,14 @@ describe('useFeesPreview', () => {
       new Map([['0xSigner', {}]]),
     )
 
-    it('marks isConfirmation and locks the gas token from safeTx.data.gasToken', () => {
+    it('marks the fee params as locked and locks the gas token from safeTx.data.gasToken', () => {
       jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
       const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
         wrapper: withSafeTx(signedWethGasSafeTx),
       })
 
-      expect(result.current.isConfirmation).toBe(true)
+      expect(result.current.hasLockedFeeParams).toBe(true)
       expect(result.current.selectedGasToken).toBe(WETH_ADDRESS)
       expect(result.current.onGasTokenChange).toBeUndefined()
     })
@@ -706,7 +706,7 @@ describe('useFeesPreview', () => {
         wrapper: withSafeTx(proposedWethGasSafeTx),
       })
 
-      expect(result.current.isConfirmation).toBe(true)
+      expect(result.current.hasLockedFeeParams).toBe(true)
       expect(result.current.selectedGasToken).toBe(WETH_ADDRESS)
       expect(result.current.gasFee.currency).toBe('WETH')
       expect(previewSpy.mock.calls.at(-1)?.[0]).toBe(skipToken)
@@ -835,7 +835,7 @@ describe('useFeesPreview', () => {
       })
 
       expect(result.current.isLegacySigned).toBe(true)
-      expect(result.current.isConfirmation).toBe(true)
+      expect(result.current.hasLockedFeeParams).toBe(true)
       expect(result.current.gasFee.note).toBe('Calculated at execution')
       expect(result.current.gasFee.amount).toBeUndefined()
     })

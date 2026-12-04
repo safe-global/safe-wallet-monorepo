@@ -489,7 +489,7 @@ describe('useGasPayerSelection', () => {
       renderHook(() => useGasPayerSelection({ safeTx: safePaidTx, offer: null, step: 'execute' }))
 
     it('warns and flags it when the Safe cannot cover the fee', () => {
-      mockUseFeesPreview.mockReturnValue(buildFees({ isConfirmation: true, safeHasEnoughGas: false }))
+      mockUseFeesPreview.mockReturnValue(buildFees({ hasLockedFeeParams: true, safeHasEnoughGas: false }))
 
       const { result } = renderExecution()
 
@@ -499,13 +499,13 @@ describe('useGasPayerSelection', () => {
     })
 
     it('does not flag it when the Safe covers the fee', () => {
-      mockUseFeesPreview.mockReturnValue(buildFees({ isConfirmation: true, safeHasEnoughGas: true }))
+      mockUseFeesPreview.mockReturnValue(buildFees({ hasLockedFeeParams: true, safeHasEnoughGas: true }))
 
       expect(renderExecution().result.current.safeCannotCoverFee).toBe(false)
     })
 
     it('does not flag it while the balance is unknown', () => {
-      mockUseFeesPreview.mockReturnValue(buildFees({ isConfirmation: true, safeHasEnoughGas: undefined }))
+      mockUseFeesPreview.mockReturnValue(buildFees({ hasLockedFeeParams: true, safeHasEnoughGas: undefined }))
 
       expect(renderExecution().result.current.safeCannotCoverFee).toBe(false)
     })
