@@ -11,7 +11,6 @@ import useChains from '@/hooks/useChains'
 import { useSafeAddressFromUrl } from '@/hooks/useSafeAddressFromUrl'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import { PendingSafeStatus } from '@/features/counterfactual/public/types'
 import type { UndeployedSafesState } from '@/features/counterfactual/public/types'
@@ -33,6 +32,7 @@ import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/saf
 import usePortfolioSummaries from '@/features/portfolio/public/hooks/usePortfolioSummaries'
 import { useSafeBarSafes } from './useSafeBarSafes'
 import { withSpaceId } from '@/hooks/useUrlSpaceId'
+import useCurrency from '@/hooks/useCurrency'
 
 export type ResolveBalance = (
   chainId: string,
@@ -209,7 +209,7 @@ export function useSpaceSafeSelectorItems() {
   const currentChainId = useChainId()
   const { configs: chainConfigs } = useChains()
   const router = useRouter()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const undeployedSafes = useAppSelector(selectUndeployedSafes)
   const { address: walletAddress } = useWallet() || {}
   const spaceId = useCurrentSpaceId()
@@ -221,9 +221,11 @@ export function useSpaceSafeSelectorItems() {
     isLoading: overviewsLoading,
     isError: overviewsError,
     refetch: refetchOverviews,
-  } = useGetMultipleSafeOverviewsQuery(flatSafes.length > 0 ? { safes: flatSafes, currency, walletAddress } : skipToken)
+  } = useGetMultipleSafeOverviewsQuery(
+    flatSafes.length > 0 && currency ? { safes: flatSafes, currency, walletAddress } : skipToken,
+  )
 
-  const resolveBalance = useResolveBalance(flatSafes, overviewsLoading)
+  const resolveBalance = useResolveBalance(flatSafes, overviewsLoading || !currency)
 
   const buildItems = useCallback(
     (safes: AllSafeItems): SafeItemData[] =>

@@ -1,6 +1,8 @@
 import { renderHook } from '@testing-library/react'
 import useReconciledSpaceSafes from '../useReconciledSpaceSafes'
 
+jest.mock('@/hooks/useCurrency')
+
 const useSpaceSafesMock = jest.fn()
 const useGetMultipleSafeOverviewsQueryMock = jest.fn()
 const useAppSelectorMock = jest.fn()
