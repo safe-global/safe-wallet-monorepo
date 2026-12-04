@@ -1,3 +1,4 @@
+import { skipToken } from '@reduxjs/toolkit/query'
 import { isMultiChainSafeItem } from '@/hooks/safes/isMultiChainSafeItem'
 import type { SafeItem, MultiChainSafeItem } from '@safe-global/views/hooks/safes/types'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
@@ -18,11 +19,10 @@ import { AppRoutes } from '@/config/routes'
 import { useChain } from '@/hooks/useChains'
 import { useSafeDisplayName } from '@/hooks/useSafeDisplayName'
 import useWallet from '@/hooks/wallets/useWallet'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { cn } from '@safe-global/views/utils/cn'
 import CopyAddressIconButton from '@/components/common/CopyAddressIconButton'
 import { useUrlSpaceId, withSpaceId } from '@/hooks/useUrlSpaceId'
+import useCurrency from '@/hooks/useCurrency'
 
 interface SafeCardReadOnlyProps {
   safe: SafeItem | MultiChainSafeItem
@@ -59,7 +59,7 @@ const SafeCardReadOnly = ({
   const singleSafe = safes[0]
   const chain = useChain(singleSafe?.chainId || '')
   const displayName = useSafeDisplayName(safe.address, singleSafe?.chainId || '', name)
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { address: walletAddress } = useWallet() || {}
 
   // Fetch SafeOverviews for pending transaction info — aggregated across all chains for multi-chain items
@@ -69,7 +69,9 @@ const SafeCardReadOnly = ({
     isError: isOverviewError,
     error: overviewError,
     refetch: refetchOverview,
-  } = useGetMultipleSafeOverviewsQuery({ currency, walletAddress, safes }, { skip: safes.length === 0 || !showPending })
+  } = useGetMultipleSafeOverviewsQuery(currency ? { currency, walletAddress, safes } : skipToken, {
+    skip: safes.length === 0 || !showPending,
+  })
 
   const queuedCount = useMemo(
     () => safeOverviews?.reduce((sum, overview) => sum + (overview.queued ?? 0), 0) ?? 0,

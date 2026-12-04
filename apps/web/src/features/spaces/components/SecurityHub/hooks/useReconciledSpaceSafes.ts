@@ -1,8 +1,8 @@
+import { skipToken } from '@reduxjs/toolkit/query'
 import { useMemo } from 'react'
 import { useSpaceSafes } from '../../../public/hooks/useSpaceSafes'
 import { useAppSelector } from '@/store'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
-import { selectCurrency } from '@/store/settingsSlice'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import type { SecurityServices } from '@/features/security/public/services/securityServices'
 import { flattenSafes, getDeployedEntries, reconcileDeployedSafes, toSafeItems } from '../utils'
@@ -12,6 +12,7 @@ import type {
   SelectedSafe,
   SpaceSafeEntry,
 } from '@safe-global/views/features/spaces/components/SecurityHub/types'
+import useCurrency from '@/hooks/useCurrency'
 
 type SecurityHandle = SecurityServices | undefined
 
@@ -39,13 +40,13 @@ export type ReconciledSpaceSafes = {
 const useReconciledSpaceSafes = (security: SecurityHandle): ReconciledSpaceSafes => {
   const { allSafes, isLoading: isLoadingSpacesSafes } = useSpaceSafes()
   const undeployedSafes = useAppSelector(selectUndeployedSafes)
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   const rawSafes = useMemo(() => flattenSafes(allSafes, undeployedSafes), [allSafes, undeployedSafes])
   const safeItems = useMemo(() => toSafeItems(rawSafes), [rawSafes])
 
   const { data: overviews, isError: isOverviewsError } = useGetMultipleSafeOverviewsQuery(
-    { safes: safeItems, currency },
+    currency ? { safes: safeItems, currency } : skipToken,
     { skip: safeItems.length === 0 },
   )
 
