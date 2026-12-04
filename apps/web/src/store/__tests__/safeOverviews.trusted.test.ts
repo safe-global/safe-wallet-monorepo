@@ -234,6 +234,7 @@ describe('safeOverviews trusted param', () => {
         gatewayApi.endpoints.getSafeOverview.initiate({
           chainId: chain.chainId,
           safeAddress: fakerChecksummedAddress(),
+          currency: 'usd',
         }),
       )
       await query
@@ -258,6 +259,52 @@ describe('safeOverviews trusted param', () => {
       await requestOverview(chainBuilder().with({ features: TRUSTED_TOKENLIST }).build())
 
       expect(requests.map((params) => params.get('trusted'))).toEqual(['false'])
+    })
+  })
+
+  describe('single Safe overview currency', () => {
+    it('fetches the overview again in a new currency', async () => {
+      const requests = recordSafesRequests()
+      const chain = chainBuilder().with({ features: TRUSTED_TOKENLIST }).build()
+      const store = await makeStoreWithChains([chain])
+      const safe = { chainId: chain.chainId, safeAddress: fakerChecksummedAddress() }
+
+      for (const currency of ['usd', 'eur']) {
+        const query = store.dispatch(gatewayApi.endpoints.getSafeOverview.initiate({ ...safe, currency }))
+        await query
+        query.unsubscribe()
+      }
+
+      expect(requests.map((params) => params.get('currency'))).toEqual(['usd', 'eur'])
+    })
+
+    it('sends one request per currency and wallet when they share a batch window', async () => {
+      const requests = recordSafesRequests()
+      const chain = chainBuilder().with({ features: TRUSTED_TOKENLIST }).build()
+      const store = await makeStoreWithChains([chain])
+      const wallet = fakerChecksummedAddress()
+      const overviews = [{ currency: 'usd' }, { currency: 'eur' }, { currency: 'eur', walletAddress: wallet }].map(
+        (args) =>
+          store.dispatch(
+            gatewayApi.endpoints.getSafeOverview.initiate({
+              ...args,
+              chainId: chain.chainId,
+              safeAddress: fakerChecksummedAddress(),
+            }),
+          ),
+      )
+      await Promise.all(overviews)
+      overviews.forEach((query) => query.unsubscribe())
+
+      const sent = requests.map((params) => [params.get('currency'), params.get('wallet_address') ?? 'none'])
+      expect(sent).toHaveLength(3)
+      expect(sent).toEqual(
+        expect.arrayContaining([
+          ['usd', 'none'],
+          ['eur', 'none'],
+          ['eur', wallet],
+        ]),
+      )
     })
   })
 
