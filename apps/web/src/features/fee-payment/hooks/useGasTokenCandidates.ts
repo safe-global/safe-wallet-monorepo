@@ -7,7 +7,10 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { useGetGasTokensQuery } from '@/store/api/gateway'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
+import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import type { FeePreviewTx } from '../public/hooks/useResolvedGasToken'
+
+type Balance = Balances['items'][number]
 
 export type GasTokenCandidate = {
   address: string
@@ -23,9 +26,19 @@ export type GasTokenCandidatesResult = {
   hasGasTokenList: boolean
 }
 
-const toFiat = (fiatBalance: string): number => {
+const parseFiatBalance = (fiatBalance: string): number => {
   const value = Number(fiatBalance)
   return Number.isFinite(value) ? value : 0
+}
+
+// Some chains return the native token with a non-zero address (POL on Polygon).
+const isNativeBalance = ({ tokenInfo }: Balance): boolean =>
+  tokenInfo.type === 'NATIVE_TOKEN' || sameAddress(tokenInfo.address, ZERO_ADDRESS)
+
+const nativeFirstThenByFiat = (a: Balance, z: Balance): number => {
+  const aNative = isNativeBalance(a)
+  if (aNative !== isNativeBalance(z)) return aNative ? -1 : 1
+  return parseFiatBalance(z.fiatBalance) - parseFiatBalance(a.fiatBalance)
 }
 
 // The native token is not in the gas tokens list: the fee service accepts it on every chain.
@@ -39,32 +52,24 @@ export const useGasTokenCandidates = (tx: FeePreviewTx | undefined): GasTokenCan
   const candidates = useMemo<GasTokenCandidate[]>(() => {
     if (!tx || !balances?.items || !chain?.chainId || safe.threshold <= 0) return []
 
-    const isNative = (address: string, type: string) => type === 'NATIVE_TOKEN' || sameAddress(address, ZERO_ADDRESS)
+    const canPayGas = (balance: Balance) =>
+      isNativeBalance(balance) ||
+      (gasTokens ?? []).some((gasToken) => sameAddress(gasToken.address, balance.tokenInfo.address))
+
+    // The TX Service native logo can fail to load in the IframeIcon sandbox.
+    const logoOf = (balance: Balance) =>
+      isNativeBalance(balance) ? (chain.nativeCurrency.logoUri ?? balance.tokenInfo.logoUri) : balance.tokenInfo.logoUri
 
     return balances.items
-      .filter((b) => BigInt(b.balance) > 0n)
-      .filter((b) => {
-        // Some chains return the native token with a non-zero address (POL on Polygon).
-        if (isNative(b.tokenInfo.address, b.tokenInfo.type)) return true
-        return (gasTokens ?? []).some((gasToken) => sameAddress(gasToken.address, b.tokenInfo.address))
-      })
-      .map((b) => ({
-        address: b.tokenInfo.address,
-        symbol: b.tokenInfo.symbol,
-        logoUri:
-          // The TX Service native logo can fail to load in the IframeIcon sandbox.
-          isNative(b.tokenInfo.address, b.tokenInfo.type)
-            ? (chain.nativeCurrency.logoUri ?? b.tokenInfo.logoUri)
-            : b.tokenInfo.logoUri,
-        decimals: b.tokenInfo.decimals,
-        fiatBalance: b.fiatBalance,
-        isNative: isNative(b.tokenInfo.address, b.tokenInfo.type),
+      .filter((balance) => BigInt(balance.balance) > 0n && canPayGas(balance))
+      .sort(nativeFirstThenByFiat)
+      .map((balance) => ({
+        address: balance.tokenInfo.address,
+        symbol: balance.tokenInfo.symbol,
+        logoUri: logoOf(balance),
+        decimals: balance.tokenInfo.decimals,
+        fiatBalance: balance.fiatBalance,
       }))
-      .sort((a, z) => {
-        if (a.isNative !== z.isNative) return a.isNative ? -1 : 1
-        return toFiat(z.fiatBalance) - toFiat(a.fiatBalance)
-      })
-      .map(({ isNative: _isNative, ...candidate }) => candidate)
   }, [tx, balances, chain?.chainId, chain?.nativeCurrency.logoUri, safe.threshold, gasTokens])
 
   return { candidates, defaultAddress: candidates[0]?.address, hasGasTokenList: gasTokens !== undefined }
