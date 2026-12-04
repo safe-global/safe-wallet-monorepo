@@ -11,7 +11,8 @@ import { Provider } from 'react-redux'
 import '@/styles/globals.css'
 import '@/styles/shadcn.css'
 import { BRAND_NAME } from '@/config/constants'
-import { makeStore, setStoreInstance, useHydrateStore, useInitChains } from '@/store'
+import { useHydrateStore, useInitChains } from '@/store'
+import { getAppStore } from '@/services/appStore'
 import PageLayout from '@/components/common/PageLayout'
 import LaunchScreen from '@/components/common/LaunchScreen'
 import useLoadableStores from '@/hooks/useLoadableStores'
@@ -41,6 +42,7 @@ import { useInviteNotification } from '@/features/spaces/public/hooks/useInviteN
 import { useSafeWorkspaceAttach } from '@/features/spaces/public/hooks/useSafeWorkspaceAttach'
 import { useSafeWorkspaceCheck } from '@/features/spaces/public/hooks/useSafeWorkspaceCheck'
 import Recovery from '@/features/recovery/public/components/Recovery'
+import { usePrototypeDarkMode } from '@/features/spaces/public/hooks/usePrototypeDarkMode'
 
 import GeoblockingProvider from '@/components/common/GeoblockingProvider'
 import { useVisitedSafes } from '@/features/myAccounts/public/hooks/useVisitedSafes'
@@ -72,9 +74,6 @@ if (typeof window !== 'undefined') {
   initObservability([new DatadogProvider(), new MixpanelTracingProvider()])
 }
 
-const reduxStore = makeStore()
-setStoreInstance(reduxStore)
-
 // Safe-scoped notification + tracking hooks. Split out of InitApp so they can
 // be unmounted entirely while the require-login gate is keeping the user out
 // — otherwise they subscribe to tx/message events and surface pending-tx
@@ -98,7 +97,7 @@ export const SafeScopedSubscriptions = (): null => {
 }
 
 const InitApp = (): ReactElement | null => {
-  useHydrateStore(reduxStore)
+  useHydrateStore(getAppStore())
   useInitChains()
   useAdjustUrl()
   useGtm()
@@ -146,8 +145,22 @@ type AppProps = {
   router: { pathname: string; query: Partial<Record<string, string | string[]>> }
 }
 
+const PrototypeApp = ({ Component, pageProps }: Pick<AppProps, 'Component' | 'pageProps'>): ReactElement => {
+  const [isDarkMode] = usePrototypeDarkMode()
+  return (
+    <ShadcnProvider dark={isDarkMode}>
+      <Component {...pageProps} />
+    </ShadcnProvider>
+  )
+}
+
 const SafeWalletApp = ({ Component, pageProps, router }: AppProps): ReactElement => {
   const safeKey = useChangedValue(router.query.safe?.toString())
+
+  if (router.pathname === '/prototypes/pending-queue')
+    return <PrototypeApp Component={Component} pageProps={pageProps} />
+
+  const reduxStore = getAppStore()
 
   return (
     <Provider store={reduxStore}>
