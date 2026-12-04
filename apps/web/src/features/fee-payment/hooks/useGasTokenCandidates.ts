@@ -9,6 +9,7 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import type { FeePreviewTx } from '../public/hooks/useResolvedGasToken'
+import { isPayFromSafeAvailable } from '../public/utils/isPayFromSafeAvailable'
 
 type Balance = Balances['items'][number]
 
@@ -47,7 +48,9 @@ export const useGasTokenCandidates = (tx: FeePreviewTx | undefined): GasTokenCan
   const { safe } = useSafeInfo()
   const chain = useCurrentChain()
 
-  const { data: gasTokens } = useGetGasTokensQuery(chain?.chainId ? { chainId: chain.chainId } : skipToken)
+  const { data: gasTokens } = useGetGasTokensQuery(
+    isPayFromSafeAvailable(chain) ? { chainId: chain.chainId } : skipToken,
+  )
 
   const candidates = useMemo<GasTokenCandidate[]>(() => {
     if (!tx || !balances?.items || !chain?.chainId || safe.threshold <= 0) return []

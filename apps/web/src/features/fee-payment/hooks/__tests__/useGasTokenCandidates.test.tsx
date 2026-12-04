@@ -19,12 +19,28 @@ const DAI_MAINNET = '0x6B175474E89094C44Da98b954EedeAC495271d0F'
 // Held by the Safe but not a gas token
 const UNLISTED_TOKEN = '0x1111111111111111111111111111111111111111'
 
+const payFromSafeRelayer = {
+  type: 'RELAY_FEE',
+  safeCreationSponsored: false,
+  safeTransactionSponsored: false,
+  enableTenderlySimulationBeforeRelay: false,
+  gasPaymentOptions: ['PAY_FROM_SAFE'],
+} as const
+
 const mainnetChain = chainBuilder()
-  .with({ chainId: '1', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18, logoUri: 'eth.logo' } })
+  .with({
+    chainId: '1',
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18, logoUri: 'eth.logo' },
+    relayer: { ...payFromSafeRelayer, gasPaymentOptions: [...payFromSafeRelayer.gasPaymentOptions] },
+  })
   .build()
 
 const polygonChain = chainBuilder()
-  .with({ chainId: '137', nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18, logoUri: 'pol.logo' } })
+  .with({
+    chainId: '137',
+    nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18, logoUri: 'pol.logo' },
+    relayer: { ...payFromSafeRelayer, gasPaymentOptions: [...payFromSafeRelayer.gasPaymentOptions] },
+  })
   .build()
 
 const mockSafe = extendedSafeInfoBuilder().with({ threshold: 1 }).build()
@@ -207,6 +223,30 @@ describe('useGasTokenCandidates', () => {
 
     expect(query.mock.calls.at(-1)?.[0]).toBe(skipToken)
     expect(result.current.candidates).toEqual([])
+  })
+
+  it('skips the gas token request on a chain without Pay from Safe', () => {
+    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue({ ...mainnetChain, relayer: null })
+    const query = mockGasTokens(undefined)
+    jest
+      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
+      .mockReturnValue(mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]))
+
+    const { result } = renderHook(() => useGasTokenCandidates(tx))
+
+    expect(query.mock.calls.at(-1)?.[0]).toBe(skipToken)
+    expect(result.current.candidates.map((c) => c.symbol)).toEqual(['ETH'])
+  })
+
+  it('requests the gas tokens of a chain with Pay from Safe', () => {
+    const query = mockGasTokens([])
+    jest
+      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
+      .mockReturnValue(mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]))
+
+    renderHook(() => useGasTokenCandidates(tx))
+
+    expect(query.mock.calls.at(-1)?.[0]).toEqual({ chainId: '1' })
   })
 
   it('keeps the native token even when its address is non-ZERO (e.g. Polygon POL precompile)', () => {
