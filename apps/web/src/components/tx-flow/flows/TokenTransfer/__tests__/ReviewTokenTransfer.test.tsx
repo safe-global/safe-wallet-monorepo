@@ -163,6 +163,41 @@ describe('ReviewTokenTransfer', () => {
     expect(mockSetSafeTx).not.toHaveBeenCalled()
   })
 
+  it('should, when the balances refresh while the transfer is built, still hand the transfer to the flow', async () => {
+    let finishBuild: (tx: SafeTransaction) => void = () => {}
+    createMultiSendCallOnlyTxSpy.mockReturnValueOnce(new Promise((resolve) => (finishBuild = resolve)))
+    createMultiSendCallOnlyTxSpy.mockReturnValue(new Promise(() => {}))
+    const { rerender } = renderComponent()
+    await waitFor(() => expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledTimes(1))
+
+    useTrustedTokenBalancesSpy.mockReturnValue([{ ...mockBalances, items: [...mockBalances.items] }, undefined, false])
+    rerender(
+      <SafeScopeContext.Provider value={undefined}>
+        <SafeTxContext.Provider
+          value={{
+            setSafeTx: mockSetSafeTx,
+            setSafeTxError: mockSetSafeTxError,
+            setNonce: mockSetNonce,
+            setSafeMessage: jest.fn(),
+            setSafeMessageHash: jest.fn(),
+            setNonceNeeded: jest.fn(),
+            setSafeTxGas: jest.fn(),
+            setTxOrigin: jest.fn(),
+            isReadOnly: false,
+            setFeeGasToken: jest.fn(),
+          }}
+        >
+          <ReviewTokenTransfer params={mockParams} onSubmit={jest.fn()} />
+        </SafeTxContext.Provider>
+      </SafeScopeContext.Provider>,
+    )
+    await waitFor(() => expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledTimes(2))
+    const built = safeTxBuilder().build()
+    await act(async () => finishBuild(built))
+
+    expect(mockSetSafeTx).toHaveBeenCalledWith(built)
+  })
+
   it('should set nonce when txNonce is provided', async () => {
     renderComponent(mockParams, 5)
 

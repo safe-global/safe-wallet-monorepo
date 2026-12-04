@@ -1,4 +1,4 @@
-import { type PropsWithChildren, useContext, useEffect, useMemo } from 'react'
+import { type PropsWithChildren, useContext, useEffect, useMemo, useRef } from 'react'
 import { useTrustedTokenBalances } from '@/hooks/loadables/useTrustedTokenBalances'
 import { createMultiTokenTransferParams } from '@/services/tx/tokenTransferParams'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
@@ -25,6 +25,10 @@ const ReviewTokenTransfer = ({
   const scope = useSafeScope()
 
   const recipients = useMemo(() => params?.recipients || [], [params?.recipients])
+  // A build counts while the transfer on screen is still the one it built, so a balance refresh doesn't discard it
+  const shownTransfer = useRef<string | undefined>(undefined)
+
+  useEffect(() => () => (shownTransfer.current = undefined), [])
 
   useEffect(() => {
     if (txNonce !== undefined) {
@@ -34,17 +38,16 @@ const ReviewTokenTransfer = ({
     if (!balances) return
     if (scope && !scope.sdk) return
 
-    let isStale = false
-    createMultiSendCallOnlyTx(createMultiTokenTransferParams(recipients, balances.items), scope)
+    const transfers = createMultiTokenTransferParams(recipients, balances.items)
+    const transfer = JSON.stringify({ scope: scope?.scopeKey, transfers })
+    shownTransfer.current = transfer
+    createMultiSendCallOnlyTx(transfers, scope)
       .then((tx) => {
-        if (!isStale) setSafeTx(tx)
+        if (shownTransfer.current === transfer) setSafeTx(tx)
       })
       .catch((error) => {
-        if (!isStale) setSafeTxError(error)
+        if (shownTransfer.current === transfer) setSafeTxError(error)
       })
-    return () => {
-      isStale = true
-    }
   }, [recipients, txNonce, setNonce, balances, scope, setSafeTx, setSafeTxError])
 
   return (
