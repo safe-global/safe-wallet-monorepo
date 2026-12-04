@@ -23,6 +23,7 @@ import {
 import { getNonce, getQueueWarnings, type SignerWallets } from '../../utils'
 import type { DrawerTxSource, QueueTxEntry } from '../types'
 import { getAlerts, getConflicts, getMissingNonce } from '../utils/conflicts'
+import { getTxHeadline } from '../utils/headline'
 import { getKnownNestedOwner, getSignatures, getWaitingOn } from '../utils/signatures'
 import { getSummaryStatus } from '../utils/status'
 import { getCreatedBy, getFlowRows, getTypeRows } from '../utils/summary'
@@ -120,9 +121,9 @@ export const useQueueTxDrawerModel = ({
     id: tx.id,
     nonce,
     header: {
-      safeName,
+      title: getTxHeadline(tx, native),
       safeAddress,
-      subtitle: [nonce !== undefined && `Nonce #${nonce}`, chain?.chainName].filter(Boolean).join(' · '),
+      subtitle: [safeName, nonce !== undefined && `Nonce #${nonce}`, chain?.chainName].filter(Boolean).join(' · '),
     },
     alerts: getAlerts({
       warnings,

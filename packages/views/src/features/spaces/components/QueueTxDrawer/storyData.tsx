@@ -72,7 +72,7 @@ export const renderStoryMenu = (variant: 'ghost' | 'outline'): ReactElement => (
 export const baseModel: QueueTxDrawerModel = {
   id: 'multisig_0xA77D_0x01',
   nonce: 42,
-  header: { safeName: 'Treasury', safeAddress: SAFE_ADDRESS, subtitle: 'Nonce #42 · Ethereum' },
+  header: { title: 'Send 2,500 USDC', safeAddress: SAFE_ADDRESS, subtitle: 'Treasury · Nonce #42 · Ethereum' },
   alerts: [],
   summary: {
     status: { label: 'Ready to sign', tone: 'success', hint: 'Your signature is the last one needed.' },

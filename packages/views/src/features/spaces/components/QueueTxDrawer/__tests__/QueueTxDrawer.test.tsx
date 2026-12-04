@@ -216,11 +216,12 @@ describe('QueueTxDrawerContent', () => {
     expect(screen.getByText('Yours is the last signature. You can execute right after.')).toBeInTheDocument()
   })
 
-  it('names the Safe and where the transaction sits in the header', () => {
+  it('titles the header with what the transaction does, then names the Safe and where it sits', () => {
     renderContent(baseModel)
 
     const dialog = screen.getByRole('dialog', { name: 'Transaction #42' })
-    expect(within(dialog).getByText('Treasury')).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: 'Send 2,500 USDC' })).toBeInTheDocument()
+    expect(within(dialog).getByText('Treasury · Nonce #42 · Ethereum')).toBeInTheDocument()
     expect(within(dialog).getByText('3 of 3')).toBeInTheDocument()
   })
 })

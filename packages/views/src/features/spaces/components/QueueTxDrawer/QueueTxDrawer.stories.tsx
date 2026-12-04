@@ -63,15 +63,33 @@ type Story = StoryObj<typeof meta>
 export const Transfer: Story = { args: { model: baseModel } }
 
 export const Batch: Story = {
-  args: { model: { ...baseModel, typeSection: TYPE_SECTIONS[TypeSectionKind.BATCH] } },
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Batch of 12 actions' },
+      typeSection: TYPE_SECTIONS[TypeSectionKind.BATCH],
+    },
+  },
 }
 
 export const SwapOrder: Story = {
-  args: { model: { ...baseModel, typeSection: TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER] } },
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Swap WETH for USDC' },
+      typeSection: TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER],
+    },
+  },
 }
 
 export const ContractCall: Story = {
-  args: { model: { ...baseModel, typeSection: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL] } },
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Call setApprovalForAll' },
+      typeSection: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL],
+    },
+  },
 }
 
 export const ConflictsAndChecks: Story = { args: { model: conflictsModel, withPrimary: false } }
