@@ -12,6 +12,11 @@ import * as txSender from '@/services/tx/tx-sender/dispatch'
 import * as useWalletHooks from '@/hooks/wallets/useWallet'
 import * as useChains from '@/hooks/useChains'
 import { useTxActions } from '../hooks'
+import { mergePayFromSafeFeeParams } from '@/features/fee-payment/public/services/mergePayFromSafeFeeParams'
+
+jest.mock('@/features/fee-payment/public/services/mergePayFromSafeFeeParams', () => ({
+  mergePayFromSafeFeeParams: jest.fn(async ({ safeTx }) => ({ safeTx, feesMerged: false })),
+}))
 
 jest.mock('@/services/tx/tx-sender/dispatch', () => ({
   ...jest.requireActual('@/services/tx/tx-sender/dispatch'),
@@ -97,6 +102,14 @@ describe('useTxActions under a SafeScope', () => {
     expect(txSender.dispatchTxProposal).toHaveBeenCalledWith(
       expect.objectContaining({ chainId: scopedSafe.chainId, safeAddress: scopedSafe.address.value, scope }),
     )
+  })
+
+  it('signTx passes the scope to the Pay from Safe fee merge', async () => {
+    const { result } = renderHook(() => useTxActions(), { wrapper })
+    await result.current.signTx(safeTxBuilder().build())
+
+    // Without it the merged tx is built with the URL Safe's SDK, which a Space-level flow refuses
+    expect(mergePayFromSafeFeeParams).toHaveBeenCalledWith(expect.objectContaining({ scope }))
   })
 
   it('proposeTx reads chainId/safeAddress from the scope target while its SafeState is still loading', async () => {
