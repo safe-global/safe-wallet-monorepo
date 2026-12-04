@@ -21,7 +21,7 @@ def create_placeholder_image(color: str = "#B8AAF8") -> ContentFile:
     return ContentFile(buffer.getvalue(), name="currency_logo.png")
 
 
-# The flags each forked chain gets; apps/web/config/remote-config.test.ts checks the file.
+# The flags each forked chain gets without TEST_CHAIN_FEATURES; apps/web/config/remote-config.test.ts checks the file.
 # QUEUE_SERVICE is on because CGW runs with FF_SAFE_QUEUE_SERVICE and the wallet must sign for it.
 # SECURITY_HUB is off because it stalls transaction signing in the local stack.
 FEATURES_FILE = Path(__file__).resolve().parent.parent / "test-chain-features.json"
@@ -192,9 +192,10 @@ class Command(BaseCommand):
         self.stdout.write(f"  Removed {deleted} GasPrice rows for chain {chain.id}")
 
     def _setup_features(self, chain: Chain):
-        """Enable exactly the default features plus TEST_CHAIN_EXTRA_FEATURES for the chain."""
+        """Enable exactly TEST_CHAIN_FEATURES, or the default features, plus TEST_CHAIN_EXTRA_FEATURES for the chain."""
+        listed = [key for key in os.environ.get("TEST_CHAIN_FEATURES", "").split(",") if key]
         extra = [key for key in os.environ.get("TEST_CHAIN_EXTRA_FEATURES", "").split(",") if key]
-        features = DEFAULT_FEATURES + extra
+        features = list(dict.fromkeys((listed or DEFAULT_FEATURES) + extra))
         for feature in Feature.objects.filter(chains=chain).exclude(key__in=features):
             feature.chains.remove(chain)
         services = [

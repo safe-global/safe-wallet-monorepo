@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 from scripts.test_env import (
     chain_public_config, chain_step_commands, chain_storage_reset_commands, check_ports,
     compose_command, device_up, fork_urls, load_manifest, parse_args, provider_urls, public_config,
-    reset, run, seed_fork_cache, show_logs, wait_ready, write_images,
+    reset, run, seed_fork_cache, show_logs, wait_ready, write_flags, write_images,
 )
 
 GATEWAY = "http://localhost:8000/cgw"
@@ -158,17 +158,69 @@ class EnvironmentTests(unittest.TestCase):
         self.assertLess(command.index(str(path)), command.index("-f"))
         self.assertIn("safe-e2e-test", command)
 
-    def test_project_images_load_after_the_pins_and_before_the_local_env_file(self):
+    def test_project_images_and_flags_load_after_the_pins_and_before_the_local_env_file(self):
         with tempfile.TemporaryDirectory() as directory:
             images = Path(directory) / "safe-e2e-test.images.env"
             images.write_text("CGW_IMAGE=ghcr.io/safe-global/safe-client-gateway:main-1@sha256:a\n")
+            flags = Path(directory) / "safe-e2e-test.flags.env"
+            flags.write_text("TEST_CHAIN_FEATURES_11155111=BATCHING\n")
             local = Path(__file__)
-            with patch("scripts.test_env.images_path", return_value=images):
+            with patch("scripts.test_env.images_path", return_value=images), \
+                    patch("scripts.test_env.flags_path", return_value=flags):
                 command = compose_command("safe-e2e-test", local)
         env_files = [command[index + 1] for index, part in enumerate(command) if part == "--env-file"]
         self.assertEqual(
-            [Path(path).name for path in env_files], ["test-images.env", images.name, local.name],
+            [Path(path).name for path in env_files], ["test-images.env", images.name, flags.name, local.name],
         )
+
+    def test_up_pins_the_planned_fork_flags_of_the_mode_with_the_extra_flags_of_the_stack(self):
+        planned = {
+            "production": {"11155111": ["BATCHING"], "1": ["BATCHING", "POSITIONS"]},
+            "production+pending": {"11155111": ["BATCHING", "WORKSPACE_TOUR"], "1": ["BATCHING"]},
+        }
+        environ = {"SAFE_E2E_FLAGS": json.dumps(planned), "SAFE_E2E_EXTRA_FLAGS": "ALLOWANCE_GUARD,BATCHING"}
+        with tempfile.TemporaryDirectory() as directory:
+            flags = Path(directory) / "safe-e2e-t.flags.env"
+            with patch("scripts.test_env.flags_path", return_value=flags), \
+                    patch("scripts.test_env.read_production") as read, \
+                    patch.dict(os.environ, environ, clear=True), redirect_stdout(io.StringIO()):
+                write_flags("safe-e2e-t", "production+pending")
+            self.assertEqual(flags.read_text(), (
+                "TEST_CHAIN_FEATURES_11155111=ALLOWANCE_GUARD,BATCHING,WORKSPACE_TOUR\n"
+                "TEST_CHAIN_FEATURES_1=ALLOWANCE_GUARD,BATCHING\n"
+            ))
+        read.assert_not_called()
+
+    def test_up_reads_production_without_planned_flags(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flags = Path(directory) / "safe-e2e-t.flags.env"
+            production = {"11155111": {"BATCHING"}, "1": set(), "137": set()}
+            with patch("scripts.test_env.flags_path", return_value=flags), \
+                    patch("scripts.test_env.read_production", return_value=production), \
+                    patch.dict(os.environ, {}, clear=True), redirect_stdout(io.StringIO()):
+                write_flags("safe-e2e-t", "production")
+            sepolia = flags.read_text().splitlines()[0]
+        self.assertTrue(sepolia.startswith("TEST_CHAIN_FEATURES_11155111="))
+        self.assertIn("BATCHING", sepolia.partition("=")[2].split(","))
+        self.assertNotIn("SECURITY_HUB", sepolia)
+
+    def test_up_with_all_flags_leaves_the_forks_on_the_fixed_list(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flags = Path(directory) / "safe-e2e-t.flags.env"
+            flags.write_text("TEST_CHAIN_FEATURES_11155111=BATCHING\n")
+            with patch("scripts.test_env.flags_path", return_value=flags), \
+                    patch("scripts.test_env.read_production") as read, redirect_stdout(io.StringIO()):
+                write_flags("safe-e2e-t", "all")
+            self.assertFalse(flags.exists())
+        read.assert_not_called()
+
+    def test_flag_mode_comes_from_safe_e2e_flag_mode_and_defaults_to_production(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(parse_args(["up"]).flags, "production")
+        with patch.dict(os.environ, {"SAFE_E2E_FLAG_MODE": "all"}, clear=True):
+            self.assertEqual(parse_args(["up"]).flags, "all")
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            parse_args(["up", "--flags", "staging"])
 
     def test_up_pins_the_resolved_images_for_the_later_commands_of_the_project(self):
         resolved = {"CGW_IMAGE": "ghcr.io/safe-global/safe-client-gateway:main-1@sha256:a"}
@@ -329,16 +381,20 @@ class EnvironmentTests(unittest.TestCase):
         self.assertTrue(env["SEPOLIA_FORK_RPC_URL"])
         self.assertTrue(env["CGW_IMAGE"])
 
-    def test_reset_removes_the_pinned_images_of_the_project(self):
+    def test_reset_removes_the_pinned_images_and_flags_of_the_project(self):
         with tempfile.TemporaryDirectory() as directory:
             images = Path(directory) / "safe-e2e-unit-test.images.env"
             images.write_text("CGW_IMAGE=ghcr.io/safe-global/safe-client-gateway:main-1@sha256:a\n")
+            flags = Path(directory) / "safe-e2e-unit-test.flags.env"
+            flags.write_text("TEST_CHAIN_FEATURES_11155111=BATCHING\n")
             args = parse_args(["reset", "--project", "safe-e2e-unit-test"])
             with patch("scripts.test_env.images_path", return_value=images), \
+                    patch("scripts.test_env.flags_path", return_value=flags), \
                     patch("scripts.test_env.run", return_value="") as docker, \
                     patch.dict(os.environ, {}, clear=True), redirect_stdout(io.StringIO()):
                 reset(args)
             self.assertFalse(images.exists())
+            self.assertFalse(flags.exists())
         # Compose reads the pinned images from the file, so no placeholder may override them.
         self.assertNotIn("CGW_IMAGE", docker.call_args.kwargs["env"])
 

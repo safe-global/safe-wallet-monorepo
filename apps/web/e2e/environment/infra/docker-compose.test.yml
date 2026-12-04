@@ -562,6 +562,7 @@ services:
       TEST_CHAIN_NAME: Sepolia
       TEST_CHAIN_SHORT_NAME: sep
       TEST_TXS_URL: http://nginx:8000/txs/
+      TEST_CHAIN_FEATURES: ${TEST_CHAIN_FEATURES_11155111:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -866,6 +867,7 @@ services:
       - mainnet
     environment:
       FORK_CHAIN_ID: '1'
+      TEST_CHAIN_FEATURES: ${TEST_CHAIN_FEATURES_1:-}
       TEST_RPC_URL: http://rpc-mainnet.safe-e2e.test:8547
       TEST_PUBLIC_TXS_URL: http://localhost:${REVERSE_PROXY_PORT:-8000}/txs-mainnet/
       TEST_TXS_URL: http://nginx:8000/txs-mainnet/
@@ -986,6 +988,7 @@ services:
       - polygon
     environment:
       FORK_CHAIN_ID: '137'
+      TEST_CHAIN_FEATURES: ${TEST_CHAIN_FEATURES_137:-}
       TEST_RPC_URL: http://rpc-polygon.safe-e2e.test:8548
       TEST_PUBLIC_TXS_URL: http://localhost:${REVERSE_PROXY_PORT:-8000}/txs-polygon/
       TEST_TXS_URL: http://nginx:8000/txs-polygon/

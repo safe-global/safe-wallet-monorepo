@@ -7,7 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { assertProjectName, chainProfiles, localUrl } from './local-stack.mjs'
 import { playwrightSpecs } from './playwright-specs.mjs'
-import { BURN_IN_REPEATS, releaseOutputs } from './flag-release.mjs'
+import { BURN_IN_REPEATS, releaseOutputs, specsFilter } from './flag-release.mjs'
+import { ALL, flagRuns, groupByMissingFlags, missingFlags } from './fork-flags.mjs'
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const playwrightArtifacts = 'e2e/environment/artifacts/playwright'
@@ -148,22 +149,58 @@ export async function missingShardCommands(env, manifest, infrastructure) {
 }
 
 /**
- * The GitHub Actions matrix: one entry per Playwright shard, each on its own stack. `SAFE_E2E_BURN_IN_SPECS` adds a
- * `burnin` entry that runs those specs several times, for a pull request that releases the flags they cover.
+ * The matrix entries of one flag mode: the Playwright shards, plus one entry for each group of specs that declare
+ * the same flags that the mode has off. Such a group runs on its own stack, with those flags added as `extra`.
+ */
+function modeEntries(mode, prefix, shardCount, specs, forkFlags, registry) {
+  const groups = mode === ALL ? new Map([['', specs]]) : groupByMissingFlags(specs, forkFlags[mode], registry)
+  const rest = groups.get('') ?? []
+  groups.delete('')
+  // Without groups the shards keep SAFE_E2E_SPECS, so a run without flagged specs plans as before.
+  const restFilter = groups.size ? { specs: specsFilter(rest) } : {}
+  const shards = rest.length
+    ? Array.from({ length: shardCount }, (_, index) => ({
+        shard: `${prefix}${index + 1}`,
+        total: shardCount,
+        flags: mode,
+        ...restFilter,
+      }))
+    : []
+  const flagged = [...groups].map(([extra, groupSpecs], index) => ({
+    shard: `${prefix}flags${index + 1}`,
+    specs: specsFilter(groupSpecs),
+    flags: mode,
+    extra,
+  }))
+  return [...shards, ...flagged]
+}
+
+function burnInEntry(burnInSpecs, mode, forkFlags, registry) {
+  const specs = selectPlaywrightSpecs({ SAFE_E2E_SPECS: burnInSpecs }, registry)
+  if (!specs.length) throw new Error(`SAFE_E2E_BURN_IN_SPECS matches no registered Playwright spec: ${burnInSpecs}`)
+  const missing = mode === ALL ? [] : specs.flatMap((spec) => missingFlags(spec, forkFlags[mode], registry))
+  const extra = [...new Set(missing)].sort().join(',')
+  return { shard: 'burnin', specs: burnInSpecs, repeat: BURN_IN_REPEATS, flags: mode, extra }
+}
+
+/**
+ * The GitHub Actions matrix: for each flag mode of `SAFE_E2E_FLAG_MODES`, one entry per Playwright shard, each on
+ * its own stack. A second mode prefixes its entries with `next`. `SAFE_E2E_BURN_IN_SPECS` adds a `burnin` entry that
+ * runs those specs several times with the last mode, for a pull request that releases the flags they cover.
  */
 export function planMatrix(shardCount, env = process.env, registry = playwrightSpecs) {
   if (!Number.isInteger(shardCount) || shardCount < 1) throw new Error('Shard count must be a positive integer')
+  const specs = selectPlaywrightSpecs(env, registry)
   // A sharded Playwright run that matches no test passes, so an unmatched filter must fail here.
-  if (!selectPlaywrightSpecs(env, registry).length) {
-    throw new Error(`SAFE_E2E_SPECS matches no registered Playwright spec: ${env.SAFE_E2E_SPECS}`)
+  if (!specs.length) throw new Error(`SAFE_E2E_SPECS matches no registered Playwright spec: ${env.SAFE_E2E_SPECS}`)
+  const { modes, forkFlags } = flagRuns(env)
+  const include = modes.flatMap((mode, index) =>
+    modeEntries(mode, index ? 'next' : '', shardCount, specs, forkFlags, registry),
+  )
+  if (env.SAFE_E2E_BURN_IN_SPECS) {
+    include.push(burnInEntry(env.SAFE_E2E_BURN_IN_SPECS, modes.at(-1), forkFlags, registry))
   }
-  const shards = Array.from({ length: shardCount }, (_, index) => ({ shard: String(index + 1), total: shardCount }))
-  const burnInSpecs = env.SAFE_E2E_BURN_IN_SPECS
-  if (!burnInSpecs) return { include: shards }
-  if (!selectPlaywrightSpecs({ SAFE_E2E_SPECS: burnInSpecs }, registry).length) {
-    throw new Error(`SAFE_E2E_BURN_IN_SPECS matches no registered Playwright spec: ${burnInSpecs}`)
-  }
-  return { include: [...shards, { shard: 'burnin', specs: burnInSpecs, repeat: BURN_IN_REPEATS }] }
+  return { include }
 }
 
 /** The spec files in a Playwright JSON report of `--list`, by path under e2e/tests */
