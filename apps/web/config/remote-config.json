@@ -913,6 +913,13 @@
       "scope": "PER_CHAIN",
       "enabled": true,
       "defaultChains": []
+    },
+    {
+      "key": "WORKSPACE_REPORTS",
+      "description": "Month-end balance reports and the currency setting of a Workspace.",
+      "scope": "GLOBAL",
+      "enabled": false,
+      "defaultChains": []
     }
   ]
 }
