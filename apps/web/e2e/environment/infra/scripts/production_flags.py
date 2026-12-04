@@ -1,6 +1,7 @@
 """Builds the feature flags of each fork from the flags that production serves to the web wallet."""
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -22,6 +23,16 @@ FLAG_MODES = (PRODUCTION, PENDING, ALL)
 STACK_ON = ("QUEUE_SERVICE", "CLASSIC_VIEW", "LENDING", "RELAYING")
 # SECURITY_HUB stalls transaction signing in the local stack.
 STACK_OFF = ("SECURITY_HUB",)
+# A flag key ends up in an env file line, so a newline, `=` or `$` in it could set or interpolate other variables.
+FLAG_KEY = re.compile(r"[A-Z0-9_]+")
+
+
+def checked_flag_keys(keys, source):
+    """Returns `keys` as a set; fails on a key that is not A-Z, 0-9 or _ and names `source`, where it came from."""
+    invalid = sorted(repr(key) for key in keys if not isinstance(key, str) or not FLAG_KEY.fullmatch(key))
+    if invalid:
+        raise ValueError(f"{source} has flag keys that are not A-Z, 0-9 or _: {', '.join(invalid)}")
+    return set(keys)
 
 
 def expected_flags(declaration, chain_id):
@@ -37,10 +48,12 @@ def read_production(read=read_json):
     """The flags that production serves to the web wallet, by chain ID."""
     flags = {}
     for chain_id in PRODUCTION_CHAINS:
-        features = read(PRODUCTION_URL.format(chain_id)).get("features")
+        url = PRODUCTION_URL.format(chain_id)
+        answer = read(url)
+        features = answer.get("features") if isinstance(answer, dict) else None
         if not isinstance(features, list):
-            raise RuntimeError(f"{PRODUCTION_URL.format(chain_id)} has no `features` list")
-        flags[chain_id] = set(features)
+            raise RuntimeError(f"{url} has no `features` list")
+        flags[chain_id] = checked_flag_keys(features, url)
     return flags
 
 

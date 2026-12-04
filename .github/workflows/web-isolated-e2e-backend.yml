@@ -16,7 +16,7 @@ on:
         type: choice
         options: [staging, production]
         default: staging
-      flags:
+      flag-mode:
         description: Fork flags - production, production plus the flags remote-config.json releases, or the fixed list
         type: choice
         options: [production, production+pending, all]
@@ -54,7 +54,7 @@ jobs:
     outputs:
       run: ${{ steps.changes.outputs.relevant }}
       matrix: ${{ steps.plan.outputs.matrix }}
-      flags: ${{ steps.flags.outputs.flags }}
+      fork-flags: ${{ steps.fork-flags.outputs.fork-flags }}
       images: ${{ steps.images.outputs.images }}
       release-comment: ${{ steps.release.outputs.comment }}
     steps:
@@ -110,12 +110,12 @@ jobs:
               node apps/web/e2e/environment/run.mjs release >> "$GITHUB_OUTPUT"
           fi
       # Pull requests test what production runs now; merges to dev test every flag on, for the flags released later.
-      # A release runs again with the flags that remote-config.json releases, for the state after the flip.
+      # A release, and a pull request that releases a flag, run again with the flags that remote-config.json releases.
       - name: Choose the flag modes
         id: modes
         if: steps.changes.outputs.relevant == 'true'
         env:
-          REQUESTED: ${{ inputs.flags }}
+          REQUESTED: ${{ inputs.flag-mode }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           BASE_REF: ${{ github.base_ref }}
@@ -128,7 +128,7 @@ jobs:
           elif [ "$EVENT" = push ]; then
             modes=all
           elif [ "$RELEASES_FLAGS" = true ]; then
-            modes=production+pending
+            modes=production,production+pending
           else
             modes=production
           fi
@@ -136,11 +136,11 @@ jobs:
           echo "### Flag modes: $modes" >> "$GITHUB_STEP_SUMMARY"
       # Read once, so that every shard tests the same flags even when production changes during the run.
       - name: Read the production flags
-        id: flags
+        id: fork-flags
         if: steps.changes.outputs.relevant == 'true' && steps.modes.outputs.modes != 'all'
         run: |
           flags=$(python3 apps/web/e2e/environment/infra/scripts/production_flags.py --summary "$GITHUB_STEP_SUMMARY")
-          echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          echo "fork-flags=$flags" >> "$GITHUB_OUTPUT"
       - name: Plan shards
         id: plan
         if: steps.changes.outputs.relevant == 'true'
@@ -149,7 +149,7 @@ jobs:
           SAFE_E2E_SHARDS: ${{ inputs.shards || '3' }}
           SAFE_E2E_BURN_IN_SPECS: ${{ steps.release.outputs.specs }}
           SAFE_E2E_FLAG_MODES: ${{ steps.modes.outputs.modes }}
-          SAFE_E2E_FLAGS: ${{ steps.flags.outputs.flags }}
+          SAFE_E2E_FORK_FLAGS: ${{ steps.fork-flags.outputs.fork-flags }}
         run: echo "matrix=$(node apps/web/e2e/environment/run.mjs plan)" >> "$GITHUB_OUTPUT"
 
       # The Queue Service image is a private package.
@@ -234,7 +234,7 @@ jobs:
     # Starts next to the build job: setting up the backend takes about as long as the build.
     needs: plan
     if: needs.plan.outputs.run == 'true'
-    name: playwright ${{ matrix.shard }}
+    name: playwright ${{ matrix.name }}
     runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
@@ -245,7 +245,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
-      SAFE_E2E_PROJECT: safe-e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+      SAFE_E2E_PROJECT: safe-e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.name }}
       SAFE_E2E_WEB_PORT: '8080'
       SAFE_E2E_WEB_URL: http://localhost:8080
       # Pull requests have no inputs, so every shard runs its part of all registered specs.
@@ -254,9 +254,9 @@ jobs:
       SAFE_E2E_SHARD: ${{ matrix.total && format('{0}/{1}', matrix.shard, matrix.total) || '' }}
       SAFE_E2E_REPEAT: ${{ matrix.repeat || '' }}
       # test_env.py up seeds the forks with the planned flags of this entry's mode, plus its extra flags.
-      SAFE_E2E_FLAG_MODE: ${{ matrix.flags }}
-      SAFE_E2E_EXTRA_FLAGS: ${{ matrix.extra || '' }}
-      SAFE_E2E_FLAGS: ${{ needs.plan.outputs.flags }}
+      SAFE_E2E_FLAG_MODE: ${{ matrix.flagMode }}
+      SAFE_E2E_EXTRA_FLAGS: ${{ matrix.extraFlags || '' }}
+      SAFE_E2E_FORK_FLAGS: ${{ needs.plan.outputs.fork-flags }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -383,7 +383,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: isolated-e2e-results-${{ matrix.shard }}
+          name: isolated-e2e-results-${{ matrix.name }}
           # The fork cache lives in .anvil-cache, which the action skips as hidden by default.
           include-hidden-files: true
           path: |

@@ -10,8 +10,9 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from scripts.production_flags import PRODUCTION_CHAINS
 from scripts.test_env import (
-    chain_public_config, chain_step_commands, chain_storage_reset_commands, check_ports,
+    CHAINS, chain_public_config, chain_step_commands, chain_storage_reset_commands, check_ports,
     compose_command, device_up, fork_urls, load_manifest, parse_args, provider_urls, public_config,
     reset, run, seed_fork_cache, show_logs, wait_ready, write_flags, write_images,
 )
@@ -60,6 +61,22 @@ def stack_reads(backend, logo_type="image/png"):
     """Patches the readiness reads: JSON by `backend`, the chain logo by its content type."""
     logo = Mock(return_value=logo_type)
     return patch.multiple("scripts.test_env", read_json=backend, read_content_type=logo)
+
+
+def written_flags(mode, environ):
+    """Runs `up`'s flag step with only `environ` set and returns the env file it wrote."""
+    with tempfile.TemporaryDirectory() as directory:
+        flags = Path(directory) / "safe-e2e-t.flags.env"
+        with patch("scripts.test_env.flags_path", return_value=flags), \
+                patch.dict(os.environ, environ, clear=True), redirect_stdout(io.StringIO()):
+            write_flags("safe-e2e-t", mode)
+        return flags.read_text()
+
+
+PLANNED_FLAGS = {
+    "production": {"1": ["BATCHING", "POSITIONS"], "11155111": ["BATCHING"], "137": ["BATCHING"]},
+    "production+pending": {"1": ["BATCHING"], "11155111": ["BATCHING", "WORKSPACE_TOUR"], "137": []},
+}
 
 
 class FakeClock:
@@ -174,34 +191,43 @@ class EnvironmentTests(unittest.TestCase):
         )
 
     def test_up_pins_the_planned_fork_flags_of_the_mode_with_the_extra_flags_of_the_stack(self):
-        planned = {
-            "production": {"11155111": ["BATCHING"], "1": ["BATCHING", "POSITIONS"]},
-            "production+pending": {"11155111": ["BATCHING", "WORKSPACE_TOUR"], "1": ["BATCHING"]},
-        }
-        environ = {"SAFE_E2E_FLAGS": json.dumps(planned), "SAFE_E2E_EXTRA_FLAGS": "ALLOWANCE_GUARD,BATCHING"}
-        with tempfile.TemporaryDirectory() as directory:
-            flags = Path(directory) / "safe-e2e-t.flags.env"
-            with patch("scripts.test_env.flags_path", return_value=flags), \
-                    patch("scripts.test_env.read_production") as read, \
-                    patch.dict(os.environ, environ, clear=True), redirect_stdout(io.StringIO()):
-                write_flags("safe-e2e-t", "production+pending")
-            self.assertEqual(flags.read_text(), (
-                "TEST_CHAIN_FEATURES_11155111=ALLOWANCE_GUARD,BATCHING,WORKSPACE_TOUR\n"
-                "TEST_CHAIN_FEATURES_1=ALLOWANCE_GUARD,BATCHING\n"
-            ))
+        environ = {"SAFE_E2E_FORK_FLAGS": json.dumps(PLANNED_FLAGS), "SAFE_E2E_EXTRA_FLAGS": "ALLOWANCE_GUARD,BATCHING"}
+        with patch("scripts.test_env.read_production") as read:
+            written = written_flags("production+pending", environ)
+        self.assertEqual(written, (
+            "TEST_CHAIN_FEATURES_1=ALLOWANCE_GUARD,BATCHING\n"
+            "TEST_CHAIN_FEATURES_11155111=ALLOWANCE_GUARD,BATCHING,WORKSPACE_TOUR\n"
+            "TEST_CHAIN_FEATURES_137=ALLOWANCE_GUARD,BATCHING\n"
+        ))
         read.assert_not_called()
 
-    def test_up_reads_production_without_planned_flags(self):
-        with tempfile.TemporaryDirectory() as directory:
-            flags = Path(directory) / "safe-e2e-t.flags.env"
-            production = {"11155111": {"BATCHING"}, "1": set(), "137": set()}
-            with patch("scripts.test_env.flags_path", return_value=flags), \
-                    patch("scripts.test_env.read_production", return_value=production), \
-                    patch.dict(os.environ, {}, clear=True), redirect_stdout(io.StringIO()):
-                write_flags("safe-e2e-t", "production")
-            sepolia = flags.read_text().splitlines()[0]
-        self.assertTrue(sepolia.startswith("TEST_CHAIN_FEATURES_11155111="))
-        self.assertIn("BATCHING", sepolia.partition("=")[2].split(","))
+    def test_up_refuses_flag_keys_that_could_add_lines_or_interpolate_in_the_env_file(self):
+        planned = json.dumps(PLANNED_FLAGS)
+        with self.assertRaisesRegex(ValueError, r"SAFE_E2E_EXTRA_FLAGS has flag keys .*'GUARD\\nCGW_IMAGE=x'"):
+            written_flags("production", {"SAFE_E2E_FORK_FLAGS": planned, "SAFE_E2E_EXTRA_FLAGS": "GUARD\nCGW_IMAGE=x"})
+        injected = {**PLANNED_FLAGS, "production": {**PLANNED_FLAGS["production"], "137": ["${CGW_IMAGE}"]}}
+        with self.assertRaisesRegex(ValueError, r"SAFE_E2E_FORK_FLAGS has flag keys .*'\$\{CGW_IMAGE\}'"):
+            written_flags("production", {"SAFE_E2E_FORK_FLAGS": json.dumps(injected)})
+
+    def test_up_refuses_planned_flags_that_lack_a_chain_instead_of_seeding_it_all_on(self):
+        planned = {"production": {"1": [], "11155111": []}}
+        with self.assertRaisesRegex(ValueError, "SAFE_E2E_FORK_FLAGS has no production flags for chain 137"):
+            written_flags("production", {"SAFE_E2E_FORK_FLAGS": json.dumps(planned)})
+
+    def test_up_names_safe_e2e_fork_flags_when_it_is_not_a_json_object(self):
+        with self.assertRaisesRegex(ValueError, "SAFE_E2E_FORK_FLAGS is not valid JSON"):
+            written_flags("production", {"SAFE_E2E_FORK_FLAGS": "production"})
+        with self.assertRaisesRegex(ValueError, "SAFE_E2E_FORK_FLAGS is not a JSON object of flag modes"):
+            written_flags("production", {"SAFE_E2E_FORK_FLAGS": "[]"})
+
+    def test_up_reads_production_without_planned_flags_and_applies_the_stack_overrides(self):
+        production = {"1": set(), "11155111": {"BATCHING", "SECURITY_HUB"}, "137": set()}
+        with patch("scripts.test_env.read_production", return_value=production):
+            written = written_flags("production", {})
+        variables = dict(line.split("=", 1) for line in written.splitlines())
+        sepolia = variables["TEST_CHAIN_FEATURES_11155111"].split(",")
+        self.assertIn("BATCHING", sepolia)
+        self.assertIn("QUEUE_SERVICE", sepolia)
         self.assertNotIn("SECURITY_HUB", sepolia)
 
     def test_up_with_all_flags_leaves_the_forks_on_the_fixed_list(self):
@@ -214,13 +240,17 @@ class EnvironmentTests(unittest.TestCase):
             self.assertFalse(flags.exists())
         read.assert_not_called()
 
-    def test_flag_mode_comes_from_safe_e2e_flag_mode_and_defaults_to_production(self):
+    def test_flag_mode_comes_from_safe_e2e_flag_mode_and_defaults_to_the_fixed_list(self):
         with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(parse_args(["up"]).flags, "production")
-        with patch.dict(os.environ, {"SAFE_E2E_FLAG_MODE": "all"}, clear=True):
-            self.assertEqual(parse_args(["up"]).flags, "all")
+            self.assertEqual(parse_args(["up"]).flag_mode, "all")
+        with patch.dict(os.environ, {"SAFE_E2E_FLAG_MODE": "production"}, clear=True):
+            self.assertEqual(parse_args(["up"]).flag_mode, "production")
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            parse_args(["up", "--flags", "staging"])
+            parse_args(["up", "--flag-mode", "staging"])
+
+    def test_production_flags_cover_sepolia_and_every_optional_fork(self):
+        fork_chains = {"11155111"} | {str(chain["chainId"]) for chain in CHAINS.values()}
+        self.assertEqual(set(PRODUCTION_CHAINS), fork_chains)
 
     def test_up_pins_the_resolved_images_for_the_later_commands_of_the_project(self):
         resolved = {"CGW_IMAGE": "ghcr.io/safe-global/safe-client-gateway:main-1@sha256:a"}

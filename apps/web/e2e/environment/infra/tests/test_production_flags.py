@@ -6,8 +6,10 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.cfg_management.fork_features import FEATURES_FILE
 from scripts.production_flags import (
-    PENDING, PRODUCTION, PRODUCTION_URL, drift, expected_flags, fork_flags, main, read_production, summary,
+    PENDING, PRODUCTION, PRODUCTION_URL, STACK_OFF, STACK_ON, drift, expected_flags, fork_flags, main,
+    read_production, summary,
 )
 
 
@@ -42,11 +44,16 @@ class ProductionFlagsTests(unittest.TestCase):
             PRODUCTION_URL.format("137"): ["RELAYING"],
         })
         self.assertEqual(read_production(read), {"1": {"BATCHING"}, "11155111": set(), "137": {"RELAYING"}})
-        self.assertIn("/v2/chains/1?serviceKey=WALLET_WEB", PRODUCTION_URL.format("1"))
+
+    def test_fails_on_a_production_flag_key_that_could_break_an_env_file_line(self):
+        with self.assertRaisesRegex(ValueError, r"chains/1\?serviceKey=WALLET_WEB has flag keys .*'A\\nB=1'"):
+            read_production(lambda url: {"features": ["BATCHING", "A\nB=1"]})
 
     def test_fails_when_production_answers_without_a_feature_list(self):
         with self.assertRaisesRegex(RuntimeError, "has no `features` list"):
             read_production(lambda url: {"results": []})
+        with self.assertRaisesRegex(RuntimeError, "has no `features` list"):
+            read_production(lambda url: ["BATCHING"])
 
     def test_pending_adds_the_released_flags_that_production_has_off_and_the_stack_overrides_apply(self):
         production = {"1": {"BATCHING", "SECURITY_HUB"}, "137": {"BATCHING"}}
@@ -58,6 +65,11 @@ class ProductionFlagsTests(unittest.TestCase):
         )
         self.assertNotIn("ALLOWANCE_GUARD", flags[PENDING]["137"])
         self.assertNotIn("DOMAIN_LOOKUP", flags[PENDING]["137"])
+
+    def test_the_stack_overrides_match_the_fixed_list_of_the_all_mode(self):
+        fixed = json.loads(FEATURES_FILE.read_text())
+        self.assertLessEqual(set(STACK_ON), set(fixed["on"]))
+        self.assertLessEqual(set(STACK_OFF), set(fixed["off"]))
 
     def test_drift_names_pending_unexpected_and_undeclared_flags(self):
         production = {"1": {"BATCHING", "DOMAIN_LOOKUP", "OUTGOING_TRANSFERS_FILTER", "SPACES"}}

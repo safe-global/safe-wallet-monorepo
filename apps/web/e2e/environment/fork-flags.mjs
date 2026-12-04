@@ -13,29 +13,50 @@ export const ALL = 'all'
 export const FLAG_MODES = [PRODUCTION, PENDING, ALL]
 const SEPOLIA = '11155111'
 
+function parseFlagModes(text = ALL) {
+  const flagModes = text.split(',').map((flagMode) => flagMode.trim())
+  const unknown = flagModes.filter((flagMode) => !FLAG_MODES.includes(flagMode))
+  if (unknown.length) throw new Error(`Unknown flag mode ${unknown.join(', ')}; use ${FLAG_MODES.join(', ')}`)
+  return flagModes
+}
+
+function parseForkFlags(text, flagModes) {
+  const fix = 'set SAFE_E2E_FORK_FLAGS to the JSON that production_flags.py prints'
+  if (!text) throw new Error(`Flag modes ${flagModes.join(', ')} have no fork flags; ${fix}`)
+  let forkFlags
+  try {
+    forkFlags = JSON.parse(text)
+  } catch (error) {
+    throw new Error(`SAFE_E2E_FORK_FLAGS is not valid JSON (${error.message}); ${fix}`)
+  }
+  const isChainFlags = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+  const missing = flagModes.filter((flagMode) => flagMode !== ALL && !isChainFlags(forkFlags?.[flagMode]))
+  if (missing.length) throw new Error(`SAFE_E2E_FORK_FLAGS has no ${missing.join(', ')} flags; ${fix}`)
+  return forkFlags
+}
+
 /**
- * The flag modes that `SAFE_E2E_FLAG_MODES` lists, and the fork flags that `SAFE_E2E_FLAGS` holds for them.
- * A release runs `production+pending` only when it differs from `production`.
+ * The flag runs of `SAFE_E2E_FLAG_MODES`, each with its flag mode, the prefix of its entry names and the flags of each
+ * fork from `SAFE_E2E_FORK_FLAGS`; `all` has no fork flags, because its forks keep the fixed list. A run of
+ * `production+pending` next to `production` is dropped when it would seed the same flags.
  */
 export function flagRuns(env = process.env) {
-  const modes = (env.SAFE_E2E_FLAG_MODES || ALL).split(',').map((mode) => mode.trim())
-  const unknown = modes.filter((mode) => !FLAG_MODES.includes(mode))
-  if (unknown.length) throw new Error(`Unknown flag mode ${unknown.join(', ')}; use ${FLAG_MODES.join(', ')}`)
-  if (modes.every((mode) => mode === ALL)) return { modes, forkFlags: {} }
-  if (!env.SAFE_E2E_FLAGS) {
-    throw new Error(`Flag modes ${modes.join(', ')} need SAFE_E2E_FLAGS from production_flags.py`)
-  }
-  const forkFlags = JSON.parse(env.SAFE_E2E_FLAGS)
+  const flagModes = parseFlagModes(env.SAFE_E2E_FLAG_MODES)
+  const needsForkFlags = flagModes.some((flagMode) => flagMode !== ALL)
+  const forkFlags = needsForkFlags ? parseForkFlags(env.SAFE_E2E_FORK_FLAGS, flagModes) : {}
   const samePending = JSON.stringify(forkFlags[PENDING]) === JSON.stringify(forkFlags[PRODUCTION])
-  const redundant = (mode) => mode === PENDING && modes.includes(PRODUCTION) && samePending
-  return { modes: modes.filter((mode) => !redundant(mode)), forkFlags }
+  const redundant = (flagMode) => flagMode === PENDING && flagModes.includes(PRODUCTION) && samePending
+  return flagModes
+    .filter((flagMode) => !redundant(flagMode))
+    .map((flagMode, index) => ({ flagMode, prefix: index ? 'next' : '', chainFlags: forkFlags[flagMode] }))
 }
 
 /**
  * The flags that `spec` declares and that `chainFlags` has off on a chain of the spec: the forks it adds, because its
- * feature runs there, or else Sepolia.
+ * feature runs there, or else Sepolia. Without `chainFlags` the forks keep the fixed list, so nothing is missing.
  */
 export function missingFlags(spec, chainFlags, registry = playwrightSpecs) {
+  if (!chainFlags) return []
   const entry = registry[spec] ?? {}
   const chains = entry.chains?.length ? entry.chains.map(String) : [SEPOLIA]
   return (entry.flags ?? []).filter((flag) => chains.some((chainId) => !chainFlags[chainId]?.includes(flag)))
