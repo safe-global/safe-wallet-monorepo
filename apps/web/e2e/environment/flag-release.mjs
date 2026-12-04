@@ -34,8 +34,10 @@ function coverage(flag, registry, reasons) {
 }
 
 function chainsCell(flag) {
+  const chains = flag.defaultChains?.join(', ')
   if (flag.scope === 'GLOBAL') return 'All chains'
-  return flag.defaultChains?.length ? flag.defaultChains.join(', ') : 'None, chosen in the admin'
+  if (flag.scope === 'EXCLUDE_CHAINS') return chains ? `All chains except ${chains}` : 'All chains'
+  return chains || 'None, chosen in the admin'
 }
 
 /** The pull request comment that lists the released flags and what the reviewer must confirm */
@@ -70,6 +72,13 @@ export function releaseComment(released, { registry = playwrightSpecs, reasons =
   }
   if (released.some((flag) => flag.scope === 'GLOBAL')) {
     lines.push('A `GLOBAL` flag goes on for all chains when the operator applies its `ADD`.', '')
+  }
+  if (released.some((flag) => flag.scope === 'EXCLUDE_CHAINS')) {
+    lines.push(
+      'An `EXCLUDE_CHAINS` flag goes on for all chains except its listed chains when the operator applies its `ADD`.',
+      'It also goes on for every chain added later.',
+      '',
+    )
   }
   lines.push(
     'Before you approve, confirm:',
