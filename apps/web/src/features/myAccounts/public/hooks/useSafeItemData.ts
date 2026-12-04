@@ -12,6 +12,7 @@ import { selectUndeployedSafe } from '@/features/counterfactual/public/store/und
 import { extractCounterfactualSafeSetup, isPredictedSafeProps } from '@/features/counterfactual/public/utils/typeGuards'
 import { hasMultiChainAddNetworkFeature } from '@/features/multichain/public/utils/utils'
 import { selectAllAddressBooks } from '@/store/addressBookSlice'
+import { selectCurrency } from '@/store/settingsSlice'
 import { useGetSafeOverviewQuery } from '@/store/api/gateway'
 import { defaultSafeInfo } from '@safe-global/store/slices/SafeInfo/utils'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
@@ -35,6 +36,7 @@ export function useSafeItemData(safeItem: SafeItem, options?: UseSafeItemDataOpt
   const safeAddress = useSafeAddress()
   const currChainId = useChainId()
   const { address: walletAddress } = useWallet() ?? {}
+  const currency = useAppSelector(selectCurrency)
   const elementRef = useRef<HTMLDivElement>(null)
   const isVisible = useOnceVisible(elementRef)
   const getHref = useGetHref(router)
@@ -66,6 +68,7 @@ export function useSafeItemData(safeItem: SafeItem, options?: UseSafeItemDataOpt
           chainId: safeItem.chainId,
           safeAddress: safeItem.address,
           walletAddress,
+          currency,
         },
   )
 

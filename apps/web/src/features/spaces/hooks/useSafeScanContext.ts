@@ -87,7 +87,7 @@ const useSafeScanContext = (
   // Skip when pre-fetched overviewData is provided (e.g. from the batch query in SecurityHub)
   // to avoid redundant per-Safe API requests during auto-scan.
   const { currentData: safeOverview, isFetching: isOverviewFetching } = useGetSafeOverviewQuery(
-    { chainId, safeAddress: address },
+    { chainId, safeAddress: address, currency },
     { skip: !selected || !isDeployed || !!overviewData, refetchOnMountOrArgChange: forceRefetch },
   )
 
