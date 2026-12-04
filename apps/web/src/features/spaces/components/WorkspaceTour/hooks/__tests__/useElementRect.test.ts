@@ -7,7 +7,9 @@ const BANNER_HEIGHT = 120
 const renderBannerAboveTarget = () => {
   const banner = document.createElement('div')
   const target = document.createElement('div')
-  document.body.append(banner, target)
+  const page = document.createElement('main')
+  page.append(banner, target)
+  document.body.append(page)
   const width = faker.number.int({ min: 100, max: 800 })
   target.getBoundingClientRect = () => {
     const top = banner.isConnected ? BANNER_HEIGHT : 0
