@@ -17,9 +17,9 @@ on:
         options: [staging, production]
         default: staging
       flag-mode:
-        description: Fork flags - production, production plus the flags remote-config.json releases, or the fixed list
+        description: Fork flags - production, production plus the flags remote-config.json releases, both (as a release), or the fixed list
         type: choice
-        options: [production, production+pending, all]
+        options: [production, production+pending, 'production,production+pending', all]
         default: production
   # No paths filter: the required result check must report on every pull request, so the plan job detects changes.
   pull_request:
@@ -428,7 +428,10 @@ jobs:
         run: |
           blobs="$RUNNER_TEMP/blob"
           mkdir -p "$blobs" "$REPORT"
-          find "$RESULTS" -path '*/artifacts/playwright/blob/*.zip' -exec cp {} "$blobs/" \;
+          # Jobs of two flag modes can write the same blob file name, so each blob takes the name of its job.
+          for shard in "$RESULTS"/isolated-e2e-results-*; do
+            find "$shard" -path '*/artifacts/playwright/blob/*.zip' -exec cp {} "$blobs/${shard##*-}.zip" \;
+          done
           if ls "$blobs"/*.zip > /dev/null 2>&1; then
             yarn workspace @safe-global/web exec playwright merge-reports --reporter html "$blobs"
           else
