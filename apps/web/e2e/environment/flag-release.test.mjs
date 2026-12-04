@@ -76,6 +76,21 @@ test('warns that a GLOBAL flag goes on for all chains and says nothing of a burn
   assert.doesNotMatch(comment, /burnin/)
 })
 
+test('lists an EXCLUDE_CHAINS flag with the chains where it stays off and warns that it goes on everywhere else', () => {
+  const comment = releaseComment([flag('E', true, { scope: 'EXCLUDE_CHAINS', defaultChains: ['4217', '42431'] })], {
+    registry: {},
+  })
+  assert.match(comment, /\| `E` \| EXCLUDE_CHAINS \| All chains except 4217, 42431 \|/)
+  assert.match(comment, /goes on for all chains except its listed chains/)
+  assert.match(comment, /every chain added later/)
+  assert.doesNotMatch(comment, /A `GLOBAL` flag/)
+})
+
+test('lists an EXCLUDE_CHAINS flag without defaultChains as on for all chains', () => {
+  const comment = releaseComment([flag('E', true, { scope: 'EXCLUDE_CHAINS' })], { registry: {} })
+  assert.match(comment, /\| `E` \| EXCLUDE_CHAINS \| All chains \|/)
+})
+
 test('writes no comment when nothing is released', () => {
   assert.equal(releaseComment([]), '')
 })
