@@ -17,7 +17,6 @@
 
 .paramField {
   display: flex;
-  min-height: 98px;
   flex-direction: column;
   justify-content: flex-end;
 }
