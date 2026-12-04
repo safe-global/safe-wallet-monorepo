@@ -55,7 +55,7 @@ export const useAssetsToolbar = (
       chips: {
         safes: filters.safes.map((address) => ({
           safeAddress: address,
-          name: nameOf(address) || shortenAddress(address),
+          name: safeOptions.find((option) => sameAddress(option.safeAddress, address))?.name || shortenAddress(address),
         })),
         networkNames: networkOptions.filter(({ checked }) => checked).map(({ name }) => name),
       },
