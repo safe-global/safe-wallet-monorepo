@@ -1,6 +1,7 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { ContractVersions, KnownContracts, type SupportedNetworks } from '@gnosis.pm/zodiac'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import type { SecurityScanner } from './types'
 import { HIGH_VALUE_THRESHOLD_USD, getSeverityFromScore } from '../../public/constants'
 
@@ -41,7 +42,7 @@ const nameSuggestsHypernativeGuard = (name?: string | null): boolean => {
 /**
  * Two-layer trust detection:
  * Layer 1: Name-based matching from CGW API enrichment
- * Layer 2: Address-based matching against Zodiac guard deployments
+ * Layer 2: Address-based matching against Zodiac and SafePolicyGuard deployments
  */
 const isTrustedGuard = (name: string | null | undefined, chainId: string, address: string): boolean => {
   // Layer 1: API-provided name
@@ -50,8 +51,8 @@ const isTrustedGuard = (name: string | null | undefined, chainId: string, addres
     if (TRUSTED_GUARD_NAMES.some((trusted) => lower.includes(trusted))) return true
   }
 
-  // Layer 2: Known Zodiac guard deployment addresses
-  return isKnownZodiacGuard(chainId, address)
+  // Layer 2: Known Zodiac and SafePolicyGuard deployment addresses
+  return isKnownZodiacGuard(chainId, address) || isPolicyGuardOnChain(chainId, address)
 }
 
 export const guardScanner: SecurityScanner = {

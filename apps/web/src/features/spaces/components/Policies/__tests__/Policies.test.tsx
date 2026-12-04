@@ -21,7 +21,13 @@ import {
   mockProposerPolicy,
   mockUnenforcedPolicy,
 } from '../../../public/utils/policies'
-import { mockActiveAllowlist, mockPendingAllowlist } from '../../../public/utils/allowlistPolicies'
+import {
+  asAllowlistChangeRow,
+  mockActiveAllowlist,
+  mockBlockedSpendingLimit,
+  mockPendingAllowlist,
+} from '../../../public/utils/allowlistPolicies'
+import { toAllowlistId } from '../utils/mapAllowlists'
 import { usePendingPolicyTransaction } from '../SpendingLimitDetails/hooks/usePendingPolicyTransaction'
 import ProposerRoleFlow from '../ProposerRoleFlow'
 import { mockWallet } from '@/tests/mocks/hooks'
@@ -123,6 +129,7 @@ describe('Policies', () => {
     mockHasSeenAllowlistIntro = false
     mockIsAllowlistAvailable = false
     jest.clearAllMocks()
+    mockUseWallet.mockReturnValue(null)
     mockUseSpaceSafes.mockReturnValue({
       allSafes: [],
       isLoading: false,
@@ -328,6 +335,16 @@ describe('Policies', () => {
       expect(screen.queryByTestId('add-policy-option-recipient-allowlist')).not.toBeInTheDocument()
     })
 
+    it('should, when the connected wallet has no Safe account that can take an allowlist, not offer it', async () => {
+      mockIsAllowlistAvailable = true
+      mockWallet()
+
+      await openAddPolicyDialog()
+
+      expect(screen.getByTestId('add-policy-dialog')).toBeInTheDocument()
+      expect(screen.queryByTestId('add-policy-option-recipient-allowlist')).not.toBeInTheDocument()
+    })
+
     it('should, when no chain enables the allowlist, leave it out of the catalogue', () => {
       render(<Policies policies={[]} />)
 
@@ -359,7 +376,8 @@ describe('Policies', () => {
       const { user, setTxFlow } = await openAddPolicyDialog()
 
       await user.click(screen.getByTestId('add-policy-option-recipient-allowlist'))
-      await user.click(await screen.findByRole('button', { name: 'Set up recipient allowlist' }))
+      await user.click(await screen.findByRole('checkbox', { name: /I understand that anything not allowed/ }))
+      await user.click(screen.getByRole('button', { name: 'Set up allowlist' }))
 
       expect(setTxFlow).toHaveBeenCalledTimes(1)
       expect(setTxFlow.mock.calls[0][0]).toMatchObject({ type: RecipientAllowlistFlow })
@@ -388,16 +406,15 @@ describe('Policies', () => {
       expect(await screen.findByTestId('recipient-allowlist-intro-dialog')).toBeInTheDocument()
     })
 
-    it('opens the flow directly once the intro has been seen', async () => {
+    it('should open the intro again, when it has been seen, so the owner confirms every setup', async () => {
       mockIsAllowlistAvailable = true
       mockHasSeenAllowlistIntro = true
       const { user, setTxFlow } = await openAddPolicyDialog()
 
       await user.click(screen.getByTestId('add-policy-option-recipient-allowlist'))
 
-      expect(setTxFlow).toHaveBeenCalledTimes(1)
-      expect(setTxFlow.mock.calls[0][0]).toMatchObject({ type: RecipientAllowlistFlow })
-      expect(screen.queryByTestId('recipient-allowlist-intro-dialog')).not.toBeInTheDocument()
+      expect(await screen.findByTestId('recipient-allowlist-intro-dialog')).toBeInTheDocument()
+      expect(setTxFlow).not.toHaveBeenCalled()
     })
   })
 
@@ -650,11 +667,38 @@ describe('Policies', () => {
       expect(screen.queryByText('Your allowlist is now active')).not.toBeInTheDocument()
     })
 
-    it('should, when a pending allowlist row is clicked, open no panel yet', () => {
+    it('should, when a pending allowlist row is clicked, open the panel in its pending state', () => {
+      mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [] })
       render(<Policies policies={[mockPendingAllowlist()]} />)
       fireEvent.click(screen.getAllByTestId('policy-open-button')[0])
 
-      expect(screen.queryByRole('dialog', { name: 'Allowlist' })).not.toBeInTheDocument()
+      expect(screen.getByRole('dialog', { name: 'Allowlist' })).toBeInTheDocument()
+    })
+
+    it('should, when the row of an executed apply leaves the list, show the allowlist in force in its panel', () => {
+      mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], outcome: 'executed' })
+      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe) }
+      const apply = asAllowlistChangeRow(live, mockPendingAllowlist({ operation: 'update', step: 'apply' }))
+      const { rerender } = render(<Policies policies={[live, apply]} />)
+      fireEvent.click(screen.getByRole('button', { name: /^Open Allowlist edit/ }))
+
+      rerender(<Policies policies={[live]} />)
+
+      expect(
+        within(screen.getByRole('dialog', { name: 'Allowlist' })).getByTestId('allowlist-status-tags'),
+      ).toHaveTextContent(/^Active$/)
+    })
+
+    it('should, when the row of a deleted request leaves the list, keep its panel to say why', () => {
+      mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], outcome: 'deleted' })
+      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe) }
+      const request = asAllowlistChangeRow(live, mockPendingAllowlist({ operation: 'update', step: 'request' }))
+      const { rerender } = render(<Policies policies={[live, request]} />)
+      fireEvent.click(screen.getByRole('button', { name: /^Open Allowlist edit/ }))
+
+      rerender(<Policies policies={[live]} />)
+
+      expect(screen.getByText('The transaction was deleted.')).toBeInTheDocument()
     })
 
     it('should hold one open panel at a time, so a second row replaces the first', () => {
@@ -669,6 +713,16 @@ describe('Policies', () => {
 
       expect(screen.getByRole('dialog', { name: 'Spending limit' })).toBeInTheDocument()
       expect(screen.queryByRole('dialog', { name: 'Proposer role' })).not.toBeInTheDocument()
+    })
+
+    it('should, when View allowlist is clicked in the panel of a blocked spending limit, open the panel of that allowlist', async () => {
+      const { user } = renderWithUserEvent(<Policies policies={[mockActiveAllowlist(), mockBlockedSpendingLimit()]} />)
+      await user.click(screen.getByRole('button', { name: /^Open Spending limit/ }))
+
+      await user.click(screen.getByRole('button', { name: 'View allowlist' }))
+
+      expect(screen.getByRole('dialog', { name: 'Allowlist' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Spending limit' })).not.toBeInTheDocument()
     })
 
     it('should refresh the open panel when the policy is refetched', () => {

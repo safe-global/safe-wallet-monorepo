@@ -106,8 +106,8 @@ describe('getPolicySummary', () => {
     expect(getPolicySummary(asActivePolicy(mockProposerPolicy()))).toBe('Never expires')
   })
 
-  it('should, when the policy is an allowlist, count each recipient once across its tokens', () => {
-    expect(getPolicySummary(mockActiveAllowlist())).toBe('3 recipients')
+  it('should, when the policy is an allowlist, give it no summary under its name', () => {
+    expect(getPolicySummary(mockActiveAllowlist())).toBeUndefined()
   })
 
   it('should, when a removal is queued, say the limit is being removed rather than gone', () => {

@@ -1,7 +1,7 @@
 import { useContext, useEffect, type ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import { act, render, screen, waitFor } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
 import SafeTxProvider from '../SafeTxProvider'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { getTxOrigin } from '@/utils/transactions'
@@ -81,6 +81,15 @@ const BuiltFlow = ({ tx }: { tx: SafeTransaction }) => {
   return <div data-testid="safe-tx-error">{safeTxError?.message ?? 'none'}</div>
 }
 
+/** Hands the provider a transaction, or drops it, as a flow step does when it mounts. */
+const FlowStep = ({ tx }: { tx?: SafeTransaction }) => {
+  const { safeTx, setSafeTx } = useContext(SafeTxContext)
+  useEffect(() => {
+    setSafeTx(tx)
+  }, [tx, setSafeTx])
+  return <div data-testid="safe-tx-to">{safeTx?.data.to ?? 'none'}</div>
+}
+
 describe('SafeTxProvider', () => {
   beforeEach(() => {
     mockUseWallet.mockReturnValue(null)
@@ -142,6 +151,28 @@ describe('SafeTxProvider', () => {
       })
       expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('none')
     })
+  })
+
+  it('should, when the flow drops the transaction before its rebuild for the nonce lands, keep it dropped', async () => {
+    mockUseRecommendedNonce.mockReturnValue(5)
+    let finishRebuild: (tx: SafeTransaction) => void = () => {}
+    mockedCreateTx.mockReturnValueOnce(new Promise((resolve) => (finishRebuild = resolve)))
+    const tx = createMockSafeTransaction({ to: fakerChecksummedAddress(), data: '0x' })
+    const { rerender } = render(
+      <SafeTxProvider>
+        <FlowStep tx={tx} />
+      </SafeTxProvider>,
+    )
+    await waitFor(() => expect(mockedCreateTx).toHaveBeenCalled())
+
+    rerender(
+      <SafeTxProvider>
+        <FlowStep />
+      </SafeTxProvider>,
+    )
+    await act(async () => finishRebuild(createMockSafeTransaction({ to: tx.data.to, data: '0x' })))
+
+    expect(screen.getByTestId('safe-tx-to')).toHaveTextContent('none')
   })
 
   describe('a payload the Safe pays for', () => {
