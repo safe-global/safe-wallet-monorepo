@@ -120,7 +120,7 @@ export const QueueTxDrawerContent = ({
     <>
       <DrawerHeader
         media={<Identicon address={model.header.safeAddress} size={36} />}
-        title={model.header.safeName}
+        title={model.header.title}
         subtitle={model.header.subtitle}
         navigation={{ ...navigation, shortcuts: SHORTCUTS }}
         actions={[sectionsAction]}
