@@ -563,7 +563,6 @@ services:
       TEST_CHAIN_NAME: Sepolia
       TEST_CHAIN_SHORT_NAME: sep
       TEST_TXS_URL: http://nginx:8000/txs/
-      TEST_CHAIN_EXTRA_FEATURES: POLICY_RECIPIENT_ALLOWLIST
     depends_on:
       postgres:
         condition: service_healthy
