@@ -12,7 +12,14 @@ import { useAppDispatch, useAppSelector } from '@/store'
 import useWallet from '@/hooks/wallets/useWallet'
 import { useSafeShieldForTxData } from '@/features/safe-shield/public/hooks/useSafeShield'
 import type { SponsoredOffer } from '@/utils/gasPayment'
-import type { GasTokenOption, FeePayerPlanState, FeePayerView, GasPayerChoice, NetworkFee } from '../types'
+import type {
+  GasTokenOption,
+  GasTokenLockReason,
+  FeePayerPlanState,
+  FeePayerView,
+  GasPayerChoice,
+  NetworkFee,
+} from '../types'
 import { isPayFromSafeAvailable } from '../utils/isPayFromSafeAvailable'
 import { useFeesPreview, type FeesPreviewData } from './useFeesPreview'
 import { usePayFromSafeFeePreview } from './usePayFromSafeFeePreview'
@@ -22,6 +29,18 @@ import {
   selectFeePaymentSourcePreference,
   setFeePaymentSourcePreference,
 } from '../store/feePaymentSourcePreferenceSlice'
+
+const gasTokenLockReason = ({
+  isLocked,
+  hasGasTokenList,
+}: {
+  isLocked: boolean
+  hasGasTokenList: boolean
+}): GasTokenLockReason => {
+  if (isLocked) return 'SET_AT_SIGNING'
+  if (hasGasTokenList) return 'ONLY_TOKEN'
+  return 'GAS_TOKENS_UNAVAILABLE'
+}
 
 export type GasPayerSelection = {
   /** The fee card to render, or null before the payload exists. Options the chain does not offer render locked. */
@@ -158,8 +177,7 @@ export const useGasPayerSelection = ({
           tokens,
           selected: fees.selectedGasToken ?? nativeToken?.address ?? ZERO_ADDRESS,
           locked: isLocked,
-          // Without the gas tokens list we can't tell the token is the only one that pays.
-          lockedReason: isLocked ? 'SET_AT_SIGNING' : hasGasTokenList ? 'ONLY_TOKEN' : 'SAFE_PAYS',
+          lockedReason: gasTokenLockReason({ isLocked, hasGasTokenList }),
         }
       : {
           tokens: nativeToken ? [nativeToken] : [],
