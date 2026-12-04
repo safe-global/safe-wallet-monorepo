@@ -22,7 +22,7 @@ export const SCENARIOS: { value: Scenario; label: string }[] = [
   { value: '50-safes', label: '50 Safes' },
 ]
 // Hidden fixtures: old links and tests still open them.
-const HIDDEN_SCENARIOS: Scenario[] = ['everyday', 'realistic', 'conflict', 'conflict-heavy']
+const HIDDEN_SCENARIOS: Scenario[] = ['everyday', 'realistic', 'conflict', 'conflict-heavy', 'risky-calls']
 const SCENARIO_LABELS = [...SCENARIOS, ...HIDDEN_SCENARIOS.map((value) => ({ value, label: 'Earlier fixture' }))]
 export const STATES: { value: QueueState; label: string }[] = [
   { value: 'normal', label: 'Normal' },

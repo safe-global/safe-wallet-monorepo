@@ -4,6 +4,7 @@ import {
   getAccount,
   getRecipientAddress,
   getRecipientName,
+  getSettingsActions,
   getSignerIdentity,
   getTransactionLabel,
   shortAddress,
@@ -25,7 +26,7 @@ export const getHeadline = (tx: Proposal) => {
     case 'batch':
       return `Batch · ${kind.actions.length} actions`
     case 'contract':
-      return `Call ${kind.method || 'unknown method'}`
+      return kind.delegateCall ? `Delegate call ${kind.method}()` : `Call ${kind.method || 'unknown method'}`
     case 'staking':
       return getTransactionLabel(tx)
     case 'nested':
@@ -47,9 +48,13 @@ export const getSummary = (tx: Proposal) => {
       return `${kind.sell} → ${kind.buy}`
     case 'bridge':
       return kind.sell
-    case 'batch':
-      return `${kind.actions.length} actions`
+    case 'batch': {
+      const [change, ...more] = getSettingsActions(tx)
+      const count = `${kind.actions.length} actions`
+      return change ? `${count} · ${change}${more.length ? ` +${more.length}` : ''}` : count
+    }
     case 'contract':
+      if (kind.delegateCall) return `Runs ${kind.method || 'unknown code'}()`
       // The gateway leaves the method out when it can't decode the call data
       return kind.method || 'Unknown method'
     case 'staking':
@@ -84,6 +89,8 @@ export const getSummaryHint = (tx: Proposal) => {
     case 'batch':
       return [`${kind.actions.length} actions in one transaction`, tx.amount, tx.fiat].filter(Boolean).join(' · ')
     case 'contract':
+      if (kind.delegateCall)
+        return `The call data matches ${kind.method}(), but a delegate call runs the target’s code as this Safe. It can move any asset or change any setting.`
       return [kind.verified ? 'Verified contract' : 'Unverified contract', ...(kind.steps ?? []), tx.amount]
         .filter(Boolean)
         .join(' · ')
@@ -189,8 +196,11 @@ export const getCounterpartyCell = (tx: Proposal): Counterparty => {
       return protocol('Kiln', 'Staking provider')
     case 'contract':
       return {
-        ...named(kind.contract, kind.verified ? 'Verified contract' : 'Unverified contract'),
-        tone: kind.verified ? 'success' : 'warning',
+        ...named(
+          kind.contract,
+          kind.delegateCall ? 'Delegate call' : kind.verified ? 'Verified contract' : 'Unverified contract',
+        ),
+        tone: kind.verified && !kind.delegateCall ? 'success' : 'warning',
         logo: kind.logo,
         contract: true,
       }
@@ -203,8 +213,9 @@ export const getCounterpartyCell = (tx: Proposal): Counterparty => {
             detail: shortAddress(MULTISEND.address),
             address: MULTISEND.address,
           }
+      const risky = kind.delegateCall === 'untrusted' || getSettingsActions(tx).length > 0
       return kind.delegateCall
-        ? { ...contract, detail: 'Delegate call', tone: kind.delegateCall === 'untrusted' ? 'warning' : undefined }
+        ? { ...contract, detail: 'Delegate call', tone: risky ? 'warning' : undefined }
         : contract
     }
     case 'nested':
@@ -224,6 +235,8 @@ export const TYPE_HINTS: Record<TypeLabel, string> = {
   Stake: 'Stakes ETH with Kiln, in 32 ETH validators.',
   'Withdraw request': 'Asks Kiln to exit validators, so their ETH can be claimed.',
   Claim: 'Claims ETH from validators that have exited.',
+  'Delegate call':
+    'Runs another contract’s code with full control of this Safe. It can move any asset or change any setting.',
 }
 
 // Fixtures name every recipient, so this lists the ones treated as not in the address book.

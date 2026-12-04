@@ -11,6 +11,7 @@ export type Scenario =
   | 'realistic'
   | 'conflict'
   | 'conflict-heavy'
+  | 'risky-calls'
 // A moment layered on any scenario.
 // `capped`: the gateway stopped reading past 500 transactions. `incoming`: a refresh brings in a new proposal.
 export type QueueState = 'normal' | 'loading' | 'error' | 'empty' | 'partial' | 'executing' | 'capped' | 'incoming'
@@ -55,7 +56,16 @@ export type TransactionKind =
   | { type: 'batch'; actions: BatchAction[]; delegateCall?: 'trusted' | 'untrusted' }
   // `logo` mirrors the contract info logoUri. Without one, the row shows the code icon.
   // `method` is empty when the gateway can't decode the call data: the row reads "Unknown method".
-  | { type: 'contract'; contract: string; method: string; verified: boolean; steps?: string[]; logo?: string }
+  // `delegateCall`: operation 1. The target's code runs as this Safe, whatever the decoded method says.
+  | {
+      type: 'contract'
+      contract: string
+      method: string
+      verified: boolean
+      steps?: string[]
+      logo?: string
+      delegateCall?: boolean
+    }
   | { type: 'swap'; sell: string; buy: string; order: 'market' | 'limit' | 'twap'; expiry: string; expired?: boolean }
   | { type: 'bridge'; sell: string; destination?: string; destinationChainId: string; fees: string }
   | { type: 'settings'; change: SettingsChange }

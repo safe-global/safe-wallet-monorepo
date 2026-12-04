@@ -19,6 +19,7 @@ import {
   LogOut,
   type LucideIcon,
   Info,
+  ShieldAlert,
 } from 'lucide-react'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
@@ -78,6 +79,7 @@ export const TYPE_ICONS: Record<TypeLabel, LucideIcon> = {
   Stake: Coins,
   'Withdraw request': LogOut,
   Claim: Download,
+  'Delegate call': ShieldAlert,
 }
 
 // Recoveries are not proposals. They have their own Type filter label.

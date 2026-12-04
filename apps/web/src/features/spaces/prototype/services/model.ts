@@ -232,7 +232,7 @@ export const getScenarioAccounts = (scenario: Scenario) =>
     ? accounts.filter((account) => account.id === 'treasury')
     : scenario === '5-safes'
       ? [...accounts, ...pick(FIVE_SAFES)]
-      : scenario === '8-safes' || scenario === '8-safes-all-types'
+      : scenario === '8-safes' || scenario === '8-safes-all-types' || scenario === 'risky-calls'
         ? [...accounts, ...pick(TYPICAL_SAFES)]
         : scenario === '10-safes'
           ? [...accounts, ...pick(TEN_SAFES)]
@@ -306,7 +306,7 @@ const typicalProposals = (): Proposal[] => [
     note: { text: 'Parks idle USDC until the next rebalance.', author: 'Dev', date: '12 Nov, 10:05' },
   },
 ]
-// The typical 8 Safes with every transaction type the gateway sends, 18 in all, to check the columns hold.
+// The typical 8 Safes with every transaction type the gateway sends, 19 in all, to check the columns hold.
 const allTypesProposals = (): Proposal[] => {
   const [send, batch, contractor, , grantsSigner, grantsSend, rejection, swap, supply] = typicalProposals()
   return [
@@ -340,6 +340,13 @@ const allTypesProposals = (): Proposal[] => {
       method: '',
       verified: false,
     }),
+    queued('marketing', 56, 'Unknown · 0x96b1…0c3d', '', [], '15m ago', {
+      type: 'contract',
+      contract: 'Unknown contract',
+      method: 'transfer',
+      verified: false,
+      delegateCall: true,
+    }),
     queued('ecosystem-fund', 23, 'Ecosystem Fund', '', ['Ana'], '6h ago', {
       type: 'settings',
       change: { kind: 'changeThreshold', threshold: 3 },
@@ -365,6 +372,25 @@ const allTypesProposals = (): Proposal[] => {
     queued('vesting', 14, 'Kiln · 0x4f1d…a907', '32.4 ETH', [], '1d ago', { type: 'staking', action: 'claim' }),
   ]
 }
+// Two rows that look harmless in production's queue: a delegate call with transfer call data, and a batch that adds a signer.
+const riskyCallProposals = (): Proposal[] => [
+  ...typicalProposals(),
+  queued('legal', 6, 'Unknown · 0x96b1…0c3d', '', ['Ana'], '40m ago', {
+    type: 'contract',
+    contract: 'Unknown contract',
+    method: 'transfer',
+    verified: false,
+    delegateCall: true,
+  }),
+  queued('legal', 7, 'MultiSendCallOnly · 0x40a2…3a1e', '1 USDC', [], '25m ago', {
+    type: 'batch',
+    actions: [
+      { method: 'transfer', to: 'Unknown · 0x5e2f…a81b', value: '1 USDC' },
+      { method: 'addOwnerWithThreshold', to: 'Legal & Compliance' },
+    ],
+    delegateCall: 'trusted',
+  }),
+]
 // Threshold is 2 of 4. Two signatures at the next nonce is ready, Dev alone is waiting, a later nonce is blocked.
 const manySafesProposals = (): Proposal[] => [
   queued('market-making', 212, 'Litware Markets · 0x51c7…9a02', '1,500,000 USDC', ['Ana', 'Max'], '4h ago'),
@@ -1251,6 +1277,7 @@ export const getScenario = (scenario: Scenario): Proposal[] => {
     )
   if (scenario === '8-safes') return typicalProposals()
   if (scenario === '8-safes-all-types') return allTypesProposals()
+  if (scenario === 'risky-calls') return riskyCallProposals()
   if (scenario === '10-safes') return [...realistic(), ...withSafes(TEN_SAFES)]
   if (scenario === '20-safes') return withMix(fleetProposals(), fleetAccounts)
   if (scenario === '50-safes') return withMix(protocolProposals(), protocolAccounts)
@@ -1423,24 +1450,27 @@ export const TYPE_LABELS = [
   'Stake',
   'Withdraw request',
   'Claim',
+  'Delegate call',
 ] as const
 export type TypeLabel = (typeof TYPE_LABELS)[number]
 const STAKING_LABELS = { stake: 'Stake', withdrawRequest: 'Withdraw request', claim: 'Claim' } as const
 export const getTypeLabel = (tx: Proposal): TypeLabel =>
   tx.kind.type === 'staking'
     ? STAKING_LABELS[tx.kind.action]
-    : (
-        {
-          transfer: 'Send',
-          swap: 'Swap',
-          bridge: 'Bridge',
-          batch: 'Batch',
-          contract: 'Contract',
-          settings: 'Settings',
-          nested: 'Nested',
-          rejection: 'On-chain rejection',
-        } as const
-      )[tx.kind.type]
+    : tx.kind.type === 'contract' && tx.kind.delegateCall
+      ? 'Delegate call'
+      : (
+          {
+            transfer: 'Send',
+            swap: 'Swap',
+            bridge: 'Bridge',
+            batch: 'Batch',
+            contract: 'Contract',
+            settings: 'Settings',
+            nested: 'Nested',
+            rejection: 'On-chain rejection',
+          } as const
+        )[tx.kind.type]
 const describeChange = (change: SettingsChange, completed: boolean) => {
   const verb = (present: string, past: string) => (completed ? past : present)
   switch (change.kind) {
@@ -1555,24 +1585,39 @@ export const WARNING_LABELS: Record<Warning, string> = {
 }
 export const WARNING_DETAILS: Record<Warning, string> = {
   delegateCall:
-    'This batch runs another contract’s code with full control of this Safe. Only sign if you trust that contract.',
+    'This runs another contract’s code with full control of this Safe. Only sign if you trust that contract.',
   unverifiedContract: 'The contract’s source code isn’t verified, so we can’t decode what this call does.',
   unknownNetwork:
     'We don’t support the destination chain, so we can’t show where the funds arrive. Check the chain ID.',
   expired: 'This order can’t fill anymore. Reject it to free up the nonce.',
-  policyChange:
-    'Modules, guards and fallback handlers can move funds or block transactions without the usual signatures.',
+  policyChange: 'This changes the signers, the threshold, modules or guards. Check every change before you sign.',
   toSelf: 'The recipient is this Safe, so no funds leave it. Make sure that’s intended.',
 }
-const POLICY_CHANGES: SettingsChange['kind'][] = ['enableModule', 'setGuard', 'setFallbackHandler', 'updateVersion']
+// Batch actions that change who controls the Safe, in the words the row uses.
+const SETTINGS_METHODS: Record<string, string> = {
+  addOwnerWithThreshold: 'Adds a signer',
+  removeOwner: 'Removes a signer',
+  swapOwner: 'Replaces a signer',
+  changeThreshold: 'Changes the threshold',
+  enableModule: 'Enables a module',
+  disableModule: 'Disables a module',
+  setGuard: 'Sets a guard',
+  setModuleGuard: 'Sets a module guard',
+  setFallbackHandler: 'Sets a fallback handler',
+}
+export const getSettingsActions = (tx: Proposal) =>
+  tx.kind.type === 'batch'
+    ? tx.kind.actions.flatMap(({ method }) => (SETTINGS_METHODS[method] ? [SETTINGS_METHODS[method]] : []))
+    : []
 export const getWarnings = (tx: Proposal): Warning[] => {
   const { kind } = tx
   return [
-    kind.type === 'batch' && kind.delegateCall === 'untrusted' && 'delegateCall',
+    ((kind.type === 'batch' && kind.delegateCall === 'untrusted') || (kind.type === 'contract' && kind.delegateCall)) &&
+      'delegateCall',
     kind.type === 'contract' && !kind.verified && 'unverifiedContract',
     kind.type === 'bridge' && !kind.destination && 'unknownNetwork',
     kind.type === 'swap' && kind.expired && 'expired',
-    kind.type === 'settings' && POLICY_CHANGES.includes(kind.change.kind) && 'policyChange',
+    (kind.type === 'settings' || getSettingsActions(tx).length > 0) && 'policyChange',
     kind.type === 'transfer' && kind.toSelf && 'toSelf',
   ].filter((warning): warning is Warning => !!warning)
 }

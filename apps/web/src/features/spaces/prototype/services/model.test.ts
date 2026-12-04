@@ -305,12 +305,35 @@ describe('matches the production queue', () => {
 })
 
 describe('8 Safes, every type', () => {
-  it('has 18 transactions on all 8 Safes, with every type label', () => {
+  it('has 19 transactions on all 8 Safes, with every type label', () => {
     const items = getScenario('8-safes-all-types')
-    expect(items).toHaveLength(18)
+    expect(items).toHaveLength(19)
     expect(new Set(items.map((tx) => tx.account)).size).toBe(getScenarioAccounts('8-safes-all-types').length)
     expect(getScenarioAccounts('8-safes-all-types')).toHaveLength(8)
     expect(new Set(items.map(getTypeLabel))).toEqual(new Set(TYPE_LABELS))
-    expect(new Set(items.map((tx) => tx.id)).size).toBe(18)
+    expect(new Set(items.map((tx) => tx.id)).size).toBe(19)
+  })
+})
+
+describe('risky calls', () => {
+  const items = getScenario('risky-calls')
+  const row = (id: string) => items.find((tx) => tx.id === id)!
+
+  it('never calls a delegate call with transfer call data a transfer', () => {
+    const tx = row('legal-6')
+    expect([getTypeLabel(tx), getSummary(tx), getWarnings(tx)]).toEqual([
+      'Delegate call',
+      'Runs transfer()',
+      ['delegateCall', 'unverifiedContract'],
+    ])
+    expect(getCounterpartyCell(tx)).toMatchObject({ detail: 'Delegate call', tone: 'warning' })
+  })
+
+  it('warns on a batch that changes signers, and on any settings change', () => {
+    const batch = row('legal-7')
+    expect([getSummary(batch), getWarnings(batch)]).toEqual(['2 actions · Adds a signer', ['policyChange']])
+    expect(getCounterpartyCell(batch)).toMatchObject({ detail: 'Delegate call', tone: 'warning' })
+    expect(getWarnings(row('grants-8'))).toEqual(['policyChange'])
+    expect(getWarnings(row('treasury-43'))).toEqual([])
   })
 })
