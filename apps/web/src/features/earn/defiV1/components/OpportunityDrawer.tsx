@@ -7,7 +7,7 @@ import { Drawer } from '@safe-global/views/components/common/Drawer/Drawer'
 import { DrawerBody } from '@safe-global/views/components/common/Drawer/components/DrawerBody'
 import { DrawerHeader } from '@safe-global/views/components/common/Drawer/components/DrawerHeader'
 import { DrawerSection } from '@safe-global/views/components/common/Drawer/components/DrawerSection'
-import { DEFI_V1_COPY, formatApy, formatLiveFor, formatMarketUsd, formatUsd } from '../copy'
+import { DEFI_V1_COPY, formatApy, formatLiveFor, formatMarketUsd, formatUsd, withPlus } from '../copy'
 import type { Holding, Operation, Opportunity } from '../types'
 import { ActionPanel, type ActionResult } from './ActionPanel'
 import { SigningBlock } from './SigningBlock'
@@ -143,7 +143,7 @@ export const OpportunityDrawer = ({
                       label={COPY.earned}
                       value={
                         <span className="text-badge-dot-success">
-                          {holding.earned > 0 ? `+${formatUsd(holding.earned)}` : '—'}
+                          {holding.earned > 0 ? withPlus(formatUsd(holding.earned)) : '—'}
                         </span>
                       }
                     />

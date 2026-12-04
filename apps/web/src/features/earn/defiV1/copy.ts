@@ -20,6 +20,7 @@ const HIDDEN = '••••'
 export const formatUsd = (value: number) => (balancesHidden ? HIDDEN : usd.format(value))
 export const formatCompactUsd = (value: number) => (balancesHidden ? HIDDEN : compactUsd.format(value))
 /** Market figures like TVL stay visible when balances are hidden. */
+export const withPlus = (formatted: string) => (formatted === HIDDEN ? HIDDEN : `+${formatted}`)
 export const formatMarketUsd = (value: number) => compactUsd.format(value)
 export const formatAmount = (value: number) => amount.format(value)
 export const formatApy = (value: number) => percent.format(value)
@@ -132,6 +133,17 @@ export const DEFI_V1_COPY = {
     groupBy: 'Group',
     view: { cards: 'Card view', table: 'Table view' },
     compare: 'Compare',
+    filter: 'Filter',
+    clear: 'Clear',
+    filterBy: {
+      safes: 'Safe account',
+      types: 'Strategy',
+      assets: 'Asset',
+      chains: 'Network',
+    },
+    chip: { safes: 'Safe', types: 'Strategy', assets: 'Asset', chains: 'Network' },
+    sameDay: 'Exit within a day',
+    openOnly: 'No KYC needed',
     groupByOption: {
       asset: 'Asset',
       type: 'Strategy',
@@ -297,7 +309,7 @@ export const DEFI_V1_COPY = {
       investments: 'Positions',
       opportunities: 'Opportunities',
       investedBadge: (amount: string) => `${amount} deposited`,
-      investmentsSummary: (earned: string, apy: string) => `+${earned} earned YTD · ${apy} blended`,
+      investmentsSummary: (earned: string, apy: string) => `${withPlus(earned)} earned YTD · ${apy} blended`,
     },
     idle: 'Idle cash',
     idleBreakdown: 'Idle by asset',
@@ -305,7 +317,7 @@ export const DEFI_V1_COPY = {
     earnedBreakdown: 'Earned by deposit',
     total: 'Total assets',
     line: (invested: string, earned: string, idle: string) =>
-      `${invested} deposited · +${earned} earned · ${idle} idle`,
+      `${invested} deposited · ${withPlus(earned)} earned · ${idle} idle`,
     parts: { idle: 'Idle', invested: 'Deposited', earned: 'Earned' },
   },
   operations: {
@@ -459,7 +471,6 @@ export const DEFI_V1_COPY = {
   seePro: 'See Safe Pro',
   workspace: {
     title: 'Treasury',
-    lead: 'All Safes in this workspace',
     allSafes: 'All Safes',
     safe: 'Safe',
     across: (count: number) => `Across ${count} Safes`,

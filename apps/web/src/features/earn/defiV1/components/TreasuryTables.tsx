@@ -1,16 +1,5 @@
 import { Fragment, type MouseEvent, type ReactNode } from 'react'
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Clock,
-  HandCoins,
-  Landmark,
-  Layers,
-  Lock,
-  Sprout,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Clock, Lock, Sprout } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
@@ -19,7 +8,7 @@ import { Checkbox } from '@safe-global/views/components/ui/checkbox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { cn } from '@safe-global/views/utils/cn'
-import { DEFI_V1_COPY, formatApy, formatCompactUsd } from '../copy'
+import { DEFI_V1_COPY, formatApy, formatCompactUsd, withPlus } from '../copy'
 import { CHAIN_IDS } from '../opportunities'
 import { budgetLeft } from '../shelf'
 import { ApyValue } from './ApyCell'
@@ -225,21 +214,19 @@ export const alertFor = (holding?: Holding, operation?: Operation): { label: str
   return undefined
 }
 
-const CLASS_STYLE: Record<AssetType, { icon: LucideIcon; variant: 'info' | 'mint' | 'outline' }> = {
-  tbill: { icon: Landmark, variant: 'info' },
-  credit: { icon: Landmark, variant: 'info' },
-  lending: { icon: HandCoins, variant: 'outline' },
-  staking: { icon: Layers, variant: 'mint' },
+const CLASS_VARIANT: Record<AssetType, 'info' | 'mint' | 'outline'> = {
+  tbill: 'info',
+  credit: 'info',
+  lending: 'outline',
+  staking: 'mint',
 }
 
 export const ClassBadge = ({ type }: { type: AssetType }) => {
-  const { icon: Icon, variant } = CLASS_STYLE[type]
   const { label, hint } = DEFI_V1_COPY.assetType[type]
   return (
     <Tooltip delay={150}>
       <TooltipTrigger render={<span className="flex w-fit shrink-0" onClick={(event) => event.stopPropagation()} />}>
-        <Badge variant={variant} data-testid={`class-${type}`}>
-          <Icon data-icon="inline-start" />
+        <Badge variant={CLASS_VARIANT[type]} data-testid={`class-${type}`}>
           {label}
         </Badge>
       </TooltipTrigger>
@@ -349,7 +336,7 @@ export const PositionCell = ({ holding, safes }: { holding?: Holding; safes?: st
           {holding.earned > 0 && (
             <Tooltip delay={150}>
               <TooltipTrigger render={<span className="flex" />}>
-                <Badge variant="brand">+{formatCompactUsd(holding.earned)}</Badge>
+                <Badge variant="brand">{withPlus(formatCompactUsd(holding.earned))}</Badge>
               </TooltipTrigger>
               <TooltipContent>
                 {DEFI_V1_COPY.positions.earnedReturn(formatApy(holding.earned / Math.max(holding.invested, 1)))}

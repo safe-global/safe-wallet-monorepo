@@ -1,14 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
-import { ArrowRight, Eye, EyeOff, Orbit, Repeat2 } from 'lucide-react'
+import { ArrowRight, Orbit, Repeat2 } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@safe-global/views/components/ui/dropdown-menu'
 import { AppRoutes } from '@/config/routes'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { DEFI_V1_COPY, formatCompactUsd, setBalancesHidden } from '../copy'
@@ -22,7 +15,9 @@ import {
 } from '../opportunities'
 import {
   buildShelf,
+  activeFilterCount,
   byExitTime,
+  filterOpportunities,
   groupOpportunities,
   heldIn,
   holdingsFor,
@@ -31,6 +26,9 @@ import {
   idleByAsset,
   investedFirst,
   isLocked,
+  NO_FILTERS,
+  ASSET_TYPE_ORDER,
+  type ListFilters,
   operationsFor,
   sortOpportunities,
   sponsoredFirst,
@@ -41,6 +39,7 @@ import type { ActionResult } from './ActionPanel'
 import { CompareDialog } from './CompareDialog'
 import { MoveFundsDialog, type HubTab } from './MoveFundsDialog'
 import { OpportunityDrawer } from './OpportunityDrawer'
+import { OpportunityFilterChips, OpportunityFilterMenu, type FilterOptions } from './OpportunityFilters'
 import { OpportunityCards } from './OpportunityCards'
 import { OpportunityToolbar, type OpportunityView } from './OpportunityToolbar'
 import type { CreatedInvestment } from './InvestmentForm'
@@ -77,13 +76,26 @@ const initialPositions = ({ scope }: DefiV1Config): Position[] => {
   return toPositions(EXISTING_POSITIONS)
 }
 
-const ALL = 'all'
 const SAFE_NAMES = WORKSPACE_SAFES.map((safe) => safe.name)
 
 const MAX_COMPARE = 3
 const { groups: SHELF_GROUPS, more: MORE } = buildShelf(OPPORTUNITIES)
 const SHELF_IDS = SHELF_GROUPS.flatMap((group) => group.items.map((item) => item.id))
 const RANKED = [...SHELF_GROUPS.flatMap((group) => group.items), ...MORE].sort(byExitTime)
+const countBy = <T extends string>(values: T[], label: (value: T) => string = (value) => value) =>
+  [...new Set(values)].map((value) => ({
+    value,
+    label: label(value),
+    count: values.filter((item) => item === value).length,
+  }))
+const LIST_OPTIONS: Omit<FilterOptions, 'safes'> = {
+  types: countBy(
+    RANKED.map((item) => item.type),
+    (type) => DEFI_V1_COPY.assetType[type].label,
+  ).sort((a, b) => ASSET_TYPE_ORDER.indexOf(a.value) - ASSET_TYPE_ORDER.indexOf(b.value)),
+  assets: countBy(RANKED.map((item) => item.asset)),
+  chains: countBy(RANKED.flatMap((item) => item.chains)),
+}
 
 const matches = (item: Opportunity, search: string) =>
   !search || `${item.name} ${item.runBy} ${item.asset}`.toLowerCase().includes(search.toLowerCase())
@@ -91,8 +103,9 @@ const matches = (item: Opportunity, search: string) =>
 export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const [selected, setSelected] = useState<Opportunity | null>(null)
   const [allPositions, setPositions] = useState<Position[]>(() => initialPositions(config))
-  const [safeFilter, setSafeFilter] = useState(ALL)
+  const [safeFilter, setSafeFilter] = useState<string[]>([])
   const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<ListFilters>(NO_FILTERS)
   const [groupBy, setGroupBy] = useState<GroupBy>('none')
   const [view, setView] = useState<OpportunityView>('table')
   const [sort, setSort] = useState<Sort | null>(null)
@@ -109,13 +122,14 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const isPro = config.plan === 'pro'
   const isWorkspace = config.scope === 'workspace'
   const locked = (item: Opportunity) => isLocked(item, config.plan)
+  const allSafes = safeFilter.length === 0
   const goTo = (pathname: string) => router.push({ pathname, query: router.query })
   const positions = useMemo(
-    () => (safeFilter === ALL ? allPositions : allPositions.filter((position) => position.safe === safeFilter)),
-    [allPositions, safeFilter],
+    () => (allSafes ? allPositions : allPositions.filter((position) => safeFilter.includes(position.safe ?? ''))),
+    [allPositions, allSafes, safeFilter],
   )
   const total = isWorkspace
-    ? WORKSPACE_SAFES.filter((safe) => safeFilter === ALL || safe.name === safeFilter).reduce(
+    ? WORKSPACE_SAFES.filter((safe) => allSafes || safeFilter.includes(safe.name)).reduce(
         (sum, safe) => sum + safe.total,
         0,
       )
@@ -128,14 +142,17 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const investedIds = useMemo(() => [...new Set(positions.map((position) => position.opportunity.id))], [positions])
   const holdingOf = (item: Opportunity) => holdingsFor(positions, item.id)
   const visible = useMemo(() => {
-    const found = RANKED.filter((item) => matches(item, search))
+    const found = filterOpportunities(
+      RANKED.filter((item) => matches(item, search)),
+      filters,
+    )
     if (!sort) return investedFirst(found, investedIds)
     return sortOpportunities(found, sort, (item) => {
       const holding = holdingsFor(positions, item.id)
       return holding ? holding.invested + holding.pending : 0
     })
-  }, [search, sort, investedIds, positions])
-  const isBrowsing = showAll || search !== '' || groupBy !== 'none' || sort !== null
+  }, [search, filters, sort, investedIds, positions])
+  const isBrowsing = showAll || search !== '' || activeFilterCount(filters) > 0 || groupBy !== 'none' || sort !== null
   const listed = useMemo(
     () =>
       isBrowsing ? visible : visible.filter((item) => SHELF_IDS.includes(item.id) || investedIds.includes(item.id)),
@@ -155,7 +172,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
     return [
       { key: 'invested', items: listed.filter((item) => investedIds.includes(item.id)) },
       { key: 'opportunities', title: DEFI_V1_COPY.sections.opportunities, showColumns: true, items: others },
-    ]
+    ].filter((group) => group.items.length > 0)
   }, [listed, groupBy, investedIds, hasInvestments, sort])
   const heldInOf = (item: Opportunity) => (isPro ? heldIn(operations, item.id) : undefined)
   const setupOptions = RANKED.filter((item) => !locked(item))
@@ -174,12 +191,24 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const compareItems = RANKED.filter((item) => compareIds.includes(item.id))
   const toggleCompare = (id: string) =>
     setCompareIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  const filterProps = {
+    options: {
+      ...LIST_OPTIONS,
+      safes: isWorkspace
+        ? WORKSPACE_SAFES.map((safe) => ({ value: safe.name, label: safe.name, count: safe.positions.length }))
+        : undefined,
+    },
+    filters,
+    onFilters: setFilters,
+    safes: safeFilter,
+    onSafes: setSafeFilter,
+  }
   const tableProps = {
     selection: { selected: compareIds, isFull: compareIds.length >= MAX_COMPARE, onToggle: toggleCompare },
     isLocked: locked,
     onSelect: setSelected,
     onDeposit: deposit,
-    safesOf: isWorkspace && safeFilter === ALL ? safesOf : undefined,
+    safesOf: isWorkspace && safeFilter.length !== 1 ? safesOf : undefined,
     sort,
     onSort: (key: SortKey) => setSort((current) => nextSort(current, key)),
     holdingOf,
@@ -205,21 +234,13 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
             <Typography as="h1" variant="h3">
               {isWorkspace ? DEFI_V1_COPY.workspace.title : DEFI_V1_COPY.tabName[config.framing]}
             </Typography>
-            <Typography variant="paragraph-small" color="muted">
-              {isWorkspace ? DEFI_V1_COPY.workspace.lead : DEFI_V1_COPY.tabLead}
-            </Typography>
+            {!isWorkspace && (
+              <Typography variant="paragraph-small" color="muted">
+                {DEFI_V1_COPY.tabLead}
+              </Typography>
+            )}
           </div>
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setHideBalances((current) => !current)}
-              aria-label={hideBalances ? DEFI_V1_COPY.balances.show : DEFI_V1_COPY.balances.hide}
-              aria-pressed={hideBalances}
-              data-testid="hide-balances"
-            >
-              {hideBalances ? <EyeOff /> : <Eye />}
-            </Button>
             <Button variant="outline" onClick={() => openHub('swap')}>
               <Repeat2 />
               {DEFI_V1_COPY.swap}
@@ -230,26 +251,6 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
             </Button>
           </div>
         </div>
-        {isWorkspace && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" size="sm" data-testid="safe-filter" />}>
-                {safeFilter === ALL ? DEFI_V1_COPY.workspace.allSafes : safeFilter}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-56">
-                <DropdownMenuRadioGroup value={safeFilter} onValueChange={(value) => setSafeFilter(String(value))}>
-                  <DropdownMenuRadioItem value={ALL}>{DEFI_V1_COPY.workspace.allSafes}</DropdownMenuRadioItem>
-                  {SAFE_NAMES.map((name) => (
-                    <DropdownMenuRadioItem key={name} value={name}>
-                      {name}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {safeFilter === ALL && <span>{DEFI_V1_COPY.workspace.across(SAFE_NAMES.length)}</span>}
-          </div>
-        )}
         {isPro && !isWorkspace && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" data-testid="workspace-link">
             <span>{DEFI_V1_COPY.workspace.partOf}</span>
@@ -288,12 +289,16 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
           hasInvestments={investedIds.length > 0}
           view={view}
           onView={setView}
+          hideBalances={hideBalances}
+          onHideBalances={setHideBalances}
+          filter={<OpportunityFilterMenu {...filterProps} />}
           invest={
             <Button size="action" onClick={() => deposit(null)} data-testid="deposit-button">
               {DEFI_V1_COPY.action.deposit}
             </Button>
           }
         />
+        <OpportunityFilterChips {...filterProps} />
         {view === 'cards' ? (
           <OpportunityCards
             label={hasInvestments ? DEFI_V1_COPY.sections.investments : DEFI_V1_COPY.sections.opportunities}
@@ -333,7 +338,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
             opportunity={depositFor}
             options={setupOptions}
             nested={isPro}
-            safes={isWorkspace ? (safeFilter === ALL ? SAFE_NAMES : [safeFilter]) : undefined}
+            safes={isWorkspace ? (allSafes ? SAFE_NAMES : safeFilter) : undefined}
             onClose={() => setIsMoving(false)}
             onCreate={createInvestment}
             onView={(item) => {
