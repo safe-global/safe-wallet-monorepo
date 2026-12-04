@@ -25,6 +25,8 @@ interface SpacesEnhancedSidebarProps {
   onOpenChange?: (open: boolean) => void
   /** When true, render the desktop sidebar contained inside a parent drawer instead of fixed to the viewport. */
   isContainedInDrawer?: boolean
+  /** Controls expanded vs icon rail from outside. Undefined leaves it to the sidebar. */
+  isExpanded?: boolean
 }
 
 /** Reports sidebar open/collapsed state to parent without interfering with internal state. */
@@ -41,6 +43,7 @@ export const SpacesEnhancedSidebar = ({
   onDrawerClose,
   onOpenChange,
   isContainedInDrawer = false,
+  isExpanded,
 }: SpacesEnhancedSidebarProps = {}): ReactElement => {
   const isHydrated = useIsHydrated()
   const isDarkMode = useDarkMode()
@@ -49,7 +52,8 @@ export const SpacesEnhancedSidebar = ({
 
   return (
     <SidebarProvider
-      open={isContainedInDrawer ? true : undefined}
+      open={isContainedInDrawer ? true : isExpanded}
+      onOpenChange={isExpanded === undefined ? undefined : onOpenChange}
       openMobile={isDrawerOpen}
       onOpenMobileChange={(open) => !open && onDrawerClose?.()}
       style={

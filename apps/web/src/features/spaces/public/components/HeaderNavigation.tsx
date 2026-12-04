@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import { useMemo } from 'react'
 import { Search, Bell, Wallet, Layers } from 'lucide-react'
 import { isAddress } from 'ethers'
@@ -61,6 +61,10 @@ export interface HeaderNavigationProps {
   onBatchClick?: () => void
   /** Number of items in the draft batch (shown as badge) */
   batchCount?: number
+  /** Drops the wallet's name, leaving its icon, where the bar has no room for it */
+  isCompact?: boolean
+  /** Prototype only: wraps the wallet chip, so the unified shell can swap it for its mock account */
+  renderWallet?: (walletChip: ReactElement) => ReactNode
 }
 
 /**
@@ -82,6 +86,8 @@ export function HeaderNavigation({
   showBatch = false,
   onBatchClick,
   batchCount = 0,
+  isCompact = false,
+  renderWallet,
 }: HeaderNavigationProps) {
   const truncatedAddress =
     walletAddress.length > 12 ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : walletAddress
@@ -92,6 +98,41 @@ export function HeaderNavigation({
     if (!walletIcon) return null
     return walletIcon.startsWith('data:') ? walletIcon : `data:image/svg+xml;utf8,${encodeURIComponent(walletIcon)}`
   }, [walletIcon])
+
+  const walletChip = (
+    <Track label={OVERVIEW_LABELS.top_bar} {...OVERVIEW_EVENTS.OPEN_ONBOARD}>
+      <div className="flex items-center rounded-lg bg-muted">
+        <Button
+          variant="ghost"
+          size="chip"
+          onClick={onWalletClick}
+          className="m-1"
+          aria-label={isConnected ? `Wallet ${walletDisplayName}` : 'Connect wallet'}
+          data-testid={isConnected ? 'open-account-center' : 'connect-wallet-btn'}
+        >
+          {isConnected && isAddress(walletAddress) ? (
+            <div className="relative shrink-0">
+              <Identicon address={walletAddress} size={24} />
+              {providerIconSrc && (
+                <img
+                  src={providerIconSrc}
+                  alt={`${walletLabel ?? 'Wallet'} logo`}
+                  className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card bg-background p-px"
+                />
+              )}
+            </div>
+          ) : (
+            <Wallet className="size-5 text-muted-foreground" strokeWidth={ICON_STROKE} />
+          )}
+          {!isCompact && (
+            <span className="text-xs text-muted-foreground font-normal">
+              {isConnected ? walletDisplayName : 'Connect Wallet'}
+            </span>
+          )}
+        </Button>
+      </div>
+    </Track>
+  )
 
   return (
     <div className={cn('flex items-center gap-1')}>
@@ -142,36 +183,7 @@ export function HeaderNavigation({
         </BatchTooltip>
       )}
 
-      <Track label={OVERVIEW_LABELS.top_bar} {...OVERVIEW_EVENTS.OPEN_ONBOARD}>
-        <div className="flex items-center rounded-lg bg-muted">
-          <Button
-            variant="ghost"
-            size="chip"
-            onClick={onWalletClick}
-            className="m-1"
-            aria-label={isConnected ? `Wallet ${walletDisplayName}` : 'Connect wallet'}
-            data-testid={isConnected ? 'open-account-center' : 'connect-wallet-btn'}
-          >
-            {isConnected && isAddress(walletAddress) ? (
-              <div className="relative shrink-0">
-                <Identicon address={walletAddress} size={24} />
-                {providerIconSrc && (
-                  <img
-                    src={providerIconSrc}
-                    alt={`${walletLabel ?? 'Wallet'} logo`}
-                    className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card bg-background p-px"
-                  />
-                )}
-              </div>
-            ) : (
-              <Wallet className="size-5 text-muted-foreground" strokeWidth={ICON_STROKE} />
-            )}
-            <span className="text-xs text-muted-foreground font-normal">
-              {isConnected ? walletDisplayName : 'Connect Wallet'}
-            </span>
-          </Button>
-        </div>
-      </Track>
+      {renderWallet ? renderWallet(walletChip) : walletChip}
     </div>
   )
 }

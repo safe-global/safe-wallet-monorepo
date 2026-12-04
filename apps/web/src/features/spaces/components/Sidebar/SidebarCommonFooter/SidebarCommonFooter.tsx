@@ -1,4 +1,4 @@
-import { useState, useCallback, type ReactElement } from 'react'
+import { useState, useCallback, type ReactElement, type ReactNode } from 'react'
 import {
   SidebarFooter,
   SidebarMenu,
@@ -37,7 +37,31 @@ import { reloadPage } from '@/utils/navigation'
 import WorkspaceTwoFactorAwarenessCard from '@/features/oidc-auth/public/components/WorkspaceTwoFactorAwarenessCard'
 import SafeProSidebarBanner from '@/features/safe-pro-announcement/public/components/SafeProSidebarBanner'
 
-export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?: boolean }): ReactElement => {
+export const SidebarCommonFooter = ({
+  isSafeSidebar = false,
+  top,
+  hideDarkMode = false,
+  className,
+  hideIndexingStatus = false,
+  hideDeveloperTools = false,
+  hasWhatsNewRow = false,
+  hideApi = false,
+}: {
+  isSafeSidebar?: boolean
+  /** Shown first in the footer, above the developer toggles and the API and Help links. */
+  top?: ReactNode
+  /** The dark mode switch lives elsewhere, as in the unified shell's app bar. */
+  hideDarkMode?: boolean
+  className?: string
+  /** The sync status shows elsewhere, as in the unified shell's status bar. */
+  hideIndexingStatus?: boolean
+  /** The developer switches show elsewhere, as in the unified shell's status bar. */
+  hideDeveloperTools?: boolean
+  /** The unified shell's footer: What's new as its own row above Help, and outline icons on every row. */
+  hasWhatsNewRow?: boolean
+  /** The API link lives elsewhere, as in the unified shell's Connect section. */
+  hideApi?: boolean
+}): ReactElement => {
   const dispatch = useAppDispatch()
   const isDarkMode = useDarkMode()
   const [isProdGateway = false, setIsProdGateway] = useLocalStorage<boolean>(LS_KEY)
@@ -79,18 +103,21 @@ export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?:
   }, [])
 
   return (
-    <SidebarFooter data-testid="sidebar-common-footer">
+    <SidebarFooter className={className} data-testid="sidebar-common-footer">
+      {top}
       {/* Dev Toggles - only in non-production */}
-      {!IS_PRODUCTION && (
+      {!IS_PRODUCTION && !hideDeveloperTools && (!hideDarkMode || isSafeSidebar) && (
         <div className="flex flex-col gap-2 px-3 py-2 group-data-[collapsible=icon]:hidden">
-          <Field orientation="horizontal">
-            <Switch
-              id="dark-mode-toggle"
-              checked={isDarkMode}
-              onCheckedChange={(checked) => dispatch(setDarkMode(checked))}
-            />
-            <FieldLabel htmlFor="dark-mode-toggle">Dark mode</FieldLabel>
-          </Field>
+          {!hideDarkMode && (
+            <Field orientation="horizontal">
+              <Switch
+                id="dark-mode-toggle"
+                checked={isDarkMode}
+                onCheckedChange={(checked) => dispatch(setDarkMode(checked))}
+              />
+              <FieldLabel htmlFor="dark-mode-toggle">Dark mode</FieldLabel>
+            </Field>
+          )}
           {isSafeSidebar && (
             <Field orientation="horizontal">
               <Switch id="prod-cgw-toggle" checked={isProdGateway} onCheckedChange={onToggleGateway} />
@@ -123,7 +150,13 @@ export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?:
           </SidebarMenuItem>
         )}
 
-        <ApiCtaSidebar />
+        {!hideApi && <ApiCtaSidebar hasLineIcon={hasWhatsNewRow} />}
+
+        {hasWhatsNewRow && (
+          <SidebarMenuItem>
+            <WhatsNewButton variant="row" />
+          </SidebarMenuItem>
+        )}
 
         <SidebarMenuItem
           className={cn(
@@ -153,9 +186,9 @@ export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?:
               </Tooltip>
             </SidebarMenuButton>
           </Track>
-          <WhatsNewButton />
+          {!hasWhatsNewRow && <WhatsNewButton />}
           <div className={css.footerHelpStatus}>
-            <SidebarIndexingStatus isSafeSidebar={isSafeSidebar} />
+            {!hideIndexingStatus && <SidebarIndexingStatus isSafeSidebar={isSafeSidebar} />}
           </div>
         </SidebarMenuItem>
       </SidebarMenu>
