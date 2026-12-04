@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Columns3, LayoutGrid, List, Rows3, Search, X } from 'lucide-react'
+import { Columns3, Eye, EyeOff, LayoutGrid, List, Rows3, Search, X } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { ButtonGroup } from '@safe-global/views/components/ui/button-group'
@@ -41,6 +41,9 @@ export const OpportunityToolbar = ({
   hasInvestments,
   view,
   onView,
+  hideBalances,
+  onHideBalances,
+  filter,
   invest,
 }: {
   search: string
@@ -52,6 +55,9 @@ export const OpportunityToolbar = ({
   hasInvestments: boolean
   view: OpportunityView
   onView: (value: OpportunityView) => void
+  hideBalances: boolean
+  onHideBalances: (value: boolean) => void
+  filter?: ReactNode
   invest: ReactNode
 }) => (
   <div className="flex flex-wrap items-center gap-3" data-testid="opportunity-toolbar">
@@ -76,6 +82,15 @@ export const OpportunityToolbar = ({
       )}
     </InputGroup>
     <div className="flex flex-wrap items-center gap-2">
+      <Toggle
+        variant="outline"
+        pressed={hideBalances}
+        onPressedChange={onHideBalances}
+        aria-label={hideBalances ? DEFI_V1_COPY.balances.show : DEFI_V1_COPY.balances.hide}
+        data-testid="hide-balances"
+      >
+        {hideBalances ? <EyeOff /> : <Eye />}
+      </Toggle>
       <ButtonGroup data-testid="view-toggle">
         {VIEWS.map(({ value, icon: Icon }) => (
           <Toggle
@@ -122,6 +137,7 @@ export const OpportunityToolbar = ({
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      {filter}
       {invest}
     </div>
   </div>

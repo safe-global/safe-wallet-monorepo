@@ -219,6 +219,13 @@ describe('filterOpportunities', () => {
     expect(filterOpportunities([held, other], { ...NO_FILTERS, investedOnly: true }, [held.id])).toEqual([held])
   })
 
+  it('keeps only the chosen strategies', () => {
+    const lending = opportunity({ type: 'lending' })
+    const tbill = opportunity({ type: 'tbill' })
+
+    expect(filterOpportunities([lending, tbill], { ...NO_FILTERS, types: ['tbill'] })).toEqual([tbill])
+  })
+
   it('counts each chosen value as one active filter', () => {
     expect(activeFilterCount({ ...NO_FILTERS, assets: ['USDC', 'ETH'], sameDay: true })).toBe(3)
   })

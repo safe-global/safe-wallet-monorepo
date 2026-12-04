@@ -99,6 +99,7 @@ export const nudgeOptions = (opportunities: Opportunity[], plan: DefiV1Plan): Op
     .sort(byExitTime)
 
 export type ListFilters = {
+  types: AssetType[]
   assets: string[]
   chains: string[]
   sameDay: boolean
@@ -107,6 +108,7 @@ export type ListFilters = {
 }
 
 export const NO_FILTERS: ListFilters = {
+  types: [],
   assets: [],
   chains: [],
   sameDay: false,
@@ -115,6 +117,7 @@ export const NO_FILTERS: ListFilters = {
 }
 
 export const activeFilterCount = (filters: ListFilters): number =>
+  filters.types.length +
   filters.assets.length +
   filters.chains.length +
   Number(filters.sameDay) +
@@ -130,6 +133,7 @@ export const filterOpportunities = (
   opportunities.filter(
     (item) =>
       (!filters.investedOnly || investedIds.includes(item.id)) &&
+      (filters.types.length === 0 || filters.types.includes(item.type)) &&
       (filters.assets.length === 0 || filters.assets.includes(item.asset)) &&
       (filters.chains.length === 0 || item.chains.some((chain) => filters.chains.includes(chain))) &&
       (!filters.sameDay || item.exitHours <= NUDGE_MAX_EXIT_HOURS) &&
