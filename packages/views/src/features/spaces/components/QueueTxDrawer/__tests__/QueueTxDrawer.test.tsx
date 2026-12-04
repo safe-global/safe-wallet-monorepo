@@ -84,11 +84,19 @@ describe('QueueTxDrawerContent', () => {
     expect(sectionTitles()).toEqual(['Summary', 'Security', title, 'Transaction data'])
   })
 
-  it('starts with every section closed, as designed', () => {
+  it('starts with Summary open and every other section closed', () => {
     renderContent(conflictsModel)
 
-    expect(screen.queryByText('2,500 USDC')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Summary/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Proposed')).toBeVisible()
     expect(screen.queryByText('Monthly payroll for the design contractors.')).not.toBeInTheDocument()
+  })
+
+  it('closes Summary too on "Collapse all"', () => {
+    renderContent(conflictsModel, {}, { mode: 'collapsed', version: 1 })
+
+    expect(screen.getByRole('button', { name: /^Summary/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Proposed')).not.toBeInTheDocument()
   })
 
   it('opens every section on "Expand all"', () => {

@@ -29,7 +29,8 @@ type SummarySectionProps = {
 }
 
 const SummarySection = ({ summary, typeTag, action, sections, renderParty }: SummarySectionProps): ReactElement => {
-  const section = useSectionOpen(sections)
+  // Open on first view, so the drawer shows what the transaction does before anything else
+  const section = useSectionOpen(sections, true)
   return (
     <PanelSection title="Summary" rightNode={summary.status && <StatusChip status={summary.status} />} {...section}>
       <PanelRow label="Type">
