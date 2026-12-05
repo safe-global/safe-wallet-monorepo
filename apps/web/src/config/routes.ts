@@ -64,6 +64,7 @@ export const AppRoutes = {
     security: '/spaces/security',
     activity: '/spaces/activity',
     policies: '/spaces/policies',
+    reports: '/spaces/reports',
   },
   transactions: {
     tx: '/transactions/tx',

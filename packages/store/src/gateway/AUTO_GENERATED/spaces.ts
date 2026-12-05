@@ -332,6 +332,18 @@ const injectedRtkApi = api
         }),
         providesTags: ['spaces'],
       }),
+      reportsGetReportsV1: build.query<ReportsGetReportsV1ApiResponse, ReportsGetReportsV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports` }),
+        providesTags: ['spaces'],
+      }),
+      reportsGetReportV1: build.query<ReportsGetReportV1ApiResponse, ReportsGetReportV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports/${queryArg.period}` }),
+        providesTags: ['spaces'],
+      }),
+      reportsGetStatementV1: build.query<ReportsGetStatementV1ApiResponse, ReportsGetStatementV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports/${queryArg.period}/statement` }),
+        providesTags: ['spaces'],
+      }),
     }),
     overrideExisting: false,
   })
@@ -655,6 +667,25 @@ export type SpacePoliciesGetPendingPoliciesV1ApiArg = {
   safes?: string[]
   /** Also report the queued `setGuard` and `setModuleGuard` calls that install, replace or remove a `SafePolicyGuard` on each Safe, as `guard-installation` items. */
   includeGuardInstallation?: boolean
+}
+export type ReportsGetReportsV1ApiResponse = /** status 200  */ ReportsDto
+export type ReportsGetReportsV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+}
+export type ReportsGetReportV1ApiResponse = /** status 200  */ ReportDto
+export type ReportsGetReportV1ApiArg = {
+  /** A month that ended, as YYYY-MM, or `now` for the live balances */
+  period: string
+  /** Space UUID */
+  spaceId: string
+}
+export type ReportsGetStatementV1ApiResponse = /** status 200  */ ReportStatementDto
+export type ReportsGetStatementV1ApiArg = {
+  /** A month that ended, as YYYY-MM, or `now` for the live balances */
+  period: string
+  /** Space UUID */
+  spaceId: string
 }
 export type SpaceAddressBookItemDto = {
   name: string
@@ -1921,6 +1952,144 @@ export type PendingDelayedGuardPoliciesDto = {
   /** Unix seconds the change was first seen: when CGW stored its configurations, else when its queued transaction was proposed. Null for a root requested outside the wallet. */
   createdAt: number | null
 }
+export type ReportSummaryDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the read Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live read */
+  capturedAt: string
+  closedAt: string | null
+  /** The period the change is against */
+  previousPeriod: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type ReportsDto = {
+  /** The live balances */
+  now: ReportSummaryDto
+  /** The newest month ends, newest first */
+  periods: ReportSummaryDto[]
+}
+export type SafeBreakdownDto = {
+  chainId: string
+  address: string
+  /** Name in the Workspace address book */
+  name: string | null
+  /** `removed` for a Safe of the period before that is not in this one */
+  status: 'pending' | 'ok' | 'unavailable' | 'removed'
+  /** `tx_service` values tokens only, without positions */
+  source: ('zerion' | 'tx_service') | null
+  fetchedAt: string | null
+  /** A decimal string */
+  total: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type NetworkBreakdownDto = {
+  chainId: string
+  /** A decimal string */
+  total: string
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type AssetBreakdownDto = {
+  /** A shared ID for a token known on several networks, such as `USDC`, else `{chainId}:{tokenAddress}` or `{chainId}:native` */
+  assetId: string
+  symbol: string
+  name: string
+  /** `wallet` for a token, else the position type */
+  type: string
+  protocol: string | null
+  chainIds: string[]
+  /** Negative for debt */
+  quantity: string
+  /** Negative for debt; null when no holding has a price */
+  value: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  quantityChange: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  valueChange: string | null
+}
+export type ReportDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the read Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live read */
+  capturedAt: string
+  closedAt: string | null
+  /** The period the change is against */
+  previousPeriod: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+  /** Whether both periods are complete and in the same currency; the changes are null otherwise */
+  comparable: boolean
+  bySafe: SafeBreakdownDto[]
+  byNetwork: NetworkBreakdownDto[]
+  byAsset: AssetBreakdownDto[]
+}
+export type HoldingDto = {
+  chainId: string
+  /** Null for the native token */
+  tokenAddress: string | null
+  type: string
+  protocol: string | null
+  symbol: string
+  name: string
+  /** Negative for debt */
+  quantity: string
+  /** Unit price; null when the source gives none, as for every DeFi position, whose value is still set */
+  price: string | null
+  /** Negative for debt */
+  value: string | null
+}
+export type StatementSafeDto = {
+  chainId: string
+  address: string
+  /** Name in the Workspace address book */
+  name: string | null
+  /** `removed` for a Safe of the period before that is not in this one */
+  status: 'pending' | 'ok' | 'unavailable' | 'removed'
+  /** `tx_service` values tokens only, without positions */
+  source: ('zerion' | 'tx_service') | null
+  fetchedAt: string | null
+  /** A decimal string */
+  total: string | null
+  /** Empty when the Safe was not read */
+  holdings: HoldingDto[]
+}
+export type ReportStatementDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the read Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live read */
+  capturedAt: string
+  closedAt: string | null
+  safes: StatementSafeDto[]
+}
 export const {
   useAddressBooksGetAddressBookItemsV1Query,
   useLazyAddressBooksGetAddressBookItemsV1Query,
@@ -1981,4 +2150,10 @@ export const {
   useLazySpacePoliciesGetActivePoliciesV1Query,
   useSpacePoliciesGetPendingPoliciesV1Query,
   useLazySpacePoliciesGetPendingPoliciesV1Query,
+  useReportsGetReportsV1Query,
+  useLazyReportsGetReportsV1Query,
+  useReportsGetReportV1Query,
+  useLazyReportsGetReportV1Query,
+  useReportsGetStatementV1Query,
+  useLazyReportsGetStatementV1Query,
 } = injectedRtkApi

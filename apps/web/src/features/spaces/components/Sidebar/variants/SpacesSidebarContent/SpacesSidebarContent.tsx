@@ -26,6 +26,7 @@ export const SpacesSidebarContent = ({
   const isAuditLogEnabled = useHasFeature(FEATURES.SPACE_AUDIT_LOG)
   const isTransactionsEnabled = useHasFeature(FEATURES.SPACE_TRANSACTIONS)
   const isPoliciesEnabled = useHasFeature(FEATURES.POLICIES)
+  const isReportsEnabled = useHasFeature(FEATURES.WORKSPACE_REPORTS)
   const isAnnounced = useIsSafeProAnnouncementEnabled()
   const isSafePro = useIsSafeProEnabled()
 
@@ -57,13 +58,22 @@ export const SpacesSidebarContent = ({
             [AppRoutes.spaces.activity, isAuditLogEnabled],
             [AppRoutes.spaces.transactions, isTransactionsEnabled],
             [AppRoutes.spaces.policies, isPoliciesEnabled],
+            [AppRoutes.spaces.reports, isReportsEnabled],
             [AppRoutes.spaces.plans, isAnnounced || isSafePro],
           ] as const
         )
           .filter(([, isEnabled]) => isEnabled === false)
           .map(([href]) => href),
       ),
-    [isSecurityHubEnabled, isAuditLogEnabled, isTransactionsEnabled, isPoliciesEnabled, isAnnounced, isSafePro],
+    [
+      isSecurityHubEnabled,
+      isAuditLogEnabled,
+      isTransactionsEnabled,
+      isPoliciesEnabled,
+      isReportsEnabled,
+      isAnnounced,
+      isSafePro,
+    ],
   )
 
   const filteredSetupGroup = useMemo(
