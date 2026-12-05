@@ -114,7 +114,8 @@ export type SectionsState = { mode: SectionsMode; version: number }
 export type QueueTxDrawerModel = {
   id: string
   nonce?: number
-  header: { safeName: string; safeAddress: string; subtitle: string }
+  /** `title` is what the transaction does, e.g. "Send 500 USDC"; `subtitle` is "Safe · Nonce #n · Network" */
+  header: { title: string; safeAddress: string; subtitle: string }
   alerts: QueueTxAlert[]
   summary: QueueTxSummary
   conflicts: QueueTxConflicts
