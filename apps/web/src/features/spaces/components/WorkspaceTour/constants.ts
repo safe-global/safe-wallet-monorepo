@@ -1,6 +1,7 @@
 import { ArrowRightLeft, Coins, LayoutGrid, Settings, TrendingUp, UsersRound, WalletCards } from 'lucide-react'
 import { TOUR_TARGETS, type TourTarget } from '@safe-global/views/features/spaces/components/WorkspaceTour/tourTargets'
 import { AppRoutes } from '@/config/routes'
+import { spacesMainNavigation, spacesSetupGroup } from '../Sidebar/config'
 import { getSidebarItemTestId } from '../Sidebar/utils'
 import type { TourNextActionLink, TourStep } from './types'
 
@@ -8,7 +9,13 @@ const byTestId = (testId: string) => `[data-testid="${testId}"]`
 
 const byTourTarget = (target: TourTarget) => `[data-tour="${target}"]`
 
-const sidebarItem = (label: string) => byTestId(getSidebarItemTestId(label))
+const SIDEBAR_ITEMS = [...spacesMainNavigation, ...spacesSetupGroup.items]
+
+const sidebarItem = (href: string) => {
+  const item = SIDEBAR_ITEMS.find((candidate) => candidate.href === href)
+  if (!item) throw new Error(`The workspace sidebar has no item that links to ${href}`)
+  return byTestId(getSidebarItemTestId(item.label))
+}
 
 const selectedTab = (target: TourTarget) => `${byTourTarget(target)}[aria-selected="true"]`
 
@@ -46,7 +53,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: AppRoutes.spaces.safeAccounts,
     anchor: `${byTourTarget(TOUR_TARGETS.safeAccountsList)} ${byTestId('account-table-row')}, ${byTourTarget(TOUR_TARGETS.safeAccountsEmpty)}`,
     emptyState: byTourTarget(TOUR_TARGETS.safeAccountsEmpty),
-    sidebarItem: sidebarItem('Safe accounts'),
+    sidebarItem: sidebarItem(AppRoutes.spaces.safeAccounts),
     placement: { side: 'bottom', align: 'start' },
     title: 'Open a Safe to work inside it',
     body: 'The workspace is your overview. Everything for a single Safe lives inside that Safe:',
@@ -64,7 +71,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: AppRoutes.spaces.addressBook,
     tabToClick: byTourTarget(TOUR_TARGETS.workspaceContactsTab),
     anchor: selectedTab(TOUR_TARGETS.workspaceContactsTab),
-    sidebarItem: sidebarItem('Address book'),
+    sidebarItem: sidebarItem(AppRoutes.spaces.addressBook),
     placement: { side: 'bottom', align: 'start' },
     title: 'Workspace contacts',
     body: 'Address book entries everyone in the workspace can see.',
@@ -75,7 +82,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: AppRoutes.spaces.addressBook,
     tabToClick: byTourTarget(TOUR_TARGETS.localContactsTab),
     anchor: selectedTab(TOUR_TARGETS.localContactsTab),
-    sidebarItem: sidebarItem('Address book'),
+    sidebarItem: sidebarItem(AppRoutes.spaces.addressBook),
     placement: { side: 'bottom', align: 'start' },
     title: 'Local contacts',
     body: 'Only you see these, and only in this browser.',
@@ -85,7 +92,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'replay',
     route: AppRoutes.spaces.settingsGeneral,
     anchor: byTourTarget(TOUR_TARGETS.takeTour),
-    sidebarItem: sidebarItem('Settings'),
+    sidebarItem: sidebarItem(AppRoutes.spaces.settings),
     placement: { side: 'bottom', align: 'end' },
     title: 'Take the tour again',
     body: 'Replay it anytime from Settings.',
