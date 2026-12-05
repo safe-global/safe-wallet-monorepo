@@ -11,6 +11,7 @@ import { moneyOrDash } from './reportRows'
 import { EMPTY_CHART, toChart } from './reportChart'
 import { isNoSubscriptionError, toReportsError } from './reportErrors'
 import { useReportRows } from './useReportRows'
+import { useReportExport } from './csv/useReportExport'
 
 // A report that loaded stays on screen when a refetch fails; only a lapsed subscription replaces it
 const statusOf = (reports: ReportsDto | undefined, error: unknown): ReportsPageProps['status'] => {
@@ -48,8 +49,6 @@ const useSpaceNavigation = (spaceId: string) => {
   }
 }
 
-const noop = () => {}
-
 /**
  * The props of the Workspace reports page.
  *
@@ -71,6 +70,7 @@ export const useWorkspaceReports = (spaceId: string): ReportsPageProps => {
   const isAdmin = useIsAdmin(spaceId)
   const { copy } = useCopyToClipboard()
   const navigation = useSpaceNavigation(spaceId)
+  const reportExport = useReportExport(spaceId)
 
   const chart = useMemo(() => (reports ? toChart(reports.now, reports.periods) : EMPTY_CHART), [reports])
   const now = reports?.now
@@ -96,8 +96,6 @@ export const useWorkspaceReports = (spaceId: string): ReportsPageProps => {
       refetchNow?.()
     },
     onReload: refetch,
-    onExport: noop,
-    onCloseStatement: noop,
-    onDownload: noop,
+    ...reportExport,
   }
 }
