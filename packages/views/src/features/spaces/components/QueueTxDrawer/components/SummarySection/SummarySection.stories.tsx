@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import SummarySection from './SummarySection'
-import { baseModel, EXPANDED_SECTIONS, renderStoryParty, storySlots } from '../../storyData'
+import { baseModel, EXPANDED_SECTIONS, renderStoryParty } from '../../storyData'
 
 const meta = {
   title: 'Features/Spaces/Transactions/QueueTxDrawer/SummarySection',
@@ -15,8 +15,6 @@ const meta = {
   ],
   args: {
     summary: baseModel.summary,
-    typeTag: storySlots.typeTag,
-    action: storySlots.action,
     sections: EXPANDED_SECTIONS,
     renderParty: renderStoryParty,
   },

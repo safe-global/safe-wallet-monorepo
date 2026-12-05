@@ -1,9 +1,6 @@
 import type { ReactElement } from 'react'
 import Identicon from '@safe-global/views/components/common/Identicon'
-import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
-import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
-import QueueTypeTag from '@safe-global/views/features/spaces/components/SpaceQueue/QueueTypeTag'
 import RowActionsMenuView from '@safe-global/views/features/spaces/components/SpaceQueue/RowActionsMenuView'
 import PartyIdentity from './components/PartyIdentity'
 import PartyInline from './components/PartyInline'
@@ -55,13 +52,6 @@ export const storySecurity: QueueTxSecurity = {
 }
 
 export const storySlots = {
-  typeTag: (
-    <QueueTypeTag title="Send" hint="Transfers tokens out of this Safe.">
-      <ArrowUpRight className="size-4 text-destructive" strokeWidth={ICON_STROKE} />
-      <span className="min-w-0 truncate">Send</span>
-    </QueueTypeTag>
-  ),
-  action: <span>2,500 USDC</span>,
   security: storySecurity,
 }
 
@@ -76,12 +66,7 @@ export const baseModel: QueueTxDrawerModel = {
   alerts: [],
   summary: {
     status: { label: 'Ready to sign', tone: 'success', hint: 'Your signature is the last one needed.' },
-    rows: [
-      { label: 'From', value: { kind: 'party', party: { address: SAFE_ADDRESS, name: 'Treasury' } } },
-      { label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } },
-    ],
-    proposed: 'Nov 30, 2026 - 10:12:03 AM · 2 days ago',
-    createdBy: { kind: 'party', party: { address: OWNER_A, name: 'Alice' }, inline: true },
+    rows: [{ label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } }],
   },
   conflicts: { sameNonce: [], flags: [] },
   hint: 'Yours is the last signature. You can execute right after.',

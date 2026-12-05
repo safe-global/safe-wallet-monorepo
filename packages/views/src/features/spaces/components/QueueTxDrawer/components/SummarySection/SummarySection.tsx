@@ -1,10 +1,10 @@
-import type { ReactElement, ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
 import { Badge, BadgeDot } from '@safe-global/views/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import type { QueueTxStatus, QueueTxSummary, SectionsState } from '../../types'
 import { PanelRow, PanelSection, useSectionOpen } from '../Panel'
-import RowValue, { renderRows, type RenderParty } from '../RowValue'
+import { renderRows, type RenderParty } from '../RowValue'
 
 const StatusChip = ({ status }: { status: QueueTxStatus }): ReactElement => (
   <Tooltip>
@@ -20,22 +20,17 @@ const StatusChip = ({ status }: { status: QueueTxStatus }): ReactElement => (
 
 type SummarySectionProps = {
   summary: QueueTxSummary
-  /** The queue row's type tag */
-  typeTag: ReactNode
-  /** The queue row's summary, such as the amount sent */
-  action: ReactNode
   sections: SectionsState
   renderParty: RenderParty
 }
 
-const SummarySection = ({ summary, typeTag, action, sections, renderParty }: SummarySectionProps): ReactElement => {
+/** Only what the header doesn't say: the header carries the type and amount, the footer who created it */
+const SummarySection = ({ summary, sections, renderParty }: SummarySectionProps): ReactElement | null => {
   // Open on first view, so the drawer shows what the transaction does before anything else
   const section = useSectionOpen(sections, true)
+  if (!summary.status && !summary.app && summary.rows.length === 0) return null
   return (
     <PanelSection title="Summary" rightNode={summary.status && <StatusChip status={summary.status} />} {...section}>
-      <PanelRow label="Type">
-        <span className="flex justify-end">{typeTag}</span>
-      </PanelRow>
       {summary.app && (
         <PanelRow label="App">
           <span className="flex items-center justify-end gap-2">
@@ -47,14 +42,7 @@ const SummarySection = ({ summary, typeTag, action, sections, renderParty }: Sum
           </span>
         </PanelRow>
       )}
-      <PanelRow label="Action">
-        <span className="flex min-w-0 justify-end">{action}</span>
-      </PanelRow>
       {renderRows(summary.rows, renderParty)}
-      <PanelRow label="Proposed">{summary.proposed}</PanelRow>
-      <PanelRow label="Created by" stacked={summary.createdBy.kind === 'party'}>
-        <RowValue value={summary.createdBy} renderParty={renderParty} />
-      </PanelRow>
     </PanelSection>
   )
 }

@@ -77,6 +77,13 @@ export const SwapOrder: Story = {
     model: {
       ...baseModel,
       header: { ...baseModel.header, title: 'Swap WETH for USDC' },
+      summary: {
+        ...baseModel.summary,
+        rows: [
+          { label: 'Sell', value: { kind: 'token', amount: '1 WETH' } },
+          { label: 'Buy', value: { kind: 'token', amount: '3,000 USDC', detail: 'minimum' } },
+        ],
+      },
       typeSection: TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER],
     },
   },

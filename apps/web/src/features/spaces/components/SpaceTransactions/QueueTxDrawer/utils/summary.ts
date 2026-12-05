@@ -1,8 +1,4 @@
-import type {
-  AddressInfo,
-  SettingsChangeTransaction,
-  Transaction,
-} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SettingsChangeTransaction, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { QueueTxRow, QueueTxValue } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
 import { maybePlural } from '@safe-global/utils/utils/formatters'
 import {
@@ -15,7 +11,6 @@ import {
   isLifiSwapTxInfo,
   isMigrateToL2TxInfo,
   isMultiSendTxInfo,
-  isMultisigDetailedExecutionInfo,
   isMultisigExecutionInfo,
   isNestedConfirmationTxInfo,
   isOrderTxInfo,
@@ -29,12 +24,10 @@ import {
 } from '@/utils/transaction-guards'
 import { formatQueueAmount, getNonce, getQueueAmount, getSettingsSummary } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
-import { LOADING, partyValue, text, tokenValue, toParty } from './format'
+import { LOADING, partyValue, text, tokenValue } from './format'
 
 const LIFI = 'LI.FI'
 const KILN = 'Kiln'
-
-const safeParty = (source: DrawerTxSource): AddressInfo => ({ value: source.safeAddress })
 
 const network = (name: string, logoUri?: string | null, tone?: 'warning'): QueueTxValue => ({
   kind: 'network',
@@ -46,10 +39,9 @@ const network = (name: string, logoUri?: string | null, tone?: 'warning'): Queue
 const thisNetwork = (source: DrawerTxSource): QueueTxValue =>
   network(source.chain?.chainName ?? `Chain ${source.chainId}`, source.chain?.chainLogoUri)
 
-/** Who or what the transaction goes from and to */
+/** Who or what the transaction goes to or comes from. This Safe and its network are in the header, so they're left out */
 export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
   const { txInfo } = source.tx
-  const from = { label: 'From', value: partyValue(safeParty(source)) }
 
   if (isOrderTxInfo(txInfo)) {
     // An unknown side can't say which amount is the bound, so neither is qualified
@@ -62,14 +54,12 @@ export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
         label: 'Buy',
         value: tokenValue(txInfo.buyAmount, txInfo.buyToken, txInfo.kind === 'sell' ? 'minimum' : undefined),
       },
-      { label: 'Network', value: thisNetwork(source) },
     ]
   }
   if (isLifiSwapTxInfo(txInfo)) {
     return [
       { label: 'Sell', value: tokenValue(txInfo.fromAmount, txInfo.fromToken) },
       { label: 'Buy', value: tokenValue(txInfo.toAmount, txInfo.toToken, 'minimum') },
-      { label: 'Network', value: thisNetwork(source) },
     ]
   }
   if (isBridgeOrderTxInfo(txInfo)) {
@@ -84,30 +74,20 @@ export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
       },
     ]
   }
-  if (isSettingsChangeTxInfo(txInfo) || isCancellationTxInfo(txInfo) || isMigrateToL2TxInfo(txInfo)) {
-    return [{ label: 'Safe', value: partyValue(safeParty(source)) }]
-  }
+  if (isSettingsChangeTxInfo(txInfo) || isCancellationTxInfo(txInfo) || isMigrateToL2TxInfo(txInfo)) return []
   if (isTransferTxInfo(txInfo)) {
     return isIncomingTransfer(txInfo)
-      ? [
-          { label: 'From', value: partyValue(txInfo.sender) },
-          { label: 'To', value: partyValue(safeParty(source)) },
-        ]
-      : [from, { label: 'To', value: partyValue(txInfo.recipient) }]
+      ? [{ label: 'From', value: partyValue(txInfo.sender) }]
+      : [{ label: 'To', value: partyValue(txInfo.recipient) }]
   }
-  if (isAnyStakingTxInfo(txInfo)) return [from, { label: 'Via', value: text(KILN) }]
+  if (isAnyStakingTxInfo(txInfo)) return [{ label: 'Via', value: text(KILN) }]
   if (isVaultDepositTxInfo(txInfo) || isVaultRedeemTxInfo(txInfo)) {
     const vault = partyValue({ value: txInfo.vaultInfo.address, name: txInfo.vaultInfo.name })
-    return isVaultDepositTxInfo(txInfo)
-      ? [from, { label: 'To', value: vault }]
-      : [
-          { label: 'From', value: vault },
-          { label: 'To', value: partyValue(safeParty(source)) },
-        ]
+    return [{ label: isVaultDepositTxInfo(txInfo) ? 'To' : 'From', value: vault }]
   }
   // Read afresh: the guards above narrow `txInfo` past what a custom call can be
   const custom = source.tx.txInfo
-  return isCustomTxInfo(custom) ? [from, { label: 'To', value: partyValue(custom.to) }] : []
+  return isCustomTxInfo(custom) ? [{ label: 'To', value: partyValue(custom.to) }] : []
 }
 
 const threshold = (tx: Transaction): number | undefined =>
@@ -219,17 +199,6 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
   }
   if (isMigrateToL2TxInfo(txInfo)) return [{ label: 'Change', value: text('Migrate base contract') }]
   return []
-}
-
-/** Who created it, once the details say: a delegated proposer first, as the transaction details show it */
-export const getCreatedBy = (source: DrawerTxSource): QueueTxValue => {
-  if (source.detailsLoading) return LOADING
-  const info = source.details?.detailedExecutionInfo
-  if (!isMultisigDetailedExecutionInfo(info)) return text('Unknown', 'muted')
-  const { proposedByDelegate, proposer } = info
-  const creator = proposedByDelegate ?? proposer
-  if (!creator) return text('Unknown', 'muted')
-  return { kind: 'party', party: toParty(creator), inline: true, tag: proposedByDelegate ? 'Proposer' : undefined }
 }
 
 /** Batch, swap order and contract call details are long, so they get their own section */

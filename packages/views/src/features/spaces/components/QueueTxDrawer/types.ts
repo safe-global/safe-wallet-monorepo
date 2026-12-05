@@ -29,10 +29,8 @@ export type QueueTxStatus = { label: string; tone: 'success' | 'warning'; hint: 
 export type QueueTxSummary = {
   status?: QueueTxStatus
   app?: { name: string; logoUri?: string }
-  /** The rows after Action: who the transaction goes from and to, then the details of its type */
+  /** Who the transaction goes to or comes from, when that isn't this Safe, then the details of its type */
   rows: QueueTxRow[]
-  proposed: string
-  createdBy: QueueTxValue
 }
 
 export type QueueTxRunsAfter = {

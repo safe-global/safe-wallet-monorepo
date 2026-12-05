@@ -22,10 +22,6 @@ import TransactionDataSection from './components/TransactionDataSection'
 import { TypeSection } from './variants'
 
 type QueueTxDrawerSlots = {
-  /** The queue row's type tag */
-  typeTag: ReactNode
-  /** The queue row's summary */
-  action: ReactNode
   security: QueueTxSecurity
   primary?: ReactNode
   menu?: ReactNode
@@ -140,13 +136,7 @@ export const QueueTxDrawerContent = ({
             />
           )}
           <StatusAlerts alerts={model.alerts} />
-          <SummarySection
-            summary={model.summary}
-            typeTag={slots.typeTag}
-            action={slots.action}
-            sections={sections}
-            renderParty={renderParty}
-          />
+          <SummarySection summary={model.summary} sections={sections} renderParty={renderParty} />
           <ConflictsSection conflicts={model.conflicts} nonce={model.nonce} sections={sections} />
           <SecuritySection security={slots.security} sections={sections} />
           <TypeSection {...model.typeSection} sections={sections} renderParty={renderParty} />

@@ -5,7 +5,7 @@ import {
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { QueueTxDrawerModel } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
-import { formatDateTime, formatTimeInWords } from '@safe-global/utils/utils/date'
+import { formatDateTime } from '@safe-global/utils/utils/date'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { useSetsUntrustedFallbackHandler } from '@/components/tx/confirmation-views/SettingsChange/UntrustedFallbackHandlerTxAlert'
 import useIsExpiredSwap from '@/features/swap/public/hooks/useIsExpiredSwap'
@@ -26,7 +26,7 @@ import { getAlerts, getConflicts, getMissingNonce } from '../utils/conflicts'
 import { getTxHeadline } from '../utils/headline'
 import { getKnownNestedOwner, getSignatures, getWaitingOn } from '../utils/signatures'
 import { getSummaryStatus } from '../utils/status'
-import { getCreatedBy, getFlowRows, getTypeRows } from '../utils/summary'
+import { getFlowRows, getTypeRows } from '../utils/summary'
 import { getTechnical } from '../utils/technical'
 import { getTypeSection } from '../utils/typeSection'
 
@@ -140,8 +140,6 @@ export const useQueueTxDrawerModel = ({
       }),
       app: tx.safeAppInfo ? { name: tx.safeAppInfo.name, logoUri: tx.safeAppInfo.logoUri ?? undefined } : undefined,
       rows: [...getFlowRows(source), ...getTypeRows(source, native)],
-      proposed: `${formatDateTime(tx.timestamp)} · ${formatTimeInWords(tx.timestamp)}`,
-      createdBy: getCreatedBy(source),
     },
     conflicts: getConflicts({ entry, all, warnings, details, native, onOpen }),
     note:
