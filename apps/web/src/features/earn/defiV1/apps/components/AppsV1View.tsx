@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState, type SyntheticEvent } from 'react'
 import { useRouter } from 'next/router'
-import { Plus } from 'lucide-react'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
-import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { AddCustomAppModal } from '@/components/safe-apps/AddCustomAppModal'
 import SafeAppsZeroResultsPlaceholder from '@/components/safe-apps/SafeAppsZeroResultsPlaceholder'
@@ -28,6 +26,7 @@ import { AppPreviewDrawer } from './AppPreviewDrawer'
 import { AppsGrid } from './AppsGrid'
 import { AppsTable } from './AppsTable'
 import { AppsToolbar } from './AppsToolbar'
+import { BuiltInCards } from './BuiltInCards'
 
 const COPY = APPS_V1_COPY
 const IDLE_BALANCES = idleByAsset(summariseTreasury(TREASURY_TOTAL, initialPositions({ scope: 'safe' })).idle, IDLE_MIX)
@@ -76,7 +75,14 @@ export const AppsV1View = ({
   const [hubTab, setHubTab] = useState<HubTab>('swap')
   const [isMoving, setIsMoving] = useState(false)
   const [isAddingCustom, setIsAddingCustom] = useState(false)
-  const categories = useMemo(() => getUniqueTags(allApps), [allApps])
+  const categories = useMemo(
+    () =>
+      getUniqueTags(allApps).map((value) => ({
+        value,
+        count: allApps.filter((app) => app.tags.includes(value)).length,
+      })),
+    [allApps],
+  )
 
   const chainName = useCallback(
     (id: string) => configs.find((chain) => chain.chainId === id)?.chainName ?? `Chain ${id}`,
@@ -141,15 +147,11 @@ export const AppsV1View = ({
 
   return (
     <div className="flex flex-col gap-4 pt-5" data-testid="apps-v1">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Typography as="h1" variant="h3">
-          {COPY.title}
-        </Typography>
-        <Button variant="outline" onClick={() => setIsAddingCustom(true)} data-testid="add-custom-app">
-          <Plus />
-          {COPY.addCustom}
-        </Button>
-      </div>
+      <Typography as="h1" variant="h3">
+        {COPY.title}
+      </Typography>
+
+      <BuiltInCards onOpen={onSelect} />
 
       <AppsToolbar
         onQuery={onQuery}
@@ -162,6 +164,7 @@ export const AppsV1View = ({
         onGroupBy={setGroupBy}
         view={view}
         onView={setView}
+        onNew={() => setIsAddingCustom(true)}
       />
 
       {view === 'table' ? (
@@ -177,7 +180,6 @@ export const AppsV1View = ({
         <AppsGrid
           groups={groups}
           isPinned={isPinned}
-          onOpen={onOpen}
           onTogglePin={togglePin}
           onClickApp={onClickApp}
           onPreview={openPreview}

@@ -133,7 +133,7 @@ export const toRow = (app: SafeApp, custom = false): AppRow => {
 const matchesQuery = (row: AppRow, query: string) =>
   !query || `${row.name} ${row.does}`.toLowerCase().includes(query.trim().toLowerCase())
 
-/** Remote apps arrive already filtered; built-ins and custom apps get the same search, category and batch checks here. */
+/** Remote apps arrive already filtered; custom apps get the same search, category and batch checks here. */
 export const buildRows = ({
   filteredApps,
   customApps,
@@ -147,20 +147,15 @@ export const buildRows = ({
   categories: string[]
   batchOnly: boolean
 }): AppRow[] => {
-  const builtIns = categories.length > 0 || batchOnly ? [] : BUILT_INS.filter((row) => matchesQuery(row, query))
   const custom = customApps
     .filter((app) => !batchOnly || isOptimizedForBatchTransactions(app))
     .filter((app) => categories.length === 0 || app.tags.some((tag) => categories.includes(tag)))
     .map((app) => toRow(app, true))
     .filter((row) => matchesQuery(row, query))
-  return [...builtIns, ...filteredApps.map((app) => toRow(app)), ...custom]
+  return [...filteredApps.map((app) => toRow(app)), ...custom]
 }
 
-const builtInRank = (row: AppRow) =>
-  row.builtIn ? BUILT_INS.findIndex((item) => item.id === row.id) : BUILT_INS.length
-
-const byRank = (a: AppRow, b: AppRow) =>
-  builtInRank(a) - builtInRank(b) || (b.users ?? 0) - (a.users ?? 0) || a.name.localeCompare(b.name)
+const byRank = (a: AppRow, b: AppRow) => (b.users ?? 0) - (a.users ?? 0) || a.name.localeCompare(b.name)
 
 const byNetwork = (rows: AppRow[], chainName: (chainId: string) => string, currentChainId: string): AppGroup[] => {
   const chainIds = [...new Set(rows.flatMap((row) => row.chainIds))]
@@ -191,10 +186,10 @@ export const groupApps = (
     jobTitle: (job: Job) => string
     chainName: (chainId: string) => string
     currentChainId: string
-    titles: { safe: string; pinned: string; others: string; custom: string }
+    titles: { pinned: string; others: string; custom: string }
   },
 ): AppGroup[] => {
-  const listed = rows.filter((row) => !row.custom && !row.builtIn)
+  const listed = rows.filter((row) => !row.custom)
   const isPinned = (row: AppRow) => Boolean(row.app && pinnedIds.has(row.app.id))
   const groups: AppGroup[] =
     groupBy === 'job'
@@ -205,9 +200,8 @@ export const groupApps = (
             { key: 'pinned', title: titles.pinned, rows: listed.filter(isPinned) },
             { key: 'others', title: titles.others, rows: listed.filter((row) => !isPinned(row)) },
           ]
-  const safe = { key: 'safe', title: titles.safe, rows: rows.filter((row) => row.builtIn) }
   const custom = { key: 'custom', title: titles.custom, rows: rows.filter((row) => row.custom) }
-  return [safe, ...groups, custom]
+  return [...groups, custom]
     .filter((group) => group.rows.length > 0)
     .map((group) => ({ ...group, rows: [...group.rows].sort(byRank) }))
 }

@@ -77,7 +77,7 @@ type Story = StoryObj<typeof meta>
 export const Table: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByTestId('app-row-built-in-treasury')
+    await canvas.findByTestId('app-card-built-in-treasury')
     await canvas.findByText('Grow idle funds')
   },
 }
@@ -85,7 +85,7 @@ export const Table: Story = {
 export const SwapOpensHub: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByTestId('open-built-in-swap'))
+    await userEvent.click(await canvas.findByTestId('app-card-built-in-swap'))
     const dialog = await within(canvasElement.ownerDocument.body).findByTestId('move-funds-dialog')
     await expect(dialog).toBeVisible()
   },
