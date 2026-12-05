@@ -1,4 +1,5 @@
-import { startTransition, useState } from 'react'
+import { startTransition, useState, type ReactNode } from 'react'
+import { ArrowUpRight, Code, Layers, Repeat } from 'lucide-react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { expect, fn, screen, userEvent } from 'storybook/test'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -21,7 +22,15 @@ import {
   TYPE_SECTIONS,
 } from './storyData'
 
-const DrawerStory = ({ model, withPrimary = true }: { model: QueueTxDrawerModel; withPrimary?: boolean }) => {
+const DrawerStory = ({
+  model,
+  withPrimary = true,
+  typeIcon = <ArrowUpRight className="text-destructive" />,
+}: {
+  model: QueueTxDrawerModel
+  withPrimary?: boolean
+  typeIcon?: ReactNode
+}) => {
   const [sections, setSections] = useState<SectionsState>(DEFAULT_SECTIONS)
   return (
     <QueueTxDrawer open onClose={fn()} ariaLabel={`Transaction #${model.nonce}`}>
@@ -29,6 +38,7 @@ const DrawerStory = ({ model, withPrimary = true }: { model: QueueTxDrawerModel;
         model={model}
         slots={{
           ...storySlots,
+          typeIcon,
           primary: withPrimary ? <Button>Sign</Button> : undefined,
           menu: renderStoryMenu(withPrimary ? 'ghost' : 'outline'),
         }}
@@ -63,15 +73,43 @@ type Story = StoryObj<typeof meta>
 export const Transfer: Story = { args: { model: baseModel } }
 
 export const Batch: Story = {
-  args: { model: { ...baseModel, typeSection: TYPE_SECTIONS[TypeSectionKind.BATCH] } },
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Batch of 12 actions' },
+      typeSection: TYPE_SECTIONS[TypeSectionKind.BATCH],
+    },
+    typeIcon: <Layers />,
+  },
 }
 
 export const SwapOrder: Story = {
-  args: { model: { ...baseModel, typeSection: TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER] } },
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Swap WETH for USDC' },
+      summary: {
+        ...baseModel.summary,
+        rows: [
+          { label: 'Sell', value: { kind: 'token', amount: '1 WETH' } },
+          { label: 'Buy', value: { kind: 'token', amount: '3,000 USDC', detail: 'minimum' } },
+        ],
+      },
+      typeSection: TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER],
+    },
+    typeIcon: <Repeat />,
+  },
 }
 
 export const ContractCall: Story = {
-  args: { model: { ...baseModel, typeSection: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL] } },
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Call setApprovalForAll' },
+      typeSection: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL],
+    },
+    typeIcon: <Code />,
+  },
 }
 
 export const ConflictsAndChecks: Story = { args: { model: conflictsModel, withPrimary: false } }

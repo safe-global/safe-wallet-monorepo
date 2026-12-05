@@ -25,8 +25,6 @@ const renderContent = (
   const props: QueueTxDrawerContentProps = {
     model,
     slots: {
-      typeTag: <span>Send</span>,
-      action: <span>Send 2,500 USDC</span>,
       security: { simulation: <span>Simulate</span>, verdict: { state: 'notRun', label: 'Not run yet' } },
       primary: <button>Sign</button>,
       menu: <button>More actions</button>,
@@ -88,7 +86,7 @@ describe('QueueTxDrawerContent', () => {
     renderContent(conflictsModel)
 
     expect(screen.getByRole('button', { name: /^Summary/ })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('Proposed')).toBeVisible()
+    expect(screen.getByText('To')).toBeVisible()
     expect(screen.queryByText('Monthly payroll for the design contractors.')).not.toBeInTheDocument()
   })
 
@@ -96,7 +94,21 @@ describe('QueueTxDrawerContent', () => {
     renderContent(conflictsModel, {}, { mode: 'collapsed', version: 1 })
 
     expect(screen.getByRole('button', { name: /^Summary/ })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText('Proposed')).not.toBeInTheDocument()
+    expect(screen.queryByText('To')).not.toBeInTheDocument()
+  })
+
+  it('shows only what the header does not: no type, amount, proposed time or creator', () => {
+    renderContent(baseModel)
+
+    for (const label of ['Type', 'Action', 'From', 'Proposed', 'Created by']) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument()
+    }
+  })
+
+  it('leaves Summary out when it has nothing to show', () => {
+    renderContent({ ...baseModel, summary: { rows: [] } })
+
+    expect(sectionTitles()).toEqual(['Security', 'Transaction data'])
   })
 
   it('opens every section on "Expand all"', () => {
@@ -203,33 +215,28 @@ describe('QueueTxDrawerContent', () => {
     expect(screen.getByText("The actions couldn't load.")).toBeInTheDocument()
   })
 
-  it('shows who created it on one line, with the full address in a tooltip', async () => {
-    const { user } = renderContent(baseModel, {}, { mode: 'expanded', version: 1 })
-
-    const creator = () => screen.getByRole('group', { name: /^Alice, 0x295C/ })
-    // The first hover sets the tooltip up, the next opens it
-    await user.hover(creator())
-    await user.unhover(creator())
-    await user.hover(creator())
-
-    const tooltip = await screen.findByText('0x295CF4F5cA849D5AeE2bc9588759C669B4a13006', {
-      selector: '[data-slot="tooltip-content"] *',
-    })
-    expect(tooltip).toBeInTheDocument()
-  })
-
   it('shows the footer hint', () => {
     renderContent(baseModel)
 
     expect(screen.getByText('Yours is the last signature. You can execute right after.')).toBeInTheDocument()
   })
 
-  it('names the Safe and where the transaction sits in the header', () => {
+  it('titles the header with what the transaction does, then names the Safe and where it sits', () => {
     renderContent(baseModel)
 
     const dialog = screen.getByRole('dialog', { name: 'Transaction #42' })
-    expect(within(dialog).getByText('Treasury')).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: 'Send 2,500 USDC' })).toBeInTheDocument()
+    expect(within(dialog).getByText('Treasury · Nonce #42 · Ethereum')).toBeInTheDocument()
     expect(within(dialog).getByText('3 of 3')).toBeInTheDocument()
+  })
+
+  it('shows the type icon in the header, and the Safe identicon without one', () => {
+    const { unmount, props } = renderContent(baseModel)
+    expect(screen.queryByTestId('queue-tx-type-icon')).not.toBeInTheDocument()
+    unmount()
+
+    renderContent(baseModel, { slots: { ...props.slots, typeIcon: <svg data-testid="send-icon" /> } })
+    expect(within(screen.getByTestId('queue-tx-type-icon')).getByTestId('send-icon')).toBeInTheDocument()
   })
 })
 

@@ -49,15 +49,14 @@ const PartyIdentity = ({
               <ExternalLink strokeWidth={ICON_STROKE} />
             </Button>
           )}
+          {onAddToAddressBook && (
+            <Button variant="ghost-muted" size="icon-xs" aria-label="Add to address book" onClick={onAddToAddressBook}>
+              <BookUser strokeWidth={ICON_STROKE} />
+            </Button>
+          )}
         </span>
       </span>
       <span className="break-all text-left font-mono text-xs text-muted-foreground">{address}</span>
-      {onAddToAddressBook && (
-        <Button variant="outline" size="xs" onClick={onAddToAddressBook}>
-          <BookUser strokeWidth={ICON_STROKE} />
-          Add to address book
-        </Button>
-      )}
     </span>
   </span>
 )

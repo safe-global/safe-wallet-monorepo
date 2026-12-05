@@ -56,19 +56,24 @@ const TYPE_ICONS: Record<QueueTypeLabel, LucideIcon> = {
   Nested: GitMerge,
 }
 
+const QueueTxTypeIcon = ({ tx }: { tx: Transaction }): ReactElement => {
+  const label = getQueueTypeLabel(tx)
+  const Icon = label ? TYPE_ICONS[label] : undefined
+  return Icon ? (
+    <span className={css.txType}>
+      <Icon className="size-4" strokeWidth={ICON_STROKE} />
+    </span>
+  ) : (
+    <TxTypeIcon tx={tx} />
+  )
+}
+
 const QueueTxType = ({ tx }: { tx: Transaction }): ReactElement => {
   const label = getQueueTypeLabel(tx)
   const type = useTransactionType(tx)
-  const Icon = label ? TYPE_ICONS[label] : undefined
   return (
     <QueueTypeTag title={label ?? type.text} hint={getTypeHint(tx)}>
-      {Icon ? (
-        <span className={css.txType}>
-          <Icon className="size-4" strokeWidth={ICON_STROKE} />
-        </span>
-      ) : (
-        <TxTypeIcon tx={tx} />
-      )}
+      <QueueTxTypeIcon tx={tx} />
       <span className="min-w-0 truncate">{label ?? type.text}</span>
     </QueueTypeTag>
   )
@@ -225,6 +230,6 @@ const QueueTxSummary = ({ tx }: { tx: Transaction }): ReactElement => {
   )
 }
 
-const QueueTxDetails = { Type: QueueTxType, Summary: QueueTxSummary }
+const QueueTxDetails = { Type: QueueTxType, TypeIcon: QueueTxTypeIcon, Summary: QueueTxSummary }
 
 export default QueueTxDetails

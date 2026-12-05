@@ -87,8 +87,7 @@ const ScopedQueueTxDrawerContent = ({
       model={{ ...model, hint: getActionHint(action) }}
       renderParty={renderParty}
       slots={{
-        typeTag: <QueueTxDetails.Type tx={tx} />,
-        action: <QueueTxDetails.Summary tx={tx} />,
+        typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
         security: {
           hypernative:
             showHypernative && safeTxHash ? (

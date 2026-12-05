@@ -2,13 +2,8 @@ import type { SettingsChangeTransaction, Transaction } from '@safe-global/store/
 import { chainBuilder } from '@/tests/builders/chains'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
-import {
-  moduleExecutionDetailsBuilder,
-  multisigExecutionDetailsBuilder,
-  transactionDataBuilder,
-  transactionDetailsBuilder,
-} from '@/tests/builders/transactionDetails'
-import { getCreatedBy, getFlowRows, getTypeRows, hasOwnSection } from './summary'
+import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import { getFlowRows, getTypeRows, hasOwnSection } from './summary'
 import {
   addressInfo,
   approveHashTxInfo,
@@ -34,7 +29,6 @@ import {
 } from './test-helpers'
 
 const SAFE_ADDRESS = randomAddress()
-const safeParty = { kind: 'party', party: { address: SAFE_ADDRESS, name: undefined, logoUri: undefined } }
 const creationTxInfo = { type: 'Creation', creator: addressInfo(), transactionHash: '0x' } as Transaction['txInfo']
 
 const withThreshold = (txInfo: Transaction['txInfo'], confirmationsRequired: number): Transaction =>
@@ -49,7 +43,6 @@ describe('getFlowRows', () => {
     expect(flow(swapOrderTxInfo({ kind: 'sell' }))).toEqual([
       { label: 'Sell', value: expect.objectContaining({ kind: 'token', amount: '1 WETH', detail: undefined }) },
       { label: 'Buy', value: expect.objectContaining({ kind: 'token', amount: '3,000 USDC', detail: 'minimum' }) },
-      { label: 'Network', value: { kind: 'network', name: 'Ethereum', logoUri: 'eth.png', tone: undefined } },
     ])
   })
 
@@ -68,23 +61,13 @@ describe('getFlowRows', () => {
   })
 
   it('lists the sell and buy amounts of a TWAP order', () => {
-    expect(flow(twapOrderTxInfo()).map(({ label }) => label)).toEqual(['Sell', 'Buy', 'Network'])
-  })
-
-  it('names the network by its chain id when the chain is unknown', () => {
-    const rows = getFlowRows(drawerSource(queuedTx(swapOrderTxInfo()), { chainId: '100', chain: undefined }))
-
-    expect(rows[2]).toEqual({
-      label: 'Network',
-      value: { kind: 'network', name: 'Chain 100', logoUri: undefined, tone: undefined },
-    })
+    expect(flow(twapOrderTxInfo()).map(({ label }) => label)).toEqual(['Sell', 'Buy'])
   })
 
   it('lists the sell amount and the minimum buy amount of a LI.FI swap', () => {
     expect(flow(lifiSwapTxInfo())).toEqual([
       { label: 'Sell', value: expect.objectContaining({ amount: '2 DAI', detail: undefined }) },
       { label: 'Buy', value: expect.objectContaining({ amount: '1.99 USDC', detail: 'minimum' }) },
-      { label: 'Network', value: expect.objectContaining({ name: 'Ethereum' }) },
     ])
   })
 
@@ -111,25 +94,23 @@ describe('getFlowRows', () => {
     ['settings change', settingsChangeTxInfo({ type: 'CHANGE_THRESHOLD', threshold: 2 })],
     ['rejection', cancellationTxInfo()],
     ['migration', migrateTxInfo()],
-  ])('shows only the Safe for a %s', (_, txInfo) => {
-    expect(flow(txInfo)).toEqual([{ label: 'Safe', value: safeParty }])
+  ])('has no rows for a %s, which acts on this Safe', (_, txInfo) => {
+    expect(flow(txInfo)).toEqual([])
   })
 
-  it('goes from the Safe to the recipient of an outgoing transfer', () => {
+  it('names only the recipient of an outgoing transfer', () => {
     const txInfo = transferTxInfo({ type: 'NATIVE_COIN', value: '1' })
 
     expect(flow(txInfo)).toEqual([
-      { label: 'From', value: safeParty },
       { label: 'To', value: { kind: 'party', party: expect.objectContaining({ address: txInfo.recipient.value }) } },
     ])
   })
 
-  it('goes from the sender to the Safe for an incoming transfer', () => {
+  it('names only the sender of an incoming transfer', () => {
     const txInfo = transferTxInfo({ type: 'NATIVE_COIN', value: '1' }, 'INCOMING')
 
     expect(flow(txInfo)).toEqual([
       { label: 'From', value: { kind: 'party', party: expect.objectContaining({ address: txInfo.sender.value }) } },
-      { label: 'To', value: safeParty },
     ])
   })
 
@@ -137,18 +118,14 @@ describe('getFlowRows', () => {
     ['stake', stakingDepositTxInfo(1)],
     ['withdraw request', stakingExitTxInfo(1)],
     ['claim', stakingWithdrawTxInfo()],
-  ])('goes from the Safe via Kiln for a %s', (_, txInfo) => {
-    expect(flow(txInfo)).toEqual([
-      { label: 'From', value: safeParty },
-      { label: 'Via', value: { kind: 'text', text: 'Kiln', tone: undefined } },
-    ])
+  ])('goes via Kiln for a %s', (_, txInfo) => {
+    expect(flow(txInfo)).toEqual([{ label: 'Via', value: { kind: 'text', text: 'Kiln', tone: undefined } }])
   })
 
-  it('goes from the Safe to the vault for a deposit', () => {
+  it('goes to the vault for a deposit', () => {
     const txInfo = vaultDepositTxInfo('Morpho')
 
     expect(flow(txInfo)).toEqual([
-      { label: 'From', value: safeParty },
       {
         label: 'To',
         value: { kind: 'party', party: { address: txInfo.vaultInfo.address, name: 'Morpho', logoUri: undefined } },
@@ -156,7 +133,7 @@ describe('getFlowRows', () => {
     ])
   })
 
-  it('goes from the vault to the Safe for a withdrawal', () => {
+  it('comes from the vault for a withdrawal', () => {
     const txInfo = vaultRedeemTxInfo('Morpho')
 
     expect(flow(txInfo)).toEqual([
@@ -164,15 +141,13 @@ describe('getFlowRows', () => {
         label: 'From',
         value: { kind: 'party', party: { address: txInfo.vaultInfo.address, name: 'Morpho', logoUri: undefined } },
       },
-      { label: 'To', value: safeParty },
     ])
   })
 
-  it('goes from the Safe to the called contract for a contract call', () => {
+  it('names the called contract for a contract call', () => {
     const to = addressInfo('Uniswap')
 
     expect(flow(customTxInfo({ to }))).toEqual([
-      { label: 'From', value: safeParty },
       { label: 'To', value: { kind: 'party', party: { address: to.value, name: 'Uniswap', logoUri: undefined } } },
     ])
   })
@@ -435,92 +410,6 @@ describe('getTypeRows', () => {
     ['creation', creationTxInfo],
   ])('has no rows for a %s, which has its own section or nothing to show', (_, txInfo) => {
     expect(rows(queuedTx(txInfo))).toEqual([])
-  })
-})
-
-describe('getCreatedBy', () => {
-  const tx = queuedTx(customTxInfo())
-
-  it('is loading while the details load', () => {
-    expect(getCreatedBy(drawerSource(tx, { detailsLoading: true }))).toEqual({ kind: 'loading' })
-  })
-
-  it('names the proposer', () => {
-    const proposer = addressInfo('Alice')
-    const details = transactionDetailsBuilder()
-      .with({ detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ proposer }).build() })
-      .build()
-
-    expect(getCreatedBy(drawerSource(tx, { details }))).toEqual({
-      kind: 'party',
-      party: { address: proposer.value, name: 'Alice', logoUri: undefined },
-      inline: true,
-      tag: undefined,
-    })
-  })
-
-  it('names the delegate and tags it as a proposer, over the listed owner', () => {
-    const delegate = addressInfo('Delegate')
-    const details = transactionDetailsBuilder()
-      .with({
-        detailedExecutionInfo: multisigExecutionDetailsBuilder()
-          .with({ proposer: addressInfo('Alice'), proposedByDelegate: delegate })
-          .build(),
-      })
-      .build()
-
-    expect(getCreatedBy(drawerSource(tx, { details }))).toEqual({
-      kind: 'party',
-      party: { address: delegate.value, name: 'Delegate', logoUri: undefined },
-      inline: true,
-      tag: 'Proposer',
-    })
-  })
-
-  it('names the delegate who proposed it when there is no proposer', () => {
-    const delegate = addressInfo('Delegate')
-    const details = transactionDetailsBuilder()
-      .with({
-        detailedExecutionInfo: multisigExecutionDetailsBuilder()
-          .with({ proposer: null, proposedByDelegate: delegate })
-          .build(),
-      })
-      .build()
-
-    expect(getCreatedBy(drawerSource(tx, { details }))).toEqual({
-      kind: 'party',
-      party: { address: delegate.value, name: 'Delegate', logoUri: undefined },
-      inline: true,
-      tag: 'Proposer',
-    })
-  })
-
-  it('says unknown when nobody is named', () => {
-    const details = transactionDetailsBuilder()
-      .with({
-        detailedExecutionInfo: multisigExecutionDetailsBuilder()
-          .with({ proposer: null, proposedByDelegate: null })
-          .build(),
-      })
-      .build()
-
-    expect(getCreatedBy(drawerSource(tx, { details }))).toEqual({ kind: 'text', text: 'Unknown', tone: 'muted' })
-  })
-
-  it('says unknown for a module transaction', () => {
-    const details = transactionDetailsBuilder()
-      .with({ detailedExecutionInfo: moduleExecutionDetailsBuilder().build() })
-      .build()
-
-    expect(getCreatedBy(drawerSource(tx, { details }))).toEqual({ kind: 'text', text: 'Unknown', tone: 'muted' })
-  })
-
-  it('says unknown when the details are missing', () => {
-    expect(getCreatedBy(drawerSource(tx, { details: undefined }))).toEqual({
-      kind: 'text',
-      text: 'Unknown',
-      tone: 'muted',
-    })
   })
 })
 

@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { act, render, screen, waitFor } from '@/tests/test-utils'
+import { act, render, screen, waitFor, within } from '@/tests/test-utils'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
 import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { Severity, StatusGroup, type ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
@@ -59,7 +59,11 @@ jest.mock('../../PendingRowAction', () => ({ useIsNonceExecutingElsewhere: () =>
 jest.mock('../../RowActionsMenu', () => ({ __esModule: true, default: () => <button>More actions</button> }))
 jest.mock('../../QueueTxDetails', () => ({
   __esModule: true,
-  default: { Type: () => <span>Contract call</span>, Summary: () => <span>approve</span> },
+  default: {
+    Type: () => <span>Contract call</span>,
+    TypeIcon: () => <svg data-testid="type-icon" />,
+    Summary: () => <span>approve</span>,
+  },
 }))
 jest.mock('../components/DrawerPrimaryAction', () => ({
   __esModule: true,
@@ -146,6 +150,15 @@ describe('ScopedQueueTxDrawerContent', () => {
 
     expect(await screen.findByText('#4 needs your signature first.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Primary/ })).not.toBeInTheDocument()
+  })
+
+  it('titles the header with what the transaction does, and names the Safe in the subtitle', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByRole('heading', { name: 'Call approve' })).toBeInTheDocument()
+    expect(screen.getByText(/^Treasury · Nonce #4/)).toBeInTheDocument()
+    expect(within(screen.getByTestId('queue-tx-type-icon')).getByTestId('type-icon')).toBeInTheDocument()
   })
 
   it('offers to sign a transaction the user can sign, without a hint', async () => {

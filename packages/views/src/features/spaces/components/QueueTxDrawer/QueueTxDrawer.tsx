@@ -22,11 +22,9 @@ import TransactionDataSection from './components/TransactionDataSection'
 import { TypeSection } from './variants'
 
 type QueueTxDrawerSlots = {
-  /** The queue row's type tag */
-  typeTag: ReactNode
-  /** The queue row's summary */
-  action: ReactNode
   security: QueueTxSecurity
+  /** The transaction type's icon, e.g. an arrow for a send. Without it the header shows the Safe's identicon. */
+  typeIcon?: ReactNode
   primary?: ReactNode
   menu?: ReactNode
 }
@@ -119,8 +117,19 @@ export const QueueTxDrawerContent = ({
   return (
     <>
       <DrawerHeader
-        media={<Identicon address={model.header.safeAddress} size={36} />}
-        title={model.header.safeName}
+        media={
+          slots.typeIcon ? (
+            <span
+              data-testid="queue-tx-type-icon"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted [&_img]:size-5 [&_svg]:size-5"
+            >
+              {slots.typeIcon}
+            </span>
+          ) : (
+            <Identicon address={model.header.safeAddress} size={36} />
+          )
+        }
+        title={model.header.title}
         subtitle={model.header.subtitle}
         navigation={{ ...navigation, shortcuts: SHORTCUTS }}
         actions={[sectionsAction]}
@@ -140,13 +149,7 @@ export const QueueTxDrawerContent = ({
             />
           )}
           <StatusAlerts alerts={model.alerts} />
-          <SummarySection
-            summary={model.summary}
-            typeTag={slots.typeTag}
-            action={slots.action}
-            sections={sections}
-            renderParty={renderParty}
-          />
+          <SummarySection summary={model.summary} sections={sections} renderParty={renderParty} />
           <ConflictsSection conflicts={model.conflicts} nonce={model.nonce} sections={sections} />
           <SecuritySection security={slots.security} sections={sections} />
           <TypeSection {...model.typeSection} sections={sections} renderParty={renderParty} />
