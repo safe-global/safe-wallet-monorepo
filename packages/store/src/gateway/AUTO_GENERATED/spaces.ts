@@ -187,6 +187,18 @@ const injectedRtkApi = api
         query: () => ({ url: `/v1/spaces/safes` }),
         providesTags: ['spaces'],
       }),
+      spaceSettingsGetV1: build.query<SpaceSettingsGetV1ApiResponse, SpaceSettingsGetV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/settings` }),
+        providesTags: ['spaces'],
+      }),
+      spaceSettingsUpdateV1: build.mutation<SpaceSettingsUpdateV1ApiResponse, SpaceSettingsUpdateV1ApiArg>({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/settings`,
+          method: 'PATCH',
+          body: queryArg.updateSpaceSettingsDto,
+        }),
+        invalidatesTags: ['spaces'],
+      }),
       membersInviteUserV1: build.mutation<MembersInviteUserV1ApiResponse, MembersInviteUserV1ApiArg>({
         query: (queryArg) => ({
           url: `/v1/spaces/${queryArg.spaceId}/members/invite`,
@@ -487,6 +499,17 @@ export type SpaceSafesDeleteV1ApiArg = {
 export type SpaceSafesGetAllV1ApiResponse =
   /** status 200 Safes of all spaces retrieved successfully */ GetSpacesSafesResponse[]
 export type SpaceSafesGetAllV1ApiArg = void
+export type SpaceSettingsGetV1ApiResponse = /** status 200  */ SpaceSettingsDto
+export type SpaceSettingsGetV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+}
+export type SpaceSettingsUpdateV1ApiResponse = /** status 200  */ SpaceSettingsDto
+export type SpaceSettingsUpdateV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+  updateSpaceSettingsDto: UpdateSpaceSettingsDto
+}
 export type MembersInviteUserV1ApiResponse = /** status 200 Users invited successfully */ Invitation[]
 export type MembersInviteUserV1ApiArg = {
   /** Space UUID to invite users to */
@@ -884,6 +907,14 @@ export type GetSpacesSafesResponse = {
   }
   /** Space UUID */
   spaceUuid: string
+}
+export type SpaceSettingsDto = {
+  /** Currency of all values of the Workspace. USD when not set */
+  currency: string
+}
+export type UpdateSpaceSettingsDto = {
+  /** Currency of all values of the Workspace. One of GET /v1/balances/supported-fiat-codes */
+  currency?: string
 }
 export type Invitation = {
   userId: number
@@ -1925,6 +1956,9 @@ export const {
   useSpaceSafesDeleteV1Mutation,
   useSpaceSafesGetAllV1Query,
   useLazySpaceSafesGetAllV1Query,
+  useSpaceSettingsGetV1Query,
+  useLazySpaceSettingsGetV1Query,
+  useSpaceSettingsUpdateV1Mutation,
   useMembersInviteUserV1Mutation,
   useMembersAcceptInviteV1Mutation,
   useMembersDeclineInviteV1Mutation,

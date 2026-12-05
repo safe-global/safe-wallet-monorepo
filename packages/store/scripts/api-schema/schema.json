@@ -3743,6 +3743,109 @@
         ]
       }
     },
+    "/v1/spaces/{spaceId}/settings": {
+      "get": {
+        "description": "Returns the settings of the space, with defaults for unset keys. Requires ACTIVE membership.",
+        "operationId": "spaceSettingsGetV1",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required - valid JWT token must be provided"
+          },
+          "403": {
+            "description": "User is not a member of this space"
+          },
+          "404": {
+            "description": "Space not found"
+          }
+        },
+        "summary": "Get space settings",
+        "tags": [
+          "spaces"
+        ]
+      },
+      "patch": {
+        "description": "Merges the sent keys into the settings of the space and returns the result. Keys that are not sent keep their value. Admins only.",
+        "operationId": "spaceSettingsUpdateV1",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSpaceSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required - valid JWT token must be provided"
+          },
+          "403": {
+            "description": "Elevation required, or user is not an admin of this space"
+          },
+          "404": {
+            "description": "Space not found"
+          },
+          "422": {
+            "description": "Invalid body or unsupported currency"
+          }
+        },
+        "summary": "Update space settings",
+        "tags": [
+          "spaces"
+        ]
+      }
+    },
     "/v1/spaces/{spaceId}/members/invite": {
       "post": {
         "description": "Invites one or more users to join a space. Only space admins can send invitations.",
@@ -12796,6 +12899,29 @@
         "required": [
           "safes"
         ]
+      },
+      "SpaceSettingsDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Currency of all values of the Workspace. USD when not set",
+            "example": "USD"
+          }
+        },
+        "required": [
+          "currency"
+        ]
+      },
+      "UpdateSpaceSettingsDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Currency of all values of the Workspace. One of GET /v1/balances/supported-fiat-codes",
+            "example": "EUR"
+          }
+        }
       },
       "InviteUsersDto": {
         "type": "object",

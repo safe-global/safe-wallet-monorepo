@@ -45,6 +45,33 @@ const TagList = ({ tags }: { tags: unknown }) => {
   return names.length > 0 ? <Em>{names.join(', ')}</Em> : <>no tags</>
 }
 
+const describeSpaceUpdate = (payload: Payload): ReactNode => {
+  const before = asPayload(payload.old as object)
+  const after = asPayload(payload.new as object)
+  const oldName = asString(before.name)
+  const newName = asString(after.name)
+  const oldCurrency = asString(before.currency)
+  const newCurrency = asString(after.currency)
+  const rename = oldName && newName && (
+    <>
+      renamed the Workspace from <Em>{oldName}</Em> to <Em>{newName}</Em>
+    </>
+  )
+  const currencyChange = oldCurrency && newCurrency && (
+    <>
+      changed the currency from <Em>{oldCurrency}</Em> to <Em>{newCurrency}</Em>
+    </>
+  )
+  if (rename && currencyChange) {
+    return (
+      <>
+        {rename} and {currencyChange}
+      </>
+    )
+  }
+  return rename || currencyChange || 'updated the Workspace'
+}
+
 export function getTargetUserId(payload: SpaceAuditLogEntryDto['payload']): number | undefined {
   const targetUserId = asPayload(payload).targetUserId
   return typeof targetUserId === 'number' ? targetUserId : undefined
@@ -72,18 +99,8 @@ export function getAuditEventDescription(
         'created the Workspace'
       )
     }
-    case 'SPACE_UPDATED': {
-      const oldName = asString(asPayload(payload.old as object).name)
-      const newName = asString(asPayload(payload.new as object).name)
-      if (oldName && newName) {
-        return (
-          <>
-            renamed the Workspace from <Em>{oldName}</Em> to <Em>{newName}</Em>
-          </>
-        )
-      }
-      return 'updated the Workspace'
-    }
+    case 'SPACE_UPDATED':
+      return describeSpaceUpdate(payload)
     case 'SPACE_DELETED': {
       const name = asString(payload.name)
       return name ? (
