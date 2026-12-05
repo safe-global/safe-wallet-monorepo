@@ -229,6 +229,15 @@ describe('QueueTxDrawerContent', () => {
     expect(within(dialog).getByText('Treasury · Nonce #42 · Ethereum')).toBeInTheDocument()
     expect(within(dialog).getByText('3 of 3')).toBeInTheDocument()
   })
+
+  it('shows the type icon in the header, and the Safe identicon without one', () => {
+    const { unmount, props } = renderContent(baseModel)
+    expect(screen.queryByTestId('queue-tx-type-icon')).not.toBeInTheDocument()
+    unmount()
+
+    renderContent(baseModel, { slots: { ...props.slots, typeIcon: <svg data-testid="send-icon" /> } })
+    expect(within(screen.getByTestId('queue-tx-type-icon')).getByTestId('send-icon')).toBeInTheDocument()
+  })
 })
 
 describe('QueueTxDrawer', () => {

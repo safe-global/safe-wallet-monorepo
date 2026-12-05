@@ -23,6 +23,8 @@ import { TypeSection } from './variants'
 
 type QueueTxDrawerSlots = {
   security: QueueTxSecurity
+  /** The transaction type's icon, e.g. an arrow for a send. Without it the header shows the Safe's identicon. */
+  typeIcon?: ReactNode
   primary?: ReactNode
   menu?: ReactNode
 }
@@ -115,7 +117,18 @@ export const QueueTxDrawerContent = ({
   return (
     <>
       <DrawerHeader
-        media={<Identicon address={model.header.safeAddress} size={36} />}
+        media={
+          slots.typeIcon ? (
+            <span
+              data-testid="queue-tx-type-icon"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted [&_img]:size-5 [&_svg]:size-5"
+            >
+              {slots.typeIcon}
+            </span>
+          ) : (
+            <Identicon address={model.header.safeAddress} size={36} />
+          )
+        }
         title={model.header.title}
         subtitle={model.header.subtitle}
         navigation={{ ...navigation, shortcuts: SHORTCUTS }}

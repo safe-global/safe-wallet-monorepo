@@ -1,4 +1,5 @@
-import { startTransition, useState } from 'react'
+import { startTransition, useState, type ReactNode } from 'react'
+import { ArrowUpRight, Code, Layers, Repeat } from 'lucide-react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { expect, fn, screen, userEvent } from 'storybook/test'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -21,7 +22,15 @@ import {
   TYPE_SECTIONS,
 } from './storyData'
 
-const DrawerStory = ({ model, withPrimary = true }: { model: QueueTxDrawerModel; withPrimary?: boolean }) => {
+const DrawerStory = ({
+  model,
+  withPrimary = true,
+  typeIcon = <ArrowUpRight className="text-destructive" />,
+}: {
+  model: QueueTxDrawerModel
+  withPrimary?: boolean
+  typeIcon?: ReactNode
+}) => {
   const [sections, setSections] = useState<SectionsState>(DEFAULT_SECTIONS)
   return (
     <QueueTxDrawer open onClose={fn()} ariaLabel={`Transaction #${model.nonce}`}>
@@ -29,6 +38,7 @@ const DrawerStory = ({ model, withPrimary = true }: { model: QueueTxDrawerModel;
         model={model}
         slots={{
           ...storySlots,
+          typeIcon,
           primary: withPrimary ? <Button>Sign</Button> : undefined,
           menu: renderStoryMenu(withPrimary ? 'ghost' : 'outline'),
         }}
@@ -69,6 +79,7 @@ export const Batch: Story = {
       header: { ...baseModel.header, title: 'Batch of 12 actions' },
       typeSection: TYPE_SECTIONS[TypeSectionKind.BATCH],
     },
+    typeIcon: <Layers />,
   },
 }
 
@@ -86,6 +97,7 @@ export const SwapOrder: Story = {
       },
       typeSection: TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER],
     },
+    typeIcon: <Repeat />,
   },
 }
 
@@ -96,6 +108,7 @@ export const ContractCall: Story = {
       header: { ...baseModel.header, title: 'Call setApprovalForAll' },
       typeSection: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL],
     },
+    typeIcon: <Code />,
   },
 }
 

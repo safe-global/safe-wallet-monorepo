@@ -10,6 +10,7 @@ import { useShowHypernativeAssessment } from '@/features/hypernative/public/hook
 import { useAppSelector } from '@/store'
 import { selectPendingTxById } from '@/store/pendingTxsSlice'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
+import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
 import { getNonce, type SignerWallets } from '../../utils'
 import { useIsNonceExecutingElsewhere } from '../../PendingRowAction'
@@ -86,6 +87,7 @@ const ScopedQueueTxDrawerContent = ({
       model={{ ...model, hint: getActionHint(action) }}
       renderParty={renderParty}
       slots={{
+        typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
         security: {
           hypernative:
             showHypernative && safeTxHash ? (
