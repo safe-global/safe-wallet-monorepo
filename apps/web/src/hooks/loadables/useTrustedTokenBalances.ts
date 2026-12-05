@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
 import { useBalancesGetBalancesV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import useSafeInfo from '../useSafeInfo'
 import { POLLING_INTERVAL } from '@/config/constants'
 import { useCounterfactualBalances } from '@/features/counterfactual/public/hooks/useCounterfactualBalances'
@@ -9,6 +7,7 @@ import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import type { PortfolioBalances } from '@safe-global/utils/hooks/portfolioBalances'
 import { createPortfolioBalances } from '@safe-global/utils/hooks/portfolioBalances'
 import { useTokenListSetting } from './useLoadBalances'
+import useCurrency from '@/hooks/useCurrency'
 
 /**
  * Hook to load balances using the Transaction Service endpoint with trusted tokenlist.
@@ -16,7 +15,7 @@ import { useTokenListSetting } from './useLoadBalances'
  * Used specifically for the send flow to ensure consistent token availability.
  */
 export const useTrustedTokenBalances = (): AsyncResult<PortfolioBalances> => {
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const isTrustedTokenList = useTokenListSetting()
   const { safe, safeAddress } = useSafeInfo()
   const isReady = safeAddress && safe.deployed && isTrustedTokenList !== undefined
@@ -30,11 +29,11 @@ export const useTrustedTokenBalances = (): AsyncResult<PortfolioBalances> => {
     {
       chainId: safe.chainId,
       safeAddress,
-      fiatCode: currency,
+      fiatCode: currency ?? '',
       trusted: isTrustedTokenList,
     },
     {
-      skip: !isReady,
+      skip: !isReady || !currency,
       pollingInterval: POLLING_INTERVAL,
       skipPollingIfUnfocused: true,
       refetchOnFocus: true,

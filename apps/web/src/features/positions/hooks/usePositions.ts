@@ -1,7 +1,5 @@
 import useChainId from '@/hooks/useChainId'
 import useSafeInfo from '@/hooks/useSafeInfo'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { usePositionsGetPositionsV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/positions'
 import useIsPositionsFeatureEnabled from '../public/hooks/useIsPositionsFeatureEnabled'
 import { useMemo } from 'react'
@@ -9,6 +7,7 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/hooks/useChains'
 import useBalances from '@/hooks/useBalances'
 import { transformAppBalancesToProtocols, getPositionsEndpointConfig } from '@safe-global/utils/features/positions'
+import useCurrency from '@/hooks/useCurrency'
 
 const POLLING_INTERVAL = 300_000 // 5 minutes
 
@@ -19,7 +18,7 @@ const POLLING_INTERVAL = 300_000 // 5 minutes
 const usePositions = () => {
   const chainId = useChainId()
   const { safeAddress } = useSafeInfo()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const isPositionsEnabled = useIsPositionsFeatureEnabled()
   const isPortfolioEndpointEnabled = useHasFeature(FEATURES.PORTFOLIO_ENDPOINT)
 
@@ -31,7 +30,7 @@ const usePositions = () => {
     error: positionsError,
     isLoading: positionsLoading,
   } = usePositionsGetPositionsV1Query(
-    { chainId, safeAddress, fiatCode: currency },
+    { chainId, safeAddress, fiatCode: currency ?? '' },
     {
       skip: !shouldUsePositionEndpoint || !safeAddress || !chainId || !currency,
       pollingInterval: POLLING_INTERVAL,

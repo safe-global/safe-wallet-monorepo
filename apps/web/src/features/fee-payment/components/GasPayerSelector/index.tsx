@@ -13,8 +13,6 @@ import { AppRoutes } from '@/config/routes'
 import TokenIcon from '@/components/common/TokenIcon'
 import SponsoredTxsCounter, { formatResetsAt } from '@/components/tx/SponsoredTxsCounter'
 import Track from '@/components/common/Track'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import {
   MixpanelEventParams,
   PlanSelectionEntryPoint,
@@ -26,6 +24,7 @@ import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import type { GasFeeDetails } from '@safe-global/views/features/fee-payment/types'
 import type { FeePayerFooter } from '../../public/types'
 import type { GasPayerSelection } from '../../public/hooks/useGasPayerSelection'
+import useCurrency from '@/hooks/useCurrency'
 
 const UPGRADE_PROMPT = {
   [MixpanelEventParams.FEATURE]: UpgradeFeature.SPONSORED_TX,
@@ -88,9 +87,9 @@ const GasPayerSelector = ({
   selection: GasPayerSelection
   gasFeeDetails?: GasFeeDetails
 }): ReactElement | null => {
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { view } = selection
-  if (!view) return null
+  if (!view || !currency) return null
 
   return (
     <GasPayerSelectorView

@@ -1,8 +1,7 @@
 import { useCallback } from 'react'
 import useChainId from '@/hooks/useChainId'
 import useSafeInfo from '@/hooks/useSafeInfo'
-import { useAppDispatch, useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
+import { useAppDispatch } from '@/store'
 import { usePositionsGetPositionsV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/positions'
 import { useBalancesGetBalancesV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import { usePortfolioGetPortfolioV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/portfolios'
@@ -11,6 +10,7 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/hooks/useChains'
 import { useTokenListSetting } from '@/hooks/loadables/useLoadBalances'
 import { makeSafeTag } from '@/store/api/gateway'
+import useCurrency from '@/hooks/useCurrency'
 
 /**
  * Shared hook for refetching positions and balances data.
@@ -29,7 +29,7 @@ import { makeSafeTag } from '@/store/api/gateway'
 export const useRefetchBalances = () => {
   const chainId = useChainId()
   const { safe, safeAddress } = useSafeInfo()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const isTrustedTokenList = useTokenListSetting()
   const isReady = safeAddress && safe.deployed && isTrustedTokenList !== undefined
   const isReadyPortfolio = safeAddress && isTrustedTokenList !== undefined
@@ -47,16 +47,16 @@ export const useRefetchBalances = () => {
     {
       address: safeAddress,
       chainIds: safe.chainId,
-      fiatCode: currency,
+      fiatCode: currency ?? '',
       trusted: isTrustedTokenList,
     },
     {
-      skip: !shouldUsePortfolioEndpoint || !isReadyPortfolio || !safe.chainId,
+      skip: !shouldUsePortfolioEndpoint || !isReadyPortfolio || !safe.chainId || !currency,
     },
   )
 
   const { refetch: positionsRefetch, isFetching: positionsIsFetching } = usePositionsGetPositionsV1Query(
-    { chainId, safeAddress, fiatCode: currency },
+    { chainId, safeAddress, fiatCode: currency ?? '' },
     {
       skip: shouldUsePortfolioEndpoint || !safeAddress || !chainId || !currency,
     },
@@ -66,17 +66,18 @@ export const useRefetchBalances = () => {
     {
       chainId: safe.chainId,
       safeAddress,
-      fiatCode: currency,
+      fiatCode: currency ?? '',
       trusted: isTrustedTokenList,
     },
     {
-      skip: !isReady || shouldUsePortfolioEndpoint,
+      skip: !isReady || shouldUsePortfolioEndpoint || !currency,
     },
   )
 
   // Runs after the balances refetch, so the summary reads the snapshot it just cached rather than asking Zerion again
   const refetchSummary = useCallback(async () => {
-    if (!hasPortfolioSummaries || !safeAddress || !safe.deployed || isTrustedTokenList === undefined) return
+    if (!hasPortfolioSummaries || !currency || !safeAddress || !safe.deployed || isTrustedTokenList === undefined)
+      return
     await dispatch(
       refreshPortfolioSummary({
         safes: [makeSafeTag(safe.chainId, safeAddress)],

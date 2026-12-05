@@ -1,9 +1,8 @@
 import type { ReactElement } from 'react'
 import { useMemo } from 'react'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@safe-global/views/components/ui/tooltip'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { formatCurrency, formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
+import useCurrency from '@/hooks/useCurrency'
 
 const FiatValue = ({
   value,
@@ -14,14 +13,14 @@ const FiatValue = ({
   maxLength?: number
   precise?: boolean
 }): ReactElement => {
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   const fiat = useMemo(() => {
-    return value != null ? formatCurrency(value, currency, maxLength) : null
+    return value != null && currency ? formatCurrency(value, currency, maxLength) : null
   }, [value, currency, maxLength])
 
   const preciseFiat = useMemo(() => {
-    return value != null ? formatCurrencyPrecise(value, currency) : null
+    return value != null && currency ? formatCurrencyPrecise(value, currency) : null
   }, [value, currency])
 
   const [whole, decimals, endCurrency] = useMemo(() => {

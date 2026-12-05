@@ -2,8 +2,6 @@ import { useMemo } from 'react'
 import { useBalancesGetBalancesV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import { useTokensGetTokensV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/tokens'
 import { getNativeTokenDisplay } from '@safe-global/utils/utils/chains'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import useChainId from '@/hooks/useChainId'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useChain } from '@/hooks/useChains'
@@ -11,6 +9,7 @@ import { useTokenListSetting } from '@/hooks/loadables/useLoadBalances'
 import { getPopularTokenAddresses } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/popularTokens'
 import { buildTokenOptions, toPopularToken, type NativeCurrencyInfo, type TokenOption } from '@/utils/tokenOptions'
 import { useCustomTokens } from '@/components/common/CustomTokensProvider'
+import useCurrency from '@/hooks/useCurrency'
 
 export type TokenOptionsResult = {
   /** Held tokens first (fiat desc), then existing-limit and custom tokens, then popular in table order (native first). */
@@ -45,17 +44,17 @@ const useSpendingLimitTokenOptions = (extraTokens: readonly TokenOption[] = []):
   const chainId = useChainId()
   const { safe, safeAddress } = useSafeInfo()
   const chain = useChain(chainId)
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const trusted = useTokenListSetting()
 
   // `useChainId` can flip a render before `useSafeInfo` catches up — see useLoadSafeInfo's `isStoredSafeValid`.
   const identityMatchesChain = safe.chainId === chainId
   // The Transaction Service has no balances for an undeployed Safe.
   const hasValidSafe = Boolean(safeAddress) && safe.deployed && identityMatchesChain
-  const skip = !hasValidSafe || trusted === undefined
+  const skip = !hasValidSafe || trusted === undefined || !currency
 
   const { currentData, isLoading, isFetching, isError, refetch } = useBalancesGetBalancesV1Query(
-    { chainId, safeAddress, fiatCode: currency, trusted },
+    { chainId, safeAddress, fiatCode: currency ?? '', trusted },
     { skip },
   )
 
