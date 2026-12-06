@@ -64,6 +64,7 @@ const darkPalette: ColorPalette = {
     main: '#D6A100',
     background: '#2F2A18',
   },
+  // Tag colours (Figma Mint Refresh, dark mode, node 5-274).
   background: {
     default: '#121312',
     main: '#121312',

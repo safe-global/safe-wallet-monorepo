@@ -64,6 +64,7 @@ const lightPalette: ColorPalette = {
     main: '#D6A100',
     background: '#FFF8CC',
   },
+  // Tag colours (Figma Mint Refresh, Tag node 5-118). Categories only: never status colours.
   background: {
     default: '#FFFFFF',
     main: '#F4F4F4',

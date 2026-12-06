@@ -67,6 +67,7 @@ export interface ColorPalette {
     main: string
     background: string
   }
+  /** Category colours for `Tag`; never green, yellow, red or mint, which mean status. */
   background: {
     default: string
     main: string
