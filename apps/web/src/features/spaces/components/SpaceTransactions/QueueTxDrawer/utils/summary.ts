@@ -23,12 +23,17 @@ import {
   isVaultDepositTxInfo,
   isVaultRedeemTxInfo,
 } from '@/utils/transaction-guards'
-import { formatQueueAmount, getNonce, getQueueAmount, getSettingsSummary } from '../../utils'
+import { formatQueueAmount, getNonce, getQueueAmount } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { LOADING, partyValue, text, tokenValue } from './format'
 
 const LIFI = 'LI.FI'
-const KILN = 'Kiln'
+const VIA_KILN: QueueTxRow = { label: 'Via', value: { kind: 'text', text: 'Kiln' } }
+
+const validatorsRow = (count: number): QueueTxRow => ({
+  label: 'Validators',
+  value: { kind: 'text', text: `${count} validator${maybePlural(count)}` },
+})
 
 const network = (name: string, logoUri?: string | null, tone?: 'warning'): QueueTxValue => ({
   kind: 'network',
@@ -40,11 +45,29 @@ const network = (name: string, logoUri?: string | null, tone?: 'warning'): Queue
 const thisNetwork = (source: DrawerTxSource): QueueTxValue =>
   network(source.chain?.chainName ?? `Chain ${source.chainId}`, source.chain?.chainLogoUri)
 
-/** This Safe in full: From when it sends, To when it receives, else Safe */
-const getSafeRow = (source: DrawerTxSource, safeName?: string): QueueTxRow => {
-  const { txInfo } = source.tx
-  const label = isTransferTxInfo(txInfo) ? (isIncomingTransfer(txInfo) ? 'To' : 'From') : 'Safe'
-  return { label, value: partyValue({ value: source.safeAddress, name: safeName }) }
+/**
+ * What this Safe is to the transaction: To when funds come in, Safe when it acts on itself or trades with no
+ * counterparty (settings, rejections, migrations, swaps, bridges), else From
+ */
+const getSafeLabel = (txInfo: Transaction['txInfo']): 'From' | 'To' | 'Safe' => {
+  if (
+    (isTransferTxInfo(txInfo) && isIncomingTransfer(txInfo)) ||
+    isVaultRedeemTxInfo(txInfo) ||
+    isStakingTxWithdrawInfo(txInfo)
+  ) {
+    return 'To'
+  }
+  if (
+    isSettingsChangeTxInfo(txInfo) ||
+    isCancellationTxInfo(txInfo) ||
+    isMigrateToL2TxInfo(txInfo) ||
+    isOrderTxInfo(txInfo) ||
+    isLifiSwapTxInfo(txInfo) ||
+    isBridgeOrderTxInfo(txInfo)
+  ) {
+    return 'Safe'
+  }
+  return 'From'
 }
 
 /** Where and when: the network, the nonce and when the transaction was created */
@@ -62,12 +85,12 @@ const getDetailRows = (source: DrawerTxSource): QueueTxRow[] => {
   ]
 }
 
-/** Who it goes from and to, the details of its type, then where and when */
+/** The same order for every type: From, To, the amount and the type's details, then network, nonce and time */
 export const getSummaryRows = (source: DrawerTxSource, native?: NativeCurrency, safeName?: string): QueueTxRow[] => {
-  const safe = getSafeRow(source, safeName)
+  const label = getSafeLabel(source.tx.txInfo)
+  const safe = { label, value: partyValue({ value: source.safeAddress, name: safeName }) }
   const flow = getFlowRows(source)
-  const { txInfo } = source.tx
-  const parties = isTransferTxInfo(txInfo) && isIncomingTransfer(txInfo) ? [...flow, safe] : [safe, ...flow]
+  const parties = label === 'To' ? [...flow, safe] : [safe, ...flow]
   return [...parties, ...getTypeRows(source, native), ...getDetailRows(source)]
 }
 
@@ -112,7 +135,8 @@ export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
       ? [{ label: 'From', value: partyValue(txInfo.sender) }]
       : [{ label: 'To', value: partyValue(txInfo.recipient) }]
   }
-  if (isAnyStakingTxInfo(txInfo)) return [{ label: 'Via', value: text(KILN) }]
+  // Kiln is named with the amount, and a batch's contract in its own section
+  if (isAnyStakingTxInfo(txInfo) || isMultiSendTxInfo(txInfo)) return []
   if (isVaultDepositTxInfo(txInfo) || isVaultRedeemTxInfo(txInfo)) {
     const vault = partyValue({ value: txInfo.vaultInfo.address, name: txInfo.vaultInfo.name })
     return [{ label: isVaultDepositTxInfo(txInfo) ? 'To' : 'From', value: vault }]
@@ -130,8 +154,8 @@ const confirmationsRow = (current: number | undefined, next: number): QueueTxRow
   value: text(current === undefined ? String(next) : current === next ? `${next} (unchanged)` : `${current} → ${next}`),
 })
 
+/** The title already says what changes, so only the addresses and numbers involved */
 const getSettingsRows = (tx: Transaction, txInfo: SettingsChangeTransaction): QueueTxRow[] => {
-  const change = { label: 'Change', value: text(getSettingsSummary(txInfo)) }
   const { settingsInfo } = txInfo
   switch (settingsInfo?.type) {
     case 'ADD_OWNER':
@@ -153,17 +177,17 @@ const getSettingsRows = (tx: Transaction, txInfo: SettingsChangeTransaction): Qu
       return [confirmationsRow(threshold(tx), settingsInfo.threshold)]
     case 'ENABLE_MODULE':
     case 'DISABLE_MODULE':
-      return [change, { label: 'Module', value: partyValue(settingsInfo.module) }]
+      return [{ label: 'Module', value: partyValue(settingsInfo.module) }]
     case 'SET_GUARD':
-      return [change, { label: 'Guard', value: partyValue(settingsInfo.guard) }]
+      return [{ label: 'Guard', value: partyValue(settingsInfo.guard) }]
     case 'SET_MODULE_GUARD':
-      return [change, { label: 'Module guard', value: partyValue(settingsInfo.moduleGuard) }]
+      return [{ label: 'Module guard', value: partyValue(settingsInfo.moduleGuard) }]
     case 'SET_FALLBACK_HANDLER':
-      return [change, { label: 'Fallback handler', value: partyValue(settingsInfo.handler) }]
+      return [{ label: 'Fallback handler', value: partyValue(settingsInfo.handler) }]
     case 'CHANGE_MASTER_COPY':
-      return [change, { label: 'Implementation', value: partyValue(settingsInfo.implementation) }]
+      return [{ label: 'Implementation', value: partyValue(settingsInfo.implementation) }]
     default:
-      return [change]
+      return []
   }
 }
 
@@ -208,27 +232,14 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
       { label: 'Via', value: text(LIFI) },
     ]
   }
-  if (isStakingTxDepositInfo(txInfo)) {
-    return [
-      ...amountRow('Stake'),
-      { label: 'Validators', value: text(`${txInfo.numValidators} validator${maybePlural(txInfo.numValidators)}`) },
-    ]
-  }
-  if (isStakingTxExitInfo(txInfo)) {
-    return [
-      { label: 'Validators', value: text(`${txInfo.numValidators} validator${maybePlural(txInfo.numValidators)}`) },
-    ]
-  }
-  if (isStakingTxWithdrawInfo(txInfo)) return amountRow('Claim')
+  if (isStakingTxDepositInfo(txInfo)) return [...amountRow('Amount'), VIA_KILN, validatorsRow(txInfo.numValidators)]
+  if (isStakingTxExitInfo(txInfo)) return [VIA_KILN, validatorsRow(txInfo.numValidators)]
+  if (isStakingTxWithdrawInfo(txInfo)) return [...amountRow('Amount'), VIA_KILN]
   if (isVaultDepositTxInfo(txInfo) || isVaultRedeemTxInfo(txInfo)) return amountRow('Amount')
-  if (isNestedConfirmationTxInfo(txInfo) && isCustomTxInfo(txInfo)) {
-    const method = isExecTxInfo(txInfo) ? 'execTransaction' : 'approveHash'
-    return [
-      { label: 'Call', value: { kind: 'code', method, target: txInfo.to.name ?? 'the parent Safe' } },
-      ...(method === 'approveHash' ? [{ label: 'Transaction hash', value: getApprovedHash(source) }] : []),
-    ]
+  // The title says which call, and To names the parent Safe
+  if (isNestedConfirmationTxInfo(txInfo) && isCustomTxInfo(txInfo) && !isExecTxInfo(txInfo)) {
+    return [{ label: 'Transaction hash', value: getApprovedHash(source) }]
   }
-  if (isMigrateToL2TxInfo(txInfo)) return [{ label: 'Change', value: text('Migrate base contract') }]
   return []
 }
 

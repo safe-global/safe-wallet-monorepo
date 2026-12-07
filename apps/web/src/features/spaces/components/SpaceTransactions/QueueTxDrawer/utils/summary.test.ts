@@ -65,8 +65,27 @@ describe('getSummaryRows', () => {
     expect(rows[1].value).toMatchObject({ party: { address: SAFE_ADDRESS } })
   })
 
-  it('names this Safe first for any other type', () => {
-    expect(labels(summary(customTxInfo({ to: addressInfo('Uniswap') }))).slice(0, 2)).toEqual(['Safe', 'To'])
+  it.each([
+    ['contract call', customTxInfo({ to: addressInfo('Uniswap') }), ['From', 'To']],
+    ['vault deposit', vaultDepositTxInfo('Morpho'), ['From', 'To', 'Amount']],
+    ['vault withdrawal', vaultRedeemTxInfo('Morpho'), ['From', 'To', 'Amount']],
+    ['stake', stakingDepositTxInfo(2), ['From', 'Amount', 'Via', 'Validators']],
+    ['claim', stakingWithdrawTxInfo(), ['To', 'Amount', 'Via']],
+    ['batch', multiSendTxInfo(2), ['From']],
+    [
+      'settings change',
+      settingsChangeTxInfo({ type: 'CHANGE_THRESHOLD', threshold: 2 }),
+      ['Safe', 'Required confirmations'],
+    ],
+    ['swap', swapOrderTxInfo(), ['Safe', 'Sell', 'Buy']],
+  ])('reads from, to, amount, then details for a %s', (_, txInfo, expected) => {
+    expect(labels(summary(txInfo)).filter((label) => !['Network', 'Nonce', 'Created'].includes(label))).toEqual(
+      expected,
+    )
+  })
+
+  it('names this Safe To when funds come back from a vault', () => {
+    expect(summary(vaultRedeemTxInfo('Morpho'))[1].value).toMatchObject({ party: { address: SAFE_ADDRESS } })
   })
 
   it('leaves the network to the From row of a bridge', () => {
@@ -179,8 +198,9 @@ describe('getFlowRows', () => {
     ['stake', stakingDepositTxInfo(1)],
     ['withdraw request', stakingExitTxInfo(1)],
     ['claim', stakingWithdrawTxInfo()],
-  ])('goes via Kiln for a %s', (_, txInfo) => {
-    expect(flow(txInfo)).toEqual([{ label: 'Via', value: { kind: 'text', text: 'Kiln', tone: undefined } }])
+    ['batch', multiSendTxInfo(2)],
+  ])('has no counterparty for a %s', (_, txInfo) => {
+    expect(flow(txInfo)).toEqual([])
   })
 
   it('goes to the vault for a deposit', () => {
@@ -270,14 +290,10 @@ describe('getTypeRows', () => {
       expect(rows(tx)).toEqual([{ label: 'Required confirmations', value: plain('3') }])
     })
 
-    it.each([
-      ['ENABLE_MODULE', 'Enable module'],
-      ['DISABLE_MODULE', 'Disable module'],
-    ] as const)('names the module of %s', (type, verb) => {
+    it.each(['ENABLE_MODULE', 'DISABLE_MODULE'] as const)('names the module of %s', (type) => {
       const allowanceModule = addressInfo('Allowance')
 
       expect(settingsRows({ type, module: allowanceModule })).toEqual([
-        { label: 'Change', value: plain(`${verb} Allowance`) },
         { label: 'Module', value: party(allowanceModule.value, 'Allowance') },
       ])
     })
@@ -286,7 +302,6 @@ describe('getTypeRows', () => {
       const guard = addressInfo('Guard')
 
       expect(settingsRows({ type: 'SET_GUARD', guard })).toEqual([
-        { label: 'Change', value: plain('Set guard Guard') },
         { label: 'Guard', value: party(guard.value, 'Guard') },
       ])
     })
@@ -295,7 +310,6 @@ describe('getTypeRows', () => {
       const moduleGuard = addressInfo('ModGuard')
 
       expect(settingsRows({ type: 'SET_MODULE_GUARD', moduleGuard })).toEqual([
-        { label: 'Change', value: plain('Set module guard ModGuard') },
         { label: 'Module guard', value: party(moduleGuard.value, 'ModGuard') },
       ])
     })
@@ -304,7 +318,6 @@ describe('getTypeRows', () => {
       const handler = addressInfo('Handler')
 
       expect(settingsRows({ type: 'SET_FALLBACK_HANDLER', handler })).toEqual([
-        { label: 'Change', value: plain('Set fallback handler Handler') },
         { label: 'Fallback handler', value: party(handler.value, 'Handler') },
       ])
     })
@@ -313,13 +326,12 @@ describe('getTypeRows', () => {
       const implementation = addressInfo('Safe 1.4.1')
 
       expect(settingsRows({ type: 'CHANGE_MASTER_COPY', implementation })).toEqual([
-        { label: 'Change', value: plain('Update Safe to Safe 1.4.1') },
         { label: 'Implementation', value: party(implementation.value, 'Safe 1.4.1') },
       ])
     })
 
-    it('only describes a change with nothing more to show', () => {
-      expect(settingsRows({ type: 'DELETE_GUARD' })).toEqual([{ label: 'Change', value: plain('Remove guard') }])
+    it('has no rows for a change the title already says in full', () => {
+      expect(settingsRows({ type: 'DELETE_GUARD' })).toEqual([])
     })
   })
 
@@ -378,20 +390,25 @@ describe('getTypeRows', () => {
     ])
   })
 
-  it('shows the stake and its validators', () => {
+  it('shows the stake amount, Kiln and the validators', () => {
     expect(rows(queuedTx(stakingDepositTxInfo(2)))).toEqual([
-      { label: 'Stake', value: expect.objectContaining({ kind: 'token', amount: '64 ETH' }) },
+      { label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '64 ETH' }) },
+      { label: 'Via', value: plain('Kiln') },
       { label: 'Validators', value: plain('2 validators') },
     ])
   })
 
-  it('shows the validators of a withdraw request', () => {
-    expect(rows(queuedTx(stakingExitTxInfo(1)))).toEqual([{ label: 'Validators', value: plain('1 validator') }])
+  it('shows Kiln and the validators of a withdraw request', () => {
+    expect(rows(queuedTx(stakingExitTxInfo(1)))).toEqual([
+      { label: 'Via', value: plain('Kiln') },
+      { label: 'Validators', value: plain('1 validator') },
+    ])
   })
 
-  it('shows the claimed amount', () => {
+  it('shows the claimed amount and Kiln', () => {
     expect(rows(queuedTx(stakingWithdrawTxInfo()))).toEqual([
-      { label: 'Claim', value: expect.objectContaining({ kind: 'token', amount: '1 ETH' }) },
+      { label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '1 ETH' }) },
+      { label: 'Via', value: plain('Kiln') },
     ])
   })
 
@@ -419,50 +436,31 @@ describe('getTypeRows', () => {
       })
       .build()
 
-    it('shows the approveHash call on the parent Safe and the hash it approves', () => {
+    it('shows the hash approveHash approves: the title says the call and To the parent Safe', () => {
       const tx = queuedTx(approveHashTxInfo(addressInfo('Parent Safe')))
 
       expect(rows(tx, { details: approveDetails })).toEqual([
-        { label: 'Call', value: { kind: 'code', method: 'approveHash', target: 'Parent Safe' } },
         { label: 'Transaction hash', value: { kind: 'mono', text: hash } },
       ])
-    })
-
-    it('calls the target the parent Safe when it has no name', () => {
-      const tx = queuedTx(approveHashTxInfo(addressInfo()))
-
-      expect(rows(tx, { details: approveDetails })[0]).toEqual({
-        label: 'Call',
-        value: { kind: 'code', method: 'approveHash', target: 'the parent Safe' },
-      })
     })
 
     it('shows the approved hash as loading while the details load', () => {
       const tx = queuedTx(approveHashTxInfo())
 
-      expect(rows(tx, { detailsLoading: true })[1]).toEqual({ label: 'Transaction hash', value: { kind: 'loading' } })
+      expect(rows(tx, { detailsLoading: true })).toEqual([{ label: 'Transaction hash', value: { kind: 'loading' } }])
     })
 
     it('says the approved hash is unknown when the details cannot decode it', () => {
       const tx = queuedTx(approveHashTxInfo())
 
-      expect(rows(tx, { details: undefined })[1]).toEqual({
-        label: 'Transaction hash',
-        value: { kind: 'text', text: 'Unknown', tone: 'muted' },
-      })
-    })
-
-    it('shows only the execTransaction call', () => {
-      const tx = queuedTx(execTransactionTxInfo(addressInfo('Parent Safe')))
-
-      expect(rows(tx)).toEqual([
-        { label: 'Call', value: { kind: 'code', method: 'execTransaction', target: 'Parent Safe' } },
+      expect(rows(tx, { details: undefined })).toEqual([
+        { label: 'Transaction hash', value: { kind: 'text', text: 'Unknown', tone: 'muted' } },
       ])
     })
-  })
 
-  it('describes a migration', () => {
-    expect(rows(queuedTx(migrateTxInfo()))).toEqual([{ label: 'Change', value: plain('Migrate base contract') }])
+    it('has no rows for an execTransaction, which the title and To say in full', () => {
+      expect(rows(queuedTx(execTransactionTxInfo(addressInfo('Parent Safe'))))).toEqual([])
+    })
   })
 
   it.each([
@@ -471,6 +469,7 @@ describe('getTypeRows', () => {
     ['swap order', swapOrderTxInfo()],
     ['TWAP order', twapOrderTxInfo()],
     ['creation', creationTxInfo],
+    ['migration', migrateTxInfo()],
   ])('has no rows for a %s, which has its own section or nothing to show', (_, txInfo) => {
     expect(rows(queuedTx(txInfo))).toEqual([])
   })
