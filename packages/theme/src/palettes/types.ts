@@ -82,6 +82,11 @@ export interface ColorPalette {
   backdrop: {
     main: string
   }
+  /** Colours for a surface raised off the page: the light top edge and the drop shadow */
+  elevation: {
+    highlight: string
+    shadow: string
+  }
   logo: {
     main: string
     background: string
