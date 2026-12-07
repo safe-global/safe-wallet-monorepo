@@ -66,13 +66,12 @@ describe('TxNoteForm', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('falls back to the public note input with WORKSPACE_NOTES off', () => {
+  it('shows no note input when creating a transaction with WORKSPACE_NOTES off, as CGW rejects public notes', () => {
     mockUseHasFeature.mockReturnValue(false)
 
-    render(<TxNoteForm isCreation onChange={jest.fn()} />)
+    const { container } = render(<TxNoteForm isCreation onChange={jest.fn()} />)
 
-    expect(screen.queryByRole('textbox', { name: 'Workspace note' })).not.toBeInTheDocument()
-    expect(screen.getByRole('textbox')).toBeInTheDocument()
+    expect(container).toBeEmptyDOMElement()
     expect(mockUseWorkspaceNoteAccess).not.toHaveBeenCalled()
   })
 

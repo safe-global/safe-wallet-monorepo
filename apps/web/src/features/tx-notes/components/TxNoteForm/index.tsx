@@ -4,7 +4,6 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/hooks/useChains'
 import TxNote from '../TxNote'
 import WorkspaceNoteInput from '../WorkspaceNoteInput'
-import PublicNoteInput from '../PublicNoteInput'
 import { useWorkspaceNoteAccess } from '../../hooks/useWorkspaceNoteAccess'
 import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
 import { useWorkspaceNoteDraft } from '../../public/hooks/useWorkspaceNoteDraft'
@@ -43,11 +42,5 @@ export default function TxNoteForm({
     )
   }
 
-  if (isWorkspaceNotes) return <WorkspaceNoteField onChange={onChange} />
-
-  return (
-    <div className="pt-6">
-      <PublicNoteInput onChange={onChange} />
-    </div>
-  )
+  return isWorkspaceNotes ? <WorkspaceNoteField onChange={onChange} /> : null
 }

@@ -2,14 +2,12 @@ import { faker } from '@faker-js/faker'
 import { useState, type PropsWithChildren } from 'react'
 import { fireEvent, render, renderHook, screen } from '@/tests/test-utils'
 import { SlotProvider, SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
-import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSlotIds } from '@/components/tx-flow/slots/hooks/useSlotIds'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import WorkspaceNoteDraftProvider from '@/features/tx-notes/public/components/WorkspaceNoteDraftProvider'
 import { useWorkspaceNoteDraft } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
-import { encodeTxNote } from '@/features/tx-notes/public/utils/encodeTxNote'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import TxNoteSlot, { _TxNote as TxNote } from '../TxNote'
 import * as useChainsHooks from '@/hooks/useChains'
@@ -39,9 +37,6 @@ const DraftProbe = () => {
 }
 
 describe('TxNote in the tx flow', () => {
-  const setTxOrigin = jest.fn()
-  const txOrigin = JSON.stringify({ url: faker.internet.url() })
-
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
@@ -51,17 +46,15 @@ describe('TxNote in the tx flow', () => {
 
   const renderTxNote = () =>
     render(
-      <SafeTxContext.Provider value={{ txOrigin, setTxOrigin } as never}>
-        <TxFlowContext.Provider value={{ ...initialContext, isCreation: true }}>
-          <WorkspaceNoteDraftProvider>
-            <TxNote />
-            <DraftProbe />
-          </WorkspaceNoteDraftProvider>
-        </TxFlowContext.Provider>
-      </SafeTxContext.Provider>,
+      <TxFlowContext.Provider value={{ ...initialContext, isCreation: true }}>
+        <WorkspaceNoteDraftProvider>
+          <TxNote />
+          <DraftProbe />
+        </WorkspaceNoteDraftProvider>
+      </TxFlowContext.Provider>,
     )
 
-  it('keeps a Workspace note for the proposal, out of the transaction origin', () => {
+  it('keeps a Workspace note for the proposal', () => {
     const note = faker.lorem.sentence()
     renderTxNote()
 
@@ -69,17 +62,6 @@ describe('TxNote in the tx flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Read draft' }))
 
     expect(screen.getByRole('button', { name: note })).toBeInTheDocument()
-    expect(setTxOrigin).not.toHaveBeenCalled()
-  })
-
-  it('writes a public note into the transaction origin with WORKSPACE_NOTES off', () => {
-    mockUseHasFeature.mockReturnValue(false)
-    const note = faker.lorem.sentence()
-    renderTxNote()
-
-    fireEvent.change(screen.getByLabelText('Note'), { target: { value: note } })
-
-    expect(setTxOrigin).toHaveBeenCalledWith(encodeTxNote(note, txOrigin))
   })
 
   describe('slot registration', () => {
@@ -119,11 +101,10 @@ describe('TxNote in the tx flow', () => {
       expect(renderSlotIds({ isCreation: true })).not.toContain('txNote')
     })
 
-    it('keeps the public note when an undeployed Safe creates a transaction with WORKSPACE_NOTES off', () => {
+    it('does not register when a transaction is created with WORKSPACE_NOTES off, as CGW rejects public notes', () => {
       mockUseHasFeature.mockReturnValue(false)
-      mockUseIsCounterfactualSafe.mockReturnValue(true)
 
-      expect(renderSlotIds({ isCreation: true })).toContain('txNote')
+      expect(renderSlotIds({ isCreation: true })).not.toContain('txNote')
     })
 
     it('does not register for an existing transaction without a note', () => {
