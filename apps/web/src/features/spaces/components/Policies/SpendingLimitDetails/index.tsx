@@ -14,6 +14,8 @@ export type SpendingLimitDetailsProps = {
   onEdit?: () => void
   /** Active policies only: re-enables the module of an unenforced one. */
   onEnableModule?: () => void
+  /** Active policies only: opens the panel of the recipient allowlist that blocks some of its tokens. */
+  onOpenAllowlist?: () => void
 }
 
 const ActiveSpendingLimitDetails = ({
@@ -21,11 +23,13 @@ const ActiveSpendingLimitDetails = ({
   onClose,
   onEdit,
   onEnableModule,
+  onOpenAllowlist,
 }: {
   policy: ActiveDrawerPolicy
   onClose: () => void
   onEdit?: () => void
   onEnableModule?: () => void
+  onOpenAllowlist?: () => void
 }) => {
   const content = useSpendingLimitDetails(policy)
   const { txFlow } = useContext(TxModalContext)
@@ -39,6 +43,7 @@ const ActiveSpendingLimitDetails = ({
       {...content}
       onEdit={onEdit}
       onEnableModule={onEnableModule}
+      onOpenAllowlist={onOpenAllowlist}
     />
   )
 }
@@ -66,9 +71,16 @@ const SpendingLimitDetails = ({
   onClose,
   onEdit,
   onEnableModule,
+  onOpenAllowlist,
 }: SpendingLimitDetailsProps): ReactElement =>
   policy.status === 'active' ? (
-    <ActiveSpendingLimitDetails policy={policy} onClose={onClose} onEdit={onEdit} onEnableModule={onEnableModule} />
+    <ActiveSpendingLimitDetails
+      policy={policy}
+      onClose={onClose}
+      onEdit={onEdit}
+      onEnableModule={onEnableModule}
+      onOpenAllowlist={onOpenAllowlist}
+    />
   ) : (
     <PendingSpendingLimitDetails policy={policy} isUnlisted={isUnlisted} onClose={onClose} />
   )

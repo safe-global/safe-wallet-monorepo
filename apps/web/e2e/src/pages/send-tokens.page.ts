@@ -89,8 +89,13 @@ export class SendTokensPage {
 
   /** Enter the recipient's address and an amount of the selected token */
   async fillTransfer({ recipient, amount }: { recipient: string; amount: string }): Promise<void> {
-    await this.recipientInput.fill(recipient)
+    await this.fillRecipient(recipient)
     await this.amountField.fill(amount)
+  }
+
+  /** Replace the recipient's address and keep the token and the amount */
+  async fillRecipient(recipient: string): Promise<void> {
+    await this.recipientInput.fill(recipient)
   }
 
   /** A single suggestion, matched by the contact name or address it renders. */

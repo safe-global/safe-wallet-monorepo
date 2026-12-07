@@ -7,6 +7,8 @@ export class TxReviewPage {
   /** "I understand the risks": Safe Shield asks for it on a critical finding, e.g. a Safe not in the user's accounts */
   readonly riskConfirmation: Locator
   readonly continueButton: Locator
+  /** Goes back from the review to the step that composes the transaction */
+  readonly backButton: Locator
   /** Shown to an owner of a parent Safe, which can sign for the child Safe */
   readonly signerSelect: Locator
   readonly signButton: Locator
@@ -68,6 +70,7 @@ export class TxReviewPage {
   constructor(private readonly page: Page) {
     this.riskConfirmation = page.getByTestId('risk-confirmation-checkbox')
     this.continueButton = page.getByTestId('continue-sign-btn')
+    this.backButton = page.getByTestId('modal-back-btn')
     this.signerSelect = page.getByRole('combobox', { name: 'Signer account' })
     this.signButton = page.getByTestId('combo-submit-sign')
     this.proposeButton = page.getByRole('button', { name: 'Propose transaction' })
