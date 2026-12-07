@@ -10,7 +10,7 @@
     "dev": "next dev",
     "dev:full": "cross-env ENABLE_EXPERIMENTAL_OPTIMIZATIONS=1 next dev",
     "start": "next dev",
-    "build": "node scripts/generate-version.mjs && node scripts/generate-robots.mjs && next build && node scripts/build-service-worker.mjs",
+    "build": "node scripts/generate-version.mjs && node scripts/generate-robots.mjs && next build && node scripts/integrity-hashes.cjs && node scripts/build-service-worker.mjs",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "type-check": "yarn run -T -B tsc --noEmit",

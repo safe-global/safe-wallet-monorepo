@@ -113,6 +113,9 @@ async function main() {
     mode: 'production',
     runtimeCaching,
   })
+  if (count === 0) {
+    throw new Error(`The service worker precaches nothing: no files in ${OUT_DIR} matched. Run this after next build.`)
+  }
   warnings.forEach((warning) => console.warn(`Service worker warning: ${warning}`))
   console.log(
     `Service worker: precached ${count} files (${(size / 1024 / 1024).toFixed(1)} MB), imports /${customWorker}`,

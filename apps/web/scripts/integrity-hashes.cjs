@@ -104,17 +104,19 @@ function patchTurbopackRuntime() {
     const content = fs.readFileSync(filePath, 'utf8')
     if (content.includes(SRI_LOOKUP_MARKER)) continue
 
+    const loaderCount = (content.match(TURBOPACK_SCRIPT_LOADER) || []).length
+    if (loaderCount !== 1) {
+      throw new Error(
+        `Expected one script chunk loader in ${filePath}, found ${loaderCount}. ` +
+          'The Turbopack runtime changed; update TURBOPACK_SCRIPT_LOADER.',
+      )
+    }
     const patched = content.replace(
       TURBOPACK_SCRIPT_LOADER,
       (_, el, assignments, url, end) =>
         `${el}=document.createElement("script");${assignments}${el}.src=${url},` +
         `${SRI_LOOKUP_MARKER}&&${SRI_LOOKUP_MARKER}[${url}]&&(${el}.integrity=${SRI_LOOKUP_MARKER}[${url}])${end}`,
     )
-    if (patched === content) {
-      throw new Error(
-        `Could not find the script chunk loader in ${filePath}. The Turbopack runtime changed; update TURBOPACK_SCRIPT_LOADER.`,
-      )
-    }
     fs.writeFileSync(filePath, patched, 'utf8')
     console.log(`Patched the Turbopack runtime for SRI: ${name}`)
   }
@@ -210,6 +212,12 @@ function writeChunkManifest(manifest) {
  * Generates the chunk SRI manifest from actual files, then processes HTML files
  */
 function main() {
+  // E2E builds set NODE_ENV=cypress and ship without SRI, like scripts/build-service-worker.mjs.
+  const nodeEnv = process.env.NODE_ENV || 'production'
+  if (nodeEnv !== 'production') {
+    console.log(`Skipping SRI: NODE_ENV is "${nodeEnv}", not "production".`)
+    return
+  }
   console.log('Generating SRI hashes from built files...')
 
   patchTurbopackRuntime()
