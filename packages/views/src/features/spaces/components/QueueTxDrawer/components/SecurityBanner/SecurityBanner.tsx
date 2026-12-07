@@ -43,7 +43,7 @@ const SecurityBanner = ({ issues, onReview }: SecurityBannerProps): ReactElement
         {more > 0 && <span className="shrink-0 text-muted-foreground">· +{more} more</span>}
       </span>
       <span className={cn('flex shrink-0 items-center gap-0.5 text-sm font-medium', ink)}>
-        Review security
+        Review
         <ChevronRight className="size-4 transition-transform group-hover/banner:translate-x-0.5" aria-hidden="true" />
       </span>
     </button>

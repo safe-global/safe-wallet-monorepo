@@ -115,7 +115,7 @@ type SecuritySectionProps = {
   security: QueueTxSecurity
   issues: QueueTxSecurityIssue[]
   sections: SectionsState
-  /** Bumped by "Review security": opens the section and scrolls to it */
+  /** Bumped by the banner's "Review": opens the section and scrolls to it */
   reviewRequest: number
 }
 
