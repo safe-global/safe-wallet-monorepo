@@ -321,7 +321,7 @@ export const MIXED_CURRENCY_ROWS: ReportRow[] = REPORT_ROWS.map((reportRow) => {
 export const MIXED_CURRENCY_CHART: ReportChart = {
   ...REPORT_CHART,
   points: REPORT_CHART.points.map((point) =>
-    point.id === 'now' || point.id === NOVEMBER ? { ...point, value: point.value.replace('$', '€') } : point,
+    point.id === 'now' || point.id === NOVEMBER ? { ...point, value: point.value.replaceAll('$', '€') } : point,
   ),
 }
 
