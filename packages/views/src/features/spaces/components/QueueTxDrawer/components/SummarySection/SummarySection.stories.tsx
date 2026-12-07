@@ -16,7 +16,6 @@ const meta = {
   args: {
     summary: baseModel.summary,
     conflicts: baseModel.conflicts,
-    nonce: baseModel.nonce,
     issues: [],
     sections: EXPANDED_SECTIONS,
     renderParty: renderStoryParty,

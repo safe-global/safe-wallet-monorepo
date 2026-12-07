@@ -149,9 +149,18 @@ export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
 const threshold = (tx: Transaction): number | undefined =>
   isMultisigExecutionInfo(tx.executionInfo) ? tx.executionInfo.confirmationsRequired : undefined
 
+const signatures = (count: number): string => (count === 1 ? 'signature' : 'signatures')
+
+/** Labels stay one short word so they fit beside the value; the value says the rest */
 const confirmationsRow = (current: number | undefined, next: number): QueueTxRow => ({
-  label: 'Required confirmations',
-  value: text(current === undefined ? String(next) : current === next ? `${next} (unchanged)` : `${current} → ${next}`),
+  label: 'Threshold',
+  value: text(
+    current === undefined
+      ? `${next} ${signatures(next)}`
+      : current === next
+        ? `${next} ${signatures(next)} (unchanged)`
+        : `${current} → ${next} ${signatures(next)}`,
+  ),
 })
 
 /** The title already says what changes, so only the addresses and numbers involved */
@@ -160,32 +169,32 @@ const getSettingsRows = (tx: Transaction, txInfo: SettingsChangeTransaction): Qu
   switch (settingsInfo?.type) {
     case 'ADD_OWNER':
       return [
-        { label: 'Add signer', value: partyValue(settingsInfo.owner) },
+        { label: 'Add', value: partyValue(settingsInfo.owner) },
         confirmationsRow(threshold(tx), settingsInfo.threshold),
       ]
     case 'REMOVE_OWNER':
       return [
-        { label: 'Remove signer', value: partyValue(settingsInfo.owner) },
+        { label: 'Remove', value: partyValue(settingsInfo.owner) },
         confirmationsRow(threshold(tx), settingsInfo.threshold),
       ]
     case 'SWAP_OWNER':
       return [
-        { label: 'Remove signer', value: partyValue(settingsInfo.oldOwner) },
-        { label: 'Add signer', value: partyValue(settingsInfo.newOwner) },
+        { label: 'Remove', value: partyValue(settingsInfo.oldOwner) },
+        { label: 'Add', value: partyValue(settingsInfo.newOwner) },
       ]
     case 'CHANGE_THRESHOLD':
       return [confirmationsRow(threshold(tx), settingsInfo.threshold)]
     case 'ENABLE_MODULE':
     case 'DISABLE_MODULE':
-      return [{ label: 'Module', value: partyValue(settingsInfo.module) }]
+      return [{ label: 'Contract', value: partyValue(settingsInfo.module) }]
     case 'SET_GUARD':
-      return [{ label: 'Guard', value: partyValue(settingsInfo.guard) }]
+      return [{ label: 'Contract', value: partyValue(settingsInfo.guard) }]
     case 'SET_MODULE_GUARD':
-      return [{ label: 'Module guard', value: partyValue(settingsInfo.moduleGuard) }]
+      return [{ label: 'Contract', value: partyValue(settingsInfo.moduleGuard) }]
     case 'SET_FALLBACK_HANDLER':
-      return [{ label: 'Fallback handler', value: partyValue(settingsInfo.handler) }]
+      return [{ label: 'Contract', value: partyValue(settingsInfo.handler) }]
     case 'CHANGE_MASTER_COPY':
-      return [{ label: 'Implementation', value: partyValue(settingsInfo.implementation) }]
+      return [{ label: 'Contract', value: partyValue(settingsInfo.implementation) }]
     default:
       return []
   }
@@ -238,7 +247,7 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
   if (isVaultDepositTxInfo(txInfo) || isVaultRedeemTxInfo(txInfo)) return amountRow('Amount')
   // The title says which call, and To names the parent Safe
   if (isNestedConfirmationTxInfo(txInfo) && isCustomTxInfo(txInfo) && !isExecTxInfo(txInfo)) {
-    return [{ label: 'Transaction hash', value: getApprovedHash(source) }]
+    return [{ label: 'Hash', value: getApprovedHash(source) }]
   }
   return []
 }

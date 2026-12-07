@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/comp
 import type { QueueTxConflicts, QueueTxSecurityIssue, QueueTxStatus, QueueTxSummary, SectionsState } from '../../types'
 import { PanelRow, PanelSection, useSectionOpen } from '../Panel'
 import { renderRows, type RenderParty } from '../RowValue'
-import { renderNonceConflicts } from './nonceConflicts'
+import { renderNonceRows } from './nonceConflicts'
 
 const StatusChip = ({ status }: { status: QueueTxStatus }): ReactElement => (
   <Tooltip>
@@ -22,7 +22,6 @@ const StatusChip = ({ status }: { status: QueueTxStatus }): ReactElement => (
 type SummarySectionProps = {
   summary: QueueTxSummary
   conflicts: QueueTxConflicts
-  nonce?: number
   /** Tag the rows they name */
   issues: QueueTxSecurityIssue[]
   sections: SectionsState
@@ -33,7 +32,6 @@ type SummarySectionProps = {
 const SummarySection = ({
   summary,
   conflicts,
-  nonce,
   issues,
   sections,
   renderParty,
@@ -41,8 +39,8 @@ const SummarySection = ({
   // Open on first view, so the drawer shows what the transaction does before anything else
   const section = useSectionOpen(sections, true)
   if (!summary.status && !summary.app && summary.rows.length === 0) return null
-  const nonceRow = summary.rows.findIndex((row) => row.label === 'Nonce')
-  const afterNonce = nonceRow === -1 ? summary.rows.length : nonceRow + 1
+  const nonceIndex = summary.rows.findIndex((row) => row.label === 'Nonce')
+  const split = nonceIndex === -1 ? summary.rows.length : nonceIndex
   return (
     <PanelSection title="Summary" rightNode={summary.status && <StatusChip status={summary.status} />} {...section}>
       {summary.app && (
@@ -56,10 +54,9 @@ const SummarySection = ({
           </span>
         </PanelRow>
       )}
-      {/* What it waits on and competes with sits right under its nonce */}
-      {renderRows(summary.rows.slice(0, afterNonce), renderParty, true, issues)}
-      {renderNonceConflicts(conflicts, nonce)}
-      {renderRows(summary.rows.slice(afterNonce), renderParty, true, issues)}
+      {renderRows(summary.rows.slice(0, split), renderParty, true, issues)}
+      {nonceIndex !== -1 && renderNonceRows(summary.rows[nonceIndex], conflicts, renderParty)}
+      {renderRows(summary.rows.slice(split + 1), renderParty, true, issues)}
     </PanelSection>
   )
 }

@@ -72,11 +72,7 @@ describe('getSummaryRows', () => {
     ['stake', stakingDepositTxInfo(2), ['From', 'Amount', 'Via', 'Validators']],
     ['claim', stakingWithdrawTxInfo(), ['To', 'Amount', 'Via']],
     ['batch', multiSendTxInfo(2), ['From']],
-    [
-      'settings change',
-      settingsChangeTxInfo({ type: 'CHANGE_THRESHOLD', threshold: 2 }),
-      ['Safe', 'Required confirmations'],
-    ],
+    ['settings change', settingsChangeTxInfo({ type: 'CHANGE_THRESHOLD', threshold: 2 }), ['Safe', 'Threshold']],
     ['swap', swapOrderTxInfo(), ['Safe', 'Sell', 'Buy']],
   ])('reads from, to, amount, then details for a %s', (_, txInfo, expected) => {
     expect(labels(summary(txInfo)).filter((label) => !['Network', 'Nonce', 'Created'].includes(label))).toEqual(
@@ -252,8 +248,8 @@ describe('getTypeRows', () => {
       const owner = addressInfo('Alice')
 
       expect(settingsRows({ type: 'ADD_OWNER', owner, threshold: 3 }, 2)).toEqual([
-        { label: 'Add signer', value: party(owner.value, 'Alice') },
-        { label: 'Required confirmations', value: plain('2 → 3') },
+        { label: 'Add', value: party(owner.value, 'Alice') },
+        { label: 'Threshold', value: plain('2 → 3 signatures') },
       ])
     })
 
@@ -261,8 +257,8 @@ describe('getTypeRows', () => {
       const owner = addressInfo('Bob')
 
       expect(settingsRows({ type: 'REMOVE_OWNER', owner, threshold: 2 }, 2)).toEqual([
-        { label: 'Remove signer', value: party(owner.value, 'Bob') },
-        { label: 'Required confirmations', value: plain('2 (unchanged)') },
+        { label: 'Remove', value: party(owner.value, 'Bob') },
+        { label: 'Threshold', value: plain('2 signatures (unchanged)') },
       ])
     })
 
@@ -271,14 +267,14 @@ describe('getTypeRows', () => {
       const newOwner = addressInfo('New')
 
       expect(settingsRows({ type: 'SWAP_OWNER', oldOwner, newOwner })).toEqual([
-        { label: 'Remove signer', value: party(oldOwner.value, 'Old') },
-        { label: 'Add signer', value: party(newOwner.value, 'New') },
+        { label: 'Remove', value: party(oldOwner.value, 'Old') },
+        { label: 'Add', value: party(newOwner.value, 'New') },
       ])
     })
 
     it('shows the threshold change', () => {
       expect(settingsRows({ type: 'CHANGE_THRESHOLD', threshold: 1 }, 2)).toEqual([
-        { label: 'Required confirmations', value: plain('2 → 1') },
+        { label: 'Threshold', value: plain('2 → 1 signature') },
       ])
     })
 
@@ -287,14 +283,14 @@ describe('getTypeRows', () => {
         executionInfo: { type: 'MODULE', address: addressInfo() },
       })
 
-      expect(rows(tx)).toEqual([{ label: 'Required confirmations', value: plain('3') }])
+      expect(rows(tx)).toEqual([{ label: 'Threshold', value: plain('3 signatures') }])
     })
 
     it.each(['ENABLE_MODULE', 'DISABLE_MODULE'] as const)('names the module of %s', (type) => {
       const allowanceModule = addressInfo('Allowance')
 
       expect(settingsRows({ type, module: allowanceModule })).toEqual([
-        { label: 'Module', value: party(allowanceModule.value, 'Allowance') },
+        { label: 'Contract', value: party(allowanceModule.value, 'Allowance') },
       ])
     })
 
@@ -302,7 +298,7 @@ describe('getTypeRows', () => {
       const guard = addressInfo('Guard')
 
       expect(settingsRows({ type: 'SET_GUARD', guard })).toEqual([
-        { label: 'Guard', value: party(guard.value, 'Guard') },
+        { label: 'Contract', value: party(guard.value, 'Guard') },
       ])
     })
 
@@ -310,7 +306,7 @@ describe('getTypeRows', () => {
       const moduleGuard = addressInfo('ModGuard')
 
       expect(settingsRows({ type: 'SET_MODULE_GUARD', moduleGuard })).toEqual([
-        { label: 'Module guard', value: party(moduleGuard.value, 'ModGuard') },
+        { label: 'Contract', value: party(moduleGuard.value, 'ModGuard') },
       ])
     })
 
@@ -318,7 +314,7 @@ describe('getTypeRows', () => {
       const handler = addressInfo('Handler')
 
       expect(settingsRows({ type: 'SET_FALLBACK_HANDLER', handler })).toEqual([
-        { label: 'Fallback handler', value: party(handler.value, 'Handler') },
+        { label: 'Contract', value: party(handler.value, 'Handler') },
       ])
     })
 
@@ -326,7 +322,7 @@ describe('getTypeRows', () => {
       const implementation = addressInfo('Safe 1.4.1')
 
       expect(settingsRows({ type: 'CHANGE_MASTER_COPY', implementation })).toEqual([
-        { label: 'Implementation', value: party(implementation.value, 'Safe 1.4.1') },
+        { label: 'Contract', value: party(implementation.value, 'Safe 1.4.1') },
       ])
     })
 
@@ -439,22 +435,20 @@ describe('getTypeRows', () => {
     it('shows the hash approveHash approves: the title says the call and To the parent Safe', () => {
       const tx = queuedTx(approveHashTxInfo(addressInfo('Parent Safe')))
 
-      expect(rows(tx, { details: approveDetails })).toEqual([
-        { label: 'Transaction hash', value: { kind: 'mono', text: hash } },
-      ])
+      expect(rows(tx, { details: approveDetails })).toEqual([{ label: 'Hash', value: { kind: 'mono', text: hash } }])
     })
 
     it('shows the approved hash as loading while the details load', () => {
       const tx = queuedTx(approveHashTxInfo())
 
-      expect(rows(tx, { detailsLoading: true })).toEqual([{ label: 'Transaction hash', value: { kind: 'loading' } }])
+      expect(rows(tx, { detailsLoading: true })).toEqual([{ label: 'Hash', value: { kind: 'loading' } }])
     })
 
     it('says the approved hash is unknown when the details cannot decode it', () => {
       const tx = queuedTx(approveHashTxInfo())
 
       expect(rows(tx, { details: undefined })).toEqual([
-        { label: 'Transaction hash', value: { kind: 'text', text: 'Unknown', tone: 'muted' } },
+        { label: 'Hash', value: { kind: 'text', text: 'Unknown', tone: 'muted' } },
       ])
     })
 

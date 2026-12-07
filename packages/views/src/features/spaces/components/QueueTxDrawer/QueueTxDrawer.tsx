@@ -161,7 +161,6 @@ export const QueueTxDrawerContent = ({
           <SummarySection
             summary={model.summary}
             conflicts={model.conflicts}
-            nonce={model.nonce}
             issues={model.issues}
             sections={sections}
             renderParty={renderParty}

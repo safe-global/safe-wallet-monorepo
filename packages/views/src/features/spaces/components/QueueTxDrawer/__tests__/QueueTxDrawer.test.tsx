@@ -78,8 +78,9 @@ describe('QueueTxDrawerContent', () => {
     renderContent(conflictsModel)
 
     expect(screen.getByText('Runs after #40')).toBeVisible()
-    expect(screen.getByText('2 transactions at #42')).toBeVisible()
-    expect(screen.getByRole('img', { name: 'Nonce 42' })).toHaveTextContent(/^42$/)
+    expect(screen.getByText('Conflict')).toBeVisible()
+    expect(screen.getByText('Reject #42')).toBeVisible()
+    expect(screen.getByText(/^Also at #42/)).toBeVisible()
   })
 
   it('shows the worst security finding in a banner that opens Security', async () => {
@@ -89,11 +90,11 @@ describe('QueueTxDrawerContent', () => {
     })
 
     const banner = screen.getByTestId('queue-tx-security-banner')
-    expect(within(banner).getByText('Unexpected delegate call · +1 more')).toBeInTheDocument()
+    expect(banner).toHaveTextContent('Unexpected delegate call · +1 more')
     expect(screen.getByRole('button', { name: /^Security/ })).toHaveAttribute('aria-expanded', 'true')
 
     await user.click(screen.getByRole('button', { name: /^Security/ }))
-    await user.click(within(banner).getByRole('button', { name: 'Review security' }))
+    await user.click(banner)
 
     expect(screen.getByRole('button', { name: /^Security/ })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('2 issues')).toBeInTheDocument()
