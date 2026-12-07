@@ -79,7 +79,11 @@ describe('guardScanner', () => {
     it.each(['1', '137', '11155111'])(
       'should, when the Safe on chain %s has the production SafePolicyGuard, return a clear result',
       async (chainId) => {
-        const ctx = createMockContext({ chainId, guard: { value: PRODUCTION_POLICY_GUARD, name: null } })
+        const ctx = createMockContext({
+          chainId,
+          guard: { value: PRODUCTION_POLICY_GUARD, name: null },
+          chainSupportsRecipientAllowlist: true,
+        })
 
         const result = await guardScanner.scan(ctx)
 
@@ -88,7 +92,11 @@ describe('guardScanner', () => {
     )
 
     it('should, when the Safe has another guard on a chain with the SafePolicyGuard, return an issue', async () => {
-      const ctx = createMockContext({ chainId: '1', guard: { value: fakerChecksummedAddress(), name: null } })
+      const ctx = createMockContext({
+        chainId: '1',
+        guard: { value: fakerChecksummedAddress(), name: null },
+        chainSupportsRecipientAllowlist: true,
+      })
 
       const result = await guardScanner.scan(ctx)
 
@@ -99,6 +107,19 @@ describe('guardScanner', () => {
       const ctx = createMockContext({
         chainId: CHAIN_WITHOUT_POLICY_GUARD,
         guard: { value: PRODUCTION_POLICY_GUARD, name: null },
+        chainSupportsRecipientAllowlist: true,
+      })
+
+      const result = await guardScanner.scan(ctx)
+
+      expect(result.status).toBe('issue')
+    })
+
+    it('should, when the chain has the recipient allowlist off, return an issue for the SafePolicyGuard', async () => {
+      const ctx = createMockContext({
+        chainId: '1',
+        guard: { value: PRODUCTION_POLICY_GUARD, name: null },
+        chainSupportsRecipientAllowlist: false,
       })
 
       const result = await guardScanner.scan(ctx)

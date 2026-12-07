@@ -122,6 +122,7 @@ describe('SecurityDrawerChecks', () => {
       const scanContext = createMockContext({
         chainId: '1',
         guard: { value: getPolicyGuardAddress('1') ?? '', name: null },
+        chainSupportsRecipientAllowlist: true,
       })
       const [guardScanner] = securityServices.scanners.filter(({ id }) => id === 'guard')
       const results = { ...allClearResults, guard: await guardScanner.scan(scanContext) }
