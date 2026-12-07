@@ -32,6 +32,7 @@ const token = (symbol: string, fiatBalance: string) =>
 
 const loaded = (...items: ReturnType<typeof token>[]): SafeAssetsResult => ({
   balances: { items, fiatTotal: '0' },
+  isTrustedList: true,
   protocols: [],
   isDeployed: true,
   isUnsupported: false,
@@ -41,6 +42,7 @@ const loaded = (...items: ReturnType<typeof token>[]): SafeAssetsResult => ({
 })
 
 const failed = (refetch = jest.fn()): SafeAssetsResult => ({
+  isTrustedList: true,
   isDeployed: true,
   isUnsupported: false,
   isLoading: false,
@@ -381,6 +383,7 @@ describe('SpaceAssets', () => {
     givenAssets({
       [`1:${treasury}`]: loaded(token('ETH', '10')),
       [`100:${treasury}`]: {
+        isTrustedList: true,
         isDeployed: true,
         isUnsupported: true,
         isLoading: false,

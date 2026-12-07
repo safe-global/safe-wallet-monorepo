@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
 import type { Protocol } from '@safe-global/store/gateway/AUTO_GENERATED/positions'
 import { FEATURES } from '@safe-global/utils/utils/chains'
+import { balanceBuilder } from '@/tests/builders/balances'
 import { chainBuilder } from '@/tests/builders/chains'
 import { renderHook } from '@/tests/test-utils'
 import { initialState as initialSettings, TOKEN_LISTS } from '@/store/settingsSlice'
@@ -31,11 +32,15 @@ const protocol: Protocol = {
 
 const renderUseSafeAssets = (
   address: string,
-  { tokenList = TOKEN_LISTS.TRUSTED, undeployed = false }: { tokenList?: TOKEN_LISTS; undeployed?: boolean } = {},
+  {
+    tokenList = TOKEN_LISTS.TRUSTED,
+    undeployed = false,
+    hiddenTokens = [],
+  }: { tokenList?: TOKEN_LISTS; undeployed?: boolean; hiddenTokens?: string[] } = {},
 ) =>
   renderHook(() => useSafeAssets({ chainId: CHAIN_ID, address }), {
     initialReduxState: {
-      settings: { ...initialSettings, tokenList },
+      settings: { ...initialSettings, tokenList, hiddenTokens: { [CHAIN_ID]: hiddenTokens } },
       undeployedSafes: undeployed ? { [CHAIN_ID]: { [address]: {} } } : {},
     } as never,
   })
@@ -68,6 +73,34 @@ describe('useSafeAssets', () => {
     expect(mockUseTotalBalances).toHaveBeenCalledWith(
       expect.objectContaining({ trusted: false, isAllTokensSelected: true }),
     )
+  })
+
+  it('leaves out the tokens hidden on the Safe Assets page', () => {
+    mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
+    const shown = balanceBuilder().build()
+    const hidden = balanceBuilder().build()
+    mockUseTotalBalances.mockReturnValue({
+      data: { items: [shown, hidden], fiatTotal: '0' },
+      loading: false,
+      isFetching: false,
+      refetch: jest.fn(),
+    })
+
+    const { result } = renderUseSafeAssets(address, { hiddenTokens: [hidden.tokenInfo.address] })
+
+    expect(result.current.balances?.items).toEqual([shown])
+  })
+
+  it('says the balances hold trusted tokens only on the trusted token list', () => {
+    mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
+
+    expect(renderUseSafeAssets(address).result.current.isTrustedList).toBe(true)
+  })
+
+  it('says the balances may hold untrusted tokens when the user chose all tokens', () => {
+    mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
+
+    expect(renderUseSafeAssets(address, { tokenList: TOKEN_LISTS.ALL }).result.current.isTrustedList).toBe(false)
   })
 
   it('waits for the chain config before reading balances', () => {

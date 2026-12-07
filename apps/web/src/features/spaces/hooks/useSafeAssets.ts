@@ -7,11 +7,15 @@ import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import useChains, { useChain } from '@/hooks/useChains'
 import { useAppSelector } from '@/store'
-import { selectCurrency, selectTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import { selectCurrency, selectHiddenTokensPerChain, selectTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import { filterHiddenTokens } from '@/hooks/useVisibleBalances'
 import { isTrustedTokenList } from '@/utils/tokenList'
 
 export type SafeAssets = {
+  /** Without the tokens hidden on the Safe's Assets page */
   balances?: PortfolioBalances
+  /** The balances only hold trusted tokens */
+  isTrustedList: boolean
   /** Undefined where the chain has no positions */
   protocols?: Protocol[]
   isDeployed: boolean
@@ -36,6 +40,8 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   const currency = useAppSelector(selectCurrency)
   const tokenList = useAppSelector(selectTokenList)
   const isDeployed = useAppSelector((state) => !selectUndeployedSafes(state)[chainId]?.[address])
+  const hiddenTokens = useAppSelector((state) => selectHiddenTokensPerChain(state, chainId))
+  const isTrustedList = !!chain && isTrustedTokenList(chain, tokenList)
 
   const hasPortfolioFeature = chain ? hasFeature(chain, FEATURES.PORTFOLIO_ENDPOINT) : false
   const { shouldUsePortfolioEndpoint, shouldUsePositionsEndpoint } = getPositionsEndpointConfig(
@@ -60,6 +66,11 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
     { skip: shouldSkip || !shouldUsePositionsEndpoint },
   )
 
+  const balances = useMemo(
+    () => totals.data && { ...totals.data, items: filterHiddenTokens(totals.data.items, hiddenTokens) },
+    [totals.data, hiddenTokens],
+  )
+
   const { refetch: refetchTotals } = totals
   const { refetch: refetchPositions } = positionsQuery
   const refetch = useCallback(() => {
@@ -72,7 +83,8 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
     const endpointProtocols = shouldUsePositionsEndpoint ? positionsQuery.currentData : undefined
 
     return {
-      balances: totals.data,
+      balances,
+      isTrustedList,
       protocols: shouldUsePortfolioEndpoint ? portfolioProtocols : endpointProtocols,
       isDeployed,
       isUnsupported,
@@ -84,6 +96,8 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
     }
   }, [
     totals.data,
+    balances,
+    isTrustedList,
     totals.loading,
     totals.error,
     totals.isFetching,

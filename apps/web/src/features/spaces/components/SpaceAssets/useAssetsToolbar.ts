@@ -21,10 +21,9 @@ export const useAssetsToolbar = (
   const { configs } = useChains()
 
   return useMemo(() => {
-    const nameOf = (address: string, chainId?: string) => getName(address, chainId)
     const safeOptions = safes.map(({ address, chainIds }) => ({
       safeAddress: address,
-      name: nameOf(address, chainIds[0]),
+      name: getName(address, chainIds[0]),
       count: chainIds.length,
       checked: filters.safes.some((safe) => sameAddress(safe, address)),
     }))

@@ -26,7 +26,7 @@ const truncateNumber = (balance: string): string => {
   return currentPrecision < PRECISION ? balance : balance.slice(0, floatingPointPosition + PRECISION + 1)
 }
 
-const filterHiddenTokens = (items: PortfolioBalances['items'], hiddenAssets: string[]) =>
+export const filterHiddenTokens = (items: PortfolioBalances['items'], hiddenAssets: string[]) =>
   items.filter((balanceItem) => !hiddenAssets.includes(balanceItem.tokenInfo.address))
 
 const filterDustTokens = (items: PortfolioBalances['items'], hideDust: boolean) => {

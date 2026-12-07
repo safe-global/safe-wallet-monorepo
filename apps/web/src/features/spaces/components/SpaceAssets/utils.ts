@@ -30,7 +30,9 @@ export type AssetHolding = {
   /** "Token", or the position's type */
   type: string
   protocol?: string
-  amount: number
+  /** In the token's smallest unit; negative for a loan */
+  amount: bigint
+  decimals: number
   fiat: number
   /** The 24h price change, in the unit the gateway sends */
   change?: number
@@ -80,14 +82,29 @@ const toChange = (value: string | null | undefined): number | undefined => {
   return Number.isFinite(number) ? number : undefined
 }
 
-const toAmount = (balance: string, decimals: number | null | undefined): number =>
-  toNumber(safeFormatUnits(balance, decimals ?? 0))
+const toUnits = (balance: string): bigint => {
+  try {
+    return BigInt(balance)
+  } catch {
+    return 0n
+  }
+}
+
+type TokenInfo = PortfolioBalances['items'][number]['tokenInfo'] & { trusted?: boolean }
+
+// Only native and trusted tokens are summed by symbol: anyone can deploy a token called USDC
+const tokenKey = (chainId: string, tokenInfo: TokenInfo, isTrustedList: boolean): string => {
+  const isTrusted = tokenInfo.type === 'NATIVE_TOKEN' || (tokenInfo.trusted ?? isTrustedList)
+  return isTrusted ? tokenInfo.symbol.toUpperCase() : `${chainId}:${tokenInfo.address.toLowerCase()}`
+}
 
 export const toHoldings = (
   safeAddress: string,
   chainId: string,
   balances: PortfolioBalances | undefined,
   protocols: Protocol[] | undefined,
+  /** The balances only hold trusted tokens */
+  isTrustedList: boolean,
 ): AssetHolding[] => {
   const prefix = toAssetsKey(chainId, safeAddress)
   const tokens = (balances?.items ?? [])
@@ -96,13 +113,14 @@ export const toHoldings = (
       id: `${prefix}:token:${item.tokenInfo.address}`,
       safeAddress,
       chainId,
-      assetKey: item.tokenInfo.symbol.toUpperCase(),
+      assetKey: tokenKey(chainId, item.tokenInfo, isTrustedList),
       name: item.tokenInfo.name,
       symbol: item.tokenInfo.symbol,
       logoUri: item.tokenInfo.logoUri || undefined,
       isPosition: false,
       type: 'Token',
-      amount: toAmount(item.balance, item.tokenInfo.decimals),
+      amount: toUnits(item.balance),
+      decimals: item.tokenInfo.decimals ?? 0,
       fiat: toNumber(item.fiatBalance),
       change: toChange(item.fiatBalance24hChange),
     }))
@@ -120,7 +138,8 @@ export const toHoldings = (
         type: getReadablePositionType(position.position_type),
         protocol: protocol.protocol_metadata.name,
         // A loan's balance is what is owed, so it takes away from the asset as its value does
-        amount: (position.position_type === 'loan' ? -1 : 1) * toAmount(position.balance, position.tokenInfo.decimals),
+        amount: (position.position_type === 'loan' ? -1n : 1n) * toUnits(position.balance),
+        decimals: position.tokenInfo.decimals ?? 0,
         fiat: toNumber(position.fiatBalance),
         change: toChange(position.fiatBalance24hChange),
       })),
@@ -169,7 +188,7 @@ export const searchHoldings = (
 }
 
 /** What one Safe holds of a row's asset, across its networks */
-type SafeShare = { safeAddress: string; chainIds: string[]; amount: number; fiat: number }
+type SafeShare = { safeAddress: string; chainIds: string[]; amount: string; fiat: number }
 
 /** An asset summed across the Safes and networks that hold it */
 export type HoldingsRow = {
@@ -183,7 +202,8 @@ export type HoldingsRow = {
   chainIds: string[]
   /** Highest value first */
   safes: SafeShare[]
-  amount: number
+  /** In units, summed exactly */
+  amount: string
   fiat: number
   /** The 24h change of its holdings, weighted by their value; undefined when none has one */
   change?: number
@@ -207,7 +227,14 @@ const byKey = <T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> => {
   return map
 }
 
-const sum = (items: AssetHolding[], field: 'amount' | 'fiat') => items.reduce((total, item) => total + item[field], 0)
+const sumFiat = (items: AssetHolding[]) => items.reduce((total, item) => total + item.fiat, 0)
+
+// The same asset can have other decimals on another network, so amounts are scaled to the largest
+const sumAmount = (items: AssetHolding[]): string => {
+  const decimals = Math.max(0, ...items.map((item) => item.decimals))
+  const total = items.reduce((acc, item) => acc + item.amount * 10n ** BigInt(decimals - item.decimals), 0n)
+  return safeFormatUnits(total, decimals)
+}
 
 const unique = (values: string[]) => [...new Set(values)]
 
@@ -216,8 +243,8 @@ const toSafeShares = (items: AssetHolding[]): SafeShare[] =>
     .map((safeItems) => ({
       safeAddress: safeItems[0].safeAddress,
       chainIds: unique(safeItems.map((item) => item.chainId)),
-      amount: sum(safeItems, 'amount'),
-      fiat: sum(safeItems, 'fiat'),
+      amount: sumAmount(safeItems),
+      fiat: sumFiat(safeItems),
     }))
     .sort((a, b) => b.fiat - a.fiat)
 
@@ -232,8 +259,8 @@ const weightedChange = (items: AssetHolding[]): number | undefined => {
 // Holdings without a price come with no value: leave them out, or they would pull the average down
 const priceOf = (items: AssetHolding[]): number | undefined => {
   const priced = items.filter((item) => item.fiat !== 0)
-  const amount = sum(priced, 'amount')
-  return priced.length === 0 || amount === 0 ? undefined : Math.abs(sum(priced, 'fiat') / amount)
+  const amount = Number(sumAmount(priced))
+  return priced.length === 0 || amount === 0 ? undefined : Math.abs(sumFiat(priced) / amount)
 }
 
 const toRow = (id: string, items: AssetHolding[]): HoldingsRow => {
@@ -248,8 +275,8 @@ const toRow = (id: string, items: AssetHolding[]): HoldingsRow => {
     protocol: first.protocol,
     chainIds: unique(items.map((item) => item.chainId)),
     safes: toSafeShares(items),
-    amount: sum(items, 'amount'),
-    fiat: sum(items, 'fiat'),
+    amount: sumAmount(items),
+    fiat: sumFiat(items),
     change: weightedChange(items),
     price: priceOf(items),
   }
@@ -269,7 +296,7 @@ export const groupHoldings = (holdings: AssetHolding[]): HoldingsGroup[] =>
           .map(([key, rowItems]) => toRow(`${id}:${key}`, rowItems))
           .sort((a, b) => b.fiat - a.fiat),
         chainIds: unique(items.map((item) => item.chainId)),
-        fiat: sum(items, 'fiat'),
+        fiat: sumFiat(items),
       }
     })
     .filter((group) => group.rows.length > 0)

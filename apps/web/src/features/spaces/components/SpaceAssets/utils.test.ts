@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker'
+import { parseUnits } from 'ethers'
 import type { Protocol } from '@safe-global/store/gateway/AUTO_GENERATED/positions'
 import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
@@ -25,7 +26,9 @@ const usdc = (amount: string, fiatBalance: string) =>
     })
     .build()
 
-const holding = (overrides: Partial<AssetHolding>): AssetHolding => ({
+type HoldingOverrides = Omit<Partial<AssetHolding>, 'amount'> & { amount?: string }
+
+const holding = ({ amount = '1', decimals = 18, ...overrides }: HoldingOverrides): AssetHolding => ({
   id: faker.string.uuid(),
   safeAddress: address(),
   chainId: '1',
@@ -34,7 +37,8 @@ const holding = (overrides: Partial<AssetHolding>): AssetHolding => ({
   symbol: 'ETH',
   isPosition: false,
   type: 'Token',
-  amount: 1,
+  amount: parseUnits(amount, decimals),
+  decimals,
   fiat: 1,
   ...overrides,
 })
@@ -112,7 +116,7 @@ describe('toHoldings', () => {
     }
     const balances = { fiatTotal: '15', items: [usdc('15000000', '15'), usdc('0', '0')] }
 
-    const holdings = toHoldings(safe, '10', balances, [staking])
+    const holdings = toHoldings(safe, '10', balances, [staking], true)
 
     expect(holdings).toEqual([
       expect.objectContaining({
@@ -120,7 +124,8 @@ describe('toHoldings', () => {
         chainId: '10',
         assetKey: 'USDC',
         type: 'Token',
-        amount: 15,
+        amount: 15000000n,
+        decimals: 6,
         fiat: 15,
       }),
       expect.objectContaining({
@@ -128,7 +133,7 @@ describe('toHoldings', () => {
         isPosition: true,
         type: 'Staking',
         protocol: 'Staking',
-        amount: 2,
+        amount: 2000000n,
         fiat: 50,
       }),
     ])
@@ -159,9 +164,42 @@ describe('toHoldings with a loan', () => {
       ],
     }
 
-    const [loan] = toHoldings(address(), '1', undefined, [lending])
+    const [loan] = toHoldings(address(), '1', undefined, [lending], true)
 
-    expect(loan).toEqual(expect.objectContaining({ assetKey: 'GHO', amount: -2000, fiat: -2000 }))
+    expect(loan).toEqual(expect.objectContaining({ assetKey: 'GHO', amount: -2000000000000000000000n, fiat: -2000 }))
+  })
+})
+
+describe('toHoldings asset keys', () => {
+  const token = (symbol: string, trusted?: boolean) =>
+    balanceBuilder()
+      .with({
+        balance: '1',
+        tokenInfo: { ...erc20TokenBuilder().with({ symbol }).build(), ...(trusted === undefined ? {} : { trusted }) },
+      })
+      .build()
+
+  it('sums a trusted token by its symbol and keeps an untrusted one with the same symbol apart', () => {
+    const fake = token('USDC', false)
+    const balances = { fiatTotal: '0', items: [token('usdc', true), fake] }
+
+    const keys = toHoldings(address(), '1', balances, undefined, false).map(({ assetKey }) => assetKey)
+
+    expect(keys).toEqual(['USDC', `1:${fake.tokenInfo.address.toLowerCase()}`])
+  })
+
+  it('sums a token without a trusted flag by its symbol when the balances hold trusted tokens only', () => {
+    const balances = { fiatTotal: '0', items: [token('DAI')] }
+
+    expect(toHoldings(address(), '1', balances, undefined, true)[0].assetKey).toBe('DAI')
+  })
+
+  it('keeps a token without a trusted flag apart when the balances hold every token', () => {
+    const dai = token('DAI')
+
+    const [holding] = toHoldings(address(), '1', { fiatTotal: '0', items: [dai] }, undefined, false)
+
+    expect(holding.assetKey).toBe(`1:${dai.tokenInfo.address.toLowerCase()}`)
   })
 })
 
@@ -228,28 +266,47 @@ describe('groupHoldings', () => {
 
   it('sums an asset into one row across Safes and networks, highest value first', () => {
     const [tokens] = groupHoldings([
-      holding({ safeAddress: treasury, chainId: '1', amount: 1, fiat: 3000 }),
-      holding({ safeAddress: ops, chainId: '1', amount: 1, fiat: 3000 }),
-      holding({ safeAddress: ops, chainId: '10', amount: 0.5, fiat: 1500 }),
-      holding({ safeAddress: treasury, assetKey: 'USDC', symbol: 'USDC', amount: 10000, fiat: 10000 }),
+      holding({ safeAddress: treasury, chainId: '1', amount: '1', fiat: 3000 }),
+      holding({ safeAddress: ops, chainId: '1', amount: '1', fiat: 3000 }),
+      holding({ safeAddress: ops, chainId: '10', amount: '0.5', fiat: 1500 }),
+      holding({ safeAddress: treasury, assetKey: 'USDC', symbol: 'USDC', amount: '10000', fiat: 10000 }),
     ])
 
     expect(tokens.rows.map(({ assetKey, amount, fiat, chainIds }) => ({ assetKey, amount, fiat, chainIds }))).toEqual([
-      { assetKey: 'USDC', amount: 10000, fiat: 10000, chainIds: ['1'] },
-      { assetKey: 'ETH', amount: 2.5, fiat: 7500, chainIds: ['1', '10'] },
+      { assetKey: 'USDC', amount: '10000', fiat: 10000, chainIds: ['1'] },
+      { assetKey: 'ETH', amount: '2.5', fiat: 7500, chainIds: ['1', '10'] },
     ])
+  })
+
+  it('sums the amounts of an asset with other decimals on another network exactly', () => {
+    const [tokens] = groupHoldings([
+      holding({ chainId: '1', assetKey: 'USDC', amount: '1.5', decimals: 6 }),
+      holding({ chainId: '56', assetKey: 'USDC', amount: '0.000001000000000001', decimals: 18 }),
+    ])
+
+    expect(tokens.rows[0].amount).toBe('1.500001000000000001')
+  })
+
+  it('takes what a loan owes away from the amount of the same asset deposited', () => {
+    const [, positions] = groupHoldings([
+      holding({}),
+      holding({ isPosition: true, type: 'Debt', protocol: 'Lending', amount: '-2.5', fiat: -5000 }),
+      holding({ isPosition: true, type: 'Debt', protocol: 'Lending', chainId: '10', amount: '1', fiat: 2000 }),
+    ])
+
+    expect(positions.rows[0]).toEqual(expect.objectContaining({ amount: '-1.5', fiat: -3000, price: 2000 }))
   })
 
   it('lists the Safes holding an asset with their share, highest value first', () => {
     const [tokens] = groupHoldings([
-      holding({ safeAddress: treasury, chainId: '1', amount: 1, fiat: 3000 }),
-      holding({ safeAddress: ops, chainId: '1', amount: 1, fiat: 3000 }),
-      holding({ safeAddress: ops, chainId: '10', amount: 0.5, fiat: 1500 }),
+      holding({ safeAddress: treasury, chainId: '1', amount: '1', fiat: 3000 }),
+      holding({ safeAddress: ops, chainId: '1', amount: '1', fiat: 3000 }),
+      holding({ safeAddress: ops, chainId: '10', amount: '0.5', fiat: 1500 }),
     ])
 
     expect(tokens.rows[0].safes).toEqual([
-      { safeAddress: ops, chainIds: ['1', '10'], amount: 1.5, fiat: 4500 },
-      { safeAddress: treasury, chainIds: ['1'], amount: 1, fiat: 3000 },
+      { safeAddress: ops, chainIds: ['1', '10'], amount: '1.5', fiat: 4500 },
+      { safeAddress: treasury, chainIds: ['1'], amount: '1', fiat: 3000 },
     ])
   })
 
@@ -278,8 +335,8 @@ describe('groupHoldings', () => {
 
   it('prices an asset at its value per unit, averaged across its networks', () => {
     const [tokens] = groupHoldings([
-      holding({ chainId: '1', amount: 1, fiat: 3000 }),
-      holding({ chainId: '10', amount: 1, fiat: 3010 }),
+      holding({ chainId: '1', amount: '1', fiat: 3000 }),
+      holding({ chainId: '10', amount: '1', fiat: 3010 }),
     ])
 
     expect(tokens.rows[0].price).toBe(3005)
@@ -287,15 +344,15 @@ describe('groupHoldings', () => {
 
   it('leaves the networks where an asset has no price out of its average price', () => {
     const [tokens] = groupHoldings([
-      holding({ chainId: '1', amount: 1, fiat: 1 }),
-      holding({ chainId: '10', amount: 1, fiat: 0 }),
+      holding({ chainId: '1', amount: '1', fiat: 1 }),
+      holding({ chainId: '10', amount: '1', fiat: 0 }),
     ])
 
     expect(tokens.rows[0].price).toBe(1)
   })
 
   it('has no price for an asset without a value', () => {
-    const [tokens] = groupHoldings([holding({ amount: 5, fiat: 0 })])
+    const [tokens] = groupHoldings([holding({ amount: '5', fiat: 0 })])
 
     expect(tokens.rows[0].price).toBeUndefined()
   })
