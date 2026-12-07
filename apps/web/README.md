@@ -92,33 +92,19 @@ If you don't provide some of the variables, the corresponding features will be d
 
 From the root of the monorepo:
 
-**Default (fastest):**
-
 ```bash
 yarn workspace @safe-global/web dev
 ```
 
-Uses [Rspack](https://rspack.dev) for faster development builds and hot reload. Optimized for speed with simplified MDX processing.
+Starts the Next.js dev server with Turbopack. `start` is the same command.
 
-**Full features (Webpack + Experimental optimizations + PWA):**
+To also turn on the experimental package import optimizations (`optimizePackageImports`) that production builds use:
 
 ```bash
 yarn workspace @safe-global/web dev:full
 ```
 
-Uses webpack with:
-
-- Full MDX support (with remark plugins)
-- Experimental package import optimizations (`optimizePackageImports`)
-- PWA enabled in development mode
-
-**Alternative commands:**
-
-```bash
-yarn workspace @safe-global/web start
-```
-
-Standard Next.js dev server (webpack, no optimizations)
+The dev server has no service worker. Only `yarn build` emits one, into `out/`.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the app.
 
