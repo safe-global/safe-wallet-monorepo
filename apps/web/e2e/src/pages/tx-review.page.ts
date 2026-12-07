@@ -282,6 +282,11 @@ export class TxReviewPage {
     await this.status.filter({ hasText: 'Transaction was successful' }).waitFor()
   }
 
+  /** Wait until a flow that closes itself after a submit is gone; the chain can mine the transaction before that */
+  async waitForFlowToClose(): Promise<void> {
+    await this.closeButton.waitFor({ state: 'hidden' })
+  }
+
   /** Tick the risk confirmation, which a Safe that is not in the user's accounts needs before it can continue */
   async confirmRisk(): Promise<void> {
     await this.riskConfirmation.click()
