@@ -4,11 +4,7 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
-import {
-  cgwApi as spacesApi,
-  type SpaceQueuedItemPage,
-  type TransactionQueuedItem,
-} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { cgwApi as spacesApi, type SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/workspaceNotes'
 import { makeStore } from '@/store'
 import { TransactionListItemType } from '@safe-global/store/gateway/types'
