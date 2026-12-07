@@ -70,7 +70,7 @@ const HelpMenu = ({ anchorEl, onClose }: HelpMenuProps): ReactElement | null => 
             >
               <MessageCircle className="size-4" />
               <span className="flex-1 text-left">Contact support</span>
-              {AUTHENTICATED_SUPPORT_ENABLED && (
+              {isSupportEligible !== undefined && (
                 <span
                   className={cn(
                     'flex shrink-0 items-center rounded-sm px-2 py-1.5',

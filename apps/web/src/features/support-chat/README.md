@@ -3,7 +3,7 @@
 The Wallet requests a Pylon identity from CGW using its existing authenticated
 session. CGW chooses the help-only or premium widget from billing-materialized
 Workspace subscriptions. The Safe Pro badge glows green only when CGW confirms
-premium eligibility; it stays grey while loading, on errors, or without eligibility.
+premium eligibility; it stays hidden until the lookup succeeds, and is grey for confirmed standard support.
 
 ## Configuration handoff
 

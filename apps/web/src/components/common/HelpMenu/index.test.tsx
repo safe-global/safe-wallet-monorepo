@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import HelpMenu from './index'
 
+let mockEligibility: boolean | undefined
 let mockDisabled = false
 let mockOfficial = true
 const mockSupport = jest.fn()
@@ -12,12 +13,15 @@ jest.mock('@/features/support-chat/public/components/WorkspaceSupportChat', () =
     return props.open ? <button onClick={props.onClose}>Close test support</button> : null
   },
 }))
-jest.mock('@/features/support-chat/public/hooks/useSupportEligibility', () => ({ useSupportEligibility: () => false }))
+jest.mock('@/features/support-chat/public/hooks/useSupportEligibility', () => ({
+  useSupportEligibility: () => mockEligibility,
+}))
 jest.mock('@/hooks/useIsOfficialHost', () => ({ useIsOfficialHost: () => mockOfficial }))
 
 describe('HelpMenu', () => {
   let anchor: HTMLButtonElement
   beforeEach(() => {
+    mockEligibility = undefined
     mockDisabled = false
     mockOfficial = true
     jest.clearAllMocks()
@@ -25,6 +29,19 @@ describe('HelpMenu', () => {
     document.body.append(anchor)
   })
   afterEach(() => anchor.remove())
+
+  it('keeps the plain contact entry until eligibility is known', () => {
+    const props = { anchorEl: anchor, onClose: jest.fn() }
+    const { rerender } = render(<HelpMenu {...props} />)
+    expect(screen.getByText('Contact support')).toBeInTheDocument()
+    expect(screen.queryByText('PRO')).not.toBeInTheDocument()
+    mockEligibility = false
+    rerender(<HelpMenu {...props} />)
+    expect(screen.getByTitle('Live chat requires Safe Pro')).toBeInTheDocument()
+    mockEligibility = true
+    rerender(<HelpMenu {...props} />)
+    expect(screen.getByTitle('Premium support active')).toBeInTheDocument()
+  })
 
   it('opens the Workspace support component and closes the menu', () => {
     const onClose = jest.fn()

@@ -6,15 +6,19 @@ import { isAuthenticated } from '@/store/authSlice'
 import { supportApi } from '@safe-global/store/gateway/support'
 
 /** Read the same CGW decision used to select the widget; never infer it from a route or plan label. */
-export function useSupportEligibility(enabled: boolean): boolean {
+export function useSupportEligibility(enabled: boolean): boolean | undefined {
   const signedIn = useAppSelector(isAuthenticated)
   const { currentData: user, isError } = useAuthGetMeV1Query(undefined, {
     skip: !enabled || !signedIn,
   })
   const identityKey = signedIn && !isError ? getSupportIdentityKey(user) : undefined
-  const { currentData, isError: eligibilityError } = supportApi.useGetSupportEligibilityQuery(
-    enabled && identityKey ? identityKey : skipToken,
-    { refetchOnMountOrArgChange: true },
-  )
-  return Boolean(enabled && identityKey && !eligibilityError && currentData?.supportEligible)
+  const {
+    currentData,
+    isError: eligibilityError,
+    isFetching,
+  } = supportApi.useGetSupportEligibilityQuery(enabled && identityKey ? identityKey : skipToken, {
+    refetchOnMountOrArgChange: true,
+  })
+  if (!enabled || !identityKey || eligibilityError || isFetching) return undefined
+  return currentData?.supportEligible
 }

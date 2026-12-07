@@ -204,7 +204,7 @@ const AboutPage = () => {
                 >
                   Contact Support
                 </Typography>
-                {AUTHENTICATED_SUPPORT_ENABLED && (
+                {isSupportEligible !== undefined && (
                   <Typography
                     variant="paragraph-mini"
                     color="muted"
