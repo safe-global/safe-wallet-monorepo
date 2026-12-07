@@ -7,6 +7,7 @@ import {
   TransferDirection,
 } from '@safe-global/store/gateway/types'
 import { http, HttpResponse } from 'msw'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { getFixtureData } from '@/stories/mocks/handlers'
 import { PendingStatus, PendingTxType, type PendingTxsState } from '@/store/pendingTxsSlice'
 import type { SpaceQueueSection } from '../../hooks/useSpaceQueue'
@@ -250,9 +251,18 @@ export const TX_DETAILS_HANDLER = http.get(/\/v1\/chains\/[^/]+\/transactions\/(
     txId: id,
     txStatus: item.transaction.txStatus,
     txInfo: item.transaction.txInfo,
+    txData: { to: { value: RECIPIENT }, value: '1000000000000000000', hexData: null, operation: 0 },
     detailedExecutionInfo: {
       type: DetailedExecutionInfoType.MULTISIG,
       nonce: executionInfo.nonce,
+      submittedAt: TIMESTAMP,
+      safeTxGas: '0',
+      baseGas: '0',
+      gasPrice: '0',
+      gasToken: ZERO_ADDRESS,
+      refundReceiver: { value: ZERO_ADDRESS },
+      safeTxHash: `0x${'0'.repeat(64)}`,
+      proposer: OWNERS[0],
       signers: OWNERS,
       confirmationsRequired: executionInfo.confirmationsRequired,
       confirmations: OWNERS.slice(0, executionInfo.confirmationsSubmitted).map((signer) => ({
