@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
-import { linkTo } from '@storybook/addon-links'
 import { mswLoader } from 'msw-storybook-addon'
 import { getAddress } from 'ethers'
-import { ArrowRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import TableCard from '@safe-global/views/components/common/TableCard'
 import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -39,8 +38,8 @@ const CONTACTS = SAMPLE_CONTACTS.reduce<Record<string, Record<string, string>>>(
   return books
 }, {})
 
-// Prototype: every upsell sends the user to the Workspaces sign-in.
-const goToSignIn = linkTo('Pages/Onboarding/SpacesList', 'Signed out')
+// Prototype: every upsell opens the Workspaces sign-in in a new tab.
+const SIGN_IN_URL = '/?path=/story/pages-onboarding-spaceslist--signed-out'
 
 const SmallProChip = () => (
   <span className="block h-4 w-6 shrink-0" aria-label="Safe Pro">
@@ -56,9 +55,9 @@ const SharedTabUpsell = () => (
         {highlightSafePro('Sharing contacts with your team requires Safe Pro')}
       </Typography>
       {/* Banner style at the standard size: dedicated upsell spaces get the main CTA. */}
-      <Button onClick={goToSignIn}>
+      <Button render={<a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" />}>
         Try for free
-        <ArrowRight data-icon="inline-end" className="text-green-400" />
+        <ArrowUpRight data-icon="inline-end" className="text-green-400" />
       </Button>
     </div>
   </TableCard>
