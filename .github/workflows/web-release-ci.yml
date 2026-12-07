@@ -1,20 +1,21 @@
-name: Web Release CI
+name: 'Web release 2: Test (automatic)'
+run-name: Test ${{ github.ref_name }}
 
 # Runs the web checks, unit tests, E2E against the production backend and the preview deploy
-# for every push to a release branch. Web Release ships a commit only after this workflow
+# for every push to a release branch. Step 3 publishes a commit only after this workflow
 # succeeded for it.
 on:
-  # No paths filter: Web Release needs a run for the branch head.
+  # No paths filter: step 3 needs a run for the branch head.
   push:
     branches:
       - 'release/*-web'
-  # Start Web Release starts it for a new branch, because that branch creation starts no workflow.
+  # Step 1 starts it for a new branch, because that branch creation starts no workflow.
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  # Web Release ships only the branch head, so the run of an older push is not needed.
+  # Step 3 publishes only the branch head, so the run of an older push is not needed.
   group: web-release-ci-${{ github.ref }}
   cancel-in-progress: true
 
@@ -60,7 +61,7 @@ jobs:
   notify:
     needs: [checks, unit-tests, e2e, preview]
     if: ${{ !cancelled() }}
-    # A Slack problem must not fail the run that Web Release checks.
+    # A Slack problem must not fail the run that step 3 checks.
     continue-on-error: true
     runs-on: ubuntu-26.04-arm
     permissions: {}
@@ -78,15 +79,17 @@ jobs:
             exit 0
           fi
           nl=$'\n'
-          where="\`$GITHUB_REF_NAME\` at commit <$COMMIT_URL|${GITHUB_SHA:0:7}>"
+          version=${GITHUB_REF_NAME#release/}
+          version=${version%-web}
+          commit="commit <$COMMIT_URL|${GITHUB_SHA:0:7}>"
           if jq -e 'all(.[]; .result == "success")' > /dev/null <<< "$NEEDS"; then
-            text="✅ $where is ready for QA${nl}<$PREVIEW_URL|Open the preview>"
+            text="✅ *web-v$version* · ready for QA at $commit${nl}<$PREVIEW_URL|Open the preview>"
           else
-            summary='to_entries | map("\(.key): \(.value.result)") | join(", ")'
-            results=$(jq -r "$summary" <<< "$NEEDS")
-            text="❌ Web Release CI failed for $where${nl}$results"
+            names='[to_entries[] | select(.value.result != "success") | .key] | join(", ")'
+            failed=$(jq -r "$names" <<< "$NEEDS")
+            text="❌ *web-v$version* · failed: $failed at $commit"
           fi
-          text+="${nl}<$RUN_URL|Web Release CI run>"
+          text+="${nl}<$RUN_URL|Web release 2 run>"
           jq -n --arg text "$text" '{text: $text}' |
             curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
               -H 'Content-Type: application/json' -d @-

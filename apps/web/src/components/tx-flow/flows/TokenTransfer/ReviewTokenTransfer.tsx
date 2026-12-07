@@ -1,14 +1,12 @@
-import { type PropsWithChildren, useContext, useEffect, useMemo } from 'react'
+import { type PropsWithChildren, useContext, useEffect, useMemo, useRef } from 'react'
 import { useTrustedTokenBalances } from '@/hooks/loadables/useTrustedTokenBalances'
-import { createTokenTransferParams } from '@/services/tx/tokenTransferParams'
+import { createMultiTokenTransferParams } from '@/services/tx/tokenTransferParams'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import type { MultiTokenTransferParams } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import type { MetaTransactionData } from '@safe-global/types-kit'
 import { Fragment } from 'react'
 import { Separator } from '@safe-global/views/components/ui/separator'
 import ReviewRecipientRow from './ReviewRecipientRow'
-import { sameAddress } from '@safe-global/utils/utils/addresses'
 import ReviewTransaction from '@/components/tx/ReviewTransactionV2'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 
@@ -27,6 +25,10 @@ const ReviewTokenTransfer = ({
   const scope = useSafeScope()
 
   const recipients = useMemo(() => params?.recipients || [], [params?.recipients])
+  // A build counts while the transfer on screen is still the one it built, so a balance refresh doesn't discard it
+  const shownTransfer = useRef<string | undefined>(undefined)
+
+  useEffect(() => () => (shownTransfer.current = undefined), [])
 
   useEffect(() => {
     if (txNonce !== undefined) {
@@ -36,22 +38,16 @@ const ReviewTokenTransfer = ({
     if (!balances) return
     if (scope && !scope.sdk) return
 
-    const calls = recipients
-      .map((recipient) => {
-        const token = balances.items.find((item) => sameAddress(item.tokenInfo.address, recipient.tokenAddress))
-
-        if (!token) return
-
-        return createTokenTransferParams(
-          recipient.recipient,
-          recipient.amount,
-          token?.tokenInfo.decimals,
-          recipient.tokenAddress,
-        )
+    const transfers = createMultiTokenTransferParams(recipients, balances.items)
+    const transfer = JSON.stringify({ scope: scope?.scopeKey, transfers })
+    shownTransfer.current = transfer
+    createMultiSendCallOnlyTx(transfers, scope)
+      .then((tx) => {
+        if (shownTransfer.current === transfer) setSafeTx(tx)
       })
-      .filter((transfer): transfer is MetaTransactionData => !!transfer)
-
-    createMultiSendCallOnlyTx(calls, scope).then(setSafeTx).catch(setSafeTxError)
+      .catch((error) => {
+        if (shownTransfer.current === transfer) setSafeTxError(error)
+      })
   }, [recipients, txNonce, setNonce, balances, scope, setSafeTx, setSafeTxError])
 
   return (

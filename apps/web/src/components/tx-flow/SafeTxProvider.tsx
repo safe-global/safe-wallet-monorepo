@@ -60,11 +60,18 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
 
     setSafeTxError(undefined)
 
+    // A flow that replaced or dropped the transaction meanwhile must not get the old one back
+    let isStale = false
     createTx({ ...safeTx.data, safeTxGas: String(finalSafeTxGas) }, finalNonce, scope)
       .then((tx) => {
-        setSafeTx(tx)
+        if (!isStale) setSafeTx(tx)
       })
-      .catch(setSafeTxError)
+      .catch((error) => {
+        if (!isStale) setSafeTxError(error)
+      })
+    return () => {
+      isStale = true
+    }
   }, [canEdit, finalNonce, finalSafeTxGas, safeTx?.data, scope, setSafeTxError])
 
   return (

@@ -8,9 +8,11 @@ import { SPENDING_LIMIT_INTRO_SEEN_KEY } from '@safe-global/views/features/space
 import { mockStarterPlan } from './mocks/plan'
 import { mockPolicies } from '../../public/utils/policies'
 import {
+  asAllowlistChangeRow,
   mockCgwAllowlist,
   mockFullySignedPendingAllowlist,
   mockPendingAllowlist,
+  mockPendingAllowlistEdit,
 } from '../../public/utils/allowlistPolicies'
 import Policies from './index'
 
@@ -67,9 +69,18 @@ export const Populated: Story = {
   args: { policies: mockPolicies() },
 }
 
+const cgwAllowlist = mockCgwAllowlist()
+
+/** The treasury's allowlist has an edit waiting for signatures, on a row of its own beside the rules in force. */
 export const PopulatedWithAllowlists: Story = {
   args: {
-    policies: [...mockPolicies(), mockCgwAllowlist(), mockPendingAllowlist(), mockFullySignedPendingAllowlist()],
+    policies: [
+      ...mockPolicies(),
+      cgwAllowlist,
+      asAllowlistChangeRow(cgwAllowlist, mockPendingAllowlistEdit()),
+      mockPendingAllowlist(),
+      mockFullySignedPendingAllowlist(),
+    ],
   },
 }
 

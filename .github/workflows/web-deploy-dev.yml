@@ -1,4 +1,4 @@
-name: Web Deploy to dev/staging
+name: Web Deploy to dev and previews
 
 on:
   pull_request:
@@ -6,12 +6,11 @@ on:
   push:
     branches:
       - dev
-      - main
     paths:
       - apps/web/**
       - packages/**
 
-  # Web Release CI calls it for every push to a release branch, which gets a preview like a PR.
+  # Web release 2 calls it for every push to a release branch, which gets a preview like a PR.
   workflow_call:
     outputs:
       preview-url:
@@ -50,7 +49,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
 
       - uses: $/.github/actions/yarn
-        # Pushes build what goes to dev/staging, so only pull request previews use the caches.
+        # Pushes build dev and release previews, so only pull request previews use the caches.
         with:
           cache: ${{ github.event_name == 'pull_request' }}
 
@@ -130,7 +129,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
 
       - uses: $/.github/actions/yarn
-        # Pushes build what goes to dev/staging, so only pull request previews use the caches.
+        # Pushes build dev and release previews, so only pull request previews use the caches.
         with:
           cache: ${{ github.event_name == 'pull_request' }}
 
@@ -155,7 +154,7 @@ jobs:
       pull-requests: write
       id-token: write
 
-    name: Deploy to dev/staging
+    name: Deploy
 
     outputs:
       preview-url: >-
@@ -190,14 +189,6 @@ jobs:
             ${{ (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/release/'))
             && secrets.AWS_PREVIEW_ROLE || secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
-
-      # Staging
-      - name: Deploy to the staging S3
-        if: startsWith(github.ref, 'refs/heads/main')
-        env:
-          BUCKET: s3://${{ secrets.AWS_STAGING_BUCKET_NAME }}/current
-        working-directory: apps/web
-        run: bash  ./scripts/github/s3_upload.sh
 
       # Dev
       - name: Deploy to the dev S3
@@ -252,15 +243,14 @@ jobs:
             ## Branch preview
             ❌  Deploy failed!
 
-  # Datadog DORA deployment event for the dev and staging deploys (not PR previews),
+  # Datadog DORA deployment event for the dev deploy (not PR or release previews),
   # with the run commit so Datadog can compute change lead time. Production is sent
   # from safe-production-promotions. Inline because this repo is public and cannot
   # call the private reusable workflows. Best-effort: a failure only warns.
   dora:
     needs: deploy
     if: >-
-      github.event_name == 'push' && (github.ref_name == 'dev' || github.ref_name == 'main') &&
-      needs.deploy.result == 'success'
+      github.event_name == 'push' && github.ref_name == 'dev' && needs.deploy.result == 'success'
     runs-on: ubuntu-26.04-arm
     permissions:
       actions: read
@@ -269,8 +259,7 @@ jobs:
         env:
           DD_API_KEY: ${{ secrets.DD_API_KEY_DORA }}
           GH_TOKEN: ${{ github.token }}
-          # main deploys to staging, dev to dev (see the S3 steps in the deploy job).
-          DEPLOY_ENV: ${{ github.ref_name == 'main' && 'staging' || 'dev' }}
+          DEPLOY_ENV: dev
           JOBS_API: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
           REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}

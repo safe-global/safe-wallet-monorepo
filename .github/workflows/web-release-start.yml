@@ -1,7 +1,8 @@
-name: 🚀 Start Web Release
+name: 'Web release 1: Start'
+run-name: Start a ${{ inputs.release_type }} web release
 
 # Cuts release/X.Y.Z-web: from dev for a regular release, or from a release tag for a hotfix.
-# Then it starts Web Release CI on the new branch, which deploys the preview for QA.
+# Then it starts step 2 on the new branch, which deploys the preview for QA.
 on:
   workflow_dispatch:
     inputs:
@@ -39,7 +40,7 @@ jobs:
       - name: Check the branch
         run: |
           if [ "$GITHUB_REF" != refs/heads/dev ]; then
-            echo "::error::Run Start Web Release from dev, not from $GITHUB_REF_NAME."
+            echo "::error::Run Web release 1 from dev, not from $GITHUB_REF_NAME."
             exit 1
           fi
 
@@ -71,7 +72,7 @@ jobs:
     needs: version
     runs-on: ubuntu-26.04-arm
     permissions:
-      actions: write # starts Web Release CI
+      actions: write # starts step 2
       contents: write # creates the release branch
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -96,6 +97,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Step 2 deploys the release branch to this preview, as web-deploy-dev.yml names it.
+      - name: Name the preview
+        id: preview
+        run: echo "url=https://release-${VERSION//./-}-web--walletweb.review.5afe.dev" >> "$GITHUB_OUTPUT"
+
       # Create/sync the release in the Linear "Wallet" pipeline and move it to
       # Code Freeze. Guarded so a Linear outage never blocks cutting a release.
       - name: Sync release to Linear
@@ -107,6 +113,7 @@ jobs:
           command: sync
           version: ${{ needs.version.outputs.version }}
           include_paths: apps/web/**,packages/**
+          links: Preview=${{ steps.preview.outputs.url }}
 
       - name: Move Linear release to Code Freeze
         continue-on-error: true
@@ -129,22 +136,22 @@ jobs:
             exit 0
           fi
           nl=$'\n'
-          text="🚀 *web-v$VERSION* has been cut from $BASE ($RELEASE_TYPE)"
+          text="🚀 *web-v$VERSION* · cut from $BASE ($RELEASE_TYPE)"
           text+="${nl}Branch: \`release/$VERSION-web\`"
           [ -z "$LINEAR_URL" ] || text+="${nl}<$LINEAR_URL|View release in Linear>"
-          text+="${nl}_QA team: the preview link follows when Web Release CI is done_ 🧪"
+          text+="${nl}_QA team: the preview opens when Web release 2 is done_ 🧪"
           jq -n --arg text "$text" '{text: $text}' |
             curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
               -H 'Content-Type: application/json' -d @-
 
-      # A branch that the workflow token creates starts no workflow, so start Release CI here.
-      - name: Start Web Release CI
+      # A branch that the workflow token creates starts no workflow, so start step 2 here.
+      - name: 'Start Web release 2: Test'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh workflow run web-release-ci.yml \
             --repo "$GITHUB_REPOSITORY" --ref "release/$VERSION-web"; then
-            message="Cannot start Web Release CI on release/$VERSION-web."
+            message="Cannot start Web release 2 on release/$VERSION-web."
             message+=" For a hotfix from an older tag, see the release procedure."
             echo "::error::$message"
             exit 1
@@ -162,8 +169,8 @@ jobs:
             echo "**Branch:** \`release/$VERSION-web\`"
             echo ""
             echo "### Next steps"
-            echo "1. Web Release CI runs on the branch and posts the preview link in Slack."
+            echo "1. **Web release 2: Test** runs on the branch and posts the preview link in Slack."
             echo "2. QA tests the preview. Fixes go to dev, then into the branch by cherry-pick PR."
             echo "3. QA signs off on a commit in the Linear release."
-            echo "4. Run **Web Release** on \`release/$VERSION-web\` with that commit."
+            echo "4. Run **Web release 3: Publish** on \`release/$VERSION-web\` with that commit."
           } >> "$GITHUB_STEP_SUMMARY"
