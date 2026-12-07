@@ -8,7 +8,12 @@ import AuthenticatedSupportChat from './AuthenticatedSupportChat'
 
 export default function WorkspaceSupportChat({ open, onClose }: { open: boolean; onClose: () => void }) {
   const signedIn = useAppSelector(isAuthenticated)
-  const { currentData: session, isError } = useAuthGetMeV1Query(undefined, {
+  const {
+    currentData: session,
+    isError,
+    isFetching,
+    refetch,
+  } = useAuthGetMeV1Query(undefined, {
     skip: !signedIn || !open,
     refetchOnMountOrArgChange: true,
   })
@@ -19,6 +24,9 @@ export default function WorkspaceSupportChat({ open, onClose }: { open: boolean;
       gatewayUrl={GATEWAY_URL}
       chatUrl={SUPPORT_CHAT_URL}
       identityKey={identityKey}
+      identityPending={signedIn && !session && isFetching}
+      identityError={signedIn && (isError || (!isFetching && !identityKey))}
+      retryIdentity={refetch}
       open={open}
       onClose={onClose}
     />

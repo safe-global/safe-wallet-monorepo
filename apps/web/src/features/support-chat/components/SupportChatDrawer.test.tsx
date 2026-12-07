@@ -17,12 +17,10 @@ function sendMessage(type: string, origin = 'https://support.test') {
 
 describe('SupportChatDrawer connection recovery', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
     jest.clearAllMocks()
   })
   afterEach(() => {
     jest.clearAllTimers()
-    jest.useRealTimers()
   })
 
   it('replaces a stuck loader with retry, documentation and close actions', () => {

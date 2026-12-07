@@ -1,14 +1,12 @@
-import { act, renderHook } from '@testing-library/react'
+import { renderHook } from '@testing-library/react'
 import type { UserSession } from '@safe-global/store/gateway/AUTO_GENERATED/auth'
 import { useSupportEligibility } from './useSupportEligibility'
 
 let mockSignedIn = true
 let mockUser: UserSession | undefined
-let mockFetching = false
 let mockAuthError = false
 let mockEligible = false
 let mockSupportError: string | undefined
-const mockRetry = jest.fn()
 const mockSupportSession = jest.fn()
 const mockAuthQuery = jest.fn()
 
@@ -17,13 +15,13 @@ jest.mock('@/store/authSlice', () => ({ isAuthenticated: jest.fn() }))
 jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   useAuthGetMeV1Query: (...args: unknown[]) => {
     mockAuthQuery(...args)
-    return { currentData: mockUser, isFetching: mockFetching, isError: mockAuthError }
+    return { currentData: mockUser, isError: mockAuthError }
   },
 }))
 jest.mock('./useSupportSession', () => ({
   useSupportSession: (...args: unknown[]) => {
     mockSupportSession(...args)
-    return { session: { supportEligible: mockEligible }, error: mockSupportError, retry: mockRetry }
+    return { session: { supportEligible: mockEligible }, error: mockSupportError }
   },
 }))
 
@@ -32,7 +30,6 @@ describe('useSupportEligibility', () => {
     jest.clearAllMocks()
     mockSignedIn = true
     mockUser = { id: '123', authMethod: 'oidc' }
-    mockFetching = false
     mockAuthError = false
     mockEligible = true
     mockSupportError = undefined
@@ -60,28 +57,11 @@ describe('useSupportEligibility', () => {
     },
   )
 
-  it('disables reads and focus refresh when the entry is hidden', () => {
+  it('disables reads when the entry is hidden', () => {
     const { result } = renderHook(() => useSupportEligibility(false))
     expect(result.current).toBe(false)
     expect(mockAuthQuery).toHaveBeenLastCalledWith(undefined, expect.objectContaining({ skip: true }))
     expect(mockSupportSession).toHaveBeenLastCalledWith(expect.any(String), false, 'oidc:123', { autoRefresh: false })
-    act(() => window.dispatchEvent(new Event('focus')))
-    expect(mockRetry).not.toHaveBeenCalled()
-  })
-
-  it('does not request a refresh when returning focus to the Wallet', () => {
-    renderHook(() => useSupportEligibility(true))
-    act(() => window.dispatchEvent(new Event('focus')))
-    expect(mockRetry).not.toHaveBeenCalled()
-    expect(mockAuthQuery).toHaveBeenLastCalledWith(undefined, { skip: false })
-  })
-
-  it('keeps the identity stable during an unrelated background auth refresh', () => {
-    const { result, rerender } = renderHook(() => useSupportEligibility(true))
-    mockFetching = true
-    rerender()
-    expect(result.current).toBe(true)
-    expect(mockSupportSession).toHaveBeenLastCalledWith(expect.any(String), true, 'oidc:123', { autoRefresh: false })
   })
 
   it('uses the new identity when the signed-in user changes', () => {

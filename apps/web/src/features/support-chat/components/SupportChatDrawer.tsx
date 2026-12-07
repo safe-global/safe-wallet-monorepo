@@ -116,8 +116,6 @@ function SupportChatDrawer({ open, onClose, onRetry, config, user }: SupportChat
           app_id: config.appId,
           email: user.email,
           jwt: user.jwt,
-          support_eligible: user.supportEligible,
-          identity_type: user.identityType,
         }
       : {
           app_id: config.appId,
@@ -146,8 +144,6 @@ function SupportChatDrawer({ open, onClose, onRetry, config, user }: SupportChat
     user.avatarUrl,
     user.email,
     user.jwt,
-    user.supportEligible,
-    user.identityType,
   ])
 
   useEffect(() => {

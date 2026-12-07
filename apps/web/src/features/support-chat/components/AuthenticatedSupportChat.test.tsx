@@ -17,7 +17,6 @@ describe('AuthenticatedSupportChat', () => {
   let session: SupportSession
 
   beforeEach(() => {
-    jest.useFakeTimers()
     mockFetch.mockReset()
     global.fetch = mockFetch
     session = {
@@ -31,7 +30,6 @@ describe('AuthenticatedSupportChat', () => {
   })
 
   afterEach(() => {
-    jest.useRealTimers()
     global.fetch = originalFetch
   })
 
@@ -48,6 +46,18 @@ describe('AuthenticatedSupportChat', () => {
     })
     return frame
   }
+
+  it('shows loading and retry states while resolving a signed-in identity', () => {
+    const retryIdentity = jest.fn()
+    const { rerender } = render(<AuthenticatedSupportChat {...props} identityKey={undefined} identityPending />)
+    expect(screen.getByLabelText('Loading support')).toBeInTheDocument()
+    expect(screen.queryByText('Sign in')).not.toBeInTheDocument()
+    rerender(
+      <AuthenticatedSupportChat {...props} identityKey={undefined} identityError retryIdentity={retryIdentity} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(retryIdentity).toHaveBeenCalledTimes(1)
+  })
 
   it('keeps the same iframe while refreshing and after receiving a new token', async () => {
     render(<AuthenticatedSupportChat {...props} />)

@@ -13,6 +13,7 @@ rebuild after changing them. Keep using the existing Gateway URL configuration.
 No Auth0 client secret or Pylon JWT signing secret belongs in the Wallet.
 
 Enable the existing Config Service `SUPPORT_CHAT` flag on the intended chains.
+Existing deployments keep legacy chat until you set `NEXT_PUBLIC_AUTHENTICATED_SUPPORT=true` and rebuild.
 The entry also uses the existing official-host check. Workspace email login
 requires its normal Workspace/OIDC configuration and Auth0 connections.
 

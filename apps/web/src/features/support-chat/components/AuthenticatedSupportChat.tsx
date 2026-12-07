@@ -1,7 +1,4 @@
-import { Alert, AlertDescription } from '@safe-global/views/components/ui/alert'
-import { Button } from '@safe-global/views/components/ui/button'
-import { Spinner } from '@safe-global/views/components/ui/spinner'
-import { Typography } from '@safe-global/views/components/ui/typography'
+import { SupportSessionPanel } from '@safe-global/views/features/support-chat/SupportSessionPanel'
 import NextLink from 'next/link'
 import SupportChatDrawer from './SupportChatDrawer'
 import { useSupportSession } from '../public/hooks/useSupportSession'
@@ -9,6 +6,9 @@ import { useSupportSession } from '../public/hooks/useSupportSession'
 export type AuthenticatedSupportChatProps = {
   gatewayUrl: string
   chatUrl: string
+  identityPending?: boolean
+  identityError?: boolean
+  retryIdentity?: () => void
   identityKey?: string
   open: boolean
   onClose: () => void
@@ -18,6 +18,9 @@ export default function AuthenticatedSupportChat({
   gatewayUrl,
   chatUrl,
   identityKey,
+  identityPending,
+  identityError,
+  retryIdentity,
   open,
   onClose,
 }: AuthenticatedSupportChatProps) {
@@ -25,26 +28,14 @@ export default function AuthenticatedSupportChat({
   if (!open) return null
   if (!identityKey || !session) {
     return (
-      <div className="fixed bottom-6 right-6 flex w-[340px] max-w-[calc(100vw-48px)] flex-col gap-4 rounded-lg bg-card p-6 shadow-lg">
-        <Typography variant="h4">Help and support</Typography>
-        {!identityKey ? (
-          <>
-            <Typography>Sign in to your Workspace to access support.</Typography>
-            <Button render={<NextLink href="/welcome/spaces" />}>Sign in</Button>
-          </>
-        ) : error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        ) : (
-          <Spinner aria-label="Loading support" />
-        )}
-        {identityKey && error && <Button onClick={retry}>Try again</Button>}
-        <a href="https://help.safe.global" target="_blank" rel="noreferrer" className="text-primary underline">
-          Documentation
-        </a>
-        <Button onClick={onClose}>Close support</Button>
-      </div>
+      <SupportSessionPanel
+        signInLink={
+          !identityKey && !identityPending && !identityError ? <NextLink href="/welcome/spaces" /> : undefined
+        }
+        error={identityError ? 'Unable to load your signed-in identity.' : error}
+        onRetry={identityError ? (retryIdentity ?? retry) : retry}
+        onClose={onClose}
+      />
     )
   }
   return (
@@ -58,8 +49,6 @@ export default function AuthenticatedSupportChat({
         email: session.email,
         name: '',
         jwt: session.jwt,
-        supportEligible: session.supportEligible,
-        identityType: session.identityType,
       }}
     />
   )

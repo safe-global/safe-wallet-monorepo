@@ -9,7 +9,6 @@ describe('useSupportSession', () => {
   let session: SupportSession
 
   beforeEach(() => {
-    jest.useFakeTimers()
     mockFetch.mockReset()
     global.fetch = mockFetch
     session = {
@@ -23,7 +22,6 @@ describe('useSupportSession', () => {
   })
 
   afterEach(() => {
-    jest.useRealTimers()
     global.fetch = originalFetch
   })
 

@@ -18,7 +18,12 @@ import { useAppDispatch } from '@/store'
 import { openCookieBanner } from '@/store/popupSlice'
 import { CookieAndTermType } from '@/store/cookiesAndTermsSlice'
 import { APP_HOMEPAGE, APP_VERSION } from '@/config/version'
-import { BRAND_NAME, SAFE_PRO_TERMS_URL, SAFE_PRO_USER_TERMS_URL } from '@/config/constants'
+import {
+  AUTHENTICATED_SUPPORT_ENABLED,
+  BRAND_NAME,
+  SAFE_PRO_TERMS_URL,
+  SAFE_PRO_USER_TERMS_URL,
+} from '@/config/constants'
 import { AppRoutes } from '@/config/routes'
 import { HELP_CENTER_URL, PRIVACY_URL, TERMS_URL } from '@safe-global/utils/config/constants'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -152,7 +157,7 @@ const AboutPage = () => {
   const isSafePro = useIsSafeProEnabled()
   const showSafeProLinks = isAnnounced || isSafePro
   const legalLinks = showSafeProLinks ? [...SAFE_PRO_LEGAL_LINKS, ...LEGAL_LINKS] : LEGAL_LINKS
-  const isSupportEligible = useSupportEligibility(showSupport)
+  const isSupportEligible = useSupportEligibility(AUTHENTICATED_SUPPORT_ENABLED && showSupport)
 
   const handleContactSupportClick = useCallback(() => {
     setSupportOpen(true)
@@ -199,20 +204,26 @@ const AboutPage = () => {
                 >
                   Contact Support
                 </Typography>
-                <Typography variant="paragraph-mini" color="muted" className="inline-flex items-center gap-1.5 mt-0.5">
-                  Live chat with{' '}
-                  <Badge
-                    variant={isSupportEligible ? 'success' : 'secondary'}
-                    title={isSupportEligible ? 'Premium support active' : 'Live chat requires Safe Pro'}
-                    style={{
-                      boxShadow: isSupportEligible
-                        ? '0 0 8px color-mix(in srgb, var(--color-success-main) 24%, transparent)'
-                        : undefined,
-                    }}
+                {AUTHENTICATED_SUPPORT_ENABLED && (
+                  <Typography
+                    variant="paragraph-mini"
+                    color="muted"
+                    className="inline-flex items-center gap-1.5 mt-0.5"
                   >
-                    Safe Pro
-                  </Badge>
-                </Typography>
+                    Live chat with{' '}
+                    <Badge
+                      variant={isSupportEligible ? 'success' : 'secondary'}
+                      title={isSupportEligible ? 'Premium support active' : 'Live chat requires Safe Pro'}
+                      style={{
+                        boxShadow: isSupportEligible
+                          ? '0 0 8px color-mix(in srgb, var(--color-success-main) 24%, transparent)'
+                          : undefined,
+                      }}
+                    >
+                      Safe Pro
+                    </Badge>
+                  </Typography>
+                )}
               </span>
               <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 transition-colors group-hover:text-accent-success" />
             </Button>

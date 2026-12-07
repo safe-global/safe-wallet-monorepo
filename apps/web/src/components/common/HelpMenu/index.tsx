@@ -1,3 +1,4 @@
+import { AUTHENTICATED_SUPPORT_ENABLED } from '@/config/constants'
 import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
 import { cn } from '@safe-global/views/utils/cn'
 import { FEATURES } from '@safe-global/utils/utils/chains'
@@ -24,7 +25,7 @@ const HelpMenu = ({ anchorEl, onClose }: HelpMenuProps): ReactElement | null => 
 
   const isMenuOpen = Boolean(anchorEl)
   const showSupport = !isSupportChatDisabled && isOfficialHost
-  const isSupportEligible = useSupportEligibility(showSupport && isMenuOpen)
+  const isSupportEligible = useSupportEligibility(AUTHENTICATED_SUPPORT_ENABLED && showSupport && isMenuOpen)
 
   const handleHelpCenterClick = useCallback(() => {
     window.open(HELP_CENTER_URL, '_blank', 'noopener,noreferrer')
@@ -69,23 +70,25 @@ const HelpMenu = ({ anchorEl, onClose }: HelpMenuProps): ReactElement | null => 
             >
               <MessageCircle className="size-4" />
               <span className="flex-1 text-left">Contact support</span>
-              <span
-                className={cn(
-                  'flex shrink-0 items-center rounded-sm px-2 py-1.5',
-                  isSupportEligible
-                    ? 'bg-[var(--color-secondary-light)] text-foreground dark:bg-muted dark:text-[var(--color-secondary-light)]'
-                    : 'bg-muted/50 text-muted-foreground/60',
-                )}
-                title={isSupportEligible ? 'Premium support active' : 'Live chat requires Safe Pro'}
-                style={{
-                  boxShadow: isSupportEligible
-                    ? '0 0 8px color-mix(in srgb, var(--color-secondary-light) 24%, transparent)'
-                    : undefined,
-                }}
-              >
-                <ProWordmark aria-hidden="true" className="size-auto h-2 w-[21px] overflow-visible" />
-                <span className="sr-only">PRO</span>
-              </span>
+              {AUTHENTICATED_SUPPORT_ENABLED && (
+                <span
+                  className={cn(
+                    'flex shrink-0 items-center rounded-sm px-2 py-1.5',
+                    isSupportEligible
+                      ? 'bg-[var(--color-secondary-light)] text-foreground dark:bg-muted dark:text-[var(--color-secondary-light)]'
+                      : 'bg-muted/50 text-muted-foreground/60',
+                  )}
+                  title={isSupportEligible ? 'Premium support active' : 'Live chat requires Safe Pro'}
+                  style={{
+                    boxShadow: isSupportEligible
+                      ? '0 0 8px color-mix(in srgb, var(--color-secondary-light) 24%, transparent)'
+                      : undefined,
+                  }}
+                >
+                  <ProWordmark aria-hidden="true" className="size-auto h-2 w-[21px] overflow-visible" />
+                  <span className="sr-only">PRO</span>
+                </span>
+              )}
             </Button>
           ) : null}
         </PopoverContent>
