@@ -6,6 +6,8 @@ import {
   getTokenCallbackHandlerDeployment,
 } from '@safe-global/safe-deployments'
 import useSafeInfo from '@/hooks/useSafeInfo'
+import * as chainHooks from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useTWAPFallbackHandlerAddress } from '@/features/swap/public/hooks/useIsTWAPFallbackHandler'
 import { safeInfoBuilder } from '@/tests/builders/safe'
 import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
@@ -30,6 +32,10 @@ describe('useFallbackHandlerName', () => {
     ;(useTWAPFallbackHandlerAddress as jest.Mock).mockReturnValue(TWAP_FALLBACK_HANDLER)
   })
 
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   it('names the CompatibilityFallbackHandler', () => {
     mockFallbackHandler(getCompatibilityFallbackHandlerDeployment({ network: '1', version: '1.4.1' })!.defaultAddress)
 
@@ -48,10 +54,22 @@ describe('useFallbackHandlerName', () => {
 
   it('names the TokenCallbackHandler', () => {
     mockFallbackHandler(getTokenCallbackHandlerDeployment({ network: '1', version: '1.5.0' })!.defaultAddress)
+    jest
+      .spyOn(chainHooks, 'useHasFeature')
+      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
 
     const { result } = renderHook(() => useFallbackHandlerName())
 
     expect(result.current).toBe('TokenCallbackHandler')
+  })
+
+  it('should, when the chain has the recipient allowlist off, not name the TokenCallbackHandler', () => {
+    mockFallbackHandler(getTokenCallbackHandlerDeployment({ network: '1', version: '1.5.0' })!.defaultAddress)
+    jest.spyOn(chainHooks, 'useHasFeature').mockReturnValue(false)
+
+    const { result } = renderHook(() => useFallbackHandlerName())
+
+    expect(result.current).toBeUndefined()
   })
 
   it('returns undefined for an unknown handler', () => {

@@ -7,8 +7,12 @@ import { TWAP_FALLBACK_HANDLER, TWAP_FALLBACK_HANDLER_NETWORKS } from '@/feature
 
 type HandlerMatch = 'compatibility' | 'extensible' | 'token-callback' | 'twap' | null
 
-const identifyFallbackHandler = (address: string, chainId: string): HandlerMatch => {
-  const officialHandler = identifyOfficialFallbackHandler(address, chainId)
+const identifyFallbackHandler = (
+  address: string,
+  chainId: string,
+  chainSupportsRecipientAllowlist: boolean,
+): HandlerMatch => {
+  const officialHandler = identifyOfficialFallbackHandler(address, chainId, chainSupportsRecipientAllowlist)
   if (officialHandler) return officialHandler
   if (TWAP_FALLBACK_HANDLER_NETWORKS.includes(chainId) && sameAddress(address, TWAP_FALLBACK_HANDLER)) return 'twap'
   return null
@@ -24,7 +28,7 @@ const HANDLER_LABELS: Record<Exclude<HandlerMatch, null>, string> = {
 export const fallbackHandlerScanner: SecurityScanner = {
   id: 'fallback_handler',
   scan: async (ctx) => {
-    const { fallbackHandler, chainId } = ctx
+    const { fallbackHandler, chainId, chainSupportsRecipientAllowlist } = ctx
     const now = new Date().toISOString()
 
     const hasHandler = fallbackHandler !== null && fallbackHandler.value !== ZERO_ADDRESS
@@ -42,7 +46,7 @@ export const fallbackHandlerScanner: SecurityScanner = {
     }
 
     const handlerLabel = fallbackHandler.name ?? fallbackHandler.value
-    const match = identifyFallbackHandler(fallbackHandler.value, chainId)
+    const match = identifyFallbackHandler(fallbackHandler.value, chainId, chainSupportsRecipientAllowlist)
 
     if (match) {
       const score = 100

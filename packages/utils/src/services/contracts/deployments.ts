@@ -196,11 +196,13 @@ export type OfficialFallbackHandlerType = 'compatibility' | 'extensible' | 'toke
  *
  * @param contractAddress fallback handler address to identify
  * @param network chainId that is getting checked
+ * @param isTokenCallbackHandlerOfficial whether the chain has the recipient allowlist, which sets the TokenCallbackHandler
  * @returns the matching handler type, or undefined if the address matches no official deployment
  */
 export const identifyOfficialFallbackHandler = (
   contractAddress: string,
   network: string,
+  isTokenCallbackHandlerOfficial = false,
 ): OfficialFallbackHandlerType | undefined => {
   if (
     hasMatchingDeployment(
@@ -223,6 +225,7 @@ export const identifyOfficialFallbackHandler = (
     return 'extensible'
   }
   if (
+    isTokenCallbackHandlerOfficial &&
     hasMatchingDeployment(getTokenCallbackHandlerDeployments, contractAddress, network, TRUSTED_DEPLOYMENT_VERSIONS)
   ) {
     return 'token-callback'

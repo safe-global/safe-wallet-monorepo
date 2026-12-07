@@ -243,8 +243,12 @@ describe('deployments utils', () => {
     })
 
     it('should identify the TokenCallbackHandler deployment, which a recipient allowlist sets', () => {
-      expect(identifyOfficialFallbackHandler(TOKEN_CALLBACK_HANDLER_1_5_0, '1')).toBe('token-callback')
-      expect(identifyOfficialFallbackHandler(TOKEN_CALLBACK_HANDLER_1_5_0, '11155111')).toBe('token-callback')
+      expect(identifyOfficialFallbackHandler(TOKEN_CALLBACK_HANDLER_1_5_0, '1', true)).toBe('token-callback')
+      expect(identifyOfficialFallbackHandler(TOKEN_CALLBACK_HANDLER_1_5_0, '11155111', true)).toBe('token-callback')
+    })
+
+    it('should, when the chain has the recipient allowlist off, not identify the TokenCallbackHandler', () => {
+      expect(identifyOfficialFallbackHandler(TOKEN_CALLBACK_HANDLER_1_5_0, '1')).toBeUndefined()
     })
 
     it('is case-insensitive on the address', () => {

@@ -12,7 +12,7 @@ export const getTokenCallbackHandlerAddress = (chainId: string): string | undefi
   getTokenCallbackHandlerDeployment({ version: '1.5.0', network: chainId })?.networkAddresses[chainId]
 
 export const isTokenCallbackHandler = (chainId: string, address?: string | null): boolean =>
-  !!address && identifyOfficialFallbackHandler(address, chainId) === 'token-callback'
+  !!address && identifyOfficialFallbackHandler(address, chainId, true) === 'token-callback'
 
 /** The CompatibilityFallbackHandler a Safe of `safeVersion` gets when it is created, e.g. for `1.5.0+L2`. */
 export const getDefaultFallbackHandlerAddress = (chainId: string, safeVersion: string): string | undefined => {
@@ -24,5 +24,5 @@ export const getDefaultFallbackHandlerAddress = (chainId: string, safeVersion: s
 export const isUnknownFallbackHandler = (chainId: string, address?: string | null): boolean =>
   !!address &&
   !sameAddress(address, ZERO_ADDRESS) &&
-  !identifyOfficialFallbackHandler(address, chainId) &&
+  !identifyOfficialFallbackHandler(address, chainId, true) &&
   !(TWAP_FALLBACK_HANDLER_NETWORKS.includes(chainId) && sameAddress(address, TWAP_FALLBACK_HANDLER))

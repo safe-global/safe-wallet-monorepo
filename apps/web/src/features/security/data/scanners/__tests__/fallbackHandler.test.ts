@@ -45,10 +45,22 @@ describe('fallbackHandlerScanner', () => {
       createMockContext({
         chainId: '1',
         fallbackHandler: { value: '0x54e86d004d71a8D2112ec75FaCE57D730b0433F3' },
+        chainSupportsRecipientAllowlist: true,
       }),
     )
     expect(result.status).toBe('clear')
     expect(result.evidence).toContainEqual({ label: 'Status', value: 'Official Safe token callback handler' })
+  })
+
+  it('should, when the chain has the recipient allowlist off, return an issue for the TokenCallbackHandler', async () => {
+    const result = await fallbackHandlerScanner.scan(
+      createMockContext({
+        chainId: '1',
+        fallbackHandler: { value: '0x54e86d004d71a8D2112ec75FaCE57D730b0433F3' },
+        chainSupportsRecipientAllowlist: false,
+      }),
+    )
+    expect(result.status).toBe('issue')
   })
 
   it('returns issue for an unrecognized fallback handler', async () => {
