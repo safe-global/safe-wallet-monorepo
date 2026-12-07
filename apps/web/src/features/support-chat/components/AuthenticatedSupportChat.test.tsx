@@ -1,10 +1,12 @@
+import { http, HttpResponse } from 'msw'
+import { server } from '@/tests/server'
+import { GATEWAY_URL } from '@/config/gateway'
 import { faker } from '@faker-js/faker'
 import { act, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import type { SupportSession } from '../public/hooks/useSupportSession'
 import AuthenticatedSupportChat from './AuthenticatedSupportChat'
 
 const props = {
-  gatewayUrl: 'https://support-gateway.test',
   chatUrl: 'https://support.test/chat',
   identityKey: 'user',
   open: true,
@@ -12,13 +14,12 @@ const props = {
 }
 
 describe('AuthenticatedSupportChat', () => {
-  const originalFetch = global.fetch
-  const mockFetch = jest.fn()
+  const sessionHandler = jest.fn()
   let session: SupportSession
 
   beforeEach(() => {
-    mockFetch.mockReset()
-    global.fetch = mockFetch
+    sessionHandler.mockReset()
+    server.use(http.post(`${GATEWAY_URL}/v1/support/session`, ({ request }) => sessionHandler(request)))
     session = {
       appId: faker.string.uuid(),
       email: faker.internet.email(),
@@ -26,11 +27,7 @@ describe('AuthenticatedSupportChat', () => {
       expiresAt: Math.floor(Date.now() / 1000) + 600,
       supportEligible: true,
     }
-    mockFetch.mockResolvedValue({ ok: true, status: 200, json: async () => session })
-  })
-
-  afterEach(() => {
-    global.fetch = originalFetch
+    sessionHandler.mockImplementation(() => HttpResponse.json(session))
   })
 
   async function readyFrame() {
@@ -62,45 +59,45 @@ describe('AuthenticatedSupportChat', () => {
   it('keeps the same iframe while refreshing and after receiving a new token', async () => {
     render(<AuthenticatedSupportChat {...props} />)
     const frame = await readyFrame()
-    let resolveRefresh!: (response: { ok: boolean; json: () => Promise<SupportSession> }) => void
-    mockFetch.mockImplementationOnce(
+    let resolveRefresh!: (response: Response) => void
+    sessionHandler.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           resolveRefresh = resolve
         }),
     )
     await act(async () => {
-      jest.advanceTimersByTime(session.expiresAt * 1000 - Date.now() - 30000)
+      await jest.advanceTimersByTimeAsync(session.expiresAt * 1000 - Date.now() - 30000)
     })
-    expect(mockFetch).toHaveBeenCalledTimes(2)
+    expect(sessionHandler).toHaveBeenCalledTimes(2)
     expect(screen.getByTitle('Safe Support Chat')).toBe(frame)
     const refreshed = { ...session, jwt: faker.string.alphanumeric(64), expiresAt: session.expiresAt + 600 }
     await act(async () => {
-      resolveRefresh({ ok: true, json: async () => refreshed })
+      resolveRefresh(HttpResponse.json(refreshed))
     })
     expect(screen.getByTitle('Safe Support Chat')).toBe(frame)
-    mockFetch.mockRejectedValueOnce(new Error('Offline'))
+    sessionHandler.mockImplementationOnce(() => HttpResponse.error())
     await act(async () => {
-      jest.advanceTimersByTime(refreshed.expiresAt * 1000 - Date.now() - 30000)
+      await jest.advanceTimersByTimeAsync(refreshed.expiresAt * 1000 - Date.now() - 30000)
     })
-    expect(mockFetch).toHaveBeenCalledTimes(3)
+    expect(sessionHandler).toHaveBeenCalledTimes(3)
     expect(screen.getByTitle('Safe Support Chat')).toBe(frame)
   })
 
   it('removes the open iframe and stops refreshes when the gateway returns 404', async () => {
     render(<AuthenticatedSupportChat {...props} />)
     await readyFrame()
-    mockFetch.mockResolvedValueOnce({ ok: false, status: 404 })
-    await act(async () => jest.advanceTimersByTime(session.expiresAt * 1000 - Date.now() - 30000))
+    sessionHandler.mockImplementationOnce(() => new HttpResponse(null, { status: 404 }))
+    await act(async () => jest.advanceTimersByTimeAsync(session.expiresAt * 1000 - Date.now() - 30000))
     expect(screen.queryByTitle('Safe Support Chat')).not.toBeInTheDocument()
     expect(screen.getByText('Support is unavailable. Please try again later.')).toBeInTheDocument()
-    await act(async () => jest.advanceTimersByTime(600000))
-    expect(mockFetch).toHaveBeenCalledTimes(2)
+    await act(async () => jest.advanceTimersByTimeAsync(600000))
+    expect(sessionHandler).toHaveBeenCalledTimes(2)
   })
 
   it('times out a stalled identity request and lets the user retry', async () => {
-    mockFetch.mockImplementationOnce(
-      (_url: string, { signal }: RequestInit) =>
+    sessionHandler.mockImplementationOnce(
+      ({ signal }: Request) =>
         new Promise((_resolve, reject) => {
           signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true })
         }),
@@ -108,24 +105,23 @@ describe('AuthenticatedSupportChat', () => {
     render(<AuthenticatedSupportChat {...props} />)
     expect(screen.getByLabelText('Loading support')).toBeInTheDocument()
     await act(async () => {
-      jest.advanceTimersByTime(20000)
+      await jest.advanceTimersByTimeAsync(20000)
     })
     expect(screen.getByText('Support did not respond. Please try again.')).toBeInTheDocument()
-    expect(mockFetch.mock.calls[0][1].signal.aborted).toBe(true)
+    expect(sessionHandler.mock.calls[0][0].signal.aborted).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(screen.getByTitle('Safe Support Chat')).toBeInTheDocument())
-    expect(mockFetch).toHaveBeenCalledTimes(2)
+    expect(sessionHandler).toHaveBeenCalledTimes(2)
   })
 
   it('replaces the iframe when refresh selects a different widget', async () => {
     render(<AuthenticatedSupportChat {...props} />)
     const frame = await readyFrame()
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ...session, appId: faker.string.uuid(), expiresAt: session.expiresAt + 600 }),
-    })
+    sessionHandler.mockImplementationOnce(() =>
+      HttpResponse.json({ ...session, appId: faker.string.uuid(), expiresAt: session.expiresAt + 600 }),
+    )
     await act(async () => {
-      jest.advanceTimersByTime(session.expiresAt * 1000 - Date.now() - 30000)
+      await jest.advanceTimersByTimeAsync(session.expiresAt * 1000 - Date.now() - 30000)
     })
     expect(screen.getByTitle('Safe Support Chat')).not.toBe(frame)
   })
@@ -142,7 +138,7 @@ describe('AuthenticatedSupportChat', () => {
       ),
     )
     let resolveRetry!: (response: unknown) => void
-    mockFetch.mockImplementationOnce(
+    sessionHandler.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           resolveRetry = resolve
@@ -151,10 +147,8 @@ describe('AuthenticatedSupportChat', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(screen.queryByTitle('Safe Support Chat')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Loading support')).toBeInTheDocument()
-    expect(mockFetch).toHaveBeenCalledTimes(2)
-    await act(async () =>
-      resolveRetry({ ok: true, status: 200, json: async () => ({ ...session, jwt: 'fresh-token' }) }),
-    )
+    await waitFor(() => expect(sessionHandler).toHaveBeenCalledTimes(2))
+    await act(async () => resolveRetry(HttpResponse.json({ ...session, jwt: 'fresh-token' })))
     const replacement = screen.getByTitle('Safe Support Chat') as HTMLIFrameElement
     expect(replacement).not.toBe(frame)
     const post = jest.spyOn(replacement.contentWindow!, 'postMessage')
@@ -177,12 +171,10 @@ describe('AuthenticatedSupportChat', () => {
     render(<AuthenticatedSupportChat {...props} />)
     const frame = await readyFrame()
     const post = jest.spyOn(frame.contentWindow!, 'postMessage')
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => ({ ...session, jwt: 'refreshed-token', expiresAt: session.expiresAt + 600 }),
-    })
-    await act(async () => jest.advanceTimersByTime(session.expiresAt * 1000 - Date.now() - 30000))
+    sessionHandler.mockImplementationOnce(() =>
+      HttpResponse.json({ ...session, jwt: 'refreshed-token', expiresAt: session.expiresAt + 600 }),
+    )
+    await act(async () => jest.advanceTimersByTimeAsync(session.expiresAt * 1000 - Date.now() - 30000))
     expect(screen.getByTitle('Safe Support Chat')).toBe(frame)
     expect(post).toHaveBeenCalledWith(
       expect.objectContaining({ payload: { chatSettings: expect.objectContaining({ jwt: 'refreshed-token' }) } }),

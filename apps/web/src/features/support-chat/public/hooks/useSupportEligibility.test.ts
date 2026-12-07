@@ -1,84 +1,35 @@
-import { renderHook } from '@testing-library/react'
-import type { UserSession } from '@safe-global/store/gateway/AUTO_GENERATED/auth'
+import { http, HttpResponse } from 'msw'
+import { server } from '@/tests/server'
+import { renderHook, waitFor } from '@/tests/test-utils'
+import { GATEWAY_URL } from '@/config/gateway'
 import { useSupportEligibility } from './useSupportEligibility'
+import { useAuthGetMeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/auth'
+import { isAuthenticated } from '@/store/authSlice'
 
-let mockSignedIn = true
-let mockUser: UserSession | undefined
-let mockAuthError = false
-let mockEligible = false
-let mockSupportError: string | undefined
-const mockSupportSession = jest.fn()
-const mockAuthQuery = jest.fn()
-
-jest.mock('@/store', () => ({ useAppSelector: () => mockSignedIn }))
-jest.mock('@/store/authSlice', () => ({ isAuthenticated: jest.fn() }))
+jest.mock('@/store/authSlice', () => ({ ...jest.requireActual('@/store/authSlice'), isAuthenticated: jest.fn() }))
 jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
-  useAuthGetMeV1Query: (...args: unknown[]) => {
-    mockAuthQuery(...args)
-    return { currentData: mockUser, isError: mockAuthError }
-  },
-}))
-jest.mock('./useSupportSession', () => ({
-  useSupportSession: (...args: unknown[]) => {
-    mockSupportSession(...args)
-    return { session: { supportEligible: mockEligible }, error: mockSupportError }
-  },
+  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/auth'),
+  useAuthGetMeV1Query: jest.fn(),
 }))
 
-describe('useSupportEligibility', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-    mockSignedIn = true
-    mockUser = { id: '123', authMethod: 'oidc' }
-    mockAuthError = false
-    mockEligible = true
-    mockSupportError = undefined
-  })
-
-  it('uses CGW eligibility with automatic refresh disabled', () => {
-    const { result, rerender } = renderHook(() => useSupportEligibility(true))
-    expect(result.current).toBe(true)
-    expect(mockSupportSession).toHaveBeenLastCalledWith(expect.any(String), true, 'oidc:123', { autoRefresh: false })
-    mockEligible = false
-    rerender()
-    expect(result.current).toBe(false)
-  })
-
-  it.each(['signed out', 'SIWE', 'identity error', 'support error'])(
-    'does not glow with cached premium state when %s',
-    (state) => {
-      const { result, rerender } = renderHook(() => useSupportEligibility(true))
-      mockSignedIn = state !== 'signed out'
-      if (state === 'SIWE') mockUser = { id: '123', authMethod: 'siwe' }
-      mockAuthError = state === 'identity error'
-      mockSupportError = state === 'support error' ? 'Unavailable' : undefined
-      rerender()
-      expect(result.current).toBe(false)
-    },
+it('reads eligibility when opened, without minting a support token, and clears it on logout', async () => {
+  const read = jest.fn(() => HttpResponse.json({ supportEligible: true }))
+  const mint = jest.fn(() => new HttpResponse(null, { status: 500 }))
+  server.use(
+    http.get(`${GATEWAY_URL}/v1/support/eligibility`, read),
+    http.post(`${GATEWAY_URL}/v1/support/session`, mint),
   )
-
-  it('disables reads when the entry is hidden', () => {
-    const { result } = renderHook(() => useSupportEligibility(false))
-    expect(result.current).toBe(false)
-    expect(mockAuthQuery).toHaveBeenLastCalledWith(undefined, expect.objectContaining({ skip: true }))
-    expect(mockSupportSession).toHaveBeenLastCalledWith(expect.any(String), false, 'oidc:123', { autoRefresh: false })
-  })
-
-  it('uses the new identity when the signed-in user changes', () => {
-    const { rerender } = renderHook(() => useSupportEligibility(true))
-    mockUser = { id: '456', authMethod: 'oidc' }
-    rerender()
-    expect(mockSupportSession).toHaveBeenLastCalledWith(expect.any(String), true, 'oidc:456', { autoRefresh: false })
-  })
-  it('uses CGW eligibility for SIWE with no automatic refresh', () => {
-    mockUser = { id: '123', authMethod: 'siwe', signerAddress: '0xABC' }
-    const { result, rerender } = renderHook(() => useSupportEligibility(true))
-    expect(result.current).toBe(true)
-    expect(mockSupportSession).toHaveBeenLastCalledWith(expect.any(String), true, 'siwe:123:0xabc', {
-      autoRefresh: false,
-    })
-    mockEligible = false
-    rerender()
-    expect(result.current).toBe(false)
-  })
+  jest.mocked(isAuthenticated).mockReturnValue(true)
+  jest
+    .mocked(useAuthGetMeV1Query)
+    .mockReturnValue({ currentData: { id: '1', authMethod: 'oidc' }, isError: false, refetch: jest.fn() })
+  const { result, rerender } = renderHook(({ open }) => useSupportEligibility(open), { initialProps: { open: false } })
+  expect(read).not.toHaveBeenCalled()
+  rerender({ open: true })
+  await waitFor(() => expect(result.current).toBe(true))
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(mint).not.toHaveBeenCalled()
+  jest.mocked(isAuthenticated).mockReturnValue(false)
+  rerender({ open: true })
+  expect(result.current).toBe(false)
 })

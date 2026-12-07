@@ -43,7 +43,7 @@ integration does not include a preset server, simulated login or billing harness
    billing event for your Workspace. `active`/`trialing` should enable the premium
    widget; cancellation should select help-only when no other Workspace qualifies.
    Close/reopen support after changes to request a fresh identity.
-   The badge checks once per menu opening or About-page mount, with no timer or
+   The badge reads only the boolean from `GET /v1/support/eligibility` once per menu opening or About-page mount, with no timer or
    focus refresh. Reopen the menu or remount About after a billing change to update
    it. Opening support always obtains a fresh identity independently of the badge.
 4. Check logout/user switching, unavailable-host recovery, and removal of the

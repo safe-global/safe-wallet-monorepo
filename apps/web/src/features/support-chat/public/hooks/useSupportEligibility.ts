@@ -1,9 +1,9 @@
 import { getSupportIdentityKey } from '../../utils/supportIdentity'
 import { useAuthGetMeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/auth'
-import { GATEWAY_URL } from '@/config/gateway'
+import { skipToken } from '@reduxjs/toolkit/query'
 import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
-import { useSupportSession } from './useSupportSession'
+import { supportApi } from '@safe-global/store/gateway/support'
 
 /** Read the same CGW decision used to select the widget; never infer it from a route or plan label. */
 export function useSupportEligibility(enabled: boolean): boolean {
@@ -12,7 +12,9 @@ export function useSupportEligibility(enabled: boolean): boolean {
     skip: !enabled || !signedIn,
   })
   const identityKey = signedIn && !isError ? getSupportIdentityKey(user) : undefined
-  const { session, error } = useSupportSession(GATEWAY_URL, enabled, identityKey, { autoRefresh: false })
-
-  return Boolean(enabled && identityKey && !error && session?.supportEligible)
+  const { currentData, isError: eligibilityError } = supportApi.useGetSupportEligibilityQuery(
+    enabled && identityKey ? identityKey : skipToken,
+    { refetchOnMountOrArgChange: true },
+  )
+  return Boolean(enabled && identityKey && !eligibilityError && currentData?.supportEligible)
 }

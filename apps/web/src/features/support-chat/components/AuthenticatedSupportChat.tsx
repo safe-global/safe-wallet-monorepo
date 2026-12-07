@@ -4,7 +4,6 @@ import SupportChatDrawer from './SupportChatDrawer'
 import { useSupportSession } from '../public/hooks/useSupportSession'
 
 export type AuthenticatedSupportChatProps = {
-  gatewayUrl: string
   chatUrl: string
   identityPending?: boolean
   identityError?: boolean
@@ -15,7 +14,6 @@ export type AuthenticatedSupportChatProps = {
 }
 
 export default function AuthenticatedSupportChat({
-  gatewayUrl,
   chatUrl,
   identityKey,
   identityPending,
@@ -24,7 +22,7 @@ export default function AuthenticatedSupportChat({
   open,
   onClose,
 }: AuthenticatedSupportChatProps) {
-  const { session, error, retry } = useSupportSession(gatewayUrl, open, identityKey)
+  const { session, error, retry } = useSupportSession(open, identityKey)
   if (!open) return null
   if (!identityKey || !session) {
     return (
