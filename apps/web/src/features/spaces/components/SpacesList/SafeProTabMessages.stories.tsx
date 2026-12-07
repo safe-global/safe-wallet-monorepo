@@ -83,11 +83,11 @@ const THREE_INVITES: Invite[] = [
 // Prototype: every upsell opens the Workspaces sign-in in a new tab.
 const SIGN_IN_URL = '/?path=/story/pages-onboarding-spaceslist--signed-out'
 
-// What every Safe Pro plan includes, so the card stays true whichever plan someone picks.
 const PRO_BENEFITS = [
-  'One Workspace for your team and Safe accounts',
-  'Sponsored transactions every month',
-  'Shared address book and activity log',
+  'Manage multiple Safe accounts in one place',
+  'Coordinate transactions as a team',
+  'Monitor security across your Safe accounts',
+  'Keep shared records of your operations',
 ]
 
 const TryForFree = ({ className }: { className?: string }) => (
