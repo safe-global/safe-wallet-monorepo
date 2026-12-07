@@ -13,30 +13,42 @@ import { CREATE_STEP_TITLE } from '@safe-global/views/features/spaces/components
 import { FLOW_SUBTITLE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import RecipientAllowlistIcon from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecipientAllowlistIcon'
 
+/** The setup's tx flow, inside the scope that its CGW save reads the Safe from. */
+const CreateRecipientAllowlistTxFlow = ({
+  onEditAllowlist,
+}: {
+  onEditAllowlist: (policy: ActiveAllowlistPolicy) => void
+}): ReactElement => {
+  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>()
+
+  return (
+    <TxFlow<RecipientAllowlistFlowData>
+      icon={RecipientAllowlistIcon}
+      subtitle={FLOW_SUBTITLE}
+      ReviewTransactionComponent={ReviewRecipientAllowlist}
+      eventCategory={TxFlowType.SETUP_SPACE_RECIPIENT_ALLOWLIST}
+      initialData={{ ...createDefaultAllowlistValues(), rules: [] }}
+      onSubmit={saveRequests}
+      isBatchable={false}
+    >
+      <TxFlowStep title={CREATE_STEP_TITLE} hideNonce>
+        <CreateRecipientAllowlistPolicy onEditAllowlist={onEditAllowlist} />
+      </TxFlowStep>
+    </TxFlow>
+  )
+}
+
 /** The SafeScopeProvider sits above TxFlow so every tx-flow provider and hook resolves the Safe picked in step 1. */
 const RecipientAllowlistFlow = (): ReactElement => {
   // A Safe picked with a live allowlist turns the setup into the edit of that allowlist
   const [editedPolicy, setEditedPolicy] = useState<ActiveAllowlistPolicy>()
-  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>()
 
   return (
     <SafeScopeProvider>
       {editedPolicy ? (
         <EditRecipientAllowlistInScope policy={editedPolicy} />
       ) : (
-        <TxFlow<RecipientAllowlistFlowData>
-          icon={RecipientAllowlistIcon}
-          subtitle={FLOW_SUBTITLE}
-          ReviewTransactionComponent={ReviewRecipientAllowlist}
-          eventCategory={TxFlowType.SETUP_SPACE_RECIPIENT_ALLOWLIST}
-          initialData={{ ...createDefaultAllowlistValues(), rules: [] }}
-          onSubmit={saveRequests}
-          isBatchable={false}
-        >
-          <TxFlowStep title={CREATE_STEP_TITLE} hideNonce>
-            <CreateRecipientAllowlistPolicy onEditAllowlist={setEditedPolicy} />
-          </TxFlowStep>
-        </TxFlow>
+        <CreateRecipientAllowlistTxFlow onEditAllowlist={setEditedPolicy} />
       )}
     </SafeScopeProvider>
   )

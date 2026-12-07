@@ -19,6 +19,18 @@ export type ConfigurationRequestTransaction = { safeTxHash: string; isExecuted: 
 const isUnprocessable = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'status' in error && error.status === 422
 
+const postWithRetries = async (post: () => Promise<unknown>, attempts: number): Promise<void> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await post()
+      return
+    } catch (e) {
+      if (attempt >= attempts || !isUnprocessable(e)) throw e
+      await delay(EXECUTED_SAVE_RETRY_DELAY_MS)
+    }
+  }
+}
+
 /** Saves the configurations of a signed request in CGW, which needs them stored before it can activate the policy later. */
 export const useSaveAllowlistConfiguration = (): {
   save: (configurations: PolicyConfiguration[], transaction: ConfigurationRequestTransaction) => Promise<boolean>
@@ -38,21 +50,17 @@ export const useSaveAllowlistConfiguration = (): {
     ): Promise<boolean> => {
       try {
         if (!spaceId || !chainId || !safeAddress) throw new Error('Missing save context')
-        const attempts = isExecuted ? EXECUTED_SAVE_ATTEMPTS : 1
-        for (let attempt = 1; ; attempt++) {
-          try {
-            await createRequest({
+        await postWithRetries(
+          () =>
+            createRequest({
               spaceId,
               chainId,
               safeAddress,
               createPolicyConfigurationRequestDto: { configurations, safeTxHash },
-            }).unwrap()
-            return true
-          } catch (e) {
-            if (attempt >= attempts || !isUnprocessable(e)) throw e
-            await delay(EXECUTED_SAVE_RETRY_DELAY_MS)
-          }
-        }
+            }).unwrap(),
+          isExecuted ? EXECUTED_SAVE_ATTEMPTS : 1,
+        )
+        return true
       } catch (e) {
         logError(Errors._655, e)
         dispatch(showNotification({ variant: 'error', message: SAVE_CONFIGURATION_ERROR, groupKey: 'allowlist-save' }))

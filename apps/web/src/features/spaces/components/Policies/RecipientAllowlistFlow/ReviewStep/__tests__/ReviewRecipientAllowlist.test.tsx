@@ -609,17 +609,23 @@ describe('ReviewRecipientAllowlist', () => {
     expect(screen.getByText('moduleGuard')).toBeInTheDocument()
   })
 
-  it('should, on continue, hand the request over for storing once it is signed', () => {
-    built({ status: 'known', guardAddress })
-    renderReview()
+  it.each<PolicyGuardState>([
+    { status: 'known', guardAddress },
+    { status: 'partial', missingSlot: 'module', guardAddress },
+  ])(
+    'should, on continue with the guard $status, hand the request over for storing once it is signed',
+    (guardState) => {
+      built(guardState)
+      renderReview()
 
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+      fireEvent.click(screen.getByRole('button', { name: 'continue' }))
 
-    const { configurations: requested, root } = setupFor({ status: 'known', guardAddress })
-    expect(onNext).toHaveBeenCalledWith(
-      expect.objectContaining({ rules, configurationRequests: [{ configurations: requested, root }] }),
-    )
-  })
+      const { configurations: requested, root } = setupFor(guardState)
+      expect(onNext).toHaveBeenCalledWith(
+        expect.objectContaining({ rules, configurationRequests: [{ configurations: requested, root }] }),
+      )
+    },
+  )
 
   it('should, on continue with a first setup, hand over no request to store', () => {
     built({ status: 'none' })

@@ -1,6 +1,12 @@
 import { Children } from 'react'
-import { act, render, screen } from '@/tests/test-utils'
+import { faker } from '@faker-js/faker'
+import { act, fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
+import { OperationType } from '@safe-global/types-kit'
+import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
+import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
+import { usePoliciesCreateConfigurationRequestV1Mutation } from '@/store/api/gateway/spacePolicies'
+import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { TxFlowType } from '@/services/analytics/types'
 import ReviewRecipientAllowlist from '../ReviewStep'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
@@ -10,13 +16,20 @@ import RecipientAllowlistFlow from '..'
 jest.mock('@/components/tx-flow/TxFlow', () => ({
   TxFlow: jest.fn(({ children }: { children: React.ReactNode }) => <div data-testid="tx-flow">{children}</div>),
 }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
-  SafeScopeProvider: ({ children, initial }: { children: React.ReactNode; initial?: unknown }) => (
-    <div data-testid="safe-scope" data-initial={initial === undefined ? 'none' : 'set'}>
-      {children}
-    </div>
-  ),
-}))
+jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
+  const { SafeScopeContext } = jest.requireActual('@safe-global/views/components/tx-flow/safe-scope')
+  return {
+    SafeScopeProvider: ({ children, initial }: { children: React.ReactNode; initial?: unknown }) => (
+      <SafeScopeContext.Provider value={{ scope: mockScope, setScope: jest.fn(), clearScope: jest.fn() }}>
+        <div data-testid="safe-scope" data-initial={initial === undefined ? 'none' : 'set'}>
+          {children}
+        </div>
+      </SafeScopeContext.Provider>
+    ),
+  }
+})
+jest.mock('@/store/api/gateway/spacePolicies', () => ({ usePoliciesCreateConfigurationRequestV1Mutation: jest.fn() }))
+jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
 jest.mock('../CreateStep', () => ({
   __esModule: true,
   default: ({ onEditAllowlist }: { onEditAllowlist: (policy: ActiveAllowlistPolicy) => void }) => {
@@ -32,10 +45,27 @@ jest.mock('../EditFlow', () => ({
 
 let mockEditAllowlist: (policy: ActiveAllowlistPolicy) => void
 
+const CHAIN_ID = '11155111'
+const SAFE = fakerChecksummedAddress()
+const SPACE_ID = faker.string.numeric(4)
+const mockScope: SafeScope = {
+  chainId: CHAIN_ID,
+  safeAddress: SAFE,
+  scopeKey: `${CHAIN_ID}:${SAFE}`,
+  safeLoaded: true,
+  safeLoading: false,
+}
+
 const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
+const mutate = jest.fn()
 
 describe('RecipientAllowlistFlow', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mutate.mockReturnValue({ unwrap: jest.fn().mockResolvedValue({}) })
+    ;(usePoliciesCreateConfigurationRequestV1Mutation as jest.Mock).mockReturnValue([mutate, { isLoading: false }])
+    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)
+  })
 
   it('starts on the Create step with no Safe picked', () => {
     render(<RecipientAllowlistFlow />)
@@ -54,6 +84,41 @@ describe('RecipientAllowlistFlow', () => {
     render(<RecipientAllowlistFlow />)
 
     expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ onSubmit: expect.any(Function), isBatchable: false })
+  })
+
+  it('stores the requests, once signed, for the Safe picked in its scope', async () => {
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const request: PolicyConfigurationRequest = {
+      configurations: [
+        {
+          target: fakerChecksummedAddress(),
+          selector: faker.string.hexadecimal({ length: 8, casing: 'lower' }),
+          operation: OperationType.Call,
+          policy: fakerChecksummedAddress(),
+          data: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+        },
+      ],
+      root: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+    }
+    render(<RecipientAllowlistFlow />)
+    const { onSubmit, initialData } = mockTxFlow.mock.calls[0][0]
+
+    act(() =>
+      onSubmit?.({
+        txId: `multisig_${SAFE}_${safeTxHash}`,
+        isExecuted: false,
+        data: { ...initialData!, configurationRequests: [request] },
+      }),
+    )
+
+    await waitFor(() =>
+      expect(mutate).toHaveBeenCalledWith({
+        spaceId: SPACE_ID,
+        chainId: CHAIN_ID,
+        safeAddress: SAFE,
+        createPolicyConfigurationRequestDto: { configurations: request.configurations, safeTxHash },
+      }),
+    )
   })
 
   it('reviews through the allowlist review step', () => {

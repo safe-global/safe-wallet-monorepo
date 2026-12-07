@@ -43,6 +43,9 @@ const rootNotOpen = { status: 422, data: { message: 'The configuration root is n
 
 const unwrap = jest.fn()
 const mutate = jest.fn()
+const saveErrorsShown = () =>
+  selectNotifications(getStoreInstance().getState()).filter(({ message }) => message === SAVE_CONFIGURATION_ERROR)
+    .length
 
 describe('useSaveAllowlistConfiguration', () => {
   beforeEach(() => {
@@ -73,6 +76,7 @@ describe('useSaveAllowlistConfiguration', () => {
 
   it('should, when a queued request is rejected, show the save error once and resolve false', async () => {
     unwrap.mockRejectedValue(rootNotOpen)
+    const shownBefore = saveErrorsShown()
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 
     let saved: boolean | undefined
@@ -86,6 +90,7 @@ describe('useSaveAllowlistConfiguration', () => {
     expect(selectNotifications(getStoreInstance().getState())).toEqual(
       expect.arrayContaining([expect.objectContaining({ variant: 'error', message: SAVE_CONFIGURATION_ERROR })]),
     )
+    expect(saveErrorsShown() - shownBefore).toBe(1)
   })
 
   it('should, for an executed request, retry a 422 until the policy indexer sees it', async () => {
@@ -104,8 +109,9 @@ describe('useSaveAllowlistConfiguration', () => {
     expect(mutate).toHaveBeenCalledTimes(3)
   })
 
-  it('should, for an executed request, give up after the last attempt', async () => {
+  it('should, for an executed request, give up after the last attempt and show the save error once', async () => {
     unwrap.mockRejectedValue(rootNotOpen)
+    const shownBefore = saveErrorsShown()
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 
     let saving: Promise<boolean> = Promise.resolve(true)
@@ -118,6 +124,7 @@ describe('useSaveAllowlistConfiguration', () => {
 
     await expect(saving).resolves.toBe(false)
     expect(mutate).toHaveBeenCalledTimes(EXECUTED_SAVE_ATTEMPTS)
+    expect(saveErrorsShown() - shownBefore).toBe(1)
   })
 
   it('should, for an executed request, not retry an error other than a 422', async () => {

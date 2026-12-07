@@ -6,10 +6,7 @@ import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/
 /** Data of a flow whose transaction requests configurations that CGW stores once it is signed. */
 export type WithConfigurationRequests = { configurationRequests?: PolicyConfigurationRequest[] }
 
-/**
- * Continues from the review with the requests its transaction makes, so the flow can store them
- * once it is signed. Submit waits for the built requests.
- */
+/** Hands the review's requests to the flow, which stores them once the transaction is signed. */
 export const useContinueWithRequests = (requests: PolicyConfigurationRequest[] | undefined): SubmitCallback => {
   const { data, onNext, setIsSubmitDisabled } = useContext(TxFlowContext)
 
@@ -21,6 +18,6 @@ export const useContinueWithRequests = (requests: PolicyConfigurationRequest[] |
 
   return useCallback<SubmitCallback>(() => {
     if (!requests) return
-    onNext({ ...(data as object), configurationRequests: requests } satisfies WithConfigurationRequests)
+    onNext({ ...data, configurationRequests: requests } satisfies WithConfigurationRequests)
   }, [requests, data, onNext])
 }
