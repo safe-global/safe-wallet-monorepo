@@ -1,6 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react'
-import { linkTo } from '@storybook/addon-links'
-import { ArrowRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -99,7 +98,7 @@ const monthlyPrices = (planName: PlanName): Map<number, string> => {
 
 const PEEK_ROWS = 5
 
-const goToSignIn = linkTo('Pages/Onboarding/SpacesList', 'Signed out')
+const SIGN_IN_URL = '/?path=/story/pages-onboarding-spaceslist--signed-out'
 
 const GRID = 'grid grid-cols-[repeat(4,minmax(200px,1fr))]'
 const ENTERPRISE_GLOW = {
@@ -176,9 +175,14 @@ const PlanHeader = ({ name, subtitle }: { name: PlanName; subtitle: string }) =>
               Contact sales
             </Button>
           ) : (
-            <Button size="lg" weight="semibold" className="w-full" onClick={goToSignIn}>
+            <Button
+              size="lg"
+              weight="semibold"
+              className="w-full"
+              render={<a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" />}
+            >
               Try for free
-              <ArrowRight data-icon="inline-end" className="text-green-400" />
+              <ArrowUpRight data-icon="inline-end" className="text-green-400" />
             </Button>
           )}
         </div>

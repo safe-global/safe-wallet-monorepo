@@ -3,9 +3,8 @@ import { createPortal } from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Decorator, Meta, StoryObj } from '@storybook/react'
 import { mswLoader } from 'msw-storybook-addon'
-import { linkTo } from '@storybook/addon-links'
 import Home from '@/pages/home'
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, ListChecks, Sparkles } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, ListChecks, Sparkles } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
@@ -73,13 +72,15 @@ const BRAND_GLOW = {
     'radial-gradient(ellipse 86% 110% at 96% 6%, color-mix(in srgb, var(--color-static-text-brand) 18%, transparent) 0%, transparent 100%)',
 }
 
+const SIGN_IN_URL = '/?path=/story/pages-onboarding-spaceslist--signed-out'
+
 type Slide = { id: string; badge: ReactNode; title: ReactNode; description?: string; cta: ReactNode; glow?: boolean }
 
-// Prototype: Try for free sends the user to the Workspaces sign-in.
+// Prototype: Try for free opens the Workspaces sign-in in a new tab.
 const ProLearnMore = () => (
-  <Button size="xs" onClick={() => linkTo('Pages/Onboarding/SpacesList', 'Signed out')()}>
+  <Button size="xs" render={<a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" />}>
     Try for free
-    <ArrowRight data-icon="inline-end" className="text-green-400" />
+    <ArrowUpRight data-icon="inline-end" className="text-green-400" />
   </Button>
 )
 
