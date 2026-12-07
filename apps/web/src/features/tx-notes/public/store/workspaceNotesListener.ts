@@ -1,5 +1,5 @@
 import type { listenerMiddlewareInstance } from '@/store/index'
-import { workspaceNotesApi } from '@safe-global/store/gateway/workspaceNotes'
+import { cgwApi as workspaceNotesApi } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { Errors, logError } from '@/services/exceptions'
 
 export const workspaceNotesListener = (listenerMiddleware: typeof listenerMiddlewareInstance) => {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { http, HttpResponse, type RequestHandler } from 'msw'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { createMockTransactionDetails, getFixtureData } from '@/stories/mocks/handlers'
 import {

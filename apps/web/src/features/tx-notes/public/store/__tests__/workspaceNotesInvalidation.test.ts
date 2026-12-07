@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { cgwApi as spacesApi } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import { workspaceNotesApi } from '@safe-global/store/gateway/workspaceNotes'
+import { cgwApi as workspaceNotesApi } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { GATEWAY_URL } from '@/config/gateway'
 import { makeStore } from '@/store'
 import { server } from '@/tests/server'

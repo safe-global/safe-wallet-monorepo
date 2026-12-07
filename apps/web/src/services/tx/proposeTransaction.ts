@@ -5,7 +5,7 @@ import type {
   Operation,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { cgwApi } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { workspaceNotesApi } from '@safe-global/store/gateway/workspaceNotes'
+import { cgwApi as workspaceNotesApi } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import type { SerializedError } from '@reduxjs/toolkit'
 import type { SafeTransaction } from '@safe-global/types-kit'

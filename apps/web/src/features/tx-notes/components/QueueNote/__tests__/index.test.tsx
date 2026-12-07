@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import { hiddenWorkspaceNoteBuilder, workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import QueueNote from '..'

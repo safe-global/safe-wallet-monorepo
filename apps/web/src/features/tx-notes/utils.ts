@@ -1,5 +1,5 @@
 import type { LinkProps } from 'next/link'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { AppRoutes } from '@/config/routes'
 import { withSpaceId } from '@/hooks/useUrlSpaceId'
 

@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/workspaceNotes'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { SpaceQueueSection } from '../../../hooks/useSpaceQueue'
 import { getChainKey, getQueueGroups, getQueueUnits } from './queueGroups'
 import { buildGroupedQueueList, buildQueueList } from './queueList'

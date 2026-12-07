@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { useSpaceTransactionsGetNotesV1Query, type WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import {
+  useSpaceTransactionsGetNotesV1Query,
+  type WorkspaceNoteDto,
+} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/hooks/useChains'
 import useChainId from '@/hooks/useChainId'

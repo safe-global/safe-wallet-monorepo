@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import type { LinkProps } from 'next/link'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import QueueNoteView from '@safe-global/views/features/tx-notes/components/QueueNote'
 import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
 

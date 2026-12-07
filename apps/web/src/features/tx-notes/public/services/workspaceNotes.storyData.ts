@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { mockNow } from '@/stories/mocks/now'
 import { getNoteAuthor, getNoteCreatedAt } from '../../utils'
 import { WORKSPACE_NOTES_ENTITLEMENT } from '../../constants'

@@ -1,6 +1,6 @@
 import { useCallback, type ReactElement } from 'react'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { useSpaceTransactionsDeleteNoteV1Mutation } from '@safe-global/store/gateway/workspaceNotes'
+import { useSpaceTransactionsDeleteNoteV1Mutation } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'

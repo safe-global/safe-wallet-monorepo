@@ -4,7 +4,7 @@ import type {
   Transaction,
   TransactionQueuedItem,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { Builder, type IBuilder } from '@/tests/Builder'
 
 export function multisigExecutionInfoBuilder(): IBuilder<MultisigExecutionInfo> {

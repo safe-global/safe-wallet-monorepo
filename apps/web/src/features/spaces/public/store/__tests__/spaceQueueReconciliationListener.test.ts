@@ -10,7 +10,7 @@ import {
   type SpaceQueuedItemPage,
   type SpaceTransactionsGetTransactionQueueV1ApiArg,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/workspaceNotes'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { TransactionListItemType, TransactionStatus } from '@safe-global/store/gateway/types'
 import type { RootState } from '@/store'
 import {

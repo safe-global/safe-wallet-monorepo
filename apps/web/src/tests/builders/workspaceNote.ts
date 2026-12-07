@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker'
-import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
+import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { WorkspaceNoteProposal } from '@/features/tx-notes/public/types'
 import { Builder, type IBuilder } from '@/tests/Builder'
 
