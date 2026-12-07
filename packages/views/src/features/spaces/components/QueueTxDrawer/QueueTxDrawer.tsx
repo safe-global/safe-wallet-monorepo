@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react'
+import { useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import Identicon from '@safe-global/views/components/common/Identicon'
@@ -12,9 +12,9 @@ import {
 } from '@safe-global/views/components/common/Drawer/components/DrawerHeader'
 import type { QueueTxDrawerModel, QueueTxSecurity, SectionsState } from './types'
 import type { RenderParty } from './components/RowValue'
-import ConflictsSection from './components/ConflictsSection'
 import NoteSection from './components/NoteSection'
 import QueueTxDrawerFooter from './components/QueueTxDrawerFooter'
+import SecurityBanner from './components/SecurityBanner'
 import SecuritySection from './components/SecuritySection'
 import StatusAlerts from './components/StatusAlerts'
 import SummarySection from './components/SummarySection'
@@ -107,6 +107,12 @@ export const QueueTxDrawerContent = ({
   linkCopied,
   onCopyLink,
 }: QueueTxDrawerContentProps): ReactElement => {
+  const [reviewRequest, setReviewRequest] = useState(0)
+  const securityRef = useRef<HTMLDivElement>(null)
+  const reviewSecurity = () => {
+    setReviewRequest((count) => count + 1)
+    securityRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const expanded = sections.mode === 'expanded'
   // `key` keeps the focus on the button when its label flips
   const sectionsAction = {
@@ -151,9 +157,22 @@ export const QueueTxDrawerContent = ({
             />
           )}
           <StatusAlerts alerts={model.alerts} />
-          <SummarySection summary={model.summary} sections={sections} renderParty={renderParty} />
-          <ConflictsSection conflicts={model.conflicts} nonce={model.nonce} sections={sections} />
-          <SecuritySection security={slots.security} sections={sections} />
+          <SecurityBanner issues={model.issues} onReview={reviewSecurity} />
+          <SummarySection
+            summary={model.summary}
+            conflicts={model.conflicts}
+            nonce={model.nonce}
+            issues={model.issues}
+            sections={sections}
+            renderParty={renderParty}
+          />
+          <SecuritySection
+            ref={securityRef}
+            security={slots.security}
+            issues={model.issues}
+            sections={sections}
+            reviewRequest={reviewRequest}
+          />
           <TypeSection {...model.typeSection} sections={sections} renderParty={renderParty} />
           <NoteSection note={model.note} sections={sections} />
           <TransactionDataSection technical={model.technical} sections={sections} />

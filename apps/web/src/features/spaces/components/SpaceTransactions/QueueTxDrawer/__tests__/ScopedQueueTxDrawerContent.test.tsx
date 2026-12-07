@@ -141,14 +141,14 @@ describe('ScopedQueueTxDrawerContent', () => {
     renderContent(entry, [entryAt(SAFE_NONCE), entry])
 
     expect(await screen.findByRole('button', { name: 'Primary goTo' })).toBeInTheDocument()
-    expect(screen.getByText('#4 needs your signature first.')).toBeInTheDocument()
+    expect(screen.getAllByText('#4 needs your signature first.').length).toBeGreaterThan(0)
   })
 
   it('has no main action when the blocker is not loaded', async () => {
     const entry = entryAt(5, { status: 'blocked', nextStatus: 'sign' })
     renderContent(entry, [entry])
 
-    expect(await screen.findByText('#4 needs your signature first.')).toBeInTheDocument()
+    expect((await screen.findAllByText('#4 needs your signature first.')).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /^Primary/ })).not.toBeInTheDocument()
   })
 

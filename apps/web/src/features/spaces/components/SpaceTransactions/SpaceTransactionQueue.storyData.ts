@@ -58,6 +58,17 @@ const transfer = (
   } as TransactionQueuedItem['transaction'],
 })
 
+/** A queued transaction of any type, signed by `confirmations` of 2 */
+export const queuedItem = (
+  id: string,
+  nonce: number,
+  txInfo: TransactionQueuedItem['transaction']['txInfo'],
+  confirmations = 1,
+): TransactionQueuedItem => {
+  const item = transfer(id, nonce, confirmations)
+  return { ...item, transaction: { ...item.transaction, txInfo } }
+}
+
 export const QUEUE_SECTIONS: SpaceQueueSection[] = [
   {
     safeAddress: SAFE_A,
@@ -235,23 +246,28 @@ export const toQueuePage = (sections: SpaceQueueSection[]): SpaceQueuedItemPage 
   }
 }
 
-/** The details behind each queued transaction, signed by as many owners as its summary counts */
-export const TX_DETAILS_HANDLER = http.get(/\/v1\/chains\/[^/]+\/transactions\/([^/]+)$/, ({ request }) => {
-  const id = decodeURIComponent(new URL(request.url).pathname.split('/').pop() ?? '')
-  const item = [...QUEUE_SECTIONS, ...BLOCKED_SECTIONS, ...PENDING_SECTIONS]
-    .flatMap(({ chains }) => chains.flatMap(({ items }) => items))
-    .find(
-      (entry): entry is TransactionQueuedItem =>
-        entry.type === TransactionListItemType.TRANSACTION && entry.transaction.id === id,
-    )
-  const executionInfo = item?.transaction.executionInfo
-  if (!item || executionInfo?.type !== DetailedExecutionInfoType.MULTISIG)
-    return new HttpResponse(null, { status: 404 })
-  return HttpResponse.json({
-    txId: id,
+/** What the details add for the security checks: who proposed it, and whether it delegate-calls */
+export type StoryDetailsOverrides = {
+  trusted?: boolean
+  operation?: 0 | 1
+  trustedDelegateCallTarget?: boolean | null
+}
+
+/** A queued transaction's details, signed by as many owners as its summary counts */
+export const toTxDetails = (item: TransactionQueuedItem, overrides: StoryDetailsOverrides = {}) => {
+  const { executionInfo } = item.transaction
+  if (executionInfo?.type !== DetailedExecutionInfoType.MULTISIG) return undefined
+  return {
+    txId: item.transaction.id,
     txStatus: item.transaction.txStatus,
     txInfo: item.transaction.txInfo,
-    txData: { to: { value: RECIPIENT }, value: '1000000000000000000', hexData: null, operation: 0 },
+    txData: {
+      to: { value: RECIPIENT },
+      value: '1000000000000000000',
+      hexData: null,
+      operation: overrides.operation ?? 0,
+      trustedDelegateCallTarget: overrides.trustedDelegateCallTarget ?? null,
+    },
     detailedExecutionInfo: {
       type: DetailedExecutionInfoType.MULTISIG,
       nonce: executionInfo.nonce,
@@ -264,6 +280,7 @@ export const TX_DETAILS_HANDLER = http.get(/\/v1\/chains\/[^/]+\/transactions\/(
       safeTxHash: `0x${'0'.repeat(64)}`,
       proposer: OWNERS[0],
       signers: OWNERS,
+      trusted: overrides.trusted ?? true,
       confirmationsRequired: executionInfo.confirmationsRequired,
       confirmations: OWNERS.slice(0, executionInfo.confirmationsSubmitted).map((signer) => ({
         signer,
@@ -271,5 +288,28 @@ export const TX_DETAILS_HANDLER = http.get(/\/v1\/chains\/[^/]+\/transactions\/(
         submittedAt: TIMESTAMP,
       })),
     },
+  }
+}
+
+const TX_DETAILS_URL = /\/v1\/chains\/[^/]+\/transactions\/([^/]+)$/
+
+/** Answers the details of these queue items, with each id's overrides */
+export const txDetailsHandler = (
+  items: TransactionQueuedItem[],
+  overrides: Record<string, StoryDetailsOverrides> = {},
+) =>
+  http.get(TX_DETAILS_URL, ({ request }) => {
+    const id = decodeURIComponent(new URL(request.url).pathname.split('/').pop() ?? '')
+    const item = items.find((entry) => entry.transaction.id === id)
+    const details = item && toTxDetails(item, overrides[id])
+    return details ? HttpResponse.json(details) : new HttpResponse(null, { status: 404 })
   })
-})
+
+/** The details behind each queued transaction of these stories */
+export const TX_DETAILS_HANDLER = txDetailsHandler(
+  [...QUEUE_SECTIONS, ...BLOCKED_SECTIONS, ...PENDING_SECTIONS]
+    .flatMap(({ chains }) => chains.flatMap(({ items }) => items))
+    .filter((entry): entry is TransactionQueuedItem => entry.type === TransactionListItemType.TRANSACTION),
+)
+
+export { RECIPIENT, SAFE_A }

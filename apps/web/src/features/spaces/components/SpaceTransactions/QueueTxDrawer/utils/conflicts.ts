@@ -3,8 +3,8 @@ import { Operation } from '@safe-global/store/gateway/types'
 import type {
   QueueTxAlert,
   QueueTxConflicts,
-  QueueTxConflictsSummary,
-  QueueTxFlag,
+  QueueTxSecurityIssue,
+  QueueTxSeverity,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
 import {
   isMultisigDetailedExecutionInfo,
@@ -16,8 +16,6 @@ import { getBlockedByHint, getNonce, WARNING_LABELS } from '../../utils'
 import type { NativeCurrency, QueueTxEntry } from '../types'
 import { getTxHeadline } from './headline'
 
-// Flag copy follows components/transactions/Warning
-const DELEGATE_HINT = 'This transaction calls a smart contract that will be able to modify your Safe account.'
 const CONFIRMATION_POLICY_CHANGES = ['ADD_OWNER', 'REMOVE_OWNER', 'CHANGE_THRESHOLD']
 
 const sameScope = (a: QueueTxEntry, b: QueueTxEntry): boolean => a.scopeKey === b.scopeKey
@@ -26,72 +24,10 @@ const sameScope = (a: QueueTxEntry, b: QueueTxEntry): boolean => a.scopeKey === 
 const atNonce = (entry: QueueTxEntry, all: QueueTxEntry[], nonce: number): QueueTxEntry[] =>
   all.filter((other) => sameScope(entry, other) && getNonce(other.item.transaction) === nonce)
 
-/** Risk flags, as the transaction warning chips name them */
-export const getFlags = (entry: QueueTxEntry, warnings: string[], details?: TransactionDetails): QueueTxFlag[] => {
-  const { txInfo } = entry.item.transaction
-  const flags: QueueTxFlag[] = []
-  const execution = isMultisigDetailedExecutionInfo(details?.detailedExecutionInfo)
-    ? details.detailedExecutionInfo
-    : undefined
-  if (execution && !execution.trusted) {
-    flags.push({
-      key: 'untrusted',
-      label: 'Untrusted transaction',
-      variant: 'warning',
-      hint: 'This transaction is unsigned and could have been created by anyone. To avoid phishing, only sign it if you trust the source of the link.',
-    })
-  }
-  if (details?.txData?.operation === Operation.DELEGATE) {
-    flags.push(
-      details.txData.trustedDelegateCallTarget
-        ? { key: 'delegate', label: 'Delegate call', variant: 'success', hint: DELEGATE_HINT }
-        : { key: 'delegate', label: 'Unexpected delegate call', variant: 'warning', hint: DELEGATE_HINT },
-    )
-  }
-  if (isSettingsChangeTxInfo(txInfo) && CONFIRMATION_POLICY_CHANGES.includes(txInfo.settingsInfo?.type ?? '')) {
-    flags.push({
-      key: 'policy',
-      label: 'Confirmation policy change',
-      variant: 'warning',
-      hint: 'This transaction potentially alters the number of confirmations required to execute a transaction. Please verify before signing.',
-    })
-  }
-  if (warnings.includes(WARNING_LABELS.policyChange)) {
-    flags.push({
-      key: 'control',
-      label: WARNING_LABELS.policyChange,
-      variant: 'warning',
-      hint: 'A module, guard, fallback handler or new implementation can move funds or block transactions without the usual signatures.',
-    })
-  }
-  return flags
-}
-
-/** The section header: what it waits on first, then a competing option, then how many flags */
-const getSummary = (
-  entry: QueueTxEntry,
-  { runsAfter, sameNonce, flags }: Omit<QueueTxConflicts, 'summary'>,
-): QueueTxConflictsSummary | undefined => {
-  if (runsAfter) {
-    // A signer can sign ahead of the earlier nonce; only executing waits on it
-    const label = entry.status === 'sign' ? `Runs after #${runsAfter.nonce}` : `Blocked by #${runsAfter.nonce}`
-    return { kind: 'chip', label, tone: 'warning' }
-  }
-  if (sameNonce.length > 0) return { kind: 'text', label: 'Conflict', tone: 'warning' }
-  if (flags.length === 0) return undefined
-  return {
-    kind: 'text',
-    label: `${flags.length} ${flags.length === 1 ? 'flag' : 'flags'}`,
-    tone: flags.some((flag) => flag.variant === 'warning') ? 'warning' : undefined,
-  }
-}
-
-/** What the transaction waits on and competes with, and its risk flags */
+/** What the transaction waits on and competes with */
 export const getConflicts = (args: {
   entry: QueueTxEntry
   all: QueueTxEntry[]
-  warnings: string[]
-  details?: TransactionDetails
   native?: NativeCurrency
   onOpen: (txId: string) => void
 }): QueueTxConflicts => {
@@ -103,7 +39,7 @@ export const getConflicts = (args: {
   const blockers = behind ? atNonce(entry, all, nextNonce) : []
   const blocker = blockers.find((other) => other.status === nextStatus) ?? blockers[0]
 
-  const conflicts: Omit<QueueTxConflicts, 'summary'> = {
+  return {
     runsAfter: behind
       ? {
           nonce: nextNonce,
@@ -131,9 +67,7 @@ export const getConflicts = (args: {
                 onOpen: () => onOpen(other.item.transaction.id),
               }
             }),
-    flags: getFlags(entry, args.warnings, args.details),
   }
-  return { ...conflicts, summary: getSummary(entry, conflicts) }
 }
 
 /**
@@ -162,32 +96,100 @@ export const getMissingNonce = (args: {
   return undefined
 }
 
-const WARNING_ALERTS: Partial<Record<string, Omit<QueueTxAlert, 'id' | 'title'>>> = {
+const SEVERITY_ORDER: Record<QueueTxSeverity, number> = { critical: 0, warning: 1, info: 2 }
+
+// Copy follows components/transactions/Warning and the queue row's warnings
+const WARNING_ISSUES: Partial<Record<string, Omit<QueueTxSecurityIssue, 'id'>>> = {
   [WARNING_LABELS.imitation]: {
-    tone: 'error',
+    severity: 'critical',
+    title: 'Possible address poisoning',
     description: 'It looks like an earlier transaction but sends somewhere else. Check every address before signing.',
+    row: 'To',
+    tag: 'Lookalike',
   },
   [WARNING_LABELS.untrustedToken]: {
-    tone: 'warning',
+    severity: 'warning',
+    title: 'Unverified token',
     description: "The token isn't on the default token list. Check its address before signing.",
+    row: 'Amount',
+    tag: 'Unverified',
   },
   [WARNING_LABELS.unknownNetwork]: {
-    tone: 'warning',
+    severity: 'warning',
+    title: 'Unknown network',
     description: "The destination network isn't one this app supports. Funds sent there may be hard to reach.",
+    row: 'To',
+    tag: 'Unknown',
   },
-  [WARNING_LABELS.expired]: {
-    tone: 'warning',
-    description: 'It can no longer fill. Reject or delete it to free the nonce.',
+  [WARNING_LABELS.policyChange]: {
+    severity: 'warning',
+    title: 'Changes who controls funds',
+    description:
+      'A module, guard, fallback handler or new implementation can move funds or block transactions without the usual signatures.',
   },
-  [WARNING_LABELS.toSelf]: { tone: 'info', description: 'The recipient is this Safe account.' },
+  [WARNING_LABELS.toSelf]: {
+    severity: 'info',
+    title: 'Sends to this Safe',
+    description: 'The recipient is this Safe account.',
+    row: 'To',
+    tag: 'This Safe',
+  },
 }
 
-/** Urgent problems at the top of the drawer: a missing nonce, an unofficial fallback handler, then the row's warnings */
-export const getAlerts = (args: {
+/** Every security finding the drawer knows about, most severe first */
+export const getSecurityIssues = (args: {
+  entry: QueueTxEntry
   warnings: string[]
-  missingNonce?: number
+  details?: TransactionDetails
   untrustedFallbackHandler?: boolean
-}): QueueTxAlert[] => {
+}): QueueTxSecurityIssue[] => {
+  const { txInfo } = args.entry.item.transaction
+  const { details } = args
+  const execution = isMultisigDetailedExecutionInfo(details?.detailedExecutionInfo)
+    ? details.detailedExecutionInfo
+    : undefined
+  const issues: QueueTxSecurityIssue[] = args.warnings.flatMap((warning) => {
+    const issue = WARNING_ISSUES[warning]
+    return issue ? [{ id: warning, ...issue }] : []
+  })
+  if (details?.txData?.operation === Operation.DELEGATE && !details.txData.trustedDelegateCallTarget) {
+    issues.push({
+      id: 'delegate',
+      severity: 'critical',
+      title: 'Unexpected delegate call',
+      description: 'It calls a contract that will be able to modify this Safe account.',
+    })
+  }
+  if (execution && !execution.trusted) {
+    issues.push({
+      id: 'untrusted',
+      severity: 'warning',
+      title: 'Untrusted transaction',
+      description:
+        'It is unsigned and could have been created by anyone. Only sign it if you trust the source of the link.',
+    })
+  }
+  if (isSettingsChangeTxInfo(txInfo) && CONFIRMATION_POLICY_CHANGES.includes(txInfo.settingsInfo?.type ?? '')) {
+    issues.push({
+      id: 'policy',
+      severity: 'warning',
+      title: 'Confirmation policy change',
+      description: 'It changes who signs or how many signatures a transaction needs. Check it before signing.',
+    })
+  }
+  if (args.untrustedFallbackHandler) {
+    issues.push({
+      id: 'untrusted-fallback-handler',
+      severity: 'warning',
+      title: 'Unofficial fallback handler',
+      description: 'It sets a fallback handler Safe has not reviewed.',
+    })
+  }
+  return issues.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
+}
+
+/** Queue problems at the top of the drawer: a missing nonce, an expired order. Security findings go in `issues`. */
+export const getAlerts = (args: { warnings: string[]; missingNonce?: number }): QueueTxAlert[] => {
   const { warnings, missingNonce } = args
   return [
     ...(missingNonce !== undefined
@@ -200,19 +202,15 @@ export const getAlerts = (args: {
           },
         ]
       : []),
-    ...(args.untrustedFallbackHandler
+    ...(warnings.includes(WARNING_LABELS.expired)
       ? [
           {
-            id: 'untrusted-fallback-handler',
+            id: WARNING_LABELS.expired,
             tone: 'warning' as const,
-            title: 'Unofficial fallback handler',
-            description: 'This transaction sets an unofficial fallback handler.',
+            title: WARNING_LABELS.expired,
+            description: 'It can no longer fill. Reject or delete it to free the nonce.',
           },
         ]
       : []),
-    ...warnings.flatMap((warning) => {
-      const alert = WARNING_ALERTS[warning]
-      return alert ? [{ id: warning, title: warning, ...alert }] : []
-    }),
   ]
 }

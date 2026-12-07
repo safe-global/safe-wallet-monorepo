@@ -1,27 +1,11 @@
-import type { QueueTxConflicts, QueueTxFlag } from './types'
-import { hasConflicts, truncateHex } from './utils'
+import { blockingIssues, truncateHex } from './utils'
+import { SECURITY_ISSUES } from './storyData'
 
-const successFlag: QueueTxFlag = { key: 'delegate', label: 'Delegate call', variant: 'success', hint: '' }
-const sameNonce = { id: 'tx', nonce: 4, label: 'Call approve', signatures: '1 of 2 signed', onOpen: () => {} }
-const runsAfter = { nonce: 3, earlier: 1, detail: '#3 is waiting on other signers.' }
+describe('blockingIssues', () => {
+  it('keeps the critical and warning findings, in order, and leaves out info', () => {
+    const { delegate, untrusted, toSelf } = SECURITY_ISSUES
 
-const conflicts = (overrides: Partial<QueueTxConflicts> = {}): QueueTxConflicts => ({
-  sameNonce: [],
-  flags: [],
-  ...overrides,
-})
-
-describe('hasConflicts', () => {
-  it('is false when there is nothing to report', () => {
-    expect(hasConflicts(conflicts())).toBe(false)
-  })
-
-  it.each([
-    ['it runs after another nonce', conflicts({ runsAfter })],
-    ['another transaction shares its nonce', conflicts({ sameNonce: [sameNonce] })],
-    ['it has a flag', conflicts({ flags: [successFlag] })],
-  ])('is true when %s', (_, value) => {
-    expect(hasConflicts(value)).toBe(true)
+    expect(blockingIssues([delegate, untrusted, toSelf])).toEqual([delegate, untrusted])
   })
 })
 

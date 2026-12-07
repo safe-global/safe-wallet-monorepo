@@ -22,7 +22,7 @@ import {
 } from '@/utils/transaction-guards'
 import { getNonce, getQueueWarnings, type SignerWallets } from '../../utils'
 import type { DrawerTxSource, QueueTxEntry } from '../types'
-import { getAlerts, getConflicts, getMissingNonce } from '../utils/conflicts'
+import { getAlerts, getConflicts, getMissingNonce, getSecurityIssues } from '../utils/conflicts'
 import { getTxHeadline } from '../utils/headline'
 import { getKnownNestedOwner, getSignatures, getWaitingOn } from '../utils/signatures'
 import { getSummaryStatus } from '../utils/status'
@@ -129,7 +129,6 @@ export const useQueueTxDrawerModel = ({
     alerts: getAlerts({
       warnings,
       missingNonce: getMissingNonce({ entry, all, safeNonce, isComplete }),
-      untrustedFallbackHandler,
     }),
     summary: {
       status: getSummaryStatus({
@@ -142,7 +141,8 @@ export const useQueueTxDrawerModel = ({
       app: tx.safeAppInfo ? { name: tx.safeAppInfo.name, logoUri: tx.safeAppInfo.logoUri ?? undefined } : undefined,
       rows: getSummaryRows(source, native, safeDisplayName || undefined),
     },
-    conflicts: getConflicts({ entry, all, warnings, details, native, onOpen }),
+    conflicts: getConflicts({ entry, all, native, onOpen }),
+    issues: getSecurityIssues({ entry, warnings, details, untrustedFallbackHandler }),
     note:
       notesEnabled && tx.note
         ? {

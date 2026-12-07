@@ -43,16 +43,22 @@ export type QueueTxRunsAfter = {
 
 export type QueueTxSameNonce = { id: string; nonce: number; label: string; signatures: string; onOpen: () => void }
 
-export type QueueTxFlag = { key: string; label: string; variant: 'warning' | 'success'; hint: string }
-
-/** The Conflicts title row: a chip when it waits on another transaction, else a short text */
-export type QueueTxConflictsSummary = { kind: 'chip' | 'text'; label: string; tone?: QueueTxTone }
-
+/** What the transaction waits on and competes with, shown with its nonce in Summary */
 export type QueueTxConflicts = {
-  summary?: QueueTxConflictsSummary
   runsAfter?: QueueTxRunsAfter
   sameNonce: QueueTxSameNonce[]
-  flags: QueueTxFlag[]
+}
+
+export type QueueTxSeverity = 'critical' | 'warning' | 'info'
+
+/** A security finding. `row` names the Summary row it is about, which shows `tag` beside its value. */
+export type QueueTxSecurityIssue = {
+  id: string
+  severity: QueueTxSeverity
+  title: string
+  description: string
+  row?: string
+  tag?: string
 }
 
 /** The Security title row, counted only from checks that ran */
@@ -114,9 +120,12 @@ export type QueueTxDrawerModel = {
   nonce?: number
   /** `title` is what the transaction does, e.g. "Send 500 USDC"; `subtitle` is "Safe · Network" */
   header: { title: string; safeAddress: string; subtitle: string }
+  /** Queue problems that aren't about security, such as a missing nonce */
   alerts: QueueTxAlert[]
   summary: QueueTxSummary
   conflicts: QueueTxConflicts
+  /** Most severe first */
+  issues: QueueTxSecurityIssue[]
   note?: QueueTxNote
   typeSection: TypeSectionProps
   technical: QueueTxTechnical

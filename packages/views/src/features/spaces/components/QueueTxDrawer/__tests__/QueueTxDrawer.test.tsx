@@ -12,6 +12,7 @@ import {
   loadingModel,
   renderStoryParty,
   SAFE_ADDRESS,
+  SECURITY_ISSUES,
   storySlots,
   TYPE_SECTIONS,
 } from '../storyData'
@@ -67,10 +68,42 @@ describe('QueueTxDrawerContent', () => {
     expect(sectionTitles()).toEqual(['Summary', 'Security', 'Transaction data'])
   })
 
-  it('adds conflicts and the note when the transaction has them', () => {
+  it('adds the note when the transaction has one, and has no Conflicts section', () => {
     renderContent(conflictsModel)
 
-    expect(sectionTitles()).toEqual(['Summary', 'Conflicts and checks', 'Security', 'Note', 'Transaction data'])
+    expect(sectionTitles()).toEqual(['Summary', 'Security', 'Note', 'Transaction data'])
+  })
+
+  it('shows what it waits on and competes with in Summary, under its nonce', () => {
+    renderContent(conflictsModel)
+
+    expect(screen.getByText('Runs after #40')).toBeVisible()
+    expect(screen.getByText('2 transactions at #42')).toBeVisible()
+    expect(screen.getByRole('img', { name: 'Nonce 42' })).toHaveTextContent(/^42$/)
+  })
+
+  it('shows the worst security finding in a banner that opens Security', async () => {
+    const { user } = renderContent({
+      ...baseModel,
+      issues: [SECURITY_ISSUES.delegate, SECURITY_ISSUES.untrusted, SECURITY_ISSUES.toSelf],
+    })
+
+    const banner = screen.getByTestId('queue-tx-security-banner')
+    expect(within(banner).getByText('Unexpected delegate call · +1 more')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Security/ })).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(screen.getByRole('button', { name: /^Security/ }))
+    await user.click(within(banner).getByRole('button', { name: 'Review security' }))
+
+    expect(screen.getByRole('button', { name: /^Security/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('2 issues')).toBeInTheDocument()
+  })
+
+  it('shows no banner for info alone, and tags the row it is about', () => {
+    renderContent({ ...baseModel, issues: [SECURITY_ISSUES.toSelf] })
+
+    expect(screen.queryByTestId('queue-tx-security-banner')).not.toBeInTheDocument()
+    expect(screen.getByText('This Safe')).toBeVisible()
   })
 
   it.each([
@@ -128,10 +161,13 @@ describe('QueueTxDrawerContent', () => {
     expect(props.onToggleSections).toHaveBeenCalled()
   })
 
-  it('shows the alerts first', () => {
-    renderContent(conflictsModel)
+  it('shows the queue alerts first', () => {
+    renderContent({
+      ...baseModel,
+      alerts: [{ id: 'missing-nonce', tone: 'warning', title: '#41 has no proposal' }],
+    })
 
-    expect(screen.getByText('Unverified token')).toBeInTheDocument()
+    expect(screen.getByText('#41 has no proposal')).toBeInTheDocument()
   })
 
   it('offers a retry when the details failed to load', async () => {
@@ -182,13 +218,6 @@ describe('QueueTxDrawerContent', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(onRetry).toHaveBeenCalled()
-  })
-
-  it('sums up the conflicts in their header, and shows a rival nonce bare', () => {
-    renderContent(conflictsModel, {}, { mode: 'expanded', version: 1 })
-
-    expect(screen.getByText('Blocked by #40')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Nonce 42' })).toHaveTextContent(/^42$/)
   })
 
   it('shows the security verdict in the Security header', () => {

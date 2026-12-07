@@ -5,7 +5,7 @@ import RowActionsMenuView from '@safe-global/views/features/spaces/components/Sp
 import PartyIdentity from './components/PartyIdentity'
 import PartyInline from './components/PartyInline'
 import type { RenderParty } from './components/RowValue'
-import type { QueueTxDrawerModel, QueueTxParty, QueueTxSecurity, SectionsState } from './types'
+import type { QueueTxDrawerModel, QueueTxParty, QueueTxSecurity, QueueTxSecurityIssue, SectionsState } from './types'
 import { TypeSectionKind, type BatchAction, type TypeSectionProps } from './variants/types'
 
 const noop = () => {}
@@ -75,7 +75,8 @@ export const baseModel: QueueTxDrawerModel = {
       { label: 'Created', value: { kind: 'text', text: 'Dec 1, 2026, 4:00 PM · 6 days ago' } },
     ],
   },
-  conflicts: { sameNonce: [], flags: [] },
+  conflicts: { sameNonce: [] },
+  issues: [],
   hint: 'Yours is the last signature. You can execute right after.',
   typeSection: { kind: TypeSectionKind.NONE },
   technical: {
@@ -117,31 +118,79 @@ export const baseModel: QueueTxDrawerModel = {
   },
 }
 
+/** One of each security finding the drawer can show, for the prototype stories */
+export const SECURITY_ISSUES = {
+  threat: {
+    id: 'threat',
+    severity: 'critical',
+    title: 'Malicious transaction',
+    description: 'Hypernative flags the recipient as a known drainer. Don’t sign it.',
+    row: 'To',
+    tag: 'Malicious',
+  },
+  lookalike: {
+    id: 'lookalike',
+    severity: 'critical',
+    title: 'Possible address poisoning',
+    description: 'The recipient looks like an address you used before but isn’t. Check every character.',
+    row: 'To',
+    tag: 'Lookalike',
+  },
+  delegate: {
+    id: 'delegate',
+    severity: 'critical',
+    title: 'Unexpected delegate call',
+    description: 'It calls a contract that will be able to modify this Safe account.',
+  },
+  untrusted: {
+    id: 'untrusted',
+    severity: 'warning',
+    title: 'Untrusted transaction',
+    description:
+      'It is unsigned and could have been created by anyone. Only sign it if you trust the source of the link.',
+  },
+  control: {
+    id: 'control',
+    severity: 'warning',
+    title: 'Changes who controls funds',
+    description:
+      'A module, guard, fallback handler or new implementation can move funds or block transactions without the usual signatures.',
+  },
+  newRecipient: {
+    id: 'newRecipient',
+    severity: 'warning',
+    title: 'First transfer to this address',
+    description: 'This Safe has never sent to it, and it isn’t in your address book.',
+    row: 'To',
+    tag: 'New',
+  },
+  unverifiedToken: {
+    id: 'unverifiedToken',
+    severity: 'warning',
+    title: 'Unverified token',
+    description: 'The token isn’t on the default token list. Check its address before signing.',
+    row: 'Amount',
+    tag: 'Unverified',
+  },
+  toSelf: {
+    id: 'toSelf',
+    severity: 'info',
+    title: 'Sends to this Safe',
+    description: 'The recipient is this Safe account.',
+    row: 'To',
+    tag: 'This Safe',
+  },
+} satisfies Record<string, QueueTxSecurityIssue>
+
 export const conflictsModel: QueueTxDrawerModel = {
   ...baseModel,
   summary: { ...baseModel.summary, status: undefined },
   hint: undefined,
   conflicts: {
-    summary: { kind: 'chip', label: 'Blocked by #40', tone: 'warning' },
     runsAfter: { nonce: 40, earlier: 2, detail: 'Add owner · Waiting for 1 more signature', onOpen: noop },
     sameNonce: [{ id: 'other', nonce: 42, label: 'Reject #42', signatures: '0 of 2 signed', onOpen: noop }],
-    flags: [
-      {
-        key: 'delegateCall',
-        label: 'Delegate call',
-        variant: 'warning',
-        hint: 'The called contract runs with the Safe’s storage and funds.',
-      },
-    ],
   },
-  alerts: [
-    {
-      id: 'untrustedToken',
-      tone: 'warning',
-      title: 'Unverified token',
-      description: 'This token isn’t on the default token list.',
-    },
-  ],
+  issues: [],
   note: { text: 'Monthly payroll for the design contractors.', author: 'Alice', date: 'Nov 30, 2026' },
 }
 

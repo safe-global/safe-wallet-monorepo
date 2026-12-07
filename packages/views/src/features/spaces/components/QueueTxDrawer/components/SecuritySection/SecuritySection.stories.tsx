@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import type { ReactNode } from 'react'
 import SecuritySection from './SecuritySection'
 import type { QueueTxSecurity, QueueTxSecurityVerdict } from '../../types'
-import { EXPANDED_SECTIONS, storySecurity } from '../../storyData'
+import { EXPANDED_SECTIONS, SECURITY_ISSUES, storySecurity } from '../../storyData'
 
 const meta = {
   title: 'Features/Spaces/Transactions/QueueTxDrawer/SecuritySection',
@@ -15,7 +15,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { security: storySecurity, sections: EXPANDED_SECTIONS },
+  args: { security: storySecurity, issues: [], sections: EXPANDED_SECTIONS, reviewRequest: 0 },
 } satisfies Meta<typeof SecuritySection>
 
 export default meta
@@ -59,4 +59,9 @@ export const InfoAvailable: Story = {
 
 export const Issues: Story = {
   args: { security: security({ state: 'issues', label: '1 issue' }, 'Threat found', 'Simulation successful') },
+}
+
+/** Findings list first, most severe first, and the header counts them */
+export const WithFindings: Story = {
+  args: { issues: [SECURITY_ISSUES.delegate, SECURITY_ISSUES.untrusted, SECURITY_ISSUES.toSelf] },
 }
