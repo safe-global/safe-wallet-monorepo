@@ -3,7 +3,9 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { act, render, screen, waitFor, within } from '@/tests/test-utils'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
-import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
+import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import { PendingStatus } from '@/store/pendingTxsSlice'
 import { Severity, StatusGroup, type ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
@@ -11,9 +13,11 @@ import QueueTxDrawer from '@safe-global/views/features/spaces/components/QueueTx
 import type { SectionsMode } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
 import type { QueueTxEntry } from '../types'
-import { customTxInfo, queueTxEntry, txAtNonce } from '../utils/test-helpers'
+import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { addressInfo, customTxInfo, queueTxEntry, txAtNonce } from '../utils/test-helpers'
 
 const SAFE_NONCE = 4
+const mockMembers: { active: MemberDto[] } = { active: [] }
 const mockHn = {
   show: false,
   authenticated: false,
@@ -54,6 +58,10 @@ jest.mock('@/features/hypernative/public/components/HnQueueAssessment', () => ({
 jest.mock('../hooks/useDrawerSimulation', () => ({
   ...jest.requireActual('../hooks/useDrawerSimulation'),
   useDrawerSimulation: () => ({ kind: 'unavailable', reason: 'Only signers can simulate' }),
+}))
+jest.mock('../../../../public/hooks/useSpaceMembers', () => ({
+  ...jest.requireActual('../../../../public/hooks/useSpaceMembers'),
+  useSpaceMembersByStatus: () => ({ activeMembers: mockMembers.active, invitedMembers: [] }),
 }))
 jest.mock('../../PendingRowAction', () => ({ useIsNonceExecutingElsewhere: () => false }))
 jest.mock('../../RowActionsMenu', () => ({ __esModule: true, default: () => <button>More actions</button> }))
@@ -113,6 +121,7 @@ describe('ScopedQueueTxDrawerContent', () => {
     mockHn.authenticated = false
     mockHn.assessment = undefined
     mockHn.setTx.mockClear()
+    mockMembers.active = []
     setBaseUrl(GATEWAY_URL)
     server.use(
       http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
@@ -141,14 +150,14 @@ describe('ScopedQueueTxDrawerContent', () => {
     renderContent(entry, [entryAt(SAFE_NONCE), entry])
 
     expect(await screen.findByRole('button', { name: 'Primary goTo' })).toBeInTheDocument()
-    expect(screen.getAllByText('#4 needs your signature first.').length).toBeGreaterThan(0)
+    expect(screen.getByText('#4 needs your signature first.')).toBeInTheDocument()
   })
 
   it('has no main action when the blocker is not loaded', async () => {
     const entry = entryAt(5, { status: 'blocked', nextStatus: 'sign' })
     renderContent(entry, [entry])
 
-    expect((await screen.findAllByText('#4 needs your signature first.')).length).toBeGreaterThan(0)
+    expect(await screen.findByText('#4 needs your signature first.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Primary/ })).not.toBeInTheDocument()
   })
 
@@ -250,5 +259,65 @@ describe('ScopedQueueTxDrawerContent', () => {
     }
     rerender(content(signed, [signed]))
     await waitFor(() => expect(requests).toBe(2))
+  })
+
+  const serveDetails = (
+    entry: QueueTxEntry,
+    execution: Parameters<ReturnType<typeof multisigExecutionDetailsBuilder>['with']>[0],
+  ) =>
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
+        HttpResponse.json(
+          transactionDetailsBuilder()
+            .with({
+              txId: entry.item.transaction.id,
+              detailedExecutionInfo: multisigExecutionDetailsBuilder().with(execution).build(),
+            })
+            .build(),
+        ),
+      ),
+    )
+
+  it('offers Notify to a Workspace member who still has to sign, by email with a link to this transaction', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    const signer = addressInfo()
+    serveDetails(entry, { signers: [signer], confirmations: [], confirmationsRequired: 1 })
+    mockMembers.active = [
+      memberBuilder()
+        .with({
+          name: 'Max',
+          alias: null,
+          status: 'ACTIVE',
+          user: memberUserBuilder().with({ address: signer.value, email: 'max@example.com' }).build(),
+        })
+        .build(),
+    ]
+    renderContent(entry, [entry])
+    const url = new URL((await screen.findByRole('link', { name: /^Notify / })).getAttribute('href') ?? '')
+    expect(decodeURIComponent(url.pathname)).toBe('max@example.com')
+    expect(url.searchParams.get('body')).toContain(`tx=${entry.item.transaction.id}`)
+  })
+
+  it('hides "Untrusted transaction" while this browser signs or executes it', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    serveDetails(entry, { trusted: false })
+    const { unmount } = renderContent(entry, [entry])
+    expect(await screen.findByTestId('queue-tx-security-banner')).toHaveTextContent(/^Untrusted transaction/)
+    unmount()
+
+    const pendingTxs = {
+      [entry.item.transaction.id]: {
+        chainId: CHAIN_ID,
+        safeAddress: entry.safeAddress,
+        nonce: SAFE_NONCE,
+        status: PendingStatus.SUBMITTING as const,
+      },
+    }
+    render(content(entry, [entry]), { initialReduxState: { pendingTxs } })
+
+    expect(await screen.findByRole('heading', { name: 'Call approve' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText("Some details couldn't load")).not.toBeInTheDocument())
+    await act(() => Promise.resolve())
+    expect(screen.queryByTestId('queue-tx-security-banner')).not.toBeInTheDocument()
   })
 })

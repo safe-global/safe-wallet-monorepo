@@ -14,6 +14,7 @@ import { TypeSectionKind } from './variants/types'
 import {
   baseModel,
   conflictsModel,
+  SECURITY_ISSUES,
   DEFAULT_SECTIONS,
   loadingModel,
   renderStoryMenu,
@@ -33,7 +34,7 @@ const DrawerStory = ({
 }) => {
   const [sections, setSections] = useState<SectionsState>(DEFAULT_SECTIONS)
   return (
-    <QueueTxDrawer open onClose={fn()} ariaLabel={`Transaction #${model.nonce}`}>
+    <QueueTxDrawer open onClose={fn()} ariaLabel="Transaction #42">
       <QueueTxDrawerContent
         model={model}
         slots={{
@@ -112,7 +113,17 @@ export const ContractCall: Story = {
   },
 }
 
-export const ConflictsAndChecks: Story = { args: { model: conflictsModel, withPrimary: false } }
+export const Conflicts: Story = { args: { model: conflictsModel, withPrimary: false } }
+
+export const SecurityFindings: Story = {
+  args: {
+    model: {
+      ...baseModel,
+      issues: [SECURITY_ISSUES.lookalike, SECURITY_ISSUES.unverifiedToken, SECURITY_ISSUES.trustedDelegate],
+      securityOpen: true,
+    },
+  },
+}
 
 export const Loading: Story = { args: { model: loadingModel } }
 

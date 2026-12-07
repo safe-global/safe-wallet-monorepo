@@ -16,7 +16,7 @@ import {
   storySlots,
   TYPE_SECTIONS,
 } from '../storyData'
-import type { QueueTxDrawerModel, SectionsState } from '../types'
+import type { QueueTxDrawerModel, QueueTxNotify, SectionsState } from '../types'
 import { TypeSectionKind } from '../variants/types'
 
 const renderContent = (
@@ -50,16 +50,9 @@ const renderContent = (
 }
 
 const sectionTitles = () =>
-  [
-    'Summary',
-    'Conflicts and checks',
-    'Security',
-    'Batch',
-    'Swap order',
-    'Contract call',
-    'Note',
-    'Transaction data',
-  ].filter((title) => screen.queryByRole('button', { name: new RegExp(`^${title}`) }))
+  ['Summary', 'Security', 'Batch', 'Swap order', 'Contract call', 'Note', 'Transaction data'].filter((title) =>
+    screen.queryByRole('button', { name: new RegExp(`^${title}`) }),
+  )
 
 describe('QueueTxDrawerContent', () => {
   it('shows only the sections a plain transfer has', () => {
@@ -77,13 +70,20 @@ describe('QueueTxDrawerContent', () => {
   it('shows what it waits on and competes with in Summary, under its nonce', () => {
     renderContent(conflictsModel)
 
-    expect(screen.getByText('Runs after #40')).toBeVisible()
+    expect(screen.getByText('Blocked by #40')).toBeVisible()
     expect(screen.getByText('Conflict')).toBeVisible()
     expect(screen.getByText('Reject #42')).toBeVisible()
-    expect(screen.getByText(/^Also at #42/)).toBeVisible()
+    expect(screen.getByText('Also at #42 · only one can execute')).toBeVisible()
   })
 
-  it('shows the worst security finding in a banner that opens Security', async () => {
+  it('says a signer can sign ahead of the transaction it runs after', () => {
+    const runsAfter = { ...conflictsModel.conflicts.runsAfter!, blocked: false }
+    renderContent({ ...conflictsModel, conflicts: { ...conflictsModel.conflicts, runsAfter } })
+
+    expect(screen.getByText('Runs after #40')).toBeVisible()
+  })
+
+  it('shows the worst blocking finding in a banner that opens Security', async () => {
     const { user } = renderContent({
       ...baseModel,
       issues: [
@@ -92,17 +92,37 @@ describe('QueueTxDrawerContent', () => {
         SECURITY_ISSUES.trustedDelegate,
         SECURITY_ISSUES.toSelf,
       ],
+      securityOpen: true,
     })
+    const security = () => screen.getByRole('button', { name: /^Security/ })
 
     const banner = screen.getByTestId('queue-tx-security-banner')
     expect(banner).toHaveTextContent(/^Untrusted transaction\s*· \+1 more/)
-    expect(screen.getByRole('button', { name: /^Security/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(security()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('2 issues')).toBeInTheDocument()
+    expect(screen.getByText('Delegate call')).toBeVisible()
+    expect(screen.getByRole('link', { name: /^Learn more/ })).toHaveAttribute('href', 'https://help.safe.global')
 
-    await user.click(screen.getByRole('button', { name: /^Security/ }))
+    await user.click(security())
     await user.click(banner)
 
-    expect(screen.getByRole('button', { name: /^Security/ })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('2 issues')).toBeInTheDocument()
+    expect(security()).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('keeps Security closed for warnings, and opens it once a critical finding arrives', () => {
+    const warning = { ...baseModel, issues: [SECURITY_ISSUES.delegate], securityOpen: false }
+    const { rerender, props } = renderContent(warning)
+    const security = () => screen.getByRole('button', { name: /^Security/ })
+    expect(security()).toHaveAttribute('aria-expanded', 'false')
+
+    const critical = { ...baseModel, issues: [SECURITY_ISSUES.untrusted, SECURITY_ISSUES.delegate], securityOpen: true }
+    rerender(
+      <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction #42">
+        <QueueTxDrawerContent {...props} model={critical} />
+      </QueueTxDrawer>,
+    )
+
+    expect(security()).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('shows no banner for info alone, and tags the row it is about', () => {
@@ -202,7 +222,10 @@ describe('QueueTxDrawerContent', () => {
     renderContent(baseModel)
 
     expect(screen.getByText('1/2')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Notify' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/))
+    expect(screen.getByRole('link', { name: 'Notify Carol' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^mailto:/),
+    )
   })
 
   it('copies the transaction link', async () => {
@@ -318,14 +341,24 @@ describe('QueueTxDrawerLoadError', () => {
 })
 
 describe('QueueTxDrawerContent Notify', () => {
-  it('offers Notify only on a signer the app can email', () => {
-    const signatures = {
+  const withNotify = (notify?: QueueTxNotify): QueueTxDrawerModel => ({
+    ...baseModel,
+    signatures: {
       ...baseModel.signatures,
-      rows: baseModel.signatures.rows.map((row) => ('notifyHref' in row ? { ...row, notifyHref: undefined } : row)),
-    }
-    renderContent({ ...baseModel, signatures })
+      rows: baseModel.signatures.rows.map((row) => (row.status === 'needed' && !row.you ? { ...row, notify } : row)),
+    },
+  })
 
-    expect(screen.queryByRole('link', { name: 'Notify' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Notify' })).not.toBeInTheDocument()
+  it('turns Notify off and says why when the member has no email', () => {
+    renderContent(withNotify({ reason: "Carol has no email in this Workspace, so we can't notify them." }))
+
+    expect(screen.getByRole('button', { name: 'Notify Carol' })).toBeDisabled()
+  })
+
+  it('has no Notify for a signer who is not a Workspace member', () => {
+    renderContent(withNotify(undefined))
+
+    expect(screen.queryByRole('link', { name: /^Notify/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Notify/ })).not.toBeInTheDocument()
   })
 })

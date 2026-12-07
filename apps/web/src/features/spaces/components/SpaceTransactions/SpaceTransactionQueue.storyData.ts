@@ -58,7 +58,6 @@ const transfer = (
   } as TransactionQueuedItem['transaction'],
 })
 
-/** A queued transaction of any type, signed by `confirmations` of 2 */
 export const queuedItem = (
   id: string,
   nonce: number,
@@ -246,15 +245,13 @@ export const toQueuePage = (sections: SpaceQueueSection[]): SpaceQueuedItemPage 
   }
 }
 
-/** What the details add for the security checks: who proposed it, and whether it delegate-calls */
 export type StoryDetailsOverrides = {
   trusted?: boolean
   operation?: 0 | 1
   trustedDelegateCallTarget?: boolean | null
 }
 
-/** A queued transaction's details, signed by as many owners as its summary counts */
-export const toTxDetails = (item: TransactionQueuedItem, overrides: StoryDetailsOverrides = {}) => {
+const toTxDetails = (item: TransactionQueuedItem, overrides: StoryDetailsOverrides = {}) => {
   const { executionInfo } = item.transaction
   if (executionInfo?.type !== DetailedExecutionInfoType.MULTISIG) return undefined
   return {
@@ -293,7 +290,6 @@ export const toTxDetails = (item: TransactionQueuedItem, overrides: StoryDetails
 
 const TX_DETAILS_URL = /\/v1\/chains\/[^/]+\/transactions\/([^/]+)$/
 
-/** Answers the details of these queue items, with each id's overrides */
 export const txDetailsHandler = (
   items: TransactionQueuedItem[],
   overrides: Record<string, StoryDetailsOverrides> = {},
@@ -305,11 +301,10 @@ export const txDetailsHandler = (
     return details ? HttpResponse.json(details) : new HttpResponse(null, { status: 404 })
   })
 
-/** The details behind each queued transaction of these stories */
 export const TX_DETAILS_HANDLER = txDetailsHandler(
   [...QUEUE_SECTIONS, ...BLOCKED_SECTIONS, ...PENDING_SECTIONS]
     .flatMap(({ chains }) => chains.flatMap(({ items }) => items))
     .filter((entry): entry is TransactionQueuedItem => entry.type === TransactionListItemType.TRANSACTION),
 )
 
-export { OWNERS, RECIPIENT, SAFE_A }
+export { OWNERS, SAFE_A }

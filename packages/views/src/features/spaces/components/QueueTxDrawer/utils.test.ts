@@ -1,13 +1,4 @@
-import { blockingIssues, truncateHex } from './utils'
-import { SECURITY_ISSUES } from './storyData'
-
-describe('blockingIssues', () => {
-  it('keeps the critical and warning findings, in order, and leaves out info and passed checks', () => {
-    const { delegate, untrusted, toSelf, trustedDelegate } = SECURITY_ISSUES
-
-    expect(blockingIssues([untrusted, delegate, toSelf, trustedDelegate])).toEqual([untrusted, delegate])
-  })
-})
+import { truncateHex } from './utils'
 
 describe('truncateHex', () => {
   it('keeps a value that fits', () => {

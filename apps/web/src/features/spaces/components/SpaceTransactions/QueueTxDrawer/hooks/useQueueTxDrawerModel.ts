@@ -24,7 +24,8 @@ import {
 } from '@/utils/transaction-guards'
 import { getNonce, getQueueWarnings, type SignerWallets } from '../../utils'
 import type { DrawerTxSource, QueueTxEntry } from '../types'
-import { getAlerts, getConflicts, getMissingNonce, getSecurityIssues } from '../utils/conflicts'
+import { getAlerts, getConflicts, getMissingNonce } from '../utils/conflicts'
+import { getSecurityIssues, isSecurityOpen } from '../utils/issues'
 import { getTxHeadline } from '../utils/headline'
 import { getKnownNestedOwner, getSignatures, getWaitingOn } from '../utils/signatures'
 import { getSummaryStatus } from '../utils/status'
@@ -121,9 +122,9 @@ export const useQueueTxDrawerModel = ({
   const isScopeSafe = safe.chainId === chainId && !!safe.address.value
   const safeNonce = isScopeSafe ? safe.nonce : undefined
 
+  const issues = getSecurityIssues({ entry, warnings, details, untrustedFallbackHandler, isPending })
   const model: QueueTxDrawerModel = {
     id: tx.id,
-    nonce,
     header: {
       title: getTxHeadline(tx, native),
       safeAddress,
@@ -145,7 +146,8 @@ export const useQueueTxDrawerModel = ({
       rows: getSummaryRows(source, native, safeDisplayName || undefined),
     },
     conflicts: getConflicts({ entry, all, native, onOpen }),
-    issues: getSecurityIssues({ entry, warnings, details, untrustedFallbackHandler, isPending }),
+    issues,
+    securityOpen: isSecurityOpen(issues),
     note:
       notesEnabled && tx.note
         ? {

@@ -1,14 +1,17 @@
 import type { ReactElement } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import { cn } from '@safe-global/views/utils/cn'
 import type { QueueTxConflicts, QueueTxRow } from '../../types'
-import { PanelLinkRow, PanelRow } from '../Panel'
+import { LEADING_GRID, PanelLinkRow, PanelRow } from '../Panel'
 import RowValue, { type RenderParty } from '../RowValue/RowValue'
 
 const RunsAfter = ({ runsAfter }: { runsAfter: NonNullable<QueueTxConflicts['runsAfter']> }): ReactElement => {
   const text = (
     <>
-      <span className="font-medium text-warning-strong">Runs after #{runsAfter.nonce}</span>
+      <span className="font-medium text-warning-strong">
+        {runsAfter.blocked ? 'Blocked by' : 'Runs after'} #{runsAfter.nonce}
+      </span>
       {runsAfter.earlier > 1 && <span> +{runsAfter.earlier - 1} earlier</span>}
       <span> · {runsAfter.detail}</span>
     </>
@@ -18,7 +21,7 @@ const RunsAfter = ({ runsAfter }: { runsAfter: NonNullable<QueueTxConflicts['run
     <button
       type="button"
       onClick={runsAfter.onOpen}
-      className={`group/runs flex cursor-pointer items-start gap-1 hover:text-foreground ${className}`}
+      className={cn('flex cursor-pointer items-start gap-1 hover:text-foreground', className)}
     >
       <span>{text}</span>
       <ChevronRight aria-hidden className="mt-px size-3.5 shrink-0" />
@@ -28,10 +31,6 @@ const RunsAfter = ({ runsAfter }: { runsAfter: NonNullable<QueueTxConflicts['run
   )
 }
 
-/**
- * The nonce row with what it waits on beneath it, then one Conflict row per transaction at the same nonce. Only one of
- * those can execute.
- */
 export const renderNonceRows = (
   row: QueueTxRow,
   { runsAfter, sameNonce }: QueueTxConflicts,
@@ -45,7 +44,7 @@ export const renderNonceRows = (
   </PanelRow>,
   ...sameNonce.map((other, index) => (
     <PanelLinkRow key={other.id} onClick={other.onOpen}>
-      <span className="grid min-w-0 flex-1 grid-cols-[4rem_minmax(0,1fr)] items-start gap-3">
+      <span className={cn('min-w-0 flex-1 items-start', LEADING_GRID)}>
         <Typography variant="paragraph-small" className="text-warning-strong">
           Conflict
         </Typography>
@@ -55,9 +54,7 @@ export const renderNonceRows = (
             <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{other.signatures}</span>
           </span>
           {index === 0 && (
-            <span className="text-xs text-muted-foreground">
-              Also at #{other.nonce}. Only one can execute, the other becomes invalid.
-            </span>
+            <span className="text-xs text-muted-foreground">Also at #{other.nonce} · only one can execute</span>
           )}
         </span>
       </span>

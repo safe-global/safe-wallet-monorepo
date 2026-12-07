@@ -20,7 +20,7 @@ import { useQueueTxDrawerModel } from '../hooks/useQueueTxDrawerModel'
 import type { QueueTxEntry } from '../types'
 import { getActionHint, getDrawerAction } from '../utils/actions'
 import { getDrawerLink } from '../utils/link'
-import { getNotifyHref, withNotify } from '../utils/notify'
+import { getNotify, withNotify } from '../utils/notify'
 import { getHypernativeCheck, getSecurityVerdict, type CheckState } from '../utils/security'
 import DrawerHypernative from './DrawerHypernative'
 import DrawerParty from './DrawerParty'
@@ -92,7 +92,7 @@ const ScopedQueueTxDrawerContent = ({
         ...model,
         hint: getActionHint(action),
         signatures: withNotify(model.signatures, (address) =>
-          getNotifyHref({
+          getNotify({
             address,
             members: activeMembers,
             title: model.header.title,

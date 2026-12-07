@@ -19,6 +19,8 @@ export type QueueTxValue =
   | { kind: 'unavailable' }
   | { kind: 'loading' }
 
+export type QueueTxRowId = 'to' | 'amount' | 'nonce'
+
 /** `id` keys the row when two can share a label, such as unnamed arguments */
 export type QueueTxRow = { id?: string; label: string; value: QueueTxValue }
 
@@ -29,7 +31,6 @@ export type QueueTxStatus = { label: string; tone: 'success' | 'warning'; hint: 
 export type QueueTxSummary = {
   status?: QueueTxStatus
   app?: { name: string; logoUri?: string }
-  /** Who it goes from and to, the details of its type, then the network, nonce and when it was created */
   rows: QueueTxRow[]
 }
 
@@ -37,28 +38,29 @@ export type QueueTxRunsAfter = {
   nonce: number
   /** Earlier nonces still queued before this one, the blocker included */
   earlier: number
+  /** The user can't act until #nonce executes; a signer can still sign ahead */
+  blocked: boolean
   detail: string
   onOpen?: () => void
 }
 
 export type QueueTxSameNonce = { id: string; nonce: number; label: string; signatures: string; onOpen: () => void }
 
-/** What the transaction waits on and competes with, shown with its nonce in Summary */
 export type QueueTxConflicts = {
   runsAfter?: QueueTxRunsAfter
   sameNonce: QueueTxSameNonce[]
 }
 
-/** `ok` is a check that passed and is worth saying, such as a delegate call to a trusted contract */
+/** `ok` is a passed check worth showing */
 export type QueueTxSeverity = 'critical' | 'warning' | 'info' | 'ok'
 
-/** A security finding. `row` names the Summary row it is about, which shows `tag` beside its value. */
 export type QueueTxSecurityIssue = {
   id: string
   severity: QueueTxSeverity
+  blocking: boolean
   title: string
   description: string
-  row?: string
+  row?: QueueTxRowId
   tag?: string
   link?: { href: string; label: string }
 }
@@ -91,6 +93,8 @@ export type QueueTxTechnical =
       json: string
     }
 
+export type QueueTxNotify = { href: string } | { reason: string }
+
 export type QueueTxSignatureRow =
   | { id: string; status: 'created'; name: string; time?: string }
   | {
@@ -99,8 +103,8 @@ export type QueueTxSignatureRow =
       signer: QueueTxParty
       time?: string
       you?: boolean
-      /** A prefilled email asking this signer to sign; only for a Workspace member with an email */
-      notifyHref?: string
+      /** A Workspace member: a prefilled email, or why there is none */
+      notify?: QueueTxNotify
     }
 
 export type QueueTxSignatures = {
@@ -121,7 +125,6 @@ export type SectionsState = { mode: SectionsMode; version: number }
 
 export type QueueTxDrawerModel = {
   id: string
-  nonce?: number
   /** `title` is what the transaction does, e.g. "Send 500 USDC"; `subtitle` is "Safe · Network" */
   header: { title: string; safeAddress: string; subtitle: string }
   /** Queue problems that aren't about security, such as a missing nonce */
@@ -130,6 +133,7 @@ export type QueueTxDrawerModel = {
   conflicts: QueueTxConflicts
   /** Most severe first */
   issues: QueueTxSecurityIssue[]
+  securityOpen: boolean
   note?: QueueTxNote
   typeSection: TypeSectionProps
   technical: QueueTxTechnical

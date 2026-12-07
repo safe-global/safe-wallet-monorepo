@@ -13,6 +13,8 @@ type PanelSectionProps = {
   children: ReactNode
 }
 
+export const LEADING_GRID = 'grid grid-cols-[4rem_minmax(0,1fr)] gap-3'
+
 /** A collapsible drawer section whose rows sit in one rounded card, divided by hairlines */
 export const PanelSection = ({ children, ...section }: PanelSectionProps): ReactElement => (
   <DrawerSection collapsible {...section}>
@@ -47,7 +49,7 @@ export const PanelRow = ({
   children: ReactNode
 }): ReactElement =>
   leading ? (
-    <div className={cn('grid min-h-8 grid-cols-[4rem_minmax(0,1fr)] gap-3', stacked ? 'items-start' : 'items-center')}>
+    <div className={cn('min-h-8', LEADING_GRID, stacked ? 'items-start' : 'items-center')}>
       <Typography variant="paragraph-small" className={cn('text-muted-foreground', stacked && 'flex h-6 items-center')}>
         {label}
       </Typography>

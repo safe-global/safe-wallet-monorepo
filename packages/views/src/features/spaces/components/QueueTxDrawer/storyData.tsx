@@ -61,22 +61,22 @@ export const renderStoryMenu = (variant: 'ghost' | 'outline'): ReactElement => (
 
 export const baseModel: QueueTxDrawerModel = {
   id: 'multisig_0xA77D_0x01',
-  nonce: 42,
   header: { title: 'Send 2,500 USDC', safeAddress: SAFE_ADDRESS, subtitle: 'Treasury · Ethereum' },
   alerts: [],
   summary: {
     status: { label: 'Ready to sign', tone: 'success', hint: 'Your signature is the last one needed.' },
     rows: [
       { label: 'From', value: { kind: 'party', party: { address: SAFE_ADDRESS, name: 'Treasury' } } },
-      { label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } },
-      { label: 'Amount', value: { kind: 'token', amount: '2,500 USDC' } },
+      { id: 'to', label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } },
+      { id: 'amount', label: 'Amount', value: { kind: 'token', amount: '2,500 USDC' } },
       { label: 'Network', value: { kind: 'network', name: 'Ethereum' } },
-      { label: 'Nonce', value: { kind: 'text', text: '#42' } },
+      { id: 'nonce', label: 'Nonce', value: { kind: 'text', text: '#42' } },
       { label: 'Created', value: { kind: 'text', text: 'Dec 1, 2026, 4:00 PM · 6 days ago' } },
     ],
   },
   conflicts: { sameNonce: [] },
   issues: [],
+  securityOpen: false,
   hint: 'Yours is the last signature. You can execute right after.',
   typeSection: { kind: TypeSectionKind.NONE },
   technical: {
@@ -116,81 +116,63 @@ export const baseModel: QueueTxDrawerModel = {
         id: OWNER_C,
         status: 'needed',
         signer: { address: OWNER_C, name: 'Carol' },
-        notifyHref: 'mailto:carol@example.com?subject=Your%20signature%20is%20needed',
+        notify: { href: 'mailto:carol@example.com?subject=Your%20signature%20is%20needed' },
       },
     ],
     meta: '1 more from 2 signers',
   },
 }
 
-/** One of each security finding the drawer can show, for the prototype stories */
 export const SECURITY_ISSUES = {
-  threat: {
-    id: 'threat',
-    severity: 'critical',
-    title: 'Malicious transaction',
-    description: 'Hypernative flags the recipient as a known drainer. Don’t sign it.',
-    row: 'To',
-    tag: 'Malicious',
-  },
   lookalike: {
     id: 'lookalike',
     severity: 'critical',
+    blocking: true,
     title: 'This may be a malicious transaction',
-    description: 'The recipient looks like an address you used before but isn’t. Check every character.',
-    row: 'To',
+    description: 'It looks like an earlier transaction but sends somewhere else. Check every address before signing.',
+    row: 'to',
     tag: 'Lookalike',
-  },
-  delegate: {
-    id: 'delegate',
-    severity: 'warning',
-    title: 'Unexpected delegate call',
-    description: 'It calls a contract that will be able to modify this Safe account.',
-    link: { href: 'https://help.safe.global', label: 'Learn more' },
-  },
-  trustedDelegate: {
-    id: 'trustedDelegate',
-    severity: 'ok',
-    title: 'Delegate call',
-    description: 'It calls a contract that will be able to modify this Safe account. Safe trusts it.',
   },
   untrusted: {
     id: 'untrusted',
     severity: 'critical',
+    blocking: true,
     title: 'Untrusted transaction',
     description:
-      'It is unsigned and could have been created by anyone. Only sign it if you trust the source of the link.',
+      'This transaction is unsigned and could have been created by anyone. To avoid phishing, only sign it if you trust the source of the link.',
   },
-  control: {
-    id: 'control',
+  delegate: {
+    id: 'delegate',
     severity: 'warning',
-    title: 'Changes who controls funds',
-    description:
-      'A module, guard, fallback handler or new implementation can move funds or block transactions without the usual signatures.',
-  },
-  newRecipient: {
-    id: 'newRecipient',
-    severity: 'warning',
-    title: 'First transfer to this address',
-    description: 'This Safe has never sent to it, and it isn’t in your address book.',
-    row: 'To',
-    tag: 'New',
+    blocking: true,
+    title: 'Unexpected delegate call',
+    description: 'This transaction calls a smart contract that will be able to modify your Safe account.',
+    link: { href: 'https://help.safe.global', label: 'Learn more' },
   },
   unverifiedToken: {
     id: 'unverifiedToken',
     severity: 'warning',
+    blocking: true,
     title: 'Unverified token',
-    description: 'The token isn’t on the default token list. Check its address before signing.',
-    row: 'Amount',
+    description: "The token isn't on the default token list. Check its address before signing.",
+    row: 'amount',
     tag: 'Unverified',
   },
   toSelf: {
     id: 'toSelf',
     severity: 'info',
+    blocking: false,
     title: 'Sends to this Safe',
     description: 'The recipient is this Safe account.',
-    row: 'To',
+    row: 'to',
     tag: 'This Safe',
+  },
+  trustedDelegate: {
+    id: 'trustedDelegate',
+    severity: 'ok',
+    blocking: false,
+    title: 'Delegate call',
+    description: 'This transaction calls a smart contract that will be able to modify your Safe account.',
   },
 } satisfies Record<string, QueueTxSecurityIssue>
 
@@ -199,7 +181,7 @@ export const conflictsModel: QueueTxDrawerModel = {
   summary: { ...baseModel.summary, status: undefined },
   hint: undefined,
   conflicts: {
-    runsAfter: { nonce: 40, earlier: 2, detail: 'Add owner · Waiting for 1 more signature', onOpen: noop },
+    runsAfter: { nonce: 40, earlier: 2, blocked: true, detail: 'Add owner', onOpen: noop },
     sameNonce: [{ id: 'other', nonce: 42, label: 'Reject #42', signatures: '0 of 2 signed', onOpen: noop }],
   },
   issues: [],

@@ -11,10 +11,6 @@ const TAG_VARIANTS: Record<QueueTxSeverity, 'destructive' | 'warning' | 'outline
   ok: 'success',
 }
 
-/**
- * One PanelRow per row, for a PanelSection's children. `leading` reads each row left to right. A security issue
- * naming a row puts its tag beside the value.
- */
 export const renderRows = (
   rows: QueueTxRow[],
   renderParty: RenderParty,
@@ -22,7 +18,7 @@ export const renderRows = (
   issues: QueueTxSecurityIssue[] = [],
 ): ReactElement[] =>
   rows.map((row) => {
-    const issue = issues.find((candidate) => candidate.row === row.label && candidate.tag)
+    const issue = row.id ? issues.find((candidate) => !!candidate.tag && candidate.row === row.id) : undefined
     const value = <RowValue value={row.value} renderParty={renderParty} />
     return (
       <PanelRow

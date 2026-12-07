@@ -1,32 +1,26 @@
-import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { QueueTxSignatures } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
-import { getNotifyHref, withNotify } from './notify'
+import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
+import { getNotify, withNotify } from './notify'
 import { randomAddress } from './test-helpers'
 
-const member = (address: string | null, email: string | null, name = 'Max'): MemberDto => ({
-  id: 1,
-  role: 'MEMBER',
-  status: 'ACTIVE',
-  name,
-  invitedBy: null,
-  createdAt: '',
-  updatedAt: '',
-  user: { id: 1, status: 'ACTIVE', email, address },
-})
+const member = (address: string | null, email: string | null) =>
+  memberBuilder()
+    .with({ name: 'Max', alias: null, status: 'ACTIVE', user: memberUserBuilder().with({ address, email }).build() })
+    .build()
 
-describe('getNotifyHref', () => {
+describe('getNotify', () => {
   const address = randomAddress()
   const link = 'https://app.safe.global/spaces/transactions?spaceId=1&tx=tx1'
 
   it('emails the member whose wallet signs, with the transaction and its link', () => {
-    const href = getNotifyHref({
+    const notify = getNotify({
       address: address.toLowerCase(),
       members: [member(address, 'max@example.com')],
       title: 'Send 1 ETH',
       link,
     })
 
-    const url = new URL(href ?? '')
+    const url = new URL(notify && 'href' in notify ? notify.href : '')
     expect(url.protocol).toBe('mailto:')
     expect(decodeURIComponent(url.pathname)).toBe('max@example.com')
     expect(url.searchParams.get('subject')).toBe('Your signature is needed: Send 1 ETH')
@@ -34,11 +28,14 @@ describe('getNotifyHref', () => {
     expect(url.searchParams.get('body')).toContain('Hi Max')
   })
 
-  it('has no link for a signer who is not a member, or a member without an email', () => {
-    expect(getNotifyHref({ address, members: [member(randomAddress(), 'a@example.com')], title: '', link })).toBe(
-      undefined,
-    )
-    expect(getNotifyHref({ address, members: [member(address, null)], title: '', link })).toBe(undefined)
+  it('says why it cannot notify a member without an email', () => {
+    expect(getNotify({ address, members: [member(address, null)], title: '', link })).toEqual({
+      reason: "Max has no email in this Workspace, so we can't notify them.",
+    })
+  })
+
+  it('has nothing for a signer who is not a member', () => {
+    expect(getNotify({ address, members: [member(randomAddress(), 'a@example.com')], title: '', link })).toBe(undefined)
   })
 })
 
@@ -59,13 +56,14 @@ describe('withNotify', () => {
   }
 
   it('asks only the other signers whose signature is still needed', () => {
-    const rows = withNotify(signatures, () => 'mailto:x').rows
+    const notify = { href: 'mailto:x' }
+    const rows = withNotify(signatures, () => notify).rows
 
-    expect(rows.map((row) => ('notifyHref' in row ? row.notifyHref : undefined))).toEqual([
+    expect(rows.map((row) => ('notify' in row ? row.notify : undefined))).toEqual([
       undefined,
       undefined,
       undefined,
-      'mailto:x',
+      notify,
       undefined,
     ])
   })

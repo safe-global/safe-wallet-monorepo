@@ -4,7 +4,7 @@ import { getGaugeTone, getStatusHint, getStatusTitle } from '../../SignersToolti
 
 /**
  * The Summary's status chip, with the same words as the gauge's tooltip. A transaction behind an earlier nonce that the
- * user can't act on has none: Conflicts says what it waits on. One they can sign anyway says so.
+ * user can't act on has none: the Nonce row says what it waits on. One they can sign anyway says so.
  */
 export const getSummaryStatus = (args: {
   status: QueueStatus

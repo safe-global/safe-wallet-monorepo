@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import Identicon from '@safe-global/views/components/common/Identicon'
@@ -20,7 +20,6 @@ import StatusAlerts from './components/StatusAlerts'
 import SummarySection from './components/SummarySection'
 import TransactionDataSection from './components/TransactionDataSection'
 import { TypeSection } from './variants'
-import { blockingIssues } from './utils'
 
 type QueueTxDrawerSlots = {
   security: QueueTxSecurity
@@ -109,11 +108,6 @@ export const QueueTxDrawerContent = ({
   onCopyLink,
 }: QueueTxDrawerContentProps): ReactElement => {
   const [reviewRequest, setReviewRequest] = useState(0)
-  const securityRef = useRef<HTMLDivElement>(null)
-  const reviewSecurity = () => {
-    setReviewRequest((count) => count + 1)
-    securityRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
   const expanded = sections.mode === 'expanded'
   // `key` keeps the focus on the button when its label flips
   const sectionsAction = {
@@ -143,12 +137,8 @@ export const QueueTxDrawerContent = ({
         navigation={{ ...navigation, shortcuts: SHORTCUTS }}
         actions={[sectionsAction]}
       />
-      {/* Pinned under the header, so the sections scroll beneath it */}
-      {blockingIssues(model.issues).length > 0 && (
-        <div className="shrink-0 px-6 pb-3">
-          <SecurityBanner issues={model.issues} onReview={reviewSecurity} />
-        </div>
-      )}
+      {/* Outside DrawerBody, so the sections scroll beneath it */}
+      <SecurityBanner issues={model.issues} onReview={() => setReviewRequest((count) => count + 1)} />
       <DrawerBody>
         {/* Keyed so each transaction starts from the defaults, or from "Expand all" while stepping */}
         <div key={model.id} data-queue-tx-drawer="" className="flex flex-col gap-6">
@@ -172,9 +162,9 @@ export const QueueTxDrawerContent = ({
             renderParty={renderParty}
           />
           <SecuritySection
-            ref={securityRef}
             security={slots.security}
             issues={model.issues}
+            openOnItsOwn={model.securityOpen}
             sections={sections}
             reviewRequest={reviewRequest}
           />

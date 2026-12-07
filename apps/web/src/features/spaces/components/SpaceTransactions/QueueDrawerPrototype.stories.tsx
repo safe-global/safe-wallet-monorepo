@@ -50,7 +50,7 @@ const usdc = (overrides: { imitation?: boolean; trusted?: boolean } = {}) =>
 
 const sendEth = () => transferTxInfo({ type: 'NATIVE_COIN', value: ONE_ETH })
 
-// Max is a Workspace member with an email, so their row offers Notify. Ahead of the default members mock.
+// Before the default members mock, so it wins
 const MEMBERS_HANDLER = http.get(/\/v1\/spaces\/[^/]+\/members$/, () =>
   HttpResponse.json({
     members: [
@@ -74,6 +74,16 @@ const MEMBERS_HANDLER = http.get(/\/v1\/spaces\/[^/]+\/members$/, () =>
         updatedAt: '2026-01-01T00:00:00.000Z',
         user: { id: 2, status: 'ACTIVE', email: 'max@example.com', address: OWNERS[1].value },
       },
+      {
+        id: 3,
+        role: 'MEMBER',
+        status: 'ACTIVE',
+        name: 'Treasury',
+        invitedBy: 1,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        user: { id: 3, status: 'ACTIVE', email: null, address: OWNERS[2].value },
+      },
     ],
   }),
 )
@@ -81,11 +91,10 @@ const MEMBERS_HANDLER = http.get(/\/v1\/spaces\/[^/]+\/members$/, () =>
 type Variant = {
   txInfo: TransactionQueuedItem['transaction']['txInfo']
   details?: StoryDetailsOverrides
-  /** Put a signed transaction at #56 and a rival at the same nonce, so it waits and competes */
+  /** Waits on a signed #56 and competes with another #57 */
   conflicts?: boolean
 }
 
-/** The Workspace queue with the drawer open on this transaction, everything from the real app code */
 const variant = ({ txInfo, details, conflicts }: Variant): Story => {
   const nonce = conflicts ? 57 : 56
   const open = queuedItem(OPEN_ID, nonce, txInfo)
@@ -133,12 +142,9 @@ const variant = ({ txInfo, details, conflicts }: Variant): Story => {
   }
 }
 
-/**
- * Design prototype: the queue drawer for every transaction type and security state, on the full page. The security
- * banner, row tags, Security above everything but Summary, and conflicts under the nonce are proposals, not shipped.
- */
+/** Design prototype. Not shipped. */
 const meta = {
-  title: 'Prototypes/Queue drawer',
+  title: 'Features/Spaces/Transactions/QueueDrawerPrototype',
   component: SpaceTransactionsPage,
   args: { spaceId: SPACE_ID },
   tags: ['skip-visual-test'],
@@ -146,8 +152,6 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-
-// Transaction types
 
 export const SendEth: Story = variant({ txInfo: sendEth() })
 
@@ -177,46 +181,27 @@ export const VaultDeposit: Story = variant({ txInfo: vaultDepositTxInfo('Morpho'
 
 export const NestedSafeApproval: Story = variant({ txInfo: approveHashTxInfo(addressInfo('Parent Safe')) })
 
-// Queue position
-
-/** #56 is signed and waits to execute, and another transaction competes at #57 */
 export const WaitingAndCompeting: Story = variant({ txInfo: sendEth(), conflicts: true })
 
-// Security states
-
-/** No findings: no banner, and Security shows what the checks say */
-export const NoIssues: Story = variant({ txInfo: sendEth() })
-
-/** Critical: it imitates an earlier transfer to a lookalike address */
 export const LookalikeAddress: Story = variant({ txInfo: transferTxInfo(usdc({ imitation: true })) })
 
-/** Warning, as the transaction details show it: it delegate-calls a contract the app doesn't trust */
 export const UnexpectedDelegateCall: Story = variant({
   txInfo: customTxInfo({ to: addressInfo(), methodName: 'execute' }),
   details: { operation: 1, trustedDelegateCallTarget: false },
 })
 
-/** Passed: a delegate call to a contract Safe trusts shows as a passed check, with no banner */
 export const TrustedDelegateCall: Story = variant({
   txInfo: multiSendTxInfo(3),
   details: { operation: 1, trustedDelegateCallTarget: true },
 })
 
-/** Critical, as the transaction details show it: anyone could have proposed it */
 export const UntrustedTransaction: Story = variant({ txInfo: sendEth(), details: { trusted: false } })
 
-/** Warning: a new guard changes who controls funds */
-export const ControlChange: Story = variant({
-  txInfo: settingsChangeTxInfo({ type: 'SET_GUARD', guard: addressInfo() }),
-})
-
-/** Several findings: the banner shows the worst and counts the rest */
 export const SeveralIssues: Story = variant({
   txInfo: transferTxInfo(usdc({ imitation: true })),
   details: { trusted: false, operation: 1, trustedDelegateCallTarget: false },
 })
 
-/** Info only: no banner, just a tag on the row */
 export const SendsToThisSafe: Story = variant({
   txInfo: { ...sendEth(), recipient: { value: SAFE_A } },
 })

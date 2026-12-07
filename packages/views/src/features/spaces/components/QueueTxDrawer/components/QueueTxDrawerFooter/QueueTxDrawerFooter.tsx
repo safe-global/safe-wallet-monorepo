@@ -12,7 +12,7 @@ import {
 } from '@safe-global/views/components/common/Drawer/components/DrawerSignatures'
 import SignatureGauge from '@safe-global/views/features/spaces/components/SpaceQueue/SignatureGauge'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import type { QueueTxParty, QueueTxSignatures } from '../../types'
+import type { QueueTxNotify, QueueTxParty, QueueTxSignatures } from '../../types'
 
 const SignerIdentity = ({ signer }: { signer: QueueTxParty }): ReactElement => (
   <span className="flex min-w-0 items-center gap-2" title={signer.address}>
@@ -26,12 +26,26 @@ const SignerIdentity = ({ signer }: { signer: QueueTxParty }): ReactElement => (
   </span>
 )
 
-// Reminding signers has no backend yet: the design keeps its place
-const NotifyButton = ({ href }: { href: string }): ReactElement => (
-  <Button variant="outline" size="xs" render={<a href={href} />}>
-    Notify
-  </Button>
-)
+const NotifyButton = ({ notify, signer }: { notify: QueueTxNotify; signer: QueueTxParty }): ReactElement => {
+  const label = `Notify ${signer.name ?? shortenAddress(signer.address)}`
+  if ('href' in notify) {
+    return (
+      <Button variant="outline" size="xs" aria-label={label} render={<a href={notify.href} />}>
+        Notify
+      </Button>
+    )
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span tabIndex={0} className="flex" />}>
+        <Button variant="outline" size="xs" aria-label={label} disabled>
+          Notify
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{notify.reason}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 const toRows = (signatures: QueueTxSignatures): DrawerSignatureRow[] =>
   signatures.rows.map((row) =>
@@ -43,7 +57,7 @@ const toRows = (signatures: QueueTxSignatures): DrawerSignatureRow[] =>
           signer: <SignerIdentity signer={row.signer} />,
           time: row.time,
           you: row.you,
-          action: row.status === 'needed' && row.notifyHref ? <NotifyButton href={row.notifyHref} /> : undefined,
+          action: row.status === 'needed' && row.notify && <NotifyButton notify={row.notify} signer={row.signer} />,
         },
   )
 

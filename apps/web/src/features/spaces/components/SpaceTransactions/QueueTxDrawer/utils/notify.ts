@@ -1,29 +1,32 @@
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { QueueTxSignatures } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxNotify, QueueTxSignatures } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { getMemberDisplayName } from '../../../../public/hooks/useSpaceMembers'
 
-/** A prefilled email asking a Workspace member to sign. Undefined for a signer who isn't one or has no email. */
-export const getNotifyHref = (args: {
+/** Undefined for a signer who isn't a Workspace member */
+export const getNotify = (args: {
   address: string
   members: MemberDto[]
   title: string
   link: string
-}): string | undefined => {
+}): QueueTxNotify | undefined => {
   const member = args.members.find(({ user }) => !!user.address && sameAddress(user.address, args.address))
-  if (!member?.user.email) return undefined
+  if (!member) return undefined
+  const name = getMemberDisplayName(member)
+  if (!member.user.email) return { reason: `${name} has no email in this Workspace, so we can't notify them.` }
   const subject = `Your signature is needed: ${args.title}`
-  const body = `Hi ${getMemberDisplayName(member)},\n\nThis transaction needs your signature:\n${args.link}`
-  return `mailto:${encodeURIComponent(member.user.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  const body = `Hi ${name},\n\nThis transaction needs your signature:\n${args.link}`
+  return {
+    href: `mailto:${encodeURIComponent(member.user.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+  }
 }
 
-/** Adds Notify to each other signer whose signature is still needed and who can be emailed */
 export const withNotify = (
   signatures: QueueTxSignatures,
-  notifyHref: (address: string) => string | undefined,
+  notify: (address: string) => QueueTxNotify | undefined,
 ): QueueTxSignatures => ({
   ...signatures,
   rows: signatures.rows.map((row) =>
-    row.status === 'needed' && !row.you ? { ...row, notifyHref: notifyHref(row.signer.address) } : row,
+    row.status === 'needed' && !row.you ? { ...row, notify: notify(row.signer.address) } : row,
   ),
 })

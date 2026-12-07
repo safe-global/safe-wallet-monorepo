@@ -77,7 +77,7 @@ const getDetailRows = (source: DrawerTxSource): QueueTxRow[] => {
   return [
     // A bridge names this network as its From
     ...(isBridgeOrderTxInfo(tx.txInfo) ? [] : [{ label: 'Network', value: thisNetwork(source) }]),
-    ...(nonce === undefined ? [] : [{ label: 'Nonce', value: text(`#${nonce}`) }]),
+    ...(nonce === undefined ? [] : [{ id: 'nonce', label: 'Nonce', value: text(`#${nonce}`) }]),
     {
       label: 'Created',
       value: text(`${formatDate(tx.timestamp)}, ${formatTime(tx.timestamp)} · ${formatTimeInWords(tx.timestamp)}`),
@@ -122,6 +122,7 @@ export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
     return [
       { label: 'From', value: thisNetwork(source) },
       {
+        id: 'to',
         label: 'To',
         value: destination
           ? network(destination.chainName, destination.chainLogoUri)
@@ -133,33 +134,30 @@ export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
   if (isTransferTxInfo(txInfo)) {
     return isIncomingTransfer(txInfo)
       ? [{ label: 'From', value: partyValue(txInfo.sender) }]
-      : [{ label: 'To', value: partyValue(txInfo.recipient) }]
+      : [{ id: 'to', label: 'To', value: partyValue(txInfo.recipient) }]
   }
   // Kiln is named with the amount, and a batch's contract in its own section
   if (isAnyStakingTxInfo(txInfo) || isMultiSendTxInfo(txInfo)) return []
   if (isVaultDepositTxInfo(txInfo) || isVaultRedeemTxInfo(txInfo)) {
     const vault = partyValue({ value: txInfo.vaultInfo.address, name: txInfo.vaultInfo.name })
-    return [{ label: isVaultDepositTxInfo(txInfo) ? 'To' : 'From', value: vault }]
+    return [isVaultDepositTxInfo(txInfo) ? { id: 'to', label: 'To', value: vault } : { label: 'From', value: vault }]
   }
   // Read afresh: the guards above narrow `txInfo` past what a custom call can be
   const custom = source.tx.txInfo
-  return isCustomTxInfo(custom) ? [{ label: 'To', value: partyValue(custom.to) }] : []
+  return isCustomTxInfo(custom) ? [{ id: 'to', label: 'To', value: partyValue(custom.to) }] : []
 }
 
 const threshold = (tx: Transaction): number | undefined =>
   isMultisigExecutionInfo(tx.executionInfo) ? tx.executionInfo.confirmationsRequired : undefined
 
-const signatures = (count: number): string => (count === 1 ? 'signature' : 'signatures')
-
-/** Labels stay one short word so they fit beside the value; the value says the rest */
 const confirmationsRow = (current: number | undefined, next: number): QueueTxRow => ({
   label: 'Threshold',
   value: text(
     current === undefined
-      ? `${next} ${signatures(next)}`
+      ? `${next} signature${maybePlural(next)}`
       : current === next
-        ? `${next} ${signatures(next)} (unchanged)`
-        : `${current} → ${next} ${signatures(next)}`,
+        ? `${next} signature${maybePlural(next)} (unchanged)`
+        : `${current} → ${next} signature${maybePlural(next)}`,
   ),
 })
 
@@ -214,7 +212,13 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
   const amount = getQueueAmount(txInfo, native)
   const amountRow = (label: string): QueueTxRow[] =>
     amount
-      ? [{ label, value: { kind: 'token', amount: formatQueueAmount(amount), logoUri: amount.logoUri ?? undefined } }]
+      ? [
+          {
+            id: 'amount',
+            label,
+            value: { kind: 'token', amount: formatQueueAmount(amount), logoUri: amount.logoUri ?? undefined },
+          },
+        ]
       : []
 
   if (isSettingsChangeTxInfo(txInfo)) return getSettingsRows(tx, txInfo)
@@ -236,7 +240,7 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
   if (isLifiSwapTxInfo(txInfo)) return [{ label: 'Via', value: text(LIFI) }]
   if (isBridgeOrderTxInfo(txInfo)) {
     return [
-      { label: 'Amount', value: tokenValue(txInfo.fromAmount, txInfo.fromToken) },
+      { id: 'amount', label: 'Amount', value: tokenValue(txInfo.fromAmount, txInfo.fromToken) },
       { label: 'Recipient', value: partyValue(txInfo.recipient) },
       { label: 'Via', value: text(LIFI) },
     ]

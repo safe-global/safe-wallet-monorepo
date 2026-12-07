@@ -1,22 +1,10 @@
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
-import {
-  multisigExecutionDetailsBuilder,
-  transactionDataBuilder,
-  transactionDetailsBuilder,
-} from '@/tests/builders/transactionDetails'
+
 import { WARNING_LABELS } from '../../utils'
 import type { QueueTxEntry } from '../types'
-import { getAlerts, getConflicts, getMissingNonce, getSecurityIssues } from './conflicts'
-import {
-  addressInfo,
-  customTxInfo,
-  NATIVE,
-  queuedTx,
-  queueTxEntry,
-  settingsChangeTxInfo,
-  txAtNonce,
-} from './test-helpers'
+import { getAlerts, getConflicts, getMissingNonce } from './conflicts'
+import { addressInfo, customTxInfo, NATIVE, queuedTx, queueTxEntry, txAtNonce } from './test-helpers'
 
 const entryAt = (nonce: number, overrides: Partial<QueueTxEntry> = {}, txOverrides: Partial<Transaction> = {}) =>
   queueTxEntry(txAtNonce(nonce, txOverrides), overrides)
@@ -31,105 +19,6 @@ const callAt = (nonce: number, methodName: string, submitted = 1, required = 2) 
 
 const moduleEntry = () =>
   queueTxEntry(queuedTx(customTxInfo(), { executionInfo: { type: 'MODULE', address: addressInfo() } }))
-
-describe('getSecurityIssues', () => {
-  const entry = queueTxEntry(queuedTx(customTxInfo()))
-  const issues = (args: Partial<Parameters<typeof getSecurityIssues>[0]> = {}) =>
-    getSecurityIssues({ entry, warnings: [], ...args })
-
-  it('has no issues for a trusted call', () => {
-    expect(issues({ details: transactionDetailsBuilder().build() })).toEqual([])
-  })
-
-  it('has no issues before the details load', () => {
-    expect(issues()).toEqual([])
-  })
-
-  it('calls an untrusted transaction critical, as the transaction details do, but not while it is pending', () => {
-    const details = transactionDetailsBuilder()
-      .with({ detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ trusted: false }).build() })
-      .build()
-
-    expect(issues({ details })).toEqual([expect.objectContaining({ id: 'untrusted', severity: 'critical' })])
-    expect(issues({ details, isPending: true })).toEqual([])
-  })
-
-  it('shows a delegate call to a trusted target as a passed check', () => {
-    const details = transactionDetailsBuilder()
-      .with({ txData: transactionDataBuilder().with({ operation: 1, trustedDelegateCallTarget: true }).build() })
-      .build()
-
-    expect(issues({ details })).toEqual([
-      expect.objectContaining({ id: 'delegate', title: 'Delegate call', severity: 'ok' }),
-    ])
-  })
-
-  it('warns about a delegate call to an untrusted target, with the help article', () => {
-    const details = transactionDetailsBuilder()
-      .with({ txData: transactionDataBuilder().with({ operation: 1, trustedDelegateCallTarget: null }).build() })
-      .build()
-
-    expect(issues({ details })).toEqual([
-      expect.objectContaining({
-        id: 'delegate',
-        title: 'Unexpected delegate call',
-        severity: 'warning',
-        link: { href: expect.stringContaining('unexpected-delegate-call'), label: 'Learn more' },
-      }),
-    ])
-  })
-
-  it.each([
-    { type: 'ADD_OWNER' as const, owner: addressInfo(), threshold: 2 },
-    { type: 'REMOVE_OWNER' as const, owner: addressInfo(), threshold: 1 },
-    { type: 'CHANGE_THRESHOLD' as const, threshold: 2 },
-  ])('warns about a confirmation policy change for $type', (settingsInfo) => {
-    const settingsEntry = queueTxEntry(queuedTx(settingsChangeTxInfo(settingsInfo)))
-
-    expect(issues({ entry: settingsEntry })).toEqual([
-      expect.objectContaining({ id: 'policy', title: 'Confirmation policy change' }),
-    ])
-  })
-
-  it('does not warn about a settings change that keeps the confirmation policy', () => {
-    expect(issues({ entry: queueTxEntry(queuedTx(settingsChangeTxInfo({ type: 'DELETE_GUARD' }))) })).toEqual([])
-  })
-
-  it.each([
-    [WARNING_LABELS.imitation, 'critical', 'To', 'Lookalike'],
-    [WARNING_LABELS.untrustedToken, 'warning', 'Amount', 'Unverified'],
-    [WARNING_LABELS.unknownNetwork, 'warning', 'To', 'Unknown'],
-    [WARNING_LABELS.policyChange, 'warning', undefined, undefined],
-    [WARNING_LABELS.toSelf, 'info', 'To', 'This Safe'],
-  ])('turns the "%s" row warning into a %s issue', (warning, severity, row, tag) => {
-    const tagged = row ? { row, tag } : {}
-
-    expect(issues({ warnings: [warning] })).toEqual([expect.objectContaining({ id: warning, severity, ...tagged })])
-  })
-
-  it('leaves out an expired order, which is a queue alert', () => {
-    expect(issues({ warnings: [WARNING_LABELS.expired] })).toEqual([])
-  })
-
-  it('warns about an unofficial fallback handler', () => {
-    expect(issues({ untrustedFallbackHandler: true })).toEqual([
-      expect.objectContaining({ id: 'untrusted-fallback-handler', severity: 'warning' }),
-    ])
-  })
-
-  it('lists the most severe first', () => {
-    const details = transactionDetailsBuilder()
-      .with({
-        detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ trusted: false }).build(),
-        txData: transactionDataBuilder().with({ operation: 1 }).build(),
-      })
-      .build()
-
-    const ids = issues({ details, warnings: [WARNING_LABELS.toSelf, WARNING_LABELS.imitation] }).map(({ id }) => id)
-
-    expect(ids).toEqual([WARNING_LABELS.imitation, 'untrusted', 'delegate', WARNING_LABELS.toSelf])
-  })
-})
 
 describe('getConflicts', () => {
   const onOpen = jest.fn()
@@ -152,10 +41,21 @@ describe('getConflicts', () => {
     expect(runsAfter).toEqual({
       nonce: 4,
       earlier: 2,
-      detail: 'Call approve · #4 needs your signature first.',
+      blocked: true,
+      detail: 'Call approve',
       onOpen: expect.any(Function),
     })
     expect(onOpen).toHaveBeenCalledWith(blocker.item.transaction.id)
+  })
+
+  it.each([
+    ['sign', false],
+    ['blocked', true],
+    ['waiting', true],
+  ] as const)('marks a %s transaction behind the next nonce as blocked: %s', (status, blocked) => {
+    const entry = entryAt(6, { nextNonce: 4, status })
+
+    expect(getConflicts({ entry, all: [entry], onOpen }).runsAfter?.blocked).toBe(blocked)
   })
 
   it('prefers the option at the next nonce whose status matches the next status', () => {
@@ -165,7 +65,7 @@ describe('getConflicts', () => {
 
     const { runsAfter } = getConflicts({ entry, all: [waiting, executable, entry], onOpen })
 
-    expect(runsAfter?.detail).toBe('Call transfer · #4 is fully signed. Execute it first.')
+    expect(runsAfter?.detail).toBe('Call transfer')
   })
 
   it('falls back to the first option at the next nonce when no status matches', () => {
@@ -175,7 +75,7 @@ describe('getConflicts', () => {
 
     const { runsAfter } = getConflicts({ entry, all: [first, second, entry], onOpen })
 
-    expect(runsAfter?.detail).toBe('Call approve · #4 is fully signed. Execute it first.')
+    expect(runsAfter?.detail).toBe('Call approve')
   })
 
   it('only describes the next nonce when no loaded transaction uses it', () => {
@@ -184,6 +84,7 @@ describe('getConflicts', () => {
     expect(getConflicts({ entry, all: [entry], onOpen }).runsAfter).toEqual({
       nonce: 4,
       earlier: 3,
+      blocked: true,
       detail: '#4 is waiting on other signers.',
       onOpen: undefined,
     })

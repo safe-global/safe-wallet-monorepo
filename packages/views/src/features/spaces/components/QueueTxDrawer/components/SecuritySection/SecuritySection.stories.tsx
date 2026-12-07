@@ -15,7 +15,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { security: storySecurity, issues: [], sections: EXPANDED_SECTIONS, reviewRequest: 0 },
+  args: { security: storySecurity, issues: [], openOnItsOwn: false, sections: EXPANDED_SECTIONS, reviewRequest: 0 },
 } satisfies Meta<typeof SecuritySection>
 
 export default meta
@@ -61,7 +61,6 @@ export const Issues: Story = {
   args: { security: security({ state: 'issues', label: '1 issue' }, 'Threat found', 'Simulation successful') },
 }
 
-/** Findings list first, most severe first, and the header counts them */
 export const WithFindings: Story = {
   args: {
     issues: [

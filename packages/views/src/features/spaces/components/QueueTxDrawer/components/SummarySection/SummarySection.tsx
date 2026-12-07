@@ -22,13 +22,11 @@ const StatusChip = ({ status }: { status: QueueTxStatus }): ReactElement => (
 type SummarySectionProps = {
   summary: QueueTxSummary
   conflicts: QueueTxConflicts
-  /** Tag the rows they name */
   issues: QueueTxSecurityIssue[]
   sections: SectionsState
   renderParty: RenderParty
 }
 
-/** What the queue row shows, in full, read left to right: who it goes from and to, the amount, network, nonce and time */
 const SummarySection = ({
   summary,
   conflicts,
@@ -39,8 +37,6 @@ const SummarySection = ({
   // Open on first view, so the drawer shows what the transaction does before anything else
   const section = useSectionOpen(sections, true)
   if (!summary.status && !summary.app && summary.rows.length === 0) return null
-  const nonceIndex = summary.rows.findIndex((row) => row.label === 'Nonce')
-  const split = nonceIndex === -1 ? summary.rows.length : nonceIndex
   return (
     <PanelSection title="Summary" rightNode={summary.status && <StatusChip status={summary.status} />} {...section}>
       {summary.app && (
@@ -54,9 +50,11 @@ const SummarySection = ({
           </span>
         </PanelRow>
       )}
-      {renderRows(summary.rows.slice(0, split), renderParty, true, issues)}
-      {nonceIndex !== -1 && renderNonceRows(summary.rows[nonceIndex], conflicts, renderParty)}
-      {renderRows(summary.rows.slice(split + 1), renderParty, true, issues)}
+      {summary.rows.flatMap((row) =>
+        row.id === 'nonce'
+          ? renderNonceRows(row, conflicts, renderParty)
+          : renderRows([row], renderParty, true, issues),
+      )}
     </PanelSection>
   )
 }

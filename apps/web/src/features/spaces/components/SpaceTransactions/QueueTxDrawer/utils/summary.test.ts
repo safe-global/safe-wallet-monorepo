@@ -155,12 +155,13 @@ describe('getFlowRows', () => {
 
     expect(rows).toEqual([
       { label: 'From', value: { kind: 'network', name: 'Ethereum', logoUri: 'eth.png', tone: undefined } },
-      { label: 'To', value: { kind: 'network', name: 'Optimism', logoUri: 'op.png', tone: undefined } },
+      { id: 'to', label: 'To', value: { kind: 'network', name: 'Optimism', logoUri: 'op.png', tone: undefined } },
     ])
   })
 
   it('warns about a bridge to a network the app does not know', () => {
     expect(flow(bridgeTxInfo('999'))[1]).toEqual({
+      id: 'to',
       label: 'To',
       value: { kind: 'network', name: 'Unknown network · 999', logoUri: undefined, tone: 'warning' },
     })
@@ -178,7 +179,11 @@ describe('getFlowRows', () => {
     const txInfo = transferTxInfo({ type: 'NATIVE_COIN', value: '1' })
 
     expect(flow(txInfo)).toEqual([
-      { label: 'To', value: { kind: 'party', party: expect.objectContaining({ address: txInfo.recipient.value }) } },
+      {
+        id: 'to',
+        label: 'To',
+        value: { kind: 'party', party: expect.objectContaining({ address: txInfo.recipient.value }) },
+      },
     ])
   })
 
@@ -204,6 +209,7 @@ describe('getFlowRows', () => {
 
     expect(flow(txInfo)).toEqual([
       {
+        id: 'to',
         label: 'To',
         value: { kind: 'party', party: { address: txInfo.vaultInfo.address, name: 'Morpho', logoUri: undefined } },
       },
@@ -225,7 +231,11 @@ describe('getFlowRows', () => {
     const to = addressInfo('Uniswap')
 
     expect(flow(customTxInfo({ to }))).toEqual([
-      { label: 'To', value: { kind: 'party', party: { address: to.value, name: 'Uniswap', logoUri: undefined } } },
+      {
+        id: 'to',
+        label: 'To',
+        value: { kind: 'party', party: { address: to.value, name: 'Uniswap', logoUri: undefined } },
+      },
     ])
   })
 
@@ -368,7 +378,7 @@ describe('getTypeRows', () => {
     ['NFT', { type: 'ERC721', tokenAddress: randomAddress(), tokenId: '7', tokenSymbol: 'PUNK' }],
   ] as const)('shows the amount of a %s transfer', (_, transfer) => {
     expect(rows(queuedTx(transferTxInfo(transfer as Parameters<typeof transferTxInfo>[0])))).toEqual([
-      { label: 'Amount', value: expect.objectContaining({ kind: 'token' }) },
+      { id: 'amount', label: 'Amount', value: expect.objectContaining({ kind: 'token' }) },
     ])
   })
 
@@ -380,7 +390,7 @@ describe('getTypeRows', () => {
     const txInfo = bridgeTxInfo('10')
 
     expect(rows(queuedTx(txInfo))).toEqual([
-      { label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '5 USDC' }) },
+      { id: 'amount', label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '5 USDC' }) },
       { label: 'Recipient', value: party(txInfo.recipient.value) },
       { label: 'Via', value: plain('LI.FI') },
     ])
@@ -388,7 +398,7 @@ describe('getTypeRows', () => {
 
   it('shows the stake amount, Kiln and the validators', () => {
     expect(rows(queuedTx(stakingDepositTxInfo(2)))).toEqual([
-      { label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '64 ETH' }) },
+      { id: 'amount', label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '64 ETH' }) },
       { label: 'Via', value: plain('Kiln') },
       { label: 'Validators', value: plain('2 validators') },
     ])
@@ -403,7 +413,7 @@ describe('getTypeRows', () => {
 
   it('shows the claimed amount and Kiln', () => {
     expect(rows(queuedTx(stakingWithdrawTxInfo()))).toEqual([
-      { label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '1 ETH' }) },
+      { id: 'amount', label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '1 ETH' }) },
       { label: 'Via', value: plain('Kiln') },
     ])
   })
@@ -413,7 +423,7 @@ describe('getTypeRows', () => {
     ['withdrawal', vaultRedeemTxInfo('Morpho')],
   ])('shows the amount of a vault %s', (_, txInfo) => {
     expect(rows(queuedTx(txInfo))).toEqual([
-      { label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '2.5 USDC' }) },
+      { id: 'amount', label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '2.5 USDC' }) },
     ])
   })
 
