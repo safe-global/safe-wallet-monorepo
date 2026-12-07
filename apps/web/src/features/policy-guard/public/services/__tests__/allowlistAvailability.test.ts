@@ -1,14 +1,38 @@
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { chainBuilder } from '@/tests/builders/chains'
 import { isAllowlistEnabled, isSafeEligibleForAllowlist } from '../allowlistAvailability'
+import type * as AllowlistAvailability from '../allowlistAvailability'
+import type * as PolicyEngineDeployments from '../policyEngineDeployments'
 
 const sepolia = chainBuilder()
   .with({ chainId: '11155111', features: [FEATURES.POLICY_RECIPIENT_ALLOWLIST] })
   .build()
 
+const loadWithDelay = (delay: string): typeof AllowlistAvailability & typeof PolicyEngineDeployments => {
+  process.env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS = delay
+  let modules: (typeof AllowlistAvailability & typeof PolicyEngineDeployments) | undefined
+  jest.isolateModules(() => {
+    modules = { ...require('../allowlistAvailability'), ...require('../policyEngineDeployments') }
+  })
+  delete process.env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS
+  if (!modules) throw new Error('allowlistAvailability did not load')
+  return modules
+}
+
 describe('isAllowlistEnabled', () => {
   it('is true when the flag is on and addresses exist', () => {
     expect(isAllowlistEnabled(sepolia)).toBe(true)
+  })
+
+  it('should, when the configured delay has no guard on the chain but another delay has, enable the allowlist', () => {
+    const ethereum = chainBuilder()
+      .with({ chainId: '1', features: [FEATURES.POLICY_RECIPIENT_ALLOWLIST] })
+      .build()
+
+    const { isAllowlistEnabled: isEnabledWithDelay, getPolicyGuardAddress } = loadWithDelay('300')
+
+    expect(getPolicyGuardAddress('1')).toBeUndefined()
+    expect(isEnabledWithDelay(ethereum)).toBe(true)
   })
 
   it('is false when the flag is off', () => {
