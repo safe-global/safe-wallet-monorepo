@@ -74,7 +74,7 @@ const sheetContentVariants = cva(
         muted: 'bg-muted-secondary dark:bg-[var(--color-background-main)]',
         // Dark mode can't lean on a shadow, so it lifts the fill, adds an edge and steps inner cards up
         raised:
-          'bg-muted-secondary dark:bg-dialog dark:[--card:var(--muted)] dark:shadow-[inset_0_0_0_1px_var(--color-border-light),inset_0_1px_0_rgb(255_255_255/0.04),0_24px_64px_rgb(0_0_0/0.6)]',
+          'bg-muted-secondary dark:bg-dialog dark:[--card:var(--muted)] dark:shadow-[inset_0_0_0_1px_var(--color-border-light),inset_0_1px_0_var(--color-elevation-highlight),0_24px_64px_var(--color-elevation-shadow)]',
       },
       padding: {
         none: 'p-0',
