@@ -56,7 +56,7 @@ enum ErrorCodes {
   _656 = '656: Error simulating the policy guard check',
   _657 = '657: Error reading the policy guard delay',
   _658 = '658: Error loading the policy guard delay reader',
-  _660 = '660: Error discarding an allowlist configuration request',
+  _661 = '661: Error discarding an allowlist configuration request',
 
   _700 = '700: Failed to read from local/session storage',
   _701 = '701: Failed to write to local/session storage',

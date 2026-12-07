@@ -79,7 +79,7 @@ describe('useDiscardAllowlistRequest', () => {
       await result.current?.()
     })
 
-    expect(logError).toHaveBeenCalledWith(Errors._660, expect.anything())
+    expect(logError).toHaveBeenCalledWith(Errors._661, expect.anything())
   })
 
   it('should, when the discard fails, show the discard error', async () => {

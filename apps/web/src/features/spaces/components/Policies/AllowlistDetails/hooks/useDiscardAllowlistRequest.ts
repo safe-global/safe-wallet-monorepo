@@ -24,7 +24,7 @@ export const useDiscardAllowlistRequest = (policy: ActiveAllowlistPolicy): (() =
     try {
       await deleteRequest({ spaceId, chainId, safeAddress, root }).unwrap()
     } catch (e) {
-      logError(Errors._660, e)
+      logError(Errors._661, e)
       discardedRoot.current = undefined
       dispatch(showNotification({ variant: 'error', message: DISCARD_ERROR, groupKey: 'allowlist-discard' }))
     }
