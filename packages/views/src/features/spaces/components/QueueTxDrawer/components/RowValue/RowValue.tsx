@@ -9,8 +9,9 @@ import { NOT_AVAILABLE, TONE_CLASSES } from '../../utils'
 /** `inline` asks for the one-line identity, `tag` for a label beside it */
 export type RenderParty = (party: QueueTxParty, options?: { inline?: boolean; tag?: string }) => ReactNode
 
+/** 20px, the size of the party avatars beside it */
 const Logo = ({ src, fallback }: { src?: string; fallback: string }): ReactElement => (
-  <Avatar size="xs" className="size-5">
+  <Avatar size="xs" className="data-[size=xs]:size-5">
     {src && <AvatarImage src={src} alt="" />}
     <AvatarFallback className="text-[10px]">{fallback.slice(0, 1).toUpperCase()}</AvatarFallback>
   </Avatar>

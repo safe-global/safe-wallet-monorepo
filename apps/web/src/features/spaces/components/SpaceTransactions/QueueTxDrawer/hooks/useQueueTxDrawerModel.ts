@@ -26,7 +26,7 @@ import { getAlerts, getConflicts, getMissingNonce } from '../utils/conflicts'
 import { getTxHeadline } from '../utils/headline'
 import { getKnownNestedOwner, getSignatures, getWaitingOn } from '../utils/signatures'
 import { getSummaryStatus } from '../utils/status'
-import { getFlowRows, getTypeRows } from '../utils/summary'
+import { getSummaryRows } from '../utils/summary'
 import { getTechnical } from '../utils/technical'
 import { getTypeSection } from '../utils/typeSection'
 
@@ -78,7 +78,8 @@ export const useQueueTxDrawerModel = ({
   const chain = useChain(chainId)
   const { safe } = useSafeInfo()
   const resolveSafeName = useSafeNameResolver()
-  const safeName = useSafeDisplayName(safeAddress, chainId) || shortenAddress(safeAddress)
+  const safeDisplayName = useSafeDisplayName(safeAddress, chainId)
+  const safeName = safeDisplayName || shortenAddress(safeAddress)
   const expired = useIsExpiredSwap(tx.txInfo)
   const isNestedOwner = useIsNestedSafeOwner()
   const wallet = useWallet()
@@ -123,7 +124,7 @@ export const useQueueTxDrawerModel = ({
     header: {
       title: getTxHeadline(tx, native),
       safeAddress,
-      subtitle: [safeName, nonce !== undefined && `Nonce #${nonce}`, chain?.chainName].filter(Boolean).join(' · '),
+      subtitle: [safeName, chain?.chainName].filter(Boolean).join(' · '),
     },
     alerts: getAlerts({
       warnings,
@@ -139,7 +140,7 @@ export const useQueueTxDrawerModel = ({
         waitingOn: getWaitingOn(signatures),
       }),
       app: tx.safeAppInfo ? { name: tx.safeAppInfo.name, logoUri: tx.safeAppInfo.logoUri ?? undefined } : undefined,
-      rows: [...getFlowRows(source), ...getTypeRows(source, native)],
+      rows: getSummaryRows(source, native, safeDisplayName || undefined),
     },
     conflicts: getConflicts({ entry, all, warnings, details, native, onOpen }),
     note:

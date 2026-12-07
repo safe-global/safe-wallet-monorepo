@@ -62,11 +62,18 @@ export const renderStoryMenu = (variant: 'ghost' | 'outline'): ReactElement => (
 export const baseModel: QueueTxDrawerModel = {
   id: 'multisig_0xA77D_0x01',
   nonce: 42,
-  header: { title: 'Send 2,500 USDC', safeAddress: SAFE_ADDRESS, subtitle: 'Treasury · Nonce #42 · Ethereum' },
+  header: { title: 'Send 2,500 USDC', safeAddress: SAFE_ADDRESS, subtitle: 'Treasury · Ethereum' },
   alerts: [],
   summary: {
     status: { label: 'Ready to sign', tone: 'success', hint: 'Your signature is the last one needed.' },
-    rows: [{ label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } }],
+    rows: [
+      { label: 'From', value: { kind: 'party', party: { address: SAFE_ADDRESS, name: 'Treasury' } } },
+      { label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } },
+      { label: 'Amount', value: { kind: 'token', amount: '2,500 USDC' } },
+      { label: 'Network', value: { kind: 'network', name: 'Ethereum' } },
+      { label: 'Nonce', value: { kind: 'text', text: '#42' } },
+      { label: 'Created', value: { kind: 'text', text: 'Dec 1, 2026, 4:00 PM · 6 days ago' } },
+    ],
   },
   conflicts: { sameNonce: [], flags: [] },
   hint: 'Yours is the last signature. You can execute right after.',

@@ -11,6 +11,7 @@ import {
   DEFAULT_SECTIONS,
   loadingModel,
   renderStoryParty,
+  SAFE_ADDRESS,
   storySlots,
   TYPE_SECTIONS,
 } from '../storyData'
@@ -97,12 +98,13 @@ describe('QueueTxDrawerContent', () => {
     expect(screen.queryByText('To')).not.toBeInTheDocument()
   })
 
-  it('shows only what the header does not: no type, amount, proposed time or creator', () => {
+  it("shows the queue row's fields in full: from, to, amount, network, nonce and time", () => {
     renderContent(baseModel)
 
-    for (const label of ['Type', 'Action', 'From', 'Proposed', 'Created by']) {
-      expect(screen.queryByText(label)).not.toBeInTheDocument()
+    for (const label of ['From', 'To', 'Amount', 'Network', 'Nonce', 'Created']) {
+      expect(screen.getByText(label)).toBeVisible()
     }
+    expect(screen.getByText(SAFE_ADDRESS)).toBeVisible()
   })
 
   it('leaves Summary out when it has nothing to show', () => {
@@ -221,12 +223,12 @@ describe('QueueTxDrawerContent', () => {
     expect(screen.getByText('Yours is the last signature. You can execute right after.')).toBeInTheDocument()
   })
 
-  it('titles the header with what the transaction does, then names the Safe and where it sits', () => {
+  it('titles the header with what the transaction does, then names the Safe and its network', () => {
     renderContent(baseModel)
 
     const dialog = screen.getByRole('dialog', { name: 'Transaction #42' })
     expect(within(dialog).getByRole('heading', { name: 'Send 2,500 USDC' })).toBeInTheDocument()
-    expect(within(dialog).getByText('Treasury · Nonce #42 · Ethereum')).toBeInTheDocument()
+    expect(within(dialog).getByText('Treasury · Ethereum')).toBeInTheDocument()
     expect(within(dialog).getByText('3 of 3')).toBeInTheDocument()
   })
 

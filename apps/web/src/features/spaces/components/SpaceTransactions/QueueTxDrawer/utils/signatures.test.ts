@@ -117,7 +117,7 @@ describe('getSignatures', () => {
         meta: '1 more from 1 signer',
         note: undefined,
         rows: [
-          { id: 'created', status: 'created', name: 'Alice', time: formatDateTime(100) },
+          { id: 'created', status: 'created', name: 'Alice' },
           {
             id: alice.value,
             status: 'signed',

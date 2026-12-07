@@ -24,7 +24,7 @@ type SummarySectionProps = {
   renderParty: RenderParty
 }
 
-/** Only what the header doesn't say: the header carries the type and amount, the footer who created it */
+/** What the queue row shows, in full, read left to right: who it goes from and to, the amount, network, nonce and time */
 const SummarySection = ({ summary, sections, renderParty }: SummarySectionProps): ReactElement | null => {
   // Open on first view, so the drawer shows what the transaction does before anything else
   const section = useSectionOpen(sections, true)
@@ -32,8 +32,8 @@ const SummarySection = ({ summary, sections, renderParty }: SummarySectionProps)
   return (
     <PanelSection title="Summary" rightNode={summary.status && <StatusChip status={summary.status} />} {...section}>
       {summary.app && (
-        <PanelRow label="App">
-          <span className="flex items-center justify-end gap-2">
+        <PanelRow label="App" leading>
+          <span className="flex items-center gap-2">
             <Avatar size="xs" className="size-5">
               {summary.app.logoUri && <AvatarImage src={summary.app.logoUri} alt="" />}
               <AvatarFallback>{summary.app.name.slice(0, 1)}</AvatarFallback>
@@ -42,7 +42,7 @@ const SummarySection = ({ summary, sections, renderParty }: SummarySectionProps)
           </span>
         </PanelRow>
       )}
-      {renderRows(summary.rows, renderParty)}
+      {renderRows(summary.rows, renderParty, true)}
     </PanelSection>
   )
 }

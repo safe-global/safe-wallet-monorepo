@@ -323,6 +323,22 @@ describe('Drawer', () => {
       expect(screen.getByRole('separator', { name: 'Resize panel' })).toHaveAttribute('aria-valuenow', String(width))
     })
 
+    it('opens at a default width when given one, and resizes from there', () => {
+      render(
+        <Drawer open onClose={jest.fn()} resizable defaultWidth={480} ariaLabel="Transaction">
+          <DrawerHeader title="Send 1,250 USDC" />
+        </Drawer>,
+      )
+
+      const handle = screen.getByRole('separator', { name: 'Resize panel' })
+      expect(screen.getByLabelText('Transaction')).toHaveStyle({ width: '480px' })
+      expect(handle).toHaveAttribute('aria-valuenow', '480')
+
+      fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+
+      expect(screen.getByLabelText('Transaction')).toHaveStyle({ width: '520px' })
+    })
+
     it('keeps the same gutter to the window as the floating panel', () => {
       render(renderResizable())
 

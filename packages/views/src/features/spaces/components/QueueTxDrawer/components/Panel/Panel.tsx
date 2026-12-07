@@ -31,25 +31,41 @@ export const PanelSection = ({ children, ...section }: PanelSectionProps): React
   </DrawerSection>
 )
 
-/** Label on the left, value on the right. `stacked` aligns the label with the first line of a value that wraps. */
+/**
+ * Label on the left, value on the right. `stacked` aligns the label with the first line of a value that wraps.
+ * `leading` reads left to right: a fixed-width label, then the value right after it.
+ */
 export const PanelRow = ({
   label,
   stacked = false,
+  leading = false,
   children,
 }: {
   label: ReactNode
   stacked?: boolean
+  leading?: boolean
   children: ReactNode
-}): ReactElement => (
-  <div className={cn('flex min-h-8 justify-between gap-2', stacked ? 'items-start' : 'items-center')}>
-    <Typography variant="paragraph-small-medium" className={cn('shrink-0', stacked && 'flex h-6 items-center')}>
-      {label}
-    </Typography>
-    <Typography as="div" variant="paragraph-small" className="min-w-0 text-right">
-      {children}
-    </Typography>
-  </div>
-)
+}): ReactElement =>
+  leading ? (
+    <div className={cn('grid min-h-8 grid-cols-[4rem_minmax(0,1fr)] gap-3', stacked ? 'items-start' : 'items-center')}>
+      <Typography variant="paragraph-small" className={cn('text-muted-foreground', stacked && 'flex h-6 items-center')}>
+        {label}
+      </Typography>
+      {/* Values align to the end by default: flip them to the start */}
+      <Typography as="div" variant="paragraph-small" className="min-w-0 text-left [&_.justify-end]:justify-start">
+        {children}
+      </Typography>
+    </div>
+  ) : (
+    <div className={cn('flex min-h-8 justify-between gap-2', stacked ? 'items-start' : 'items-center')}>
+      <Typography variant="paragraph-small-medium" className={cn('shrink-0', stacked && 'flex h-6 items-center')}>
+        {label}
+      </Typography>
+      <Typography as="div" variant="paragraph-small" className="min-w-0 text-right">
+        {children}
+      </Typography>
+    </div>
+  )
 
 /** A whole row that opens something else, such as an earlier or a conflicting transaction */
 export const PanelLinkRow = ({ onClick, children }: { onClick: () => void; children: ReactNode }): ReactElement => (

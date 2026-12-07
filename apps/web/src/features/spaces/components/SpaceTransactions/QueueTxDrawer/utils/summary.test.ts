@@ -3,7 +3,7 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { getFlowRows, getTypeRows, hasOwnSection } from './summary'
+import { getFlowRows, getSummaryRows, getTypeRows, hasOwnSection } from './summary'
 import {
   addressInfo,
   approveHashTxInfo,
@@ -33,6 +33,67 @@ const creationTxInfo = { type: 'Creation', creator: addressInfo(), transactionHa
 
 const withThreshold = (txInfo: Transaction['txInfo'], confirmationsRequired: number): Transaction =>
   queuedTx(txInfo, { executionInfo: multisigExecutionInfoBuilder().with({ confirmationsRequired }).build() })
+
+describe('getSummaryRows', () => {
+  const chain = chainBuilder().with({ chainId: '1', chainName: 'Ethereum', chainLogoUri: 'eth.png' }).build()
+  const summary = (txInfo: Transaction['txInfo'], overrides: Partial<Transaction> = {}) =>
+    getSummaryRows(
+      drawerSource(queuedTx(txInfo, overrides), { safeAddress: SAFE_ADDRESS, chain, chains: [chain] }),
+      NATIVE,
+      'Ops',
+    )
+  const labels = (rows: { label: string }[]) => rows.map(({ label }) => label)
+
+  it('reads from this Safe, to the recipient, the amount, then the network, nonce and time of an outgoing transfer', () => {
+    const rows = summary(transferTxInfo({ type: 'NATIVE_COIN', value: '1' }), {
+      executionInfo: multisigExecutionInfoBuilder().with({ nonce: 7 }).build(),
+    })
+
+    expect(labels(rows)).toEqual(['From', 'To', 'Amount', 'Network', 'Nonce', 'Created'])
+    expect(rows[0].value).toEqual({
+      kind: 'party',
+      party: expect.objectContaining({ address: SAFE_ADDRESS, name: 'Ops' }),
+    })
+    expect(rows[3].value).toEqual({ kind: 'network', name: 'Ethereum', logoUri: 'eth.png', tone: undefined })
+    expect(rows[4].value).toEqual({ kind: 'text', text: '#7', tone: undefined })
+  })
+
+  it('reads from the sender, to this Safe, for an incoming transfer', () => {
+    const rows = summary(transferTxInfo({ type: 'NATIVE_COIN', value: '1' }, 'INCOMING'))
+
+    expect(labels(rows).slice(0, 2)).toEqual(['From', 'To'])
+    expect(rows[1].value).toMatchObject({ party: { address: SAFE_ADDRESS } })
+  })
+
+  it('names this Safe first for any other type', () => {
+    expect(labels(summary(customTxInfo({ to: addressInfo('Uniswap') }))).slice(0, 2)).toEqual(['Safe', 'To'])
+  })
+
+  it('leaves the network to the From row of a bridge', () => {
+    expect(labels(summary(bridgeTxInfo('10')))).not.toContain('Network')
+  })
+
+  it('leaves out the nonce when the transaction has none', () => {
+    expect(
+      labels(summary(transferTxInfo({ type: 'NATIVE_COIN', value: '1' }), { executionInfo: undefined })),
+    ).not.toContain('Nonce')
+  })
+
+  it('shows the date the transaction was created and how long ago', () => {
+    const rows = summary(transferTxInfo({ type: 'NATIVE_COIN', value: '1' }), {
+      timestamp: Date.now() - 60 * 60 * 1000,
+    })
+
+    expect(rows.at(-1)).toEqual({
+      label: 'Created',
+      value: {
+        kind: 'text',
+        text: expect.stringMatching(/^\w{3} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M · about 1 hour ago$/),
+        tone: undefined,
+      },
+    })
+  })
+})
 
 describe('getFlowRows', () => {
   const chain = chainBuilder().with({ chainId: '1', chainName: 'Ethereum', chainLogoUri: 'eth.png' }).build()
@@ -297,8 +358,10 @@ describe('getTypeRows', () => {
       },
     ],
     ['NFT', { type: 'ERC721', tokenAddress: randomAddress(), tokenId: '7', tokenSymbol: 'PUNK' }],
-  ] as const)('has no token row for a %s transfer: the summary line shows its amount', (_, transfer) => {
-    expect(rows(queuedTx(transferTxInfo(transfer as Parameters<typeof transferTxInfo>[0])))).toEqual([])
+  ] as const)('shows the amount of a %s transfer', (_, transfer) => {
+    expect(rows(queuedTx(transferTxInfo(transfer as Parameters<typeof transferTxInfo>[0])))).toEqual([
+      { label: 'Amount', value: expect.objectContaining({ kind: 'token' }) },
+    ])
   })
 
   it('names LI.FI for a LI.FI swap', () => {

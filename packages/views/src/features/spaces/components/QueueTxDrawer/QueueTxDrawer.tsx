@@ -41,6 +41,8 @@ export type QueueTxDrawerContentProps = {
 }
 
 const SHORTCUTS = { previous: 'K', next: 'J' }
+// Fits a full address on one line beside a Summary label
+const DEFAULT_WIDTH = 480
 
 /** Shown open when the transaction isn't in the loaded queue */
 export const QueueTxDrawerNotFound = (): ReactElement => (
@@ -180,7 +182,7 @@ type QueueTxDrawerProps = {
 
 /** A pending transaction in full, beside the Workspace queue */
 const QueueTxDrawer = ({ open, onClose, ariaLabel, children }: QueueTxDrawerProps): ReactElement => (
-  <Drawer resizable expandable open={open} onClose={onClose} ariaLabel={ariaLabel}>
+  <Drawer resizable expandable defaultWidth={DEFAULT_WIDTH} open={open} onClose={onClose} ariaLabel={ariaLabel}>
     {children}
   </Drawer>
 )

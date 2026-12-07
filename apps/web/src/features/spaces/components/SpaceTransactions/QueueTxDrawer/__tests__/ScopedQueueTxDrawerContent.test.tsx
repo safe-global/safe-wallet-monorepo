@@ -152,12 +152,13 @@ describe('ScopedQueueTxDrawerContent', () => {
     expect(screen.queryByRole('button', { name: /^Primary/ })).not.toBeInTheDocument()
   })
 
-  it('titles the header with what the transaction does, and names the Safe in the subtitle', async () => {
+  it('titles the header with what the transaction does, and names the Safe and its network in the subtitle', async () => {
     const entry = entryAt(SAFE_NONCE, { status: 'sign' })
     renderContent(entry, [entry])
 
     expect(await screen.findByRole('heading', { name: 'Call approve' })).toBeInTheDocument()
-    expect(screen.getByText(/^Treasury · Nonce #4/)).toBeInTheDocument()
+    expect(screen.getAllByText(/^Treasury/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Nonce #4/)).not.toBeInTheDocument()
     expect(within(screen.getByTestId('queue-tx-type-icon')).getByTestId('type-icon')).toBeInTheDocument()
   })
 

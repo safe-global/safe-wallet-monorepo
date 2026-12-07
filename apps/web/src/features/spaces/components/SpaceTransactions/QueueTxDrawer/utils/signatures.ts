@@ -73,7 +73,7 @@ export const getSignatures = (args: {
   const creator = proposer ? resolveName(proposer.value) || proposer.name || shortenAddress(proposer.value) : 'Unknown'
 
   const rows: QueueTxSignatureRow[] = [
-    { id: 'created', status: 'created', name: creator, time: formatDateTime(execution.submittedAt) },
+    { id: 'created', status: 'created', name: creator },
     ...confirmations.map(({ signer, submittedAt }): QueueTxSignatureRow => ({
       id: signer.value,
       status: 'signed',

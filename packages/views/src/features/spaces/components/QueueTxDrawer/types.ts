@@ -29,7 +29,7 @@ export type QueueTxStatus = { label: string; tone: 'success' | 'warning'; hint: 
 export type QueueTxSummary = {
   status?: QueueTxStatus
   app?: { name: string; logoUri?: string }
-  /** Who the transaction goes to or comes from, when that isn't this Safe, then the details of its type */
+  /** Who it goes from and to, the details of its type, then the network, nonce and when it was created */
   rows: QueueTxRow[]
 }
 
@@ -112,7 +112,7 @@ export type SectionsState = { mode: SectionsMode; version: number }
 export type QueueTxDrawerModel = {
   id: string
   nonce?: number
-  /** `title` is what the transaction does, e.g. "Send 500 USDC"; `subtitle` is "Safe · Nonce #n · Network" */
+  /** `title` is what the transaction does, e.g. "Send 500 USDC"; `subtitle` is "Safe · Network" */
   header: { title: string; safeAddress: string; subtitle: string }
   alerts: QueueTxAlert[]
   summary: QueueTxSummary

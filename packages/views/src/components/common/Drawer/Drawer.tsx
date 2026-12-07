@@ -20,6 +20,8 @@ export type DrawerProps = {
   expandable?: boolean
   /** Adds a drag handle on the left edge. The width resets when the drawer closes. */
   resizable?: boolean
+  /** Opens at this width in px instead of the size's, for content with a known minimum */
+  defaultWidth?: number
   ariaLabel?: string
   children?: ReactNode
 }
@@ -30,6 +32,7 @@ export const Drawer = ({
   size = 'md',
   expandable = false,
   resizable = false,
+  defaultWidth,
   ariaLabel,
   children,
 }: DrawerProps): ReactElement => {
@@ -61,7 +64,7 @@ export const Drawer = ({
   }, [open, showResizeHandle])
 
   const maxWidth = viewportWidth === null ? WIDTHS.lg : Math.max(MIN_WIDTH, viewportWidth - VIEWPORT_GUTTER)
-  const currentWidth = Math.min(width ?? WIDTHS[size], maxWidth)
+  const currentWidth = Math.min(width ?? defaultWidth ?? WIDTHS[size], maxWidth)
   const canExpand = expandable && !isMobile
 
   const registerHeader = useCallback(() => {
@@ -104,7 +107,7 @@ export const Drawer = ({
         showCloseButton={false}
         aria-label={ariaLabel}
         data-full-screen={fullScreen || undefined}
-        style={showResizeHandle && width !== null ? { width: currentWidth } : undefined}
+        style={!fullScreen && (width !== null || defaultWidth) ? { width: currentWidth } : undefined}
       >
         {showResizeHandle && (
           <DrawerResizeHandle width={currentWidth} min={MIN_WIDTH} max={maxWidth} onResize={setWidth} />

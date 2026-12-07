@@ -1,5 +1,6 @@
 import type { SettingsChangeTransaction, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { QueueTxRow, QueueTxValue } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import { formatDate, formatTime, formatTimeInWords } from '@safe-global/utils/utils/date'
 import { maybePlural } from '@safe-global/utils/utils/formatters'
 import {
   isAnyStakingTxInfo,
@@ -39,7 +40,38 @@ const network = (name: string, logoUri?: string | null, tone?: 'warning'): Queue
 const thisNetwork = (source: DrawerTxSource): QueueTxValue =>
   network(source.chain?.chainName ?? `Chain ${source.chainId}`, source.chain?.chainLogoUri)
 
-/** Who or what the transaction goes to or comes from. This Safe and its network are in the header, so they're left out */
+/** This Safe in full: From when it sends, To when it receives, else Safe */
+const getSafeRow = (source: DrawerTxSource, safeName?: string): QueueTxRow => {
+  const { txInfo } = source.tx
+  const label = isTransferTxInfo(txInfo) ? (isIncomingTransfer(txInfo) ? 'To' : 'From') : 'Safe'
+  return { label, value: partyValue({ value: source.safeAddress, name: safeName }) }
+}
+
+/** Where and when: the network, the nonce and when the transaction was created */
+const getDetailRows = (source: DrawerTxSource): QueueTxRow[] => {
+  const { tx } = source
+  const nonce = getNonce(tx)
+  return [
+    // A bridge names this network as its From
+    ...(isBridgeOrderTxInfo(tx.txInfo) ? [] : [{ label: 'Network', value: thisNetwork(source) }]),
+    ...(nonce === undefined ? [] : [{ label: 'Nonce', value: text(`#${nonce}`) }]),
+    {
+      label: 'Created',
+      value: text(`${formatDate(tx.timestamp)}, ${formatTime(tx.timestamp)} · ${formatTimeInWords(tx.timestamp)}`),
+    },
+  ]
+}
+
+/** Who it goes from and to, the details of its type, then where and when */
+export const getSummaryRows = (source: DrawerTxSource, native?: NativeCurrency, safeName?: string): QueueTxRow[] => {
+  const safe = getSafeRow(source, safeName)
+  const flow = getFlowRows(source)
+  const { txInfo } = source.tx
+  const parties = isTransferTxInfo(txInfo) && isIncomingTransfer(txInfo) ? [...flow, safe] : [safe, ...flow]
+  return [...parties, ...getTypeRows(source, native), ...getDetailRows(source)]
+}
+
+/** Who or what the transaction goes to or comes from, other than this Safe */
 export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
   const { txInfo } = source.tx
 
@@ -167,8 +199,7 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
       { label: 'Cost', value: text('Gas only') },
     ]
   }
-  // The summary line already shows a transfer's amount
-  if (isTransferTxInfo(txInfo)) return []
+  if (isTransferTxInfo(txInfo)) return amountRow('Amount')
   if (isLifiSwapTxInfo(txInfo)) return [{ label: 'Via', value: text(LIFI) }]
   if (isBridgeOrderTxInfo(txInfo)) {
     return [
