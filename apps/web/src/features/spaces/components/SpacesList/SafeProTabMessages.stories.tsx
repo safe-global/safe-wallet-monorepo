@@ -5,7 +5,7 @@ import { linkTo } from '@storybook/addon-links'
 import { mswLoader } from 'msw-storybook-addon'
 import { getAddress } from 'ethers'
 import { http, HttpResponse } from 'msw'
-import { ArrowRight, ArrowUpRight, Check, ChevronUp, EllipsisVertical, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronUp, EllipsisVertical, X } from 'lucide-react'
 import type { GetSpaceResponse } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Badge } from '@safe-global/views/components/ui/badge'
@@ -81,14 +81,10 @@ const THREE_INVITES: Invite[] = [
 ]
 
 // Prototype: every upsell opens the Workspaces sign-in in a new tab.
-const SIGN_IN_URL = '/?path=/story/pages-onboarding-spaceslist--signed-out'
+const SIGN_IN_URL = '/?path=/story/prototypes-workspaces-sign-in-from-an-upsell--with-safe-pro-context'
 
-const PRO_BENEFITS = [
-  'Manage multiple Safe accounts in one place',
-  'Coordinate transactions as a team',
-  'Monitor security across your Safe accounts',
-  'Keep shared records of your operations',
-]
+// The pitch lives on the sign-in, so once signed in the card shows the setup steps, in the setup's own order.
+const SETUP_STEPS = ['Name your Workspace', 'Pick a plan', 'Add your Safe accounts', 'Invite your team']
 
 const TryForFree = ({ className }: { className?: string }) => (
   <Button
@@ -111,13 +107,13 @@ const ProEmptyCard = () => {
     >
       <div className="relative flex flex-col items-center gap-8 overflow-hidden rounded-t-[calc(2rem-4px)] bg-muted p-8 text-left before:absolute before:top-[72%] before:-left-16 before:size-96 before:-translate-y-1/2 before:rounded-full before:bg-[var(--color-static-text-brand)] before:opacity-45 before:blur-3xl md:flex-row md:items-end md:gap-16">
         <div className="relative flex shrink-0 flex-col gap-4 md:self-center">
-          {PRO_BENEFITS.map((benefit) => (
-            <div key={benefit} className="flex flex-row items-center gap-2">
-              <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-background-light-hover)]">
-                <Check className="size-4 text-badge-dot-success" strokeWidth={1.5} />
+          {SETUP_STEPS.map((step, index) => (
+            <div key={step} className="flex flex-row items-center gap-2">
+              <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-background-light-hover)] text-sm font-medium text-badge-dot-success">
+                {index + 1}
               </div>
-              <Typography variant="paragraph-large" className="font-medium whitespace-nowrap">
-                {benefit}
+              <Typography variant="paragraph-large" className="font-medium whitespace-nowrap text-foreground">
+                {step}
               </Typography>
             </div>
           ))}
@@ -132,12 +128,14 @@ const ProEmptyCard = () => {
 
       <div className="flex flex-col items-center gap-6 p-8">
         <div className="flex flex-col items-center gap-2">
-          <Typography variant="h3">{highlightSafePro('Collaborate on your Safe accounts with Safe Pro.')}</Typography>
+          <Typography variant="h3">
+            {highlightSafePro('Set up your Workspace to start your Safe Pro trial.')}
+          </Typography>
           <Typography color="muted">14 days of Business free. No card.</Typography>
         </div>
         <div className="flex flex-col items-center gap-4">
-          <Button size="lg" onClick={() => linkTo('Features/Spaces/WorkspaceWizard/NameStep', 'Empty')()}>
-            Try for free
+          <Button size="lg" onClick={() => linkTo('Prototypes/Workspace setup after an upsell', 'Clickable')()}>
+            Set up Workspace
             <ArrowRight data-icon="inline-end" className="text-green-400" />
           </Button>
           <Link variant="muted" className="text-sm underline" href="#">

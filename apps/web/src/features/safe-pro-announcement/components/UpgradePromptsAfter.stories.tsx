@@ -17,7 +17,7 @@ import { SAFE_PRO_HEADLINE } from '../utils/safeProHeadline'
 import bannerCss from './SafeProWorkspacesBanner/styles.module.css'
 
 // Prototype: the upgrade prompts. Every button opens the Workspaces sign-in in a new tab, so a transaction in progress is never interrupted.
-const SIGN_IN_URL = '/?path=/story/pages-onboarding-spaceslist--signed-out'
+const SIGN_IN_URL = '/?path=/story/prototypes-workspaces-sign-in-from-an-upsell--with-safe-pro-context'
 
 /** Dedicated space button: dark, green arrow, opens in a new tab. */
 const TryForFree = ({ className, size }: { className?: string; size?: 'action' }) => (

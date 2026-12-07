@@ -39,7 +39,7 @@ const CONTACTS = SAMPLE_CONTACTS.reduce<Record<string, Record<string, string>>>(
 }, {})
 
 // Prototype: every upsell opens the Workspaces sign-in in a new tab.
-const SIGN_IN_URL = '/?path=/story/pages-onboarding-spaceslist--signed-out'
+const SIGN_IN_URL = '/?path=/story/prototypes-workspaces-sign-in-from-an-upsell--with-safe-pro-context'
 
 const SmallProChip = () => (
   <span className="block h-4 w-6 shrink-0" aria-label="Safe Pro">
