@@ -62,6 +62,14 @@ describe('SignTxButton', () => {
     expect(getConfirmButton()).toBeDisabled()
   })
 
+  it('uses the label it is given', () => {
+    mockRole('disconnected')
+
+    render(<SignTxButton txSummary={txAwaitingAnotherSigner} label="Sign" />)
+
+    expect(screen.getByRole('button', { name: 'Sign' })).toBeInTheDocument()
+  })
+
   it('should be enabled with missing signer connected', () => {
     const wallet = mockRole('owner')
 

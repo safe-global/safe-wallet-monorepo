@@ -311,7 +311,7 @@ export const LongTitle: Story = {
   },
 }
 
-/** The expand button fills the screen; Escape steps back out before it closes. The position shows while full screen. */
+/** The expand button fills the screen; Escape steps back out before it closes. */
 export const Expandable: Story = {
   args: {
     ariaLabel: 'Transaction 3 of 12',

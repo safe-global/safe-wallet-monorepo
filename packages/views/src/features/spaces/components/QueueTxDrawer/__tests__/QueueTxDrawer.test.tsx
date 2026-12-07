@@ -50,7 +50,7 @@ const renderContent = (
 }
 
 const sectionTitles = () =>
-  ['Summary', 'Security', 'Batch', 'Swap order', 'Contract call', 'Note', 'Transaction data'].filter((title) =>
+  ['Note', 'Summary', 'Security', 'Batch', 'Swap order', 'Contract call', 'Transaction data'].filter((title) =>
     screen.queryByRole('button', { name: new RegExp(`^${title}`) }),
   )
 
@@ -61,10 +61,10 @@ describe('QueueTxDrawerContent', () => {
     expect(sectionTitles()).toEqual(['Summary', 'Security', 'Transaction data'])
   })
 
-  it('adds the note when the transaction has one, and has no Conflicts section', () => {
+  it('puts the note first when the transaction has one, and has no Conflicts section', () => {
     renderContent(conflictsModel)
 
-    expect(sectionTitles()).toEqual(['Summary', 'Security', 'Note', 'Transaction data'])
+    expect(sectionTitles()).toEqual(['Note', 'Summary', 'Security', 'Transaction data'])
   })
 
   it('shows what it waits on and competes with in Summary, under its nonce', () => {
@@ -142,12 +142,13 @@ describe('QueueTxDrawerContent', () => {
     expect(sectionTitles()).toEqual(['Summary', 'Security', title, 'Transaction data'])
   })
 
-  it('starts with Summary open and every other section closed', () => {
+  it('starts with Note and Summary open and every other section closed', () => {
     renderContent(conflictsModel)
 
     expect(screen.getByRole('button', { name: /^Summary/ })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('To')).toBeVisible()
-    expect(screen.queryByText('Monthly payroll for the design contractors.')).not.toBeInTheDocument()
+    expect(screen.getByText('Monthly payroll for the design contractors.')).toBeVisible()
+    expect(screen.getByRole('button', { name: /^Security/ })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('closes Summary too on "Collapse all"', () => {

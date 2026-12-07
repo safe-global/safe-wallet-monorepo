@@ -37,7 +37,7 @@ const DrawerPrimaryAction = ({ entry, action, pendingTx, onGoTo }: DrawerPrimary
     case 'execute':
       return <ExecuteTxButton txSummary={tx} />
     case 'sign':
-      return <SignTxButton txSummary={tx} hint={action.hint} />
+      return <SignTxButton txSummary={tx} label="Sign" hint={action.hint} />
   }
 }
 

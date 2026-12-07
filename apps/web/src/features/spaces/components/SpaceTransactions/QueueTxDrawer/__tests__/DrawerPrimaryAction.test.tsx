@@ -73,10 +73,10 @@ const renderAction = (action: DrawerAction, txStatus: Transaction['txStatus'] = 
 describe('DrawerPrimaryAction', () => {
   beforeEach(() => mockSetTxFlow.mockReset())
 
-  it('opens the confirmation flow the row opens, to sign', async () => {
+  it('opens the confirmation flow the row opens, to sign, labelled Sign as in the row', async () => {
     const { user, id } = renderAction({ kind: 'sign' })
 
-    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+    await user.click(screen.getByRole('button', { name: 'Sign' }))
 
     expect(mockSetTxFlow).toHaveBeenCalledWith(expect.anything(), undefined, false)
     render(mockSetTxFlow.mock.calls[0][0])

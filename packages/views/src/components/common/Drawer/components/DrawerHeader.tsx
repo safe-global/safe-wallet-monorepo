@@ -171,10 +171,7 @@ export const DrawerHeader = ({
       </div>
 
       {navigation?.position && (
-        <span
-          className={drawer?.fullScreen ? 'shrink-0 text-xs text-muted-foreground tabular-nums' : 'sr-only'}
-          aria-live="polite"
-        >
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums" aria-live="polite">
           {navigation.position}
         </span>
       )}

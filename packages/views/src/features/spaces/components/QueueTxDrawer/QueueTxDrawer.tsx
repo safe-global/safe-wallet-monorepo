@@ -154,6 +154,7 @@ export const QueueTxDrawerContent = ({
             />
           )}
           <StatusAlerts alerts={model.alerts} />
+          <NoteSection note={model.note} sections={sections} />
           <SummarySection
             summary={model.summary}
             conflicts={model.conflicts}
@@ -169,7 +170,6 @@ export const QueueTxDrawerContent = ({
             reviewRequest={reviewRequest}
           />
           <TypeSection {...model.typeSection} sections={sections} renderParty={renderParty} />
-          <NoteSection note={model.note} sections={sections} />
           <TransactionDataSection technical={model.technical} sections={sections} />
         </div>
       </DrawerBody>
