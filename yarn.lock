@@ -2,7 +2,7 @@
 # Manual changes might be lost - proceed with caution!
 
 __metadata:
-  version: 9
+  version: 10
   cacheKey: 10
 
 "@adobe/css-tools@npm:^4.4.0":
@@ -13634,7 +13634,7 @@ __metadata:
     "@reown/appkit-react-native": "npm:^2.0.3"
     "@reown/walletkit": "npm:^1.2.7"
     "@rtk-query/codegen-openapi": "npm:^2.2.0"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/store": "workspace:^"
     "@safe-global/test": "workspace:^"
     "@safe-global/theme": "workspace:^"
@@ -13762,14 +13762,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@safe-global/protocol-kit@npm:^8.0.11":
-  version: 8.0.11
-  resolution: "@safe-global/protocol-kit@npm:8.0.11"
+"@safe-global/protocol-kit@npm:^8.0.13":
+  version: 8.0.13
+  resolution: "@safe-global/protocol-kit@npm:8.0.13"
   dependencies:
     "@noble/curves": "npm:^1.6.0"
     "@peculiar/asn1-schema": "npm:^2.3.13"
-    "@safe-global/safe-deployments": "npm:^1.37.66"
-    "@safe-global/safe-modules-deployments": "npm:^3.0.13"
+    "@safe-global/safe-deployments": "npm:^1.37.68"
+    "@safe-global/safe-modules-deployments": "npm:^3.0.15"
     "@safe-global/types-kit": "npm:^4.0.1"
     abitype: "npm:^1.2.3"
     semver: "npm:^7.8.0"
@@ -13779,7 +13779,7 @@ __metadata:
       optional: true
     "@peculiar/asn1-schema":
       optional: true
-  checksum: 10/b0740bfa7d65fae01034166406c1e63c971e0b43b3f712891f7b21e561e7124ff6766ff4ee7ef6e7f1470202b618369406f71dc96dc915d2c633a0cd55f11603
+  checksum: 10/d4b01e479dcb8085adbc5421cb106f1f7553321d547974987967ff265b5082d7efed68c5c0dabd62311b93708a86f1d1f7a48078db9f22906ee5b37ab39c1165
   languageName: node
   linkType: hard
 
@@ -13844,12 +13844,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@safe-global/safe-deployments@npm:^1.37.66":
-  version: 1.37.66
-  resolution: "@safe-global/safe-deployments@npm:1.37.66"
+"@safe-global/safe-deployments@npm:^1.37.68":
+  version: 1.37.68
+  resolution: "@safe-global/safe-deployments@npm:1.37.68"
   dependencies:
     semver: "npm:^7.6.2"
-  checksum: 10/24caf6462da51845fff26decc642b8198794f6b4df3352507e9e446cca85487928852671a54236fc0fec56fc7f39f215e4cde71849a60d692177e41218884427
+  checksum: 10/95204b627bc3c9e7ab2fda239632320b241a54f6d048426fdef6b63bcf9e29353cc052b41e6122e1353ee3ae6f94163c835ecc80df9de04cc038ed8eda90219a
   languageName: node
   linkType: hard
 
@@ -13874,10 +13874,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@safe-global/safe-modules-deployments@npm:^3.0.13":
-  version: 3.0.13
-  resolution: "@safe-global/safe-modules-deployments@npm:3.0.13"
-  checksum: 10/7c83b17ad0a1b073fe8a7ba36b79e4ebb71f151b8216e42bf0aba5ea6b3d7c3884655812c6e371c9e52596da0053b6063123538fbb4b8498a494748f5f85bf3e
+"@safe-global/safe-modules-deployments@npm:^3.0.15":
+  version: 3.0.15
+  resolution: "@safe-global/safe-modules-deployments@npm:3.0.15"
+  checksum: 10/c3f145341b506818343f31b480442fae4dcf65112f05370fb22dc3c89da4301f5189fc17f80d94d8c0816adaf680ba9a841d2bf504d34e831778c2a598442dfa
   languageName: node
   linkType: hard
 
@@ -13999,11 +13999,11 @@ __metadata:
     "@mui/icons-material": "npm:^6.5.0"
     "@mui/lab": "npm:6.0.1-beta.36"
     "@mui/material": "npm:^6.5.0"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/safe-apps-provider": "npm:^0.18.6"
     "@safe-global/safe-apps-react-sdk": "npm:^4.7.2"
     "@safe-global/safe-apps-sdk": "npm:^9.1.0"
-    "@safe-global/safe-deployments": "npm:^1.37.66"
+    "@safe-global/safe-deployments": "npm:^1.37.68"
     "@safe-global/safe-gateway-typescript-sdk": "npm:^3.22.9"
     "@safe-global/store": "workspace:^"
     "@safe-global/types-kit": "npm:^4.0.1"
@@ -14101,7 +14101,7 @@ __metadata:
     "@base-ui/react": "npm:^1.2.0"
     "@eslint/js": "npm:^9.18.0"
     "@hello-pangea/dnd": "npm:^18.0.1"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/store": "workspace:^"
     "@safe-global/types-kit": "npm:^4.0.1"
     "@safe-global/utils": "workspace:^"
@@ -14142,7 +14142,7 @@ __metadata:
   resolution: "@safe-global/web-tanstack@workspace:apps/web-tanstack"
   dependencies:
     "@mdx-js/rollup": "npm:^3.1.1"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/store": "workspace:*"
     "@safe-global/test": "workspace:*"
     "@safe-global/theme": "workspace:*"
@@ -14219,10 +14219,10 @@ __metadata:
     "@reown/walletkit": "npm:^1.2.7"
     "@rspack/plugin-react-refresh": "npm:^1.0.0"
     "@safe-global/api-kit": "npm:^5.0.2"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/safe-apps-sdk": "npm:^9.1.0"
-    "@safe-global/safe-deployments": "npm:^1.37.66"
-    "@safe-global/safe-modules-deployments": "npm:^3.0.13"
+    "@safe-global/safe-deployments": "npm:^1.37.68"
+    "@safe-global/safe-modules-deployments": "npm:^3.0.15"
     "@safe-global/store": "workspace:^"
     "@safe-global/test": "workspace:^"
     "@safe-global/theme": "workspace:^"
@@ -40158,53 +40158,53 @@ __metadata:
 
 "resolve@patch:resolve@npm%3A^1.14.2#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.22.1#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.22.8#optional!builtin<compat/resolve>":
   version: 1.22.8
-  resolution: "resolve@patch:resolve@npm%3A1.22.8#optional!builtin<compat/resolve>::version=1.22.8&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A1.22.8#optional!builtin<compat/resolve>::version=1.22.8&hash=9bd1a5"
   dependencies:
     is-core-module: "npm:^2.13.0"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10/f345cd37f56a2c0275e3fe062517c650bb673815d885e7507566df589375d165bbbf4bdb6aa95600a9bc55f4744b81f452b5a63f95b9f10a72787dba3c90890a
+  checksum: 10/b14c82cbce48701a1e963c60f196b91a289186e8b596334e09c881df8069cefcfb0ac9ce85ea768742b361a58005494bf2428a95dc5056d2ba441aa993731b1f
   languageName: node
   linkType: hard
 
 "resolve@patch:resolve@npm%3A^1.19.0#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.22.4#optional!builtin<compat/resolve>":
   version: 1.22.9
-  resolution: "resolve@patch:resolve@npm%3A1.22.9#optional!builtin<compat/resolve>::version=1.22.9&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A1.22.9#optional!builtin<compat/resolve>::version=1.22.9&hash=9bd1a5"
   dependencies:
     is-core-module: "npm:^2.16.0"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10/423e54ddf58784c85ba2382f1e982f57e55dc19967f348214e1e6bc80d2fdbdaef35453d1a6a3c31810ac5e4e87e05ad9f5b3a3b1f117d3e673de313690eb54a
+  checksum: 10/5622d7309926a871b09045afa4f1508d41bdf49fed8e84b288475f14379c3769f15d0a174e78ffe5624281712a017476a088e98c6326cc6f08cfb6d40e21ee8f
   languageName: node
   linkType: hard
 
 "resolve@patch:resolve@npm%3A^1.22.11#optional!builtin<compat/resolve>":
   version: 1.22.11
-  resolution: "resolve@patch:resolve@npm%3A1.22.11#optional!builtin<compat/resolve>::version=1.22.11&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A1.22.11#optional!builtin<compat/resolve>::version=1.22.11&hash=9bd1a5"
   dependencies:
     is-core-module: "npm:^2.16.1"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10/fd342cad25e52cd6f4f3d1716e189717f2522bfd6641109fe7aa372f32b5714a296ed7c238ddbe7ebb0c1ddfe0b7f71c9984171024c97cf1b2073e3e40ff71a8
+  checksum: 10/c990146fed81dd7792c56c1d62c170a8c8330bee86ef5d2524f0b1db79cfd9a6e2b4ad3cd4742b2685e51117b67be5d6f8cfd6ffa9c57bd64a1c8c8c9ff4c965
   languageName: node
   linkType: hard
 
 "resolve@patch:resolve@npm%3A^2.0.0-next.5#optional!builtin<compat/resolve>":
   version: 2.0.0-next.5
-  resolution: "resolve@patch:resolve@npm%3A2.0.0-next.5#optional!builtin<compat/resolve>::version=2.0.0-next.5&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A2.0.0-next.5#optional!builtin<compat/resolve>::version=2.0.0-next.5&hash=9bd1a5"
   dependencies:
     is-core-module: "npm:^2.13.0"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10/05fa778de9d0347c8b889eb7a18f1f06bf0f801b0eb4610b4871a4b2f22e220900cf0ad525e94f990bb8d8921c07754ab2122c0c225ab4cdcea98f36e64fa4c2
+  checksum: 10/76c221deb1d986c0a80cd576373b0ee09f42871e0085a1f76beda84f73ce04e0d21bab28dffd326eb006a7af83bbc582404566b384aa3b0baa217f56cf7e8618
   languageName: node
   linkType: hard
 

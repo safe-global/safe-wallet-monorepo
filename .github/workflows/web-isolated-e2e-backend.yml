@@ -21,13 +21,21 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [dev]
+  # Web release 2 calls it with the production backend for every push to a release branch.
+  workflow_call:
+    inputs:
+      backend:
+        description: Deployment whose service versions the backend runs
+        type: string
+        default: staging
 
 permissions:
   contents: read
 
 concurrency:
-  # Each merge to dev gets its own group, so a later merge cannot cancel the run of an earlier one.
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  # A fixed name, because in a called workflow github.workflow is the name of the caller.
+  # Each push gets its own group, so a later merge cannot cancel the run of an earlier one.
+  group: web-isolated-e2e-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -120,17 +128,18 @@ jobs:
           # The Events Service version comes from its GitHub deployments; the token lifts the API rate limit.
           GITHUB_TOKEN: ${{ github.token }}
           REQUESTED_BACKEND: ${{ inputs.backend }}
-          HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
         run: |
           backend="${REQUESTED_BACKEND:-staging}"
           # A release must work with the backend that production runs today.
-          if [ "$HEAD_REF" = release ] && [ "$BASE_REF" = main ]; then backend=production; fi
+          case "$BASE_REF" in release/*-web) backend=production ;; esac
           images=$(python3 apps/web/e2e/environment/infra/scripts/test_env.py versions --backend "$backend")
           { echo 'images<<IMAGES'; echo "$images"; echo IMAGES; } >> "$GITHUB_OUTPUT"
           { echo "### Backend: $backend"; echo '```'; echo "$images"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   build:
+    # The e2e job waits for this name. A calling workflow puts its own job name in front of it.
+    name: Isolated E2E build
     needs: plan
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-26.04-arm
@@ -252,8 +261,8 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           for _ in $(seq 1 120); do
-            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
-              --jq '.jobs[] | select(.name == "build") | .conclusion')
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.name | test("(^| / )Isolated E2E build$")) | .conclusion')
             case "$conclusion" in
               success) exit 0 ;;
               failure | cancelled | skipped)
