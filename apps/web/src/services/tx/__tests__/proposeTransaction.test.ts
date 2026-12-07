@@ -505,7 +505,7 @@ describe('proposeTx', () => {
       expect(noteNotSaved()).toHaveLength(1)
     })
 
-    it.each([402, 403, 409, 429])(
+    it.each([401, 402, 403, 404, 409, 429])(
       'proposes without the note, and warns, when the Workspace refuses it with %i',
       async (status) => {
         server.use(http.post(spaceProposeUrl, () => HttpResponse.json({ message: faker.lorem.words() }, { status })))
@@ -516,6 +516,28 @@ describe('proposeTx', () => {
         expect(noteNotSaved()).toHaveLength(1)
       },
     )
+
+    it('throws, without proposing again or warning, when the Workspace route rejects the proposal with 422', async () => {
+      const message = faker.lorem.words()
+      server.use(http.post(spaceProposeUrl, () => HttpResponse.json({ message }, { status: 422 })))
+
+      await expect(propose(faker.lorem.sentence())).rejects.toThrow(message)
+
+      expect(plainProposals).toBe(0)
+      expect(noteNotSaved()).toHaveLength(0)
+    })
+
+    it('throws, without warning, when the note is refused and the plain proposal then fails', async () => {
+      const message = faker.lorem.words()
+      server.use(
+        http.post(spaceProposeUrl, () => HttpResponse.json({ message: faker.lorem.words() }, { status: 403 })),
+        http.post(plainProposeUrl, () => HttpResponse.json({ message }, { status: 422 })),
+      )
+
+      await expect(propose(faker.lorem.sentence())).rejects.toThrow(message)
+
+      expect(noteNotSaved()).toHaveLength(0)
+    })
 
     it('throws, without proposing again, when the Workspace route fails with a server error', async () => {
       const message = faker.lorem.words()

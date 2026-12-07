@@ -9,7 +9,7 @@ import {
   toQueuePage,
   withQueueNotes,
 } from './SpaceTransactionQueue.storyData'
-import { hiddenStoryNote, storyNote } from '@/features/tx-notes/public/services/workspaceNotesStoryData'
+import { hiddenStoryNote, storyNote } from '@/features/tx-notes/public/services/workspaceNotes.storyData'
 
 const SPACE_ID = '1'
 

@@ -4,7 +4,7 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { getFixtureData, newRecipientAnalysisHandler } from '@/stories/mocks/handlers'
 import TokenTransferFlow from '@/components/tx-flow/flows/TokenTransfer'
-import { workspaceNotesEntitlementsHandler } from '@/features/tx-notes/public/services/workspaceNotesStoryData'
+import { workspaceNotesEntitlementsHandler } from '@/features/tx-notes/public/services/workspaceNotes.storyData'
 
 const { safeData } = getFixtureData('efSafe')
 const RECIPIENT = safeData.owners[0].value

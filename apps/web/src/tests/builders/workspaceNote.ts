@@ -18,7 +18,6 @@ export const workspaceNoteBuilder = (): IBuilder<WorkspaceNoteDto> =>
 export const hiddenWorkspaceNoteBuilder = (): IBuilder<WorkspaceNoteDto> =>
   workspaceNoteBuilder().with({ hidden: true, text: null, author: null, createdAt: null, isMine: false })
 
-/** The note a proposer writes, as it goes out with the proposal */
 export const workspaceNoteProposalBuilder = (): IBuilder<WorkspaceNoteProposal> =>
   Builder.new<WorkspaceNoteProposal>().with({
     spaceId: faker.string.numeric({ length: { min: 1, max: 6 } }),

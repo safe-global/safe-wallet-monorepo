@@ -63,7 +63,6 @@ export const hiddenStoryNote = (safeTxHash = STORY_SAFE_TX_HASH): WorkspaceNoteD
   isMine: false,
 })
 
-/** The props NoteBlock gets for a note */
 export const toNoteProps = (note: WorkspaceNoteDto) => ({
   text: note.text ?? '',
   author: getNoteAuthor(note),

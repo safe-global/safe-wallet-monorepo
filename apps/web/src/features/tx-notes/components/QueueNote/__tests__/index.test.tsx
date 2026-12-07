@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
-import { render, screen } from '@/tests/test-utils'
+import { fireEvent, render, screen } from '@/tests/test-utils'
 import { hiddenWorkspaceNoteBuilder, workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import QueueNote from '..'
 
@@ -32,6 +32,27 @@ describe('QueueNote', () => {
     renderNote(note, { showText: true })
 
     expect(screen.getByTestId('queue-note')).toHaveTextContent(note.text ?? '')
+  })
+
+  it.each([
+    [
+      'the author and the date',
+      { author: 'Ada Lovelace', createdAt: '2025-11-11T09:40:00' },
+      'Ada Lovelace · 11 Nov, 09:40',
+    ],
+    ['"You" for the caller\'s own note', { isMine: true, createdAt: '2025-11-11T09:40:00' }, 'You · 11 Nov, 09:40'],
+    ['only the date once the author has left', { author: null, createdAt: '2025-11-11T09:40:00' }, '11 Nov, 09:40'],
+    [
+      'only the author when the date cannot be read',
+      { author: 'Ada Lovelace', createdAt: 'not a date' },
+      'Ada Lovelace',
+    ],
+  ])('shows %s in the tooltip byline', async (_name, fields, byline) => {
+    renderNote(workspaceNoteBuilder().with(fields).build())
+
+    fireEvent.focus(screen.getByTestId('queue-note'))
+
+    expect(await screen.findByText(byline)).toBeInTheDocument()
   })
 
   it('shows a lock for a hidden note, never its text, and links to the plans of the Workspace', () => {

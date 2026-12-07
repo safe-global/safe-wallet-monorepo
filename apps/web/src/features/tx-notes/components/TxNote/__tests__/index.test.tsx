@@ -10,6 +10,8 @@ import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/te
 import { hiddenWorkspaceNoteBuilder, workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import type { WorkspaceNoteRef } from '../../../public/hooks/useWorkspaceNote'
 import * as useChains from '@/hooks/useChains'
+import { getStoreInstance } from '@/store'
+import { selectNotifications } from '@/store/notificationsSlice'
 import TxNote from '..'
 
 jest.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
@@ -158,6 +160,12 @@ describe('TxNote', () => {
       await waitFor(() =>
         expect(mockLogError).toHaveBeenCalledWith('823: Error deleting a Workspace note', expect.anything()),
       )
+      expect(selectNotifications(getStoreInstance().getState())).toEqual([
+        expect.objectContaining({
+          variant: 'error',
+          message: 'The note could not be deleted. Its delete window may have passed.',
+        }),
+      ])
     })
 
     it('offers no delete once the 10 minutes have passed', () => {

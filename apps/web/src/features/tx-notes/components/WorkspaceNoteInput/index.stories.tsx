@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { fn } from 'storybook/test'
 import { withMockProvider } from '@/storybook/decorators'
-import { storyNote } from '../../public/services/workspaceNotesStoryData'
+import { storyNote } from '../../public/services/workspaceNotes.storyData'
 import type { WorkspaceNoteAccessState } from '../../types'
 import WorkspaceNoteInput from './index'
 
@@ -17,7 +18,7 @@ const meta = {
   title: 'Features/TxNotes/WorkspaceNoteInput',
   component: WorkspaceNoteInput,
   parameters: { layout: 'padded' },
-  args: { onChange: () => {}, accessState: READY },
+  args: { onChange: fn(), accessState: READY },
   decorators: [
     (Story) => (
       <div className="max-w-[640px]">

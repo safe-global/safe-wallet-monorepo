@@ -13,7 +13,6 @@ export type WorkspaceNoteDto = {
   /** Null when the author is no longer an active member */
   author: string | null
   createdAt: string | null
-  /** True when the caller wrote the note */
   isMine: boolean
 }
 
@@ -38,7 +37,6 @@ export type SpaceProposedTransaction = TransactionDetails & {
 
 export type SpaceTransactionsProposeTransactionV1ApiArg = {
   chainId: string
-  /** The Safe proposing the transaction */
   safeAddress: string
   spaceId: string
   spaceProposeTransactionDto: SpaceProposeTransactionDto

@@ -11,6 +11,7 @@ import type { SerializedError } from '@reduxjs/toolkit'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { getStoreInstance } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
+import { Errors, logError } from '@/services/exceptions'
 import { asError, getHttpStatusFromError } from '@safe-global/utils/services/exceptions/utils'
 import type { WorkspaceNoteProposal } from '@/features/tx-notes/public/types'
 import type { NestedTxEnvelope } from './nestedTxEnvelope'
@@ -29,10 +30,13 @@ const toNestedTransactionDto = (envelope: NestedTxEnvelope): NestedTransactionDt
   nonce: String(envelope.nonce),
 })
 
-// CGW runs every Workspace and note check before it proposes, so a 4xx means nothing was proposed
-const isRejectedBeforeProposal = (error: FetchBaseQueryError | SerializedError | undefined): boolean => {
+// Unauthenticated, plan without notes, not a member or Safe not in the Workspace, note already on it, route missing, rate limit.
+// Not 422: CGW also returns it when the queue service rejects the proposal, and a plain retry would fail the same way.
+const NOTE_REFUSAL_STATUSES = [401, 402, 403, 404, 409, 429]
+
+const isNoteRefused = (error: FetchBaseQueryError | SerializedError | undefined): boolean => {
   const status = getHttpStatusFromError(error)
-  return status !== undefined && status >= 400 && status < 500
+  return status !== undefined && NOTE_REFUSAL_STATUSES.includes(status)
 }
 
 const notifyNoteNotSaved = () => {
@@ -45,7 +49,7 @@ const notifyNoteNotSaved = () => {
   )
 }
 
-/** Proposes with the note through the Workspace; undefined when refused, so the caller proposes without it */
+/** Proposes with the note through the Workspace; undefined when the note is refused, so the caller proposes without it */
 const proposeWithWorkspaceNote = async (
   chainId: string,
   safeAddress: string,
@@ -53,17 +57,20 @@ const proposeWithWorkspaceNote = async (
   { spaceId, text }: WorkspaceNoteProposal,
 ): Promise<TransactionDetails | undefined> => {
   const result = await getStoreInstance().dispatch(
-    workspaceNotesApi.endpoints.spaceTransactionsProposeTransactionV1.initiate({
-      spaceId,
-      chainId,
-      safeAddress,
-      spaceProposeTransactionDto: { ...proposeTransactionDto, workspaceNote: text },
-    }),
+    workspaceNotesApi.endpoints.spaceTransactionsProposeTransactionV1.initiate(
+      {
+        spaceId,
+        chainId,
+        safeAddress,
+        spaceProposeTransactionDto: { ...proposeTransactionDto, workspaceNote: text },
+      },
+      { track: false },
+    ),
   )
 
   if ('error' in result) {
-    if (!isRejectedBeforeProposal(result.error)) throw asError(result.error)
-    notifyNoteNotSaved()
+    if (!isNoteRefused(result.error)) throw asError(result.error)
+    logError(Errors._824, result.error)
     return undefined
   }
 
@@ -111,9 +118,11 @@ const proposeTx = async (
     ...(declared && { declared }),
   }
 
+  let noteRefused = false
   if (workspaceNote) {
     const proposedTx = await proposeWithWorkspaceNote(chainId, safeAddress, proposeTransactionDto, workspaceNote)
     if (proposedTx) return proposedTx
+    noteRefused = true
   }
 
   const store = getStoreInstance()
@@ -129,6 +138,8 @@ const proposeTx = async (
   if ('error' in result) {
     throw asError(result.error)
   }
+
+  if (noteRefused) notifyNoteNotSaved()
 
   return result.data
 }

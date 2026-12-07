@@ -1,4 +1,6 @@
-export const QUEUE_COLUMNS = ['Nonce', 'Safe', 'Transaction', 'Details', 'Note', 'Status', 'Action'] as const
+export const NOTE_COLUMN = 'Note'
+
+export const QUEUE_COLUMNS = ['Nonce', 'Safe', 'Transaction', 'Details', NOTE_COLUMN, 'Status', 'Action'] as const
 
 export type QueueColumn = (typeof QUEUE_COLUMNS)[number]
 
@@ -17,7 +19,7 @@ export const QUEUE_COLUMN_WIDTHS: Record<QueueColumn, number | undefined> = {
   Transaction: 160,
   Details: undefined,
   // Only the note icon. The header sets the width in use
-  Note: QUEUE_NOTE_WIDTHS.icon,
+  [NOTE_COLUMN]: QUEUE_NOTE_WIDTHS.icon,
   // Only the gauge: a 16px icon and a 5ch count (71px). Pending and expired states sit in the Action column
   Status: 104,
   // Fits "Blocked by #8888" and its arrow beside the More button (169px), the widest action

@@ -1612,7 +1612,11 @@ describe('txSender', () => {
         return bodies
       }
 
-      const createNestedTx = (executed = false, declared?: DeclaredAttribution) =>
+      const createNestedTx = (
+        executed = false,
+        declared?: DeclaredAttribution,
+        workspaceNote?: WorkspaceNoteProposal,
+      ) =>
         dispatchNestedTxCreation({
           safeTx: createMockSafeTransaction({ to: toBeHex('0x123', 20), data: '0x' }),
           wallet,
@@ -1622,6 +1626,7 @@ describe('txSender', () => {
           safeAddress: CHILD_SAFE,
           executed,
           declared,
+          workspaceNote,
         })
 
       beforeEach(() => {
@@ -1673,6 +1678,32 @@ describe('txSender', () => {
         await createNestedTx(false, declared)
 
         expect(bodies[0].declared).toEqual(declared)
+      })
+
+      it('proposes the child through the Workspace with its note', async () => {
+        const workspaceNote = workspaceNoteProposalBuilder().build()
+        const bodies: Array<Record<string, unknown>> = []
+        server.use(
+          http.post(
+            `${GATEWAY_URL}/v1/spaces/${workspaceNote.spaceId}/transactions/4/${CHILD_SAFE}/propose`,
+            async ({ request }) => {
+              bodies.push((await request.json()) as Record<string, unknown>)
+              return HttpResponse.json({
+                txId: 'multisig_child',
+                txStatus: 'AWAITING_CONFIRMATIONS',
+                workspaceNote: {},
+              })
+            },
+          ),
+        )
+        jest.mocked(mockSafeSDK.signTypedData).mockResolvedValue(eoaSignature)
+        jest.mocked(MockEip1193Provider.request).mockResolvedValue(PARENT_SAFE_TX_HASH)
+
+        const txId = await createNestedTx(false, undefined, workspaceNote)
+
+        expect(txId).toBe('multisig_child')
+        expect(bodies).toHaveLength(1)
+        expect(bodies[0].workspaceNote).toBe(workspaceNote.text)
       })
 
       it("exposes the child flow's attribution to the parent Safe only while the approveHash is sent", async () => {

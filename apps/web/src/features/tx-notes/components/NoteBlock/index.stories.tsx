@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { fn } from 'storybook/test'
 import { withMockProvider } from '@/storybook/decorators'
 import { AppRoutes } from '@/config/routes'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MS } from '../../constants'
-import { storyNote, toNoteProps } from '../../public/services/workspaceNotesStoryData'
+import { storyNote, toNoteProps } from '../../public/services/workspaceNotes.storyData'
 import NoteBlock from './index'
 
 // The block a signer reads a note in, in the Safe: transaction details and the confirm screen.
@@ -22,7 +23,7 @@ export const Workspace: Story = { args: { variant: 'workspace', ...note('invoice
 
 const deletable = () => {
   const props = note('mine')
-  return { ...props, deleteUntil: (props.createdAt ?? 0) + WORKSPACE_NOTE_DELETE_WINDOW_MS, onDelete: () => {} }
+  return { ...props, deleteUntil: (props.createdAt ?? 0) + WORKSPACE_NOTE_DELETE_WINDOW_MS, onDelete: fn() }
 }
 
 /** The author's own note in its first 10 minutes: it can be deleted, never edited */

@@ -7,7 +7,7 @@ import {
   hiddenStoryNote,
   storyNote,
   workspaceNotesHandler,
-} from '@/features/tx-notes/public/services/workspaceNotesStoryData'
+} from '@/features/tx-notes/public/services/workspaceNotes.storyData'
 import TxDetail from '@/pages/transactions/tx'
 
 // Step 2 of 3: a signer reads the note CGW returns for the transaction, above the transaction data.

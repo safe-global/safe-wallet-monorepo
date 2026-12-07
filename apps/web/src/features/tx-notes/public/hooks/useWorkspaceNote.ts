@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useSpaceTransactionsGetNotesV1Query, type WorkspaceNoteDto } from '@safe-global/store/gateway/workspaceNotes'
@@ -27,8 +28,10 @@ export const useWorkspaceNote = (
     ? txDetails.detailedExecutionInfo.safeTxHash
     : undefined
 
-  const noteRef =
-    isEnabled && isSignedIn && spaceId && chainId && safeTxHash ? { spaceId, chainId, safeTxHash } : undefined
+  const noteRef = useMemo(
+    () => (isEnabled && isSignedIn && spaceId && chainId && safeTxHash ? { spaceId, chainId, safeTxHash } : undefined),
+    [isEnabled, isSignedIn, spaceId, chainId, safeTxHash],
+  )
 
   const { currentData } = useSpaceTransactionsGetNotesV1Query(
     noteRef ? { spaceId: noteRef.spaceId, chainId: noteRef.chainId, safeTxHashes: noteRef.safeTxHash } : skipToken,

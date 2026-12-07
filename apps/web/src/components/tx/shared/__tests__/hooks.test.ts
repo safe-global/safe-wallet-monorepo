@@ -683,6 +683,31 @@ describe('SignOrExecute hooks', () => {
       expect(signSpy).not.toHaveBeenCalled()
     })
 
+    it("should hand the child flow's Workspace note to the nested creation of a Safe too old for an envelope", async () => {
+      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+        chainId: '1',
+        address: zeroPadValue('0x0456', 20),
+        provider: MockEip1193Provider,
+        isSafe: true,
+        threshold: 2,
+      } as unknown as NestedWallet)
+      mockEnvelopelessSafe('1.1.1')
+      const workspaceNote = workspaceNoteProposalBuilder().build()
+      mockGetWorkspaceNote.mockReturnValue(workspaceNote)
+      const nestedSpy = jest.spyOn(txSender, 'dispatchNestedTxCreation').mockResolvedValue('nested-id')
+      const ref: { current?: ReturnType<typeof useTxActions> } = {}
+      const Harness = () => {
+        ref.current = useTxActions()
+        return null
+      }
+      render(createElement(Harness))
+
+      await ref.current!.signTx(createSafeTx())
+
+      expect(nestedSpy).toHaveBeenCalledWith(expect.objectContaining({ workspaceNote }))
+    })
+
     it('should propose unsigned for a WalletConnect-connected Safe, which has no EOA to sign the child hash', async () => {
       jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
       jest.spyOn(wallet, 'useSigner').mockReturnValue({

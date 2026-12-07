@@ -95,6 +95,8 @@ enum ErrorCodes {
   _821 = '821: Untrusted gas-fee refundReceiver returned by CGW',
   _822 = '822: Safe SDK singleton used while a SafeScope is active',
   _823 = '823: Error deleting a Workspace note',
+  _824 = '824: Workspace refused a transaction note, proposing without it',
+  _825 = '825: Error loading Workspace notes',
 
   _900 = '900: Error loading Safe App',
   _901 = '901: Error processing Safe Apps SDK request',

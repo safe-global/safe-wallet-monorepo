@@ -3,6 +3,7 @@ import { TableHead, TableHeader, TableRow } from '@safe-global/views/components/
 import { cn } from '@safe-global/views/utils/cn'
 import CollapseAllButton, { type CollapseAllButtonProps } from './CollapseAllButton'
 import {
+  NOTE_COLUMN,
   QUEUE_COLUMN_WIDTHS,
   QUEUE_COLUMNS,
   QUEUE_NOTE_WIDTHS,
@@ -29,7 +30,7 @@ const QueueTableHeader = ({
 }): ReactElement => {
   const button = collapseAll && <CollapseAllButton {...collapseAll} iconOnly={compact} />
   const widthOf = (label: (typeof QUEUE_COLUMNS)[number]) =>
-    label === 'Note' ? QUEUE_NOTE_WIDTHS[note] : QUEUE_COLUMN_WIDTHS[label]
+    label === NOTE_COLUMN ? QUEUE_NOTE_WIDTHS[note] : QUEUE_COLUMN_WIDTHS[label]
   const noteHidden = note === 'none' || note === 'inline'
   return (
     <>
@@ -59,18 +60,18 @@ const QueueTableHeader = ({
                 key={label}
                 scope="col"
                 data-pin={QUEUE_PINNED_COLUMNS[label]}
-                aria-hidden={(label === 'Note' && note === 'none') || undefined}
+                aria-hidden={(label === NOTE_COLUMN && note === 'none') || undefined}
                 className={cn(
                   'px-4 py-2.5',
                   label === 'Nonce' && 'px-0! text-center',
-                  label === 'Note' && noteHidden && 'overflow-hidden px-0!',
+                  label === NOTE_COLUMN && noteHidden && 'overflow-hidden px-0!',
                   // The collapse-all button is taller than a label: keep the bar at its 40px height
                   label === 'Action' && 'py-0',
                 )}
               >
                 {label === 'Action' ? (
                   <ActionHead label={label}>{button}</ActionHead>
-                ) : label === 'Note' && noteHidden ? (
+                ) : label === NOTE_COLUMN && noteHidden ? (
                   note === 'inline' && <span className="sr-only">{label}</span>
                 ) : (
                   label

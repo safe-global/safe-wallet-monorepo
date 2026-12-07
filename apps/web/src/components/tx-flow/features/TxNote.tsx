@@ -12,7 +12,7 @@ import { SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvid
 import { withSlot } from '@/components/tx-flow/slots/withSlot'
 import useIsCounterfactualSafe from '@/features/counterfactual/public/hooks/useIsCounterfactualSafe'
 
-export const TxNote = (): ReactElement => {
+export const _TxNote = (): ReactElement => {
   const { txOrigin, setTxOrigin } = useContext(SafeTxContext)
   const { txDetails, isCreation } = useContext(TxFlowContext)
   const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
@@ -48,7 +48,7 @@ const useShouldRegisterSlot = () => {
 }
 
 const TxNoteSlot = withSlot({
-  Component: TxNote,
+  Component: _TxNote,
   slotName: SlotName.Main,
   id: 'txNote',
   useSlotCondition: useShouldRegisterSlot,

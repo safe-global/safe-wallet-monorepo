@@ -11,7 +11,7 @@ import WorkspaceNoteDraftProvider from '@/features/tx-notes/public/components/Wo
 import { useWorkspaceNoteDraft } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 import { encodeTxNote } from '@/features/tx-notes/public/utils/encodeTxNote'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import TxNoteSlot, { TxNote } from '../TxNote'
+import TxNoteSlot, { _TxNote as TxNote } from '../TxNote'
 import * as useChainsHooks from '@/hooks/useChains'
 
 jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
