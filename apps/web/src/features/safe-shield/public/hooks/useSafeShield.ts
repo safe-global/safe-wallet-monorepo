@@ -26,6 +26,8 @@ type SafeShieldContextType = {
   addToTrustedList: () => void
   /** Recipient/counterparty analysis and simulation are Safe Pro features; threat analysis (Blockaid) always runs. */
   hasProFeatures: boolean
+  /** Pro access is still resolving, so neither the Pro checks nor the upgrade prompt can be shown yet. */
+  isProAccessLoading: boolean
   isSafePro: boolean
   isOffchainMessage: boolean
 }
