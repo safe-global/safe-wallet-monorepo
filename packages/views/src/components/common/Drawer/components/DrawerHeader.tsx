@@ -25,6 +25,8 @@ export type DrawerHeaderNavigation = {
   hasNext?: boolean
   /** Where the open item sits in its list, such as "3 of 12". Announced when it changes. */
   position?: string
+  /** Key hints for the tooltips, such as `{ previous: 'K', next: 'J' }`. Pass only when the page handles those keys. */
+  shortcuts?: { previous: string; next: string }
 }
 
 export type DrawerHeaderProps = {
@@ -119,14 +121,14 @@ export const DrawerHeader = ({
             icon: <ChevronUp />,
             onClick: navigation?.onPrevious,
             disabled: !navigation?.hasPrevious,
-            shortcut: 'K',
+            shortcut: navigation?.shortcuts?.previous,
           },
           {
             label: 'Next',
             icon: <ChevronDown />,
             onClick: navigation?.onNext,
             disabled: !navigation?.hasNext,
-            shortcut: 'J',
+            shortcut: navigation?.shortcuts?.next,
           },
         ]
       : []),
