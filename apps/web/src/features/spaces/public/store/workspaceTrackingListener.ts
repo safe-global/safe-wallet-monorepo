@@ -6,6 +6,7 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { sameTagName } from '@safe-global/utils/validation/tags'
+import { createdSpaceIdOf } from '../../components/WorkspaceWizard/createdSpaceId'
 
 type TagChangeLocation = 'row_menu' | 'add_contact' | 'edit_contact'
 
@@ -29,10 +30,26 @@ export const workspaceTrackingListener = (listenerMiddleware: typeof listenerMid
     return select(state as Parameters<typeof select>[0]).data?.id
   }
 
+  const trackWorkspaceCreated = (spaceId: string) =>
+    trackEvent({ ...SPACE_EVENTS.WORKSPACE_CREATED, label: spaceId }, { workspace_id: spaceId })
+
   startListening({
     matcher: endpoints.spacesCreateV1.matchFulfilled,
+    effect: ({ payload }) => trackWorkspaceCreated(payload.uuid),
+  })
+
+  // The onboarding wizard creates through the setup endpoint; replacing a setup later creates nothing.
+  startListening({
+    matcher: endpoints.spacesCreateSetupV1.matchFulfilled,
+    effect: ({ payload }) => trackWorkspaceCreated(payload.spaceId),
+  })
+
+  // The CGW creates the Workspace before starting its checkout, so a failed checkout still leaves one.
+  startListening({
+    matcher: endpoints.spacesCreateSetupV1.matchRejected,
     effect: ({ payload }) => {
-      trackEvent({ ...SPACE_EVENTS.WORKSPACE_CREATED, label: payload.uuid }, { workspace_id: payload.uuid })
+      const spaceId = payload && createdSpaceIdOf(payload)
+      if (spaceId) trackWorkspaceCreated(spaceId)
     },
   })
 
