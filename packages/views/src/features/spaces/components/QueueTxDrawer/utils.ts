@@ -10,9 +10,9 @@ export const TONE_CLASSES: Record<QueueTxTone, string> = {
   destructive: 'text-destructive',
 }
 
-/** The findings that need a look before signing: critical and warning, not info */
+/** The findings that need a look before signing: critical and warning, not info or passed checks */
 export const blockingIssues = (issues: QueueTxSecurityIssue[]): QueueTxSecurityIssue[] =>
-  issues.filter((issue) => issue.severity !== 'info')
+  issues.filter((issue) => issue.severity === 'critical' || issue.severity === 'warning')
 
 /** A long hex value cut to fit a row; the JSON tab has it whole */
 export const truncateHex = (value: string, max = 140): string =>

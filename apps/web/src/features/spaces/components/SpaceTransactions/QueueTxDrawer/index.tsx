@@ -28,7 +28,7 @@ import UrlSafeTxFlowOpener from '../UrlSafeTxFlowOpener'
 import { getNonce } from '../utils'
 import ScopedQueueTxDrawerContent from './components/ScopedQueueTxDrawerContent'
 import { useQueueTxDrawerKeys } from './hooks/useQueueTxDrawerKeys'
-import { TX_QUERY_PARAM } from './hooks/useQueueTxDrawerUrl'
+import { getDrawerLink } from './utils/link'
 import type { QueueTxEntry } from './types'
 import { getNavigation, isTxEntry } from './utils/navigation'
 
@@ -42,15 +42,6 @@ const withoutQueueClaims = (row: QueueTxEntry): QueueTxEntry => ({
   nextStatus: undefined,
   conflict: undefined,
 })
-
-/** The page's address with only the open transaction: a flow's `safe` and `chain` don't belong in a shared link */
-export const getDrawerLink = (href: string, txId: string): string => {
-  const url = new URL(href)
-  url.searchParams.delete('safe')
-  url.searchParams.delete('chain')
-  url.searchParams.set(TX_QUERY_PARAM, txId)
-  return url.toString()
-}
 
 type SpaceQueueTxDrawerProps = {
   spaceId: string

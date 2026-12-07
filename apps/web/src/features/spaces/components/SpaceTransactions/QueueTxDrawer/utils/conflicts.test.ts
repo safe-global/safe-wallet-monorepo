@@ -45,29 +45,37 @@ describe('getSecurityIssues', () => {
     expect(issues()).toEqual([])
   })
 
-  it('warns about an untrusted transaction', () => {
+  it('calls an untrusted transaction critical, as the transaction details do, but not while it is pending', () => {
     const details = transactionDetailsBuilder()
       .with({ detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ trusted: false }).build() })
       .build()
 
-    expect(issues({ details })).toEqual([expect.objectContaining({ id: 'untrusted', severity: 'warning' })])
+    expect(issues({ details })).toEqual([expect.objectContaining({ id: 'untrusted', severity: 'critical' })])
+    expect(issues({ details, isPending: true })).toEqual([])
   })
 
-  it('leaves a delegate call to a trusted target alone', () => {
+  it('shows a delegate call to a trusted target as a passed check', () => {
     const details = transactionDetailsBuilder()
       .with({ txData: transactionDataBuilder().with({ operation: 1, trustedDelegateCallTarget: true }).build() })
       .build()
 
-    expect(issues({ details })).toEqual([])
+    expect(issues({ details })).toEqual([
+      expect.objectContaining({ id: 'delegate', title: 'Delegate call', severity: 'ok' }),
+    ])
   })
 
-  it('calls a delegate call to an untrusted target critical', () => {
+  it('warns about a delegate call to an untrusted target, with the help article', () => {
     const details = transactionDetailsBuilder()
       .with({ txData: transactionDataBuilder().with({ operation: 1, trustedDelegateCallTarget: null }).build() })
       .build()
 
     expect(issues({ details })).toEqual([
-      expect.objectContaining({ id: 'delegate', title: 'Unexpected delegate call', severity: 'critical' }),
+      expect.objectContaining({
+        id: 'delegate',
+        title: 'Unexpected delegate call',
+        severity: 'warning',
+        link: { href: expect.stringContaining('unexpected-delegate-call'), label: 'Learn more' },
+      }),
     ])
   })
 
@@ -119,7 +127,7 @@ describe('getSecurityIssues', () => {
 
     const ids = issues({ details, warnings: [WARNING_LABELS.toSelf, WARNING_LABELS.imitation] }).map(({ id }) => id)
 
-    expect(ids).toEqual([WARNING_LABELS.imitation, 'delegate', 'untrusted', WARNING_LABELS.toSelf])
+    expect(ids).toEqual([WARNING_LABELS.imitation, 'untrusted', 'delegate', WARNING_LABELS.toSelf])
   })
 })
 

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { TransactionListItemType } from '@safe-global/store/gateway/types'
 import { createMockStory } from '@/stories/mocks/createMockStory'
+import { mockUser } from '@/stories/mocks/handlers'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import SpaceTransactionsPage from './Page'
 import {
@@ -18,6 +19,7 @@ import {
   vaultDepositTxInfo,
 } from './QueueTxDrawer/utils/test-helpers'
 import {
+  OWNERS,
   queuedItem,
   SAFE_A,
   SPACE_QUEUE_URL,
@@ -47,6 +49,34 @@ const usdc = (overrides: { imitation?: boolean; trusted?: boolean } = {}) =>
   }) as const
 
 const sendEth = () => transferTxInfo({ type: 'NATIVE_COIN', value: ONE_ETH })
+
+// Max is a Workspace member with an email, so their row offers Notify. Ahead of the default members mock.
+const MEMBERS_HANDLER = http.get(/\/v1\/spaces\/[^/]+\/members$/, () =>
+  HttpResponse.json({
+    members: [
+      {
+        id: 1,
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        name: 'Admin User',
+        invitedBy: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        user: { id: mockUser.id, status: 'ACTIVE', email: null, address: null },
+      },
+      {
+        id: 2,
+        role: 'MEMBER',
+        status: 'ACTIVE',
+        name: 'Max',
+        invitedBy: 1,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        user: { id: 2, status: 'ACTIVE', email: 'max@example.com', address: OWNERS[1].value },
+      },
+    ],
+  }),
+)
 
 type Variant = {
   txInfo: TransactionQueuedItem['transaction']['txInfo']
@@ -97,7 +127,7 @@ const variant = ({ txInfo, details, conflicts }: Variant): Story => {
   return {
     parameters: {
       ...setup.parameters,
-      msw: { handlers: [txDetailsHandler(items, { [OPEN_ID]: details ?? {} }), ...setup.handlers] },
+      msw: { handlers: [MEMBERS_HANDLER, txDetailsHandler(items, { [OPEN_ID]: details ?? {} }), ...setup.handlers] },
     },
     decorators: [setup.decorator],
   }
@@ -160,13 +190,19 @@ export const NoIssues: Story = variant({ txInfo: sendEth() })
 /** Critical: it imitates an earlier transfer to a lookalike address */
 export const LookalikeAddress: Story = variant({ txInfo: transferTxInfo(usdc({ imitation: true })) })
 
-/** Critical: it delegate-calls a contract the app doesn't trust */
+/** Warning, as the transaction details show it: it delegate-calls a contract the app doesn't trust */
 export const UnexpectedDelegateCall: Story = variant({
-  txInfo: customTxInfo({ to: addressInfo(), methodName: 'multiSend' }),
+  txInfo: customTxInfo({ to: addressInfo(), methodName: 'execute' }),
   details: { operation: 1, trustedDelegateCallTarget: false },
 })
 
-/** Warning: anyone could have proposed it */
+/** Passed: a delegate call to a contract Safe trusts shows as a passed check, with no banner */
+export const TrustedDelegateCall: Story = variant({
+  txInfo: multiSendTxInfo(3),
+  details: { operation: 1, trustedDelegateCallTarget: true },
+})
+
+/** Critical, as the transaction details show it: anyone could have proposed it */
 export const UntrustedTransaction: Story = variant({ txInfo: sendEth(), details: { trusted: false } })
 
 /** Warning: a new guard changes who controls funds */

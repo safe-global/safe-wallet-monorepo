@@ -38,9 +38,9 @@ const SecurityBanner = ({ issues, onReview }: SecurityBannerProps): ReactElement
       )}
     >
       <Icon className={cn('size-4 shrink-0', ink)} strokeWidth={ICON_STROKE} aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-        {worst.title}
-        {more > 0 && <span className="font-normal text-muted-foreground"> · +{more} more</span>}
+      <span className="flex min-w-0 flex-1 items-baseline gap-1 text-sm">
+        <span className="min-w-0 truncate font-medium">{worst.title}</span>
+        {more > 0 && <span className="shrink-0 text-muted-foreground">· +{more} more</span>}
       </span>
       <span className={cn('flex shrink-0 items-center gap-0.5 text-sm font-medium', ink)}>
         Review security

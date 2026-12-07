@@ -4,10 +4,11 @@ import type { QueueTxRow, QueueTxSecurityIssue, QueueTxSeverity } from '../../ty
 import { PanelRow } from '../Panel'
 import RowValue, { type RenderParty } from './RowValue'
 
-const TAG_VARIANTS: Record<QueueTxSeverity, 'destructive' | 'warning' | 'outline'> = {
+const TAG_VARIANTS: Record<QueueTxSeverity, 'destructive' | 'warning' | 'outline' | 'success'> = {
   critical: 'destructive',
   warning: 'warning',
   info: 'outline',
+  ok: 'success',
 }
 
 /**

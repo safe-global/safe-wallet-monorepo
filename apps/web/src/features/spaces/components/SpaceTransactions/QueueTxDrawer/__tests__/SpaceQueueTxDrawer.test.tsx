@@ -7,7 +7,8 @@ import type { SpaceQueueSection } from '../../../../hooks/useSpaceQueue'
 import { buildQueueList } from '../../SpaceQueueTable/queueList'
 import { createQueueDrawerBridge, QueueDrawerContext } from '../../SpaceQueueTable/queueNavigation'
 import { isTxEntry } from '../utils/navigation'
-import SpaceQueueTxDrawer, { getDrawerLink } from '..'
+import SpaceQueueTxDrawer from '..'
+import { getDrawerLink } from '../utils/link'
 
 const mockContent = jest.fn()
 jest.mock('../components/ScopedQueueTxDrawerContent', () => ({

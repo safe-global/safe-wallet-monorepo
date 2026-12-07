@@ -63,5 +63,12 @@ export const Issues: Story = {
 
 /** Findings list first, most severe first, and the header counts them */
 export const WithFindings: Story = {
-  args: { issues: [SECURITY_ISSUES.delegate, SECURITY_ISSUES.untrusted, SECURITY_ISSUES.toSelf] },
+  args: {
+    issues: [
+      SECURITY_ISSUES.untrusted,
+      SECURITY_ISSUES.delegate,
+      SECURITY_ISSUES.toSelf,
+      SECURITY_ISSUES.trustedDelegate,
+    ],
+  },
 }

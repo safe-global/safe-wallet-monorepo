@@ -86,11 +86,16 @@ describe('QueueTxDrawerContent', () => {
   it('shows the worst security finding in a banner that opens Security', async () => {
     const { user } = renderContent({
       ...baseModel,
-      issues: [SECURITY_ISSUES.delegate, SECURITY_ISSUES.untrusted, SECURITY_ISSUES.toSelf],
+      issues: [
+        SECURITY_ISSUES.untrusted,
+        SECURITY_ISSUES.delegate,
+        SECURITY_ISSUES.trustedDelegate,
+        SECURITY_ISSUES.toSelf,
+      ],
     })
 
     const banner = screen.getByTestId('queue-tx-security-banner')
-    expect(banner).toHaveTextContent('Unexpected delegate call · +1 more')
+    expect(banner).toHaveTextContent(/^Untrusted transaction\s*· \+1 more/)
     expect(screen.getByRole('button', { name: /^Security/ })).toHaveAttribute('aria-expanded', 'true')
 
     await user.click(screen.getByRole('button', { name: /^Security/ }))
@@ -197,7 +202,7 @@ describe('QueueTxDrawerContent', () => {
     renderContent(baseModel)
 
     expect(screen.getByText('1/2')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Notify' })[0]).toBeDisabled()
+    expect(screen.getByRole('link', { name: 'Notify' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/))
   })
 
   it('copies the transaction link', async () => {
@@ -309,5 +314,18 @@ describe('QueueTxDrawerLoadError', () => {
     expect(screen.getByText("The transaction couldn't load")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(onRetry).toHaveBeenCalled()
+  })
+})
+
+describe('QueueTxDrawerContent Notify', () => {
+  it('offers Notify only on a signer the app can email', () => {
+    const signatures = {
+      ...baseModel.signatures,
+      rows: baseModel.signatures.rows.map((row) => ('notifyHref' in row ? { ...row, notifyHref: undefined } : row)),
+    }
+    renderContent({ ...baseModel, signatures })
+
+    expect(screen.queryByRole('link', { name: 'Notify' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Notify' })).not.toBeInTheDocument()
   })
 })

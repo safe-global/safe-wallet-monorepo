@@ -49,7 +49,8 @@ export type QueueTxConflicts = {
   sameNonce: QueueTxSameNonce[]
 }
 
-export type QueueTxSeverity = 'critical' | 'warning' | 'info'
+/** `ok` is a check that passed and is worth saying, such as a delegate call to a trusted contract */
+export type QueueTxSeverity = 'critical' | 'warning' | 'info' | 'ok'
 
 /** A security finding. `row` names the Summary row it is about, which shows `tag` beside its value. */
 export type QueueTxSecurityIssue = {
@@ -59,6 +60,7 @@ export type QueueTxSecurityIssue = {
   description: string
   row?: string
   tag?: string
+  link?: { href: string; label: string }
 }
 
 /** The Security title row, counted only from checks that ran */
@@ -97,6 +99,8 @@ export type QueueTxSignatureRow =
       signer: QueueTxParty
       time?: string
       you?: boolean
+      /** A prefilled email asking this signer to sign; only for a Workspace member with an email */
+      notifyHref?: string
     }
 
 export type QueueTxSignatures = {

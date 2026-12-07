@@ -312,4 +312,4 @@ export const TX_DETAILS_HANDLER = txDetailsHandler(
     .filter((entry): entry is TransactionQueuedItem => entry.type === TransactionListItemType.TRANSACTION),
 )
 
-export { RECIPIENT, SAFE_A }
+export { OWNERS, RECIPIENT, SAFE_A }

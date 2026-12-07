@@ -15,6 +15,8 @@ import { useIsNestedSafeOwner } from '@/hooks/useIsNestedSafeOwner'
 import { useSafeDisplayName } from '@/hooks/useSafeDisplayName'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
+import { useAppSelector } from '@/store'
+import { selectPendingTxById } from '@/store/pendingTxsSlice'
 import {
   isBridgeOrderTxInfo,
   isMultisigDetailedExecutionInfo,
@@ -84,6 +86,7 @@ export const useQueueTxDrawerModel = ({
   const isNestedOwner = useIsNestedSafeOwner()
   const wallet = useWallet()
   const untrustedFallbackHandler = useSetsUntrustedFallbackHandler(details?.txData)
+  const isPending = !!useAppSelector((state) => selectPendingTxById(state, tx.id))
 
   const detailsLoading = !details && !isError
   const detailsError = isError && !details
@@ -142,7 +145,7 @@ export const useQueueTxDrawerModel = ({
       rows: getSummaryRows(source, native, safeDisplayName || undefined),
     },
     conflicts: getConflicts({ entry, all, native, onOpen }),
-    issues: getSecurityIssues({ entry, warnings, details, untrustedFallbackHandler }),
+    issues: getSecurityIssues({ entry, warnings, details, untrustedFallbackHandler, isPending }),
     note:
       notesEnabled && tx.note
         ? {

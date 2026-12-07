@@ -1,5 +1,6 @@
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Operation } from '@safe-global/store/gateway/types'
+import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import type {
   QueueTxAlert,
   QueueTxConflicts,
@@ -96,13 +97,13 @@ export const getMissingNonce = (args: {
   return undefined
 }
 
-const SEVERITY_ORDER: Record<QueueTxSeverity, number> = { critical: 0, warning: 1, info: 2 }
+const SEVERITY_ORDER: Record<QueueTxSeverity, number> = { critical: 0, warning: 1, info: 2, ok: 3 }
 
 // Copy follows components/transactions/Warning and the queue row's warnings
 const WARNING_ISSUES: Partial<Record<string, Omit<QueueTxSecurityIssue, 'id'>>> = {
   [WARNING_LABELS.imitation]: {
     severity: 'critical',
-    title: 'Possible address poisoning',
+    title: WARNING_LABELS.imitation,
     description: 'It looks like an earlier transaction but sends somewhere else. Check every address before signing.',
     row: 'To',
     tag: 'Lookalike',
@@ -142,6 +143,8 @@ export const getSecurityIssues = (args: {
   warnings: string[]
   details?: TransactionDetails
   untrustedFallbackHandler?: boolean
+  /** Being signed or executed from this browser: the transaction details hide "untrusted" then too */
+  isPending?: boolean
 }): QueueTxSecurityIssue[] => {
   const { txInfo } = args.entry.item.transaction
   const { details } = args
@@ -152,18 +155,29 @@ export const getSecurityIssues = (args: {
     const issue = WARNING_ISSUES[warning]
     return issue ? [{ id: warning, ...issue }] : []
   })
-  if (details?.txData?.operation === Operation.DELEGATE && !details.txData.trustedDelegateCallTarget) {
-    issues.push({
-      id: 'delegate',
-      severity: 'critical',
-      title: 'Unexpected delegate call',
-      description: 'It calls a contract that will be able to modify this Safe account.',
-    })
+  // Severities match the transaction details warnings (components/transactions/Warning)
+  if (details?.txData?.operation === Operation.DELEGATE) {
+    issues.push(
+      details.txData.trustedDelegateCallTarget
+        ? {
+            id: 'delegate',
+            severity: 'ok',
+            title: 'Delegate call',
+            description: 'It calls a contract that will be able to modify this Safe account. Safe trusts it.',
+          }
+        : {
+            id: 'delegate',
+            severity: 'warning',
+            title: 'Unexpected delegate call',
+            description: 'It calls a contract that will be able to modify this Safe account.',
+            link: { href: HelpCenterArticle.UNEXPECTED_DELEGATE_CALL, label: 'Learn more' },
+          },
+    )
   }
-  if (execution && !execution.trusted) {
+  if (execution && !execution.trusted && !args.isPending) {
     issues.push({
       id: 'untrusted',
-      severity: 'warning',
+      severity: 'critical',
       title: 'Untrusted transaction',
       description:
         'It is unsigned and could have been created by anyone. Only sign it if you trust the source of the link.',

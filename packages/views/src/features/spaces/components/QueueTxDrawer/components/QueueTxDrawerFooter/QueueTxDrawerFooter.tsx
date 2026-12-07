@@ -13,7 +13,6 @@ import {
 import SignatureGauge from '@safe-global/views/features/spaces/components/SpaceQueue/SignatureGauge'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { QueueTxParty, QueueTxSignatures } from '../../types'
-import { NOT_AVAILABLE } from '../../utils'
 
 const SignerIdentity = ({ signer }: { signer: QueueTxParty }): ReactElement => (
   <span className="flex min-w-0 items-center gap-2" title={signer.address}>
@@ -28,15 +27,10 @@ const SignerIdentity = ({ signer }: { signer: QueueTxParty }): ReactElement => (
 )
 
 // Reminding signers has no backend yet: the design keeps its place
-const NotifyButton = (): ReactElement => (
-  <Tooltip>
-    <TooltipTrigger render={<span tabIndex={0} className="flex" />}>
-      <Button variant="outline" size="xs" disabled>
-        Notify
-      </Button>
-    </TooltipTrigger>
-    <TooltipContent>{NOT_AVAILABLE}</TooltipContent>
-  </Tooltip>
+const NotifyButton = ({ href }: { href: string }): ReactElement => (
+  <Button variant="outline" size="xs" render={<a href={href} />}>
+    Notify
+  </Button>
 )
 
 const toRows = (signatures: QueueTxSignatures): DrawerSignatureRow[] =>
@@ -49,7 +43,7 @@ const toRows = (signatures: QueueTxSignatures): DrawerSignatureRow[] =>
           signer: <SignerIdentity signer={row.signer} />,
           time: row.time,
           you: row.you,
-          action: row.status === 'needed' && !row.you ? <NotifyButton /> : undefined,
+          action: row.status === 'needed' && row.notifyHref ? <NotifyButton href={row.notifyHref} /> : undefined,
         },
   )
 

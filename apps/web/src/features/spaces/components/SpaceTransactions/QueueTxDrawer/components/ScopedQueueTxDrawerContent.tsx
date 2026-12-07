@@ -10,6 +10,7 @@ import { useShowHypernativeAssessment } from '@/features/hypernative/public/hook
 import { useAppSelector } from '@/store'
 import { selectPendingTxById } from '@/store/pendingTxsSlice'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
+import { useSpaceMembersByStatus } from '../../../../public/hooks/useSpaceMembers'
 import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
 import { getNonce, type SignerWallets } from '../../utils'
@@ -18,6 +19,8 @@ import { getSimulationCheck, useDrawerSimulation } from '../hooks/useDrawerSimul
 import { useQueueTxDrawerModel } from '../hooks/useQueueTxDrawerModel'
 import type { QueueTxEntry } from '../types'
 import { getActionHint, getDrawerAction } from '../utils/actions'
+import { getDrawerLink } from '../utils/link'
+import { getNotifyHref, withNotify } from '../utils/notify'
 import { getHypernativeCheck, getSecurityVerdict, type CheckState } from '../utils/security'
 import DrawerHypernative from './DrawerHypernative'
 import DrawerParty from './DrawerParty'
@@ -48,6 +51,7 @@ const ScopedQueueTxDrawerContent = ({
   const tx = entry.item.transaction
   const { model, details, expired } = useQueueTxDrawerModel({ entry, all, isComplete, signers, onOpen })
   const pendingTx = useAppSelector((state) => selectPendingTxById(state, tx.id))
+  const { activeMembers } = useSpaceMembersByStatus()
   const nonceTaken = useIsNonceExecutingElsewhere(tx.id, chainId, safeAddress, getNonce(tx))
 
   const safeTxHash = getSafeTxHashFromTxId(tx.id)
@@ -84,7 +88,18 @@ const ScopedQueueTxDrawerContent = ({
   return (
     <QueueTxDrawerContent
       {...content}
-      model={{ ...model, hint: getActionHint(action) }}
+      model={{
+        ...model,
+        hint: getActionHint(action),
+        signatures: withNotify(model.signatures, (address) =>
+          getNotifyHref({
+            address,
+            members: activeMembers,
+            title: model.header.title,
+            link: getDrawerLink(window.location.href, tx.id),
+          }),
+        ),
+      }}
       renderParty={renderParty}
       slots={{
         typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,

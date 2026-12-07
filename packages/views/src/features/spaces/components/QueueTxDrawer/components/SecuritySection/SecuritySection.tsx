@@ -38,6 +38,7 @@ const ISSUE_STYLES: Record<QueueTxSeverity, { icon: LucideIcon; tone: string }> 
   critical: { icon: ShieldAlert, tone: 'text-destructive' },
   warning: { icon: TriangleAlert, tone: 'text-warning-strong' },
   info: { icon: CircleAlert, tone: 'text-muted-foreground' },
+  ok: { icon: ShieldCheck, tone: 'text-success-strong' },
 }
 
 /** The header: the findings when there are any, else what the checks that ran say */
@@ -93,8 +94,18 @@ const IssueRow = ({ issue }: { issue: QueueTxSecurityIssue }): ReactElement => {
     <div className="flex gap-3">
       <Icon className={cn('mt-0.5 size-4 shrink-0', tone)} strokeWidth={ICON_STROKE} aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className={cn('text-sm font-medium', issue.severity !== 'info' && tone)}>{issue.title}</span>
-        <span className="text-xs text-muted-foreground">{issue.description}</span>
+        <span className={cn('text-sm font-medium', blockingIssues([issue]).length > 0 && tone)}>{issue.title}</span>
+        <span className="text-xs text-muted-foreground">
+          {issue.description}
+          {issue.link && (
+            <>
+              {' '}
+              <ExternalLink href={issue.link.href} className="text-xs">
+                {issue.link.label}
+              </ExternalLink>
+            </>
+          )}
+        </span>
       </div>
     </div>
   )

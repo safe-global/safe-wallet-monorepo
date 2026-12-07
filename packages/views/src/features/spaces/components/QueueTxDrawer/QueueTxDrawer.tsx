@@ -20,6 +20,7 @@ import StatusAlerts from './components/StatusAlerts'
 import SummarySection from './components/SummarySection'
 import TransactionDataSection from './components/TransactionDataSection'
 import { TypeSection } from './variants'
+import { blockingIssues } from './utils'
 
 type QueueTxDrawerSlots = {
   security: QueueTxSecurity
@@ -142,6 +143,12 @@ export const QueueTxDrawerContent = ({
         navigation={{ ...navigation, shortcuts: SHORTCUTS }}
         actions={[sectionsAction]}
       />
+      {/* Pinned under the header, so the sections scroll beneath it */}
+      {blockingIssues(model.issues).length > 0 && (
+        <div className="shrink-0 px-6 pb-3">
+          <SecurityBanner issues={model.issues} onReview={reviewSecurity} />
+        </div>
+      )}
       <DrawerBody>
         {/* Keyed so each transaction starts from the defaults, or from "Expand all" while stepping */}
         <div key={model.id} data-queue-tx-drawer="" className="flex flex-col gap-6">
@@ -157,7 +164,6 @@ export const QueueTxDrawerContent = ({
             />
           )}
           <StatusAlerts alerts={model.alerts} />
-          <SecurityBanner issues={model.issues} onReview={reviewSecurity} />
           <SummarySection
             summary={model.summary}
             conflicts={model.conflicts}
