@@ -1523,9 +1523,10 @@ export type PolicyConfigurationDto = {
   data: string
 }
 export type CreatePolicyConfigurationRequestDto = {
-  /** keccak256(abi.encode(Configuration[])), as requested on-chain */
-  root: string
+  /** The configurations whose root, keccak256(abi.encode(Configuration[])), the Safe transaction requests */
   configurations: PolicyConfigurationDto[]
+  /** Hash of the Safe transaction calling requestConfiguration(root) on the Safe's policy guard, directly or in a MultiSend batch. Queued, and confirmed by a current owner or proposed by a proposer of one, or executed and confirmed by a current owner. */
+  safeTxHash: string
 }
 export type ModuleEnforcementDto = {
   via: 'module'

@@ -6,6 +6,7 @@ import { TxFlowType } from '@/services/analytics/types'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import CreateRecipientAllowlistPolicy from './CreateStep'
 import { EditRecipientAllowlistInScope } from './EditFlow'
+import { useSaveRequestsAfterSigning } from './hooks/useSaveRequestsAfterSigning'
 import ReviewRecipientAllowlist from './ReviewStep'
 import { createDefaultAllowlistValues, type RecipientAllowlistFlowData } from './types'
 import { CREATE_STEP_TITLE } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
@@ -16,6 +17,7 @@ import RecipientAllowlistIcon from '@safe-global/views/features/spaces/component
 const RecipientAllowlistFlow = (): ReactElement => {
   // A Safe picked with a live allowlist turns the setup into the edit of that allowlist
   const [editedPolicy, setEditedPolicy] = useState<ActiveAllowlistPolicy>()
+  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>()
 
   return (
     <SafeScopeProvider>
@@ -28,6 +30,8 @@ const RecipientAllowlistFlow = (): ReactElement => {
           ReviewTransactionComponent={ReviewRecipientAllowlist}
           eventCategory={TxFlowType.SETUP_SPACE_RECIPIENT_ALLOWLIST}
           initialData={{ ...createDefaultAllowlistValues(), rules: [] }}
+          onSubmit={saveRequests}
+          isBatchable={false}
         >
           <TxFlowStep title={CREATE_STEP_TITLE} hideNonce>
             <CreateRecipientAllowlistPolicy onEditAllowlist={setEditedPolicy} />

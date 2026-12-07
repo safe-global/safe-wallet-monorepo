@@ -215,6 +215,14 @@ describe('EditRecipientAllowlistFlow', () => {
     )
   })
 
+  it('should store its configuration requests once signed, and not be batchable', () => {
+    renderFlow()
+
+    expect(mockFlowProps).toHaveBeenCalledWith(
+      expect.objectContaining({ onSubmit: expect.any(Function), isBatchable: false }),
+    )
+  })
+
   it('should, when opened, show a card per live token with that token picked', () => {
     renderFlow()
 

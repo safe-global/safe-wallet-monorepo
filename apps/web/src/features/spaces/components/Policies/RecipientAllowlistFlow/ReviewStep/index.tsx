@@ -38,7 +38,7 @@ import { joinNames, spenderDisplayName } from '../../SpendingLimitFlow/Summary/d
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
-import { useSaveBeforeSubmit } from '../hooks/useSaveBeforeSubmit'
+import { useContinueWithRequests } from '../hooks/useContinueWithRequests'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
 import { getInstalledFallback } from './ruleKind'
@@ -65,15 +65,16 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
     data?.baselineGuard,
   )
 
-  const installedGuard =
-    guardState?.status === 'known' || guardState?.status === 'partial' ? guardState.guardAddress : undefined
+  const isRequest = guardState?.status === 'known' || guardState?.status === 'partial'
+  const installedGuard = isRequest ? guardState.guardAddress : undefined
   const delaySeconds = usePolicyGuardDelay(chainId ?? '', installedGuard)
 
+  // A first setup configures immediately, so there is no request to store.
   const requests = useMemo(
-    () => (configurations && root ? [{ configurations, root }] : undefined),
-    [configurations, root],
+    () => (configurations && root ? (isRequest ? [{ configurations, root }] : []) : undefined),
+    [configurations, root, isRequest],
   )
-  const handleSubmit = useSaveBeforeSubmit(requests, onSubmit)
+  const handleSubmit = useContinueWithRequests(requests)
 
   const selected = findSafeAccount(accounts, scope?.scopeKey)
 

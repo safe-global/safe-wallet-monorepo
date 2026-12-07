@@ -107,7 +107,8 @@ export const FALLBACK_TARGET_NAME = 'Any address'
 export const REVIEW_FALLBACK_LABEL = 'Every other action'
 export const BLOCKED_LABEL = 'Blocked'
 
-export const SAVE_CONFIGURATION_ERROR = "Couldn't save the allowlist. Try again."
+export const SAVE_CONFIGURATION_ERROR =
+  "The transaction is created, but the allowlist couldn't be saved. Signers won't see its recipients."
 
 export const RETRY_LABEL = 'Retry'
 

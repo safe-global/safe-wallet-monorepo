@@ -9,7 +9,11 @@ import { usePoliciesCreateConfigurationRequestV1Mutation } from '@/store/api/gat
 import { selectNotifications } from '@/store/notificationsSlice'
 import { useCurrentSpaceId } from '../../../../../public/hooks/useCurrentSpaceId'
 import { Errors, logError } from '@/services/exceptions'
-import { useSaveAllowlistConfiguration } from '../useSaveAllowlistConfiguration'
+import {
+  EXECUTED_SAVE_ATTEMPTS,
+  EXECUTED_SAVE_RETRY_DELAY_MS,
+  useSaveAllowlistConfiguration,
+} from '../useSaveAllowlistConfiguration'
 
 jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
@@ -25,7 +29,7 @@ jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSp
 const CHAIN_ID = '11155111'
 const SPACE_ID = faker.string.numeric(4)
 const SAFE = fakerChecksummedAddress()
-const ROOT = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+const SAFE_TX_HASH = faker.string.hexadecimal({ length: 64, casing: 'lower' })
 const configurations: PolicyConfiguration[] = [
   {
     target: fakerChecksummedAddress(),
@@ -35,6 +39,7 @@ const configurations: PolicyConfiguration[] = [
     data: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
   },
 ]
+const rootNotOpen = { status: 422, data: { message: 'The configuration root is not open on-chain' } }
 
 const unwrap = jest.fn()
 const mutate = jest.fn()
@@ -49,12 +54,12 @@ describe('useSaveAllowlistConfiguration', () => {
     ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)
   })
 
-  it('posts root and configurations for the scoped Safe in the current space', async () => {
+  it('posts the configurations and the safeTxHash for the scoped Safe in the current space', async () => {
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 
     let saved: boolean | undefined
     await act(async () => {
-      saved = await result.current.save({ configurations, root: ROOT })
+      saved = await result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: false })
     })
 
     expect(saved).toBe(true)
@@ -62,24 +67,70 @@ describe('useSaveAllowlistConfiguration', () => {
       spaceId: SPACE_ID,
       chainId: CHAIN_ID,
       safeAddress: SAFE,
-      createPolicyConfigurationRequestDto: { root: ROOT, configurations },
+      createPolicyConfigurationRequestDto: { configurations, safeTxHash: SAFE_TX_HASH },
     })
   })
 
-  it('should, when the request fails, show the save error and resolve false', async () => {
-    unwrap.mockRejectedValue(new Error('boom'))
+  it('should, when a queued request is rejected, show the save error once and resolve false', async () => {
+    unwrap.mockRejectedValue(rootNotOpen)
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 
     let saved: boolean | undefined
     await act(async () => {
-      saved = await result.current.save({ configurations, root: ROOT })
+      saved = await result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: false })
     })
 
     expect(saved).toBe(false)
-    expect(logError).toHaveBeenCalledWith(Errors._655, expect.any(Error))
-    expect(selectNotifications(getStoreInstance().getState())).toEqual([
-      expect.objectContaining({ variant: 'error', message: SAVE_CONFIGURATION_ERROR }),
-    ])
+    expect(mutate).toHaveBeenCalledTimes(1)
+    expect(logError).toHaveBeenCalledWith(Errors._655, rootNotOpen)
+    expect(selectNotifications(getStoreInstance().getState())).toEqual(
+      expect.arrayContaining([expect.objectContaining({ variant: 'error', message: SAVE_CONFIGURATION_ERROR })]),
+    )
+  })
+
+  it('should, for an executed request, retry a 422 until the policy indexer sees it', async () => {
+    unwrap.mockRejectedValueOnce(rootNotOpen).mockRejectedValueOnce(rootNotOpen).mockResolvedValue({})
+    const { result } = renderHook(() => useSaveAllowlistConfiguration())
+
+    let saving: Promise<boolean> = Promise.resolve(false)
+    act(() => {
+      saving = result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: true })
+    })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(EXECUTED_SAVE_RETRY_DELAY_MS * 2)
+    })
+
+    await expect(saving).resolves.toBe(true)
+    expect(mutate).toHaveBeenCalledTimes(3)
+  })
+
+  it('should, for an executed request, give up after the last attempt', async () => {
+    unwrap.mockRejectedValue(rootNotOpen)
+    const { result } = renderHook(() => useSaveAllowlistConfiguration())
+
+    let saving: Promise<boolean> = Promise.resolve(true)
+    act(() => {
+      saving = result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: true })
+    })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(EXECUTED_SAVE_RETRY_DELAY_MS * EXECUTED_SAVE_ATTEMPTS)
+    })
+
+    await expect(saving).resolves.toBe(false)
+    expect(mutate).toHaveBeenCalledTimes(EXECUTED_SAVE_ATTEMPTS)
+  })
+
+  it('should, for an executed request, not retry an error other than a 422', async () => {
+    unwrap.mockRejectedValue({ status: 503 })
+    const { result } = renderHook(() => useSaveAllowlistConfiguration())
+
+    let saved: boolean | undefined
+    await act(async () => {
+      saved = await result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: true })
+    })
+
+    expect(saved).toBe(false)
+    expect(mutate).toHaveBeenCalledTimes(1)
   })
 
   it('resolves false without a space id and posts nothing', async () => {
@@ -88,17 +139,10 @@ describe('useSaveAllowlistConfiguration', () => {
 
     let saved: boolean | undefined
     await act(async () => {
-      saved = await result.current.save({ configurations, root: ROOT })
+      saved = await result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: false })
     })
 
     expect(saved).toBe(false)
     expect(mutate).not.toHaveBeenCalled()
-  })
-
-  it('reports isSaving from the mutation', () => {
-    ;(usePoliciesCreateConfigurationRequestV1Mutation as jest.Mock).mockReturnValue([mutate, { isLoading: true }])
-    const { result } = renderHook(() => useSaveAllowlistConfiguration())
-
-    expect(result.current.isSaving).toBe(true)
   })
 })

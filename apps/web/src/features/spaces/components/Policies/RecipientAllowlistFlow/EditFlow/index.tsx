@@ -21,6 +21,7 @@ import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import CreateRecipientAllowlistPolicy from '../CreateStep'
 import ReviewRecipientAllowlist from '../ReviewStep'
 import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
+import { useSaveRequestsAfterSigning } from '../hooks/useSaveRequestsAfterSigning'
 import { toAllowlistEditValues } from '../utils/allowlistEdit'
 import type { RecipientAllowlistFlowData } from '../types'
 
@@ -50,19 +51,25 @@ const FormSkeleton = (): ReactElement => (
   </div>
 )
 
-const EditTxFlow = ({ initialData }: { initialData: RecipientAllowlistFlowData }): ReactElement => (
-  <TxFlow<RecipientAllowlistFlowData>
-    icon={RecipientAllowlistIcon}
-    subtitle={FLOW_SUBTITLE}
-    ReviewTransactionComponent={ReviewRecipientAllowlist}
-    eventCategory={TxFlowType.EDIT_SPACE_RECIPIENT_ALLOWLIST}
-    initialData={initialData}
-  >
-    <TxFlowStep title={EDIT_STEP_TITLE} hideNonce>
-      <CreateRecipientAllowlistPolicy />
-    </TxFlowStep>
-  </TxFlow>
-)
+const EditTxFlow = ({ initialData }: { initialData: RecipientAllowlistFlowData }): ReactElement => {
+  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>()
+
+  return (
+    <TxFlow<RecipientAllowlistFlowData>
+      icon={RecipientAllowlistIcon}
+      subtitle={FLOW_SUBTITLE}
+      ReviewTransactionComponent={ReviewRecipientAllowlist}
+      eventCategory={TxFlowType.EDIT_SPACE_RECIPIENT_ALLOWLIST}
+      initialData={initialData}
+      onSubmit={saveRequests}
+      isBatchable={false}
+    >
+      <TxFlowStep title={EDIT_STEP_TITLE} hideNonce>
+        <CreateRecipientAllowlistPolicy />
+      </TxFlowStep>
+    </TxFlow>
+  )
+}
 
 /** The form is seeded once, since `TxFlow` reads `initialData` only at mount; it waits for the tokens the form lists. */
 const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => {

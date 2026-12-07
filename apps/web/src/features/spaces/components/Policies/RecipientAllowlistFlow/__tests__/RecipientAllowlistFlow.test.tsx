@@ -50,6 +50,12 @@ describe('RecipientAllowlistFlow', () => {
     expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ eventCategory: TxFlowType.SETUP_SPACE_RECIPIENT_ALLOWLIST })
   })
 
+  it('stores its configuration requests once signed, and is not batchable', () => {
+    render(<RecipientAllowlistFlow />)
+
+    expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ onSubmit: expect.any(Function), isBatchable: false })
+  })
+
   it('reviews through the allowlist review step', () => {
     render(<RecipientAllowlistFlow />)
 
