@@ -233,7 +233,7 @@ describe('SpacesList — auth/expiry state rendering', () => {
       expect(screen.getByRole('link', { name: /safe pro user terms/i })).toBeInTheDocument()
     })
 
-    it('shows the wide Pro banner above the workspaces list when signed in and the flag is on', () => {
+    it('shows no wide Pro banner above the workspaces list when signed in and the flag is on', () => {
       setAuth(true)
       mockUseIsSafeProAnnouncementEnabled.mockReturnValue(true)
       mockUseUsersGetWithWalletsV1Query.mockReturnValue({ currentData: { id: 1 } })
@@ -245,23 +245,24 @@ describe('SpacesList — auth/expiry state rendering', () => {
 
       render(<SpacesList />)
 
-      expect(screen.getByTestId('safe-pro-workspaces-banner')).toBeInTheDocument()
+      expect(screen.getByTestId('org-list')).toBeInTheDocument()
+      expect(screen.queryByTestId('safe-pro-workspaces-banner')).not.toBeInTheDocument()
     })
 
-    it('shows the wide Pro banner above the empty state, before and after Safe Pro is live', () => {
+    it('shows no wide Pro banner above the empty state, before and after Safe Pro is live', () => {
       setAuth(true)
       mockUseIsSafeProAnnouncementEnabled.mockReturnValue(true)
       mockUseUsersGetWithWalletsV1Query.mockReturnValue({ currentData: { id: 1 } })
       mockUseSpacesGetV1Query.mockReturnValue({ currentData: [], isFetching: false, error: undefined })
 
       const { unmount } = render(<SpacesList />)
-      expect(screen.getByTestId('safe-pro-workspaces-banner')).toBeInTheDocument()
+      expect(screen.queryByTestId('safe-pro-workspaces-banner')).not.toBeInTheDocument()
       expect(screen.getByText(/create your first workspace/i)).toBeInTheDocument()
       unmount()
 
       mockUseIsSafeProEnabled.mockReturnValue(true)
       render(<SpacesList />)
-      expect(screen.getByTestId('safe-pro-workspaces-banner')).toBeInTheDocument()
+      expect(screen.queryByTestId('safe-pro-workspaces-banner')).not.toBeInTheDocument()
       expect(screen.getByText(/get safe pro/i)).toBeInTheDocument()
     })
 

@@ -38,7 +38,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/comp
 import WelcomeContentCard from '@/components/common/WelcomeContentCard'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import AccountsNavigation from '@/features/myAccounts/public/components/AccountsNavigation'
-import SafeProWorkspacesBanner from '@/features/safe-pro-announcement/public/components/SafeProWorkspacesBanner'
 
 const AddSpaceButton = ({
   onClick,
@@ -257,8 +256,6 @@ const NoSpacesState = ({ isAtLimit }: { isAtLimit: boolean }) => {
 }
 
 const SpacesList = () => {
-  const isSafeProAnnouncementEnabled = useIsSafeProAnnouncementEnabled()
-  // The pre-launch heads-up only makes sense to a user without a Workspace while Safe Pro is not live yet.
   const isUserSignedIn = useAppSelector(isAuthenticated)
   const isStoreHydrated = useAppSelector(selectIsStoreHydrated)
   const { currentData: currentUser } = useUsersGetWithWalletsV1Query(undefined, { skip: !isUserSignedIn })
@@ -330,7 +327,6 @@ const SpacesList = () => {
           </div>
         ) : activeSpaces.length > 0 ? (
           <>
-            {isSafeProAnnouncementEnabled && <SafeProWorkspacesBanner className="mb-4" />}
             <WelcomeContentCard className="flex flex-col gap-4">
               <div className="flex justify-end">
                 <Track
@@ -357,7 +353,6 @@ const SpacesList = () => {
           </>
         ) : (
           <>
-            {isSafeProAnnouncementEnabled && <SafeProWorkspacesBanner className="mb-4" />}
             {pendingInviteBanners}
             <NoSpacesState isAtLimit={isAtSpacesLimit} />
           </>
