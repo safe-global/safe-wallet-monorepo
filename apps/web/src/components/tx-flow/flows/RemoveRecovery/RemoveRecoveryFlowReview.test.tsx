@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import { renderWithUserEvent, waitFor } from '@/tests/test-utils'
+import { act, renderWithUserEvent, waitFor } from '@/tests/test-utils'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import type Safe from '@safe-global/protocol-kit'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -60,7 +62,21 @@ const renderReview = (delayModifier: RecoveryStateItem) => {
 describe('RemoveRecoveryFlowReview', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    setSafeSDK({} as Safe)
     mockCreateRemoveModuleTx.mockResolvedValue(builtTx)
+  })
+
+  afterEach(() => act(() => setSafeSDK(undefined)))
+
+  it('builds the removal once the Safe SDK is ready when the review opens before it', async () => {
+    setSafeSDK(undefined)
+
+    const { context } = renderReview(delayModifierWith([fakeAddress()]))
+    expect(mockCreateRemoveModuleTx).not.toHaveBeenCalled()
+
+    act(() => setSafeSDK({} as Safe))
+
+    await waitFor(() => expect(context.setSafeTx).toHaveBeenCalledWith(builtTx))
   })
 
   it('warns that the Safe can no longer be recovered and lists every recoverer it removes', () => {
