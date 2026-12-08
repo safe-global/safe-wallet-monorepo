@@ -36,7 +36,9 @@ const configurations: PolicyConfiguration[] = [
   },
 ]
 const rejected = (message: string) => ({ status: 422, data: { message } })
-const rootNotOpen = rejected('The configuration root is not open on-chain')
+const rootNotPending = rejected(
+  'The configuration root is not pending on the policy guard: it was never requested, or is already applied, invalidated or expired',
+)
 const unknownTransaction = rejected('The Safe transaction is unknown for this Safe')
 const notSigned = rejected('The Safe transaction is not signed by an owner or proposed by a proposer of one')
 const ALL_RETRIES_MS = SAVE_MAX_RETRY_DELAY_MS * SAVE_ATTEMPTS
@@ -100,7 +102,7 @@ describe('useSaveAllowlistConfiguration', () => {
 
   it.each([
     ['the transaction is not indexed yet', unknownTransaction],
-    ['the root is not open on-chain yet', rootNotOpen],
+    ['the root is not pending on the guard yet', rootNotPending],
     ['the gateway fails', { status: 503 }],
     ['the network fails', { status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' }],
   ])('should retry until it is stored, when %s', async (_, error) => {
@@ -117,7 +119,7 @@ describe('useSaveAllowlistConfiguration', () => {
   })
 
   it('should give up after the last attempt and show the save error once', async () => {
-    unwrap.mockRejectedValue(rootNotOpen)
+    unwrap.mockRejectedValue(rootNotPending)
     const shownBefore = saveErrorsShown()
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 

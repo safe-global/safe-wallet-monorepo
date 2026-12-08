@@ -17,7 +17,7 @@ export const SAVE_MAX_RETRY_DELAY_MS = 15_000
 /** CGW rejects a request it cannot verify yet, until the indexers see the proposed or executed transaction. */
 const INDEXER_LAG_MESSAGES = [
   'The Safe transaction is unknown for this Safe',
-  'The configuration root is not open on-chain',
+  'The configuration root is not pending on the policy guard: it was never requested, or is already applied, invalidated or expired',
 ]
 
 const isRetryable = (error: unknown): boolean => {
