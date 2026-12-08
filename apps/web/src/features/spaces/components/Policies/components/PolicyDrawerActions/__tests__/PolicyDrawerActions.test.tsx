@@ -26,6 +26,17 @@ describe('PolicyDrawerActions', () => {
     )
   })
 
+  it('should, when given a note, show it under the button', () => {
+    render(<PolicyDrawerActions actionLabel="Review transaction" disabled note="Checking the Safe's queue…" />)
+
+    const note = screen.getByRole('status')
+    expect(note).toHaveTextContent("Checking the Safe's queue…")
+    expect(
+      screen.getByRole('button', { name: 'Review transaction' }).compareDocumentPosition(note) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
   it('shows no hint unless one is given', () => {
     render(<PolicyDrawerActions actionLabel="Submit delegation" onClick={jest.fn()} />)
 

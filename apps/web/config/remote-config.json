@@ -522,6 +522,13 @@
       "defaultChains": []
     },
     {
+      "key": "WORKSPACE_NOTES",
+      "description": "Transaction notes that only members of the Workspace can read, saved through the gateway.",
+      "scope": "GLOBAL",
+      "enabled": false,
+      "defaultChains": []
+    },
+    {
       "key": "NESTED_SAFES",
       "description": "Nested Safe (Safe-owns-Safe) support.",
       "scope": "GLOBAL",
@@ -793,6 +800,13 @@
       "description": "Pending transactions across all Safes in a Workspace.",
       "scope": "GLOBAL",
       "enabled": true,
+      "defaultChains": []
+    },
+    {
+      "key": "SPACE_ASSETS",
+      "description": "Token balances and positions across all Safes in a Workspace.",
+      "scope": "GLOBAL",
+      "enabled": false,
       "defaultChains": []
     },
     {

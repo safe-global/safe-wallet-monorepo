@@ -136,7 +136,7 @@ test.describe('Send with a spending limit', { tag: '@e2e' }, () => {
       .poll(() => tokenBalanceOf(journey.env, { token: usdc, holder: recipient }))
       .toBe(parseUnits(USDC_AMOUNT, decimals))
 
-    await sendTokens.closeFlow()
+    await new TxReviewPage(safePage).waitForFlowToClose()
     await sendTokens.open()
     await sendTokens.selectToken(symbol)
 

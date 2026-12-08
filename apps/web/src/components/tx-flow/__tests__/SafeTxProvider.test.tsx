@@ -1,7 +1,7 @@
 import { useContext, useEffect, type ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import { act, render, screen, waitFor } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
 import SafeTxProvider from '../SafeTxProvider'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { getTxOrigin } from '@/utils/transactions'
@@ -11,6 +11,14 @@ import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-sco
 import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { createMockSafeTransaction } from '@/tests/transactions'
 import { createTx } from '@/services/tx/tx-sender/create'
+import {
+  SAFE_SDK_UNSUPPORTED_MESSAGE,
+  SafeSDKUnavailableError,
+  setSafeSDK,
+  setSafeSDKInitError,
+} from '@/hooks/coreSDK/safeCoreSDK'
+import { safeSDKCreating } from '@/tests/mocks/safeSDK'
+import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 
 jest.mock('@/services/exceptions', () => ({
   ...jest.requireActual('@/services/exceptions'),
@@ -74,11 +82,25 @@ const ScopeWrapper = ({ scope, children }: { scope: SafeScope; children: ReactNo
 
 /** Hands the provider a built transaction once, as a Space-level review step does. */
 const BuiltFlow = ({ tx }: { tx: SafeTransaction }) => {
-  const { setSafeTx, safeTxError } = useContext(SafeTxContext)
+  const { safeTx, setSafeTx, safeTxError } = useContext(SafeTxContext)
   useEffect(() => {
     setSafeTx(tx)
   }, [tx, setSafeTx])
-  return <div data-testid="safe-tx-error">{safeTxError?.message ?? 'none'}</div>
+  return (
+    <>
+      <div data-testid="safe-tx-to">{safeTx?.data.to}</div>
+      <div data-testid="safe-tx-error">{safeTxError?.message ?? 'none'}</div>
+    </>
+  )
+}
+
+/** Hands the provider a transaction, or drops it, as a flow step does when it mounts. */
+const FlowStep = ({ tx }: { tx?: SafeTransaction }) => {
+  const { safeTx, setSafeTx } = useContext(SafeTxContext)
+  useEffect(() => {
+    setSafeTx(tx)
+  }, [tx, setSafeTx])
+  return <div data-testid="safe-tx-to">{safeTx?.data.to ?? 'none'}</div>
 }
 
 describe('SafeTxProvider', () => {
@@ -88,6 +110,91 @@ describe('SafeTxProvider', () => {
     mockUseSafeTxGas.mockReturnValue(undefined)
     mockedLogError.mockClear()
     mockedCreateTx.mockClear()
+  })
+
+  afterEach(() =>
+    act(() => {
+      setSafeSDK(undefined)
+      setSafeSDKInitError(undefined)
+    }),
+  )
+
+  describe('when the Safe SDK init ends without an SDK', () => {
+    const ErrorProbe = () => {
+      const { safeTxError } = useContext(SafeTxContext)
+      return <div data-testid="safe-tx-error">{safeTxError?.message ?? 'none'}</div>
+    }
+
+    it('shows the init error instead of loading forever', () => {
+      setSafeSDKInitError(new SafeSDKUnavailableError())
+
+      render(
+        <SafeTxProvider>
+          <ErrorProbe />
+        </SafeTxProvider>,
+      )
+
+      expect(screen.getByTestId('safe-tx-error')).toHaveTextContent(SAFE_SDK_UNSUPPORTED_MESSAGE)
+    })
+
+    it('clears the init error once a new init starts', () => {
+      setSafeSDKInitError(new SafeSDKUnavailableError())
+      render(
+        <SafeTxProvider>
+          <ErrorProbe />
+        </SafeTxProvider>,
+      )
+
+      act(() => setSafeSDKInitError(undefined))
+
+      expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('none')
+    })
+
+    it('keeps the error of a failed build over the init error', () => {
+      setSafeSDKInitError(new SafeSDKUnavailableError())
+
+      render(
+        <SafeTxProvider>
+          <FailingFlow error={new Error('build failed')} />
+          <ErrorProbe />
+        </SafeTxProvider>,
+      )
+
+      expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('build failed')
+    })
+
+    it('ignores the app-wide init error in a Space-level scope', () => {
+      setSafeSDKInitError(new SafeSDKUnavailableError())
+
+      render(
+        <ScopeWrapper scope={buildScope()}>
+          <SafeTxProvider>
+            <ErrorProbe />
+          </SafeTxProvider>
+        </ScopeWrapper>,
+      )
+
+      expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('none')
+    })
+  })
+
+  it('rebuilds the transaction for the nonce once the Safe SDK is ready when the review opens before it', async () => {
+    mockUseRecommendedNonce.mockReturnValue(5)
+    const tx = createMockSafeTransaction({ to: SCOPED_SAFE, data: '0x' })
+    const rebuilt = safeTxBuilder()
+      .with({ data: safeTxDataBuilder().with({ nonce: 5, gasPrice: '0', baseGas: '0' }).build() })
+      .build()
+
+    render(
+      <SafeTxProvider>
+        <BuiltFlow tx={tx} />
+      </SafeTxProvider>,
+    )
+    act(() => setSafeSDK(safeSDKCreating(rebuilt)))
+
+    await waitFor(() => expect(screen.getByTestId('safe-tx-to')).toHaveTextContent(rebuilt.data.to))
+    expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('none')
+    expect(mockedLogError).not.toHaveBeenCalled()
   })
 
   describe('Space-level scope', () => {
@@ -144,6 +251,29 @@ describe('SafeTxProvider', () => {
     })
   })
 
+  it('should, when the flow drops the transaction before its rebuild for the nonce lands, keep it dropped', async () => {
+    mockUseRecommendedNonce.mockReturnValue(5)
+    let finishRebuild: (tx: SafeTransaction) => void = () => {}
+    mockedCreateTx.mockReturnValueOnce(new Promise((resolve) => (finishRebuild = resolve)))
+    const tx = createMockSafeTransaction({ to: fakerChecksummedAddress(), data: '0x' })
+    setSafeSDK({} as Safe)
+    const { rerender } = render(
+      <SafeTxProvider>
+        <FlowStep tx={tx} />
+      </SafeTxProvider>,
+    )
+    await waitFor(() => expect(mockedCreateTx).toHaveBeenCalled())
+
+    rerender(
+      <SafeTxProvider>
+        <FlowStep />
+      </SafeTxProvider>,
+    )
+    await act(async () => finishRebuild(createMockSafeTransaction({ to: tx.data.to, data: '0x' })))
+
+    expect(screen.getByTestId('safe-tx-to')).toHaveTextContent('none')
+  })
+
   describe('a payload the Safe pays for', () => {
     it("keeps its safeTxGas and nonce, so a proposal's hash does not change before it is signed", async () => {
       mockUseRecommendedNonce.mockReturnValue(22)
@@ -153,6 +283,7 @@ describe('SafeTxProvider', () => {
       tx.data.baseGas = '72094'
       tx.data.gasPrice = '1000018'
       tx.data.refundReceiver = '0x53b3BDD8dB8352D9aB7bF39A527F9C24fC404DcD'
+      setSafeSDK(safeSDKCreating(tx))
 
       render(
         <SafeTxProvider>
@@ -169,6 +300,7 @@ describe('SafeTxProvider', () => {
     it('still rebuilds a signer-paid payload with the recommended safeTxGas', async () => {
       mockUseSafeTxGas.mockReturnValue('50000')
       const tx = createMockSafeTransaction({ to: SCOPED_SAFE, data: '0x' })
+      setSafeSDK(safeSDKCreating(tx))
 
       render(
         <SafeTxProvider>
