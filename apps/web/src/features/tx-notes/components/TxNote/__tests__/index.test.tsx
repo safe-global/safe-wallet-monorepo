@@ -174,6 +174,19 @@ describe('TxNote', () => {
       expect(screen.queryByTestId('tx-note-delete')).not.toBeInTheDocument()
     })
 
+    it('offers no delete once the transaction is executed, even inside the 10 minutes', () => {
+      withWorkspaceNote(workspaceNoteBuilder().with({ isMine: true, createdAt: minutesAgo(2) }).build())
+
+      render(
+        <TxNote
+          txDetails={{ ...noteByProposer(null, fakerChecksummedAddress()), executedAt: Date.now() - 60 * 1000 }}
+        />,
+      )
+
+      expect(screen.getByTestId('tx-note-block')).toBeInTheDocument()
+      expect(screen.queryByTestId('tx-note-delete')).not.toBeInTheDocument()
+    })
+
     it('offers no delete on a note another member wrote', () => {
       renderOwnNote(2, false)
 
