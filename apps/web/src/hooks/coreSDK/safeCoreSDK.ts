@@ -175,7 +175,6 @@ export const setSafeSDK = safeSDKStore.setStore
 export const SAFE_SDK_UNSUPPORTED_MESSAGE =
   'The Safe SDK could not be initialized. Please be aware that we only support v1.0.0 Safe accounts and up.'
 
-/** The app-wide SDK init settled without an instance, so waiting for it is pointless. */
 export class SafeSDKUnavailableError extends Error {
   constructor(message: string = SAFE_SDK_UNSUPPORTED_MESSAGE) {
     super(message)

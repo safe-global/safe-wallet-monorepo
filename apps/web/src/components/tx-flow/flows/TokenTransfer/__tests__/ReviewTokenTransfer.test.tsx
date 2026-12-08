@@ -81,7 +81,6 @@ describe('ReviewTokenTransfer', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    // Some tests stub the build with a pending promise; the next test must build for real again
     createMultiSendCallOnlyTxSpy.mockImplementation(realCreateMultiSendCallOnlyTx)
     useTrustedTokenBalancesSpy.mockReturnValue([mockBalances, undefined, false])
   })

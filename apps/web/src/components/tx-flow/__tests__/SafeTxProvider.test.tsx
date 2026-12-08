@@ -256,7 +256,6 @@ describe('SafeTxProvider', () => {
     let finishRebuild: (tx: SafeTransaction) => void = () => {}
     mockedCreateTx.mockReturnValueOnce(new Promise((resolve) => (finishRebuild = resolve)))
     const tx = createMockSafeTransaction({ to: fakerChecksummedAddress(), data: '0x' })
-    // The rebuild waits for the SDK; `createTx` itself is mocked
     setSafeSDK({} as Safe)
     const { rerender } = render(
       <SafeTxProvider>

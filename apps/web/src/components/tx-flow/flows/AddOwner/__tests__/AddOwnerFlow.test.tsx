@@ -106,7 +106,6 @@ const getRecipientCard = () =>
 describe('AddOwnerFlow', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    // The review builds the tx only once an SDK is ready; `createAddOwnerTx` itself is mocked
     setSafeSDK({} as Safe)
     jest.mocked(createAddOwnerTx).mockResolvedValue(createMockSafeTransaction({ to: SAFE_ADDRESS, data: '0x' }))
     server.use(

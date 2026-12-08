@@ -35,8 +35,7 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
     setSafeTxErrorState(error)
   }, [])
 
-  // Flows build their tx only once the SDK is ready. If the app-wide init ended without one, nothing
-  // will ever build, so show why instead of loading forever. Derived, so a new init clears it.
+  // Flows never build without an SDK, so show why instead of loading forever
   const sdkUnavailableError = !scope && !safeSDK ? sdkInitError : undefined
 
   // Signed txs cannot be updated

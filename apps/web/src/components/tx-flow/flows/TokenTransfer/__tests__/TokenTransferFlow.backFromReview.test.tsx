@@ -26,11 +26,9 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
 jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ __esModule: true, default: () => null }))
 
 describe('TokenTransferFlow back from the review', () => {
-  // The review builds only once an SDK is ready; the build itself is mocked
   beforeEach(() => setSafeSDK({} as Safe))
 
   afterEach(() => {
-    // Before the mocks are restored: dropping the SDK re-renders the flow, which must still see the mocked hooks
     act(() => setSafeSDK(undefined))
     jest.restoreAllMocks()
   })

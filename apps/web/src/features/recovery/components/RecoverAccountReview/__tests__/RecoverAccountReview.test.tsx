@@ -7,7 +7,7 @@ import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { mockCurrentChain, mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { dispatchRecoveryProposal } from '../../../public/services/recovery-sender'
 import RecoverAccountReview from '../index'
 
@@ -46,12 +46,9 @@ jest.mock('@/hooks/useChains')
 const mockDispatchRecoveryProposal = dispatchRecoveryProposal as jest.MockedFunction<typeof dispatchRecoveryProposal>
 const GAS_PRICE: GasPrice = { maxFeePerGas: BigInt(2), maxPriorityFeePerGas: BigInt(1) }
 
-const buildContext = (safeTx?: SafeTransaction) =>
-  ({ safeTx, setSafeTx: jest.fn(), setSafeTxError: jest.fn() }) as unknown as SafeTxContextParams
+const buildContext = (safeTx?: SafeTransaction) => safeTxContextBuilder().with({ safeTx }).build()
 
-const renderReview = (
-  context = buildContext({ data: { to: faker.finance.ethereumAddress() } } as unknown as SafeTransaction),
-) => {
+const renderReview = (context = buildContext(safeTxBuilder().build())) => {
   render(
     <SafeTxContext.Provider value={context}>
       <RecoverAccountReview threshold="1" owners={[{ value: faker.finance.ethereumAddress() }]} />

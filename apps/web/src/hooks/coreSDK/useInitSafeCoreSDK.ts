@@ -27,7 +27,6 @@ export const useInitSafeCoreSDK = () => {
   const undeployedSafe = useAppSelector((state) => selectUndeployedSafe(state, safe.chainId, address))
 
   useEffect(() => {
-    // Every run starts as "still initialising" until it settles
     setSafeSDKInitError(undefined)
 
     if (!safeLoaded || !web3ReadOnly || !sameAddress(address, safe.address.value)) {
@@ -55,8 +54,7 @@ export const useInitSafeCoreSDK = () => {
       .then((safeSDK) => {
         if (cancelled) return
         setSafeSDK(safeSDK)
-        // Reviews wait for the SDK, so an init that ends without one (e.g. an unrecognized
-        // master copy) must say so or they wait forever.
+        // Reviews wait for the SDK, so without this they wait forever (e.g. an unrecognized master copy)
         if (!safeSDK) setSafeSDKInitError(new SafeSDKUnavailableError())
       })
       .catch((_e) => {

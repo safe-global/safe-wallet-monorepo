@@ -184,12 +184,10 @@ describe('TokenTransferFlow policy guard check', () => {
     jest.spyOn(sharedTxHooks, 'useSafeTxGas').mockReturnValue(undefined)
     jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(guardAllowingOnly(allowed) as never)
     jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockImplementation(async (calls) => builtTx(calls))
-    // The review builds only once an SDK is ready; the build itself is mocked
     setSafeSDK({} as Safe)
   })
 
   afterEach(() => {
-    // Before the mocks are restored: dropping the SDK re-renders the flow, which must still see the mocked hooks
     act(() => setSafeSDK(undefined))
     jest.restoreAllMocks()
   })
