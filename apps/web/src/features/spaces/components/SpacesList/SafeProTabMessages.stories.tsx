@@ -19,8 +19,7 @@ import WelcomeContentCard from '@/components/common/WelcomeContentCard'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import AccountsNavigation from '@/features/myAccounts/public/components/AccountsNavigation'
 import MyAccountsV2 from '@/features/myAccounts/public/components/MyAccountsV2'
-import { SAFE_PRO_HEADLINE } from '@/features/safe-pro-announcement/utils/safeProHeadline'
-import bannerCss from '@/features/safe-pro-announcement/components/SafeProWorkspacesBanner/styles.module.css'
+import bannerCss from './proBanner.module.css'
 import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
 import { MOCK_SPACE_ID } from '@/stories/mocks/ids'
 import { createMockStory } from '@/stories/mocks/createMockStory'
@@ -134,7 +133,7 @@ const MyAccountsProBanner = () => (
       </span>
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <div className="flex min-w-0 flex-1 flex-col items-start">
-          <Typography variant="paragraph-large-bold">{SAFE_PRO_HEADLINE}</Typography>
+          <Typography variant="paragraph-large-bold">Safe Pro: 14 days of Business free. No card.</Typography>
           <Typography variant="paragraph-small" color="muted">
             Your Safe accounts remain free in My accounts.
           </Typography>
