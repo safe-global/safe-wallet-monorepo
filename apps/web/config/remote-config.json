@@ -85,6 +85,7 @@
         "16661",
         "20994",
         "25363",
+        "33002",
         "42220",
         "42431",
         "43111",
@@ -117,6 +118,7 @@
         "137",
         "143",
         "146",
+        "196",
         "324",
         "988",
         "2818",
@@ -309,7 +311,7 @@
       "description": "Use the CoW protocol for native swaps.",
       "scope": "PER_CHAIN",
       "enabled": true,
-      "defaultChains": ["1", "56", "100", "137", "8453", "9745", "42161", "43114", "57073", "59144", "11155111"]
+      "defaultChains": ["1", "56", "100", "137", "8453", "9745", "42161", "43114", "57073", "11155111"]
     },
     {
       "key": "ZODIAC_ROLES",
@@ -373,6 +375,7 @@
         "16661",
         "20994",
         "25363",
+        "33002",
         "36900",
         "42161",
         "42220",
@@ -436,6 +439,7 @@
         "16661",
         "20994",
         "25363",
+        "33002",
         "36900",
         "42161",
         "42220",
@@ -903,7 +907,7 @@
     {
       "key": "OUTGOING_TRANSFERS_FILTER",
       "description": "\"Who was paid\" recipient search in the outgoing history filter.",
-      "scope": "PER_CHAIN",
+      "scope": "GLOBAL",
       "enabled": true,
       "defaultChains": []
     }
