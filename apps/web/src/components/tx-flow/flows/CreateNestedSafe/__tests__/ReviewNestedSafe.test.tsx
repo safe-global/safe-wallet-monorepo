@@ -5,7 +5,7 @@ import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { mockCurrentChain, mockSafeInfo } from '@/tests/mocks/hooks'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { ReviewNestedSafe } from '../ReviewNestedSafe'
 
 const mockOwnedSafes = { currentData: { safes: [] } }
@@ -25,7 +25,7 @@ jest.mock('@/features/multichain/public/utils/utils', () => ({
 }))
 jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
 
-const buildContext = () => ({ setSafeTx: jest.fn(), setSafeTxError: jest.fn() }) as unknown as SafeTxContextParams
+const buildContext = () => safeTxContextBuilder().build()
 
 describe('ReviewNestedSafe', () => {
   beforeEach(() => {

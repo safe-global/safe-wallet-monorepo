@@ -8,7 +8,7 @@ import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import type { Collectible } from '@safe-global/store/gateway/AUTO_GENERATED/collectibles'
 import type { NftTransferParams } from '..'
@@ -39,7 +39,7 @@ const readySafeSDK = (safeTx: SafeTransaction) => {
 }
 
 const renderReview = (tokens: Collectible[]) => {
-  const context = { setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams
+  const context = safeTxContextBuilder().build()
   const txFlow: TxFlowContextType<NftTransferParams> = {
     ...initialContext,
     data: { recipient: RECIPIENT, tokens },

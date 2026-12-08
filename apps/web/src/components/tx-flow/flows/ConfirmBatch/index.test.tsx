@@ -6,7 +6,7 @@ import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { TxModalContext } from '@/components/tx-flow'
 import { useDraftBatch } from '@/features/batching/public/hooks/useDraftBatch'
 import type { DraftBatchItem } from '@/features/batching/public/store/batchSlice'
@@ -39,7 +39,7 @@ const draftBatchItem = (): DraftBatchItem => ({
 
 describe('ConfirmBatchFlow', () => {
   const setTxFlow = jest.fn()
-  const safeTxContext = { setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams
+  const safeTxContext = safeTxContextBuilder().build()
 
   const flow = () => (
     <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>

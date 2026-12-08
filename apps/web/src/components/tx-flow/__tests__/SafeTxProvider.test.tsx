@@ -11,7 +11,12 @@ import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-sco
 import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { createMockSafeTransaction } from '@/tests/transactions'
 import { createTx } from '@/services/tx/tx-sender/create'
-import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import {
+  SAFE_SDK_UNSUPPORTED_MESSAGE,
+  SafeSDKUnavailableError,
+  setSafeSDK,
+  setSafeSDKInitError,
+} from '@/hooks/coreSDK/safeCoreSDK'
 import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 
@@ -107,7 +112,71 @@ describe('SafeTxProvider', () => {
     mockedCreateTx.mockClear()
   })
 
-  afterEach(() => act(() => setSafeSDK(undefined)))
+  afterEach(() =>
+    act(() => {
+      setSafeSDK(undefined)
+      setSafeSDKInitError(undefined)
+    }),
+  )
+
+  describe('when the Safe SDK init ends without an SDK', () => {
+    const ErrorProbe = () => {
+      const { safeTxError } = useContext(SafeTxContext)
+      return <div data-testid="safe-tx-error">{safeTxError?.message ?? 'none'}</div>
+    }
+
+    it('shows the init error instead of loading forever', () => {
+      setSafeSDKInitError(new SafeSDKUnavailableError())
+
+      render(
+        <SafeTxProvider>
+          <ErrorProbe />
+        </SafeTxProvider>,
+      )
+
+      expect(screen.getByTestId('safe-tx-error')).toHaveTextContent(SAFE_SDK_UNSUPPORTED_MESSAGE)
+    })
+
+    it('clears the init error once a new init starts', () => {
+      setSafeSDKInitError(new SafeSDKUnavailableError())
+      render(
+        <SafeTxProvider>
+          <ErrorProbe />
+        </SafeTxProvider>,
+      )
+
+      act(() => setSafeSDKInitError(undefined))
+
+      expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('none')
+    })
+
+    it('keeps the error of a failed build over the init error', () => {
+      setSafeSDKInitError(new SafeSDKUnavailableError())
+
+      render(
+        <SafeTxProvider>
+          <FailingFlow error={new Error('build failed')} />
+          <ErrorProbe />
+        </SafeTxProvider>,
+      )
+
+      expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('build failed')
+    })
+
+    it('ignores the app-wide init error in a Space-level scope', () => {
+      setSafeSDKInitError(new SafeSDKUnavailableError())
+
+      render(
+        <ScopeWrapper scope={buildScope()}>
+          <SafeTxProvider>
+            <ErrorProbe />
+          </SafeTxProvider>
+        </ScopeWrapper>,
+      )
+
+      expect(screen.getByTestId('safe-tx-error')).toHaveTextContent('none')
+    })
+  })
 
   it('rebuilds the transaction for the nonce once the Safe SDK is ready when the review opens before it', async () => {
     mockUseRecommendedNonce.mockReturnValue(5)

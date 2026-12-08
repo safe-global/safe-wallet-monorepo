@@ -6,6 +6,7 @@ import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { mockSafeInfo } from '@/tests/mocks/hooks'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import type { ManageSignersForm } from '..'
 import { ReviewSigners } from '../ReviewSigners'
@@ -13,7 +14,7 @@ import { ReviewSigners } from '../ReviewSigners'
 jest.mock('@/hooks/useSafeInfo')
 jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
 
-const buildContext = () => ({ setSafeTx: jest.fn(), setSafeTxError: jest.fn() }) as unknown as SafeTxContextParams
+const buildContext = () => safeTxContextBuilder().build()
 
 const renderReview = (context: SafeTxContextParams, data: ManageSignersForm) => {
   const txFlow: TxFlowContextType<ManageSignersForm> = { ...initialContext, data }

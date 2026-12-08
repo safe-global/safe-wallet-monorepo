@@ -15,6 +15,7 @@ import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { createSafeTx } from '@/tests/builders/safeTx'
 import * as useTxPreviewHooks from '@/components/tx/confirmation-views/useTxPreview'
 import { SlotProvider } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
@@ -148,7 +149,7 @@ describe('ReviewSignMessageOnChain', () => {
     })
     const signature = safeTxBuilder().build()
     const sdk = Object.assign(safeSDKCreating(signature), { getSafeProvider: jest.fn() })
-    const context = { setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams
+    const context = safeTxContextBuilder().build()
 
     render(
       <SafeTxContext.Provider value={context}>
