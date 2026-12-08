@@ -12,10 +12,6 @@ jest.mock('../../AuthState', () => {
 jest.mock('@/components/common/AddressBookSourceProvider', () => ({
   AddressBookSourceProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
-jest.mock('../index', () => {
-  const SpaceAddressBook = () => <div>Address book v1</div>
-  return SpaceAddressBook
-})
 jest.mock('../../SpaceAddressBookV2', () => {
   const SpaceAddressBookV2 = () => <div>Address book v2</div>
   return SpaceAddressBookV2
@@ -27,30 +23,22 @@ const mockV2Flag = (enabled: boolean | undefined) =>
   )
 
 describe('SpaceAddressBookPage', () => {
-  it('keeps the current address book while the v2 flag is off', () => {
-    mockV2Flag(false)
-
-    render(<SpaceAddressBookPage spaceId="1" />)
-
-    expect(screen.getByText('Address book v1')).toBeInTheDocument()
-    expect(screen.queryByText('Address book v2')).not.toBeInTheDocument()
-  })
-
   it('renders the v2 address book when the flag is on', () => {
     mockV2Flag(true)
 
     render(<SpaceAddressBookPage spaceId="1" />)
 
     expect(screen.getByText('Address book v2')).toBeInTheDocument()
-    expect(screen.queryByText('Address book v1')).not.toBeInTheDocument()
   })
 
-  it('keeps the current address book while the chain config is unknown', () => {
-    mockV2Flag(undefined)
+  it.each([
+    ['off', false],
+    ['unknown', undefined],
+  ])('renders nothing while the v2 flag is %s', (_, enabled) => {
+    mockV2Flag(enabled)
 
-    render(<SpaceAddressBookPage spaceId="1" />)
+    const { container } = render(<SpaceAddressBookPage spaceId="1" />)
 
-    expect(screen.getByText('Address book v1')).toBeInTheDocument()
-    expect(screen.queryByText('Address book v2')).not.toBeInTheDocument()
+    expect(container).toBeEmptyDOMElement()
   })
 })
