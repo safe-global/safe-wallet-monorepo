@@ -180,7 +180,8 @@ tags:
 
 # Verify Safe contract version shown
 # Footer shows implementation name and version info. Whether 1.4.1 is the latest version depends
-# on the staging chain config (it recommended 1.5.0 as of Dec 2026), so accept both states.
+# on the recommended version in the staging chain config, so accept both states. The check icon
+# for the latest version is covered by Settings.test.tsx.
 - assertVisible:
     text: 'SafeL2 1\.4\.1 \((Latest version|New version is available: .+)\)'
 

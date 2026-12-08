@@ -56,35 +56,22 @@ env:
     when:
       true: '${IS_DEV_MODE == "true"}'
     commands:
+      # Dev builds only: the dev launcher lists the Metro server. Release builds have no dev
+      # launcher, so these steps never run there.
       - runFlow:
           when:
             visible:
               text: 'http.*'
           commands:
-            - tapOn: 'http.*'
-
-      # clearState resets the dev menu onboarding, so the dev menu intro shows on every clean launch.
-      # It opens only after Metro delivers the bundle (can take >15s), so wait for it before the
-      # checks below. The wait ends as soon as the intro is visible.
-      - runFlow:
-          when:
-            true: '${output.shouldClearState === true}'
-          commands:
+            # Open Metro through a dev-client link instead of tapping the server entry.
+            # disableOnboarding=1 skips the dev menu intro that clearState brings back on
+            # every launch.
+            - openLink: 'exp+safe-mobileapp://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081%2F%3FdisableOnboarding%3D1'
+            # The hidden TestCtrls triggers render once the JS bundle is loaded (can take >15s)
             - extendedWaitUntil:
-                visible: 'This is the developer menu.*'
+                visible:
+                  id: 'e2eOnboardedAccount'
                 timeout: 60000
-                optional: true
-      - runFlow:
-          when:
-            visible: 'This is the developer menu.*'
-          commands:
-            - tapOn: 'Continue'
-            # The intro animates into the menu; a Close tap during the animation has no effect
-            - extendedWaitUntil:
-                visible: 'Go home'
-                timeout: 5000
-                optional: true
-            - waitForAnimationToEnd
 
       - runFlow:
           when:

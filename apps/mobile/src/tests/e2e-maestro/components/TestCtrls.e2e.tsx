@@ -152,12 +152,17 @@ interface DevMenuPreferencesModule {
 /**
  * Hides the Expo dev menu "Tools" button in dev builds. It covers the top-right corner,
  * where the hidden e2e triggers below are, and catches Maestro's taps on them.
- * Release builds (CI) have no dev menu, so the module is null there.
+ *
+ * - Release builds (CI) have no dev menu (expo-dev-menu is debugOnly), so the module is null.
+ * - `DevMenuPreferences` is an internal expo-dev-menu module (iOS only), not a public API.
+ *   It ignores unknown keys, so check this after an Expo upgrade if Maestro taps open the menu.
+ * - The setting is stored for the app, so the button stays hidden in normal dev sessions of the
+ *   same build until the app is reinstalled or its data is cleared.
  */
 function hideDevMenuToolsButton() {
   const devMenuPreferences = requireOptionalNativeModule<DevMenuPreferencesModule>('DevMenuPreferences')
   devMenuPreferences?.setPreferencesAsync({ showFloatingActionButton: false }).catch((error: unknown) => {
-    console.error('e2e: could not hide the dev menu Tools button', error)
+    console.error('[E2E] could not hide the dev menu Tools button:', error)
   })
 }
 

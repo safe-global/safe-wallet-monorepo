@@ -30,12 +30,13 @@ tags:
     when:
       true: ${!output.useTapId}
     commands:
-      - extendedWaitUntil:
-          visible:
+      # Scroll instead of a plain wait: in a long queue the card can be below the fold, or not
+      # rendered yet by the list. scrollUntilVisible also waits while the list loads.
+      - scrollUntilVisible:
+          element:
             text: '${WAIT_FOR}'
-          timeout: 10000
+          centerElement: true
       - evalScript: '${output.tapIndex = (typeof TAP_INDEX !== "undefined") ? parseInt(TAP_INDEX) : 0}'
-      # The card can be below the fold when the queue grows; a tap there hits nothing
       - scrollUntilVisible:
           element:
             text: '${TAP_TEXT}'
