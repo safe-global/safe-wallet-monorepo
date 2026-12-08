@@ -107,7 +107,7 @@ describe('WALLET_WEB remote-config declaration', () => {
 })
 
 // Read only by the backend, so web does not declare them; the E2E stack still needs them on.
-const BACKEND_ONLY_ON_KEYS = ['CLASSIC_VIEW', 'LENDING', 'RELAYING']
+const BACKEND_ONLY_ON_KEYS = ['CLASSIC_VIEW', 'LENDING']
 
 describe('E2E test-chain flags (test-chain-features.json)', () => {
   const onKeys: string[] = testChainFeatures.on
