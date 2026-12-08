@@ -175,7 +175,11 @@ describe('TxNote', () => {
     })
 
     it('offers no delete once the transaction is executed, even inside the 10 minutes', () => {
-      withWorkspaceNote(workspaceNoteBuilder().with({ isMine: true, createdAt: minutesAgo(2) }).build())
+      withWorkspaceNote(
+        workspaceNoteBuilder()
+          .with({ isMine: true, createdAt: minutesAgo(2) })
+          .build(),
+      )
 
       render(
         <TxNote
