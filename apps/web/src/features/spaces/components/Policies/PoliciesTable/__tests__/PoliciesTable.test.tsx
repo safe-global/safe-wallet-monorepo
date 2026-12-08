@@ -35,6 +35,8 @@ jest.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => mockResolveSafeName,
 }))
 
+jest.mock('@/hooks/useCurrency')
+
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
   default: () => ({ configs: [{ chainId: '1', shortName: 'eth' }] }),
