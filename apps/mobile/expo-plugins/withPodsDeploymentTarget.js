@@ -22,23 +22,16 @@ const POST_INSTALL_FIX = `    min_ios_version = podfile_properties['ios.deployme
 
 module.exports = function withPodsDeploymentTarget(config) {
   return withPodfile(config, (config) => {
-    const result = mergeContents({
+    // mergeContents throws when the anchor is missing. When the same block is already
+    // there (incremental prebuild), it returns the Podfile unchanged.
+    config.modResults.contents = mergeContents({
       tag: 'safe-pods-deployment-target',
       src: config.modResults.contents,
       newSrc: POST_INSTALL_FIX,
       anchor: /post_install do \|installer\|/,
       offset: 1,
       comment: '#',
-    })
-
-    if (!result.didMerge && !result.didClear) {
-      throw new Error(
-        'withPodsDeploymentTarget: could not find "post_install do |installer|" in the Podfile. ' +
-          'Update the anchor in apps/mobile/expo-plugins/withPodsDeploymentTarget.js.',
-      )
-    }
-
-    config.modResults.contents = result.contents
+    }).contents
     return config
   })
 }
