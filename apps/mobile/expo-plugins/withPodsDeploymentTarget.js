@@ -1,13 +1,6 @@
-const { withPodfile } = require('expo/config-plugins')
-const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode')
+const { withPodfile, CodeGenerator } = require('expo/config-plugins')
 
-/**
- * Raises IPHONEOS_DEPLOYMENT_TARGET of every Pods target to the app deployment target.
- *
- * react_native_post_install only updates the native pod targets. Resource bundle targets
- * (e.g. "KSCrash-KSCrashRecordingCore") keep the old value from their podspec (9.0, 12.0).
- * Xcode 27 rejects deployment targets below iOS 15.0, so these targets fail to build.
- */
+// Xcode 27 rejects targets below iOS 15.0; react_native_post_install skips resource bundles
 const POST_INSTALL_FIX = `    min_ios_version = podfile_properties['ios.deploymentTarget'] || '15.1'
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |build_config|
@@ -22,9 +15,7 @@ const POST_INSTALL_FIX = `    min_ios_version = podfile_properties['ios.deployme
 
 module.exports = function withPodsDeploymentTarget(config) {
   return withPodfile(config, (config) => {
-    // mergeContents throws when the anchor is missing. When the same block is already
-    // there (incremental prebuild), it returns the Podfile unchanged.
-    config.modResults.contents = mergeContents({
+    config.modResults.contents = CodeGenerator.mergeContents({
       tag: 'safe-pods-deployment-target',
       src: config.modResults.contents,
       newSrc: POST_INSTALL_FIX,
