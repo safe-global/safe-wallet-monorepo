@@ -87,7 +87,7 @@ export const NavItem = ({ item, isSpacesVariant = false, isLoading = false, chil
       if (customEvent) {
         trackEvent({ ...customEvent.event, label: customEvent.label }, customEvent.mixpanelParams)
       }
-      if (item.href === AppRoutes.spaces.plans) {
+      if (item.href === AppRoutes.spaces.plans || item.href === AppRoutes.safePro) {
         trackPlanSelectionStarted({ [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.SIDEBAR })
       }
     }
