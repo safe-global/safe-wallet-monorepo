@@ -37,6 +37,26 @@ automatically (see the `notifyutil` enrollment step in
 same enrollment command once per booted simulator. It resets when the simulator
 is erased or cold-booted, so re-run it after that.
 
+### Environment variables for local runs
+
+`e2e:metro` runs with `NODE_ENV=test`, and Expo does not load `.env.local` in
+test mode. Without it, settings such as the Tenderly variables are missing, and
+the Safe Shield tests fail on "Transaction simulation". Link the file once:
+
+```bash
+cd apps/mobile && ln -s .env.local .env.test.local
+```
+
+Restart `e2e:metro` after you create the link. CI is not affected, because EAS
+passes these values as environment variables.
+
+### Running against a dev build
+
+With a dev build and `e2e:metro`, pass `--env IS_DEV_MODE=true --env APP_ID=global.safe.mobileapp.ios.dev`.
+`utils/setup/app-start.yml` then selects the Metro server in the dev launcher and
+closes the dev menu introduction. The dev menu "Tools" button is hidden in e2e
+builds, so it does not catch taps on the hidden test controls.
+
 ## Structure
 
 ```

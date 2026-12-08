@@ -63,6 +63,29 @@ env:
           commands:
             - tapOn: 'http.*'
 
+      # clearState resets the dev menu onboarding, so the dev menu intro shows on every clean launch.
+      # It opens only after Metro delivers the bundle (can take >15s), so wait for it before the
+      # checks below. The wait ends as soon as the intro is visible.
+      - runFlow:
+          when:
+            true: '${output.shouldClearState === true}'
+          commands:
+            - extendedWaitUntil:
+                visible: 'This is the developer menu.*'
+                timeout: 60000
+                optional: true
+      - runFlow:
+          when:
+            visible: 'This is the developer menu.*'
+          commands:
+            - tapOn: 'Continue'
+            # The intro animates into the menu; a Close tap during the animation has no effect
+            - extendedWaitUntil:
+                visible: 'Go home'
+                timeout: 5000
+                optional: true
+            - waitForAnimationToEnd
+
       - runFlow:
           when:
             visible: 'Close'

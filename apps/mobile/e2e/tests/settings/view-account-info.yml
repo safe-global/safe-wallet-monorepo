@@ -179,14 +179,10 @@ tags:
 # ============================================
 
 # Verify Safe contract version shown
-# Footer shows implementation name and version info
-# Check icon indicates latest version
+# Footer shows implementation name and version info. Whether 1.4.1 is the latest version depends
+# on the staging chain config (it recommended 1.5.0 as of Dec 2026), so accept both states.
 - assertVisible:
-    id: 'check-icon'
-
-# Verify version text displayed (e.g., "SafeL2 1.4.1 (Latest version)")
-- assertVisible:
-    text: '.*(Latest version|SafeL2|Safe).*'
+    text: 'SafeL2 1\.4\.1 \((Latest version|New version is available: .+)\)'
 
 # ============================================
 # General Section Verification

@@ -1,4 +1,5 @@
 import { LogBox, Pressable, TextInput, StyleSheet, View as RNView } from 'react-native'
+import { requireOptionalNativeModule } from 'expo'
 import { View, Text } from 'tamagui'
 import { useDispatch } from 'react-redux'
 import { useRouter } from 'expo-router'
@@ -143,6 +144,24 @@ function WcRejectIndicator() {
   // Views aren't always exposed to iOS accessibility / Maestro).
   return <RNView testID="e2e-wc-reject-called" style={styles.marker} />
 }
+
+interface DevMenuPreferencesModule {
+  setPreferencesAsync(preferences: { showFloatingActionButton: boolean }): Promise<void>
+}
+
+/**
+ * Hides the Expo dev menu "Tools" button in dev builds. It covers the top-right corner,
+ * where the hidden e2e triggers below are, and catches Maestro's taps on them.
+ * Release builds (CI) have no dev menu, so the module is null there.
+ */
+function hideDevMenuToolsButton() {
+  const devMenuPreferences = requireOptionalNativeModule<DevMenuPreferencesModule>('DevMenuPreferences')
+  devMenuPreferences?.setPreferencesAsync({ showFloatingActionButton: false }).catch((error: unknown) => {
+    console.error('e2e: could not hide the dev menu Tools button', error)
+  })
+}
+
+hideDevMenuToolsButton()
 
 export function TestCtrls() {
   const dispatch = useDispatch()

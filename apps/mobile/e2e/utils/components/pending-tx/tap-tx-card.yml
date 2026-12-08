@@ -35,6 +35,12 @@ tags:
             text: '${WAIT_FOR}'
           timeout: 10000
       - evalScript: '${output.tapIndex = (typeof TAP_INDEX !== "undefined") ? parseInt(TAP_INDEX) : 0}'
+      # The card can be below the fold when the queue grows; a tap there hits nothing
+      - scrollUntilVisible:
+          element:
+            text: '${TAP_TEXT}'
+            index: ${output.tapIndex}
+          centerElement: true
       - tapOn:
           text: '${TAP_TEXT}'
           index: ${output.tapIndex}
