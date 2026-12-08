@@ -5,7 +5,6 @@ import { MODALS_EVENTS } from '@/services/analytics/events/modals'
 import { trackEvent } from '@/services/analytics'
 import { AppRoutes } from '@/config/routes'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES, WORKSPACE_NOTE_MAX_LENGTH } from '../../constants'
-import { getPlansHref } from '../../utils'
 import type { WorkspaceNoteAccessState } from '../../types'
 
 export default function WorkspaceNoteInput({
@@ -61,7 +60,6 @@ export default function WorkspaceNoteInput({
             field.onBlur()
             onBlur()
           }}
-          plansHref={getPlansHref(spaceId)}
           exploreHref={AppRoutes.welcome.spaces}
           membersHref={{ pathname: AppRoutes.spaces.members, query: spaceId ? { spaceId } : undefined }}
           workspaceName={workspaceName}
