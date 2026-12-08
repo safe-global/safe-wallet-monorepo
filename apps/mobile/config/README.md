@@ -10,12 +10,13 @@ if a declared flag is not read anywhere, or if the file is schema-invalid.
 
 A flag that mobile reads only inside `packages/utils`, such as `QUEUE_SERVICE` in
 `useDelegateMutations`, goes in `KEYS_READ_IN_SHARED_MODULES` in the sync test, with
-the module that reads it. The test fails if that module no longer reads the flag, or
-if mobile no longer imports the module.
+the module and the export that reads it. The test fails if that module no longer reads
+the flag, or if mobile no longer imports that export from the module.
 
 A flag shared with web uses the same `description`, `scope`, `enabled` and
 `defaultChains` as in web: both services share one `Feature` row in the Config
-Service, so a difference makes reconcile propose an `UPDATE` for both.
+Service, so a difference makes reconcile propose an `UPDATE` for both. The web sync
+test `apps/web/config/remote-config.test.ts` fails on a difference.
 
 See [`apps/web/config/README.md`](../../web/config/README.md) for the field
 reference and the "adding a flag" / reconcile workflow — they are identical, only

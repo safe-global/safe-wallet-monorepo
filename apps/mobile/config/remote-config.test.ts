@@ -11,13 +11,19 @@ const declaredKeys = decl.features.map((f) => f.key)
 const MOBILE_SRC = path.join(__dirname, '..', 'src')
 const UTILS_SRC = path.join(__dirname, '..', '..', '..', 'packages', 'utils', 'src')
 
-// Keys that mobile reads only inside a shared module, mapped to that module under @safe-global/utils
-const KEYS_READ_IN_SHARED_MODULES: Record<string, string> = {
-  EIP1559: 'hooks/useDefaultGasPrice',
-  QUEUE_SERVICE: 'hooks/useDelegateMutations',
+// Keys that mobile reads only inside a shared module, mapped to the module under @safe-global/utils
+// and to the export in it that reads the key
+const KEYS_READ_IN_SHARED_MODULES: Record<string, { modulePath: string; reader: string }> = {
+  EIP1559: { modulePath: 'hooks/useDefaultGasPrice', reader: 'useDefaultGasPrice' },
+  QUEUE_SERVICE: { modulePath: 'hooks/useDelegateMutations', reader: 'useDelegateMutations' },
+  TX_SIMULATION: { modulePath: 'components/tx/security/tenderly/utils', reader: 'isTxSimulationEnabled' },
 }
 
-/** Reads the mobile app source, without tests and stories. */
+const importedNames = (source: string, modulePath: string): string[] =>
+  [...source.matchAll(new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*'@safe-global/utils/${modulePath}'`, 'g'))]
+    .flatMap((match) => match[1].split(','))
+    .map((specifier) => specifier.trim().split(/\s+as\s+/)[0])
+
 const readMobileSources = (dir: string): string[] =>
   fs
     .readdirSync(dir, { recursive: true, encoding: 'utf-8' })
@@ -69,14 +75,16 @@ describe('MOBILE remote-config declaration', () => {
   })
 
   it.each(Object.entries(KEYS_READ_IN_SHARED_MODULES))(
-    '%s is read in @safe-global/utils/%s, which mobile imports',
-    (key, modulePath) => {
+    '%s is read in a shared module export that mobile imports',
+    (key, { modulePath, reader }) => {
       const moduleSource = fs.readFileSync(path.join(UTILS_SRC, `${modulePath}.ts`), 'utf-8')
 
-      const isImportedByMobile = mobileSources.some((source) => source.includes(`'@safe-global/utils/${modulePath}'`))
+      const isReaderImportedByMobile = mobileSources.some((source) =>
+        importedNames(source, modulePath).includes(reader),
+      )
 
       expect(moduleSource).toContain(`FEATURES.${key}`)
-      expect(isImportedByMobile).toBe(true)
+      expect(isReaderImportedByMobile).toBe(true)
     },
   )
 })
