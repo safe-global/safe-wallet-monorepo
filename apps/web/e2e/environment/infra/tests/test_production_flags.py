@@ -58,11 +58,8 @@ class ProductionFlagsTests(unittest.TestCase):
     def test_pending_adds_the_released_flags_that_production_has_off_and_the_stack_overrides_apply(self):
         production = {"1": {"BATCHING", "SECURITY_HUB"}, "137": {"BATCHING"}}
         flags = fork_flags(DECLARATION, production)
-        self.assertEqual(flags[PRODUCTION]["1"], ["BATCHING", "CLASSIC_VIEW", "LENDING", "QUEUE_SERVICE", "RELAYING"])
-        self.assertEqual(
-            flags[PENDING]["1"],
-            ["BATCHING", "CLASSIC_VIEW", "DOMAIN_LOOKUP", "LENDING", "QUEUE_SERVICE", "RELAYING", "WORKSPACE_TOUR"],
-        )
+        self.assertEqual(flags[PRODUCTION]["1"], ["BATCHING", "QUEUE_SERVICE"])
+        self.assertEqual(flags[PENDING]["1"], ["BATCHING", "DOMAIN_LOOKUP", "QUEUE_SERVICE", "WORKSPACE_TOUR"])
         self.assertNotIn("ALLOWANCE_GUARD", flags[PENDING]["137"])
         self.assertNotIn("DOMAIN_LOOKUP", flags[PENDING]["137"])
 

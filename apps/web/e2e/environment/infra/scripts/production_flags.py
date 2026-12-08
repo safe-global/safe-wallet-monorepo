@@ -18,9 +18,8 @@ PRODUCTION = "production"
 PENDING = "production+pending"
 ALL = "all"
 FLAG_MODES = (PRODUCTION, PENDING, ALL)
-# CGW runs with FF_SAFE_QUEUE_SERVICE, so the wallet must sign for the Queue Service. The wallet never reads the
-# backend-only flags, so it has no flag-off path to test for them; the stack keeps them on, as with `all`.
-STACK_ON = ("QUEUE_SERVICE", "CLASSIC_VIEW", "LENDING", "RELAYING")
+# CGW runs with FF_SAFE_QUEUE_SERVICE, so the wallet must sign for the Queue Service.
+STACK_ON = ("QUEUE_SERVICE",)
 # SECURITY_HUB stalls transaction signing in the local stack.
 STACK_OFF = ("SECURITY_HUB",)
 # A flag key ends up in an env file line, so a newline, `=` or `$` in it could set or interpolate other variables.
