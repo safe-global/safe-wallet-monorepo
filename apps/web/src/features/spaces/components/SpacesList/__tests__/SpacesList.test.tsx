@@ -207,13 +207,14 @@ describe('SpacesList — auth/expiry state rendering', () => {
       expect(queryProLockup(container)).not.toBeInTheDocument()
     })
 
-    it('swaps in the Safe Pro banner when the flag is on', () => {
+    it('shows no banner above the sign-in card when the flag is on', () => {
       setAuth(false)
       mockUseIsSafeProAnnouncementEnabled.mockReturnValue(true)
 
       const { container } = render(<SpacesList />)
 
-      expect(screen.getByTestId('safe-pro-banner')).toBeInTheDocument()
+      expect(screen.getByText('Sign in to your Workspace')).toBeInTheDocument()
+      expect(screen.queryByTestId('safe-pro-banner')).not.toBeInTheDocument()
       expect(screen.queryByText('Introducing Workspace')).not.toBeInTheDocument()
       expect(queryProLockup(container)).toBeInTheDocument()
       expect(querySafeMark(container)).not.toBeInTheDocument()

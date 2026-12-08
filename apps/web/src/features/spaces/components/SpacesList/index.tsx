@@ -39,7 +39,6 @@ import WelcomeContentCard from '@/components/common/WelcomeContentCard'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import AccountsNavigation from '@/features/myAccounts/public/components/AccountsNavigation'
 import SafeProWorkspacesBanner from '@/features/safe-pro-announcement/public/components/SafeProWorkspacesBanner'
-import SafeProBanner from '@/features/safe-pro-announcement/public/components/SafeProBanner'
 
 const AddSpaceButton = ({
   onClick,
@@ -106,14 +105,9 @@ const SignedOutState = ({ afterSignIn, redirectLoading }: { afterSignIn: () => v
     <div className={cn('shadcn-scope', isDarkMode && 'dark')}>
       {/* The page keeps its Topbar + Accounts/Workspaces tabs, so the sign-in
           card renders inline rather than as a full-screen takeover. */}
-      <div
-        className={cn(
-          'relative flex items-center justify-center pb-10',
-          isSafeProAnnouncementEnabled ? 'pt-0' : 'pt-10',
-        )}
-      >
+      <div className="relative flex items-center justify-center pt-10 pb-10">
         <div className={cn('flex w-full flex-col items-center', isSafePro ? 'max-w-116' : 'max-w-110')}>
-          {isSafeProAnnouncementEnabled ? <SafeProBanner className="mb-4" /> : <WorkspaceBanner className="mb-3" />}
+          {!isSafeProAnnouncementEnabled && <WorkspaceBanner className="mb-3" />}
 
           <div className="relative w-full">
             <div className="relative w-full rounded-lg bg-card p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.06)]">
