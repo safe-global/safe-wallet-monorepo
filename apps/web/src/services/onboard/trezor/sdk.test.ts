@@ -19,11 +19,13 @@ describe('getTrezorSdk', () => {
     jest.clearAllMocks()
   })
 
-  it('initializes Trezor Connect in auto mode so Trezor Safe 7 can connect through Trezor Suite', async () => {
+  it('initializes Trezor Connect with the app name that Trezor Suite requires for its permission prompt', async () => {
     await getTrezorSdk()
 
     expect(mockTrezorConnect.init).toHaveBeenCalledTimes(1)
-    expect(mockTrezorConnect.init).toHaveBeenCalledWith(expect.objectContaining({ coreMode: 'auto' }))
+    expect(mockTrezorConnect.init).toHaveBeenCalledWith(
+      expect.objectContaining({ manifest: expect.objectContaining({ appName: 'Safe{Wallet}' }) }),
+    )
   })
 
   it('initializes Trezor Connect only once', async () => {

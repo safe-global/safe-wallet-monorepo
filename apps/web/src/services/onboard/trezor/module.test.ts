@@ -62,6 +62,7 @@ const mockTrezorConnect = jest.requireMock('@trezor/connect-web').default as {
 jest.mock('@/config/constants', () => ({
   TREZOR_APP_URL: 'app.safe.global',
   TREZOR_EMAIL: 'support@safe.global',
+  TREZOR_APP_ICON: 'https://app.safe.global/favicons/android-chrome-192x192.png',
 }))
 
 // Mock account selection — returns the first account automatically
@@ -389,7 +390,7 @@ describe('mapTrezorError (via SDK rejection)', () => {
   it('maps Failure_ActionCancelled to ACTION_REJECTED', async () => {
     mockTrezorConnect.ethereumSignMessage.mockResolvedValueOnce({
       success: false,
-      payload: { error: 'Action cancelled', code: 'Failure_ActionCancelled' },
+      error: { message: 'Action cancelled', code: 'Failure_ActionCancelled' },
     })
 
     const provider = await createProvider()
@@ -403,7 +404,7 @@ describe('mapTrezorError (via SDK rejection)', () => {
   it('maps other errors to UNKNOWN_ERROR', async () => {
     mockTrezorConnect.ethereumSignMessage.mockResolvedValueOnce({
       success: false,
-      payload: { error: 'Firmware too old', code: 'Failure_DataError' },
+      error: { message: 'Firmware too old', code: 'Failure_DataError' },
     })
 
     const provider = await createProvider()
@@ -411,6 +412,7 @@ describe('mapTrezorError (via SDK rejection)', () => {
 
     await expect(provider.request({ method: 'eth_sign', params: [MOCK_ADDRESS, '0xtest'] })).rejects.toMatchObject({
       code: 'UNKNOWN_ERROR',
+      shortMessage: 'Firmware too old',
     })
   })
 })
