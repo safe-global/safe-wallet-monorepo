@@ -1,6 +1,13 @@
-export const QUEUE_COLUMNS = ['Nonce', 'Safe', 'Transaction', 'Details', 'Status', 'Action'] as const
+export const NOTE_COLUMN = 'Note'
+
+export const QUEUE_COLUMNS = ['Nonce', 'Safe', 'Transaction', 'Details', NOTE_COLUMN, 'Status', 'Action'] as const
 
 export type QueueColumn = (typeof QUEUE_COLUMNS)[number]
+
+/** `none`: notes are off. `inline`: the note's icon in Details. `icon`: a Note column. `text`: a wider one with the text */
+export type QueueNoteDisplay = 'none' | 'inline' | 'icon' | 'text'
+
+export const QUEUE_NOTE_WIDTHS: Record<QueueNoteDisplay, number> = { none: 0, inline: 0, icon: 68, text: 320 }
 
 /**
  * Layout B's column widths in px, the 16px cell padding included. Details has none: it takes the rest. The same in
@@ -11,6 +18,8 @@ export const QUEUE_COLUMN_WIDTHS: Record<QueueColumn, number | undefined> = {
   Safe: 160,
   Transaction: 160,
   Details: undefined,
+  // Only the note icon. The header sets the width in use
+  [NOTE_COLUMN]: QUEUE_NOTE_WIDTHS.icon,
   // Only the gauge: a 16px icon and a 5ch count (71px). Pending and expired states sit in the Action column
   Status: 104,
   // Fits "Blocked by #8888" and its arrow beside the More button (169px), the widest action
@@ -19,6 +28,14 @@ export const QUEUE_COLUMN_WIDTHS: Record<QueueColumn, number | undefined> = {
 
 /** The queue table's floor: Details at 268px, so it fits the 1002px panel of a 1280px window with the sidebar open */
 export const QUEUE_TABLE_MIN_WIDTH = 'min-w-[960px]'
+
+const NOTE_COLUMN_MIN_PANEL_WIDTH = 1050
+const NOTE_TEXT_MIN_PANEL_WIDTH = 1880
+
+export const getQueueNoteDisplay = (panelWidth: number): QueueNoteDisplay => {
+  if (panelWidth >= NOTE_TEXT_MIN_PANEL_WIDTH) return 'text'
+  return panelWidth >= NOTE_COLUMN_MIN_PANEL_WIDTH ? 'icon' : 'inline'
+}
 
 /** The columns that stay in view while the table scrolls sideways in its panel (`data-pin`, see table.module.css) */
 export const QUEUE_PINNED_COLUMNS: Partial<Record<QueueColumn, 'start' | 'end'>> = { Nonce: 'start', Action: 'end' }
