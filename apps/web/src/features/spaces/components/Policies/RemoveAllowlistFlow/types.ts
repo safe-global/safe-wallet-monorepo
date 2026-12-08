@@ -1,5 +1,5 @@
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
-import type { WithConfigurationRequests } from '../RecipientAllowlistFlow/hooks/useContinueWithRequests'
+import type { WithConfigurationRequests } from '../hooks/useContinueWithRequests'
 
 export type RemoveAllowlistFlowData = WithConfigurationRequests & {
   chainId: string

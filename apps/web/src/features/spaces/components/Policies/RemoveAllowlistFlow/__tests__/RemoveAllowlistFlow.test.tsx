@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker'
 import { render, screen } from '@/tests/test-utils'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import { TxFlowType } from '@/services/analytics/types'
+import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfiguration'
 import ReviewRemoveAllowlist from '../ReviewRemoveAllowlist'
 import RemoveAllowlistFlow, { type RemoveAllowlistFlowData } from '..'
 
@@ -14,8 +15,11 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   ),
 }))
 jest.mock('../ReviewRemoveAllowlist', () => ({ __esModule: true, default: () => null }))
+jest.mock('../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
 
 const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
+const save = jest.fn()
+const hash = () => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 
 const flowData = (): RemoveAllowlistFlowData => ({
   chainId: '11155111',
@@ -25,7 +29,10 @@ const flowData = (): RemoveAllowlistFlowData => ({
 })
 
 describe('RemoveAllowlistFlow', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save })
+  })
 
   it('reviews the removal in the scope of its Safe', () => {
     const data = flowData()
@@ -39,9 +46,30 @@ describe('RemoveAllowlistFlow', () => {
     })
   })
 
-  it('stores its configuration request once signed, and is not batchable', () => {
+  it('is not batchable, since a batched transaction has no safeTxHash to store its requests against', () => {
     render(<RemoveAllowlistFlow {...flowData()} />)
 
-    expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ onSubmit: expect.any(Function), isBatchable: false })
+    expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ isBatchable: false })
+  })
+
+  it('should, once its transaction is signed, store each configuration request with its safeTxHash', () => {
+    const data = flowData()
+    const requests = [
+      { configurations: [], root: hash() },
+      { configurations: [], root: hash() },
+    ]
+    const safeTxHash = hash()
+    render(<RemoveAllowlistFlow {...data} />)
+    const { onSubmit } = mockTxFlow.mock.calls[0][0]
+
+    onSubmit?.({
+      txId: `multisig_${data.safeAddress}_${safeTxHash}`,
+      isExecuted: false,
+      data: { ...data, configurationRequests: requests },
+    })
+
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(save).toHaveBeenNthCalledWith(1, requests[0].configurations, safeTxHash)
+    expect(save).toHaveBeenNthCalledWith(2, requests[1].configurations, safeTxHash)
   })
 })

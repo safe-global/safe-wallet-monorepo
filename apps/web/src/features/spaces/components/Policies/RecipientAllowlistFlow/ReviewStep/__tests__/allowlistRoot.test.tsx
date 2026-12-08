@@ -15,7 +15,7 @@ import * as useChainsModule from '@/hooks/useChains'
 import { useCurrentSpaceId } from '../../../../../public/hooks/useCurrentSpaceId'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { usePoliciesCreateConfigurationRequestV1Mutation } from '@/store/api/gateway/spacePolicies'
-import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfiguration'
+import { useSaveAllowlistConfiguration } from '../../../hooks/useSaveAllowlistConfiguration'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 
 jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
@@ -69,10 +69,7 @@ const buildAndSave = async () => {
   const { configurations, root } = build.result.current
   const save = renderHook(() => useSaveAllowlistConfiguration(), { wrapper })
   await act(async () => {
-    await save.result.current.save(configurations!, {
-      safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
-      isExecuted: false,
-    })
+    await save.result.current.save(configurations!, faker.string.hexadecimal({ length: 64, casing: 'lower' }))
   })
   const [[txs]] = (createMultiSendCallOnlyTx as jest.Mock).mock.calls
   return { txs, root: root! }

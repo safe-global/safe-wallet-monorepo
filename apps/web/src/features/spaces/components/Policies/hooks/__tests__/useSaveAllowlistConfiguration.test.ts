@@ -7,13 +7,9 @@ import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { getStoreInstance } from '@/store'
 import { usePoliciesCreateConfigurationRequestV1Mutation } from '@/store/api/gateway/spacePolicies'
 import { selectNotifications } from '@/store/notificationsSlice'
-import { useCurrentSpaceId } from '../../../../../public/hooks/useCurrentSpaceId'
+import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { Errors, logError } from '@/services/exceptions'
-import {
-  EXECUTED_SAVE_ATTEMPTS,
-  EXECUTED_SAVE_RETRY_DELAY_MS,
-  useSaveAllowlistConfiguration,
-} from '../useSaveAllowlistConfiguration'
+import { SAVE_ATTEMPTS, SAVE_MAX_RETRY_DELAY_MS, useSaveAllowlistConfiguration } from '../useSaveAllowlistConfiguration'
 
 jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
@@ -24,7 +20,7 @@ jest.mock('@/services/exceptions', () => ({
   ...jest.requireActual('@/services/exceptions'),
   logError: jest.fn(),
 }))
-jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
+jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
 
 const CHAIN_ID = '11155111'
 const SPACE_ID = faker.string.numeric(4)
@@ -39,7 +35,11 @@ const configurations: PolicyConfiguration[] = [
     data: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
   },
 ]
-const rootNotOpen = { status: 422, data: { message: 'The configuration root is not open on-chain' } }
+const rejected = (message: string) => ({ status: 422, data: { message } })
+const rootNotOpen = rejected('The configuration root is not open on-chain')
+const unknownTransaction = rejected('The Safe transaction is unknown for this Safe')
+const notSigned = rejected('The Safe transaction is not signed by an owner or proposed by a proposer of one')
+const ALL_RETRIES_MS = SAVE_MAX_RETRY_DELAY_MS * SAVE_ATTEMPTS
 
 const unwrap = jest.fn()
 const mutate = jest.fn()
@@ -62,7 +62,7 @@ describe('useSaveAllowlistConfiguration', () => {
 
     let saved: boolean | undefined
     await act(async () => {
-      saved = await result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: false })
+      saved = await result.current.save(configurations, SAFE_TX_HASH)
     })
 
     expect(saved).toBe(true)
@@ -74,70 +74,61 @@ describe('useSaveAllowlistConfiguration', () => {
     })
   })
 
-  it('should, when a queued request is rejected, show the save error once and resolve false', async () => {
-    unwrap.mockRejectedValue(rootNotOpen)
+  const startSave = (result: { current: ReturnType<typeof useSaveAllowlistConfiguration> }) => {
+    let saving: Promise<boolean> = Promise.resolve(false)
+    act(() => {
+      saving = result.current.save(configurations, SAFE_TX_HASH)
+    })
+    return () => saving
+  }
+
+  it('should, when a request is rejected as invalid, not retry it, and show the save error once', async () => {
+    unwrap.mockRejectedValue(notSigned)
     const shownBefore = saveErrorsShown()
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 
-    let saved: boolean | undefined
+    const saving = startSave(result)
     await act(async () => {
-      saved = await result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: false })
+      await jest.advanceTimersByTimeAsync(ALL_RETRIES_MS)
     })
 
-    expect(saved).toBe(false)
+    await expect(saving()).resolves.toBe(false)
     expect(mutate).toHaveBeenCalledTimes(1)
-    expect(logError).toHaveBeenCalledWith(Errors._655, rootNotOpen)
-    expect(selectNotifications(getStoreInstance().getState())).toEqual(
-      expect.arrayContaining([expect.objectContaining({ variant: 'error', message: SAVE_CONFIGURATION_ERROR })]),
-    )
+    expect(logError).toHaveBeenCalledWith(Errors._655, notSigned)
     expect(saveErrorsShown() - shownBefore).toBe(1)
   })
 
-  it('should, for an executed request, retry a 422 until the policy indexer sees it', async () => {
-    unwrap.mockRejectedValueOnce(rootNotOpen).mockRejectedValueOnce(rootNotOpen).mockResolvedValue({})
+  it.each([
+    ['the transaction is not indexed yet', unknownTransaction],
+    ['the root is not open on-chain yet', rootNotOpen],
+    ['the gateway fails', { status: 503 }],
+    ['the network fails', { status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' }],
+  ])('should retry until it is stored, when %s', async (_, error) => {
+    unwrap.mockRejectedValueOnce(error).mockRejectedValueOnce(error).mockResolvedValue({})
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 
-    let saving: Promise<boolean> = Promise.resolve(false)
-    act(() => {
-      saving = result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: true })
-    })
+    const saving = startSave(result)
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(EXECUTED_SAVE_RETRY_DELAY_MS * 2)
+      await jest.advanceTimersByTimeAsync(ALL_RETRIES_MS)
     })
 
-    await expect(saving).resolves.toBe(true)
+    await expect(saving()).resolves.toBe(true)
     expect(mutate).toHaveBeenCalledTimes(3)
   })
 
-  it('should, for an executed request, give up after the last attempt and show the save error once', async () => {
+  it('should give up after the last attempt and show the save error once', async () => {
     unwrap.mockRejectedValue(rootNotOpen)
     const shownBefore = saveErrorsShown()
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 
-    let saving: Promise<boolean> = Promise.resolve(true)
-    act(() => {
-      saving = result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: true })
-    })
+    const saving = startSave(result)
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(EXECUTED_SAVE_RETRY_DELAY_MS * EXECUTED_SAVE_ATTEMPTS)
+      await jest.advanceTimersByTimeAsync(ALL_RETRIES_MS)
     })
 
-    await expect(saving).resolves.toBe(false)
-    expect(mutate).toHaveBeenCalledTimes(EXECUTED_SAVE_ATTEMPTS)
+    await expect(saving()).resolves.toBe(false)
+    expect(mutate).toHaveBeenCalledTimes(SAVE_ATTEMPTS)
     expect(saveErrorsShown() - shownBefore).toBe(1)
-  })
-
-  it('should, for an executed request, not retry an error other than a 422', async () => {
-    unwrap.mockRejectedValue({ status: 503 })
-    const { result } = renderHook(() => useSaveAllowlistConfiguration())
-
-    let saved: boolean | undefined
-    await act(async () => {
-      saved = await result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: true })
-    })
-
-    expect(saved).toBe(false)
-    expect(mutate).toHaveBeenCalledTimes(1)
   })
 
   it('resolves false without a space id and posts nothing', async () => {
@@ -146,7 +137,7 @@ describe('useSaveAllowlistConfiguration', () => {
 
     let saved: boolean | undefined
     await act(async () => {
-      saved = await result.current.save(configurations, { safeTxHash: SAFE_TX_HASH, isExecuted: false })
+      saved = await result.current.save(configurations, SAFE_TX_HASH)
     })
 
     expect(saved).toBe(false)

@@ -4,7 +4,7 @@ import { TxFlow } from '@/components/tx-flow/TxFlow'
 import { TxFlowType } from '@/services/analytics/types'
 import { FLOW_SUBTITLE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import RecipientAllowlistIcon from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecipientAllowlistIcon'
-import { useSaveRequestsAfterSigning } from '../RecipientAllowlistFlow/hooks/useSaveRequestsAfterSigning'
+import { useSaveRequestsAfterSigning } from '../hooks/useSaveRequestsAfterSigning'
 import ReviewRemoveAllowlist from './ReviewRemoveAllowlist'
 import type { RemoveAllowlistFlowData } from './types'
 

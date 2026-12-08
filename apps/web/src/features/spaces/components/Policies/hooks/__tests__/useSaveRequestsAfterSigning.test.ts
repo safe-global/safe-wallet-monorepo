@@ -36,18 +36,18 @@ describe('useSaveRequestsAfterSigning', () => {
     result.current({ txId: txIdOf(safeTxHash), isExecuted: false, data: { configurationRequests: requests } })
 
     expect(save).toHaveBeenCalledTimes(2)
-    expect(save).toHaveBeenNthCalledWith(1, requests[0].configurations, { safeTxHash, isExecuted: false })
-    expect(save).toHaveBeenNthCalledWith(2, requests[1].configurations, { safeTxHash, isExecuted: false })
+    expect(save).toHaveBeenNthCalledWith(1, requests[0].configurations, safeTxHash)
+    expect(save).toHaveBeenNthCalledWith(2, requests[1].configurations, safeTxHash)
   })
 
-  it('tells the store the transaction executed', () => {
+  it('should store the request of an executed transaction too', () => {
     const safeTxHash = hash()
     const only = request()
     const { result } = renderHook(() => useSaveRequestsAfterSigning())
 
     result.current({ txId: txIdOf(safeTxHash), isExecuted: true, data: { configurationRequests: [only] } })
 
-    expect(save).toHaveBeenCalledWith(only.configurations, { safeTxHash, isExecuted: true })
+    expect(save).toHaveBeenCalledWith(only.configurations, safeTxHash)
   })
 
   it('stores nothing without a multisig transaction id', () => {

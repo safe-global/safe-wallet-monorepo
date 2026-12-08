@@ -21,7 +21,7 @@ import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import CreateRecipientAllowlistPolicy from '../CreateStep'
 import ReviewRecipientAllowlist from '../ReviewStep'
 import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
-import { useSaveRequestsAfterSigning } from '../hooks/useSaveRequestsAfterSigning'
+import { useSaveRequestsAfterSigning } from '../../hooks/useSaveRequestsAfterSigning'
 import { toAllowlistEditValues } from '../utils/allowlistEdit'
 import type { RecipientAllowlistFlowData } from '../types'
 

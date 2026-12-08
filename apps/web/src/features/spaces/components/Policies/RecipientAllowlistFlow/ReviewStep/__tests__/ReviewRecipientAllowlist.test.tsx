@@ -213,6 +213,7 @@ const built = (guardState?: PolicyGuardState) => {
     configurations: setup.configurations,
     root: setup.root,
     txs: setup.txs,
+    requests: setup.requests,
   })
 }
 

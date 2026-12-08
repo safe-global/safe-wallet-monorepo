@@ -9,12 +9,11 @@ export const useSaveRequestsAfterSigning = <T extends WithConfigurationRequests>
   const { save } = useSaveAllowlistConfiguration()
 
   return useCallback<SubmitCallbackWithData<T>>(
-    ({ txId, isExecuted, data } = {}) => {
+    ({ txId, data } = {}) => {
       const safeTxHash = txId ? getSafeTxHashFromTxId(txId) : undefined
       const requests = data?.configurationRequests ?? []
       if (!safeTxHash) return
-      const transaction = { safeTxHash, isExecuted: Boolean(isExecuted) }
-      for (const { configurations } of requests) void save(configurations, transaction)
+      for (const { configurations } of requests) void save(configurations, safeTxHash)
     },
     [save],
   )
