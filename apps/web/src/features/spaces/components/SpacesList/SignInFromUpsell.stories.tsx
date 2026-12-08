@@ -4,7 +4,6 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { linkTo } from '@storybook/addon-links'
 import { mswLoader } from 'msw-storybook-addon'
 import { Check } from 'lucide-react'
-import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import Spaces from '@/pages/welcome/spaces'
 import { createMockStory } from '@/stories/mocks/createMockStory'
@@ -19,23 +18,20 @@ const PRO_BENEFITS = [
 ]
 
 const ProContext = () => (
-  <div className="flex flex-col gap-6">
-    <Typography variant="h2" className="font-bold tracking-tight">
-      {highlightSafePro('Collaborate on your Safe accounts with Safe Pro.')}
-    </Typography>
-    <div className="flex flex-col gap-4">
+  <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {PRO_BENEFITS.map((benefit) => (
         <div key={benefit} className="flex flex-row items-center gap-2">
-          <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-background-light-hover)]">
-            <Check className="size-4 text-badge-dot-success" strokeWidth={1.5} />
-          </div>
-          <Typography variant="paragraph-large" className="font-medium text-foreground">
+          <Check className="size-4 shrink-0 text-foreground" strokeWidth={2} />
+          <Typography variant="paragraph-small" className="text-foreground">
             {benefit}
           </Typography>
         </div>
       ))}
     </div>
-    <Typography color="muted">14 days of Business free. No card.</Typography>
+    <Typography variant="paragraph-small" color="muted">
+      14 days of Business free. No card.
+    </Typography>
   </div>
 )
 
@@ -52,7 +48,7 @@ const useSignInLayout = (fromUpsell: boolean) => {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   useEffect(() => {
     const el = document.createElement('div')
-    el.style.cssText = 'flex: 0 0 528px; padding: 40px 24px 40px 40px; display: flex; align-items: center'
+    el.className = 'flex w-116 shrink-0 items-center bg-muted p-10'
     const timer = setInterval(() => {
       const title = findSignInTitle()
       const column = title?.closest<HTMLElement>('.max-w-116')
@@ -62,16 +58,16 @@ const useSignInLayout = (fromUpsell: boolean) => {
       if (!fromUpsell) return
       title.dataset.signInTitle = ''
       if (title.textContent !== UPSELL_TITLE) title.textContent = UPSELL_TITLE
-      column.style.flex = '0 0 464px'
       const card = title.closest<HTMLElement>('.bg-card')
       if (card) Object.assign(card.style, { boxShadow: 'none', background: 'transparent' })
-      // One white surface: the row becomes the card, the sign-in sits in its right half.
+      // One card: the pitch on the muted left half, the unchanged sign-in on the white right half.
       Object.assign(column.parentElement.style, {
         width: 'fit-content',
         margin: '24px auto 40px',
         padding: '0',
         gap: '0',
         alignItems: 'stretch',
+        overflow: 'hidden',
         background: 'var(--card)',
         borderRadius: '24px',
         boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)',
@@ -98,7 +94,7 @@ const SignInPage = ({ fromUpsell }: { fromUpsell: boolean }) => {
         if (!fromUpsell || !button || !/Connect wallet|Continue with/.test(button.textContent ?? '')) return
         event.preventDefault()
         event.stopPropagation()
-        linkTo('Prototypes/Safe Pro tab, one message at a time', 'No Workspace')()
+        linkTo('Prototypes/Workspace setup after an upsell', 'Clickable')()
       }}
     >
       <Spaces />
