@@ -13,7 +13,7 @@ import { pendingTxBuilder } from '@/tests/builders/pendingTx'
 import {
   multisigExecutionInfoBuilder,
   multisigTransactionBuilder,
-  queuedTransactionItem,
+  spaceQueuedTransactionItem,
 } from '@/tests/builders/queuedTransaction'
 import {
   multisigConfirmationBuilder,
@@ -30,7 +30,7 @@ const row = mockFullySignedPendingAllowlist()
 const TX_ID = getPendingTxId(row)
 
 const queuedItem = (id: string, nonce: number) =>
-  queuedTransactionItem(
+  spaceQueuedTransactionItem(
     multisigTransactionBuilder()
       .with({ id, executionInfo: multisigExecutionInfoBuilder().with({ nonce }).build() })
       .build(),

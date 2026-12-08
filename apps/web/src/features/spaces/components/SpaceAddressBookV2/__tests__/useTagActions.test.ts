@@ -106,8 +106,8 @@ describe('useTagActions', () => {
 
   describe('onRename', () => {
     it('explains an invalid name without a request', async () => {
-      expect(await setup().tagActions.onRename(vendor, 'Signer')).toEqual({
-        error: "'Signer' is added automatically and can't be used as a tag name",
+      expect(await setup().tagActions.onRename(vendor, 'Vendor!')).toEqual({
+        error: 'Tags can only contain letters, numbers, spaces and the characters - _ & /',
       })
       expect(mockRenameTag).not.toHaveBeenCalled()
     })

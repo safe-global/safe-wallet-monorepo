@@ -8,10 +8,10 @@ import { useAppDispatch, useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
 import { showNotification } from '@/store/notificationsSlice'
 import { selectPendingTxs, type PendingTxsState } from '@/store/pendingTxsSlice'
-import { isSignableBy, isTransactionQueuedItem } from '@/utils/transaction-guards'
+import { isSignableBy } from '@/utils/transaction-guards'
 import { useCurrentSpaceId } from '../public/hooks/useCurrentSpaceId'
 import { useIsActiveMember } from '../public/hooks/useSpaceMembers'
-import { useSpaceQueue, type SpaceQueue } from './useSpaceQueue'
+import { isSpaceQueuedTransaction, useSpaceQueue, type SpaceQueue } from './useSpaceQueue'
 
 // Module scope: Space pages each mount their own AuthState, and a page change must not toast again
 const notifiedTxIds = new Set<string>()
@@ -20,7 +20,7 @@ const seenQueues = new Set<string>()
 
 const getTxIdsAwaitingSignature = (queue: SpaceQueue, walletAddress: string, pendingTxs: PendingTxsState): string[] =>
   queue.sections
-    .flatMap((safe) => safe.chains.flatMap((chain) => chain.items.filter(isTransactionQueuedItem)))
+    .flatMap((safe) => safe.chains.flatMap((chain) => chain.items.filter(isSpaceQueuedTransaction)))
     .filter(
       ({ transaction }) =>
         transaction.txStatus === TransactionStatus.AWAITING_CONFIRMATIONS &&

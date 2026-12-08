@@ -1,13 +1,13 @@
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { SpaceQueueSection } from '../../../hooks/useSpaceQueue'
 import { getChainKey, getQueueGroups, getQueueUnits } from './queueGroups'
 import { buildGroupedQueueList, buildQueueList } from './queueList'
 
 const PROPOSED_AT = faker.date.past().getTime()
 
-const transactionItem = (nonce: number, conflictType: TransactionQueuedItem['conflictType'] = 'None') =>
+const transactionItem = (nonce: number, conflictType: SpaceTransactionQueuedItem['conflictType'] = 'None') =>
   ({
     type: 'TRANSACTION',
     conflictType,
@@ -18,7 +18,7 @@ const transactionItem = (nonce: number, conflictType: TransactionQueuedItem['con
       txInfo: { type: 'Custom', isCancellation: false },
       executionInfo: { type: 'MULTISIG', nonce, confirmationsRequired: 1, confirmationsSubmitted: 1 },
     },
-  }) as TransactionQueuedItem
+  }) as SpaceTransactionQueuedItem
 
 describe('buildQueueList', () => {
   const safeA = checksumAddress(faker.finance.ethereumAddress())
