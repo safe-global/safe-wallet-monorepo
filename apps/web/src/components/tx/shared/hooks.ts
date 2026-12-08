@@ -39,6 +39,7 @@ import { useAppDispatch, useAppSelector } from '@/store'
 import { selectCurrency } from '@/store/settingsSlice'
 import type { SignerWallet } from '@/components/common/WalletProvider/WalletContext'
 import { supportsNestedTxEnvelope, type NestedTxEnvelope } from '@/services/tx/nestedTxEnvelope'
+import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 
 // The in-app nested signer only ever proposes in its parent
 const executesImmediately = (signer: SignerWallet): boolean =>
@@ -85,6 +86,7 @@ export const useTxActions = (): TxActions => {
     nestedChildTx?: NestedTxEnvelope
   }>
   const nestedChildTx = flowData?.nestedChildTx
+  const getWorkspaceNote = useGetWorkspaceNoteProposal()
 
   return useMemo<TxActions>(() => {
     // While a scoped Safe's SafeState is still loading, `safe` is `defaultSafeInfo` — the scope's own
@@ -104,6 +106,7 @@ export const useTxActions = (): TxActions => {
         numberSignatures: safe.threshold,
         currency,
         dispatch,
+        scope,
       })
 
     const _propose = async (sender: string, safeTx: SafeTransaction, origin?: string) => {
@@ -116,6 +119,7 @@ export const useTxActions = (): TxActions => {
         scope,
         nestedTransaction: nestedChildTx,
         declared,
+        workspaceNote: getWorkspaceNote(),
       })
     }
 
@@ -183,11 +187,14 @@ export const useTxActions = (): TxActions => {
             scope,
             nestedTransaction: nestedChildTx,
             declared,
+            workspaceNote: getWorkspaceNote(),
           })
           return { txId: nestedTxId, isNestedSigning: true }
         }
 
         const id = txId || (carriesEnvelope ? undefined : (await _propose(signer.address, txToSign, origin)).txId)
+        // With an envelope the parent proposes the new child tx, so its note goes along
+        const childWorkspaceNote = carriesEnvelope && !txId ? getWorkspaceNote() : undefined
         const signedTxId = await dispatchOnChainSigning(
           txToSign,
           id,
@@ -200,6 +207,7 @@ export const useTxActions = (): TxActions => {
           safe.version,
           scope,
           signer.isSafe ? declared : undefined,
+          childWorkspaceNote,
         )
         return { txId: signedTxId, isNestedSigning: viaSafe }
       }
@@ -292,6 +300,7 @@ export const useTxActions = (): TxActions => {
         safe.version,
         scope,
         signer.isSafe ? declared : undefined,
+        viaSafe && !txId ? getWorkspaceNote() : undefined,
       )
 
       return { txId: executedTxId, isExecuted: executed }
@@ -311,6 +320,7 @@ export const useTxActions = (): TxActions => {
     currency,
     nestedChildTx,
     declared,
+    getWorkspaceNote,
   ])
 }
 
