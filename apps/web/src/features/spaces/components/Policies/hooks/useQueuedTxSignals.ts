@@ -7,8 +7,8 @@ import {
 import { isSamePolicySafe } from '@safe-global/views/features/spaces/components/Policies/types'
 import { useAppSelector, type RootState } from '@/store'
 import { PendingStatus, selectPendingTxs } from '@/store/pendingTxsSlice'
-import { isMultisigDetailedExecutionInfo, isTransactionQueuedItem } from '@/utils/transaction-guards'
-import { selectSpaceQueuePage, toSpaceQueue } from '../../../hooks/useSpaceQueue'
+import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
+import { isSpaceQueuedTransaction, selectSpaceQueuePage, toSpaceQueue } from '../../../hooks/useSpaceQueue'
 import { getPendingTxId } from '../utils/mapPendingPolicies'
 import { PENDING_TX_OUTCOME_BY_STATUS } from '../utils/pendingTxOutcome'
 import type { QueuedPolicy } from './useActivatingPolicies'
@@ -56,7 +56,7 @@ export const useQueuedTxSignals = (rows: QueuedPolicy[], spaceId: string | null)
       new Set(
         queue.sections.flatMap((section) =>
           section.chains.flatMap((chain) =>
-            chain.items.filter(isTransactionQueuedItem).map((item) => item.transaction.id.toLowerCase()),
+            chain.items.filter(isSpaceQueuedTransaction).map((item) => item.transaction.id.toLowerCase()),
           ),
         ),
       ),

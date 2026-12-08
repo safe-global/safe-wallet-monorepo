@@ -2,12 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { withMockProvider } from '@/storybook/decorators'
 import { safeFixtures } from '../../../../../../../config/test/msw/fixtures'
-import TxNote from './index'
+import PublicNote from './index'
 
 const safeData = safeFixtures.efSafe
 
-// TxNote renders the note attached to a transaction, with a tooltip crediting
-// the proposer. It renders nothing when the details carry no note.
 const createTxDetails = (note: string): TransactionDetails => ({
   safeAddress: safeData.address.value,
   txId: 'multisig_0x9fC3_0xnote1',
@@ -50,14 +48,14 @@ const createTxDetails = (note: string): TransactionDetails => ({
 })
 
 const meta = {
-  title: 'Features/TxNotes/TxNote',
-  component: TxNote,
+  title: 'Features/TxNotes/PublicNote',
+  component: PublicNote,
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
   },
   decorators: [withMockProvider({ shadcn: true, withPaper: true })],
-} satisfies Meta<typeof TxNote>
+} satisfies Meta<typeof PublicNote>
 
 export default meta
 type Story = StoryObj<typeof meta>
