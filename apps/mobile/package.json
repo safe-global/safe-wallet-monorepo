@@ -109,7 +109,7 @@
     "expo-image": "~55.0.6",
     "expo-linear-gradient": "~55.0.8",
     "expo-linking": "~55.0.7",
-    "expo-router": "~55.0.5",
+    "expo-router": "patch:expo-router@npm%3A55.0.5#~/.yarn/patches/expo-router-npm-55.0.5-d259df2280.patch",
     "expo-splash-screen": "~55.0.10",
     "expo-status-bar": "~55.0.4",
     "expo-system-ui": "~55.0.9",
