@@ -19,8 +19,7 @@ tags:
 - assertVisible:
     id: 'pending-tx-list'
 
-# Tap on the setFallbackHandler transaction card (nonce 21) — targeted by txId so queue growth
-# can't push the tap under the sticky header
+# setFallbackHandler at nonce 21, by txId: a text tap can land under the sticky header
 - runFlow:
     file: '../../../../utils/components/pending-tx/tap-tx-card.yml'
     env:

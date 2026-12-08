@@ -24,8 +24,7 @@ tags:
 - assertVisible:
     id: 'pending-tx-list'
 
-# Malicious 3-action multiSend at nonce 15. The queue has three "3 actions" batches (benign,
-# warn, malicious), so a text match can't tell them apart — targeted by txId
+# Nonce 15: three "3 actions" batches are queued, so only the txId identifies this one
 - runFlow:
     file: ../../../../utils/components/pending-tx/tap-tx-card.yml
     env:

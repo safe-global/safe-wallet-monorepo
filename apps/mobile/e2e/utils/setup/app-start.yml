@@ -56,18 +56,15 @@ env:
     when:
       true: '${IS_DEV_MODE == "true"}'
     commands:
-      # Dev builds only: the dev launcher lists the Metro server. Release builds have no dev
-      # launcher, so these steps never run there.
+      # Only dev builds show the dev launcher
       - runFlow:
           when:
             visible:
               text: 'http.*'
           commands:
-            # Open Metro through a dev-client link instead of tapping the server entry.
-            # disableOnboarding=1 skips the dev menu intro that clearState brings back on
-            # every launch.
+            # disableOnboarding=1 skips the dev menu intro that clearState brings back
             - openLink: 'exp+safe-mobileapp://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081%2F%3FdisableOnboarding%3D1'
-            # The hidden TestCtrls triggers render once the JS bundle is loaded (can take >15s)
+            # TestCtrls render once the JS bundle has loaded
             - extendedWaitUntil:
                 visible:
                   id: 'e2eOnboardedAccount'

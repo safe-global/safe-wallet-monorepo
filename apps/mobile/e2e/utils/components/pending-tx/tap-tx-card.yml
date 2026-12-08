@@ -30,8 +30,7 @@ tags:
     when:
       true: ${!output.useTapId}
     commands:
-      # Scroll instead of a plain wait: in a long queue the card can be below the fold, or not
-      # rendered yet by the list. scrollUntilVisible also waits while the list loads.
+      # Scroll, not wait: in a long queue the card can be off-screen or not rendered yet
       - scrollUntilVisible:
           element:
             text: '${WAIT_FOR}'
