@@ -1,1 +1,0 @@
-export { ReportsNotices } from './ReportsNotices'

@@ -1,4 +1,4 @@
-import { ReportsPage } from '@safe-global/views/features/spaces/components/Reports/ReportsPage'
+import { ReportsPage } from '@safe-global/views/features/spaces/components/Reports/ReportsPage/ReportsPage'
 import { cn } from '@safe-global/views/utils/cn'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import AuthState from '../AuthState'

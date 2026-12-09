@@ -8,10 +8,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { ChangeValue } from '../ChangeValue'
+import { ChangeValue } from '../ChangeValue/ChangeValue'
 import { lockedCurrencyHint } from '../copy'
-import { CopyableValue } from '../CopyValueButton'
-import { ReportBreakdownRows } from '../ReportBreakdownRows'
+import { CopyableValue } from '../CopyValueButton/CopyableValue'
+import { ReportBreakdownRows } from '../ReportBreakdownRows/ReportBreakdownRows'
 import { RowToggle, rowClickProps } from '../RowToggle'
 import type { BreakdownView, ReportRow } from '../types'
 
