@@ -39,6 +39,8 @@ export class TxReviewPage {
   readonly executeButton: Locator
   /** The spending-limit review has no signing step, only this button */
   readonly spendingLimitExecuteButton: Locator
+  /** The alerts of the review: a failed check before the execution, or a submit that failed */
+  readonly errors: Locator
   /** The success screen's status: "processed" once mined, "successful" once indexed */
   readonly status: Locator
   readonly submitActions: Locator
@@ -90,6 +92,7 @@ export class TxReviewPage {
     this.sponsoredTxsCounter = page.getByTestId('sponsored-txs-counter').or(page.getByTestId('sponsored-quota'))
     this.executeButton = page.getByTestId('combo-submit-execute')
     this.spendingLimitExecuteButton = page.getByRole('button', { name: 'Execute', exact: true })
+    this.errors = page.getByTestId('error-message')
     this.status = page.getByTestId('transaction-status')
     this.submitActions = page.getByTestId('combo-submit-dropdown')
     this.signChoice = page.getByRole('menuitem', { name: 'Sign', exact: true })

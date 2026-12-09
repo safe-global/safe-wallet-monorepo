@@ -1,9 +1,11 @@
 import { type Page } from '@playwright/test'
-import { Wallet, parseUnits } from 'ethers'
+import { Wallet, ZeroAddress, parseUnits } from 'ethers'
 import { confirmationsOf } from '../../src/api/transaction-items'
 import type { SafeApiClient } from '../../src/api/safe-api-client'
+import { tokenBalanceOf } from '../../src/chain/balances'
 import {
   RECIPIENT_PERMISSION,
+  expireConfigurationRequest,
   mineBlockAt,
   readConfigurationRequest,
   readGuardSlots,
@@ -20,8 +22,12 @@ import {
   ERC20_TRANSFER_POLICY,
   POLICY_GUARD,
   changeRootOf,
+  cleanupRootOf,
   installPolicyEngine,
   registerAllowlist,
+  registerAppliedRemoval,
+  registerRemovedGuard,
+  removalRootOf,
   seedAllowlist,
 } from '../../src/seed/policy-guard'
 import { type SeededSafe, seedSafe } from '../../src/seed/safe'
@@ -39,6 +45,8 @@ const CGW_POLICY_CACHE_TIMEOUT_MS = 90_000
 const SETUP_CALLS = [/configureImmediately/, /setGuard/, /setModuleGuard/, /setFallbackHandler/]
 const REQUEST_CALLS = [/requestConfiguration/]
 const APPLY_CALLS = [/applyConfiguration/]
+const REMOVAL_REQUEST_CALLS = [/requestConfiguration/, /requestConfiguration/]
+const REMOVE_GUARD_CALLS = [/setGuard/, /setModuleGuard/, /setFallbackHandler/, /applyConfiguration/]
 
 type OwnerSetup = { owners: OwnerName[]; threshold: number }
 type Recipient = { address: string }
@@ -298,5 +306,234 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(review.continueButton).toBeVisible()
     await expect(safeShield.policyRefusal).toBeVisible()
     await expect(safeShield.policyPass).toHaveCount(0)
+  })
+
+  test('should, when the allowlist is active, move a token to a listed recipient and refuse to move it to another recipient', async ({
+    safePage,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const allowed = { address: journey.newAddress() }
+    const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER, { allowlisted: [allowed] })
+    const notListed = journey.newAddress()
+    const seeded = parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals)
+    const sent = parseUnits(USDC_TRANSFER, SEPOLIA_USDC.decimals)
+
+    const home = new HomePage(safePage)
+    const sendTokens = new SendTokensPage(safePage)
+    const review = new TxReviewPage(safePage)
+    const safeShield = new SafeShieldPage(safePage)
+    await home.goto(safe.prefixedAddress, workspaceId)
+    await sendTokens.open()
+    await sendTokens.selectToken(SEPOLIA_USDC.symbol)
+    await sendTokens.fillTransfer({ recipient: allowed.address, amount: USDC_TRANSFER })
+    await sendTokens.nextButton.click()
+    await expect(safeShield.policyPass).toBeVisible()
+    await review.signAndExecute()
+    await review.waitForIndexing()
+
+    expect(
+      await tokenBalanceOf(env, { token: SEPOLIA_USDC.address, holder: allowed.address }),
+      'The listed recipient did not get the transfer',
+    ).toBe(sent)
+
+    await home.goto(safe.prefixedAddress, workspaceId)
+    await sendTokens.open()
+    await sendTokens.selectToken(SEPOLIA_USDC.symbol)
+    await sendTokens.fillTransfer({ recipient: notListed, amount: USDC_TRANSFER })
+    await sendTokens.nextButton.click()
+    await expect(safeShield.policyRefusal).toBeVisible()
+    await review.sign()
+    await expect(review.errors.filter({ hasText: 'This transaction will most likely fail' })).toBeVisible()
+    await review.execute()
+
+    await expect(review.errors.filter({ hasText: 'Could not submit the transaction' })).toBeVisible()
+    expect(
+      await tokenBalanceOf(env, { token: SEPOLIA_USDC.address, holder: notListed }),
+      'The guard let the transfer reach a recipient that is not listed',
+    ).toBe(0n)
+    expect(
+      await tokenBalanceOf(env, { token: SEPOLIA_USDC.address, holder: safe.address }),
+      'The Safe did not keep the tokens of the refused transfer',
+    ).toBe(seeded - sent)
+  })
+
+  test('should, when an owner requests the removal, applies it after the delay and removes the guard, leave the Safe without a guard and the Workspace without a policy', async ({
+    safePage,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const recipient = newRecipient()
+    const inForce = { token: SEPOLIA_USDC.address, recipients: [recipient.address] }
+    const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER, { allowlisted: [recipient] })
+    const removal = { guard: POLICY_GUARD, safe: safe.address, root: removalRootOf(safe.address, inForce) }
+    const cleanup = { guard: POLICY_GUARD, safe: safe.address, root: cleanupRootOf(safe.address) }
+
+    const policies = new PoliciesPage(safePage)
+    const allowlist = new RecipientAllowlistPage(safePage)
+    const review = new TxReviewPage(safePage)
+    await policies.goto(workspaceId)
+    await allowlist.openPanel(safe.address)
+    await allowlist.removeButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REMOVAL_REQUEST_CALLS)
+    await review.signAndExecute()
+
+    await expect
+      .poll(() => readConfigurationRequest(env, removal), { message: 'The guard holds no request of the removal' })
+      .toBeGreaterThan(0)
+    const readyAt = await readConfigurationRequest(env, removal)
+    expect(await readConfigurationRequest(env, cleanup), 'The guard holds no request of the clean-up').toBe(readyAt)
+
+    await registerAllowlist(safe, {
+      allowlist: inForce,
+      roots: [
+        { root: removal.root, readyAt, status: 'PENDING' },
+        { root: cleanup.root, readyAt, status: 'PENDING' },
+      ],
+    })
+    await reloadUntilCgwServes(policies, workspaceId, async () => {
+      await allowlist.openPanel(safe.address, 'removal')
+      await expect(allowlist.disabledPanelAction).toBeVisible({ timeout: 5_000 })
+    })
+    await expect(allowlist.reviewTransactionButton).toHaveCount(0)
+
+    await mineBlockAt(env, readyAt)
+    await safePage.clock.setSystemTime(new Date((readyAt + 1) * 1000))
+    await allowlist.closePanel()
+    await allowlist.openPanel(safe.address, 'removal')
+    await allowlist.reviewTransactionButton.click()
+    await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
+    await review.signAndExecute()
+
+    await expect
+      .poll(() => readConfigurationRequest(env, removal), { message: 'The guard did not apply the removal' })
+      .toBe(0)
+    expect(await permissionOf(journey, safe, recipient)).toBe(RECIPIENT_PERMISSION.NONE)
+
+    await registerAppliedRemoval(safe, {
+      roots: [
+        { root: removal.root, readyAt, status: 'APPLIED' },
+        { root: cleanup.root, readyAt, status: 'PENDING' },
+      ],
+    })
+    await reloadUntilCgwServes(policies, workspaceId, async () => {
+      await allowlist.openPanel(safe.address, 'guard-removal')
+      await expect(allowlist.removeGuardButton).toBeEnabled({ timeout: 5_000 })
+    })
+    await expect(allowlist.panel).toContainText("this Safe account can't send anything")
+
+    await allowlist.removeGuardButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REMOVE_GUARD_CALLS)
+    await review.signAndExecute()
+
+    await expect
+      .poll(() => readGuardSlots(env, safe.address), { message: 'The Safe still has the guard' })
+      .toEqual({ transactionGuard: ZeroAddress, moduleGuard: ZeroAddress })
+    expect(await readConfigurationRequest(env, cleanup), 'The guard did not apply the clean-up').toBe(0)
+
+    await registerRemovedGuard(safe, {
+      roots: [
+        { root: removal.root, readyAt, status: 'APPLIED' },
+        { root: cleanup.root, readyAt, status: 'APPLIED' },
+      ],
+    })
+    await reloadUntilCgwServes(policies, workspaceId, async () => {
+      await expect(allowlist.setPolicyButton).toBeVisible({ timeout: 5_000 })
+    })
+  })
+
+  test('should, when a requested edit is not applied before it expires, show it as expired and keep the rules in force', async ({
+    safePage,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const current = newRecipient()
+    const added = newRecipient()
+    const inForce = { token: SEPOLIA_USDC.address, recipients: [current.address] }
+    const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER, { allowlisted: [current] })
+    const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added.address] })
+    const request = { guard: POLICY_GUARD, safe: safe.address, root }
+
+    const policies = new PoliciesPage(safePage)
+    const allowlist = new RecipientAllowlistPage(safePage)
+    const review = new TxReviewPage(safePage)
+    await policies.goto(workspaceId)
+    await expect(allowlist.row(safe.address)).toContainText('Active')
+    await allowlist.startFromAddPolicy()
+    await allowlist.selectSafe(SAFE_NAME)
+    await expect(allowlist.allowChip(SEPOLIA_USDC.symbol)).toHaveAttribute('aria-pressed', 'true')
+    await allowlist.addRecipient(SEPOLIA_USDC.symbol, added.address)
+    await allowlist.nextButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await review.signAndExecute()
+    await expect
+      .poll(() => readConfigurationRequest(env, request), { message: 'The guard holds no request of the edit' })
+      .toBeGreaterThan(0)
+
+    const readyAt = await expireConfigurationRequest(env, request)
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt, status: 'PENDING' }] })
+
+    await reloadUntilCgwServes(policies, workspaceId, async () => {
+      await expect(allowlist.changeRows(safe.address)).toContainText('Expired', { timeout: 5_000 })
+    })
+    await allowlist.openPanel(safe.address, 'edit')
+    await expect(allowlist.panel).toContainText('Your changes expired')
+    await expect(allowlist.panel).toContainText('The current rules stay in place.')
+    await expect(allowlist.discardButton).toBeEnabled()
+    await expect(allowlist.reviewTransactionButton).toHaveCount(0)
+    expect(await permissionOf(journey, safe, added)).toBe(RECIPIENT_PERMISSION.NONE)
+    expect(await permissionOf(journey, safe, current)).toBe(RECIPIENT_PERMISSION.ALWAYS)
+  })
+
+  test('should, when a requested removal is not applied before it expires, show it as expired and keep the allowlist active', async ({
+    safePage,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const recipient = newRecipient()
+    const inForce = { token: SEPOLIA_USDC.address, recipients: [recipient.address] }
+    const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER, { allowlisted: [recipient] })
+    const removal = { guard: POLICY_GUARD, safe: safe.address, root: removalRootOf(safe.address, inForce) }
+    const cleanup = { guard: POLICY_GUARD, safe: safe.address, root: cleanupRootOf(safe.address) }
+
+    const policies = new PoliciesPage(safePage)
+    const allowlist = new RecipientAllowlistPage(safePage)
+    const review = new TxReviewPage(safePage)
+    await policies.goto(workspaceId)
+    await allowlist.openPanel(safe.address)
+    await allowlist.removeButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REMOVAL_REQUEST_CALLS)
+    await review.signAndExecute()
+    await expect
+      .poll(() => readConfigurationRequest(env, removal), { message: 'The guard holds no request of the removal' })
+      .toBeGreaterThan(0)
+
+    const removalReadyAt = await expireConfigurationRequest(env, removal)
+    const cleanupReadyAt = await expireConfigurationRequest(env, cleanup)
+    await registerAllowlist(safe, {
+      allowlist: inForce,
+      roots: [
+        { root: removal.root, readyAt: removalReadyAt, status: 'PENDING' },
+        { root: cleanup.root, readyAt: cleanupReadyAt, status: 'PENDING' },
+      ],
+    })
+
+    await reloadUntilCgwServes(policies, workspaceId, async () => {
+      await expect(allowlist.changeRows(safe.address)).toContainText('Expired', { timeout: 5_000 })
+    })
+    await allowlist.openPanel(safe.address, 'removal')
+    await expect(allowlist.panel).toContainText('Your removal expired')
+    await expect(allowlist.panel).toContainText('so the allowlist stays active.')
+    await expect(allowlist.discardButton).toBeEnabled()
+    await expect(allowlist.reviewTransactionButton).toHaveCount(0)
+    expect(await readGuardSlots(env, safe.address)).toEqual({
+      transactionGuard: POLICY_GUARD,
+      moduleGuard: POLICY_GUARD,
+    })
+    expect(await permissionOf(journey, safe, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
   })
 })
