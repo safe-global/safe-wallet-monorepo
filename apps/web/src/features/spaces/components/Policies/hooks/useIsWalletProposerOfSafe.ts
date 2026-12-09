@@ -7,9 +7,7 @@ export const useIsWalletProposerOfSafe = (
   { skip = false }: { skip?: boolean } = {},
 ): boolean | undefined => {
   const wallet = useWallet()
-  const { currentData, isError } = useProposers(safe, { skip: skip || !wallet })
+  const { currentData } = useProposers(safe, { skip: skip || !wallet })
 
-  if (currentData) return hasDelegate(currentData, wallet?.address)
-
-  return isError ? false : undefined
+  return currentData ? hasDelegate(currentData, wallet?.address) : undefined
 }

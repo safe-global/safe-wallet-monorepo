@@ -108,18 +108,26 @@ describe('useIsWalletProposerOfSafe', () => {
     expect(result.current).toBeUndefined()
   })
 
-  it('should, when the request for the proposers fails, return false', async () => {
+  it('should, when the request for the proposers fails, return undefined', async () => {
     const safe = { chainId: '1', address: fakerChecksummedAddress() }
     const queueServiceChain = chainBuilder()
       .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
       .build()
     mockWallet({ address: fakerChecksummedAddress() })
     useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
-    server.use(http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => new HttpResponse(null, { status: 500 })))
+    const requestedProposers = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => {
+        requestedProposers()
+        return new HttpResponse(null, { status: 500 })
+      }),
+    )
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
+    await waitFor(() => expect(requestedProposers).toHaveBeenCalledTimes(1))
+    await advanceClock(1_000)
 
-    await waitFor(() => expect(result.current).toBe(false))
+    expect(result.current).toBeUndefined()
   })
 
   it('should, when told to skip, send no request and return undefined', async () => {
