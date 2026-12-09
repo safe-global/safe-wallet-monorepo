@@ -1,0 +1,44 @@
+import type { CancellableChange } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import { delayedChangeOf, type AllowlistRow } from './allowlistStatus'
+import type { GuardRemovalCleanup } from './mapDelayedGuardRequests'
+
+export type CancelledRoot = {
+  root: string
+  /** The request the root belongs to; a removal requests a second root for its clean-up. */
+  of: CancellableChange | 'cleanup'
+}
+
+export type CancelAllowlistRequest = {
+  change: CancellableChange
+  /** In the order the cancel invalidates them. */
+  roots: CancelledRoot[]
+  /** The nonce of the queued apply, which the cancel takes so that only one of the two can execute. */
+  nonce?: number
+}
+
+const getRequestedChange = (
+  policy: AllowlistRow,
+): { operation: 'create' | 'update' | 'remove'; root?: string; nonce?: number } | undefined => {
+  if (policy.status === 'active') return policy.scheduledChange
+  if (policy.status === 'pending' && policy.step === 'apply') return policy
+
+  return undefined
+}
+
+/**
+ * What a cancel of the change that the row requests or applies has to invalidate. A removal's clean-up root is left
+ * out while CGW does not list it: invalidating a root the guard does not hold reverts the whole batch.
+ */
+export const getCancelAllowlistRequest = (
+  policy: AllowlistRow,
+  cleanup?: GuardRemovalCleanup,
+): CancelAllowlistRequest | undefined => {
+  const requested = getRequestedChange(policy)
+  if (!requested?.root) return undefined
+
+  const change = delayedChangeOf(requested.operation)
+  const roots: CancelledRoot[] = [{ root: requested.root, of: change }]
+  if (change === 'removal' && cleanup) roots.push({ root: cleanup.root, of: 'cleanup' })
+
+  return { change, roots, nonce: requested.nonce }
+}
