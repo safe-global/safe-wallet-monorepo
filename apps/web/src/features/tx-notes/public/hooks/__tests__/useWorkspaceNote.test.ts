@@ -5,7 +5,7 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { renderHook, waitFor } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { signedInAuthState } from '@/tests/builders/authState'
 import {
   moduleExecutionDetailsBuilder,
@@ -132,11 +132,15 @@ describe('useWorkspaceNote', () => {
     expect(result.current.note).toBeUndefined()
   })
 
+  const notOwnerWallet = connectedWalletBuilder().with({ address: fakerChecksummedAddress() }).build()
+
   it.each<[string, ConnectedWallet | null]>([
-    ['whose wallet is not an owner of the Safe', connectedWalletBuilder().build()],
+    ['whose wallet is not an owner of the Safe', notOwnerWallet],
     ['with no wallet connected', null],
   ])('reads the note for a member %s', async (_, wallet) => {
-    const safe = extendedSafeInfoBuilder().build()
+    const safe = extendedSafeInfoBuilder()
+      .with({ owners: [{ value: fakerChecksummedAddress() }] })
+      .build()
     const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
     const note = workspaceNoteBuilder().with({ chainId: CHAIN_ID, safeTxHash }).build()
     respondWithNotes([note])
@@ -147,14 +151,15 @@ describe('useWorkspaceNote', () => {
   })
 
   it('returns no note, and throws nothing, when CGW refuses an invited or removed member with 403', async () => {
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
     const requests = respondWithRefusal()
     const sessionChecks = keepSession()
 
-    const { result } = renderUseWorkspaceNote(multisigTx(faker.string.hexadecimal({ length: 64 })))
+    const { result } = renderUseWorkspaceNote(multisigTx(safeTxHash))
 
     await waitFor(() => expect(sessionChecks).toHaveLength(1))
     expect(requests).toHaveLength(1)
-    expect(result.current.note).toBeUndefined()
+    expect(result.current).toEqual({ note: undefined, noteRef: { spaceId: SPACE_ID, chainId: CHAIN_ID, safeTxHash } })
   })
 
   it.each<[string, { enabled?: boolean; signedIn?: boolean; spaceId?: string | null }]>([
