@@ -8,13 +8,7 @@ import { selectCurrency } from '@/store/settingsSlice'
 
 export type WorkspaceCurrency = { applies: false } | { applies: true; currency: string | undefined }
 
-/**
- * Whether the Workspace currency applies on this page; the one place that lower-cases it.
- *
- * Returns:
- *   `applies: false` outside a Workspace, with the flag off or when its settings cannot be read;
- *   otherwise `applies: true` with the lower-case currency, undefined while it loads.
- */
+/** Whether the Workspace currency applies on this page; the one place that lower-cases it. */
 export const useWorkspaceCurrency = (): WorkspaceCurrency => {
   const isEnabled = useHasFeature(FEATURES.WORKSPACE_REPORTS)
   const spaceId = useUrlSpaceId()
@@ -33,12 +27,7 @@ export const useWorkspaceCurrency = (): WorkspaceCurrency => {
   return { applies: true, currency: settings?.currency.toLowerCase() }
 }
 
-/**
- * The fiat currency to show values in: the Workspace's inside a Workspace, the user's elsewhere.
- *
- * Returns:
- *   The lower-case currency code, or undefined while it loads, so callers fetch nothing yet.
- */
+/** The Workspace's currency inside a Workspace, the user's elsewhere; undefined while it loads, so nothing is fetched. */
 const useCurrency = (): string | undefined => {
   const userCurrency = useAppSelector(selectCurrency)
   const workspace = useWorkspaceCurrency()
