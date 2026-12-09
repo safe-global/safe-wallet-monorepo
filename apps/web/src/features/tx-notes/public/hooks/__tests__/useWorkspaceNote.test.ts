@@ -3,6 +3,8 @@ import { http, HttpResponse } from 'msw'
 import { createElement, type PropsWithChildren } from 'react'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { cgwClient } from '@safe-global/store/gateway/cgwClient'
+import { getStoreInstance } from '@/store'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
@@ -56,16 +58,15 @@ const respondWithRefusal = () => {
   return requests
 }
 
-const keepSession = () => {
-  const requests: URL[] = []
+const notesQueryStatus = () =>
+  Object.values(getStoreInstance().getState()[cgwClient.reducerPath].queries).find(
+    (query) => query?.endpointName === 'spaceTransactionsGetNotesV1',
+  )?.status
+
+const keepSession = () =>
   server.use(
-    http.get(`${GATEWAY_URL}/v1/auth/me`, ({ request }) => {
-      requests.push(new URL(request.url))
-      return HttpResponse.json({ id: faker.string.uuid(), authMethod: 'siwe' })
-    }),
+    http.get(`${GATEWAY_URL}/v1/auth/me`, () => HttpResponse.json({ id: faker.string.uuid(), authMethod: 'siwe' })),
   )
-  return requests
-}
 
 const walletWrapper = (wallet: ConnectedWallet | null) => {
   const signer = wallet && { address: wallet.address, chainId: wallet.chainId, provider: wallet.provider }
@@ -153,11 +154,11 @@ describe('useWorkspaceNote', () => {
   it('returns no note, and throws nothing, when CGW refuses an invited or removed member with 403', async () => {
     const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
     const requests = respondWithRefusal()
-    const sessionChecks = keepSession()
+    keepSession()
 
     const { result } = renderUseWorkspaceNote(multisigTx(safeTxHash))
 
-    await waitFor(() => expect(sessionChecks).toHaveLength(1))
+    await waitFor(() => expect(notesQueryStatus()).toBe('rejected'))
     expect(requests).toHaveLength(1)
     expect(result.current).toEqual({ note: undefined, noteRef: { spaceId: SPACE_ID, chainId: CHAIN_ID, safeTxHash } })
   })
