@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import * as useChainsHooks from '@/hooks/useChains'
+import { signedInAuthState } from '@/tests/builders/authState'
 import { WORKSPACE_NOTES_ENTITLEMENT } from '../../../constants'
 import { useIsWorkspacePro } from '../useIsWorkspacePro'
 
@@ -12,8 +13,11 @@ const mockUseHasFeature = jest.spyOn(useChainsHooks, 'useHasFeature')
 
 const SPACE_ID = faker.string.uuid()
 
-const renderIsWorkspacePro = (spaceId: string | null = SPACE_ID) =>
-  renderHook(() => useIsWorkspacePro(), { routerProps: { query: spaceId ? { spaceId } : {} } })
+const renderIsWorkspacePro = (spaceId: string | null = SPACE_ID, auth = signedInAuthState()) =>
+  renderHook(() => useIsWorkspacePro(), {
+    routerProps: { query: spaceId ? { spaceId } : {} },
+    initialReduxState: { auth },
+  })
 
 describe('useIsWorkspacePro', () => {
   beforeEach(() => {
@@ -22,7 +26,7 @@ describe('useIsWorkspacePro', () => {
     mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: true, isError: false, planName: faker.word.noun() })
   })
 
-  it.each([true, false])('returns %s when the Workspace plan grant for notes is %s', (isGranted) => {
+  it.each([true, false])('returns the Workspace plan grant for notes: %s', (isGranted) => {
     mockUseSpaceFeatureGrant.mockReturnValue({ isGranted, isError: false, planName: faker.word.noun() })
 
     const { result } = renderIsWorkspacePro()
@@ -35,6 +39,14 @@ describe('useIsWorkspacePro', () => {
     mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: undefined, isError: true, planName: undefined })
 
     const { result } = renderIsWorkspacePro()
+
+    expect(result.current).toBeUndefined()
+  })
+
+  it('returns undefined when signed out, where no plan can be read', () => {
+    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: false, isError: false, planName: undefined })
+
+    const { result } = renderIsWorkspacePro(SPACE_ID, { ...signedInAuthState(), sessionExpiresAt: null })
 
     expect(result.current).toBeUndefined()
   })

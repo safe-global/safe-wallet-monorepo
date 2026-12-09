@@ -23,7 +23,7 @@ export default function WorkspaceNoteInput({
 }) {
   const { access, spaceId, workspaceName, planName, outsideSigners } = accessState
   const chainId = useChainId()
-  const prompt = notesUpgradePrompt(UpgradeLocation.TX_FLOW_NOTE, chainId)
+  const prompt = notesUpgradePrompt(UpgradeLocation.TX_FLOW_NOTE, chainId, access !== 'noWorkspace')
   useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt, access === 'lockedPlan' || access === 'noWorkspace')
   const {
     control,

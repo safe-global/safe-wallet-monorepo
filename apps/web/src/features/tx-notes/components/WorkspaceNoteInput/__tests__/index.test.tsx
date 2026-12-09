@@ -28,12 +28,12 @@ jest.mock('@/services/analytics/events/modals', () => ({
 const mockUseChainId = jest.requireMock('@/hooks/useChainId').default as jest.Mock
 const CHAIN_ID = faker.string.numeric(3)
 
-const lockedNotePrompt = {
+const noWorkspacePrompt = {
   [MixpanelEventParams.FEATURE]: UpgradeFeature.WORKSPACE_NOTES,
   [MixpanelEventParams.LOCATION]: UpgradeLocation.TX_FLOW_NOTE,
   [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
-  [MixpanelEventParams.WORKSPACE_PRO]: false,
 }
+const lockedPlanPrompt = { ...noWorkspacePrompt, [MixpanelEventParams.WORKSPACE_PRO]: false }
 
 const accessStateBuilder = (overrides: Partial<WorkspaceNoteAccessState> = {}): WorkspaceNoteAccessState => ({
   access: 'ready',
@@ -291,16 +291,19 @@ describe('WorkspaceNoteInput', () => {
   })
 
   describe('upgrade prompt analytics', () => {
-    it.each(['lockedPlan', 'noWorkspace'] as const)(
+    it.each([
+      ['lockedPlan', lockedPlanPrompt],
+      ['noWorkspace', noWorkspacePrompt],
+    ] as const)(
       'tracks the locked field once as a Workspace notes upgrade prompt when access is %s',
-      (access) => {
+      (access, prompt) => {
         const { rerender } = render(
           <WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access })} />,
         )
         rerender(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access })} />)
 
         expect(analytics.trackEvent).toHaveBeenCalledTimes(1)
-        expect(analytics.trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, lockedNotePrompt)
+        expect(analytics.trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt)
       },
     )
 
@@ -322,7 +325,7 @@ describe('WorkspaceNoteInput', () => {
 
       expect(analytics.trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, {
         [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
-        ...lockedNotePrompt,
+        ...noWorkspacePrompt,
       })
     })
   })

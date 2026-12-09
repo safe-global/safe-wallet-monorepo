@@ -10,7 +10,6 @@ type QueueNoteProps = {
   /** The note CGW returns with the queue item */
   note: WorkspaceNoteDto | null | undefined
   spaceId: string | null
-  chainId: string
   nonce?: number
   /** The transaction's page, where the note is shown in full */
   href?: LinkProps['href']
@@ -19,7 +18,7 @@ type QueueNoteProps = {
 }
 
 /** A transaction's Workspace note in the Workspace queue: an icon in the Note column, the note in its tooltip */
-const QueueNote = ({ note, spaceId, chainId, nonce, href, showText = false }: QueueNoteProps): ReactElement | null => {
+const QueueNote = ({ note, spaceId, nonce, href, showText = false }: QueueNoteProps): ReactElement | null => {
   if (!note) return null
 
   return (
@@ -29,7 +28,9 @@ const QueueNote = ({ note, spaceId, chainId, nonce, href, showText = false }: Qu
       author={getNoteAuthor(note)}
       createdAt={getNoteCreatedAt(note)}
       plansHref={getPlansHref(spaceId)}
-      onUpgradeClick={() => trackNotesUpgradeClick(notesUpgradePrompt(UpgradeLocation.WORKSPACE_QUEUE_NOTE, chainId))}
+      onUpgradeClick={() =>
+        trackNotesUpgradeClick(notesUpgradePrompt(UpgradeLocation.WORKSPACE_QUEUE_NOTE, note.chainId))
+      }
       nonce={nonce}
       href={href}
       showText={showText}

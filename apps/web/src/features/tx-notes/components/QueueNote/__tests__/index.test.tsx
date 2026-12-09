@@ -15,10 +15,9 @@ import QueueNote from '..'
 jest.mock('@/services/analytics', () => ({ ...jest.requireActual('@/services/analytics'), trackEvent: jest.fn() }))
 
 const SPACE_ID = faker.string.uuid()
-const CHAIN_ID = faker.string.numeric(3)
 
 const renderNote = (note: WorkspaceNoteDto | null, props: { href?: string; showText?: boolean } = {}) =>
-  render(<QueueNote note={note} spaceId={SPACE_ID} chainId={CHAIN_ID} nonce={7} {...props} />)
+  render(<QueueNote note={note} spaceId={SPACE_ID} nonce={7} {...props} />)
 
 describe('QueueNote', () => {
   beforeEach(() => {
@@ -79,7 +78,8 @@ describe('QueueNote', () => {
   })
 
   it('tracks the start of plan selection from the lock of a hidden note, without tracking the note as viewed', () => {
-    renderNote(hiddenWorkspaceNoteBuilder().build())
+    const note = hiddenWorkspaceNoteBuilder().build()
+    renderNote(note)
 
     fireEvent.click(screen.getByRole('link', { name: 'Hidden note for transaction 7. Upgrade to Pro to read.' }))
 
@@ -88,7 +88,7 @@ describe('QueueNote', () => {
       [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
       [MixpanelEventParams.FEATURE]: UpgradeFeature.WORKSPACE_NOTES,
       [MixpanelEventParams.LOCATION]: UpgradeLocation.WORKSPACE_QUEUE_NOTE,
-      [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
+      [MixpanelEventParams.CHAIN_ID]: note.chainId,
       [MixpanelEventParams.WORKSPACE_PRO]: false,
     })
   })
