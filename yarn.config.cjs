@@ -98,6 +98,7 @@ function detectInconsistentVersions({ Yarn }, depsToCheck = DEPS_TO_CHECK) {
 
 const TYPE_CHECK_SCRIPT = 'yarn run -T -B tsc --noEmit'
 const TYPESCRIPT_API_RANGE = 'npm:@typescript/typescript6@^6.0.2'
+const BARE_TSC = /(^|[\s;&|(])(?<!-B )tsc(\s|$)/
 
 /**
  * Keep every `type-check` script on the native TypeScript 7 compiler (`@typescript/native`).
@@ -117,7 +118,15 @@ function enforceNativeTypeCheck({ Yarn }) {
   }
 
   for (const workspace of Yarn.workspaces()) {
-    if (workspace === root || workspace.manifest.scripts?.['type-check'] === undefined) continue
+    const scripts = workspace.manifest.scripts ?? {}
+    for (const [name, script] of Object.entries(scripts)) {
+      if (!BARE_TSC.test(script)) continue
+      workspace.error(
+        `Script "${name}" runs a bare tsc, which no workspace provides (typescript6 ships tsc6). ` +
+          'Use "yarn run -T -B tsc" to run the TypeScript 7 compiler.',
+      )
+    }
+    if (workspace === root || scripts['type-check'] === undefined) continue
     workspace.set('scripts.type-check', TYPE_CHECK_SCRIPT)
   }
 }

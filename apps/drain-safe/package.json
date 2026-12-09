@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 4001",
-    "build": "tsc -b && vite build",
+    "build": "yarn run -T -B tsc -b && vite build",
     "preview": "vite preview",
     "type-check": "yarn run -T -B tsc --noEmit",
     "lint": "eslint src",
