@@ -52,7 +52,7 @@ export const mockProposerDto = (overrides: Partial<ActivePolicyDto> = {}): Activ
 })
 
 const POLICY_CONTRACTS = {
-  policyContract: '0x25DDa3b8974a10E93ca188F9C149A42F938Bd187',
+  policyContract: '0x53B8Cf91c70dCE1C0F3D60d579440f4d60C62587',
   safePolicyGuard: '0x5202B1ebE100812437d47eae769e155945fbba6a',
 }
 

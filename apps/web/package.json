@@ -67,7 +67,7 @@
     "@safe-global/protocol-kit": "^8.0.11",
     "@safe-global/safe-apps-sdk": "^9.1.0",
     "@safe-global/safe-deployments": "^1.37.66",
-    "@safe-global/safe-modules-deployments": "^3.0.13",
+    "@safe-global/safe-modules-deployments": "github:safe-global/safe-modules-deployments#feature/policy-engine-deployments",
     "@safe-global/store": "workspace:^",
     "@safe-global/theme": "workspace:^",
     "@safe-global/utils": "workspace:^",
