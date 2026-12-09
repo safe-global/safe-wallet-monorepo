@@ -921,6 +921,60 @@ describe('Policies', () => {
       expect(screen.queryByTestId('recipient-allowlist-intro-dialog')).not.toBeInTheDocument()
     })
 
+    it('should, when the plan does not include the recipient allowlist, disable Edit and Remove in the panel of an active allowlist and ask a signer for the upgrade', async () => {
+      const policy = mockActiveAllowlist()
+      mockWallet()
+      mockUseSpaceSafes.mockReturnValue({
+        allSafes: [
+          safeItemBuilder()
+            .with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false })
+            .build(),
+        ],
+        isLoading: false,
+        isError: false,
+        error: undefined,
+        refetch: jest.fn(),
+        isUninitialized: false,
+      })
+      const { user } = renderWithUserEvent(
+        <Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />,
+      )
+
+      await user.click(screen.getByTestId('policy-open-button'))
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to edit or remove the recipient allowlist.')).toBeInTheDocument()
+    })
+
+    it('should, when the plan locks only spending limits, keep Edit and Remove enabled for a signer in the panel of an active allowlist', async () => {
+      const policy = mockActiveAllowlist()
+      mockWallet()
+      mockUseSpaceSafes.mockReturnValue({
+        allSafes: [
+          safeItemBuilder()
+            .with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false })
+            .build(),
+        ],
+        isLoading: false,
+        isError: false,
+        error: undefined,
+        refetch: jest.fn(),
+        isUninitialized: false,
+      })
+      const { user } = renderWithUserEvent(
+        <Policies
+          policies={[policy]}
+          locked={{ ...mockStarterPlan, lockedPolicies: ['spending-limit'], onUpgrade: jest.fn() }}
+        />,
+      )
+
+      await user.click(screen.getByTestId('policy-open-button'))
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
+    })
+
     it('should, when a policy the plan includes is picked in the add policy dialog, open its intro dialog', async () => {
       const onUpgrade = jest.fn()
       const { user } = renderWithUserEvent(
