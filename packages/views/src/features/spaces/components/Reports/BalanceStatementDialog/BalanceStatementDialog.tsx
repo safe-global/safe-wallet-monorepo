@@ -14,7 +14,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { CopyValueButton } from '../CopyValueButton'
+import { CopyValueButton } from '../CopyValueButton/CopyValueButton'
 import type { BalanceStatement } from '../types'
 
 export const BalanceStatementDialog = ({

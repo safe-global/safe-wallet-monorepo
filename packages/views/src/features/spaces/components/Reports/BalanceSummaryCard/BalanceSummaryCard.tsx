@@ -2,8 +2,8 @@ import type { ReactElement } from 'react'
 
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { BalanceLineChart } from '../BalanceLineChart'
-import { CopyValueButton } from '../CopyValueButton'
+import { BalanceLineChart } from '../BalanceLineChart/BalanceLineChart'
+import { CopyValueButton } from '../CopyValueButton/CopyValueButton'
 import type { ReportChart } from '../types'
 
 export const SUMMARY_CARD =
