@@ -10,8 +10,6 @@ import { ROUTES } from '../data/constants'
 export class WorkspaceNotePage {
   /** The note field of the review: a text area, or a disabled input when the user cannot write a note */
   readonly field: Locator
-  /** What the field says under it: who can read the note, or why the user cannot write one */
-  readonly fieldHelp: Locator
   /** The Workspace note of the transaction, set apart from the transaction data */
   readonly block: Locator
   readonly deleteButton: Locator
@@ -21,7 +19,6 @@ export class WorkspaceNotePage {
 
   constructor(private readonly page: Page) {
     this.field = page.getByRole('textbox', { name: 'Workspace note' })
-    this.fieldHelp = page.getByTestId('tx-note-alert')
     this.block = page.getByTestId('tx-note-block').filter({ hasText: 'Workspace note' })
     this.deleteButton = this.block.getByRole('button', { name: 'Delete', exact: true })
     this.confirmDeleteButton = page.getByRole('alertdialog').getByRole('button', { name: 'Delete note' })

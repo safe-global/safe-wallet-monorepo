@@ -213,7 +213,7 @@ test.describe('Workspace notes without them in the plan', { tag: '@e2e' }, () =>
     await sendTokens.nextButton.click()
 
     await expect(notes.field).toBeDisabled()
-    await expect(notes.fieldHelp).toContainText('Notes are now private and part of Safe Pro.')
+    await expect(notes.field).toHaveAccessibleDescription(/Notes are now private and part of Safe Pro\./)
   })
 
   test('should hide the text of a note once the plan of its Workspace no longer has notes', async ({
