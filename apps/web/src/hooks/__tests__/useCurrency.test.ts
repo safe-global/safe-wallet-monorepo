@@ -1,9 +1,11 @@
 import { faker } from '@faker-js/faker'
 import { delay, http, HttpResponse } from 'msw'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
-import { useSpaceSettingsGetV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { cgwApi, useSpaceSettingsGetV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { getStoreInstance } from '@/store'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
+import { signedInAuthState } from '@/tests/builders/authState'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import useCurrency from '@/hooks/useCurrency'
 import { initialState as initialSettings } from '@/store/settingsSlice'
@@ -19,14 +21,7 @@ const SETTINGS_URL = `${GATEWAY_URL}/v1/spaces/${SPACE_ID}/settings`
 const renderOptions = (query: Record<string, string>) => ({
   routerProps: { query },
   initialReduxState: {
-    auth: {
-      sessionExpiresAt: Date.now() + 60_000,
-      landingSpaceHint: null,
-      isStoreHydrated: true,
-      cfSafeSynced: false,
-      isOidcLoginPending: false,
-      isSessionCheckPending: false,
-    },
+    auth: signedInAuthState(),
     settings: { ...initialSettings, currency: 'gbp' },
   },
 })
@@ -58,14 +53,14 @@ describe('useCurrency', () => {
   })
 
   it('is unknown while the Workspace settings load', async () => {
-    serveSettings(async () => {
+    const requests = serveSettings(async () => {
       await delay('infinite')
       return HttpResponse.json({ currency: 'EUR' })
     })
 
     const { result } = renderCurrency({ spaceId: SPACE_ID })
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => expect(requests).toHaveLength(1))
     expect(result.current).toBeUndefined()
   })
 
@@ -88,13 +83,12 @@ describe('useCurrency', () => {
 
   it('uses the user currency and asks for no Workspace settings while the flag is off', async () => {
     mockUseHasFeature.mockReturnValue(false)
-    const requests = serveSettings(() => HttpResponse.json({ currency: 'EUR' }))
-
     const { result } = renderCurrency({ spaceId: SPACE_ID })
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(result.current).toBe('gbp')
-    expect(requests).toEqual([])
+    // A query that is not skipped starts when the hook mounts, so an uninitialized one asked for nothing
+    const settings = cgwApi.endpoints.spaceSettingsGetV1.select({ spaceId: SPACE_ID })(getStoreInstance().getState())
+    expect(settings.isUninitialized).toBe(true)
   })
 
   it('falls back to the user currency when the Workspace settings cannot be read', async () => {

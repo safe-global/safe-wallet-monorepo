@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
+import { signedInAuthState } from '@/tests/builders/authState'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import useCurrency from '@/hooks/useCurrency'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
@@ -25,9 +26,11 @@ describe('Workspace total in the Workspace currency', () => {
 
   it('fetches no balances in the user currency while the Workspace currency loads', async () => {
     let releaseSettings = () => {}
+    let isSettingsRequested = false
     const settingsLoaded = new Promise<void>((resolve) => (releaseSettings = resolve))
     server.use(
       http.get(`${GATEWAY_URL}/v1/spaces/${SPACE_ID}/settings`, async () => {
+        isSettingsRequested = true
         await settingsLoaded
         return HttpResponse.json({ currency: 'EUR' })
       }),
@@ -44,22 +47,16 @@ describe('Workspace total in the Workspace currency', () => {
     renderHook(() => useWorkspaceTotal(safes, useCurrency()), {
       routerProps: { query: { spaceId: SPACE_ID } },
       initialReduxState: {
-        auth: {
-          sessionExpiresAt: Date.now() + 60_000,
-          landingSpaceHint: null,
-          isStoreHydrated: true,
-          cfSafeSynced: false,
-          isOidcLoginPending: false,
-          isSessionCheckPending: false,
-        },
+        auth: signedInAuthState(),
         settings: { ...initialSettings, currency: 'usd' },
       },
     })
-    await new Promise((resolve) => setTimeout(resolve, 2_000))
+    await waitFor(() => expect(isSettingsRequested).toBe(true))
     expect(overviewCurrencies).toEqual([])
 
     releaseSettings()
 
+    // In request order, so a request in the user currency at any time would come first
     await waitFor(() => expect(overviewCurrencies).toEqual(['eur']))
   })
 })
