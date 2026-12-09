@@ -6,7 +6,8 @@ import {
   mockPendingAllowlist,
   mockProcessingAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
-import { getCancelAllowlistRequest } from '../cancelAllowlistRequest'
+import { buildAllowlistWorkspace, delayedGuardRequest } from '../../mocks/allowlistWorkspace'
+import { getCancelAllowlistRequest, isCancelAwaitingServe } from '../cancelAllowlistRequest'
 import type { GuardRemovalCleanup } from '../mapDelayedGuardRequests'
 
 const makeRoot = (): string => faker.string.hexadecimal({ length: 64, casing: 'lower' })
@@ -108,5 +109,33 @@ describe('getCancelAllowlistRequest', () => {
     const executedApply = mockProcessingAllowlist({ operation: 'update', step: 'apply', root: makeRoot() })
 
     expect(getCancelAllowlistRequest(executedApply)).toBeUndefined()
+  })
+})
+
+describe('isCancelAwaitingServe', () => {
+  const workspace = buildAllowlistWorkspace()
+  const safe = { chainId: workspace.safe.chainId, address: workspace.safe.address.value }
+
+  it('should wait, while a request with an invalidated root is still listed', () => {
+    const request = delayedGuardRequest(workspace)
+
+    expect(isCancelAwaitingServe([request], safe, [makeRoot(), request.root.toUpperCase().replace('0X', '0x')])).toBe(
+      true,
+    )
+  })
+
+  it('should not wait, once no listed request has an invalidated root', () => {
+    expect(isCancelAwaitingServe([delayedGuardRequest(workspace)], safe, [makeRoot()])).toBe(false)
+  })
+
+  it('should not wait, when nothing is listed', () => {
+    expect(isCancelAwaitingServe([], safe, [makeRoot()])).toBe(false)
+  })
+
+  it('should not wait for a request with the same root on another Safe', () => {
+    const request = delayedGuardRequest(workspace)
+    const otherSafe = { chainId: safe.chainId, address: faker.finance.ethereumAddress() }
+
+    expect(isCancelAwaitingServe([request], otherSafe, [request.root])).toBe(false)
   })
 })
