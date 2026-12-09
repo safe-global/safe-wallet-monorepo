@@ -284,7 +284,7 @@ const ProposersSection = ({ defaultOpen, startAdded }: { defaultOpen?: boolean; 
 }
 
 const SettingsLockSignedIn = ({ defaultOpen, startAdded }: { defaultOpen?: boolean; startAdded?: boolean }) => (
-  <Frame label="Settings, proposers, signed in with Workspaces">
+  <Frame label="Proposers and spending limits, signed in with a Workspace">
     <ProposersSection defaultOpen={defaultOpen} startAdded={startAdded} />
   </Frame>
 )
@@ -337,15 +337,15 @@ export const SponsoredTransactionsCounter: Story = { render: () => <SponsoredCou
 export const SafeShield: Story = { render: () => <SafeShieldProChecks /> }
 export const SettingsProposers: Story = { render: () => <SettingsLock /> }
 export const SettingsProposersSignedIn: Story = {
-  name: 'Settings proposers, signed in',
+  name: 'Proposers and spending limits, signed in with a Workspace',
   render: () => <SettingsLockSignedIn />,
 }
 export const SettingsProposersSignedInMenuOpen: Story = {
-  name: 'Settings proposers, signed in, menu open',
+  name: 'Proposers and spending limits, signed in with a Workspace, menu open',
   render: () => <SettingsLockSignedIn defaultOpen />,
 }
 export const SettingsProposersSignedInAdded: Story = {
-  name: 'Settings proposers, signed in, after adding',
+  name: 'Proposers and spending limits, signed in with a Workspace, after adding',
   render: () => <SettingsLockSignedIn startAdded />,
 }
 export const MyAccounts: Story = { render: () => <MyAccountsBanner /> }
