@@ -4,6 +4,7 @@ import { render, screen } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { LOAD_ERROR } from '@safe-global/views/features/spaces/components/SpaceSettings/CurrencySection/CurrencySection'
+import { signedInAuthState } from '@/tests/builders/authState'
 import CurrencySection from './CurrencySection'
 
 const SPACE_ID = faker.string.uuid()
@@ -15,21 +16,10 @@ jest.mock('../../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({ allSafes: [], isLoading: false }),
 }))
 jest.mock('../../../Dashboard/useWorkspaceTotal', () => ({
-  useWorkspaceTotal: () => ({ total: 1234.5, isLoading: false }),
+  useWorkspaceTotal: () => ({ total: 1234.5, isLoading: false, isError: false }),
 }))
 
-const signedIn = {
-  initialReduxState: {
-    auth: {
-      sessionExpiresAt: Date.now() + 60_000,
-      landingSpaceHint: null,
-      isStoreHydrated: true,
-      cfSafeSynced: false,
-      isOidcLoginPending: false,
-      isSessionCheckPending: false,
-    },
-  },
-}
+const signedIn = { initialReduxState: { auth: signedInAuthState() } }
 
 const serveSettings = (response: () => Response) => {
   server.use(

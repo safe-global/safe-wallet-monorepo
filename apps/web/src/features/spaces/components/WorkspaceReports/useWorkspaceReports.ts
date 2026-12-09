@@ -13,10 +13,11 @@ import { isNoSubscriptionError, toReportsError } from './reportErrors'
 import { useReportRows } from './useReportRows'
 import { useReportExport } from './csv/useReportExport'
 
-// A report that loaded stays on screen when a refetch fails; only a lapsed subscription replaces it
+// A report that loaded stays on screen when a refetch fails; only a lapsed subscription replaces it.
+// A Workspace without Safes still shows its past month ends; it is empty only with none.
 const statusOf = (reports: ReportsDto | undefined, error: unknown): ReportsPageProps['status'] => {
   if (isNoSubscriptionError(error)) return 'locked'
-  if (reports) return reports.now.safeCount === 0 ? 'empty' : 'ready'
+  if (reports) return reports.now.safeCount === 0 && reports.periods.length === 0 ? 'empty' : 'ready'
   return error ? toReportsError(error) : 'loading'
 }
 
@@ -78,7 +79,9 @@ export const useWorkspaceReports = (spaceId: string): ReportsPageProps => {
   return {
     status: statusOf(reports, error),
     currency: now?.fiatCode ?? '',
-    isAdmin,
+    canChangeCurrency: isAdmin,
+    canChoosePlan: isAdmin,
+    canAddAccounts: isAdmin,
     total: now ? moneyOrDash(now.total, now.fiatCode) : '',
     totalCopyValue: now?.total ?? '',
     chart,
