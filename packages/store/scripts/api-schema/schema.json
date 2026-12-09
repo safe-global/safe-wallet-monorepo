@@ -4665,7 +4665,7 @@
             "description": "The Space has no workspace_notes entitlement. The body carries `{ code: \"FEATURE_NOT_GRANTED\", feature }`"
           },
           "403": {
-            "description": "Not a member of this Space, the Safe is no longer in it, not the author of the note, the delete window has passed, or Workspace notes are not available on this chain"
+            "description": "Not a member of this Space, the Safe is no longer in it, not the author of the note, the delete window has passed, the transaction is executed, or Workspace notes are not available on this chain"
           },
           "404": {
             "description": "Space not found, or the transaction has no Workspace note"
@@ -8722,7 +8722,7 @@
   "info": {
     "title": "Safe Client Gateway",
     "description": "",
-    "version": "main-a276099",
+    "version": "main-69df19e",
     "contact": {}
   },
   "tags": [],
@@ -15996,7 +15996,7 @@
             "nullable": true,
             "maxLength": 200,
             "deprecated": true,
-            "description": "Must be null or blank: public notes are read-only, and a note with text is rejected."
+            "description": "A public note. Rejected with text on a chain with Workspace notes, where public notes are read-only."
           }
         },
         "required": [
@@ -16061,7 +16061,7 @@
           "origin": {
             "type": "string",
             "nullable": true,
-            "description": "JSON origin metadata, such as `name` and `url`. A `note` with text is rejected: public notes are read-only."
+            "description": "JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only."
           },
           "nestedTransaction": {
             "nullable": true,
@@ -20288,7 +20288,7 @@
           "origin": {
             "type": "string",
             "nullable": true,
-            "description": "JSON origin metadata, such as `name` and `url`. A `note` with text is rejected: public notes are read-only."
+            "description": "JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only."
           },
           "nestedTransaction": {
             "nullable": true,
