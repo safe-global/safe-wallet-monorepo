@@ -5,7 +5,8 @@ import type { SpaceAssetsToolbarProps } from '@safe-global/views/features/spaces
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useChains from '@/hooks/useChains'
 import { useAppDispatch, useAppSelector } from '@/store'
-import { selectTokenList, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import { selectHideDust, selectTokenList, setHideDust, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import { DUST_THRESHOLD } from '@/config/constants'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import { trackEvent } from '@/services/analytics'
 import { ASSETS_EVENTS } from '@/services/analytics/events/assets'
@@ -26,6 +27,7 @@ export const useAssetsToolbar = (
   const getName = useSafeNameResolver()
   const { configs } = useChains()
   const tokenList = useAppSelector(selectTokenList)
+  const hideDust = useAppSelector(selectHideDust)
   const dispatch = useAppDispatch()
 
   return useMemo(() => {
@@ -54,16 +56,21 @@ export const useAssetsToolbar = (
     })
 
     return {
-      tokens: canHideSpam
-        ? {
-            showAll: tokenList === TOKEN_LISTS.ALL,
-            onToggleShowAll: (showAll: boolean) => {
-              dispatch(setTokenList(showAll ? TOKEN_LISTS.ALL : TOKEN_LISTS.TRUSTED))
-              trackEvent(showAll ? ASSETS_EVENTS.SHOW_ALL_TOKENS : ASSETS_EVENTS.SHOW_DEFAULT_TOKENS)
-            },
-            learnMoreHref: HelpCenterArticle.SPAM_TOKENS,
-          }
-        : undefined,
+      tokens: {
+        hideDust,
+        onToggleHideDust: (checked: boolean) => dispatch(setHideDust(checked)),
+        hideDustHint: 'Hide tokens with a value less than $' + DUST_THRESHOLD,
+        allTokens: canHideSpam
+          ? {
+              showAll: tokenList === TOKEN_LISTS.ALL,
+              onToggleShowAll: (showAll: boolean) => {
+                dispatch(setTokenList(showAll ? TOKEN_LISTS.ALL : TOKEN_LISTS.TRUSTED))
+                trackEvent(showAll ? ASSETS_EVENTS.SHOW_ALL_TOKENS : ASSETS_EVENTS.SHOW_DEFAULT_TOKENS)
+              },
+              learnMoreHref: HelpCenterArticle.SPAM_TOKENS,
+            }
+          : undefined,
+      },
       safe: {
         options: safeOptions,
         note: 'Sorted as in your Safe accounts',
@@ -84,5 +91,5 @@ export const useAssetsToolbar = (
       onRemove: (filter) => onChange({ ...filters, [filter]: [] }),
       onClear: () => onChange(NO_ASSETS_FILTERS),
     }
-  }, [safes, filters, onChange, getName, configs, tokenList, dispatch])
+  }, [safes, filters, onChange, getName, configs, tokenList, hideDust, dispatch])
 }

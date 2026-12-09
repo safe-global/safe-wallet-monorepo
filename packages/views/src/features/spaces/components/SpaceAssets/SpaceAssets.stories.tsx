@@ -156,7 +156,12 @@ export const ToolbarWithFilters: Story = {
           className="min-w-0 flex-1"
         />
       }
-      tokens={{ showAll: false, onToggleShowAll: fn(), learnMoreHref: 'https://help.safe.global' }}
+      tokens={{
+        hideDust: true,
+        onToggleHideDust: fn(),
+        hideDustHint: 'Hide tokens with a value less than $0.01',
+        allTokens: { showAll: false, onToggleShowAll: fn(), learnMoreHref: 'https://help.safe.global' },
+      }}
     />
   ),
 }

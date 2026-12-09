@@ -13,12 +13,16 @@ export class WorkspaceAssetsPage {
   readonly rows: Locator
   readonly owners: Locator
   readonly filterChips: Locator
+  readonly manageTokensButton: Locator
+  readonly manageTokensMenu: Locator
 
   constructor(private readonly page: Page) {
     this.table = page.getByRole('table', { name: 'Assets' })
     this.rows = this.table.getByTestId('space-assets-row')
     this.owners = page.getByTestId('signer-row')
     this.filterChips = page.getByText(/^(Safe|Network):/).locator('..')
+    this.manageTokensButton = page.getByRole('button', { name: 'Manage tokens' })
+    this.manageTokensMenu = page.getByRole('menu')
   }
 
   async goto(workspaceId: string): Promise<void> {
@@ -39,6 +43,22 @@ export class WorkspaceAssetsPage {
 
   async openTab(name: 'Assets' | 'Positions'): Promise<void> {
     await this.page.getByRole('tab', { name, exact: true }).click()
+  }
+
+  /** Opens Manage tokens once rows have loaded, flips "Hide small balances" only if it differs from `on`, closes the menu */
+  async setHideSmallBalances(on: boolean): Promise<void> {
+    await this.rows.first().waitFor()
+    await this.manageTokensButton.click()
+    await this.manageTokensMenu.waitFor({ state: 'visible' })
+    const hideSmallBalances = this.manageTokensMenu.getByRole('menuitemcheckbox', {
+      name: 'Hide small balances',
+      exact: true,
+    })
+    if ((await hideSmallBalances.getAttribute('aria-checked')) !== String(on)) {
+      await hideSmallBalances.click()
+    }
+    await this.manageTokensButton.click()
+    await this.manageTokensMenu.waitFor({ state: 'hidden' })
   }
 
   /** Keeps only the Safe named `safeName`, from Filter > Safe account */
