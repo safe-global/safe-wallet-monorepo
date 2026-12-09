@@ -101,7 +101,7 @@ test.describe('Write and read a Workspace note', { tag: '@e2e' }, () => {
     await queue.startTransfer(SAFE_NAME)
     await sendTokens.fillTransfer({ recipient: journey.newAddress(), amount: AMOUNT })
     await sendTokens.nextButton.click()
-    await review.waitForSigner(parent.address)
+    await review.waitForSigner(parent.address, PARENT_SAFE_NAME)
     await notes.write(NOTE)
     await review.sign()
 
