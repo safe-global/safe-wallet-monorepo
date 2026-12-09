@@ -7,6 +7,7 @@ import prettier from 'eslint-config-prettier'
 import storybook from 'eslint-plugin-storybook'
 import { designSystemSyntaxRules } from '../../packages/views/eslint-design-system.mjs'
 import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
+import { noReexportRules } from '../../config/eslint/no-reexport.mjs'
 import {
   crossFeatureImportExpressionRules,
   crossFeatureRelativeImportPatterns,
@@ -42,15 +43,6 @@ const noTestDataInStories = {
 }
 
 const storyDataRules = [seedFakerInStoryData, noTestDataInStories]
-
-// Type-only re-exports are erased at build time, so only value re-exports count.
-const noReexportRules = [
-  "ExportAllDeclaration[exportKind='value']",
-  "ExportNamedDeclaration[source][exportKind='value']:has(ExportSpecifier[exportKind='value'])",
-].map((selector) => ({
-  selector,
-  message: 'Do not re-export from another module. Import the name from the file that declares it.',
-}))
 
 const nextImportRestrictions = [
   { name: 'next', importNames: ['NextPage'], message: 'Type a page as a plain function component.' },

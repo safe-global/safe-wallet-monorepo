@@ -7,8 +7,8 @@ import type { Erc20TokenMetadata } from '@safe-global/store/gateway/AUTO_GENERAT
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope'
-import type { SafeScopeTarget } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import type { SafeScopeTarget } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { buildSafeAccountId, groupSafeAccounts } from '../../SafeAccountSelector/utils'
 import type {
   SafeAccountEntry,

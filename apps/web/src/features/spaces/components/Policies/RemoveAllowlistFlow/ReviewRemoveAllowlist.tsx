@@ -11,16 +11,16 @@ import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFl
 import ReviewTransaction, { type ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
 import AllowlistTransactionCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls'
-import { useSaveBeforeSubmit } from '../RecipientAllowlistFlow/hooks/useSaveBeforeSubmit'
+import { useContinueWithRequests } from '../hooks/useContinueWithRequests'
 import type { RemoveAllowlistFlowData } from './types'
 import { useBuildRemoveAllowlistTransaction } from './useBuildRemoveAllowlistTransaction'
 
 /** The first transaction of a removal: it requests the deletion, which applies once the guard's delay is over. */
-const ReviewRemoveAllowlist = ({ onSubmit, children, ...props }: ReviewTransactionProps): ReactElement => {
+const ReviewRemoveAllowlist = ({ children, ...props }: ReviewTransactionProps): ReactElement => {
   const { data } = useContext<TxFlowContextType<RemoveAllowlistFlowData>>(TxFlowContext)
   const { safeTx } = useContext(SafeTxContext)
   const requests = useBuildRemoveAllowlistTransaction(data?.guardAddress ?? '', data?.rules ?? [])
-  const handleSubmit = useSaveBeforeSubmit(requests, onSubmit)
+  const handleSubmit = useContinueWithRequests(requests)
   const changeDelay = formatPolicyChangeDelay(usePolicyGuardDelay(data?.chainId ?? '', data?.guardAddress))
 
   return (
