@@ -10,11 +10,14 @@ import SpaceAssets from './SpaceAssets'
 jest.mock('../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: jest.fn() }))
 jest.mock('../../hooks/useSafeAssets', () => ({ __esModule: true, default: jest.fn() }))
 jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn(), useChain: jest.fn() }))
-jest.mock('@/hooks/useAllAddressBooks', () => ({ useSafeNameResolver: () => () => '' }))
+jest.mock('@/hooks/useAllAddressBooks', () => ({
+  useSafeNameResolver: () => (_address: string, _chainId: string, preferredName?: string) => preferredName ?? '',
+}))
 
 const mockUseSpaceSafes = jest.requireMock('../../public/hooks/useSpaceSafes').useSpaceSafes as jest.Mock
 const mockUseSafeAssets = jest.requireMock('../../hooks/useSafeAssets').default as jest.Mock
 const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
+const mockUseChain = jest.requireMock('@/hooks/useChains').useChain as jest.Mock
 
 const ETHEREUM = chainBuilder().with({ chainId: '1', chainName: 'Ethereum' }).build()
 const GNOSIS = chainBuilder().with({ chainId: '100', chainName: 'Gnosis Chain' }).build()
@@ -51,9 +54,13 @@ const failed = (refetch = jest.fn()): SafeAssetsResult => ({
   refetch,
 })
 
-const givenSpaceSafes = (...safes: { address: string; chainId: string }[]) =>
+const givenSpaceSafes = (...safes: { address: string; chainId: string; name?: string }[]) =>
   mockUseSpaceSafes.mockReturnValue({
-    allSafes: safes.map((safe) => safeItemBuilder().with(safe).build()),
+    allSafes: safes.map((safe) =>
+      safeItemBuilder()
+        .with({ name: undefined, ...safe })
+        .build(),
+    ),
     isLoading: false,
     isError: false,
     refetch: jest.fn(),
@@ -71,6 +78,8 @@ const withChange = (balance: ReturnType<typeof token>, fiatBalance24hChange: str
 
 const totals = () => within(screen.getByTestId('space-assets-totals'))
 
+const holderRows = () => screen.getAllByTestId('space-assets-holder')
+
 describe('SpaceAssets', () => {
   const treasury = faker.finance.ethereumAddress()
   const ops = faker.finance.ethereumAddress()
@@ -78,6 +87,7 @@ describe('SpaceAssets', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseChains.mockReturnValue({ configs: [ETHEREUM, GNOSIS], loading: false })
+    mockUseChain.mockReset()
   })
 
   it('says the Space has no Safe accounts yet', () => {
@@ -101,9 +111,9 @@ describe('SpaceAssets', () => {
   describe('with tokens on several Safes and networks', () => {
     beforeEach(() => {
       givenSpaceSafes(
-        { address: treasury, chainId: '1' },
-        { address: treasury, chainId: '100' },
-        { address: ops, chainId: '1' },
+        { address: treasury, chainId: '1', name: 'Treasury' },
+        { address: treasury, chainId: '100', name: 'Treasury' },
+        { address: ops, chainId: '1', name: 'Operations' },
       )
       givenAssets({
         [`1:${treasury}`]: loaded(token('ETH', '3000'), token('USDC', '1')),
@@ -153,16 +163,98 @@ describe('SpaceAssets', () => {
       ])
     })
 
-    it('lists the Safes holding a token, with their share, when the token is hovered', async () => {
+    it('opens a token on the Safes holding it, highest balance first, with their share and value', async () => {
       const { user } = renderWithUserEvent(<SpaceAssets />)
 
-      await user.hover(screen.getByRole('button', { name: 'ETH token: held by 2 Safe accounts' }))
+      await user.click(screen.getByRole('button', { name: /ETH token/, expanded: false }))
 
-      expect(await screen.findByText('Held by 2 Safe accounts')).toBeInTheDocument()
-      expect(screen.getAllByTestId('signer-row').map((row) => row.textContent?.replace(/\s/g, ' '))).toEqual([
-        `${shortenAddress(treasury)} · 2 ETH · $ 5,000`,
-        `${shortenAddress(ops)} · 1 ETH · $ 1,000`,
-      ])
+      expect(screen.getByRole('button', { name: /ETH token/ })).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByText('Held in 2 Safes')).toBeInTheDocument()
+      const [first, second] = holderRows()
+      expect(first).toHaveTextContent('Treasury')
+      expect(first).toHaveTextContent(shortenAddress(treasury))
+      expect(first).toHaveTextContent('2 ETH')
+      expect(first).toHaveTextContent(formatPercentage(2 / 3))
+      expect(first).toHaveTextContent('$ 5,000')
+      expect(second).toHaveTextContent(shortenAddress(ops))
+      expect(second).toHaveTextContent('1 ETH')
+      expect(second).toHaveTextContent(formatPercentage(1 / 3))
+    })
+
+    it('lists each network of a Safe holding a token on several', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.click(screen.getByRole('button', { name: /ETH token/ }))
+
+      const networks = screen.getAllByTestId('space-assets-holder-network')
+      expect(networks).toHaveLength(2)
+      expect(networks[0]).toHaveTextContent('Ethereum')
+      expect(networks[0]).toHaveTextContent('$ 3,000')
+      expect(networks[1]).toHaveTextContent('Gnosis Chain')
+      expect(networks[1]).toHaveTextContent('$ 2,000')
+    })
+
+    it('links each Safe to its page on one of its networks', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.click(screen.getByRole('button', { name: /ETH token/ }))
+
+      expect(screen.getByRole('link', { name: 'Open Treasury' })).toHaveAttribute(
+        'href',
+        expect.stringContaining(`safe=${ETHEREUM.shortName}:${treasury}`),
+      )
+    })
+
+    it('closes an open token when its row is clicked again', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.click(screen.getByRole('button', { name: /ETH token/ }))
+      await user.click(screen.getAllByTestId('space-assets-row')[0])
+
+      expect(screen.getByRole('button', { name: /ETH token/ })).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByTestId('space-assets-holder')).not.toBeInTheDocument()
+    })
+
+    it('opens and closes a token from the keyboard', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      screen.getByRole('button', { name: /ETH token/ }).focus()
+      await user.keyboard('{Enter}')
+      const opened = holderRows().length
+      await user.keyboard(' ')
+
+      expect(opened).toBe(2)
+      expect(screen.queryByTestId('space-assets-holder')).not.toBeInTheDocument()
+    })
+
+    it('narrows a token to the Safe whose name is searched, and opens it', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), 'operations')
+
+      expect(await screen.findByText('Held in 1 Safe')).toBeInTheDocument()
+      expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
+      expect(holderRows()).toHaveLength(1)
+      expect(holderRows()[0]).toHaveTextContent('Operations')
+    })
+
+    it('narrows the tokens to the Safe whose address is searched, and opens them', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), treasury.slice(2, 14))
+
+      expect(await screen.findAllByText('Held in 1 Safe')).toHaveLength(2)
+      expect(screen.getAllByTestId('space-assets-row')).toHaveLength(2)
+    })
+
+    it('keeps a token whose name matches the search closed', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), 'usdc')
+      await totals().findAllByText('$ 1.00')
+
+      expect(screen.getByRole('button', { name: /USDC token/ })).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByTestId('space-assets-holder')).not.toBeInTheDocument()
     })
 
     it('shows the totals above the search and filters, and no Group by', () => {
@@ -177,7 +269,7 @@ describe('SpaceAssets', () => {
     it('sums every holding in the totals', () => {
       render(<SpaceAssets />)
 
-      expect(totals().getAllByText('$ 6,001')).toHaveLength(2)
+      expect(totals().getAllByText('$ 6,001.00')).toHaveLength(2)
     })
 
     it('narrows the assets and the totals to the search', async () => {
@@ -185,7 +277,7 @@ describe('SpaceAssets', () => {
 
       await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), 'usdc')
 
-      expect(await totals().findAllByText('$ 1')).toHaveLength(2)
+      expect(await totals().findAllByText('$ 1.00')).toHaveLength(2)
       expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
     })
 
@@ -199,7 +291,7 @@ describe('SpaceAssets', () => {
     })
   })
 
-  it('shows the tokens in the Assets tab and the positions in the Positions tab', async () => {
+  it('shows the tokens in the Tokens tab and the positions in the Positions tab', async () => {
     givenSpaceSafes({ address: treasury, chainId: '1' })
     givenAssets({
       [`1:${treasury}`]: {
@@ -242,7 +334,8 @@ describe('SpaceAssets', () => {
 
     expect(assetsRows).toEqual([expect.stringContaining('ETH token')])
     expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
-    expect(screen.getByText('ETH · Staking · Staking')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Tokens' })).toBeInTheDocument()
+    expect(screen.getByText('ETH · Staking · Staking · 1 Safe')).toBeInTheDocument()
   })
 
   it('weighs a debt as a negative share of what is held, the other positions adding up to 100%', async () => {
@@ -352,7 +445,7 @@ describe('SpaceAssets', () => {
     await user.click(screen.getByTestId('unavailable-safes-alert'))
     await user.click(screen.getByRole('button', { name: 'Reload' }))
 
-    expect(totals().getAllByText('$ 10')).toHaveLength(2)
+    expect(totals().getAllByText('$ 10.00')).toHaveLength(2)
     expect(totals().getByText(/couldn.t be loaded/)).toBeInTheDocument()
     expect(refetch).toHaveBeenCalled()
   })
@@ -374,8 +467,27 @@ describe('SpaceAssets', () => {
     const { user } = renderWithUserEvent(<SpaceAssets />)
     await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), 'dai')
 
-    expect(await screen.findByText('No assets')).toBeInTheDocument()
+    expect(await screen.findByText('No tokens')).toBeInTheDocument()
     expect(screen.getByTestId('unavailable-safes-alert')).toBeInTheDocument()
+  })
+
+  it('shows the native token of a testnet in its own row, apart from the mainnet one', () => {
+    const sepolia = chainBuilder().with({ chainId: '11155111', chainName: 'Sepolia', isTestnet: true }).build()
+    mockUseChains.mockReturnValue({ configs: [ETHEREUM, sepolia], loading: false })
+    mockUseChain.mockImplementation((chainId: string) => (chainId === sepolia.chainId ? sepolia : ETHEREUM))
+    const native = (fiatBalance: string) => {
+      const balance = token('ETH', fiatBalance)
+      return { ...balance, tokenInfo: { ...balance.tokenInfo, type: 'NATIVE_TOKEN' as const } }
+    }
+    givenSpaceSafes({ address: treasury, chainId: '1' }, { address: treasury, chainId: sepolia.chainId })
+    givenAssets({ [`1:${treasury}`]: loaded(native('10')), [`${sepolia.chainId}:${treasury}`]: loaded(native('5')) })
+
+    render(<SpaceAssets />)
+
+    const rows = screen.getAllByTestId('space-assets-row')
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]).getByText('Ethereum')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Sepolia')).toBeInTheDocument()
   })
 
   it('lists a network missing from the chain configs in the alert', () => {
