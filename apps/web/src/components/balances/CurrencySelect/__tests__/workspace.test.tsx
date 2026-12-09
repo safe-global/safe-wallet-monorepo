@@ -4,7 +4,8 @@ import { render, screen, waitFor } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import CurrencySelect, { WORKSPACE_CURRENCY_HINT } from '@/components/balances/CurrencySelect'
+import CurrencySelect from '@/components/balances/CurrencySelect'
+import { WORKSPACE_CURRENCY_HINT } from '@safe-global/views/components/balances/WorkspaceCurrencySelect/WorkspaceCurrencySelect'
 
 const mockUseHasFeature = jest.fn()
 jest.mock('@/hooks/useChains', () => ({
