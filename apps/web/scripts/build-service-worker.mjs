@@ -1,14 +1,15 @@
 // Builds the PWA service worker into `out/` after `next build`. Turbopack has no webpack plugin hook,
 // so this replaces @ducanh2912/next-pwa with the same precache list, runtime caching and offline page.
+// The precache holds `public/` and the offline page only. The runtime caches fill with `_next/static` on use.
+// Run it from apps/web, as `yarn build` does.
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import nextEnv from '@next/env'
 import { build } from 'esbuild'
 import { generateSW } from 'workbox-build'
 
-const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const WEB_DIR = process.cwd()
 const OUT_DIR = path.join(WEB_DIR, 'out')
 const PUBLIC_DIR = path.join(WEB_DIR, 'public')
 const CUSTOM_WORKER_ENTRY = path.join(WEB_DIR, 'src/service-workers/index.ts')
@@ -96,11 +97,19 @@ async function main() {
   }
   nextEnv.loadEnvConfig(WEB_DIR, false, { info: () => {}, error: console.error })
 
+  const publicFiles = listPublicFiles()
+  const missingFiles = publicFiles.filter((file) => !existsSync(path.join(OUT_DIR, file)))
+  if (missingFiles.length > 0) {
+    throw new Error(
+      `${missingFiles.length} public files are not in ${OUT_DIR}, e.g. ${missingFiles[0]}. Run this after next build.`,
+    )
+  }
+
   const customWorker = await buildCustomWorker()
   const { count, size, warnings } = await generateSW({
     swDest: path.join(OUT_DIR, 'sw.js'),
     globDirectory: OUT_DIR,
-    globPatterns: ['_next/static/**/*', ...listPublicFiles()],
+    globPatterns: publicFiles,
     globIgnores: ['**/*.map'],
     additionalManifestEntries: [
       { url: OFFLINE_PAGE, revision: fileRevision(path.join(OUT_DIR, `${OFFLINE_PAGE}.html`)) },
@@ -113,9 +122,6 @@ async function main() {
     mode: 'production',
     runtimeCaching,
   })
-  if (count === 0) {
-    throw new Error(`The service worker precaches nothing: no files in ${OUT_DIR} matched. Run this after next build.`)
-  }
   warnings.forEach((warning) => console.warn(`Service worker warning: ${warning}`))
   console.log(
     `Service worker: precached ${count} files (${(size / 1024 / 1024).toFixed(1)} MB), imports /${customWorker}`,
