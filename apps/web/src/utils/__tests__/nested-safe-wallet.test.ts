@@ -1,7 +1,7 @@
 import { concat, getAddress, keccak256, toBeHex, type JsonRpcProvider } from 'ethers'
 import type { NextRouter } from 'next/router'
 import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { getNestedWallet } from '../nested-safe-wallet'
+import { getNestedWallet, type ChosenParentSafeNonce } from '../nested-safe-wallet'
 import * as safeCoreSDK from '@/hooks/coreSDK/safeCoreSDK'
 import * as wallets from '@/utils/wallets'
 import * as txSenderSdk from '@/services/tx/tx-sender/sdk'
@@ -16,6 +16,10 @@ import {
   deriveEnvelopeSafeTxHash,
   encodeNestedTxPayload,
 } from '@/services/tx/nestedTxEnvelope'
+import { withChildDeclared } from '@/services/tx/nestedSignerDeclared'
+import { withChildWorkspaceNote } from '@/services/tx/nestedSignerWorkspaceNote'
+import { workspaceNoteProposalBuilder } from '@/tests/builders/workspaceNote'
+import { declaredAttributionBuilder } from '@/tests/builders/declaredAttribution'
 
 jest.mock('@/services/tx/proposeTransaction', () => ({
   __esModule: true,
@@ -76,14 +80,18 @@ describe('getNestedWallet send', () => {
     executeTransaction: jest.fn(() => Promise.resolve({ hash: '0xhash' })),
   } as unknown as Safe
 
-  const sendTransaction = async (data: string, parentSafeNonce?: number) => {
-    const nestedWallet = getNestedWallet(
-      actualWallet,
-      safeInfo,
-      {} as JsonRpcProvider,
-      {} as NextRouter,
-      () => parentSafeNonce,
-    )
+  const chosenNonceOf = (initialNonce?: number): ChosenParentSafeNonce => {
+    let nonce = initialNonce
+    return {
+      get: () => nonce,
+      clear: () => {
+        nonce = undefined
+      },
+    }
+  }
+
+  const sendTransaction = async (data: string, chosenNonce = chosenNonceOf()) => {
+    const nestedWallet = getNestedWallet(actualWallet, safeInfo, {} as JsonRpcProvider, {} as NextRouter, chosenNonce)
     return nestedWallet.provider?.request({
       method: 'eth_sendTransaction',
       params: [{ from: PARENT_SAFE, to: CHILD_SAFE, value: '0x0', data }],
@@ -115,10 +123,30 @@ describe('getNestedWallet send', () => {
   it('uses the nonce the user chose for the parent Safe tx instead of the recommended one', async () => {
     jest.spyOn(transactions, 'getNonces').mockResolvedValue({ currentNonce: 51, recommendedNonce: 52 })
 
-    await sendTransaction(concat([APPROVE_HASH_SELECTOR, keccak256('0x01')]), 51)
+    await sendTransaction(concat([APPROVE_HASH_SELECTOR, keccak256('0x01')]), chosenNonceOf(51))
 
     expect(mockCreateTransaction.mock.calls[0][0].options?.nonce).toBe(51)
     expect(transactions.getNonces).not.toHaveBeenCalled()
+  })
+
+  it('uses the chosen parent Safe nonce for one tx only', async () => {
+    jest.spyOn(transactions, 'getNonces').mockResolvedValue({ currentNonce: 51, recommendedNonce: 52 })
+    const chosenNonce = chosenNonceOf(51)
+
+    await sendTransaction('0xdeadbeef', chosenNonce)
+    await sendTransaction('0xdeadbeef', chosenNonce)
+
+    expect(mockCreateTransaction.mock.calls.map(([args]) => args.options?.nonce)).toEqual([51, 52])
+  })
+
+  it('keeps the chosen parent Safe nonce for a retry when the parent tx cannot be proposed', async () => {
+    const proposeTxMock = jest.requireMock('@/services/tx/proposeTransaction').default as jest.Mock
+    proposeTxMock.mockRejectedValueOnce(new Error('Gateway unavailable'))
+    const chosenNonce = chosenNonceOf(51)
+
+    await expect(sendTransaction('0xdeadbeef', chosenNonce)).rejects.toThrow('Gateway unavailable')
+
+    expect(chosenNonce.get()).toBe(51)
   })
 
   it('creates no tx when the recommended nonce cannot be fetched', async () => {
@@ -181,8 +209,7 @@ describe('getNestedWallet send', () => {
       SIGNER,
       expect.anything(),
       expect.anything(),
-      undefined,
-      childEnvelope,
+      { nestedTransaction: childEnvelope, declared: undefined },
     )
   })
 
@@ -206,7 +233,24 @@ describe('getNestedWallet send', () => {
       await sendTransaction(execCalldata)
 
       expect(getCreatedTxData()).toBe(execCalldata)
-      expect(proposeTxMock.mock.calls[0][6]).toBeUndefined()
+      expect(proposeTxMock.mock.calls[0][5].nestedTransaction).toBeUndefined()
+    })
+
+    it('cannot attribute an execTransaction without envelope, as the child safeTxHash is not derivable', async () => {
+      const proposeTxMock = jest.requireMock('@/services/tx/proposeTransaction').default as jest.Mock
+
+      await withChildDeclared(deriveEnvelopeSafeTxHash(childEnvelope), declaredAttributionBuilder().build(), () =>
+        sendTransaction(execCalldata),
+      )
+
+      expect(proposeTxMock).toHaveBeenCalledWith(
+        safeInfo.chainId,
+        PARENT_SAFE,
+        SIGNER,
+        expect.anything(),
+        expect.anything(),
+        { nestedTransaction: undefined, declared: undefined },
+      )
     })
 
     it('throws when the envelope does not match the executed tx', async () => {
@@ -239,8 +283,36 @@ describe('getNestedWallet send', () => {
         SIGNER,
         expect.anything(),
         expect.anything(),
-        undefined,
-        childEnvelope,
+        { nestedTransaction: childEnvelope, declared: undefined },
+      )
+    })
+
+    it("proposes the parent tx with the child flow's attribution", async () => {
+      const proposeTxMock = jest.requireMock('@/services/tx/proposeTransaction').default as jest.Mock
+      const declared = declaredAttributionBuilder().build()
+      const data = concat([execCalldata, encodeNestedTxPayload([childEnvelope])])
+
+      await withChildDeclared(deriveEnvelopeSafeTxHash(childEnvelope), declared, () => sendTransaction(data))
+
+      expect(proposeTxMock).toHaveBeenCalledWith(
+        safeInfo.chainId,
+        PARENT_SAFE,
+        SIGNER,
+        expect.anything(),
+        expect.anything(),
+        { nestedTransaction: childEnvelope, declared },
+      )
+    })
+
+    it("proposes the parent tx with the child flow's Workspace note", async () => {
+      const proposeTxMock = jest.requireMock('@/services/tx/proposeTransaction').default as jest.Mock
+      const workspaceNote = workspaceNoteProposalBuilder().build()
+      const data = concat([execCalldata, encodeNestedTxPayload([childEnvelope])])
+
+      await withChildWorkspaceNote(deriveEnvelopeSafeTxHash(childEnvelope), workspaceNote, () => sendTransaction(data))
+
+      expect(proposeTxMock.mock.lastCall?.[5]).toEqual(
+        expect.objectContaining({ nestedTransaction: childEnvelope, workspaceNote }),
       )
     })
   })
@@ -257,9 +329,151 @@ describe('getNestedWallet send', () => {
       SIGNER,
       expect.anything(),
       expect.anything(),
-      undefined,
-      undefined,
+      { nestedTransaction: undefined, declared: undefined },
     )
+  })
+
+  describe('child flow attribution', () => {
+    it('proposes an approveHash with envelope with the attribution of the approved child tx', async () => {
+      const declared = declaredAttributionBuilder().build()
+      const approvedHash = deriveEnvelopeSafeTxHash(childEnvelope)
+      const data = concat([APPROVE_HASH_SELECTOR, approvedHash, encodeNestedTxPayload([childEnvelope])])
+
+      await withChildDeclared(approvedHash, declared, () => sendTransaction(data))
+
+      expect(jest.requireMock('@/services/tx/proposeTransaction').default).toHaveBeenCalledWith(
+        safeInfo.chainId,
+        PARENT_SAFE,
+        SIGNER,
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ declared }),
+      )
+    })
+
+    it('proposes an approveHash without envelope with the attribution of the approved child tx', async () => {
+      const declared = declaredAttributionBuilder().build()
+      const approvedHash = keccak256('0x01')
+
+      await withChildDeclared(approvedHash, declared, () =>
+        sendTransaction(concat([APPROVE_HASH_SELECTOR, approvedHash])),
+      )
+
+      expect(jest.requireMock('@/services/tx/proposeTransaction').default).toHaveBeenCalledWith(
+        safeInfo.chainId,
+        PARENT_SAFE,
+        SIGNER,
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ declared }),
+      )
+    })
+
+    it('attributes the off-chain signed parent tx of an EOA owner', async () => {
+      jest.spyOn(wallets, 'isSmartContractWallet').mockResolvedValue(false)
+      const declared = declaredAttributionBuilder().build()
+      const approvedHash = keccak256('0x01')
+
+      await withChildDeclared(approvedHash, declared, () =>
+        sendTransaction(concat([APPROVE_HASH_SELECTOR, approvedHash])),
+      )
+
+      expect(jest.requireMock('@/services/tx/proposeTransaction').default).toHaveBeenCalledWith(
+        safeInfo.chainId,
+        PARENT_SAFE,
+        SIGNER,
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ declared }),
+      )
+    })
+
+    it('does not attribute an approveHash of a different child tx', async () => {
+      await withChildDeclared(keccak256('0x02'), declaredAttributionBuilder().build(), () =>
+        sendTransaction(concat([APPROVE_HASH_SELECTOR, keccak256('0x01')])),
+      )
+
+      expect(jest.requireMock('@/services/tx/proposeTransaction').default).toHaveBeenCalledWith(
+        safeInfo.chainId,
+        PARENT_SAFE,
+        SIGNER,
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ declared: undefined }),
+      )
+    })
+
+    it('does not attribute a call that approves no child tx', async () => {
+      await withChildDeclared(keccak256('0x01'), declaredAttributionBuilder().build(), () =>
+        sendTransaction('0xdeadbeef'),
+      )
+
+      expect(jest.requireMock('@/services/tx/proposeTransaction').default).toHaveBeenCalledWith(
+        safeInfo.chainId,
+        PARENT_SAFE,
+        SIGNER,
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ declared: undefined }),
+      )
+    })
+  })
+
+  describe('child flow Workspace note', () => {
+    const proposedNote = () =>
+      (jest.requireMock('@/services/tx/proposeTransaction').default as jest.Mock).mock.lastCall?.[5].workspaceNote
+
+    it('proposes an approveHash with envelope with the Workspace note of the approved child tx', async () => {
+      const workspaceNote = workspaceNoteProposalBuilder().build()
+      const approvedHash = deriveEnvelopeSafeTxHash(childEnvelope)
+      const data = concat([APPROVE_HASH_SELECTOR, approvedHash, encodeNestedTxPayload([childEnvelope])])
+
+      await withChildWorkspaceNote(approvedHash, workspaceNote, () => sendTransaction(data))
+
+      expect(jest.requireMock('@/services/tx/proposeTransaction').default).toHaveBeenCalledWith(
+        safeInfo.chainId,
+        PARENT_SAFE,
+        SIGNER,
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ nestedTransaction: childEnvelope, workspaceNote }),
+      )
+    })
+
+    it('proposes the off-chain signed parent tx of an EOA owner with the Workspace note', async () => {
+      jest.spyOn(wallets, 'isSmartContractWallet').mockResolvedValue(false)
+      const workspaceNote = workspaceNoteProposalBuilder().build()
+      const approvedHash = deriveEnvelopeSafeTxHash(childEnvelope)
+      const data = concat([APPROVE_HASH_SELECTOR, approvedHash, encodeNestedTxPayload([childEnvelope])])
+
+      await withChildWorkspaceNote(approvedHash, workspaceNote, () => sendTransaction(data))
+
+      expect(proposedNote()).toEqual(workspaceNote)
+    })
+
+    it('does not send the note with an approveHash without envelope, as the child was proposed with it', async () => {
+      const approvedHash = keccak256('0x01')
+
+      await withChildWorkspaceNote(approvedHash, workspaceNoteProposalBuilder().build(), () =>
+        sendTransaction(concat([APPROVE_HASH_SELECTOR, approvedHash])),
+      )
+
+      expect(proposedNote()).toBeUndefined()
+    })
+
+    it('does not send the note of a different child tx', async () => {
+      const data = concat([
+        APPROVE_HASH_SELECTOR,
+        deriveEnvelopeSafeTxHash(childEnvelope),
+        encodeNestedTxPayload([childEnvelope]),
+      ])
+
+      await withChildWorkspaceNote(keccak256('0x02'), workspaceNoteProposalBuilder().build(), () =>
+        sendTransaction(data),
+      )
+
+      expect(proposedNote()).toBeUndefined()
+    })
   })
 
   it('only proposes the signed parent tx without executing it, even at threshold 1', async () => {
@@ -273,22 +487,17 @@ describe('getNestedWallet send', () => {
       { ...safeInfo, threshold: 1 },
       {} as JsonRpcProvider,
       {} as NextRouter,
-      () => undefined,
+      chosenNonceOf(),
     )
     const result = await nestedWallet.provider?.request({
       method: 'eth_sendTransaction',
       params: [{ from: PARENT_SAFE, to: CHILD_SAFE, value: '0x0', data: '0xdeadbeef' }],
     })
 
-    expect(proposeTxMock).toHaveBeenCalledWith(
-      safeInfo.chainId,
-      PARENT_SAFE,
-      SIGNER,
-      signedTx,
-      keccak256('0x01'),
-      undefined,
-      undefined,
-    )
+    expect(proposeTxMock).toHaveBeenCalledWith(safeInfo.chainId, PARENT_SAFE, SIGNER, signedTx, keccak256('0x01'), {
+      nestedTransaction: undefined,
+      declared: undefined,
+    })
     expect(mockConnectedSdk.executeTransaction).not.toHaveBeenCalled()
     expect(result).toBe(keccak256('0x01'))
   })

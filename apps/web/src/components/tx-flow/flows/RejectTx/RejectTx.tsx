@@ -7,10 +7,12 @@ import ReviewTransaction from '@/components/tx/ReviewTransactionV2'
 import type { ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import { TxFlowContext } from '../../TxFlowProvider'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 
 const RejectTx = ({ onSubmit, children }: ReviewTransactionProps): ReactElement => {
   const { txNonce } = useContext(TxFlowContext)
   const scope = useSafeScope()
+  const safeSDK = useSafeSDK()
   const { setSafeTx, setSafeTxError, setNonce } = useContext(SafeTxContext)
 
   useEffect(() => {
@@ -18,10 +20,10 @@ const RejectTx = ({ onSubmit, children }: ReviewTransactionProps): ReactElement 
 
     setNonce(txNonce)
 
-    // A Space-level scope has no SDK until it is initialised; building without it fails.
-    if (scope && !scope.sdk) return
+    // The SDK (app-wide or the Space scope's) is undefined until it is initialised; building without it fails.
+    if (!safeSDK) return
     createRejectTx(txNonce, scope).then(setSafeTx).catch(setSafeTxError)
-  }, [txNonce, scope, setNonce, setSafeTx, setSafeTxError])
+  }, [txNonce, scope, safeSDK, setNonce, setSafeTx, setSafeTxError])
 
   return (
     <ReviewTransaction onSubmit={onSubmit}>

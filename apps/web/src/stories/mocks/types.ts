@@ -45,12 +45,16 @@ export interface FeatureFlags {
   safePro?: boolean
   /** SAFE_PRO_ANNOUNCEMENT - Safe Pro announcement banners and modal (default: false) */
   safeProAnnouncement?: boolean
-  /** WORKSPACES_EXPERIMENTAL_FEATURES - Experimental Features page in Workspace settings (default: false) */
-  workspacesExperimentalFeatures?: boolean
-  /** POLICY_RECIPIENT_ALLOWLIST on Sepolia - shows the Recipient allowlist row in Experimental settings (default: false) */
+  /** POLICY_RECIPIENT_ALLOWLIST on Sepolia - offers the recipient allowlist in Workspace policies (default: false) */
   policyRecipientAllowlist?: boolean
   /** SPACE_AUDIT_LOG - the Workspace activity log (default: false) */
   spaceAuditLog?: boolean
+  /** SPACE_ONBOARDING_SURVEY on Sepolia, the default chain the onboarding reads it from (default: false) */
+  spaceOnboardingSurvey?: boolean
+  /** WORKSPACE_NOTES - Workspace notes on transactions, read and written through CGW (default: false) */
+  workspaceNotes?: boolean
+  /** OUTGOING_TRANSFERS_FILTER - the "Who was paid" search in the outgoing history filter (default: false) */
+  outgoingTransfersFilter?: boolean
 }
 
 /**

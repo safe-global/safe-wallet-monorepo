@@ -50,6 +50,10 @@ import { getLatestSafeVersion } from '@safe-global/utils/utils/chains'
 import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { concat, dataLength } from 'ethers'
 import { encodeNestedTxPayload, supportsNestedTxEnvelope, type NestedTxEnvelope } from '../nestedTxEnvelope'
+import type { DeclaredAttribution } from '@safe-global/utils/utils/declaredAttribution'
+import type { WorkspaceNoteProposal } from '@/features/tx-notes/public/types'
+import { withChildDeclared } from '../nestedSignerDeclared'
+import { withChildWorkspaceNote } from '../nestedSignerWorkspaceNote'
 
 /**
  * Propose a new transaction
@@ -59,25 +63,34 @@ export const dispatchTxProposal = async ({
   safeAddress,
   sender,
   safeTx,
+  declared,
   origin,
   scope,
   nestedTransaction,
+  workspaceNote,
 }: {
   chainId: string
   safeAddress: string
   sender: string
   safeTx: SafeTransaction
+  declared: DeclaredAttribution | undefined
   origin?: string
   scope?: TxSenderScope
   // Verified child tx of a nested approveHash, proposed alongside the parent tx
   nestedTransaction?: NestedTxEnvelope
+  workspaceNote?: WorkspaceNoteProposal
 }): Promise<TransactionDetails> => {
   const safeSDK = getAndValidateSafeSDK(scope)
   const safeTxHash = await safeSDK.getTransactionHash(safeTx)
 
   let proposedTx: TransactionDetails | undefined
   try {
-    proposedTx = await proposeTx(chainId, safeAddress, sender, safeTx, safeTxHash, origin, nestedTransaction)
+    proposedTx = await proposeTx(chainId, safeAddress, sender, safeTx, safeTxHash, {
+      declared,
+      origin,
+      nestedTransaction,
+      workspaceNote,
+    })
   } catch (error) {
     txDispatch(TxEvent.PROPOSE_FAILED, { error: asError(error) })
     throw error
@@ -223,6 +236,8 @@ export const dispatchOnChainSigning = async (
   executed: boolean,
   safeVersion?: SafeState['version'],
   scope?: TxSenderScope,
+  declared?: DeclaredAttribution,
+  workspaceNote?: WorkspaceNoteProposal,
 ): Promise<string> => {
   const sdk = await getSafeSDKWithSigner(provider, scope)
   const safeTxHash = await sdk.getTransactionHash(safeTx)
@@ -253,12 +268,10 @@ export const dispatchOnChainSigning = async (
     // Note: SafeWalletProvider returns transaction hash if it exists, otherwise the safeTxHash
     // If the parent immediately executes, this will be the transaction hash of the approveHash
     // otherwise the safeTxHash of it
-    txHashOrParentSafeTxHash = await sendApproveHashTx(
-      encodedApproveHashTx,
-      provider,
-      chainId,
-      signerAddress,
-      safeAddress,
+    txHashOrParentSafeTxHash = await withChildDeclared(safeTxHash, declared, () =>
+      withChildWorkspaceNote(safeTxHash, workspaceNote, () =>
+        sendApproveHashTx(encodedApproveHashTx, provider, chainId, signerAddress, safeAddress),
+      ),
     )
 
     txDispatch(TxEvent.ONCHAIN_SIGNATURE_REQUESTED, eventParams)
@@ -294,9 +307,11 @@ export const dispatchNestedTxCreation = async ({
   chainId,
   safeAddress,
   executed,
+  declared,
   origin,
   scope,
   nestedTransaction,
+  workspaceNote,
 }: {
   safeTx: SafeTransaction
   wallet: ConnectedWallet
@@ -305,9 +320,11 @@ export const dispatchNestedTxCreation = async ({
   chainId: SafeState['chainId']
   safeAddress: string
   executed: boolean
+  declared: DeclaredAttribution | undefined
   origin?: string
   scope?: TxSenderScope
   nestedTransaction?: NestedTxEnvelope
+  workspaceNote?: WorkspaceNoteProposal
 }): Promise<string> => {
   const sdk = await getSafeSDKWithSigner(parentProvider, scope)
   const safeTxHash = await sdk.getTransactionHash(safeTx)
@@ -315,12 +332,8 @@ export const dispatchNestedTxCreation = async ({
   const signedTx = await dispatchProposerTxSigning(safeTx, wallet, scope)
 
   const encodedApproveHashTx = await prepareApproveTxHash(safeTxHash, parentProvider, scope)
-  const txHashOrParentSafeTxHash = await sendApproveHashTx(
-    encodedApproveHashTx,
-    parentProvider,
-    chainId,
-    parentSafeAddress,
-    safeAddress,
+  const txHashOrParentSafeTxHash = await withChildDeclared(safeTxHash, declared, () =>
+    sendApproveHashTx(encodedApproveHashTx, parentProvider, chainId, parentSafeAddress, safeAddress),
   )
 
   const { txId } = await dispatchTxProposal({
@@ -328,9 +341,11 @@ export const dispatchNestedTxCreation = async ({
     safeAddress,
     sender: wallet.address,
     safeTx: signedTx,
+    declared,
     origin,
     scope,
     nestedTransaction,
+    workspaceNote,
   })
 
   txDispatch(TxEvent.NESTED_SAFE_TX_CREATED, {
@@ -456,6 +471,8 @@ export const dispatchTxExecution = async (
   isSafeSigner = false,
   safeVersion?: SafeState['version'],
   scope?: TxSenderScope,
+  declared?: DeclaredAttribution,
+  workspaceNote?: WorkspaceNoteProposal,
 ): Promise<string> => {
   const sdk = await getSafeSDKWithSigner(provider, scope)
   // Never proposed to CGW, so derive the id CGW will assign
@@ -483,10 +500,14 @@ export const dispatchTxExecution = async (
         })
       }
 
-      const txHash = await provider.request({
-        method: 'eth_sendTransaction',
-        params: [{ from: signerAddress, to: safeAddress, data: encodedTx }],
-      })
+      const txHash = await withChildDeclared(safeTxHash, declared, () =>
+        withChildWorkspaceNote(safeTxHash, workspaceNote, () =>
+          provider.request({
+            method: 'eth_sendTransaction',
+            params: [{ from: signerAddress, to: safeAddress, data: encodedTx }],
+          }),
+        ),
+      )
 
       result = {
         hash: txHash,

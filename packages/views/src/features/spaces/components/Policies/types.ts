@@ -1,4 +1,5 @@
 import type { Erc20TransferRecipientDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 
 /**
  * The resolved policy shape the UI consumes. It mirrors the CGW response, except that
@@ -25,6 +26,9 @@ export type PolicySafe = {
   address: string
   chainId: string
 }
+
+export const isSamePolicySafe = (a: PolicySafe, b: PolicySafe): boolean =>
+  a.chainId === b.chainId && sameAddress(a.address, b.address)
 
 export type PolicyTokenInfo = {
   address: string
@@ -104,16 +108,27 @@ export type AllowlistEntry = {
   recipients: AllowlistRecipient[]
 }
 
+export type AllowlistItemChange = 'added' | 'removed'
+
 export type AllowlistPolicyData = {
+  /** On the row of a change, the allowlist as it will be once the change applies: none for a removal. */
   entries: AllowlistEntry[]
+  /** Set on the row of a change to a live allowlist: the rules in force, which `entries` replace. */
+  baseline?: AllowlistEntry[]
 }
 
-/** An executed change waiting out the guard's 24-hour delay. `create`: the allowlist is not enforced until then. */
+/** An executed change waiting out the guard's delay. `create`: the allowlist is not enforced until then. */
 // Placeholder: CGW has no field for this yet, so the shape follows the design until the API defines it.
 export type AllowlistScheduledChange = {
-  operation: 'create' | 'update'
-  /** Unix SECONDS. */
+  operation: 'create' | 'update' | 'remove'
+  /** Unix SECONDS `applyConfiguration` is valid from (CGW `readyAt`). */
   appliesAt: number
+  /** Unix SECONDS the apply window closes (CGW `expiresAt`); unset when unknown. */
+  expiresAt?: number
+  /** Unix SECONDS the wallet first stored the change (CGW `createdAt`); unset for a root requested elsewhere. */
+  requestedAt?: number
+  /** The configuration root the change commits to, which a discard deletes from CGW. */
+  root?: string
 }
 
 type PolicyBase = {
@@ -128,7 +143,20 @@ type PolicyBase = {
   enabled: boolean
 }
 
-export type SpendingLimitPolicy = PolicyBase & { type: 'spending-limit'; data: SpendingLimitPolicyData }
+/** The tokens of a spending limit that the recipient allowlist in force on its Safe blocks, as they are not its tokens. */
+export type SpendingLimitAllowlistBlock = {
+  /** The row of that allowlist, which the panel links to. */
+  allowlistId: string
+  tokens: PolicyTokenInfo[]
+  /** Every token of the spending limit is blocked, so it can't be used at all. */
+  blocksAll: boolean
+}
+
+export type SpendingLimitPolicy = PolicyBase & {
+  type: 'spending-limit'
+  data: SpendingLimitPolicyData
+  allowlistBlock?: SpendingLimitAllowlistBlock
+}
 export type RecoveryPolicy = PolicyBase & { type: 'recovery'; data: RecoveryPolicyData }
 export type ProposerPolicy = PolicyBase & { type: 'proposer'; data: ProposerPolicyData }
 export type AllowlistPolicy = PolicyBase & {
@@ -137,6 +165,8 @@ export type AllowlistPolicy = PolicyBase & {
   /** Whether the guard also checks module transactions, such as spending limits. */
   spendingLimitsCovered: boolean
   scheduledChange?: AllowlistScheduledChange
+  /** An applied removal deleted every rule; the guard is still on and only lets itself be taken off. */
+  awaitingGuardRemoval?: boolean
 }
 
 export type ActivePolicy = SpendingLimitPolicy | RecoveryPolicy | ProposerPolicy | AllowlistPolicy
@@ -156,6 +186,8 @@ type PendingPolicyBase = PolicyBase & {
   proposedAt: number
 }
 
+export type AllowlistTransactionStep = 'request' | 'apply' | 'remove-guard'
+
 /** A proposer grant is granted off chain and takes effect at once, so it is never pending. */
 export type PendingSpendingLimitPolicy = PendingPolicyBase & { type: 'spending-limit'; data: SpendingLimitPolicyData }
 export type PendingRecoveryPolicy = PendingPolicyBase & { type: 'recovery'; data: RecoveryPolicyData }
@@ -167,6 +199,12 @@ export type PendingAllowlistPolicy = Omit<PendingPolicyBase, 'status'> & {
   // Placeholder: a draft CGW PR adds this timestamp to pending transactions; rename to match it once merged.
   /** Unix SECONDS after which the queued transaction can no longer be signed. */
   expiresAt?: number
+  /** A first setup (`configureImmediately`): its rules apply as it executes, without the guard's delay. */
+  appliesOnExecution?: boolean
+  /** What the queued transaction does to a live allowlist: request a change, apply it, or take the guard off. */
+  step?: AllowlistTransactionStep
+  /** The configuration root a request or an apply commits to. */
+  root?: string
 }
 export type PendingPolicy = PendingSpendingLimitPolicy | PendingRecoveryPolicy | PendingAllowlistPolicy
 
@@ -176,7 +214,7 @@ export type QueuedAllowlistPolicy = PendingAllowlistPolicy & { status: 'pending'
 export type FailedAllowlistPolicy = PendingAllowlistPolicy & { status: 'failed' }
 
 export type PolicyStatus =
-  'active' | 'pending' | 'activating' | 'unenforced' | 'not-activated' | 'failed' | 'change-pending'
+  'active' | 'pending' | 'activating' | 'unenforced' | 'not-activated' | 'failed' | 'blocked' | 'partially-blocked'
 
 /** One table row: an active or a pending policy. */
 export type Policy = (ActivePolicy & { status: 'active' }) | PendingPolicy
@@ -205,7 +243,9 @@ export const hasRecoveryData = (policy: Policy): policy is Extract<Policy, { typ
  */
 export const getPolicyStatus = (policy: Policy): PolicyStatus => {
   if (isPendingPolicy(policy)) return policy.status
-  if (isAllowlistPolicy(policy) && policy.scheduledChange) return 'change-pending'
+  if (policy.enabled && policy.type === 'spending-limit' && policy.allowlistBlock) {
+    return policy.allowlistBlock.blocksAll ? 'blocked' : 'partially-blocked'
+  }
   if (policy.enabled) return 'active'
 
   // A proposer grant has no module to switch on, so one that is not in force was never activated.

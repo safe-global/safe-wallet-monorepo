@@ -2,7 +2,7 @@
 # Manual changes might be lost - proceed with caution!
 
 __metadata:
-  version: 9
+  version: 10
   cacheKey: 10
 
 "@adobe/css-tools@npm:^4.4.0":
@@ -3599,7 +3599,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@base-ui/react@npm:^1.1.0":
+"@base-ui/react@npm:^1.2.0":
   version: 1.2.0
   resolution: "@base-ui/react@npm:1.2.0"
   dependencies:
@@ -10099,18 +10099,18 @@ __metadata:
   linkType: hard
 
 "@next/bundle-analyzer@npm:^16.4.5":
-  version: 16.4.5
-  resolution: "@next/bundle-analyzer@npm:16.4.5"
+  version: 16.4.6
+  resolution: "@next/bundle-analyzer@npm:16.4.6"
   dependencies:
     webpack-bundle-analyzer: "npm:4.10.1"
-  checksum: 10/1ed65e3028108b71316ee18842dc00f1d5f41fc9c40c7ec02d58a7da4252d3332dc858181b69b10eff259ca2cc424f4f72c469a8d9377a6435b1ca5c723ab726
+  checksum: 10/db3a51f56dd106fef79d0986704f5de4db309842fd69a65798128471e51d11d67b9f1541e818a00fb429ac89627b6e68d8294741822e81b50e79a4239fce16b7
   languageName: node
   linkType: hard
 
-"@next/env@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/env@npm:16.4.2"
-  checksum: 10/6ac734ca99aa1fb31d1130fd6cffdec711ef460cb2b87fa880fa00201c06f61de62bc5d5b7835aa2861087e9587aa1a535ba85dbf37a40979075bc50dac3588f
+"@next/env@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/env@npm:16.4.6"
+  checksum: 10/5fdf6abc92c7ca50d1ea20377e227bb142b1bf6cd713666e400f8f0a747c300fb68f5187cd8bf08810af1757c3b5d40cea59bb366d4200e5bc8c42dac23a8eb6
   languageName: node
   linkType: hard
 
@@ -10121,19 +10121,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@next/eslint-plugin-next@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/eslint-plugin-next@npm:16.4.5"
+"@next/eslint-plugin-next@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/eslint-plugin-next@npm:16.4.6"
   dependencies:
     "@eslint-community/eslint-utils": "npm:4.9.1"
     fast-glob: "npm:3.3.1"
-  checksum: 10/6100994fd947ebd96b8834b7750a44e44d160bec202ae4125ce606dcace2fd02162514d03adb8b006c56c7da5cb6685fbd92e4b70fe040de1d922eed79b50976
+  checksum: 10/52cd1ca565c9ec04f53b5900319759ad21e6daa6c46dd7dc34109074673cc5b2ae5ed0a44c1facc1238349f501eef6e7a9b135f02a3115d9fae700dee2f4ea20
   languageName: node
   linkType: hard
 
 "@next/mdx@npm:^16.4.5":
-  version: 16.4.5
-  resolution: "@next/mdx@npm:16.4.5"
+  version: 16.4.6
+  resolution: "@next/mdx@npm:16.4.6"
   dependencies:
     source-map: "npm:^0.7.0"
   peerDependencies:
@@ -10144,7 +10144,7 @@ __metadata:
       optional: true
     "@mdx-js/react":
       optional: true
-  checksum: 10/c013b1fb0693ad9a4f176823ddb275dba2f00bb0ab6d43e59ce747c5625abe9f8fc2cdd27e69e06e079187f587ae60e637d52bed04dc33c36d079611aaa285ed
+  checksum: 10/e21c8cd317e111ee409f99fd2010de011368e04e5e75236a8e9160826dd7cc7a205ad2b21e5111fbeac0284ac614261ad7d02ca75093c431827f4e11ebca0a60
   languageName: node
   linkType: hard
 
@@ -10287,71 +10287,71 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@next/swc-darwin-arm64@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/swc-darwin-arm64@npm:16.4.2"
+"@next/swc-darwin-arm64@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-darwin-arm64@npm:16.4.6"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@next/swc-darwin-x64@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/swc-darwin-x64@npm:16.4.2"
+"@next/swc-darwin-x64@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-darwin-x64@npm:16.4.6"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@next/swc-linux-arm64-gnu@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/swc-linux-arm64-gnu@npm:16.4.2"
+"@next/swc-linux-arm64-gnu@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-arm64-gnu@npm:16.4.6"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@next/swc-linux-arm64-musl@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/swc-linux-arm64-musl@npm:16.4.2"
+"@next/swc-linux-arm64-musl@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-arm64-musl@npm:16.4.6"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@next/swc-linux-x64-gnu@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/swc-linux-x64-gnu@npm:16.4.2"
+"@next/swc-linux-x64-gnu@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-x64-gnu@npm:16.4.6"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@next/swc-linux-x64-musl@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/swc-linux-x64-musl@npm:16.4.2"
+"@next/swc-linux-x64-musl@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-x64-musl@npm:16.4.6"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@next/swc-win32-arm64-msvc@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/swc-win32-arm64-msvc@npm:16.4.2"
+"@next/swc-win32-arm64-msvc@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-win32-arm64-msvc@npm:16.4.6"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@next/swc-win32-x64-msvc@npm:16.4.2":
-  version: 16.4.2
-  resolution: "@next/swc-win32-x64-msvc@npm:16.4.2"
+"@next/swc-win32-x64-msvc@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-win32-x64-msvc@npm:16.4.6"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
 
 "@next/third-parties@npm:^16.4.2":
-  version: 16.4.2
-  resolution: "@next/third-parties@npm:16.4.2"
+  version: 16.4.6
+  resolution: "@next/third-parties@npm:16.4.6"
   dependencies:
     third-party-capital: "npm:1.0.20"
   peerDependencies:
     next: ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
     react: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0
-  checksum: 10/4adbfd6e47f1aec32fd7ba812f1eb2eee6e0d683906ad77317079fee89086cd03efa84b4adfa2c66990301328f944097cf70a0a8b6b5d1c82a62f97aab9056dd
+  checksum: 10/5c576674ce201003977d656e8e065fd079e324107840b924dad36684564bd2376aa12fb624864617b86b5c1c3dfb1df4c3e242dc50355a5fef9fcbef1b1f7cb5
   languageName: node
   linkType: hard
 
@@ -13634,7 +13634,7 @@ __metadata:
     "@reown/appkit-react-native": "npm:^2.0.3"
     "@reown/walletkit": "npm:^1.2.7"
     "@rtk-query/codegen-openapi": "npm:^2.2.0"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/store": "workspace:^"
     "@safe-global/test": "workspace:^"
     "@safe-global/theme": "workspace:^"
@@ -13762,14 +13762,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@safe-global/protocol-kit@npm:^8.0.11":
-  version: 8.0.11
-  resolution: "@safe-global/protocol-kit@npm:8.0.11"
+"@safe-global/protocol-kit@npm:^8.0.13":
+  version: 8.0.13
+  resolution: "@safe-global/protocol-kit@npm:8.0.13"
   dependencies:
     "@noble/curves": "npm:^1.6.0"
     "@peculiar/asn1-schema": "npm:^2.3.13"
-    "@safe-global/safe-deployments": "npm:^1.37.66"
-    "@safe-global/safe-modules-deployments": "npm:^3.0.13"
+    "@safe-global/safe-deployments": "npm:^1.37.68"
+    "@safe-global/safe-modules-deployments": "npm:^3.0.15"
     "@safe-global/types-kit": "npm:^4.0.1"
     abitype: "npm:^1.2.3"
     semver: "npm:^7.8.0"
@@ -13779,7 +13779,7 @@ __metadata:
       optional: true
     "@peculiar/asn1-schema":
       optional: true
-  checksum: 10/b0740bfa7d65fae01034166406c1e63c971e0b43b3f712891f7b21e561e7124ff6766ff4ee7ef6e7f1470202b618369406f71dc96dc915d2c633a0cd55f11603
+  checksum: 10/d4b01e479dcb8085adbc5421cb106f1f7553321d547974987967ff265b5082d7efed68c5c0dabd62311b93708a86f1d1f7a48078db9f22906ee5b37ab39c1165
   languageName: node
   linkType: hard
 
@@ -13844,12 +13844,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@safe-global/safe-deployments@npm:^1.37.66":
-  version: 1.37.66
-  resolution: "@safe-global/safe-deployments@npm:1.37.66"
+"@safe-global/safe-deployments@npm:^1.37.68":
+  version: 1.37.68
+  resolution: "@safe-global/safe-deployments@npm:1.37.68"
   dependencies:
     semver: "npm:^7.6.2"
-  checksum: 10/24caf6462da51845fff26decc642b8198794f6b4df3352507e9e446cca85487928852671a54236fc0fec56fc7f39f215e4cde71849a60d692177e41218884427
+  checksum: 10/95204b627bc3c9e7ab2fda239632320b241a54f6d048426fdef6b63bcf9e29353cc052b41e6122e1353ee3ae6f94163c835ecc80df9de04cc038ed8eda90219a
   languageName: node
   linkType: hard
 
@@ -13874,10 +13874,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@safe-global/safe-modules-deployments@npm:^3.0.13":
-  version: 3.0.13
-  resolution: "@safe-global/safe-modules-deployments@npm:3.0.13"
-  checksum: 10/7c83b17ad0a1b073fe8a7ba36b79e4ebb71f151b8216e42bf0aba5ea6b3d7c3884655812c6e371c9e52596da0053b6063123538fbb4b8498a494748f5f85bf3e
+"@safe-global/safe-modules-deployments@npm:^3.0.15":
+  version: 3.0.15
+  resolution: "@safe-global/safe-modules-deployments@npm:3.0.15"
+  checksum: 10/c3f145341b506818343f31b480442fae4dcf65112f05370fb22dc3c89da4301f5189fc17f80d94d8c0816adaf680ba9a841d2bf504d34e831778c2a598442dfa
   languageName: node
   linkType: hard
 
@@ -13999,11 +13999,11 @@ __metadata:
     "@mui/icons-material": "npm:^6.5.0"
     "@mui/lab": "npm:6.0.1-beta.36"
     "@mui/material": "npm:^6.5.0"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/safe-apps-provider": "npm:^0.18.6"
     "@safe-global/safe-apps-react-sdk": "npm:^4.7.2"
     "@safe-global/safe-apps-sdk": "npm:^9.1.0"
-    "@safe-global/safe-deployments": "npm:^1.37.66"
+    "@safe-global/safe-deployments": "npm:^1.37.68"
     "@safe-global/safe-gateway-typescript-sdk": "npm:^3.22.9"
     "@safe-global/store": "workspace:^"
     "@safe-global/types-kit": "npm:^4.0.1"
@@ -14064,6 +14064,7 @@ __metadata:
   resolution: "@safe-global/utils@workspace:packages/utils"
   dependencies:
     "@cowprotocol/sdk-app-data": "npm:5.3.2"
+    "@date-fns/tz": "npm:^1.4.1"
     "@eslint/js": "npm:^9.18.0"
     "@faker-js/faker": "npm:^10.5.0"
     "@noble/curves": "npm:1.9.7"
@@ -14097,10 +14098,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@safe-global/views@workspace:packages/views"
   dependencies:
-    "@base-ui/react": "npm:^1.1.0"
+    "@base-ui/react": "npm:^1.2.0"
     "@eslint/js": "npm:^9.18.0"
     "@hello-pangea/dnd": "npm:^18.0.1"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/store": "workspace:^"
     "@safe-global/types-kit": "npm:^4.0.1"
     "@safe-global/utils": "workspace:^"
@@ -14121,10 +14122,10 @@ __metadata:
     react-dropzone: "npm:^14.2.3"
     react-resizable-panels: "npm:^4.5.3"
     sonner: "npm:^2.0.7"
+    tabbable: "npm:^6.4.0"
     tailwind-merge: "npm:^3.4.0"
     typescript: "npm:~5.9.2"
     typescript-eslint: "npm:^8.72.1"
-    vaul: "npm:^1.1.2"
   peerDependencies:
     next: "*"
     next-themes: ^0.4.6
@@ -14141,7 +14142,7 @@ __metadata:
   resolution: "@safe-global/web-tanstack@workspace:apps/web-tanstack"
   dependencies:
     "@mdx-js/rollup": "npm:^3.1.1"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/store": "workspace:*"
     "@safe-global/test": "workspace:*"
     "@safe-global/theme": "workspace:*"
@@ -14193,10 +14194,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@safe-global/web@workspace:apps/web"
   dependencies:
-    "@base-ui/react": "npm:^1.1.0"
+    "@base-ui/react": "npm:^1.2.0"
     "@cowprotocol/sdk-app-data": "npm:5.3.2"
     "@cowprotocol/widget-react": "npm:3.2.2"
     "@datadog/browser-rum": "npm:^7.9.0"
+    "@date-fns/tz": "npm:^1.4.1"
     "@ducanh2912/next-pwa": "npm:^10.2.9"
     "@faker-js/faker": "npm:^10.5.0"
     "@gnosis.pm/zodiac": "npm:^4.0.3"
@@ -14217,10 +14219,10 @@ __metadata:
     "@reown/walletkit": "npm:^1.2.7"
     "@rspack/plugin-react-refresh": "npm:^1.0.0"
     "@safe-global/api-kit": "npm:^5.0.2"
-    "@safe-global/protocol-kit": "npm:^8.0.11"
+    "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/safe-apps-sdk": "npm:^9.1.0"
-    "@safe-global/safe-deployments": "npm:^1.37.66"
-    "@safe-global/safe-modules-deployments": "npm:^3.0.13"
+    "@safe-global/safe-deployments": "npm:^1.37.68"
+    "@safe-global/safe-modules-deployments": "npm:^3.0.15"
     "@safe-global/store": "workspace:^"
     "@safe-global/test": "workspace:^"
     "@safe-global/theme": "workspace:^"
@@ -14305,7 +14307,7 @@ __metadata:
     motion: "npm:^12.34.0"
     msw: "npm:^2.7.3"
     msw-storybook-addon: "npm:^2.0.6"
-    next: "patch:next@npm%3A16.4.2#~/.yarn/patches/next-npm-16.4.2-6ca9d0fedd.patch"
+    next: "patch:next@npm%3A16.4.6#~/.yarn/patches/next-npm-16.4.6-d9fc6fe467.patch"
     next-rspack: "npm:^16.4.5"
     next-themes: "npm:^0.4.6"
     papaparse: "npm:^5.3.2"
@@ -14337,7 +14339,6 @@ __metadata:
     typechain: "npm:^8.3.2"
     typescript: "npm:~5.9.2"
     typescript-plugin-css-modules: "npm:^4.2.2"
-    vaul: "npm:^1.1.2"
     viem: "npm:^2.21.55"
     vite: "npm:8.3.6"
     vite-plugin-svgr: "npm:^5.2.0"
@@ -27031,10 +27032,10 @@ __metadata:
   linkType: hard
 
 "eslint-config-next@npm:^16.4.5":
-  version: 16.4.5
-  resolution: "eslint-config-next@npm:16.4.5"
+  version: 16.4.6
+  resolution: "eslint-config-next@npm:16.4.6"
   dependencies:
-    "@next/eslint-plugin-next": "npm:16.4.5"
+    "@next/eslint-plugin-next": "npm:16.4.6"
     eslint-import-resolver-node: "npm:^0.3.6"
     eslint-import-resolver-typescript: "npm:^3.5.2"
     eslint-plugin-import: "npm:^2.32.0"
@@ -27049,7 +27050,7 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10/a63c637a8c8c4305c3eacd60ec0270ab73152ff809f7c0e4ed8a0cd592cc369308be334b4e9785d1f244062e333527623da807645eb2d5d768b41100095e24ae
+  checksum: 10/2e74a53ce078c1e1980570c30645600443032ca40f2da947de9774fced72eb7d51e81b14783588d8a99c9697abdff4257bedac13d741c9e31ebc080d9b8ccaf6
   languageName: node
   linkType: hard
 
@@ -35990,11 +35991,11 @@ __metadata:
   linkType: hard
 
 "next-rspack@npm:^16.4.5":
-  version: 16.4.5
-  resolution: "next-rspack@npm:16.4.5"
+  version: 16.4.6
+  resolution: "next-rspack@npm:16.4.6"
   dependencies:
     "@next/rspack-core": "npm:1.0.3"
-  checksum: 10/5139c9e98d807b6aa21ae3d98831b9bf60e544da1f513f675d1259f24dd26f0637be89fb7569c875a45f846451ee6958ae3c50bd94e211f3429ff418896c3b6c
+  checksum: 10/89fbd1b9887c9a9c01f801bb1cb87d678b7ff92a1c1275888820cd0fc4066cc2f7c564898b43f026e22a648d683cf07eff224b27ce52100cb959605c21e1306d
   languageName: node
   linkType: hard
 
@@ -36015,19 +36016,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"next@npm:16.4.2":
-  version: 16.4.2
-  resolution: "next@npm:16.4.2"
+"next@npm:16.4.6":
+  version: 16.4.6
+  resolution: "next@npm:16.4.6"
   dependencies:
-    "@next/env": "npm:16.4.2"
-    "@next/swc-darwin-arm64": "npm:16.4.2"
-    "@next/swc-darwin-x64": "npm:16.4.2"
-    "@next/swc-linux-arm64-gnu": "npm:16.4.2"
-    "@next/swc-linux-arm64-musl": "npm:16.4.2"
-    "@next/swc-linux-x64-gnu": "npm:16.4.2"
-    "@next/swc-linux-x64-musl": "npm:16.4.2"
-    "@next/swc-win32-arm64-msvc": "npm:16.4.2"
-    "@next/swc-win32-x64-msvc": "npm:16.4.2"
+    "@next/env": "npm:16.4.6"
+    "@next/swc-darwin-arm64": "npm:16.4.6"
+    "@next/swc-darwin-x64": "npm:16.4.6"
+    "@next/swc-linux-arm64-gnu": "npm:16.4.6"
+    "@next/swc-linux-arm64-musl": "npm:16.4.6"
+    "@next/swc-linux-x64-gnu": "npm:16.4.6"
+    "@next/swc-linux-x64-musl": "npm:16.4.6"
+    "@next/swc-win32-arm64-msvc": "npm:16.4.6"
+    "@next/swc-win32-x64-msvc": "npm:16.4.6"
     "@swc/helpers": "npm:0.5.23"
     baseline-browser-mapping: "npm:^2.9.19"
     caniuse-lite: "npm:^1.0.30001579"
@@ -36071,23 +36072,23 @@ __metadata:
       optional: true
   bin:
     next: dist/bin/next
-  checksum: 10/f72af6bfb2d469d3ee29551c221a8fc48f5b4f4a7b685b6e1897458657607186fac34867f42ec66a67e9d5dc72e7e97abf08db875ba0ce921876b19c63617dc4
+  checksum: 10/d6e4b0ab2172345ae64eeae159fec97f62f42438e1c2f2c0288fbc24eab8de2e48737abc96c434184610ba96c098f458df261f14e21fdaa97ed3dcc206e804a1
   languageName: node
   linkType: hard
 
-"next@patch:next@npm%3A16.4.2#~/.yarn/patches/next-npm-16.4.2-6ca9d0fedd.patch":
-  version: 16.4.2
-  resolution: "next@patch:next@npm%3A16.4.2#~/.yarn/patches/next-npm-16.4.2-6ca9d0fedd.patch::version=16.4.2&hash=b86ad3"
+"next@patch:next@npm%3A16.4.6#~/.yarn/patches/next-npm-16.4.6-d9fc6fe467.patch":
+  version: 16.4.6
+  resolution: "next@patch:next@npm%3A16.4.6#~/.yarn/patches/next-npm-16.4.6-d9fc6fe467.patch::version=16.4.6&hash=b86ad3"
   dependencies:
-    "@next/env": "npm:16.4.2"
-    "@next/swc-darwin-arm64": "npm:16.4.2"
-    "@next/swc-darwin-x64": "npm:16.4.2"
-    "@next/swc-linux-arm64-gnu": "npm:16.4.2"
-    "@next/swc-linux-arm64-musl": "npm:16.4.2"
-    "@next/swc-linux-x64-gnu": "npm:16.4.2"
-    "@next/swc-linux-x64-musl": "npm:16.4.2"
-    "@next/swc-win32-arm64-msvc": "npm:16.4.2"
-    "@next/swc-win32-x64-msvc": "npm:16.4.2"
+    "@next/env": "npm:16.4.6"
+    "@next/swc-darwin-arm64": "npm:16.4.6"
+    "@next/swc-darwin-x64": "npm:16.4.6"
+    "@next/swc-linux-arm64-gnu": "npm:16.4.6"
+    "@next/swc-linux-arm64-musl": "npm:16.4.6"
+    "@next/swc-linux-x64-gnu": "npm:16.4.6"
+    "@next/swc-linux-x64-musl": "npm:16.4.6"
+    "@next/swc-win32-arm64-msvc": "npm:16.4.6"
+    "@next/swc-win32-x64-msvc": "npm:16.4.6"
     "@swc/helpers": "npm:0.5.23"
     baseline-browser-mapping: "npm:^2.9.19"
     caniuse-lite: "npm:^1.0.30001579"
@@ -36131,7 +36132,7 @@ __metadata:
       optional: true
   bin:
     next: dist/bin/next
-  checksum: 10/583c23e0dfed11ce4a6d43b49d863332990172f839834000b061554d61761b3cca33f511ef58787892a9609aa2ddca04e341375e525a80d657c66bc0574fa686
+  checksum: 10/69651feb61912cc22803b04d44d1bf97b5cba813dc5f5911e56f06a264efad0c5ff203d6ea0842b89922dd40d93e318f68299cd07688bd745dc4f933fa919b6b
   languageName: node
   linkType: hard
 
@@ -40157,53 +40158,53 @@ __metadata:
 
 "resolve@patch:resolve@npm%3A^1.14.2#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.22.1#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.22.8#optional!builtin<compat/resolve>":
   version: 1.22.8
-  resolution: "resolve@patch:resolve@npm%3A1.22.8#optional!builtin<compat/resolve>::version=1.22.8&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A1.22.8#optional!builtin<compat/resolve>::version=1.22.8&hash=9bd1a5"
   dependencies:
     is-core-module: "npm:^2.13.0"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10/f345cd37f56a2c0275e3fe062517c650bb673815d885e7507566df589375d165bbbf4bdb6aa95600a9bc55f4744b81f452b5a63f95b9f10a72787dba3c90890a
+  checksum: 10/b14c82cbce48701a1e963c60f196b91a289186e8b596334e09c881df8069cefcfb0ac9ce85ea768742b361a58005494bf2428a95dc5056d2ba441aa993731b1f
   languageName: node
   linkType: hard
 
 "resolve@patch:resolve@npm%3A^1.19.0#optional!builtin<compat/resolve>, resolve@patch:resolve@npm%3A^1.22.4#optional!builtin<compat/resolve>":
   version: 1.22.9
-  resolution: "resolve@patch:resolve@npm%3A1.22.9#optional!builtin<compat/resolve>::version=1.22.9&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A1.22.9#optional!builtin<compat/resolve>::version=1.22.9&hash=9bd1a5"
   dependencies:
     is-core-module: "npm:^2.16.0"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10/423e54ddf58784c85ba2382f1e982f57e55dc19967f348214e1e6bc80d2fdbdaef35453d1a6a3c31810ac5e4e87e05ad9f5b3a3b1f117d3e673de313690eb54a
+  checksum: 10/5622d7309926a871b09045afa4f1508d41bdf49fed8e84b288475f14379c3769f15d0a174e78ffe5624281712a017476a088e98c6326cc6f08cfb6d40e21ee8f
   languageName: node
   linkType: hard
 
 "resolve@patch:resolve@npm%3A^1.22.11#optional!builtin<compat/resolve>":
   version: 1.22.11
-  resolution: "resolve@patch:resolve@npm%3A1.22.11#optional!builtin<compat/resolve>::version=1.22.11&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A1.22.11#optional!builtin<compat/resolve>::version=1.22.11&hash=9bd1a5"
   dependencies:
     is-core-module: "npm:^2.16.1"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10/fd342cad25e52cd6f4f3d1716e189717f2522bfd6641109fe7aa372f32b5714a296ed7c238ddbe7ebb0c1ddfe0b7f71c9984171024c97cf1b2073e3e40ff71a8
+  checksum: 10/c990146fed81dd7792c56c1d62c170a8c8330bee86ef5d2524f0b1db79cfd9a6e2b4ad3cd4742b2685e51117b67be5d6f8cfd6ffa9c57bd64a1c8c8c9ff4c965
   languageName: node
   linkType: hard
 
 "resolve@patch:resolve@npm%3A^2.0.0-next.5#optional!builtin<compat/resolve>":
   version: 2.0.0-next.5
-  resolution: "resolve@patch:resolve@npm%3A2.0.0-next.5#optional!builtin<compat/resolve>::version=2.0.0-next.5&hash=c3c19d"
+  resolution: "resolve@patch:resolve@npm%3A2.0.0-next.5#optional!builtin<compat/resolve>::version=2.0.0-next.5&hash=9bd1a5"
   dependencies:
     is-core-module: "npm:^2.13.0"
     path-parse: "npm:^1.0.7"
     supports-preserve-symlinks-flag: "npm:^1.0.0"
   bin:
     resolve: bin/resolve
-  checksum: 10/05fa778de9d0347c8b889eb7a18f1f06bf0f801b0eb4610b4871a4b2f22e220900cf0ad525e94f990bb8d8921c07754ab2122c0c225ab4cdcea98f36e64fa4c2
+  checksum: 10/76c221deb1d986c0a80cd576373b0ee09f42871e0085a1f76beda84f73ce04e0d21bab28dffd326eb006a7af83bbc582404566b384aa3b0baa217f56cf7e8618
   languageName: node
   linkType: hard
 

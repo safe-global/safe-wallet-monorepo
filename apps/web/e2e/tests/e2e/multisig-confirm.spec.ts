@@ -1,4 +1,4 @@
-import { Wallet, parseEther } from 'ethers'
+import { parseEther } from 'ethers'
 import { confirmationsOf } from '../../src/api/transaction-items'
 import { balanceOf } from '../../src/chain/balances'
 import { HomePage } from '../../src/pages/home.page'
@@ -9,7 +9,6 @@ import { TxQueuePage } from '../../src/pages/tx-queue.page'
 import { TxReviewPage } from '../../src/pages/tx-review.page'
 
 const AMOUNT = '0.001'
-const NOTE = 'Monthly payroll, batch 2'
 
 test.describe('Confirm a transaction with a second owner', { tag: '@e2e' }, () => {
   test('should execute a transfer when a second owner confirms the signature of the first', async ({
@@ -17,8 +16,8 @@ test.describe('Confirm a transaction with a second owner', { tag: '@e2e' }, () =
     safeApiClient,
     journey,
   }) => {
-    const recipient = Wallet.createRandom().address
     const safe = await seedSafe(journey, { owners: ['alice', 'bob'], threshold: 2 })
+    const recipient = journey.newAddress()
 
     const sendTokens = new SendTokensPage(safePage)
     const queue = new TxQueuePage(safePage)
@@ -27,7 +26,6 @@ test.describe('Confirm a transaction with a second owner', { tag: '@e2e' }, () =
     await sendTokens.open()
     await sendTokens.fillTransfer({ recipient, amount: AMOUNT })
     await sendTokens.nextButton.click()
-    await review.addNote(NOTE)
     await review.sign()
 
     await expect(review.viewTransactionLink).toHaveAttribute(
@@ -38,7 +36,6 @@ test.describe('Confirm a transaction with a second owner', { tag: '@e2e' }, () =
     await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([1])
 
     await safePage.goto(transactionPage)
-    await expect(safePage.getByText(NOTE)).toBeVisible()
     await expect(queue.transactions).toContainText(AMOUNT)
 
     await journey.connectAs('bob')
@@ -58,7 +55,7 @@ test.describe('Confirm a transaction with a second owner', { tag: '@e2e' }, () =
     journey,
   }) => {
     const safe = await seedSafe(journey, { owners: ['bob', 'alice'], threshold: 2 })
-    await seedQueuedTransfer(safe, { nonce: 0, recipient: Wallet.createRandom().address, amount: AMOUNT })
+    await seedQueuedTransfer(safe, { nonce: 0, recipient: journey.newAddress(), amount: AMOUNT })
 
     const queue = new TxQueuePage(safePage)
     const review = new TxReviewPage(safePage)

@@ -7,16 +7,34 @@ export class TxReviewPage {
   /** "I understand the risks": Safe Shield asks for it on a critical finding, e.g. a Safe not in the user's accounts */
   readonly riskConfirmation: Locator
   readonly continueButton: Locator
+  /** Goes back from the review to the step that composes the transaction */
+  readonly backButton: Locator
   /** Shown to an owner of a parent Safe, which can sign for the child Safe */
   readonly signerSelect: Locator
   readonly signButton: Locator
   /** A proposer who is not a signer gets this button in place of the sign step */
   readonly proposeButton: Locator
+  /** The old execution method selector, still used by bulk execution */
   readonly connectedWalletMethod: Locator
-  readonly relayMethod: Locator
-  /** "<n> free transactions left today" next to the relay option */
+  /** The fee card of the execute step and its "Pay fees from" dropdown */
+  readonly feePayerCard: Locator
+  readonly feePayerSelector: Locator
+  readonly signerWalletOption: Locator
+  readonly sponsoredOption: Locator
+  readonly safeAccountOption: Locator
+  /** The payer that the fee card shows without a choice, e.g. "Safe account" once the signed payload carries the fees */
+  readonly lockedFeePayer: Locator
+  /** The token the fees are paid in: a menu while the Safe account pays and holds more than one gas token */
+  readonly feesTokenSelector: Locator
+  readonly gasFeeRow: Locator
+  /** Opens the gas settings in the fee card: editable while the connected wallet pays, read-only otherwise */
+  readonly gasSettingsToggle: Locator
+  readonly maxPriorityFeeInput: Locator
+  readonly maxFeeInput: Locator
+  readonly saveGasSettingsButton: Locator
+  /** "<n> sponsored transactions left today" in the fee card */
   readonly remainingRelays: Locator
-  /** The sponsored transactions left: the free daily ones, or "<left>/<quota>" of a Workspace plan */
+  /** The sponsored transactions left: the free daily ones, or the ones left this month on a Workspace plan */
   readonly sponsoredTxsCounter: Locator
   readonly executeButton: Locator
   /** The spending-limit review has no signing step, only this button */
@@ -33,6 +51,8 @@ export class TxReviewPage {
   /** Submits a bulk execution, which has no sign step */
   readonly submitButton: Locator
   readonly closeButton: Locator
+  /** Closes the success screen of an executed transaction */
+  readonly finishButton: Locator
   readonly discardButton: Locator
   readonly signMessageButton: Locator
   /** Shown once a message has all its signatures; it hands the signature to the app that asked for it */
@@ -43,20 +63,31 @@ export class TxReviewPage {
   readonly batchedTransactions: Locator
   /** The accordion that shows the transaction's method, e.g. `multiSend` */
   readonly transactionDetails: Locator
-  readonly noteInput: Locator
   /** In the toast after a proposal, which hides itself after 5 s */
   readonly viewTransactionLink: Locator
 
   constructor(private readonly page: Page) {
     this.riskConfirmation = page.getByTestId('risk-confirmation-checkbox')
     this.continueButton = page.getByTestId('continue-sign-btn')
+    this.backButton = page.getByTestId('modal-back-btn')
     this.signerSelect = page.getByRole('combobox', { name: 'Signer account' })
     this.signButton = page.getByTestId('combo-submit-sign')
     this.proposeButton = page.getByRole('button', { name: 'Propose transaction' })
     this.connectedWalletMethod = page.getByTestId('connected-wallet-execution-method')
-    this.relayMethod = page.getByTestId('relay-execution-method').first()
-    this.remainingRelays = page.getByText(/free transactions? left today/)
-    this.sponsoredTxsCounter = page.getByTestId('sponsored-txs-counter')
+    this.feePayerCard = page.getByTestId('gas-payer-selector')
+    this.feePayerSelector = page.getByTestId('fee-payer-selector')
+    this.signerWalletOption = page.getByTestId('fee-payer-signer')
+    this.sponsoredOption = page.getByTestId('fee-payer-sponsored')
+    this.safeAccountOption = page.getByTestId('fee-payer-safe')
+    this.lockedFeePayer = page.getByTestId('fee-payer-locked')
+    this.feesTokenSelector = page.getByTestId('gas-token-selector')
+    this.gasFeeRow = page.getByTestId('gas-fee-row')
+    this.gasSettingsToggle = page.getByTestId('gas-fee-details-toggle')
+    this.maxPriorityFeeInput = page.getByTestId('gas-param-maxPriorityFeePerGas')
+    this.maxFeeInput = page.getByTestId('gas-param-maxFeePerGas')
+    this.saveGasSettingsButton = page.getByTestId('gas-params-save')
+    this.remainingRelays = page.getByText(/sponsored transactions? left today/)
+    this.sponsoredTxsCounter = page.getByTestId('sponsored-txs-counter').or(page.getByTestId('sponsored-quota'))
     this.executeButton = page.getByTestId('combo-submit-execute')
     this.spendingLimitExecuteButton = page.getByRole('button', { name: 'Execute', exact: true })
     this.status = page.getByTestId('transaction-status')
@@ -67,21 +98,17 @@ export class TxReviewPage {
     this.addToBatchButton = page.getByTestId('combo-submit-batching')
     this.submitButton = page.getByRole('button', { name: 'Submit', exact: true })
     this.closeButton = page.getByRole('dialog').getByRole('button', { name: 'close' })
+    this.finishButton = page.getByTestId('finish-transaction-btn')
     this.discardButton = page.getByRole('alertdialog').getByRole('button', { name: 'Discard' })
     this.signMessageButton = page.getByRole('button', { name: 'Sign', exact: true })
     this.signedMessageContinueButton = page.getByRole('button', { name: 'Continue', exact: true })
     this.hashComparisonDialog = page.getByRole('dialog', { name: 'Compare transaction hash' })
     this.batchedTransactions = page.getByRole('listitem').getByTestId('action-item')
     this.transactionDetails = page.getByRole('button', { name: /^Transaction details/ })
-    this.noteInput = page.getByLabel('Note')
     this.viewTransactionLink = page
       .getByRole('alert')
       .filter({ hasText: 'Successfully added to queue' })
       .getByRole('link', { name: 'View transaction' })
-  }
-
-  async addNote(note: string): Promise<void> {
-    await this.noteInput.fill(note)
   }
 
   /** The decoded call at `position` (from 1) in the "All actions" list of a multiSend review */
@@ -93,6 +120,18 @@ export class TxReviewPage {
   async sign(): Promise<void> {
     await this.continueButton.click()
     await this.signButton.click()
+  }
+
+  /** Pick the token that the Safe pays the fees in, by its symbol, in the fee card of the review */
+  async payFeesIn(symbol: string): Promise<void> {
+    await this.feesTokenSelector.click()
+    await this.page.getByRole('menuitem', { name: new RegExp(`^${symbol}\\b`) }).click()
+  }
+
+  /** Pick the Safe account as the payer of the fees in the fee card of the review */
+  async payFeesFromSafe(): Promise<void> {
+    await this.feePayerSelector.click()
+    await this.safeAccountOption.click()
   }
 
   /** Wait until the signer select shows `address`; it fills in once CGW returns the wallet's Safes */
@@ -124,16 +163,56 @@ export class TxReviewPage {
     await this.waitForExecution()
   }
 
-  /** Execute a fully signed transaction with the relay, which pays the gas */
+  /** `signAndExecute` where a sponsor is sure to be on offer, such as a Safe in a Business Workspace */
+  async signAndExecuteDecliningSponsor(): Promise<void> {
+    await this.sign()
+    await this.executeDecliningSponsor()
+    await this.waitForExecution()
+  }
+
+  /** Execute a fully signed transaction with the relay, which pays the gas (the Pro plan or the chain's free transactions) */
   async executeWithRelay(): Promise<void> {
-    await this.relayMethod.click()
+    await this.feePayerSelector.click()
+    await this.sponsoredOption.click()
     await this.executeButton.click()
   }
 
-  /** Execute a fully signed transaction with the connected wallet, not the relay */
+  /** Execute a fully signed transaction with the connected wallet: picked when a sponsor is on offer, the only payer otherwise */
   async execute(): Promise<void> {
-    await this.connectedWalletMethod.click()
+    await this.feePayerCard.waitFor()
+    if (await this.feePayerSelector.isVisible()) {
+      await this.feePayerSelector.click()
+      await this.signerWalletOption.click()
+    }
     await this.executeButton.click()
+  }
+
+  /**
+   * Execute with the connected wallet where a sponsor is sure to be on offer. The offer arrives after the fee card
+   * and makes itself the payer, so this waits for its selector; `execute` reads the card once and can miss it.
+   */
+  async executeDecliningSponsor(): Promise<void> {
+    await this.payFeesFromSignerWallet()
+    await this.executeButton.click()
+  }
+
+  /** Pick the connected wallet as the payer of the gas in the fee card of the execute step */
+  async payFeesFromSignerWallet(): Promise<void> {
+    await this.feePayerSelector.click()
+    await this.signerWalletOption.click()
+  }
+
+  /**
+   * Set the max priority fee and the max fee per gas of the execution, in Gwei, in the gas settings of the fee card.
+   * The settings open with the estimate they have at that moment, so this waits until the wallet's fee is estimated:
+   * the row is editable (the wallet pays) and shows an amount, which needs the gas limit.
+   */
+  async setGasFees({ maxPriorityFee, maxFee }: { maxPriorityFee: string; maxFee: string }): Promise<void> {
+    await this.gasFeeRow.filter({ has: this.page.getByTestId('gas-fee-edit-button'), hasText: /\d/ }).waitFor()
+    await this.gasSettingsToggle.click()
+    await this.maxPriorityFeeInput.fill(maxPriorityFee)
+    await this.maxFeeInput.fill(maxFee)
+    await this.saveGasSettingsButton.click()
   }
 
   /** Continue from the review and add the transaction to the batch instead of signing it */
@@ -154,6 +233,12 @@ export class TxReviewPage {
   async continueAndExecute(): Promise<void> {
     await this.continueButton.click()
     await this.execute()
+  }
+
+  /** Continue from the review and execute with the connected wallet where a sponsor is sure to be on offer */
+  async continueAndExecuteDecliningSponsor(): Promise<void> {
+    await this.continueButton.click()
+    await this.executeDecliningSponsor()
   }
 
   /** Continue from the review and execute with the relay, which pays the gas */
@@ -189,6 +274,11 @@ export class TxReviewPage {
   /** Wait until the success screen reports the transaction as indexed; the app has then reloaded the Safe nonce */
   async waitForIndexing(): Promise<void> {
     await this.status.filter({ hasText: 'Transaction was successful' }).waitFor()
+  }
+
+  /** Wait until a flow that closes itself after a submit is gone; the chain can mine the transaction before that */
+  async waitForFlowToClose(): Promise<void> {
+    await this.closeButton.waitFor({ state: 'hidden' })
   }
 
   /** Tick the risk confirmation, which a Safe that is not in the user's accounts needs before it can continue */

@@ -105,8 +105,27 @@ describe('resolveFeeParams', () => {
         refundReceiver: FEE_COLLECTORS[0],
       }),
       safeTx.data.nonce,
+      undefined,
     )
     expect(result).toBe(mergedTx)
+  })
+
+  it("builds the merged tx with the scope's Safe in a Space-level flow", async () => {
+    mockCreateTx.mockResolvedValue(createSafeTx('0xmerged'))
+    mockInitiate.mockReturnValue({ kind: 'thunk' })
+    const scope = { chainId: '1', safeAddress: '0xsafe', sdk: undefined, web3ReadOnly: undefined }
+
+    await resolveFeeParams({
+      chainId: '1',
+      safeAddress: '0xsafe',
+      safeTx,
+      gasToken: '0xa0b86991000000000000000000000000000000aa',
+      numberSignatures: 3,
+      dispatch: buildDispatch(buildThunk(Promise.resolve(previewResponse))),
+      scope,
+    })
+
+    expect(mockCreateTx).toHaveBeenCalledWith(expect.anything(), safeTx.data.nonce, scope)
   })
 
   it('passes the user currency through as fiatCode (falling back to USD when unsupported)', async () => {
@@ -166,8 +185,28 @@ describe('resolveFeeParams', () => {
     expect(mockCreateTx).not.toHaveBeenCalled()
     expect(mockTrackError).toHaveBeenCalledWith(
       expect.stringContaining('821'),
-      expect.stringContaining('Untrusted GTF refundReceiver'),
+      expect.stringContaining('Untrusted Pay from Safe refundReceiver'),
     )
+  })
+
+  it('throws when CGW quotes the fee in another gas token than the one picked', async () => {
+    mockInitiate.mockReturnValue({})
+    const otherToken = '0xdac17f958d2ee523a2206206994597c13d831ec7'
+    const dispatch = buildDispatch(
+      buildThunk(Promise.resolve({ ...previewResponse, txData: { ...previewResponse.txData, gasToken: otherToken } })),
+    )
+
+    const resolve = resolveFeeParams({
+      chainId: '1',
+      safeAddress: '0xsafe',
+      safeTx,
+      gasToken: previewResponse.txData.gasToken,
+      numberSignatures: 3,
+      dispatch,
+    })
+
+    await expect(resolve).rejects.toThrow('not in the gas token picked')
+    expect(mockCreateTx).not.toHaveBeenCalled()
   })
 
   it('propagates errors from the preview dispatch', async () => {

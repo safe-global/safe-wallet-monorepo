@@ -41,24 +41,17 @@ function processHtmlFile(htmlFilePath, manifestScriptPath) {
       return
     }
 
-    // Build absolute path to the script file
-    const scriptFilePath = path.join(path.dirname(htmlFilePath), scriptSrc)
-
-    // Compute and add integrity hash if file exists
-    try {
-      // Combined existence and type check (more efficient than separate calls)
-      const stats = fs.statSync(scriptFilePath)
-      if (stats.isFile()) {
-        const integrityVal = computeSriHash(scriptFilePath)
-        $(scriptEl).attr('integrity', integrityVal)
-        processedCount++
-      }
-    } catch (err) {
-      // File doesn't exist or is inaccessible - skip it
-      if (err.code !== 'ENOENT') {
-        console.warn(`Warning: Could not process ${scriptFilePath}: ${err.message}`)
-      }
+    // A root-relative src ("/_next/...") points into OUT_DIR, whatever folder the page is in.
+    const baseDir = scriptSrc.startsWith('/') ? OUT_DIR : path.dirname(htmlFilePath)
+    const scriptFilePath = path.join(baseDir, scriptSrc)
+    if (!fs.existsSync(scriptFilePath)) {
+      throw new Error(
+        `${htmlFilePath} loads ${scriptSrc}, but ${scriptFilePath} does not exist, so the page cannot get SRI.`,
+      )
     }
+
+    $(scriptEl).attr('integrity', computeSriHash(scriptFilePath))
+    processedCount++
   })
 
   // Write updated HTML back to disk (single write operation)

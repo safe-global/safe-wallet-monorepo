@@ -263,6 +263,7 @@ export const HypernativeGuardActive: Story = {
     hypernativeAuth: {
       isAuthenticated: true,
       isTokenExpired: false,
+      isSessionRejected: false,
       initiateLogin: () => {},
       logout: () => {},
     },
@@ -287,6 +288,7 @@ export const HypernativeNotLoggedIn: Story = {
     hypernativeAuth: {
       isAuthenticated: false,
       isTokenExpired: false,
+      isSessionRejected: false,
       initiateLogin: () => {
         console.log('Initiate login clicked')
       },
@@ -317,6 +319,7 @@ export const HypernativeMaliciousThreat: Story = {
     hypernativeAuth: {
       isAuthenticated: true,
       isTokenExpired: false,
+      isSessionRejected: false,
       initiateLogin: () => {},
       logout: () => {},
     },
@@ -365,8 +368,6 @@ const overflowSafeTxContextValue: SafeTxContextParams = {
   setSafeTxGas: () => {},
   setTxOrigin: () => {},
   isReadOnly: false,
-  feePaymentMode: 'safe',
-  setFeePaymentMode: () => {},
   setFeeGasToken: () => {},
 }
 
@@ -380,6 +381,7 @@ export const OverflowFindings: Story = {
     hypernativeAuth: {
       isAuthenticated: true,
       isTokenExpired: false,
+      isSessionRejected: false,
       initiateLogin: () => {},
       logout: () => {},
     },
@@ -414,6 +416,7 @@ export const HypernativeCustomCheckFailed: Story = {
     hypernativeAuth: {
       isAuthenticated: true,
       isTokenExpired: false,
+      isSessionRejected: false,
       initiateLogin: () => {},
       logout: () => {},
     },
@@ -496,5 +499,31 @@ export const BridgeDifferentSetup: Story = {
     docs: {
       description: { story: 'SafeShieldWidget when the Safe has other owners or threshold on the bridge target chain' },
     },
+  },
+}
+
+export const PolicyGuardPassed: Story = {
+  args: {
+    ...FullAnalysisBuilder.verifiedContract(contractAddress)
+      .recipient(RecipientAnalysisBuilder.knownRecipient(recipientAddress).build())
+      .threat(FullAnalysisBuilder.noThreat().build().threat)
+      .build(),
+    guardCheck: { isAllowed: true },
+  },
+  parameters: {
+    docs: { description: { story: "SafeShieldWidget when the account's policy guard lets the transaction through" } },
+  },
+}
+
+export const PolicyGuardRefused: Story = {
+  args: {
+    ...FullAnalysisBuilder.verifiedContract(contractAddress)
+      .recipient(RecipientAnalysisBuilder.knownRecipient(recipientAddress).build())
+      .threat(FullAnalysisBuilder.noThreat().build().threat)
+      .build(),
+    guardCheck: { blocked: { status: 'no-policy' }, isAllowed: false },
+  },
+  parameters: {
+    docs: { description: { story: "SafeShieldWidget when the account's policy guard refuses the transaction" } },
   },
 }

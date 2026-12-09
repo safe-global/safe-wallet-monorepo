@@ -51,25 +51,12 @@ describe('workspaceTrackingListener', () => {
       mutation('spacesCreateV1', { createSpaceDto: { name: 'A' } }, { uuid: spaceId }),
       [[{ ...SPACE_EVENTS.WORKSPACE_CREATED, label: spaceId }, { workspace_id: spaceId }]],
     ],
-    ['spacesDeleteV1', mutation('spacesDeleteV1', { id: spaceId }), [[{ ...SPACE_EVENTS.DELETE_SPACE }]]],
     [
-      'spacesUpdateV1',
-      mutation(
-        'spacesUpdateV1',
-        { id: spaceId, updateSpaceDto: { experimentalFeatures: ['POLICY_RECIPIENT_ALLOWLIST'] } },
-        { uuid: spaceId },
-      ),
-      [
-        [
-          { ...SPACE_EVENTS.WORKSPACE_UPDATED, label: spaceId },
-          {
-            [MixpanelEventParams.SOURCE]: 'experimental_features',
-            workspace_id: spaceId,
-            experimental_features: 'POLICY_RECIPIENT_ALLOWLIST',
-          },
-        ],
-      ],
+      'spacesCreateSetupV1',
+      mutation('spacesCreateSetupV1', { createSpaceSetupDto: { name: 'A' } }, { spaceId, checkoutUrl: null }),
+      [[{ ...SPACE_EVENTS.WORKSPACE_CREATED, label: spaceId }, { workspace_id: spaceId }]],
     ],
+    ['spacesDeleteV1', mutation('spacesDeleteV1', { id: spaceId }), [[{ ...SPACE_EVENTS.DELETE_SPACE }]]],
     ['membersSelfRemoveV1', mutation('membersSelfRemoveV1', { spaceId }), [[{ ...SPACE_EVENTS.LEAVE_SPACE }]]],
     [
       'membersInviteUserV1',
@@ -170,12 +157,44 @@ describe('workspaceTrackingListener', () => {
     expect(trackEvent).not.toHaveBeenCalled()
   })
 
-  it('tracks an experimental features update once when the rejected request is replayed after step-up', () => {
-    const originalArgs = { id: spaceId, updateSpaceDto: { experimentalFeatures: ['POLICY_RECIPIENT_ALLOWLIST'] } }
-    run(mutation('spacesUpdateV1', originalArgs, { status: 403 }, 'rejected'))
-    run(mutation('spacesUpdateV1', originalArgs, { uuid: spaceId }))
+  it('tracks a Workspace the setup created before its checkout failed', () => {
+    run(
+      mutation(
+        'spacesCreateSetupV1',
+        { createSpaceSetupDto: { name: 'A' } },
+        { status: 502, data: { message: 'Checkout did not start', spaceId } },
+        'rejected',
+      ),
+    )
 
-    expect(trackEvent).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(trackEvent).mock.calls).toEqual([
+      [{ ...SPACE_EVENTS.WORKSPACE_CREATED, label: spaceId }, { workspace_id: spaceId }],
+    ])
+  })
+
+  it('does not track a setup rejected before it created a Workspace', () => {
+    run(
+      mutation(
+        'spacesCreateSetupV1',
+        { createSpaceSetupDto: { name: 'A' } },
+        { status: 403, data: { message: 'Elevation required' } },
+        'rejected',
+      ),
+    )
+
+    expect(trackEvent).not.toHaveBeenCalled()
+  })
+
+  it('does not track a replaced setup as a new Workspace', () => {
+    run(
+      mutation(
+        'spacesUpdateSetupV1',
+        { id: spaceId, createSpaceSetupDto: { name: 'A' } },
+        { spaceId, checkoutUrl: 'https://checkout' },
+      ),
+    )
+
+    expect(trackEvent).not.toHaveBeenCalled()
   })
 
   it('does not track a workspace update that only changes the name', () => {

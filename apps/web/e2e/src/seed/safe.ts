@@ -1,21 +1,25 @@
 import { Interface, parseEther } from 'ethers'
+import type { MetaTransactionData } from '@safe-global/types-kit'
 import { getSafeMigrationDeployment } from '@safe-global/safe-deployments'
-import { DELEGATE_CALL } from '../../environment/scenarios/chain.mjs'
+import { DELEGATE_CALL, erc20 } from '../../environment/scenarios/chain.mjs'
 import { waitForQueued, waitUntil } from '../../environment/scenarios/indexing.mjs'
 import {
   createSafeAddress,
   executeTransaction,
+  onChain,
   openSafe,
   proposeTransaction,
 } from '../../environment/scenarios/safe.mjs'
+
+export { SAFE_FUNDING_ETH } from '../../environment/scenarios/safe.mjs'
 import { readChain } from '../chain/local-provider'
 import type { OwnedSafes } from '@safe-global/store/gateway/types'
-import { NETWORK_PREFIXES } from '../data/constants'
+import { CHAIN_IDS, NETWORK_PREFIXES } from '../data/constants'
 import type { Journey, OwnerName } from '../fixtures/journey.fixture'
 
 export type SeededSafe = {
   address: string
-  /** The `sep:0x…` form that wallet URLs take */
+  /** The `sep:0x…` form that wallet URLs take, with the prefix of the Safe's network */
   prefixedAddress: string
   /** Signs and proposes as the Safe's first owner that is a journey owner, or as Alice when it has none */
   context: Awaited<ReturnType<typeof openSafe>>
@@ -36,14 +40,18 @@ export type SafeSetup = {
   multichain?: boolean
   /** `false` keeps it out of the user's accounts, so Safe Shield asks to confirm the risk of an unknown Safe */
   inAccounts?: boolean
+  /** Deploys it on the Ethereum or Polygon fork instead of Sepolia; the spec lists the fork in `chains` */
+  network?: Exclude<Network, 'gnosis'>
 }
+
+type Network = keyof typeof NETWORK_PREFIXES
 
 /** Deploys a Safe with 1 ETH, waits until CGW serves it, puts it in the user's accounts and names it in the report. */
 export async function seedSafe(
   journey: Journey,
-  { owners, threshold, safeVersion, multichain, inAccounts = true }: SafeSetup,
+  { owners, threshold, safeVersion, multichain, inAccounts = true, network = 'sepolia' }: SafeSetup,
 ): Promise<SeededSafe> {
-  const { env } = journey
+  const env = onChain(journey.env, CHAIN_IDS[network])
   const ownerAddresses = owners.map((owner) =>
     typeof owner === 'string' ? journey.owners[owner].address : owner.address,
   )
@@ -51,7 +59,7 @@ export async function seedSafe(
   const signer = owners.find((owner): owner is OwnerName => typeof owner === 'string') ?? 'alice'
   const safe = {
     address,
-    prefixedAddress: `${NETWORK_PREFIXES.sepolia}:${address}`,
+    prefixedAddress: `${NETWORK_PREFIXES[network]}:${address}`,
     context: await openSafe(env, journey.owners[signer], address),
   }
   journey.recordSafe(safe)
@@ -59,19 +67,44 @@ export async function seedSafe(
   return safe
 }
 
+/** Proposes `transactions`, as one MultiSend when there are several, signed by the context signer, and waits until queued. */
+export async function seedQueuedTransaction(
+  safe: SeededSafe,
+  { nonce, transactions }: { nonce: number; transactions: MetaTransactionData[] },
+): Promise<QueuedTransaction> {
+  const { context } = safe
+  const transaction = await context.safe.createTransaction({ transactions, options: { nonce } })
+  const { hash } = await proposeTransaction(context, transaction)
+  await waitForQueued(context.env, context, [hash])
+  return { safeTxHash: hash, txId: `multisig_${safe.address}_${hash}` }
+}
+
+export const ethTransfer = (recipient: string, amount: string): MetaTransactionData => ({
+  to: recipient,
+  value: parseEther(amount).toString(),
+  data: '0x',
+})
+
 /** Proposes an ETH transfer signed by the Safe's context signer, and waits until it is in the CGW queue. */
-export async function seedQueuedTransfer(
+export function seedQueuedTransfer(
   safe: SeededSafe,
   { nonce, recipient, amount }: { nonce: number; recipient: string; amount: string },
 ): Promise<QueuedTransaction> {
-  const { context } = safe
-  const transfer = await context.safe.createTransaction({
-    transactions: [{ to: recipient, value: parseEther(amount).toString(), data: '0x' }],
-    options: { nonce },
-  })
-  const { hash } = await proposeTransaction(context, transfer)
-  await waitForQueued(context.env, context, [hash])
-  return { safeTxHash: hash, txId: `multisig_${safe.address}_${hash}` }
+  return seedQueuedTransaction(safe, { nonce, transactions: [ethTransfer(recipient, amount)] })
+}
+
+const tokenTransfer = (token: string, recipient: string, amount: bigint): MetaTransactionData => ({
+  to: token,
+  value: '0',
+  data: erc20.encodeFunctionData('transfer', [recipient, amount]),
+})
+
+/** Proposes a transfer of `amount` base units of `token`, signed by the context signer, and waits until it is queued. */
+export function seedQueuedTokenTransfer(
+  safe: SeededSafe,
+  { nonce, token, recipient, amount }: { nonce: number; token: string; recipient: string; amount: bigint },
+): Promise<QueuedTransaction> {
+  return seedQueuedTransaction(safe, { nonce, transactions: [tokenTransfer(token, recipient, amount)] })
 }
 
 /** Executes an ETH transfer signed by the Safe's context signer, and waits until the CGW history lists it. */
@@ -81,9 +114,26 @@ export async function seedExecutedTransfer(
 ): Promise<void> {
   const { context } = safe
   const transfer = await context.safe.createTransaction({
-    transactions: [{ to: recipient, value: parseEther(amount).toString(), data: '0x' }],
+    transactions: [ethTransfer(recipient, amount)],
   })
   await readChain(context.env, (provider) => executeTransaction({ ...context, provider }, transfer))
+}
+
+/** Executes a transfer of `amount` base units of `token`, and waits until the Transaction Service lists it for `recipient`. */
+export async function seedExecutedTokenTransfer(
+  safe: SeededSafe,
+  { token, recipient, amount }: { token: string; recipient: string; amount: bigint },
+): Promise<void> {
+  const { context } = safe
+  const transfer = await context.safe.createTransaction({ transactions: [tokenTransfer(token, recipient, amount)] })
+  await readChain(context.env, (provider) => executeTransaction({ ...context, provider }, transfer))
+  // CGW caches its first answer, so wait for the indexer before the wallet asks CGW.
+  await waitUntil(
+    context.env,
+    `${context.env.SAFE_TXS_BASE_URL}/v1/safes/${safe.address}/transfers/?to=${recipient}`,
+    (page: { results: Array<{ to: string; tokenAddress: string | null }> }) =>
+      page.results.some((item) => item.to === recipient && item.tokenAddress === token),
+  )
 }
 
 const safeMigration = new Interface(['function migrateL2WithFallbackHandler()'])

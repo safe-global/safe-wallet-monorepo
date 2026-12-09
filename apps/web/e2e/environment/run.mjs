@@ -7,12 +7,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { assertProjectName, chainProfiles, localUrl } from './local-stack.mjs'
 import { playwrightSpecs } from './playwright-specs.mjs'
+import { BURN_IN_REPEATS, releaseOutputs, specsFilter } from './flag-release.mjs'
+import { flagRuns, groupByMissingFlags, missingFlags } from './fork-flags.mjs'
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const playwrightArtifacts = 'e2e/environment/artifacts/playwright'
 const walletActions = ['dev', 'build', 'playwright']
 const actions = new Set(['up', 'down', 'reset', 'status', 'logs', 'config', 'test', 'smoke', 'indexing', 'check'])
-for (const action of [...walletActions, 'plan', 'needs']) actions.add(action)
+for (const action of [...walletActions, 'plan', 'needs', 'release']) actions.add(action)
 
 // Each check gets its own project, so it never touches an interactive stack.
 const defaultProject = (action) => (action === 'check' ? `safe-e2e-${randomUUID()}` : 'safe-e2e-local')
@@ -50,7 +52,11 @@ export function walletEnvironment(manifest, env = process.env) {
     ...trezor,
     NEXT_PUBLIC_IS_PRODUCTION: 'false',
     NEXT_PUBLIC_IS_TEST_E2E: 'true',
+    // The local gateway accepts loopback returns; a developer's staging origin would send checkouts away.
+    NEXT_PUBLIC_CHECKOUT_RETURN_ORIGIN: '',
     NEXT_PUBLIC_POLLING_INTERVAL: '2000',
+    // The fork holds the code of the 3-minute policy guard only, see e2e/src/seed/policy-guard.ts
+    NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS: '180',
     NEXT_PUBLIC_CONFIG_SERVICE_KEY: 'WALLET_WEB',
     NEXT_PUBLIC_GATEWAY_URL_STAGING: gatewayUrl,
     NEXT_PUBLIC_GATEWAY_URL_PRODUCTION: gatewayUrl,
@@ -144,14 +150,57 @@ export async function missingShardCommands(env, manifest, infrastructure) {
   return missingStackCommands(await shardSpecs(env), manifest, infrastructure)
 }
 
-/** The GitHub Actions matrix: one entry per Playwright shard, each on its own stack. */
+/**
+ * The matrix entries of one flag run: the Playwright shards, plus one entry for each group of specs that declare the
+ * same flags that the run has off. Such a group runs on its own stack, with those flags as `extraFlags`. `name` labels
+ * the job, project and artifact; `shard` and `total` go to `playwright --shard`.
+ */
+function runEntries({ flagMode, prefix, chainFlags }, shardCount, specs, registry) {
+  const groups = groupByMissingFlags(specs, chainFlags, registry)
+  const rest = groups.get('') ?? []
+  groups.delete('')
+  // Without groups the shards keep SAFE_E2E_SPECS, so a run without flagged specs plans as before.
+  const restFilter = groups.size ? { specs: specsFilter(rest) } : {}
+  const shards = rest.length
+    ? Array.from({ length: shardCount }, (_, index) => ({
+        name: `${prefix}${index + 1}`,
+        shard: index + 1,
+        total: shardCount,
+        flagMode,
+        ...restFilter,
+      }))
+    : []
+  const flagged = [...groups].map(([extraFlags, groupSpecs], index) => ({
+    name: `${prefix}flags${index + 1}`,
+    specs: specsFilter(groupSpecs),
+    flagMode,
+    extraFlags,
+  }))
+  return [...shards, ...flagged]
+}
+
+function burnInEntry(burnInSpecs, { flagMode, chainFlags }, registry) {
+  const specs = selectPlaywrightSpecs({ SAFE_E2E_SPECS: burnInSpecs }, registry)
+  if (!specs.length) throw new Error(`SAFE_E2E_BURN_IN_SPECS matches no registered Playwright spec: ${burnInSpecs}`)
+  const missing = specs.flatMap((spec) => missingFlags(spec, chainFlags, registry))
+  const extraFlags = [...new Set(missing)].sort().join(',')
+  return { name: 'burnin', specs: burnInSpecs, repeat: BURN_IN_REPEATS, flagMode, extraFlags }
+}
+
+/**
+ * The GitHub Actions matrix: for each flag mode of `SAFE_E2E_FLAG_MODES`, one entry per Playwright shard, each on
+ * its own stack. A second mode prefixes its entry names with `next`. `SAFE_E2E_BURN_IN_SPECS` adds a `burnin` entry
+ * that runs those specs several times with the last mode, for a pull request that releases the flags they cover.
+ */
 export function planMatrix(shardCount, env = process.env, registry = playwrightSpecs) {
   if (!Number.isInteger(shardCount) || shardCount < 1) throw new Error('Shard count must be a positive integer')
+  const specs = selectPlaywrightSpecs(env, registry)
   // A sharded Playwright run that matches no test passes, so an unmatched filter must fail here.
-  if (!selectPlaywrightSpecs(env, registry).length) {
-    throw new Error(`SAFE_E2E_SPECS matches no registered Playwright spec: ${env.SAFE_E2E_SPECS}`)
-  }
-  return { include: Array.from({ length: shardCount }, (_, index) => ({ shard: index + 1 })) }
+  if (!specs.length) throw new Error(`SAFE_E2E_SPECS matches no registered Playwright spec: ${env.SAFE_E2E_SPECS}`)
+  const runs = flagRuns(env)
+  const include = runs.flatMap((run) => runEntries(run, shardCount, specs, registry))
+  if (env.SAFE_E2E_BURN_IN_SPECS) include.push(burnInEntry(env.SAFE_E2E_BURN_IN_SPECS, runs.at(-1), registry))
+  return { include }
 }
 
 /** The spec files in a Playwright JSON report of `--list`, by path under e2e/tests */
@@ -180,10 +229,20 @@ const playwrightFilters = (env) => (env.SAFE_E2E_SPECS ? env.SAFE_E2E_SPECS.spli
 /**
  * `SAFE_E2E_SPECS` filters the isolated Playwright specs by file name; unset runs them all.
  * `SAFE_E2E_SHARD` (`current/total`) runs one Playwright shard of them.
+ * `SAFE_E2E_REPEAT` runs each test that many times.
  */
 export function playwrightRunArguments(env = process.env) {
   const shard = env.SAFE_E2E_SHARD ? ['--shard', env.SAFE_E2E_SHARD] : []
-  return ['playwright', 'test', '--config', 'e2e/playwright.isolated.config.ts', ...shard, ...playwrightFilters(env)]
+  const repeat = env.SAFE_E2E_REPEAT ? ['--repeat-each', env.SAFE_E2E_REPEAT] : []
+  return [
+    'playwright',
+    'test',
+    '--config',
+    'e2e/playwright.isolated.config.ts',
+    ...shard,
+    ...repeat,
+    ...playwrightFilters(env),
+  ]
 }
 
 /** The registered Playwright specs that the `SAFE_E2E_SPECS` filters select, as Playwright matches them */
@@ -301,6 +360,11 @@ async function main() {
   const config = configuration(process.argv.slice(2))
   if (config.action === 'plan') {
     console.log(JSON.stringify(planMatrix(Number(process.env.SAFE_E2E_SHARDS || 1))))
+    return
+  }
+  if (config.action === 'release') {
+    if (!process.env.SAFE_E2E_BASE_DECLARATION) throw new Error('release needs SAFE_E2E_BASE_DECLARATION')
+    console.log(releaseOutputs(process.env.SAFE_E2E_BASE_DECLARATION))
     return
   }
   // GitHub Actions step outputs for the stack of this shard

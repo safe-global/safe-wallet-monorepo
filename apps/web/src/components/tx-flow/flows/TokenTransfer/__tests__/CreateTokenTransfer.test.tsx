@@ -15,12 +15,14 @@ import * as useBalances from '@/hooks/useBalances'
 import * as useTrustedTokenBalances from '@/hooks/loadables/useTrustedTokenBalances'
 import * as chainHooks from '@/hooks/useChains'
 import * as payFromSafeHooks from '@/features/fee-payment/public/hooks/useResolvedGasToken'
+import * as payFromSafeEnabledHooks from '@/features/fee-payment/public/hooks/useIsPayFromSafeEnabled'
 import * as sharedTxHooks from '@/components/tx/shared/hooks'
 import * as remoteSafeAppsHooks from '@/hooks/safe-apps/useRemoteSafeApps'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { act, fireEvent, waitFor, within } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
+import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/server'
 import { AbiCoder } from 'ethers'
@@ -65,8 +67,8 @@ jest.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => 
 
 jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ __esModule: true, default: () => null }))
 
-// Mock the SpendingLimitRowWrapper component with the same "Send as" label as the real component
-jest.mock('@/components/tx-flow/flows/TokenTransfer/SpendingLimitRow', () => ({
+// Mock SpendingLimitRow with the same "Send as" label as the real component
+jest.mock('@/features/spending-limits/public/components/SpendingLimitRow', () => ({
   __esModule: true,
   default: () => (
     <div data-testid="spending-limit-row">
@@ -76,6 +78,23 @@ jest.mock('@/components/tx-flow/flows/TokenTransfer/SpendingLimitRow', () => ({
 }))
 
 const USDC_ADDRESS = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+
+const mockSanctionsOracle = () => {
+  const sanctionsCheck = { done: false }
+  server.use(
+    http.post('https://ethereum.publicnode.com/', async ({ request }) => {
+      const body = (await request.json()) as { id: number } | Array<{ id: number }>
+      const answer = ({ id }: { id: number }) => ({
+        jsonrpc: '2.0',
+        id,
+        result: AbiCoder.defaultAbiCoder().encode(['bool'], [false]),
+      })
+      sanctionsCheck.done = true
+      return HttpResponse.json(Array.isArray(body) ? body.map(answer) : answer(body))
+    }),
+  )
+  return sanctionsCheck
+}
 
 describe('CreateTokenTransfer', () => {
   const mockParams = {
@@ -134,33 +153,28 @@ describe('CreateTokenTransfer', () => {
   // With `delayError`, react-hook-form parked the "Invalid address format" from the typed search text
   // in a form-wide timer that setValue never cancelled and that the blur of ANY field flushed.
   it('does not bring back the search-text validation error when another field blurs', async () => {
-    jest.useFakeTimers()
-    try {
-      const contact = '0x1111111111111111111111111111111111111111'
-      const { getByLabelText, getByText, queryByText, getByTestId } = renderCreateTokenTransfer(
-        {},
-        { initialReduxState: { addressBook: { '4': { [contact]: 'E2E Contact' } } } },
-      )
+    const contact = '0x1111111111111111111111111111111111111111'
+    const { getByLabelText, getByText, queryByText, getByTestId } = renderCreateTokenTransfer(
+      {},
+      { initialReduxState: { addressBook: { '4': { [contact]: 'E2E Contact' } } } },
+    )
 
-      // waitFor advances the fake timers, so the debounced labels settle deterministically.
-      fireEvent.input(getByLabelText('Recipient address', { exact: false }), { target: { value: 'E2E' } })
-      await waitFor(() => expect(getByText('Invalid address format')).toBeInTheDocument())
+    // waitFor advances the fake timers, so the debounced labels settle deterministically.
+    fireEvent.input(getByLabelText('Recipient address', { exact: false }), { target: { value: 'E2E' } })
+    await waitFor(() => expect(getByText('Invalid address format')).toBeInTheDocument())
 
-      fireEvent.click(getByText('E2E Contact'))
-      await waitFor(() => expect(getByTestId('address-book-recipient')).toBeInTheDocument())
-      await waitFor(() => expect(queryByText('Invalid address format')).not.toBeInTheDocument())
+    fireEvent.click(getByText('E2E Contact'))
+    await waitFor(() => expect(getByTestId('address-book-recipient')).toBeInTheDocument())
+    await waitFor(() => expect(queryByText('Invalid address format')).not.toBeInTheDocument())
 
-      // Real focus moves, not fireEvent.blur: React maps onBlur to focusout.
-      act(() => getByTestId('token-amount-field').focus())
-      act(() => getByTestId('max-btn').focus())
-      // A flushed stale error lands on the next tick; the label would show it after its 500ms
-      // display debounce, which is only scheduled once that first render has happened.
-      act(() => jest.advanceTimersByTime(100))
-      await act(async () => jest.advanceTimersByTime(1000))
-      expect(queryByText('Invalid address format')).not.toBeInTheDocument()
-    } finally {
-      jest.useRealTimers()
-    }
+    // Real focus moves, not fireEvent.blur: React maps onBlur to focusout.
+    act(() => getByTestId('token-amount-field').focus())
+    act(() => getByTestId('max-btn').focus())
+    // A flushed stale error lands on the next tick; the label would show it after its 500ms
+    // display debounce, which is only scheduled once that first render has happened.
+    act(() => jest.advanceTimersByTime(100))
+    await act(async () => jest.advanceTimersByTime(1000))
+    expect(queryByText('Invalid address format')).not.toBeInTheDocument()
   })
 
   const mockSpendingLimitToken = () => {
@@ -246,19 +260,7 @@ describe('CreateTokenTransfer', () => {
       loading: false,
       error: undefined,
     })
-    const sanctionsCheck = { done: false }
-    server.use(
-      http.post('https://ethereum.publicnode.com/', async ({ request }) => {
-        const body = (await request.json()) as { id: number } | Array<{ id: number }>
-        const answer = ({ id }: { id: number }) => ({
-          jsonrpc: '2.0',
-          id,
-          result: AbiCoder.defaultAbiCoder().encode(['bool'], [false]),
-        })
-        sanctionsCheck.done = true
-        return HttpResponse.json(Array.isArray(body) ? body.map(answer) : answer(body))
-      }),
-    )
+    const sanctionsCheck = mockSanctionsOracle()
     const scope = safeScopeContextFor({
       chainId: faker.string.numeric(5),
       safeAddress: faker.finance.ethereumAddress(),
@@ -391,6 +393,34 @@ describe('CreateTokenTransfer', () => {
     expect(input?.value).toBe(USDC_ADDRESS)
   })
 
+  it('keeps the picked token while the balances load again', async () => {
+    const eth = balanceBuilder().build()
+    const usdc = balanceBuilder()
+      .with({ tokenInfo: erc20TokenBuilder().with({ address: USDC_ADDRESS, name: 'USD Coin' }).build() })
+      .build()
+    const balances = { fiatTotal: '0', items: [eth, usdc] }
+    const trustedBalances = jest
+      .spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
+      .mockReturnValue([balances, undefined, false])
+    const flow = (
+      <SafeShieldProvider>
+        <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={jest.fn()}>
+          <CreateTokenTransfer />
+        </TxFlowProvider>
+      </SafeShieldProvider>
+    )
+    const { user, getByTestId, findByRole, rerender } = renderWithUser(flow)
+    await user.click(within(getByTestId('token-selector')).getByRole('combobox'))
+    await user.click(await findByRole('option', { name: /USD Coin/ }))
+
+    trustedBalances.mockReturnValue([undefined, undefined, true])
+    rerender(flow)
+    trustedBalances.mockReturnValue([balances, undefined, false])
+    rerender(flow)
+
+    expect(getByTestId('token-selector').querySelector('input')?.value).toBe(USDC_ADDRESS)
+  })
+
   // Test exactly how SendButton opens the flow - only tokenAddress is passed
   it('should preselect token when opened from SendButton (only tokenAddress passed)', () => {
     const mockBalances = {
@@ -512,8 +542,10 @@ describe('CreateTokenTransfer', () => {
     expect(input?.value).toBe(USDC_ADDRESS)
   })
 
-  describe('GTF fee banner', () => {
+  describe('Pay from Safe fee banner', () => {
     const useHasFeatureSpy = jest.spyOn(chainHooks, 'useHasFeature')
+    // Pay from Safe follows the chain's relayer, not a feature flag
+    const isPayFromSafeEnabledSpy = jest.spyOn(payFromSafeEnabledHooks, 'useIsPayFromSafeEnabled')
     const useResolvedGasTokenSpy = jest.spyOn(payFromSafeHooks, 'useResolvedGasToken')
 
     const mockResolvedToSentToken = () =>
@@ -552,33 +584,36 @@ describe('CreateTokenTransfer', () => {
 
     it('shows fee banner after MAX click when resolved gas token equals sent token', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       mockResolvedToSentToken()
 
       const { user, getByTestId, queryByTestId } = renderCreateTokenTransfer()
 
-      expect(queryByTestId('gtf-fee-banner')).not.toBeInTheDocument()
+      expect(queryByTestId('pay-from-safe-fee-banner')).not.toBeInTheDocument()
 
       await user.click(getByTestId('max-btn'))
 
       await waitFor(() => {
-        expect(getByTestId('gtf-fee-banner')).toBeInTheDocument()
+        expect(getByTestId('pay-from-safe-fee-banner')).toBeInTheDocument()
       })
     })
 
-    it('does not show fee banner when GTF is disabled', async () => {
+    it('does not show fee banner when Pay from Safe is disabled', async () => {
       useHasFeatureSpy.mockImplementation(() => false)
+      isPayFromSafeEnabledSpy.mockReturnValue(false)
       mockBalancesForPayFromSafe()
 
       const { user, getByTestId, queryByTestId } = renderCreateTokenTransfer()
 
       await user.click(getByTestId('max-btn'))
 
-      expect(queryByTestId('gtf-fee-banner')).not.toBeInTheDocument()
+      expect(queryByTestId('pay-from-safe-fee-banner')).not.toBeInTheDocument()
     })
 
     it('does not show fee banner when resolved gas token differs from sent token', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       // Resolve to a different address → sent ≠ fee → banner should stay hidden even after MAX
       useResolvedGasTokenSpy.mockReturnValue({
@@ -590,11 +625,12 @@ describe('CreateTokenTransfer', () => {
 
       await user.click(getByTestId('max-btn'))
 
-      expect(queryByTestId('gtf-fee-banner')).not.toBeInTheDocument()
+      expect(queryByTestId('pay-from-safe-fee-banner')).not.toBeInTheDocument()
     })
 
     it('dismisses fee banner on close button click', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       mockResolvedToSentToken()
 
@@ -603,17 +639,18 @@ describe('CreateTokenTransfer', () => {
       await user.click(getByTestId('max-btn'))
 
       await waitFor(() => {
-        expect(getByTestId('gtf-fee-banner')).toBeInTheDocument()
+        expect(getByTestId('pay-from-safe-fee-banner')).toBeInTheDocument()
       })
 
       await user.click(getByLabelText('Dismiss fee banner'))
 
-      expect(queryByTestId('gtf-fee-banner')).not.toBeInTheDocument()
+      expect(queryByTestId('pay-from-safe-fee-banner')).not.toBeInTheDocument()
     })
 
     // The fee banner renders as an info alert, not the plain default
     it('renders the fee banner with the info alert styling, not the plain default alert', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       mockResolvedToSentToken()
 
@@ -622,10 +659,10 @@ describe('CreateTokenTransfer', () => {
       await user.click(getByTestId('max-btn'))
 
       await waitFor(() => {
-        expect(getByTestId('gtf-fee-banner')).toBeInTheDocument()
+        expect(getByTestId('pay-from-safe-fee-banner')).toBeInTheDocument()
       })
 
-      expect(getByTestId('gtf-fee-banner')).toHaveClass(
+      expect(getByTestId('pay-from-safe-fee-banner')).toHaveClass(
         'bg-[var(--color-info-background)]',
         'text-foreground',
         'border-transparent',
@@ -634,6 +671,7 @@ describe('CreateTokenTransfer', () => {
 
     it('renders the standard info icon inside the fee banner', async () => {
       useHasFeatureSpy.mockImplementation(() => true)
+      isPayFromSafeEnabledSpy.mockReturnValue(true)
       mockBalancesForPayFromSafe()
       mockResolvedToSentToken()
 
@@ -642,10 +680,10 @@ describe('CreateTokenTransfer', () => {
       await user.click(getByTestId('max-btn'))
 
       await waitFor(() => {
-        expect(getByTestId('gtf-fee-banner')).toBeInTheDocument()
+        expect(getByTestId('pay-from-safe-fee-banner')).toBeInTheDocument()
       })
 
-      expect(getByTestId('gtf-fee-banner').querySelector('svg.lucide-info')).toBeInTheDocument()
+      expect(getByTestId('pay-from-safe-fee-banner').querySelector('svg.lucide-info')).toBeInTheDocument()
     })
   })
 
@@ -704,8 +742,8 @@ describe('CreateTokenTransfer', () => {
     it('renders the standard warning icon on the max-recipients-reached alert', async () => {
       const { user, getByTestId } = renderCreateTokenTransfer()
 
-      // MAX_RECIPIENTS is 5 — starting from 1 recipient, 4 more clicks fills the cap.
-      for (let i = 0; i < 4; i++) {
+      // The cap is 10 recipients: starting from 1 recipient, 9 more clicks fill it.
+      for (let i = 0; i < 9; i++) {
         await user.click(getByTestId('add-recipient-btn'))
       }
 
@@ -717,7 +755,7 @@ describe('CreateTokenTransfer', () => {
     it('renders the max-recipients-reached alert filled (tinted background, no border)', async () => {
       const { user, getByTestId } = renderCreateTokenTransfer()
 
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 9; i++) {
         await user.click(getByTestId('add-recipient-btn'))
       }
 
@@ -732,20 +770,20 @@ describe('CreateTokenTransfer', () => {
       }
     }
 
-    it('recommends CSV Airdrop for more than 5 recipients once a second recipient is added', async () => {
+    it('recommends CSV Airdrop for more than 10 recipients once a second recipient is added', async () => {
       const { user, getByTestId } = renderCreateTokenTransfer()
 
       await addRecipients(user, getByTestId, 1)
 
       expect(getByTestId('csv-airdrop-hint')).toHaveTextContent(
-        'If you want to add more than 5 recipients, use CSV Airdrop',
+        'If you want to add more than 10 recipients, use CSV Airdrop',
       )
     })
 
     it('recommends CSV Airdrop when no more recipients can be added', async () => {
       const { user, getByTestId } = renderCreateTokenTransfer()
 
-      await addRecipients(user, getByTestId, 4)
+      await addRecipients(user, getByTestId, 9)
 
       expect(getByTestId('max-recipients-reached')).toHaveTextContent(
         /No more recipients can be added\.\s*Please use CSV Airdrop/,
@@ -753,15 +791,15 @@ describe('CreateTokenTransfer', () => {
     })
 
     it.each([
-      ['the hint', 1, 'csv-airdrop-hint'],
-      ['the max recipients alert', 4, 'max-recipients-reached'],
-    ])('opens the CSV Airdrop app from %s', async (_, added, alertTestId) => {
+      ['the hint', 1, 'csv-airdrop-hint', 'Use CSV Airdrop'],
+      ['the max recipients alert', 9, 'max-recipients-reached', "You've reached the limit of 10 recipients"],
+    ])('opens the CSV Airdrop app from %s', async (_, added, alertTestId, dialogText) => {
       const { user, getByTestId } = renderCreateTokenTransfer()
       await addRecipients(user, getByTestId, added)
 
       await user.click(within(getByTestId(alertTestId)).getByRole('button', { name: 'CSV Airdrop' }))
 
-      expect(getByTestId('csvairdrop-dialog')).toHaveTextContent('Use CSV Airdrop')
+      expect(getByTestId('csvairdrop-dialog')).toHaveTextContent(dialogText)
       expect(getByTestId('open-app-btn')).toHaveAttribute(
         'href',
         expect.stringContaining(encodeURIComponent(csvApp.url)),
@@ -772,7 +810,7 @@ describe('CreateTokenTransfer', () => {
       useRemoteSafeAppsSpy.mockReturnValue([[], undefined, false])
       const { user, getByTestId, queryByTestId, queryByText } = renderCreateTokenTransfer()
 
-      await addRecipients(user, getByTestId, 4)
+      await addRecipients(user, getByTestId, 9)
 
       expect(queryByTestId('csv-airdrop-hint')).not.toBeInTheDocument()
       expect(getByTestId('max-recipients-reached')).toHaveTextContent('No more recipients can be added.')
@@ -1003,7 +1041,7 @@ describe('CreateTokenTransfer', () => {
       const { getByTestId } = renderForm()
 
       expect(getByTestId('add-recipient-btn')).toBeEnabled()
-      expect(getByTestId('recipients-count')).toHaveTextContent('1/5')
+      expect(getByTestId('recipients-count')).toHaveTextContent('1/10')
     })
 
     it('does not offer to add a recipient when mass payouts are disabled', () => {
@@ -1020,15 +1058,20 @@ describe('CreateTokenTransfer', () => {
       expect(queryByTestId('add-recipient-btn')).not.toBeInTheDocument()
     })
 
-    it('stops at 5 recipients', async () => {
+    it('stops at 10 recipients', async () => {
       const { user, getByTestId, getAllByTestId } = renderForm()
 
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 8; i++) {
         await user.click(getByTestId('add-recipient-btn'))
       }
 
-      expect(getAllByTestId('token-amount-field')).toHaveLength(5)
-      expect(getByTestId('recipients-count')).toHaveTextContent('5/5')
+      expect(getByTestId('recipients-count')).toHaveTextContent('9/10')
+      expect(getByTestId('add-recipient-btn')).toBeEnabled()
+
+      await user.click(getByTestId('add-recipient-btn'))
+
+      expect(getAllByTestId('token-amount-field')).toHaveLength(10)
+      expect(getByTestId('recipients-count')).toHaveTextContent('10/10')
       expect(getByTestId('add-recipient-btn')).toBeDisabled()
     })
 
@@ -1036,12 +1079,12 @@ describe('CreateTokenTransfer', () => {
       const { user, getByTestId, getAllByTestId } = renderForm()
 
       await user.click(getByTestId('add-recipient-btn'))
-      expect(getByTestId('recipients-count')).toHaveTextContent('2/5')
+      expect(getByTestId('recipients-count')).toHaveTextContent('2/10')
 
       await user.click(getAllByTestId('remove-recipient-btn')[0])
 
       expect(getAllByTestId('token-amount-field')).toHaveLength(1)
-      expect(getByTestId('recipients-count')).toHaveTextContent('1/5')
+      expect(getByTestId('recipients-count')).toHaveTextContent('1/10')
     })
 
     it('fills in the whole balance when Max is clicked for the second recipient', async () => {

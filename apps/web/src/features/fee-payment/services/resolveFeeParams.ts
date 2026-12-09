@@ -1,11 +1,12 @@
 import type { SafeTransaction } from '@safe-global/types-kit'
+import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 
 import { createTx } from '@/services/tx/tx-sender/create'
 import { gatewayApi } from '@/store/api/gateway'
 import { toSupportedFiatCode } from '@/store/api/gateway/payFromSafeFeePreview'
 import type { AppDispatch } from '@/store'
-import { FEE_COLLECTORS } from '../public/constants'
+import { isFeeCollector } from '../public/constants'
 import { trackError, Errors } from '@/services/exceptions'
 
 export type ResolveFeeParamsArgs = {
@@ -16,6 +17,7 @@ export type ResolveFeeParamsArgs = {
   numberSignatures: number
   currency?: string
   dispatch: AppDispatch
+  scope?: TxSenderScope
 }
 
 /**
@@ -31,6 +33,7 @@ export const resolveFeeParams = async ({
   numberSignatures,
   currency,
   dispatch,
+  scope,
 }: ResolveFeeParamsArgs): Promise<SafeTransaction> => {
   const { to, value, data, operation, nonce } = safeTx.data
 
@@ -56,11 +59,18 @@ export const resolveFeeParams = async ({
 
   const { safeTxGas, baseGas, gasPrice, gasToken: resolvedGasToken, refundReceiver } = preview.txData
 
-  if (!FEE_COLLECTORS.some((addr) => sameAddress(addr, refundReceiver))) {
+  if (!isFeeCollector(refundReceiver)) {
     // Surface to Sentry so a Fee collector rotation is observable instead of failing
     // silently for users who can't recover from the thrown error below.
-    trackError(Errors._821, `Untrusted GTF refundReceiver ${refundReceiver} returned by CGW on chain ${chainId}`)
+    trackError(
+      Errors._821,
+      `Untrusted Pay from Safe refundReceiver ${refundReceiver} returned by CGW on chain ${chainId}`,
+    )
     throw new Error(`Refusing to sign: untrusted refundReceiver ${refundReceiver} returned by CGW.`)
+  }
+
+  if (!sameAddress(resolvedGasToken, gasToken)) {
+    throw new Error(`Refusing to sign: the fee quote is in ${resolvedGasToken}, not in the gas token picked.`)
   }
 
   return createTx(
@@ -73,5 +83,6 @@ export const resolveFeeParams = async ({
       refundReceiver,
     },
     nonce,
+    scope,
   )
 }

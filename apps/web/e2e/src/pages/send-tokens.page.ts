@@ -3,6 +3,7 @@
  * of the flow (recipient, amount, token, Next).
  */
 import { type Page, type Locator } from '@playwright/test'
+import { HomePage } from './home.page'
 
 export class SendTokensPage {
   readonly newTxButton: Locator
@@ -22,6 +23,8 @@ export class SendTokensPage {
   readonly amountField: Locator
   readonly maxButton: Locator
   readonly tokenSelector: Locator
+  /** The tokens offered while the token list is open */
+  readonly tokenOptions: Locator
   readonly addRecipientButton: Locator
   readonly nextButton: Locator
   readonly spendingLimitOption: Locator
@@ -42,6 +45,7 @@ export class SendTokensPage {
     this.amountField = page.getByTestId('token-amount-field')
     this.maxButton = page.getByTestId('max-btn')
     this.tokenSelector = page.getByTestId('token-selector').getByRole('combobox')
+    this.tokenOptions = page.getByRole('option')
     this.addRecipientButton = page.getByTestId('add-recipient-btn')
     this.nextButton = page.getByRole('button', { name: 'Next' })
     this.spendingLimitOption = page.getByTestId('spending-limit-tx')
@@ -54,16 +58,38 @@ export class SendTokensPage {
     await this.recipientInput.waitFor({ state: 'visible' })
   }
 
+  /** Open the Safe (`sep:0x…`), in a Workspace when `spaceId` is given, fill a transfer and continue to its review */
+  async reviewTransfer(
+    safe: { prefixedAddress: string },
+    { recipient, amount }: { recipient: string; amount: string },
+    spaceId?: string,
+  ): Promise<void> {
+    await new HomePage(this.page).goto(safe.prefixedAddress, spaceId)
+    await this.open()
+    await this.fillTransfer({ recipient, amount })
+    await this.nextButton.click()
+  }
+
+  /** Open the list of tokens to send */
+  async openTokenList(): Promise<void> {
+    await this.tokenSelector.click()
+  }
+
   /** Choose the token to send by its symbol */
   async selectToken(symbol: string): Promise<void> {
-    await this.tokenSelector.click()
-    await this.page.getByRole('option').filter({ hasText: symbol }).click()
+    await this.openTokenList()
+    await this.tokenOptions.filter({ hasText: symbol }).click()
   }
 
   /** Enter the recipient's address and an amount of the selected token */
   async fillTransfer({ recipient, amount }: { recipient: string; amount: string }): Promise<void> {
-    await this.recipientInput.fill(recipient)
+    await this.fillRecipient(recipient)
     await this.amountField.fill(amount)
+  }
+
+  /** Replace the recipient's address and keep the token and the amount */
+  async fillRecipient(recipient: string): Promise<void> {
+    await this.recipientInput.fill(recipient)
   }
 
   /** A single suggestion, matched by the contact name or address it renders. */

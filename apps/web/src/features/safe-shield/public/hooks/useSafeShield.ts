@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import type { SafeTransaction } from '@safe-global/types-kit'
+import { useEffectDeepCompare } from '@safe-global/utils/features/safe-shield/hooks/util-hooks/useEffectDeepCompare'
+import type { GuardPolicyCheck } from '../../hooks/useGuardPolicyChecks'
 import type {
   ContractAnalysisResults,
   ThreatAnalysisResults,
@@ -9,10 +11,12 @@ import type {
   SafeAnalysisResult,
 } from '@safe-global/utils/features/safe-shield/types'
 
-export type SafeShieldContextType = {
+type SafeShieldContextType = {
   setRecipientAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setPoisoningAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setSafeTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
+  setDraftTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
+  guardCheck: GuardPolicyCheck
   safeTx?: SafeTransaction
   recipient: AsyncResult<RecipientAnalysisResults>
   contract: AsyncResult<ContractAnalysisResults>
@@ -78,6 +82,13 @@ export const useSafeShieldForAddressPoisoning = (addresses: Array<string | undef
   return recipient
 }
 
+/** Register a transaction a flow is still composing, so the policy guard check runs before it is built. */
+export const useSafeShieldForDraftTx = (draftTx: SafeTransaction | undefined) => {
+  const { setDraftTx } = useSafeShield()
+
+  useEffectDeepCompare(() => setDraftTx(draftTx), [draftTx?.data, setDraftTx])
+}
+
 /**
  * Hook to register transaction data for Safe Shield analysis
  * @param txData - Transaction data to analyze
@@ -85,7 +96,7 @@ export const useSafeShieldForAddressPoisoning = (addresses: Array<string | undef
 export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
   const { setSafeTx } = useSafeShield()
 
-  // Callers may pass a freshly-constructed SafeTransaction every render (e.g. GTF's previewed tx).
+  // Callers may pass a freshly-constructed SafeTransaction every render (e.g. Pay from Safe's previewed tx).
   const lastDataKeyRef = useRef<string | undefined>(undefined)
 
   useEffect(() => {

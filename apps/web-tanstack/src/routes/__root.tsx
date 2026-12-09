@@ -39,7 +39,6 @@ import Analytics from '@/services/analytics/Analytics'
 import Recovery from '@/features/recovery/public/components/Recovery'
 import CounterfactualHooks from '@/features/counterfactual/public/components/CounterfactualHooks'
 import { useLocation, useSearch } from '@tanstack/react-router'
-import SpendingLimitsLoader from '@/features/spending-limits/public/components/SpendingLimitsLoader'
 
 import '@/styles/globals.css'
 import '@/styles/shadcn.css'
@@ -55,10 +54,6 @@ setStoreInstance(reduxStore)
 // LazyWeb3Init was `next/dynamic(..., { ssr: false })` — `ssr` is a no-op in
 // the SPA, so a plain React.lazy is equivalent.
 const LazyWeb3Init = lazy(() => import('@/components/common/LazyWeb3Init'))
-
-const SpendingLimitsLoaderWrapper = () => {
-  return <SpendingLimitsLoader />
-}
 
 const InitApp = (): ReactElement => {
   useHydrateStore(reduxStore)
@@ -94,7 +89,6 @@ const MemoizedTree = memo(function MemoizedTree({ pathname, outlet }: { pathname
       <AppChrome />
       <Recovery />
       <CounterfactualHooks />
-      <SpendingLimitsLoaderWrapper />
     </>
   )
 })

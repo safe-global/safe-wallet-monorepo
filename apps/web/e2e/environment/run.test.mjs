@@ -47,6 +47,7 @@ test('keeps the wallet on local CGW and removes fork provider credentials', () =
     SEPOLIA_FORK_RPC_URL: 'sepolia-secret',
     PATH: '/bin',
     NEXT_PUBLIC_IS_PRODUCTION: 'true',
+    NEXT_PUBLIC_CHECKOUT_RETURN_ORIGIN: 'https://safe-wallet-web.dev.5afe.dev',
     ELECTRON_RUN_AS_NODE: '1',
   })
   assert.equal(env.FORK_RPC_URL, undefined)
@@ -54,7 +55,9 @@ test('keeps the wallet on local CGW and removes fork provider credentials', () =
   assert.equal(env.ELECTRON_RUN_AS_NODE, undefined)
   assert.equal(env.NEXT_PUBLIC_CONFIG_SERVICE_KEY, 'WALLET_WEB')
   assert.equal(env.NEXT_PUBLIC_IS_PRODUCTION, 'false')
+  assert.equal(env.NEXT_PUBLIC_CHECKOUT_RETURN_ORIGIN, '')
   assert.equal(env.NEXT_PUBLIC_POLLING_INTERVAL, '2000')
+  assert.equal(env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS, '180')
   assert.equal(env.NEXT_PUBLIC_GATEWAY_URL_STAGING, manifest.gatewayUrl)
   assert.equal(env.NEXT_PUBLIC_GATEWAY_URL_PRODUCTION, manifest.gatewayUrl)
   assert.equal(env.VITE_GATEWAY_URL, manifest.gatewayUrl)
@@ -145,9 +148,14 @@ test('reads the spec files of a Playwright --list report, including nested descr
   assert.deepEqual(listedSpecs({}), [])
 })
 
-test('plans one matrix entry per Playwright shard', () => {
+test('plans one matrix entry per Playwright shard, with the fixed flags by default', () => {
   const registry = { 'e2e/sepolia.spec.ts': {} }
-  assert.deepEqual(planMatrix(2, {}, registry), { include: [{ shard: 1 }, { shard: 2 }] })
+  assert.deepEqual(planMatrix(2, {}, registry), {
+    include: [
+      { name: '1', shard: 1, total: 2, flagMode: 'all' },
+      { name: '2', shard: 2, total: 2, flagMode: 'all' },
+    ],
+  })
   for (const count of [0, -1, 1.5, NaN]) {
     assert.throws(() => planMatrix(count, {}, registry), /positive integer/)
   }
@@ -157,6 +165,120 @@ test('refuses to plan a run whose SAFE_E2E_SPECS filter matches no registered sp
   const registry = { 'e2e/batch.spec.ts': {} }
   assert.deepEqual(planMatrix(3, { SAFE_E2E_SPECS: 'batch' }, registry).include.length, 3)
   assert.throws(() => planMatrix(3, { SAFE_E2E_SPECS: 'no-such-spec' }, registry), /matches no registered/)
+})
+
+test('adds a burn-in entry that repeats the specs of the released flags', () => {
+  const registry = { 'e2e/batch.spec.ts': {}, 'e2e/ens.spec.ts': {} }
+  const { include } = planMatrix(2, { SAFE_E2E_BURN_IN_SPECS: 'e2e/ens\\.spec\\.ts' }, registry)
+  assert.deepEqual(include.at(-1), {
+    name: 'burnin',
+    specs: 'e2e/ens\\.spec\\.ts',
+    repeat: 5,
+    flagMode: 'all',
+    extraFlags: '',
+  })
+  assert.equal(include.length, 3)
+  assert.throws(() => planMatrix(2, { SAFE_E2E_BURN_IN_SPECS: 'no-such-spec' }, registry), /BURN_IN.*matches no/)
+})
+
+const production = { 11155111: ['BATCHING', 'DOMAIN_LOOKUP'], 1: ['BATCHING', 'POSITIONS'], 137: ['BATCHING'] }
+const flagEnv = (modes, forkFlags = { production, 'production+pending': production }) => ({
+  SAFE_E2E_FLAG_MODES: modes,
+  SAFE_E2E_FORK_FLAGS: JSON.stringify(forkFlags),
+})
+
+test('keeps the shards unfiltered when production has every declared flag on', () => {
+  const registry = { 'e2e/batch.spec.ts': { flags: ['BATCHING'] }, 'e2e/send.spec.ts': {} }
+  assert.deepEqual(planMatrix(2, flagEnv('production'), registry).include, [
+    { name: '1', shard: 1, total: 2, flagMode: 'production' },
+    { name: '2', shard: 2, total: 2, flagMode: 'production' },
+  ])
+})
+
+test('runs each group of specs that declare the same production-off flags on its own stack', () => {
+  const registry = {
+    'e2e/send.spec.ts': {},
+    // Off on Sepolia, but on on the mainnet fork where the spec runs its feature
+    'e2e/positions.spec.ts': { chains: [1], flags: ['POSITIONS'] },
+    'e2e/guard.spec.ts': { flags: ['ALLOWANCE_GUARD'] },
+    'e2e/guard-settings.spec.ts': { flags: ['ALLOWANCE_GUARD', 'BATCHING'] },
+    'e2e/ens-mainnet.spec.ts': { chains: [1], flags: ['DOMAIN_LOOKUP'] },
+  }
+  assert.deepEqual(planMatrix(1, flagEnv('production'), registry).include, [
+    {
+      name: '1',
+      shard: 1,
+      total: 1,
+      flagMode: 'production',
+      specs: 'e2e/send\\.spec\\.ts,e2e/positions\\.spec\\.ts',
+    },
+    {
+      name: 'flags1',
+      specs: 'e2e/guard\\.spec\\.ts,e2e/guard-settings\\.spec\\.ts',
+      flagMode: 'production',
+      extraFlags: 'ALLOWANCE_GUARD',
+    },
+    // On Sepolia but off on the mainnet fork that the spec adds
+    { name: 'flags2', specs: 'e2e/ens-mainnet\\.spec\\.ts', flagMode: 'production', extraFlags: 'DOMAIN_LOOKUP' },
+  ])
+})
+
+test('plans no shards when every selected spec needs extra flags', () => {
+  const registry = { 'e2e/guard.spec.ts': { flags: ['ALLOWANCE_GUARD'] } }
+  assert.deepEqual(planMatrix(3, flagEnv('production'), registry).include, [
+    { name: 'flags1', specs: 'e2e/guard\\.spec\\.ts', flagMode: 'production', extraFlags: 'ALLOWANCE_GUARD' },
+  ])
+})
+
+test('runs a release a second time with the pending flags only when they change the forks', () => {
+  const registry = { 'e2e/send.spec.ts': {} }
+  const modes = 'production,production+pending'
+  assert.deepEqual(
+    planMatrix(1, flagEnv(modes), registry).include.map((entry) => entry.name),
+    ['1'],
+  )
+  const pending = { ...production, 11155111: [...production[11155111], 'ALLOWANCE_GUARD'] }
+  // The name tells the jobs apart; playwright --shard gets the plain number.
+  assert.deepEqual(planMatrix(1, flagEnv(modes, { production, 'production+pending': pending }), registry).include, [
+    { name: '1', shard: 1, total: 1, flagMode: 'production' },
+    { name: 'next1', shard: 1, total: 1, flagMode: 'production+pending' },
+  ])
+})
+
+test('gives the burn-in entry the last flag mode and the flags its specs declare and the mode has off', () => {
+  const registry = { 'e2e/guard.spec.ts': { flags: ['ALLOWANCE_GUARD', 'BATCHING'] }, 'e2e/send.spec.ts': {} }
+  const env = { ...flagEnv('production+pending'), SAFE_E2E_BURN_IN_SPECS: 'e2e/guard\\.spec\\.ts' }
+  assert.deepEqual(planMatrix(1, env, registry).include.at(-1), {
+    name: 'burnin',
+    specs: 'e2e/guard\\.spec\\.ts',
+    repeat: 5,
+    flagMode: 'production+pending',
+    extraFlags: 'ALLOWANCE_GUARD',
+  })
+})
+
+test('refuses unknown flag modes, and production modes without valid fork flags', () => {
+  const registry = { 'e2e/send.spec.ts': {} }
+  const plan = (env) => () => planMatrix(1, env, registry)
+  assert.throws(plan({ SAFE_E2E_FLAG_MODES: 'staging' }), /Unknown flag mode staging/)
+  assert.throws(plan({ SAFE_E2E_FLAG_MODES: 'production' }), /have no fork flags; set SAFE_E2E_FORK_FLAGS/)
+  assert.throws(
+    plan({ SAFE_E2E_FLAG_MODES: 'production', SAFE_E2E_FORK_FLAGS: 'production' }),
+    /SAFE_E2E_FORK_FLAGS is not valid JSON/,
+  )
+  assert.throws(
+    plan({ ...flagEnv('production,production+pending', { production }) }),
+    /SAFE_E2E_FORK_FLAGS has no production\+pending flags/,
+  )
+  assert.throws(plan(flagEnv('production', { production: null })), /SAFE_E2E_FORK_FLAGS has no production flags/)
+})
+
+test('plans the fixed list next to a production mode without asking SAFE_E2E_FORK_FLAGS for it', () => {
+  const registry = { 'e2e/guard.spec.ts': { flags: ['ALLOWANCE_GUARD'] } }
+  assert.deepEqual(planMatrix(1, flagEnv('all,production', { production }), registry).include, [
+    { name: '1', shard: 1, total: 1, flagMode: 'all' },
+    { name: 'nextflags1', specs: 'e2e/guard\\.spec\\.ts', flagMode: 'production', extraFlags: 'ALLOWANCE_GUARD' },
+  ])
 })
 
 test('selects the Playwright specs that SAFE_E2E_SPECS matches, as Playwright does', () => {
@@ -186,6 +308,16 @@ test('runs one Playwright shard when SAFE_E2E_SHARD names it', () => {
     ...config,
     '--shard',
     '1/3',
+    'batch',
+  ])
+})
+
+test('repeats each test when SAFE_E2E_REPEAT names a count', () => {
+  const config = ['playwright', 'test', '--config', 'e2e/playwright.isolated.config.ts']
+  assert.deepEqual(playwrightRunArguments({ SAFE_E2E_REPEAT: '5', SAFE_E2E_SPECS: 'batch' }), [
+    ...config,
+    '--repeat-each',
+    '5',
     'batch',
   ])
 })

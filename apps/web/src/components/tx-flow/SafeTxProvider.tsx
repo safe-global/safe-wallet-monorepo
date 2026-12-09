@@ -5,21 +5,18 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { createTx } from '@/services/tx/tx-sender/create'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { useSafeSDK, useSafeSDKInitError } from '@/hooks/coreSDK/safeCoreSDK'
 import { useRecommendedNonce, useSafeTxGas } from '@/components/tx/shared/hooks'
 import { Errors, logError } from '@/services/exceptions'
 import { getTxOrigin } from '@/utils/transactions'
-import { useAppDispatch, useAppSelector } from '@/store'
-import {
-  selectFeePaymentSourcePreference,
-  setFeePaymentSourcePreference,
-} from '@/features/fee-payment/public/store/feePaymentSourcePreferenceSlice'
-import type { FeePaymentMode } from '@/features/fee-payment/public/types'
-import useWallet from '@/hooks/wallets/useWallet'
+import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 
 export type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 
 const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => {
   const scope = useSafeScope()
+  const safeSDK = useSafeSDK()
+  const sdkInitError = useSafeSDKInitError()
   const [safeTx, setSafeTx] = useState<SafeTransaction>()
   const [safeMessage, setSafeMessage] = useState<TypedData>()
   const [safeMessageHash, setSafeMessageHash] = useState<`0x${string}`>()
@@ -30,16 +27,6 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
   const [txOrigin, setTxOrigin] = useState<string | undefined>(() =>
     typeof window !== 'undefined' ? getTxOrigin({ url: window.location.origin, name: '' }) : undefined,
   )
-  const dispatch = useAppDispatch()
-  const signerAddress = useWallet()?.address
-  const feePaymentMode = useAppSelector((state) => selectFeePaymentSourcePreference(state, signerAddress)) ?? 'safe'
-  const setFeePaymentMode = useCallback(
-    (source: FeePaymentMode) => {
-      if (!signerAddress) return
-      dispatch(setFeePaymentSourcePreference({ signerAddress, source }))
-    },
-    [dispatch, signerAddress],
-  )
   const [feeGasToken, setFeeGasToken] = useState<string>()
 
   // Every flow routes a failed tx build here, so this is the one place it is reported.
@@ -48,6 +35,9 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
     setSafeTxErrorState(error)
   }, [])
 
+  // Flows never build without an SDK, so show why instead of loading forever
+  const sdkUnavailableError = !scope && !safeSDK ? sdkInitError : undefined
+
   // Signed txs cannot be updated
   const isSigned = Boolean(safeTx && safeTx.signatures.size > 0)
 
@@ -55,7 +45,9 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
   const recommendedNonce = useRecommendedNonce()
   const recommendedSafeTxGas = useSafeTxGas(safeTx)
 
-  const canEdit = !isSigned
+  // A payload the Safe pays for carries a fee quoted for its safeTxGas and nonce: changing either breaks the
+  // quote and the hash a proposer already signed.
+  const canEdit = !isSigned && !(safeTx && isPaidFromSafe(safeTx.data))
   const isReadOnly = !canEdit
 
   // Priority to external nonce, then to the recommended one
@@ -69,23 +61,30 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
     if (!canEdit) return
     if (!safeTx?.data) return
     if (safeTx.data.nonce === finalNonce && safeTx.data.safeTxGas === finalSafeTxGas) return
-    // A Space-level scope drops its SDK while it is recreated; building without it fails.
-    if (scope && !scope.sdk) return
+    // An SDK is dropped while it is recreated; building without it fails.
+    if (scope ? !scope.sdk : !safeSDK) return
 
     setSafeTxError(undefined)
 
+    // A flow that replaced or dropped the transaction meanwhile must not get the old one back
+    let isStale = false
     createTx({ ...safeTx.data, safeTxGas: String(finalSafeTxGas) }, finalNonce, scope)
       .then((tx) => {
-        setSafeTx(tx)
+        if (!isStale) setSafeTx(tx)
       })
-      .catch(setSafeTxError)
-  }, [canEdit, finalNonce, finalSafeTxGas, safeTx?.data, scope, setSafeTxError])
+      .catch((error) => {
+        if (!isStale) setSafeTxError(error)
+      })
+    return () => {
+      isStale = true
+    }
+  }, [canEdit, finalNonce, finalSafeTxGas, safeTx?.data, scope, safeSDK, setSafeTxError])
 
   return (
     <SafeTxContext.Provider
       value={{
         safeTx,
-        safeTxError,
+        safeTxError: safeTxError ?? sdkUnavailableError,
         setSafeTx,
         setSafeTxError,
         safeMessage,
@@ -102,8 +101,6 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
         txOrigin,
         setTxOrigin,
         isReadOnly,
-        feePaymentMode,
-        setFeePaymentMode,
         feeGasToken,
         setFeeGasToken,
       }}

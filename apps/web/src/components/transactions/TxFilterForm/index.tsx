@@ -2,17 +2,33 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Separator } from '@safe-global/views/components/ui/separator'
 import { RadioGroup, RadioGroupItem } from '@safe-global/views/components/ui/radio-group'
 import { Label } from '@safe-global/views/components/ui/label'
+import { cn } from '@safe-global/views/utils/cn'
+import RecipientMatch from '@safe-global/views/components/transactions/TxFilterForm/RecipientMatch'
 import { isBefore, isAfter, startOfDay } from 'date-fns'
-import { Controller, FormProvider, useForm, useFormState, type DefaultValues } from 'react-hook-form'
-import { useMemo, type ReactElement } from 'react'
+import {
+  Controller,
+  FormProvider,
+  useForm,
+  useFormState,
+  type DefaultValues,
+  type UseFormReturn,
+} from 'react-hook-form'
+import { useEffect, useMemo, useRef, type ReactElement } from 'react'
 
 import AddressBookInput from '@/components/common/AddressBookInput'
 import DatePickerInput from '@/components/common/DatePickerInput'
 import { validateAmount } from '@safe-global/utils/utils/validation'
 import { trackEvent } from '@/services/analytics'
 import { TX_LIST_EVENTS } from '@/services/analytics/events/txList'
-import { txFilter, useTxFilter, TxFilterType, type TxFilter } from '@/utils/tx-history-filter'
-import { useCurrentChain } from '@/hooks/useChains'
+import {
+  txFilter,
+  useSupportedTxFilter,
+  isTransfersOnlyFilter,
+  TxFilterType,
+  type TxFilter,
+} from '@/utils/tx-history-filter'
+import { useCurrentChain, useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import NumberField from '@/components/common/NumberField'
 
 import css from './styles.module.css'
@@ -27,6 +43,7 @@ enum TxFilterFormFieldNames {
   TOKEN_ADDRESS = 'token_address',
   MODULE = 'module',
   NONCE = 'nonce',
+  TRANSFERS = 'transfers',
 }
 
 export type TxFilterFormState = {
@@ -38,6 +55,7 @@ export type TxFilterFormState = {
   [TxFilterFormFieldNames.TOKEN_ADDRESS]: string
   [TxFilterFormFieldNames.MODULE]: string
   [TxFilterFormFieldNames.NONCE]: string
+  [TxFilterFormFieldNames.TRANSFERS]: boolean
 }
 
 const defaultValues: DefaultValues<TxFilterFormState> = {
@@ -49,6 +67,7 @@ const defaultValues: DefaultValues<TxFilterFormState> = {
   [TxFilterFormFieldNames.TOKEN_ADDRESS]: '',
   [TxFilterFormFieldNames.MODULE]: '',
   [TxFilterFormFieldNames.NONCE]: '',
+  [TxFilterFormFieldNames.TRANSFERS]: false,
 }
 
 const getInitialFormValues = (filter: TxFilter | null): DefaultValues<TxFilterFormState> => {
@@ -60,8 +79,35 @@ const getInitialFormValues = (filter: TxFilter | null): DefaultValues<TxFilterFo
     : defaultValues
 }
 
+// Picks the recipient match when a recipient is entered or cleared, and returns a setter for the user's choice
+const useRecipientMatchDefault = (
+  filter: TxFilter | null,
+  recipient: string,
+  { getValues, setValue }: UseFormReturn<TxFilterFormState>,
+  isAvailable: boolean,
+): ((isTransfers: boolean) => void) => {
+  // A link with a recipient already carries a choice
+  const chosenTransfersRef = useRef(
+    filter?.type === TxFilterType.MULTISIG && filter.filter.to ? isTransfersOnlyFilter(filter) : undefined,
+  )
+
+  // Amount and nonce only work with the "Address called" search, so keep it when either is filled
+  const hadRecipientRef = useRef(!!recipient)
+  useEffect(() => {
+    if (hadRecipientRef.current === !!recipient) return
+    hadRecipientRef.current = !!recipient
+    const hasAmountOrNonce = !!getValues(TxFilterFormFieldNames.AMOUNT) || !!getValues(TxFilterFormFieldNames.NONCE)
+    const isTransfers = isAvailable && !!recipient && !hasAmountOrNonce && (chosenTransfersRef.current ?? true)
+    setValue(TxFilterFormFieldNames.TRANSFERS, isTransfers, { shouldDirty: true })
+  }, [recipient, getValues, setValue, isAvailable])
+
+  return (isTransfers: boolean) => {
+    chosenTransfersRef.current = isTransfers
+  }
+}
+
 const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
-  const [filter, setFilter] = useTxFilter()
+  const [filter, setFilter] = useSupportedTxFilter()
   const chain = useCurrentChain()
 
   const formMethods = useForm<TxFilterFormState>({
@@ -77,6 +123,12 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
   const isIncomingFilter = filterType === TxFilterType.INCOMING
   const isMultisigFilter = filterType === TxFilterType.MULTISIG
   const isModuleFilter = filterType === TxFilterType.MODULE
+  const recipient = watch(TxFilterFormFieldNames.RECIPIENT)
+  const hasOutgoingTransfers = !!useHasFeature(FEATURES.OUTGOING_TRANSFERS_FILTER)
+  const showsRecipientMatch = hasOutgoingTransfers && isMultisigFilter && !!recipient
+  const isTransfersOnly = showsRecipientMatch && watch(TxFilterFormFieldNames.TRANSFERS)
+
+  const rememberRecipientMatch = useRecipientMatchDefault(filter, recipient, formMethods, hasOutgoingTransfers)
 
   const { dirtyFields, isValid } = useFormState({ control })
 
@@ -114,7 +166,7 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
       <FormProvider {...formMethods}>
         <form onSubmit={handleSubmit(onSubmit)}>
           <div data-testid="filter-modal" className="flex min-w-0 flex-col md:min-h-[320px] md:flex-row">
-            <div className="w-full shrink-0 p-6 md:w-[220px] md:p-8">
+            <div className="w-full shrink-0 p-6 md:w-[220px]">
               <div className="flex w-full flex-col">
                 <Label className={css.filterSectionTitle}>Transaction type</Label>
                 <Controller
@@ -143,12 +195,12 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
 
             <Separator orientation="vertical" className="hidden md:block md:self-stretch" />
 
-            <div className="w-full min-w-0 flex-1 p-6 md:p-8">
+            <div className="w-full min-w-0 flex-1 p-6">
               <div className="flex w-full flex-col">
                 <Label className={css.filterSectionTitle}>Parameters</Label>
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
                   {!isModuleFilter && (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="-mb-3 grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className={css.paramField} data-testid="start-date">
                         <DatePickerInput
                           name={TxFilterFormFieldNames.DATE_FROM}
@@ -178,8 +230,47 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
                     </div>
                   )}
 
-                  {!isModuleFilter && (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {isMultisigFilter && (
+                    <div className={css.paramField}>
+                      <AddressBookInput
+                        label="Recipient"
+                        name={TxFilterFormFieldNames.RECIPIENT}
+                        required={false}
+                        fullWidth
+                      />
+                    </div>
+                  )}
+
+                  {showsRecipientMatch && (
+                    <Controller
+                      name={TxFilterFormFieldNames.TRANSFERS}
+                      control={control}
+                      render={({ field }) => (
+                        <RecipientMatch
+                          isTransfers={field.value}
+                          onChange={(isTransfers) => {
+                            rememberRecipientMatch(isTransfers)
+                            field.onChange(isTransfers)
+                          }}
+                        />
+                      )}
+                    />
+                  )}
+
+                  {(isIncomingFilter || isTransfersOnly) && (
+                    <div className={css.paramField}>
+                      <AddressInput
+                        data-testid="token-input"
+                        label="Token address"
+                        name={TxFilterFormFieldNames.TOKEN_ADDRESS}
+                        required={false}
+                        fullWidth
+                      />
+                    </div>
+                  )}
+
+                  {!isModuleFilter && !isTransfersOnly && (
+                    <div className={cn('grid grid-cols-1 gap-4', isMultisigFilter && 'md:grid-cols-2')}>
                       <div className={css.paramField}>
                         <Controller
                           name={TxFilterFormFieldNames.AMOUNT}
@@ -208,57 +299,32 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
                         />
                       </div>
 
-                      {isIncomingFilter && (
-                        <div className={css.paramField}>
-                          <AddressInput
-                            data-testid="token-input"
-                            label="Token address"
-                            name={TxFilterFormFieldNames.TOKEN_ADDRESS}
-                            required={false}
-                            fullWidth
-                          />
-                        </div>
-                      )}
-
                       {isMultisigFilter && (
                         <div className={css.paramField}>
-                          <AddressBookInput
-                            label="Recipient"
-                            name={TxFilterFormFieldNames.RECIPIENT}
-                            required={false}
-                            fullWidth
+                          <Controller
+                            name={TxFilterFormFieldNames.NONCE}
+                            control={control}
+                            rules={{
+                              validate: (val: TxFilterFormState[TxFilterFormFieldNames.NONCE]) => {
+                                if (val?.length > 0) {
+                                  return validateAmount(val)
+                                }
+                              },
+                            }}
+                            render={({ field, fieldState }) => (
+                              <NumberField
+                                data-testid="nonce-input"
+                                inputSize="hero"
+                                variant="surface"
+                                label={fieldState.error?.message || 'Nonce'}
+                                error={!!fieldState.error}
+                                {...field}
+                                fullWidth
+                              />
+                            )}
                           />
                         </div>
                       )}
-                    </div>
-                  )}
-
-                  {isMultisigFilter && (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className={css.paramField}>
-                        <Controller
-                          name={TxFilterFormFieldNames.NONCE}
-                          control={control}
-                          rules={{
-                            validate: (val: TxFilterFormState[TxFilterFormFieldNames.NONCE]) => {
-                              if (val?.length > 0) {
-                                return validateAmount(val)
-                              }
-                            },
-                          }}
-                          render={({ field, fieldState }) => (
-                            <NumberField
-                              data-testid="nonce-input"
-                              inputSize="hero"
-                              variant="surface"
-                              label={fieldState.error?.message || 'Nonce'}
-                              error={!!fieldState.error}
-                              {...field}
-                              fullWidth
-                            />
-                          )}
-                        />
-                      </div>
                     </div>
                   )}
 
@@ -275,7 +341,7 @@ const TxFilterForm = ({ onClose }: { onClose: () => void }): ReactElement => {
                 </div>
               </div>
 
-              <div className="mt-6 flex justify-end gap-2">
+              <div className="mt-4 flex justify-end gap-2">
                 <Button
                   data-testid="clear-btn"
                   type="button"
