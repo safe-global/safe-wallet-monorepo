@@ -10,8 +10,8 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { ChainLogo } from '@safe-global/views/features/spaces/components/AddressBookV2/ChainLogos'
 import { cn } from '@safe-global/views/utils/cn'
 
-import { ChangeValue } from '../ChangeValue'
-import { CopyableValue } from '../CopyValueButton'
+import { ChangeValue } from '../ChangeValue/ChangeValue'
+import { CopyableValue } from '../CopyValueButton/CopyableValue'
 import { RowToggle, rowClickProps } from '../RowToggle'
 import type { BreakdownView, ReportAssetLine, ReportNetworkLine, ReportSafeLine } from '../types'
 
