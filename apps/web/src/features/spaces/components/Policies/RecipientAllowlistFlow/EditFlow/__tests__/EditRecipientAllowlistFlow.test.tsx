@@ -140,7 +140,7 @@ const save = jest.fn()
 
 describe('EditRecipientAllowlistFlow', () => {
   beforeEach(() => {
-    jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save })
+    jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, fail: jest.fn() })
     jest.clearAllMocks()
     mockScope.safeLoaded = true
     mockScope.safeError = undefined

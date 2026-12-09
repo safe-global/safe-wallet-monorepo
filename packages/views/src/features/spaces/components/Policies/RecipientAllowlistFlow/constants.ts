@@ -108,7 +108,7 @@ export const REVIEW_FALLBACK_LABEL = 'Every other action'
 export const BLOCKED_LABEL = 'Blocked'
 
 export const SAVE_CONFIGURATION_ERROR =
-  "The transaction is created, but the allowlist couldn't be saved. Signers won't see its recipients."
+  "The transaction is created, but the allowlist couldn't be saved, so this change can't be applied. Reject the transaction if it's still queued, then make the change again."
 
 export const RETRY_LABEL = 'Retry'
 

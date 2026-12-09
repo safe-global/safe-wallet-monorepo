@@ -7,6 +7,7 @@ import { useSaveRequestsAfterSigning } from '../useSaveRequestsAfterSigning'
 jest.mock('../useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
 
 const save = jest.fn()
+const fail = jest.fn()
 const hash = () => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 const txIdOf = (safeTxHash: string) => `multisig_${faker.finance.ethereumAddress()}_${safeTxHash}`
 const request = (): PolicyConfigurationRequest => ({
@@ -25,7 +26,7 @@ const request = (): PolicyConfigurationRequest => ({
 describe('useSaveRequestsAfterSigning', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    ;(useSaveAllowlistConfiguration as jest.Mock).mockReturnValue({ save })
+    ;(useSaveAllowlistConfiguration as jest.Mock).mockReturnValue({ save, fail })
   })
 
   it('stores each request with the hash of the signed transaction', () => {
@@ -50,19 +51,24 @@ describe('useSaveRequestsAfterSigning', () => {
     expect(save).toHaveBeenCalledWith(only.configurations, safeTxHash)
   })
 
-  it('stores nothing without a multisig transaction id', () => {
+  it.each([
+    ['a module transaction id, as a role execution submits', `module_${faker.finance.ethereumAddress()}_i${hash()}`],
+    ['no transaction id', undefined],
+  ])('should report the save as failed, storing nothing, for %s', (_, txId) => {
     const { result } = renderHook(() => useSaveRequestsAfterSigning())
 
-    result.current({ data: { configurationRequests: [request()] } })
+    result.current({ txId, isExecuted: true, data: { configurationRequests: [request()] } })
 
     expect(save).not.toHaveBeenCalled()
+    expect(fail).toHaveBeenCalledTimes(1)
   })
 
   it('stores nothing when the flow requested no configurations', () => {
     const { result } = renderHook(() => useSaveRequestsAfterSigning())
 
-    result.current({ txId: txIdOf(hash()), isExecuted: false, data: { configurationRequests: [] } })
+    result.current({ isExecuted: true, data: { configurationRequests: [] } })
 
     expect(save).not.toHaveBeenCalled()
+    expect(fail).not.toHaveBeenCalled()
   })
 })

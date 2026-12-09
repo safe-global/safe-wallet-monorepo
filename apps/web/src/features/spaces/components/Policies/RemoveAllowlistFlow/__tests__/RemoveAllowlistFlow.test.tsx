@@ -31,7 +31,7 @@ const flowData = (): RemoveAllowlistFlowData => ({
 describe('RemoveAllowlistFlow', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save })
+    jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, fail: jest.fn() })
   })
 
   it('reviews the removal in the scope of its Safe', () => {

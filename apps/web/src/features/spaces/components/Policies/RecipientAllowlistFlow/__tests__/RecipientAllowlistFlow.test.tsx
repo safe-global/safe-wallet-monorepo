@@ -1,11 +1,13 @@
 import { Children } from 'react'
 import { faker } from '@faker-js/faker'
+import { http, HttpResponse } from 'msw'
 import { act, fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
 import { OperationType } from '@safe-global/types-kit'
 import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
-import { usePoliciesCreateConfigurationRequestV1Mutation } from '@/store/api/gateway/spacePolicies'
+import { server } from '@/tests/server'
+import { GATEWAY_URL } from '@/config/gateway'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { TxFlowType } from '@/services/analytics/types'
 import ReviewRecipientAllowlist from '../ReviewStep'
@@ -28,7 +30,6 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
     ),
   }
 })
-jest.mock('@/store/api/gateway/spacePolicies', () => ({ usePoliciesCreateConfigurationRequestV1Mutation: jest.fn() }))
 jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
 jest.mock('../CreateStep', () => ({
   __esModule: true,
@@ -57,13 +58,21 @@ const mockScope: SafeScope = {
 }
 
 const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
-const mutate = jest.fn()
+const posted: Array<{ params: Record<string, unknown>; body: unknown }> = []
 
 describe('RecipientAllowlistFlow', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mutate.mockReturnValue({ unwrap: jest.fn().mockResolvedValue({}) })
-    ;(usePoliciesCreateConfigurationRequestV1Mutation as jest.Mock).mockReturnValue([mutate, { isLoading: false }])
+    posted.length = 0
+    server.use(
+      http.post(
+        `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests`,
+        async ({ request, params }) => {
+          posted.push({ params, body: await request.json() })
+          return HttpResponse.json({ root: faker.string.hexadecimal({ length: 64 }) }, { status: 201 })
+        },
+      ),
+    )
     ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)
   })
 
@@ -112,12 +121,12 @@ describe('RecipientAllowlistFlow', () => {
     )
 
     await waitFor(() =>
-      expect(mutate).toHaveBeenCalledWith({
-        spaceId: SPACE_ID,
-        chainId: CHAIN_ID,
-        safeAddress: SAFE,
-        createPolicyConfigurationRequestDto: { configurations: request.configurations, safeTxHash },
-      }),
+      expect(posted).toEqual([
+        {
+          params: { spaceId: SPACE_ID, chainId: CHAIN_ID, safeAddress: SAFE },
+          body: { configurations: request.configurations, safeTxHash },
+        },
+      ]),
     )
   })
 

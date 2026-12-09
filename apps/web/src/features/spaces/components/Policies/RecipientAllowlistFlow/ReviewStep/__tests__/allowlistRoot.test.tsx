@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { getAddress, Interface } from 'ethers'
 import { faker } from '@faker-js/faker'
+import { http, HttpResponse } from 'msw'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
@@ -14,7 +15,9 @@ import { getConfigurationRoot } from '@/features/policy-guard/public/services/po
 import * as useChainsModule from '@/hooks/useChains'
 import { useCurrentSpaceId } from '../../../../../public/hooks/useCurrentSpaceId'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
-import { usePoliciesCreateConfigurationRequestV1Mutation } from '@/store/api/gateway/spacePolicies'
+import { server } from '@/tests/server'
+import { GATEWAY_URL } from '@/config/gateway'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { useSaveAllowlistConfiguration } from '../../../hooks/useSaveAllowlistConfiguration'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 
@@ -29,7 +32,7 @@ jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
 jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
 const mockNoPendingChanges = { currentData: [] }
 jest.mock('@/store/api/gateway/spacePolicies', () => ({
-  usePoliciesCreateConfigurationRequestV1Mutation: jest.fn(),
+  ...jest.requireActual('@/store/api/gateway/spacePolicies'),
   useSpacePoliciesGetPendingPoliciesV1Query: () => mockNoPendingChanges,
 }))
 jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
@@ -49,16 +52,24 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
 
 const setUp = (status: 'none' | 'known') => {
-  const mutate = jest.fn().mockReturnValue({ unwrap: jest.fn().mockResolvedValue({}) })
+  const saved: PolicyConfiguration[][] = []
+  server.use(
+    http.post(
+      `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests`,
+      async ({ request }) => {
+        saved.push(((await request.json()) as { configurations: PolicyConfiguration[] }).configurations)
+        return HttpResponse.json({ root: faker.string.hexadecimal({ length: 64 }) }, { status: 201 })
+      },
+    ),
+  )
   ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE, sdk: {} })
   ;(usePolicyGuard as jest.Mock).mockReturnValue({
     state: status === 'known' ? { status, guardAddress: GUARD_180 } : { status },
   })
   ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue({ data: { to: SAFE } })
-  ;(usePoliciesCreateConfigurationRequestV1Mutation as jest.Mock).mockReturnValue([mutate, { isLoading: false }])
   ;(useCurrentSpaceId as jest.Mock).mockReturnValue('42')
   jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
-  return mutate
+  return saved
 }
 
 const buildAndSave = async () => {
@@ -79,13 +90,13 @@ describe('allowlist configuration root', () => {
   beforeEach(() => jest.clearAllMocks())
 
   it('saves exactly what a first setup configures immediately, defaults included', async () => {
-    const mutate = setUp('none')
+    const posted = setUp('none')
     const { txs, root } = await buildAndSave()
 
     const configured = new Interface([
       'function configureImmediately(tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)[] configurations)',
     ]).parseTransaction({ data: txs[0].data })?.args[0]
-    const { configurations: saved } = mutate.mock.calls[0][0].createPolicyConfigurationRequestDto
+    const [saved] = posted
 
     expect(saved.length).toBeGreaterThan(rules.length)
     const checksummed = saved.map((entry: { target: string; policy: string }) => ({
@@ -106,13 +117,13 @@ describe('allowlist configuration root', () => {
   })
 
   it('requests the root of exactly the saved configurations', async () => {
-    const mutate = setUp('known')
+    const posted = setUp('known')
     const { txs } = await buildAndSave()
 
     const decoded = new Interface(['function requestConfiguration(bytes32 configureRoot)']).parseTransaction({
       data: txs[0].data,
     })
-    const { configurations: saved } = mutate.mock.calls[0][0].createPolicyConfigurationRequestDto
+    const [saved] = posted
 
     expect(decoded?.args[0]).toBe(getConfigurationRoot(saved))
     expect(saved).toEqual([...clearGuardExitConfigurations(SAFE), ...buildAllowlistConfigurations(CHAIN_ID, rules)])
