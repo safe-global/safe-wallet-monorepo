@@ -3,6 +3,7 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { GUARD_ERROR_CODES, HYPERNATIVE_APPROVAL_REQUIRED_MESSAGE } from '@/utils/transaction-errors'
 import { useSafeShieldAssessmentUrl } from '@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl'
 import { useCurrentChain } from '@/hooks/useChains'
+import { SAFE_SDK_UNSUPPORTED_MESSAGE, SafeSDKUnavailableError } from '@/hooks/coreSDK/safeCoreSDK'
 import TxCheckError from '..'
 
 jest.mock('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl', () => ({
@@ -42,6 +43,14 @@ describe('TxCheckError', () => {
 
     expect(getByText(/most likely fail/)).toBeInTheDocument()
     expect(queryByText(/Could not check/)).not.toBeInTheDocument()
+  })
+
+  it('names the missing Safe SDK as the cause instead of blaming the network', () => {
+    const { getByText, queryByText } = render(<TxCheckError error={new SafeSDKUnavailableError()} />)
+
+    expect(getByText(SAFE_SDK_UNSUPPORTED_MESSAGE)).toBeInTheDocument()
+    expect(queryByText(/is not responding/)).not.toBeInTheDocument()
+    expect(queryByText(/most likely fail/)).not.toBeInTheDocument()
   })
 
   it('tells the user to raise a gas limit below the intrinsic minimum, not to reject (WA-3523)', () => {

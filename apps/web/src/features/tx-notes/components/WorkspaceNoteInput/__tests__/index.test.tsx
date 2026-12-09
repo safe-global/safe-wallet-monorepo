@@ -243,14 +243,12 @@ describe('WorkspaceNoteInput', () => {
       )
     })
 
-    it('disables the field with an upgrade link to the plans of the Workspace when its plan has no notes', () => {
-      const { spaceId, workspaceName, planName } = renderWith({ access: 'lockedPlan' })
+    it('disables the field without an upgrade button when the plan of the Workspace has no notes', () => {
+      const { workspaceName, planName } = renderWith({ access: 'lockedPlan' })
 
       expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
-      expect(screen.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute(
-        'href',
-        `/spaces/plans?spaceId=${spaceId}`,
-      )
+      expect(screen.queryByRole('link', { name: 'Upgrade to Pro' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
       expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
         `Notes are now private and part of Safe Pro. ${workspaceName} is on ${planName}.`,
       )

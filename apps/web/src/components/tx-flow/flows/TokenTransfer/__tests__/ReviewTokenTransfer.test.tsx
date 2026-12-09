@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { act, render, waitFor } from '@/tests/test-utils'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import { safeTxBuilder } from '@/tests/builders/safeTx'
 import ReviewTokenTransfer from '../ReviewTokenTransfer'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import * as useTrustedTokenBalances from '@/hooks/loadables/useTrustedTokenBalances'
@@ -17,6 +16,9 @@ import { faker } from '@faker-js/faker'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { safeScopeContextFor } from '@/tests/mocks/safeScope'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import { safeSDKCreating } from '@/tests/mocks/safeSDK'
+import { safeTxBuilder } from '@/tests/builders/safeTx'
 
 jest.mock('@/components/tx/ReviewTransactionV2', () => ({
   __esModule: true,
@@ -74,13 +76,18 @@ describe('ReviewTokenTransfer', () => {
   }
 
   const useTrustedTokenBalancesSpy = jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
+  const realCreateMultiSendCallOnlyTx = txSender.createMultiSendCallOnlyTx
   const createMultiSendCallOnlyTxSpy = jest.spyOn(txSender, 'createMultiSendCallOnlyTx')
 
   beforeEach(() => {
     jest.clearAllMocks()
+    createMultiSendCallOnlyTxSpy.mockImplementation(realCreateMultiSendCallOnlyTx)
     useTrustedTokenBalancesSpy.mockReturnValue([mockBalances, undefined, false])
-    createMultiSendCallOnlyTxSpy.mockResolvedValue({} as any)
   })
+
+  afterEach(() => act(() => setSafeSDK(undefined)))
+
+  const withSafeSDK = () => setSafeSDK(safeSDKCreating(safeTxBuilder().build()))
 
   const renderComponent = (params = mockParams, txNonce?: number, scope?: SafeScopeContextValue) =>
     render(
@@ -105,6 +112,8 @@ describe('ReviewTokenTransfer', () => {
     )
 
   it('should use useTrustedTokenBalances for token lookup', async () => {
+    withSafeSDK()
+
     renderComponent()
 
     expect(useTrustedTokenBalancesSpy).toHaveBeenCalled()
@@ -116,6 +125,7 @@ describe('ReviewTokenTransfer', () => {
 
   it('should not build transaction when balances are loading', async () => {
     useTrustedTokenBalancesSpy.mockReturnValue([undefined, undefined, true])
+    withSafeSDK()
 
     renderComponent()
 
@@ -124,6 +134,8 @@ describe('ReviewTokenTransfer', () => {
   })
 
   it('should build transaction when balances are available', async () => {
+    withSafeSDK()
+
     renderComponent()
 
     await waitFor(() => {
@@ -143,6 +155,7 @@ describe('ReviewTokenTransfer', () => {
       ...mockParams,
       recipients: [{ ...mockParams.recipients[0], tokenAddress: '0x0000000000000000000000000000000000000001' }],
     }
+    withSafeSDK()
 
     renderComponent(paramsWithUnknownToken)
 
@@ -154,6 +167,7 @@ describe('ReviewTokenTransfer', () => {
   it('should, when it closes before the transfer is built, not hand the late transfer to the flow', async () => {
     let finishBuild: (tx: SafeTransaction) => void = () => {}
     createMultiSendCallOnlyTxSpy.mockReturnValue(new Promise((resolve) => (finishBuild = resolve)))
+    withSafeSDK()
     const { unmount } = renderComponent()
     await waitFor(() => expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalled())
 
@@ -167,6 +181,7 @@ describe('ReviewTokenTransfer', () => {
     let finishBuild: (tx: SafeTransaction) => void = () => {}
     createMultiSendCallOnlyTxSpy.mockReturnValueOnce(new Promise((resolve) => (finishBuild = resolve)))
     createMultiSendCallOnlyTxSpy.mockReturnValue(new Promise(() => {}))
+    withSafeSDK()
     const { rerender } = renderComponent()
     await waitFor(() => expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledTimes(1))
 
@@ -196,6 +211,16 @@ describe('ReviewTokenTransfer', () => {
     await act(async () => finishBuild(built))
 
     expect(mockSetSafeTx).toHaveBeenCalledWith(built)
+  })
+
+  it('builds the transfer once the Safe SDK is ready when the review opens before it', async () => {
+    const transfer = safeTxBuilder().build()
+
+    renderComponent()
+    act(() => setSafeSDK(safeSDKCreating(transfer)))
+
+    await waitFor(() => expect(mockSetSafeTx).toHaveBeenCalledWith(transfer))
+    expect(mockSetSafeTxError).not.toHaveBeenCalled()
   })
 
   it('should set nonce when txNonce is provided', async () => {
@@ -231,6 +256,8 @@ describe('ReviewTokenTransfer', () => {
     })
 
     it('builds the transfer with the Safe in the URL outside a scope', async () => {
+      withSafeSDK()
+
       renderComponent()
 
       await waitFor(() => {
@@ -247,6 +274,8 @@ describe('ReviewTokenTransfer', () => {
     ]
 
     it('shows one numbered row with the amount and address for each recipient', async () => {
+      withSafeSDK()
+
       const { getByText, getAllByText } = renderComponent({ ...mockParams, recipients })
 
       expect(getByText('Recipient 1')).toBeInTheDocument()
@@ -265,6 +294,8 @@ describe('ReviewTokenTransfer', () => {
     })
 
     it('builds one transfer per recipient', async () => {
+      withSafeSDK()
+
       renderComponent({ ...mockParams, recipients })
 
       await waitFor(() => {
@@ -280,6 +311,8 @@ describe('ReviewTokenTransfer', () => {
     })
 
     it('shows no recipient rows for a single recipient', async () => {
+      withSafeSDK()
+
       const { queryByText } = renderComponent()
 
       expect(queryByText('Recipient 1')).not.toBeInTheDocument()
