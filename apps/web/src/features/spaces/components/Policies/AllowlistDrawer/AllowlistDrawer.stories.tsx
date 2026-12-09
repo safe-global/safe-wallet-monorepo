@@ -51,6 +51,7 @@ const meta = {
     onRemoveGuard: fn(),
     onApply: fn(),
     onDiscard: fn(),
+    onCancel: fn(),
     onConnectWallet: fn(),
     policy: mockCgwAllowlist(),
     viewer: MOCK_VIEWERS.signer,
@@ -178,6 +179,43 @@ export const ChangePending: Story = { args: { policy: mockAllowlistChangePending
 
 /** An executed removal waits out the delay; the allowlist stays active until it is applied. */
 export const RemovalPending: Story = { args: { policy: mockAllowlistRemovalScheduled() } }
+
+/** With no wallet, the cancel's place offers to connect one. */
+export const ChangePendingNoWallet: Story = {
+  args: { policy: mockAllowlistChangePending(), viewer: MOCK_VIEWERS.disconnected },
+}
+
+export const ChangePendingProposer: Story = {
+  args: { policy: mockAllowlistChangePending(), viewer: MOCK_VIEWERS.proposer },
+}
+
+/** A wallet that is neither a signer nor a proposer can't start the cancel, and the panel says why. */
+export const ChangePendingNotASigner: Story = {
+  args: { policy: mockAllowlistChangePending(), viewer: MOCK_VIEWERS.nonSigner },
+}
+
+/** The plan does not include policies: the cancel is disabled, with the upgrade line next to it. */
+export const ChangePendingLocked: Story = { args: { policy: mockAllowlistChangePending(), isLocked: true } }
+
+export const RemovalPendingLocked: Story = { args: { policy: mockAllowlistRemovalScheduled(), isLocked: true } }
+
+/** The apply of an edit is queued: the change can still be cancelled, at the apply's nonce. */
+export const ApplyQueued: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: mockPendingAllowlist({ operation: 'update', step: 'apply' }),
+    viewer: MOCK_VIEWERS.signer,
+  },
+}
+
+/** A proposer can't sign the queued apply of a removal, but can start its cancel. */
+export const RemovalApplyQueuedProposer: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: mockPendingAllowlist({ operation: 'remove', step: 'apply' }),
+    viewer: MOCK_VIEWERS.proposer,
+  },
+}
 
 /** The removal is applied, so no rule is left: Remove guard takes the guard off and unlocks the Safe. */
 export const AwaitingGuardRemoval: Story = { args: { policy: mockAllowlistAwaitingGuardRemoval() } }

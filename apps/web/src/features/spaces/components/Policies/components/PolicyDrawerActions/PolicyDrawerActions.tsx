@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import Link, { type LinkProps } from 'next/link'
 import { DrawerFooter } from '@safe-global/views/components/common/Drawer/components/DrawerFooter'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -15,6 +15,8 @@ export type PolicyDrawerActionsProps = {
   note?: string
   variant?: 'default' | 'secondary'
   disabled?: boolean
+  /** A second action, under the button and its note. */
+  children?: ReactNode
 }
 
 const PolicyDrawerActions = ({
@@ -25,6 +27,7 @@ const PolicyDrawerActions = ({
   note,
   variant = 'default',
   disabled = false,
+  children,
 }: PolicyDrawerActionsProps): ReactElement => (
   <DrawerFooter>
     <div className="flex flex-col gap-2">
@@ -49,6 +52,8 @@ const PolicyDrawerActions = ({
           {note}
         </Typography>
       )}
+
+      {children}
     </div>
   </DrawerFooter>
 )

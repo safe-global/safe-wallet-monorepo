@@ -140,10 +140,26 @@ export const APPLY_SUMMARY_TITLE = 'Apply the allowlist to turn it on.'
 export const APPLY_SUMMARY_DESCRIPTION =
   'The waiting period is over. Once this transaction is executed, every transfer of an allowlisted token is checked against it.'
 
+export const CANCEL_SUMMARY_TITLE = {
+  edit: 'Cancel the requested edit of the allowlist.',
+  removal: 'Cancel the requested removal of the allowlist.',
+} as const
+export const CANCEL_SUMMARY_DESCRIPTION = {
+  edit: 'The current rules stay in force. The edit is cancelled once this transaction is executed.',
+  removal: 'The current rules stay in force. The removal is cancelled once this transaction is executed.',
+} as const
+export const CANCEL_SAME_NONCE_NOTE = 'Only one of the apply and the cancel can be executed.'
+export const INVALIDATED_ROOT_LABEL = {
+  edit: 'Root of the edit',
+  removal: 'Root of the removal',
+  cleanup: 'Root of the clean-up',
+} as const
+export const UNKNOWN_ROOT_LABEL = 'Root'
+
 export const EDIT_LABEL = 'Edit'
 export const getEditSummaryTitle = (account: string): string => `You're editing the allowlist on ${account}.`
 export const EDIT_SUMMARY_DESCRIPTION = 'Anything you deselect will be blocked once the change applies.'
-export const EDIT_SUMMARY_DETAILS = 'Any signer can cancel the change before it applies.'
+export const EDIT_SUMMARY_DETAILS = 'Any signer or proposer can start a cancel before the change applies.'
 export const EDIT_SAFE_LOAD_ERROR_TEXT = 'Could not load this Safe account.'
 export const getEditReviewDescription = (delay: string): string =>
   `Check the details below before you sign. This starts a ${delay} wait, and a second transaction will be needed to apply the changes to the policy.`

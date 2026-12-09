@@ -17,6 +17,7 @@ import {
   describeSetupCall,
   getCallConfigurations,
   getConfigurationRoot,
+  getInvalidatedRoot,
   getRequestedRoot,
   isRequestedRootMismatch,
 } from '../policyGuardEncoders'
@@ -319,6 +320,26 @@ describe('getRequestedRoot', () => {
     const { data } = createRequestConfigurationTx(guardAddress, getConfigurationRoot(configurations))
 
     expect(getRequestedRoot({ data: data.slice(0, 20) })).toBeUndefined()
+  })
+})
+
+describe('getInvalidatedRoot', () => {
+  it('should read the root, when the call invalidates a root', () => {
+    const root = getConfigurationRoot(configurations)
+
+    expect(getInvalidatedRoot(createInvalidateRootTx(guardAddress, root))).toBe(root)
+  })
+
+  it('should return nothing, when the call requests the root instead', () => {
+    const root = getConfigurationRoot(configurations)
+
+    expect(getInvalidatedRoot(createRequestConfigurationTx(guardAddress, root))).toBeUndefined()
+  })
+
+  it('should return nothing, when the calldata of the call is cut off', () => {
+    const { data } = createInvalidateRootTx(guardAddress, getConfigurationRoot(configurations))
+
+    expect(getInvalidatedRoot({ data: data.slice(0, 20) })).toBeUndefined()
   })
 })
 

@@ -49,6 +49,7 @@ import {
 import { mockAllowlistPolicy } from '../../../public/utils/allowlistPolicies'
 import { asActivePolicy } from '../../../public/utils/policies'
 import ApplyAllowlistFlow from '../ApplyAllowlistFlow'
+import CancelAllowlistFlow from '../CancelAllowlistFlow'
 import ConfirmAllowlistFlow from '../ConfirmAllowlistFlow'
 import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
@@ -670,6 +671,64 @@ export const ApplyRemovalReview: Story = {
 /** The last transaction of a removal: both guard slots emptied and the fallback handler set back. */
 export const RemoveGuardReview: Story = {
   render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+const removalRoot = getConfigurationRoot(
+  buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: EF_SAFE, rules: allowlistRules }),
+)
+const cleanupRoot = getConfigurationRoot(buildGuardRemovalCleanupConfigurations(CHAIN_ID, EF_SAFE))
+
+/** An edit is cancelled before it applies: one `invalidateRoot` with the root of the edit. */
+export const CancelEditReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      roots={[{ root: getConfigurationRoot(allowlistConfigurations), of: 'edit' }]}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+/** A removal is cancelled: one batch invalidates the root of the removal, then the root of its clean-up. */
+export const CancelRemovalReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="removal"
+      roots={[
+        { root: removalRoot, of: 'removal' },
+        { root: cleanupRoot, of: 'cleanup' },
+      ]}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(within(canvasElement).getAllByTestId('invalidated-root')).toHaveLength(2)
+  },
+}
+
+/** The apply is already queued: the cancel takes its nonce, so only one of the two can be executed. */
+export const CancelQueuedApplyReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      roots={[{ root: getConfigurationRoot(allowlistConfigurations), of: 'edit' }]}
+      nonce={42}
+    />
+  ),
   parameters: { msw: { handlers: guardInstalledHandlers } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }

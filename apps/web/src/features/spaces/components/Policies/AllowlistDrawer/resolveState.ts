@@ -37,12 +37,23 @@ import {
   REMOVE_GUARD_NOT_A_SIGNER_HELPER,
   UNENFORCED_BANNER_LINE,
   UNENFORCED_BANNER_TITLE,
+  CANCEL_CONNECT_HELPER,
+  CANCEL_NOT_A_SIGNER_HELPER,
   lowerNonceLine,
   outcomeLine,
   type AllowlistTxOutcome,
+  type CancellableChange,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { POLICY_CHANGE_DELAY } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { getAllowlistOutcome, getApplyStage } from '../utils/allowlistStatus'
+import { delayedChangeOf, getAllowlistOutcome, getApplyStage } from '../utils/allowlistStatus'
+
+/** The cancel of a requested change (`invalidateRoot`), offered under the panel's own action. */
+export type CancelAction = {
+  change: CancellableChange
+  action: 'cancel' | 'connect'
+  disabled: boolean
+  helper?: string
+}
 
 /** The request executed and waits out the guard's delay: the apply button stays disabled until then. */
 export type ScheduledDrawerState = {
@@ -50,6 +61,7 @@ export type ScheduledDrawerState = {
   operation: AllowlistScheduledChange['operation']
   action: 'apply-later'
   disabled: true
+  cancel: CancelAction
 }
 
 /** The delay is over: `applyConfiguration` can be proposed until the apply window closes. */
@@ -59,6 +71,8 @@ export type ReadyToApplyDrawerState = {
   action: 'apply' | 'connect'
   disabled: boolean
   helper?: string
+  /** Unset while the panel's own action connects a wallet. */
+  cancel?: CancelAction
 }
 
 /** The apply window closed: the requested root can no longer be applied, only discarded. */
@@ -95,6 +109,8 @@ export type LowerNonceCheck = boolean | 'loading' | 'failed'
 export type AllowlistPendingDrawerState = PendingDrawerState & {
   waitsForLowerNonce?: true
   nonceUnknown?: Exclude<LowerNonceCheck, boolean>
+  /** Set on a queued apply: the change it applies can still be cancelled. */
+  cancel?: CancelAction
 }
 
 export type AllowlistDrawerState =
@@ -157,6 +173,22 @@ const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
   return { ...base, action: 'remove-guard', disabled: false, helper: APPLY_SIGNER_HELPER }
 }
 
+const resolveCancel = (operation: AllowlistScheduledChange['operation'], viewer: Viewer): CancelAction => {
+  const change = delayedChangeOf(operation)
+
+  if (!viewer.address) return { change, action: 'connect', disabled: false, helper: CANCEL_CONNECT_HELPER[change] }
+  if (!viewer.isSigner && !viewer.isProposer) {
+    return {
+      change,
+      action: 'cancel',
+      disabled: true,
+      helper: reasonOnceKnown(viewer, CANCEL_NOT_A_SIGNER_HELPER[change]),
+    }
+  }
+
+  return { change, action: 'cancel', disabled: false }
+}
+
 const resolveReadyToApply = (
   operation: AllowlistScheduledChange['operation'],
   viewer: Viewer,
@@ -164,11 +196,19 @@ const resolveReadyToApply = (
   const base = { kind: 'ready-to-apply', operation } as const
 
   if (!viewer.address) return { ...base, action: 'connect', disabled: false, helper: APPLY_CONNECT_HELPER }
+
+  const cancel = resolveCancel(operation, viewer)
   if (!viewer.isSigner && !viewer.isProposer) {
-    return { ...base, action: 'apply', disabled: true, helper: reasonOnceKnown(viewer, APPLY_NOT_A_SIGNER_HELPER) }
+    return {
+      ...base,
+      action: 'apply',
+      disabled: true,
+      helper: reasonOnceKnown(viewer, APPLY_NOT_A_SIGNER_HELPER),
+      cancel,
+    }
   }
 
-  return { ...base, action: 'apply', disabled: false, helper: APPLY_SIGNER_HELPER }
+  return { ...base, action: 'apply', disabled: false, helper: APPLY_SIGNER_HELPER, cancel }
 }
 
 const resolveScheduled = (
@@ -183,7 +223,13 @@ const resolveScheduled = (
   }
   if (stage === 'ready') return resolveReadyToApply(operation, viewer)
 
-  return { kind: 'scheduled', operation, action: 'apply-later', disabled: true }
+  return {
+    kind: 'scheduled',
+    operation,
+    action: 'apply-later',
+    disabled: true,
+    cancel: resolveCancel(operation, viewer),
+  }
 }
 
 const resolvePending = (
@@ -272,9 +318,13 @@ export const resolveAllowlistDrawerState = (
   isChangeInProgress = false,
 ): AllowlistDrawerState => {
   if (policy.status !== 'active') {
-    return outcome
-      ? resolveClosed(policy, outcome, changeDelay)
-      : resolvePending(policy, viewer, safeName, isBehindLowerNonce)
+    if (outcome) return resolveClosed(policy, outcome, changeDelay)
+
+    const pending = resolvePending(policy, viewer, safeName, isBehindLowerNonce)
+    // Without a wallet the panel's own action connects one.
+    return policy.step === 'apply' && viewer.address
+      ? { ...pending, cancel: resolveCancel(policy.operation, viewer) }
+      : pending
   }
 
   if (policy.awaitingGuardRemoval) return resolveRemoveGuard(viewer)

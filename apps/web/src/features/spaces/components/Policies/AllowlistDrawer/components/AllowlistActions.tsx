@@ -3,15 +3,18 @@ import { DrawerFooter } from '@safe-global/views/components/common/Drawer/compon
 import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { EDIT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import CancelChangeAction from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/CancelChangeAction'
 import {
   APPLY_LOCKED_HELPER,
+  CANCEL_LABEL,
+  CANCEL_LOCKED_HELPER,
   DISCARD_LABEL,
   MANAGE_LOCKED_HELPER,
   NONCE_CHECK_NOTE,
   REMOVE_GUARD_LABEL,
   REMOVE_GUARD_LOCKED_HELPER,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
-import type { AllowlistDrawerState } from '../resolveState'
+import type { AllowlistDrawerState, CancelAction } from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
 import CopyTransactionLink from '../../SpendingLimitDrawer/components/CopyTransactionLink/CopyTransactionLink'
 
@@ -28,6 +31,8 @@ export type AllowlistActionsProps = {
   onApply?: () => void
   /** Drops an expired request; without it the button stays disabled. */
   onDiscard?: () => void
+  /** Opens the cancel flow of a requested change; without it the button stays disabled. */
+  onCancel?: () => void
   /** The disabled apply button's label while the delay runs, e.g. `Apply in 23 hours 59 minutes`. */
   applyLaterLabel?: string
   transactionLink?: string
@@ -45,11 +50,28 @@ const AllowlistActions = ({
   onRemoveGuard,
   onApply,
   onDiscard,
+  onCancel,
   applyLaterLabel,
   transactionLink,
   onReviewTransaction,
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
+  const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined => {
+    if (!cancel) return undefined
+    if (cancel.action === 'connect') {
+      return <CancelChangeAction label="Connect wallet" onClick={onConnectWallet} hint={cancel.helper} />
+    }
+
+    return (
+      <CancelChangeAction
+        label={CANCEL_LABEL[cancel.change]}
+        onClick={onCancel}
+        disabled={cancel.disabled || isLocked || !onCancel}
+        hint={isLocked && !cancel.disabled ? CANCEL_LOCKED_HELPER[cancel.change] : cancel.helper}
+      />
+    )
+  }
+
   switch (state.action) {
     case 'connect':
       return <PolicyDrawerActions actionLabel="Connect wallet" onClick={onConnectWallet} hint={state.helper} />
@@ -103,11 +125,17 @@ const AllowlistActions = ({
           onClick={onApply}
           hint={isLocked && !state.disabled ? APPLY_LOCKED_HELPER : state.helper}
           disabled={state.disabled || isLocked || !onApply}
-        />
+        >
+          {renderCancel(state.cancel)}
+        </PolicyDrawerActions>
       )
 
     case 'apply-later':
-      return <PolicyDrawerActions actionLabel={applyLaterLabel ?? 'Apply'} disabled />
+      return (
+        <PolicyDrawerActions actionLabel={applyLaterLabel ?? 'Apply'} disabled>
+          {renderCancel(state.cancel)}
+        </PolicyDrawerActions>
+      )
 
     case 'review':
       return (
@@ -117,11 +145,21 @@ const AllowlistActions = ({
           hint={state.helper}
           note={state.nonceUnknown && NONCE_CHECK_NOTE[state.nonceUnknown]}
           disabled={state.waitsForLowerNonce || !!state.nonceUnknown || !onReviewTransaction}
-        />
+        >
+          {renderCancel(state.cancel)}
+        </PolicyDrawerActions>
       )
 
-    case 'copy-link':
-      return transactionLink ? <CopyTransactionLink transactionLink={transactionLink} /> : null
+    case 'copy-link': {
+      const cancel = renderCancel(state.cancel)
+      if (transactionLink) return <CopyTransactionLink transactionLink={transactionLink}>{cancel}</CopyTransactionLink>
+
+      return cancel ? (
+        <DrawerFooter>
+          <div className="flex flex-col gap-2">{cancel}</div>
+        </DrawerFooter>
+      ) : null
+    }
 
     case 'none':
       return null

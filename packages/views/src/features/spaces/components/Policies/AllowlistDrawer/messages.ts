@@ -218,6 +218,29 @@ export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this change.'
 
 export const REMOVE_GUARD_LOCKED_HELPER = 'Upgrade to Business to remove the guard.'
 
+/** A requested change that a cancel (`invalidateRoot`) can stop. */
+export type CancellableChange = 'edit' | 'removal'
+
+export const CANCEL_LABEL: Record<CancellableChange, string> = {
+  edit: 'Cancel edit',
+  removal: 'Cancel removal',
+}
+
+export const CANCEL_CONNECT_HELPER: Record<CancellableChange, string> = {
+  edit: 'Connect a signer or proposer wallet to cancel the edit.',
+  removal: 'Connect a signer or proposer wallet to cancel the removal.',
+}
+
+export const CANCEL_NOT_A_SIGNER_HELPER: Record<CancellableChange, string> = {
+  edit: 'Only signers and proposers of this Safe account can cancel the edit.',
+  removal: 'Only signers and proposers of this Safe account can cancel the removal.',
+}
+
+export const CANCEL_LOCKED_HELPER: Record<CancellableChange, string> = {
+  edit: 'Upgrade to Business to cancel the edit.',
+  removal: 'Upgrade to Business to cancel the removal.',
+}
+
 const isLastDay = (until: number, nowMs: number): boolean => differenceInDays(until * MS_PER_SECOND, nowMs, IN_UTC) < 1
 
 const daysLeft = (until: number, nowMs: number): string =>

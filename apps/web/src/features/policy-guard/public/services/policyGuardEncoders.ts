@@ -147,17 +147,27 @@ export const getCallConfigurations = (
   return requested && getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
 }
 
-/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
-export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): string | undefined => {
-  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') return undefined
+const getRootArgument = (
+  method: 'requestConfiguration' | 'invalidateRoot',
+  { data }: Pick<MetaTransactionData, 'data'>,
+): string | undefined => {
+  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== method) return undefined
 
   try {
-    const [root] = policyGuardInterface.decodeFunctionData('requestConfiguration', data)
+    const [root] = policyGuardInterface.decodeFunctionData(method, data)
     return String(root).toLowerCase()
   } catch {
     return undefined
   }
 }
+
+/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
+export const getRequestedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined =>
+  getRootArgument('requestConfiguration', call)
+
+/** The root an `invalidateRoot` call withdraws, lower-cased; undefined for any other call. */
+export const getInvalidatedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined =>
+  getRootArgument('invalidateRoot', call)
 
 /**
  * Whether the configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules

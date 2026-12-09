@@ -4,6 +4,7 @@ import {
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
   mockAllowlistChangePending,
+  mockAllowlistRemovalScheduled,
   mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
   mockReadyToApplyAllowlist,
@@ -424,6 +425,7 @@ describe('resolveAllowlistDrawerState', () => {
       operation,
       action: 'apply-later',
       disabled: true,
+      cancel: { change: 'edit', action: 'cancel', disabled: false },
     })
   })
 
@@ -441,7 +443,12 @@ describe('resolveAllowlistDrawerState', () => {
     [
       'signer',
       MOCK_VIEWERS.signer,
-      { action: 'apply', disabled: false, helper: 'Any signer or proposer can start this transaction.' },
+      {
+        action: 'apply',
+        disabled: false,
+        helper: 'Any signer or proposer can start this transaction.',
+        cancel: { change: 'edit', action: 'cancel', disabled: false },
+      },
     ],
     [
       'viewer without a wallet',
@@ -455,6 +462,12 @@ describe('resolveAllowlistDrawerState', () => {
         action: 'apply',
         disabled: true,
         helper: 'Only signers and proposers of this Safe account can apply this allowlist.',
+        cancel: {
+          change: 'edit',
+          action: 'cancel',
+          disabled: true,
+          helper: 'Only signers and proposers of this Safe account can cancel the edit.',
+        },
       },
     ],
   ] as const)('should, for a %s, resolve a request whose delay is over', (_, viewer, expected) => {
@@ -472,6 +485,7 @@ describe('resolveAllowlistDrawerState', () => {
       action: 'apply',
       disabled: false,
       helper: 'Any signer or proposer can start this transaction.',
+      cancel: { change: 'edit', action: 'cancel', disabled: false },
     })
   })
 
@@ -484,6 +498,7 @@ describe('resolveAllowlistDrawerState', () => {
       action: 'apply',
       disabled: true,
       helper: undefined,
+      cancel: { change: 'edit', action: 'cancel', disabled: true, helper: undefined },
     })
   })
 
@@ -536,6 +551,123 @@ describe('resolveAllowlistDrawerState', () => {
       kind: 'closed',
       action: 'none',
       bannerTitle: 'Transaction expired',
+    })
+  })
+  describe('the cancel of a requested change', () => {
+    const queuedApply = (operation: 'update' | 'remove') =>
+      mockPendingAllowlist({ operation, step: 'apply', expiresAt: undefined })
+
+    it('should name the removal, when a removal waits out the delay', () => {
+      const state = resolveAllowlistDrawerState(mockAllowlistRemovalScheduled(), MOCK_VIEWERS.signer, 'Treasury')
+
+      expect(state).toMatchObject({ cancel: { change: 'removal', action: 'cancel', disabled: false } })
+    })
+
+    it('should, when no wallet is connected while the delay runs, offer to connect one in place of the cancel', () => {
+      const state = resolveAllowlistDrawerState(mockAllowlistChangePending(), MOCK_VIEWERS.disconnected, 'Treasury')
+
+      expect(state).toMatchObject({
+        action: 'apply-later',
+        cancel: {
+          change: 'edit',
+          action: 'connect',
+          disabled: false,
+          helper: 'Connect a signer or proposer wallet to cancel the edit.',
+        },
+      })
+    })
+
+    it('should let a proposer cancel a change that waits out the delay', () => {
+      const state = resolveAllowlistDrawerState(mockAllowlistChangePending(), MOCK_VIEWERS.proposer, 'Treasury')
+
+      expect(state).toMatchObject({ cancel: { action: 'cancel', disabled: false } })
+    })
+
+    it('should disable the cancel with the reason, when the wallet is neither a signer nor a proposer', () => {
+      const state = resolveAllowlistDrawerState(mockAllowlistRemovalScheduled(), MOCK_VIEWERS.nonSigner, 'Treasury')
+
+      expect(state).toMatchObject({
+        cancel: {
+          action: 'cancel',
+          disabled: true,
+          helper: 'Only signers and proposers of this Safe account can cancel the removal.',
+        },
+      })
+    })
+
+    it('should disable the cancel without a reason, while it is not known whether the wallet is a proposer', () => {
+      const viewer = { ...MOCK_VIEWERS.nonSigner, isProposer: undefined }
+
+      const state = resolveAllowlistDrawerState(mockAllowlistChangePending(), viewer, 'Treasury')
+
+      expect(state).toMatchObject({ cancel: { action: 'cancel', disabled: true, helper: undefined } })
+    })
+
+    it('should offer no cancel, when the apply window is over and no wallet is connected', () => {
+      const state = resolveAllowlistDrawerState(mockReadyToApplyAllowlist(), MOCK_VIEWERS.disconnected, 'Treasury')
+
+      expect(state).not.toHaveProperty('cancel')
+    })
+
+    it('should offer no cancel, when the requested change expired', () => {
+      const state = resolveAllowlistDrawerState(mockExpiredRequestAllowlist('update'), MOCK_VIEWERS.signer, 'Treasury')
+
+      expect(state).not.toHaveProperty('cancel')
+    })
+
+    it.each([
+      ['an edit', 'update', 'edit'],
+      ['a removal', 'remove', 'removal'],
+    ] as const)('should let a signer cancel %s whose apply is queued', (_, operation, change) => {
+      const state = resolveAllowlistDrawerState(queuedApply(operation), MOCK_VIEWERS.signer, 'Treasury')
+
+      expect(state).toMatchObject({ action: 'review', cancel: { change, action: 'cancel', disabled: false } })
+    })
+
+    it('should let a proposer cancel a change whose apply is queued, next to the transaction link', () => {
+      const state = resolveAllowlistDrawerState(queuedApply('update'), MOCK_VIEWERS.proposer, 'Treasury')
+
+      expect(state).toMatchObject({ action: 'copy-link', cancel: { action: 'cancel', disabled: false } })
+    })
+
+    it('should still offer the cancel, when the queued apply has every signature', () => {
+      const policy = { ...queuedApply('update'), confirmationsSubmitted: 2 }
+
+      const state = resolveAllowlistDrawerState(policy, MOCK_VIEWERS.signer, 'Treasury')
+
+      expect(state).toMatchObject({ action: 'review', cancel: { action: 'cancel', disabled: false } })
+    })
+
+    it('should disable the cancel of a queued apply with the reason, when the wallet can not start it', () => {
+      const state = resolveAllowlistDrawerState(queuedApply('update'), MOCK_VIEWERS.nonSigner, 'Treasury')
+
+      expect(state).toMatchObject({
+        action: 'copy-link',
+        cancel: { disabled: true, helper: 'Only signers and proposers of this Safe account can cancel the edit.' },
+      })
+    })
+
+    it('should offer no cancel of a queued apply, when no wallet is connected', () => {
+      const state = resolveAllowlistDrawerState(queuedApply('update'), MOCK_VIEWERS.disconnected, 'Treasury')
+
+      expect(state).not.toHaveProperty('cancel')
+    })
+
+    it('should offer no cancel, when the queued transaction is the request itself', () => {
+      const policy = mockPendingAllowlist({ operation: 'update', step: 'request' })
+
+      const state = resolveAllowlistDrawerState(policy, MOCK_VIEWERS.signer, 'Treasury')
+
+      expect(state).not.toHaveProperty('cancel')
+    })
+
+    it('should offer no cancel, when the window of the queued apply closed', () => {
+      const policy = { ...queuedApply('update'), expiresAt: mockExpiredPendingAllowlist().expiresAt }
+
+      const state = resolveAllowlistDrawerState(policy, MOCK_VIEWERS.signer, 'Treasury')
+
+      expect(state).toMatchObject({ kind: 'closed' })
+      expect(state).not.toHaveProperty('cancel')
     })
   })
 })

@@ -1,0 +1,112 @@
+import { faker } from '@faker-js/faker'
+import {
+  mockActiveAllowlist,
+  mockAllowlistChangePending,
+  mockAllowlistRemovalScheduled,
+  mockPendingAllowlist,
+  mockProcessingAllowlist,
+} from '../../../../public/utils/allowlistPolicies'
+import { getCancelAllowlistRequest } from '../cancelAllowlistRequest'
+import type { GuardRemovalCleanup } from '../mapDelayedGuardRequests'
+
+const makeRoot = (): string => faker.string.hexadecimal({ length: 64, casing: 'lower' })
+
+const makeCleanup = (): GuardRemovalCleanup => ({
+  root: makeRoot(),
+  configurations: [],
+  readyAt: 1_800_000_000,
+  expiresAt: 1_800_600_000,
+})
+
+const withRoot = <T extends { scheduledChange?: object }>(policy: T, root: string): T => ({
+  ...policy,
+  scheduledChange: { ...policy.scheduledChange, root },
+})
+
+describe('getCancelAllowlistRequest', () => {
+  it('should invalidate the root of the edit alone, when an edit waits to be applied', () => {
+    const root = makeRoot()
+
+    const request = getCancelAllowlistRequest(withRoot(mockAllowlistChangePending(), root))
+
+    expect(request).toEqual({ change: 'edit', roots: [{ root, of: 'edit' }], nonce: undefined })
+  })
+
+  it('should ignore a clean-up, when the requested change is an edit', () => {
+    const root = makeRoot()
+
+    const request = getCancelAllowlistRequest(withRoot(mockAllowlistChangePending(), root), makeCleanup())
+
+    expect(request?.roots).toEqual([{ root, of: 'edit' }])
+  })
+
+  it('should invalidate the root of the removal and then the root of its clean-up, when a removal waits to be applied', () => {
+    const root = makeRoot()
+    const cleanup = makeCleanup()
+
+    const request = getCancelAllowlistRequest(withRoot(mockAllowlistRemovalScheduled(), root), cleanup)
+
+    expect(request).toEqual({
+      change: 'removal',
+      roots: [
+        { root, of: 'removal' },
+        { root: cleanup.root, of: 'cleanup' },
+      ],
+      nonce: undefined,
+    })
+  })
+
+  it('should invalidate the root of the removal alone, when its clean-up is not known', () => {
+    const root = makeRoot()
+
+    const request = getCancelAllowlistRequest(withRoot(mockAllowlistRemovalScheduled(), root))
+
+    expect(request?.roots).toEqual([{ root, of: 'removal' }])
+  })
+
+  it('should take the nonce of the apply, when the apply of an edit is queued', () => {
+    const root = makeRoot()
+    const queuedApply = mockPendingAllowlist({ operation: 'update', step: 'apply', root, nonce: 57 })
+
+    const request = getCancelAllowlistRequest(queuedApply)
+
+    expect(request).toEqual({ change: 'edit', roots: [{ root, of: 'edit' }], nonce: 57 })
+  })
+
+  it('should invalidate both roots at the nonce of the apply, when the apply of a removal is queued', () => {
+    const root = makeRoot()
+    const cleanup = makeCleanup()
+    const queuedApply = mockPendingAllowlist({ operation: 'remove', step: 'apply', root, nonce: 12 })
+
+    const request = getCancelAllowlistRequest(queuedApply, cleanup)
+
+    expect(request).toEqual({
+      change: 'removal',
+      roots: [
+        { root, of: 'removal' },
+        { root: cleanup.root, of: 'cleanup' },
+      ],
+      nonce: 12,
+    })
+  })
+
+  it('should cancel nothing, when the root of the requested change is not known', () => {
+    expect(getCancelAllowlistRequest(mockAllowlistChangePending())).toBeUndefined()
+  })
+
+  it('should cancel nothing, when the allowlist waits for no change', () => {
+    expect(getCancelAllowlistRequest(mockActiveAllowlist())).toBeUndefined()
+  })
+
+  it('should cancel nothing, when the queued transaction is the request itself', () => {
+    const queuedRequest = mockPendingAllowlist({ operation: 'update', step: 'request', root: makeRoot() })
+
+    expect(getCancelAllowlistRequest(queuedRequest)).toBeUndefined()
+  })
+
+  it('should cancel nothing, when the apply already executed', () => {
+    const executedApply = mockProcessingAllowlist({ operation: 'update', step: 'apply', root: makeRoot() })
+
+    expect(getCancelAllowlistRequest(executedApply)).toBeUndefined()
+  })
+})

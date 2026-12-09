@@ -17,12 +17,15 @@ type AllowlistTransactionCallsProps = {
   safeTx?: SafeTransaction
   /** What CGW stored for the request, whose calldata carries only its root; a set that does not match is warned about. */
   requestedConfigurations?: PolicyConfiguration[]
+  /** Names the request that a root belongs to; with it, each `invalidateRoot` call shows its root. */
+  describeRoot?: (root: string) => string | undefined
 }
 
 /** The create review's rule-by-rule calls, for a transaction built elsewhere: an apply, or a queued setup. */
 const AllowlistTransactionCalls = ({
   safeTx,
   requestedConfigurations,
+  describeRoot,
 }: AllowlistTransactionCallsProps): ReactElement | null => {
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
   const getAddressInfo = useAllowlistAddressInfo()
@@ -53,6 +56,7 @@ const AllowlistTransactionCalls = ({
         calls={calls}
         getConfigurations={getConfigurations}
         getAddressInfo={getAddressInfo}
+        describeRoot={describeRoot}
       />
     </>
   )
