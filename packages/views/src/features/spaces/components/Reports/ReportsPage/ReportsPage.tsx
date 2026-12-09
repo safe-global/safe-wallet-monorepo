@@ -25,7 +25,9 @@ import type {
 export type ReportsPageProps = {
   status: 'ready' | 'loading' | 'failed' | 'empty' | 'locked'
   currency: string
-  isAdmin: boolean
+  canChangeCurrency: boolean
+  canChoosePlan: boolean
+  canAddAccounts: boolean
   total: string
   totalCopyValue: string
   chart: ReportChart
@@ -102,11 +104,11 @@ export const ReportsPage = (props: ReportsPageProps): ReactElement => {
     <div className="flex flex-col gap-6">
       <ReportsHeader
         currency={hasReport ? props.currency : undefined}
-        canChangeCurrency={props.isAdmin}
+        canChangeCurrency={props.canChangeCurrency}
         onChangeCurrency={props.onChangeCurrency}
       />
-      {status === 'locked' && <ReportsLocked canChoosePlan={props.isAdmin} onChoosePlan={props.onChoosePlan} />}
-      {status === 'empty' && <ReportsEmpty canAddAccounts={props.isAdmin} onAddAccounts={props.onAddAccounts} />}
+      {status === 'locked' && <ReportsLocked canChoosePlan={props.canChoosePlan} onChoosePlan={props.onChoosePlan} />}
+      {status === 'empty' && <ReportsEmpty canAddAccounts={props.canAddAccounts} onAddAccounts={props.onAddAccounts} />}
       {status === 'failed' && <ReportsLoadFailed onReload={props.onReload} />}
       {status === 'loading' && <ReportsSkeleton />}
       {status === 'ready' && <ReportBody {...props} />}
