@@ -4,7 +4,7 @@ import { isAllowlistRemoval, isGuardRemovalCleanup, isSetGuardAccess } from '../
 
 const SAFE = '0x5afe5afE5afE5afE5afE5aFe5afe5Afe5afE5AFe'
 const OTHER_SAFE = '0x1111111111111111111111111111111111111111'
-const ALLOW_POLICY = '0x92e94Af03982C2486dffa8DcBc5d069D33996eF2'
+const ALLOW_POLICY = '0xcDa5e8740EaBe7E3717E80dff69c96B4fFA2E2b4'
 const MULTI_SEND_CALL_ONLY = '0xA83c336B20401Af773B6219BA5027174338D1836'
 
 const unbind = (target: string, selector: string, operation = OperationType.Call) => ({

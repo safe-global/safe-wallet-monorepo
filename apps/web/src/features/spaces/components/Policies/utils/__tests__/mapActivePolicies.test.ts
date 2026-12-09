@@ -159,7 +159,7 @@ describe('mapActivePolicies', () => {
     const ETH: PolicyTokenInfo = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: 'eth.png' }
     const resolveNativeToken = () => ETH
     const GUARD = '0x5202B1ebE100812437d47eae769e155945fbba6a'
-    const CONTRACTS = { policyContract: '0x25DDa3b8974a10E93ca188F9C149A42F938Bd187', safePolicyGuard: GUARD }
+    const CONTRACTS = { policyContract: '0x53B8Cf91c70dCE1C0F3D60d579440f4d60C62587', safePolicyGuard: GUARD }
 
     const withGuards = (dto: ActivePolicyDto, guards: GuardSlotsDto): ActivePolicyDto => {
       if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
