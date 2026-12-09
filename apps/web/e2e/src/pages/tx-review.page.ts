@@ -134,7 +134,7 @@ export class TxReviewPage {
     await this.safeAccountOption.click()
   }
 
-  /** Wait until the signer select shows `address`, or its `name` when the address book has one; it fills in once CGW returns the wallet's Safes */
+  /** Wait until the signer select shows `name`, else `address`; it fills in once CGW returns the wallet's Safes */
   async waitForSigner(address: string, name?: string): Promise<void> {
     await this.signerSelect.filter({ hasText: name ?? short(address) }).waitFor()
   }
