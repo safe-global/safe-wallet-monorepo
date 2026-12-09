@@ -35,10 +35,6 @@ type SafeProPlansProps = {
 }
 
 const GRID = 'grid grid-cols-[repeat(4,minmax(200px,1fr))]'
-const ENTERPRISE_GLOW = {
-  backgroundImage:
-    'linear-gradient(180deg, var(--card) 0%, color-mix(in srgb, var(--color-static-text-brand) 20%, var(--card)) 100%)',
-}
 const CYCLE_LABEL: Record<BillingCycle, string> = { month: 'Monthly', year: 'Yearly' }
 
 const SeatsBox = ({ children }: { children: ReactNode }) => (
@@ -135,7 +131,7 @@ const TrialPlanHeader = ({
 }
 
 const EnterpriseHeader = ({ subtitle, seatsLabel, contactSalesUrl }: SafeProPlansProps['enterprise']) => (
-  <div className="flex h-full flex-col border-l border-border p-6" style={ENTERPRISE_GLOW}>
+  <div className="flex h-full flex-col border-l border-border p-6">
     <div className="flex flex-col gap-1.5">
       <Typography variant="h4">Enterprise</Typography>
       <Typography variant="paragraph-small" color="muted">
