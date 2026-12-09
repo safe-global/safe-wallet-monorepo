@@ -9,6 +9,7 @@ import useLocalStorage from '@/services/local-storage/useLocalStorage'
 import { useSanctionedAddress } from '@/hooks/useSanctionedAddress'
 import useIsCounterfactualSafe from '@/features/counterfactual/public/hooks/useIsCounterfactualSafe'
 import { getProposalRisk, needsConnectionForm } from '../services/proposalRisk'
+import { getProposalOrigin } from '../services/utils'
 import { useMatchingSafeApp } from './useMatchingSafeApp'
 
 const REMEMBERED_CHOICES_KEY = 'wcSafeAppSuggestionChoices'
@@ -55,7 +56,7 @@ export const useSafeAppSuggestion = (proposal: WalletKitTypes.SessionProposal | 
   // Undefined until the chain config loads; counting that as off keeps the form from flashing behind the suggestion
   const isEnabled = useHasFeature(FEATURES.WC_SAFE_APP_SUGGESTION) ?? false
   const activeProposal = isEnabled ? proposal : null
-  const origin = activeProposal?.verifyContext.verified.origin
+  const origin = activeProposal ? getProposalOrigin(activeProposal) : undefined
 
   const { safeApp, isLoading } = useMatchingSafeApp(origin)
   const [rememberedChoices, setRememberedChoices] = useLocalStorage<RememberedChoices>(REMEMBERED_CHOICES_KEY)

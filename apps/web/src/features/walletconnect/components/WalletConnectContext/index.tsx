@@ -8,7 +8,13 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import useSafeWalletProvider from '@/services/safe-wallet-provider/useSafeWalletProvider'
 import { IS_PRODUCTION } from '@/config/constants'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
-import { getEip155ChainId, getPeerName, isExpiredProposalError, stripEip155Prefix } from '../../services/utils'
+import {
+  getEip155ChainId,
+  getPeerName,
+  getProposalOrigin,
+  isExpiredProposalError,
+  stripEip155Prefix,
+} from '../../services/utils'
 import { getAttestedOrigin } from '@safe-global/utils/features/walletconnect/verify'
 import { trackRequest } from '../../services/tracking'
 import { wcPopupStore } from '../../public/store/wcPopupStore'
@@ -265,7 +271,7 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
       ) {
         setAutoApprove((prev) => ({
           ...prev,
-          [chainId]: { ...prev?.[chainId], [sessionProposal.verifyContext.verified.origin]: true },
+          [chainId]: { ...prev?.[chainId], [getProposalOrigin(sessionProposal)]: true },
         }))
       }
     } catch (e) {
@@ -286,7 +292,7 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
   const { blocksAutoApprove } = safeAppSuggestion
   useEffect(() => {
     if (blocksAutoApprove) return
-    if (sessionProposal && autoApprove[chainId]?.[sessionProposal.verifyContext.verified.origin]) {
+    if (sessionProposal && autoApprove[chainId]?.[getProposalOrigin(sessionProposal)]) {
       approveSession().catch((e) => {
         setError(e as Error)
       })

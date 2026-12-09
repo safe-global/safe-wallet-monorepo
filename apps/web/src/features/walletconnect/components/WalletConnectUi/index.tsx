@@ -4,6 +4,7 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { trackEvent } from '@/services/analytics'
 import { WcSafeAppSuggestionResult } from '@/services/analytics/events/walletconnect'
 import { getSuggestionResultEvent } from '../../services/tracking'
+import { getProposalOrigin } from '../../services/utils'
 import { WalletConnectContext, WalletConnectProvider } from '../WalletConnectContext'
 import useWcUri from '../../hooks/useWcUri'
 import WcHeaderWidget from '../WcHeaderWidget'
@@ -36,7 +37,7 @@ const WalletConnectWidget = () => {
 
     const { isShown, safeApp, remember } = safeAppSuggestion
     if (isShown && safeApp) {
-      const origin = sessionProposal.verifyContext.verified.origin
+      const origin = getProposalOrigin(sessionProposal)
       const result = WcSafeAppSuggestionResult.DISMISSED
       const { event, params } = getSuggestionResultEvent(origin, safeApp, { result, remember })
       trackEvent(event, params)
