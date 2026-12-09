@@ -2,16 +2,10 @@ import { faker } from '@faker-js/faker'
 import { render, screen } from '@/tests/test-utils'
 import BalancesPage from '@/pages/balances'
 import { useVisibleBalances } from '@/hooks/useVisibleBalances'
-import useSafeTotalBalance from '@/hooks/useSafeTotalBalance'
 import { TOKEN_LISTS } from '@/store/settingsSlice'
 
 jest.mock('@/hooks/useVisibleBalances', () => ({
   useVisibleBalances: jest.fn(),
-}))
-
-jest.mock('@/hooks/useSafeTotalBalance', () => ({
-  __esModule: true,
-  default: jest.fn(),
 }))
 
 jest.mock('@/components/balances/AssetsHeader', () => ({
@@ -95,7 +89,6 @@ describe('Balances page', () => {
       loading: false,
       error: undefined,
     })
-    jest.mocked(useSafeTotalBalance).mockReturnValue({ fiatTotal: '', noAssets: true, isSummaryEnabled: false })
   })
 
   it('keeps token management controls visible when assets fail to load', () => {
@@ -143,41 +136,20 @@ describe('Balances page', () => {
   })
 
   describe('total assets value', () => {
-    const tokensFiatTotal = faker.finance.amount()
-    const summaryTotal = faker.finance.amount()
-
-    beforeEach(() => {
+    it('shows the token list total, without positions', () => {
+      const tokensFiatTotal = faker.number.int({ min: 1, max: 1_000 }).toString()
+      const fiatTotalWithPositions = faker.number.int({ min: 2_000, max: 3_000 }).toString()
       jest.mocked(useVisibleBalances).mockReturnValue({
-        balances: { items: [], fiatTotal: faker.finance.amount(), tokensFiatTotal },
+        balances: { items: [], fiatTotal: fiatTotalWithPositions, tokensFiatTotal },
         loaded: true,
         loading: false,
         error: undefined,
       })
-    })
-
-    it('shows the token list total when the chain has the summaries flag off', () => {
-      jest.mocked(useSafeTotalBalance).mockReturnValue({
-        fiatTotal: summaryTotal,
-        noAssets: false,
-        isSummaryEnabled: false,
-      })
 
       render(<BalancesPage />)
 
-      expect(screen.getByTestId('total-asset-value-amount')).toHaveTextContent(String(Number(tokensFiatTotal)))
-    })
-
-    it('shows the same total as Home, positions and hidden tokens included, when the chain has the summaries flag on', () => {
-      jest
-        .mocked(useSafeTotalBalance)
-        .mockReturnValue({ fiatTotal: summaryTotal, noAssets: false, isSummaryEnabled: true })
-
-      render(<BalancesPage />)
-
-      expect(screen.getByTestId('total-asset-value-amount')).toHaveTextContent(summaryTotal)
-      expect(screen.getByTestId('total-asset-value')).toHaveTextContent(
-        "Includes positions and tokens you've hidden. Same total as on Home.",
-      )
+      expect(screen.getByTestId('total-asset-value-amount')).toHaveTextContent(tokensFiatTotal)
+      expect(screen.getByTestId('total-asset-value-amount')).not.toHaveTextContent(fiatTotalWithPositions)
     })
   })
 })

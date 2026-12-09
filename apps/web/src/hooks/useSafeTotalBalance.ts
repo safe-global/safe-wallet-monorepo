@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useVisibleBalances } from '@/hooks/useVisibleBalances'
 import useSafePortfolioSummary from '@/features/portfolio/public/hooks/useSafePortfolioSummary'
 
-/** The current Safe's total: its CGW summary with PORTFOLIO_SUMMARIES, otherwise its balances (Assets keeps its token-list total then). */
+/** The current Safe's total: its CGW summary with PORTFOLIO_SUMMARIES, otherwise its balances. */
 const useSafeTotalBalance = () => {
   const { balances, loaded: balancesLoaded } = useVisibleBalances()
   const { isEnabled, summary, isLoading } = useSafePortfolioSummary()
