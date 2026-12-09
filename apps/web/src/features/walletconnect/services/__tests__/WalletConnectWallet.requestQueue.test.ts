@@ -8,11 +8,15 @@ import type { IWalletKit } from '@reown/walletkit'
 import { server } from '@/tests/server'
 import WalletConnectWallet from '../WalletConnectWallet'
 
-const STORAGE_WRITE_MS = 1_500
+const SDK_REQUEST_QUEUE_DELAY_MS = 1_000
+const SLOWER_THAN_QUEUE_DELAY_MS = SDK_REQUEST_QUEUE_DELAY_MS + 500
+const SETTLE_MS = 5 * SLOWER_THAN_QUEUE_DELAY_MS
+
+const storage = { writeMs: SLOWER_THAN_QUEUE_DELAY_MS }
 
 const mockSlowStorage = () => {
   const items = new Map<string, unknown>()
-  const write = () => new Promise((resolve) => setTimeout(resolve, STORAGE_WRITE_MS))
+  const write = () => new Promise((resolve) => setTimeout(resolve, storage.writeMs))
 
   return {
     getKeys: async () => [...items.keys()],
@@ -33,6 +37,7 @@ const mockOwnStoragePrefix = (prefix: string) => `${prefix}${faker.string.alphan
 
 jest.mock('@walletconnect/core', () => {
   const actual = jest.requireActual('@walletconnect/core')
+  const { pino } = jest.requireActual('@walletconnect/logger')
   return {
     ...actual,
     Core: jest.fn(
@@ -42,6 +47,7 @@ jest.mock('@walletconnect/core', () => {
           customStoragePrefix: mockOwnStoragePrefix(opts.customStoragePrefix),
           storage: mockSlowStorage(),
           telemetryEnabled: false,
+          logger: pino({ level: 'silent' }),
         }),
     ),
   }
@@ -50,19 +56,10 @@ jest.mock('@walletconnect/core', () => {
 const CHAIN = 'eip155:11155111'
 const METHOD = 'eth_sendTransaction'
 
-const sdkOf = (wallet: WalletConnectWallet) => (wallet as unknown as { web3Wallet: IWalletKit }).web3Wallet
-
-const disconnectFromNetwork = (walletKit: IWalletKit) => {
-  jest.spyOn(walletKit.core.relayer, 'publish').mockResolvedValue(undefined)
-  jest.spyOn(walletKit.core.relayer, 'confirmOnlineStateOrThrow').mockResolvedValue(undefined)
-  jest.spyOn(walletKit.core.verify, 'resolve').mockResolvedValue({ origin: faker.internet.url() })
-}
-
-const connectDApp = async (walletKit: IWalletKit): Promise<string> => {
-  const topic = await walletKit.core.crypto.setSymKey(generateRandomBytes32())
+const fakeSession = (topic: string): SessionTypes.Struct => {
   const metadata = { name: faker.company.name(), description: '', url: faker.internet.url(), icons: [] }
   const publicKey = () => faker.string.hexadecimal({ length: 64, prefix: '' })
-  const session = {
+  return {
     topic,
     pairingTopic: publicKey(),
     relay: { protocol: 'irn' },
@@ -83,47 +80,70 @@ const connectDApp = async (walletKit: IWalletKit): Promise<string> => {
     peer: { publicKey: publicKey(), metadata },
     transportType: 'relay',
   } as unknown as SessionTypes.Struct
-  await walletKit.engine.signClient.session.set(topic, session)
-  return topic
+}
+
+const walletConnectSdkInternals = (wallet: WalletConnectWallet) => {
+  const walletKit = (wallet as unknown as { web3Wallet: IWalletKit }).web3Wallet
+
+  return {
+    disconnectFromNetwork: () => {
+      jest.spyOn(walletKit.core.relayer, 'publish').mockResolvedValue(undefined)
+      jest.spyOn(walletKit.core.relayer, 'confirmOnlineStateOrThrow').mockResolvedValue(undefined)
+      jest.spyOn(walletKit.core.verify, 'resolve').mockResolvedValue({ origin: faker.internet.url() })
+    },
+    addSession: async (): Promise<string> => {
+      const topic = await walletKit.core.crypto.setSymKey(generateRandomBytes32())
+      await walletKit.engine.signClient.session.set(topic, fakeSession(topic))
+      return topic
+    },
+    deliverRequest: async (topic: string, id: number) => {
+      const request = formatJsonRpcRequest(
+        'wc_sessionRequest',
+        { request: { method: METHOD, params: [] }, chainId: CHAIN },
+        id,
+      )
+      const message = await walletKit.core.crypto.encode(topic, request)
+      walletKit.core.relayer.events.emit(RELAYER_EVENTS.message, { topic, message, publishedAt: Date.now() })
+    },
+  }
 }
 
 const startWalletWithDApp = async () => {
   const wallet = new WalletConnectWallet()
   await wallet.init()
-  const walletKit = sdkOf(wallet)
-  disconnectFromNetwork(walletKit)
-  const topic = await connectDApp(walletKit)
+  const sdk = walletConnectSdkInternals(wallet)
+  sdk.disconnectFromNetwork()
+  const topic = await sdk.addSession()
   const handedOver: number[] = []
   wallet.onRequest((request) => handedOver.push(request.id))
 
+  const sendRequest = (id: number) => sdk.deliverRequest(topic, id)
+  const sendResponse = (id: number) =>
+    wallet.sendSessionResponse(topic, formatJsonRpcResult(id, faker.string.hexadecimal({ length: 64 })))
+
   const receive = async (id: number) => {
-    const request = formatJsonRpcRequest(
-      'wc_sessionRequest',
-      { request: { method: METHOD, params: [] }, chainId: CHAIN },
-      id,
-    )
-    const message = await walletKit.core.crypto.encode(topic, request)
-    walletKit.core.relayer.events.emit(RELAYER_EVENTS.message, { topic, message, publishedAt: Date.now() })
-    await jest.advanceTimersByTimeAsync(5 * STORAGE_WRITE_MS)
+    await sendRequest(id)
+    await jest.advanceTimersByTimeAsync(SETTLE_MS)
   }
 
   const answer = async (id: number) => {
-    await wallet.sendSessionResponse(topic, formatJsonRpcResult(id, faker.string.hexadecimal({ length: 64 })))
-    await jest.advanceTimersByTimeAsync(5 * STORAGE_WRITE_MS)
+    await sendResponse(id)
+    await jest.advanceTimersByTimeAsync(SETTLE_MS)
   }
 
-  return { handedOver, receive, answer }
+  return { handedOver, receive, answer, sendRequest, sendResponse }
 }
 
 const requestId = () => faker.number.int({ min: 1, max: 2 ** 40 })
 
-describe('WalletConnectWallet with the WalletConnect SDK and a storage slower than its request queue', () => {
+describe('WalletConnect SDK request queue when storage writes are slower than its 1 s queue delay', () => {
   beforeEach(() => {
+    storage.writeMs = SLOWER_THAN_QUEUE_DELAY_MS
     jest.spyOn(Relayer.prototype, 'transportOpen').mockResolvedValue(undefined)
     server.use(http.post('https://pulse.walletconnect.org/*', () => HttpResponse.json({})))
   })
 
-  it('hands over an answered request only once', async () => {
+  it('does not hand over an answered request a second time (fixed in sign-client 2.21.4, walletconnect-monorepo#6778)', async () => {
     const dApp = await startWalletWithDApp()
     const id = requestId()
 
@@ -133,7 +153,7 @@ describe('WalletConnectWallet with the WalletConnect SDK and a storage slower th
     expect(dApp.handedOver).toEqual([id])
   })
 
-  it('hands over the next request after it answered one', async () => {
+  it('hands over the next request after it answered one (fixed in sign-client 2.21.4, walletconnect-monorepo#6778)', async () => {
     const dApp = await startWalletWithDApp()
     const first = requestId()
     const next = requestId()
@@ -144,4 +164,24 @@ describe('WalletConnectWallet with the WalletConnect SDK and a storage slower th
 
     expect(dApp.handedOver).toEqual([first, next])
   })
+
+  it.failing(
+    'SDK gap, still open: hands over a request that arrives while the answered one is being deleted',
+    async () => {
+      const dApp = await startWalletWithDApp()
+      const first = requestId()
+      const next = requestId()
+      await dApp.receive(first)
+
+      storage.writeMs = 5 * SDK_REQUEST_QUEUE_DELAY_MS
+      const responding = dApp.sendResponse(first)
+      await jest.advanceTimersByTimeAsync(SDK_REQUEST_QUEUE_DELAY_MS + 200)
+      storage.writeMs = 0
+      await dApp.sendRequest(next)
+      await jest.advanceTimersByTimeAsync(30 * SDK_REQUEST_QUEUE_DELAY_MS)
+      await responding
+
+      expect(dApp.handedOver).toEqual([first, next])
+    },
+  )
 })
