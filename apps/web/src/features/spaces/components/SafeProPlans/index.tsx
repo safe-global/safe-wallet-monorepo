@@ -3,7 +3,11 @@ import {
   SafeProPlans as SafeProPlansView,
   type TryForFreeChoice,
 } from '@safe-global/views/features/safe-pro-plans/components/SafeProPlans/SafeProPlans'
-import { COMPARE_SECTIONS, ENTERPRISE_TIER } from '@safe-global/views/features/spaces/components/Plans/planCatalog'
+import {
+  COMPARE_SECTIONS,
+  ENTERPRISE_TIER,
+  type CompareSection,
+} from '@safe-global/views/features/spaces/components/Plans/planCatalog'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import SafeProLockup from '@/public/images/safe-pro/safe-pro-lockup.svg'
 import SafeProLockupDark from '@/public/images/safe-pro/safe-pro-lockup-dark.svg'
@@ -17,6 +21,12 @@ import { CONTACT_SALES_URL } from '../../constants'
 import { SAFE_PRO_CURRENCY, SAFE_PRO_TRIAL_DAYS, SAFE_PRO_TRIAL_PLANS } from './prices'
 
 export const SIGN_IN_URL = `${AppRoutes.welcome.spaces}?from=upsell`
+
+const isComingSoon = (section: CompareSection) => section.rows.every((row) => row.isComingSoon)
+const SECTIONS = [
+  ...COMPARE_SECTIONS.filter((section) => !isComingSoon(section)),
+  ...COMPARE_SECTIONS.filter(isComingSoon),
+]
 
 const trackTryForFree = ({ plan, billingCycle, seats }: TryForFreeChoice) =>
   trackEvent(SAFE_PRO_EVENTS.PLAN_CTA_CLICKED, {
@@ -45,7 +55,7 @@ const SafeProPlans = () => {
         seatsLabel: 'More than 20 Safe accounts',
         contactSalesUrl: CONTACT_SALES_URL,
       }}
-      sections={COMPARE_SECTIONS}
+      sections={SECTIONS}
       currency={SAFE_PRO_CURRENCY}
       trialDays={SAFE_PRO_TRIAL_DAYS}
       signInUrl={SIGN_IN_URL}

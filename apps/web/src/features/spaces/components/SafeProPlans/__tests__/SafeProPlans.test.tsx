@@ -28,6 +28,16 @@ describe('SafeProPlans page', () => {
     })
   })
 
+  it('shows the coming soon features last in the expanded table', async () => {
+    const { user } = renderOnFakeClock(<SafeProPlans />)
+
+    await user.click(screen.getByRole('button', { name: 'Expand table' }))
+
+    const comingSoon = screen.getByText('Coming soon')
+    const addOns = screen.getByText('Add-ons')
+    expect(addOns.compareDocumentPosition(comingSoon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('records the plan when Try for free is clicked', async () => {
     const { user } = renderOnFakeClock(<SafeProPlans />)
 
