@@ -132,10 +132,6 @@ jobs:
           prod: ${{ true }}
           cache: 'false'
 
-      - name: Add SRI to scripts
-        run: node ./scripts/integrity-hashes.cjs
-        working-directory: apps/web
-
       - name: Create archive and checksum
         working-directory: apps/web
         run: |

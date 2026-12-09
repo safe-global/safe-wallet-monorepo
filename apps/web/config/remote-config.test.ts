@@ -13,6 +13,8 @@ const enumKeys = new Set<string>(Object.values(FEATURES))
 const declaredKeys = decl.features.map((f) => f.key)
 
 const REPO_ROOT = path.join(__dirname, '..', '..', '..')
+// The default fork; the registry lists only the forks a spec needs besides it
+const SEPOLIA = 11155111
 const WEB_SOURCE_DIRS = ['apps/web/src', 'packages/utils/src', 'packages/store/src'].map((dir) =>
   path.join(REPO_ROOT, dir),
 )
@@ -86,21 +88,23 @@ describe('WALLET_WEB remote-config declaration', () => {
   })
 
   // A key shared with mobile is one Feature row in the Config Service, so both files must agree.
-  it('declares a key shared with mobile with the same description, scope and enabled', () => {
+  it('declares a key shared with mobile with the same description, scope, enabled and defaultChains', () => {
     const mobileByKey = new Map(mobileDecl.features.map((f) => [f.key, f]))
     const mismatched = decl.features
       .filter((f) => mobileByKey.has(f.key))
       .filter((f) => {
         const mobile = mobileByKey.get(f.key)
-        return mobile?.description !== f.description || mobile?.scope !== f.scope || mobile?.enabled !== f.enabled
+        return (
+          mobile?.description !== f.description ||
+          mobile?.scope !== f.scope ||
+          mobile?.enabled !== f.enabled ||
+          JSON.stringify(mobile?.defaultChains) !== JSON.stringify(f.defaultChains)
+        )
       })
       .map((f) => f.key)
     expect(mismatched).toEqual([])
   })
 })
-
-// Read only by the backend, so web does not declare them; the E2E stack still needs them on.
-const BACKEND_ONLY_ON_KEYS = ['CLASSIC_VIEW', 'LENDING', 'RELAYING']
 
 describe('E2E test-chain flags (test-chain-features.json)', () => {
   const onKeys: string[] = testChainFeatures.on
@@ -124,9 +128,8 @@ describe('E2E test-chain flags (test-chain-features.json)', () => {
     expect(offKeys.filter((k) => !declaredKeys.includes(k))).toEqual([])
   })
 
-  it('lists only declared or backend-only flags as on', () => {
-    const unknown = onKeys.filter((k) => !declaredKeys.includes(k) && !BACKEND_ONLY_ON_KEYS.includes(k))
-    expect(unknown).toEqual([])
+  it('lists only declared flags as on', () => {
+    expect(onKeys.filter((k) => !declaredKeys.includes(k))).toEqual([])
   })
 })
 
@@ -147,10 +150,13 @@ describe('E2E coverage of released flags', () => {
   )
   const forkExtraKeys: Record<number, string[]> = Object.fromEntries(
     compose
-      .split(/\n {2}cfg-chain-/)
+      .split(/\n {2}cfg-(?=chain-|init:)/)
       .slice(1)
       .flatMap((block) => {
-        const chainId = block.match(/FORK_CHAIN_ID: '(\d+)'/)?.[1]
+        const chainId = block
+          .match(/FORK_CHAIN_ID: (?:'(\d+)'|\$\{FORK_CHAIN_ID:-(\d+)\})/)
+          ?.slice(1)
+          .find(Boolean)
         const extra = block.match(/TEST_CHAIN_EXTRA_FEATURES: (\S+)/)?.[1]
         return chainId && extra ? [[Number(chainId), extra.split(',')]] : []
       }),
@@ -165,6 +171,7 @@ describe('E2E coverage of released flags', () => {
 
   it('reads the extra flags of the forks from the compose file', () => {
     expect(forkExtraKeys[1]).toEqual(expect.arrayContaining(['PORTFOLIO_ENDPOINT', 'POSITIONS']))
+    expect(forkExtraKeys[SEPOLIA]).toEqual(expect.arrayContaining(['POLICY_RECIPIENT_ALLOWLIST']))
   })
 
   it('names only flags that the E2E stack switches on for a chain of the spec', () => {
@@ -172,7 +179,7 @@ describe('E2E coverage of released flags', () => {
     const off = entries.flatMap(([spec, entry]) =>
       (entry.flags ?? [])
         .filter((k) => !testChainFeatures.on.includes(k))
-        .filter((k) => !(entry.chains ?? []).some((chainId) => forkExtraKeys[chainId]?.includes(k)))
+        .filter((k) => ![SEPOLIA, ...(entry.chains ?? [])].some((chainId) => forkExtraKeys[chainId]?.includes(k)))
         .map((k) => `${spec}: ${k}`),
     )
     expect(off).toEqual([])

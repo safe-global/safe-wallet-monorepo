@@ -3,6 +3,7 @@ import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { createUpdateSafeTxs } from '@/services/tx/safeUpdateParams'
 import { createMultiSendCallOnlyTx, createTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
@@ -12,9 +13,10 @@ export const UpdateSafeReview = (props: ReviewTransactionProps) => {
   const { safe, safeLoaded } = useSafeInfo()
   const chain = useCurrentChain()
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
 
   useAsync(async () => {
-    if (!chain || !safeLoaded) return
+    if (!chain || !safeLoaded || !safeSDK) return
 
     // Route every failure to setSafeTxError — an uncaught throw here would leave the
     // review screen on its loading spinner forever.
@@ -25,7 +27,7 @@ export const UpdateSafeReview = (props: ReviewTransactionProps) => {
     } catch (error) {
       setSafeTxError(asError(error))
     }
-  }, [safe, safeLoaded, chain, setSafeTx, setSafeTxError])
+  }, [safe, safeLoaded, chain, safeSDK, setSafeTx, setSafeTxError])
 
   return <ReviewTransaction {...props} />
 }

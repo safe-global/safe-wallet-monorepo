@@ -3,7 +3,8 @@ import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import useChains from '@/hooks/useChains'
 import { getLatestSpendingLimitAddress } from '@/features/spending-limits/public/services/spendingLimitDeployments'
 import { useEligibleSafeAccounts } from '../../SafeAccountSelector/hooks/useEligibleSafeAccounts'
-import { markSafeAccountsOffChains } from '../utils/safeAccounts'
+import { markSafeAccountsOf, markSafeAccountsOffChains } from '../utils/safeAccounts'
+import { useActiveAllowlistSafes } from './useActiveAllowlistSafes'
 
 export type SpendingLimitChainSets = {
   /** A spending limit can be created: the SPENDING_LIMIT feature is on and an AllowanceModule is deployed. */
@@ -30,14 +31,20 @@ export const useSpendingLimitChainSets = (): SpendingLimitChainSets & { isLoadin
   }, [configs, loading])
 }
 
-/** `useEligibleSafeAccounts` with no row dropped: a chain that cannot take a limit is disabled with a reason instead. */
+/**
+ * `useEligibleSafeAccounts` with no row dropped: a Safe that cannot take a limit, on its chain or because its
+ * recipient allowlist refuses the change, is disabled with a reason instead.
+ */
 export const useSpendingLimitSafeAccounts = () => {
   const eligible = useEligibleSafeAccounts()
   const { creatable, indexed, isLoading: isChainsLoading } = useSpendingLimitChainSets()
+  const allowlisted = useActiveAllowlistSafes()
+  const isLoading = isChainsLoading || allowlisted.isLoading
   const accounts = useMemo(() => {
-    if (isChainsLoading) return []
-    const marked = markSafeAccountsOffChains(eligible.accounts, creatable, 'no-spending-limits')
-    return markSafeAccountsOffChains(marked, indexed, 'unsupported-chain')
-  }, [eligible.accounts, creatable, indexed, isChainsLoading])
-  return { ...eligible, accounts, isLoading: eligible.isLoading || isChainsLoading }
+    if (isLoading) return []
+    const offChains = markSafeAccountsOffChains(eligible.accounts, creatable, 'no-spending-limits')
+    const unindexed = markSafeAccountsOffChains(offChains, indexed, 'unsupported-chain')
+    return markSafeAccountsOf(unindexed, allowlisted.safes, 'allowlist-active')
+  }, [eligible.accounts, creatable, indexed, allowlisted.safes, isLoading])
+  return { ...eligible, accounts, isLoading: eligible.isLoading || isLoading }
 }

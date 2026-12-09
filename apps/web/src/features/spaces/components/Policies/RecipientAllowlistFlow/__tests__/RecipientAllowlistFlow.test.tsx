@@ -1,7 +1,10 @@
-import { render, screen, fireEvent } from '@/tests/test-utils'
+import { Children } from 'react'
+import { act, render, screen } from '@/tests/test-utils'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import { TxFlowType } from '@/services/analytics/types'
-import { createDefaultAllowlistValues } from '../types'
+import ReviewRecipientAllowlist from '../ReviewStep'
+import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
+import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
 import RecipientAllowlistFlow from '..'
 
 jest.mock('@/components/tx-flow/TxFlow', () => ({
@@ -16,18 +19,18 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
 }))
 jest.mock('../CreateStep', () => ({
   __esModule: true,
-  default: ({
-    dismissedCallouts,
-    onDismissCallout,
-  }: {
-    dismissedCallouts: { tokens: boolean; recipients: boolean }
-    onDismissCallout: (section: 'tokens' | 'recipients') => void
-  }) => (
-    <div data-testid="create-step" data-dismissed={JSON.stringify(dismissedCallouts)}>
-      <button onClick={() => onDismissCallout('recipients')}>dismiss recipients</button>
-    </div>
+  default: ({ onEditAllowlist }: { onEditAllowlist: (policy: ActiveAllowlistPolicy) => void }) => {
+    mockEditAllowlist = onEditAllowlist
+    return <div data-testid="create-step" />
+  },
+}))
+jest.mock('../EditFlow', () => ({
+  EditRecipientAllowlistInScope: ({ policy }: { policy: ActiveAllowlistPolicy }) => (
+    <div data-testid="edit-flow" data-policy={policy.id} />
   ),
 }))
+
+let mockEditAllowlist: (policy: ActiveAllowlistPolicy) => void
 
 const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
 
@@ -47,25 +50,36 @@ describe('RecipientAllowlistFlow', () => {
     expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ eventCategory: TxFlowType.SETUP_SPACE_RECIPIENT_ALLOWLIST })
   })
 
-  it('seeds the flow with an empty allowlist form', () => {
+  it('reviews through the allowlist review step', () => {
     render(<RecipientAllowlistFlow />)
 
-    expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ initialData: createDefaultAllowlistValues() })
+    expect(mockTxFlow.mock.calls[0][0].ReviewTransactionComponent).toBe(ReviewRecipientAllowlist)
   })
 
-  it('remembers dismissed callouts per section', () => {
+  it('should, before the review, pass TxFlow the Create step alone', () => {
     render(<RecipientAllowlistFlow />)
-    expect(screen.getByTestId('create-step')).toHaveAttribute(
-      'data-dismissed',
-      JSON.stringify({ tokens: false, recipients: false }),
-    )
 
-    fireEvent.click(screen.getByRole('button', { name: 'dismiss recipients' }))
+    expect(Children.toArray(mockTxFlow.mock.calls[0][0].children)).toHaveLength(1)
+  })
 
-    expect(screen.getByTestId('create-step')).toHaveAttribute(
-      'data-dismissed',
-      JSON.stringify({ tokens: false, recipients: true }),
-    )
+  it('should, when it starts, seed the flow with one empty token card and no rules', () => {
+    render(<RecipientAllowlistFlow />)
+
+    expect(mockTxFlow.mock.calls[0][0].initialData).toEqual({
+      entries: [{ id: expect.any(String), recipients: [] }],
+      rules: [],
+    })
+  })
+
+  it('should, when the Safe picked has a live allowlist, turn into the edit of that allowlist in the same Safe scope', () => {
+    const live = mockActiveAllowlist()
+    render(<RecipientAllowlistFlow />)
+
+    act(() => mockEditAllowlist(live))
+
+    expect(screen.getByTestId('edit-flow')).toHaveAttribute('data-policy', live.id)
+    expect(screen.queryByTestId('create-step')).not.toBeInTheDocument()
+    expect(screen.getByTestId('safe-scope')).toContainElement(screen.getByTestId('edit-flow'))
   })
 
   it('names the policy in the subtitle', () => {

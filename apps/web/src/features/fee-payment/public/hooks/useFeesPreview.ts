@@ -33,8 +33,7 @@ export type { FeeRow } from '@safe-global/views/features/fee-payment/types'
 
 export type FeesPreviewData = {
   canCoverFees: boolean
-  /** When true, fees are already locked in (not the first signer) — no selectors shown */
-  isConfirmation?: boolean
+  hasLockedFeeParams?: boolean
   /**
    * Locked confirmer state for a signed payload that did NOT go through Safe-pays setup
    * (pre-M2 queue items, or post-M2 Signer-pays multi-sig after the first signature).
@@ -96,10 +95,10 @@ export const useFeesPreview = ({
       }
     : undefined
 
-  // Once the first signer has signed, gas params are baked into the payload — later signers
-  // render what's locked in. The isPaidFromSafe guard excludes Signer-pays / pre-Pay-from-Safe queued txs.
-  const lockedGasToken = safeTx && safeTx.signatures.size > 0 ? safeTx.data.gasToken : undefined
-  const isConfirmation = lockedGasToken !== undefined && !!safeTx && isPaidFromSafe(safeTx.data)
+  // A payload that already carries Safe-pays fee params (signed, or proposed without signatures)
+  // renders what's locked in: re-quoting would show a fee the signature doesn't commit to.
+  const lockedGasToken = safeTx && isPaidFromSafe(safeTx.data) ? safeTx.data.gasToken : undefined
+  const hasLockedFeeParams = lockedGasToken !== undefined
 
   // Signed payload that never went through Safe-pays setup — pre-M2 queue items, or post-M2
   // Signer-pays multi-sig after the first signature. The hook can't tell these apart from the
@@ -107,7 +106,9 @@ export const useFeesPreview = ({
   // the UI for confirmers regardless of how the tx got there.
   const isLegacySigned = !!safeTx && safeTx.signatures.size > 0 && !isPaidFromSafe(safeTx.data)
 
-  const { candidates, defaultAddress } = useGasTokenCandidates(isConfirmation ? undefined : txPayload)
+  const { candidates, defaultAddress, hasGasTokenList } = useGasTokenCandidates(
+    hasLockedFeeParams ? undefined : txPayload,
+  )
 
   const lockedCandidate = useMemo<GasTokenCandidate | undefined>(() => {
     if (!lockedGasToken) return undefined
@@ -136,15 +137,16 @@ export const useFeesPreview = ({
   // If the user's explicit choice drops out of candidates (e.g. balance dropped to 0), forget it.
   // Skip while the candidates list is empty — that's the transient remount window (Back/Forward
   // between flow steps) where balances haven't repopulated yet, not a real "token unavailable".
+  // Same while the gas tokens list is missing: an ERC-20 drops out of candidates without being unavailable.
   useEffect(() => {
     if (!feeGasToken) return
-    if (candidates.length === 0) return
+    if (candidates.length === 0 || !hasGasTokenList) return
     if (!candidates.some((c) => sameAddress(c.address, feeGasToken))) {
       setFeeGasToken(undefined)
     }
-  }, [feeGasToken, candidates, setFeeGasToken])
+  }, [feeGasToken, candidates, hasGasTokenList, setFeeGasToken])
 
-  const availableGasTokens = isConfirmation && lockedCandidate ? [lockedCandidate] : candidates
+  const availableGasTokens = hasLockedFeeParams && lockedCandidate ? [lockedCandidate] : candidates
   const selectedAddress = lockedGasToken ?? feeGasToken ?? defaultAddress ?? ZERO_ADDRESS
   const selectedCandidate = availableGasTokens.find((c) => sameAddress(c.address, selectedAddress))
   const gasSymbol = selectedCandidate?.symbol ?? nativeSymbol
@@ -152,14 +154,14 @@ export const useFeesPreview = ({
 
   // Without PAY_FROM_SAFE on the chain there is no quote: render signer-pays and skip the preview call.
   const feePreviewAvailable = isPayFromSafeAvailable(chain)
-  const isSignerMode = !isConfirmation && (!feePreviewAvailable || !isPayFromSafe || candidates.length === 0)
+  const isSignerMode = !hasLockedFeeParams && (!feePreviewAvailable || !isPayFromSafe || candidates.length === 0)
 
   // Confirmers render the fee locked in the signed payload, not a fresh CGW quote.
   // Skip the query when the Safe holds no eligible gas token — without this the CGW endpoint
   // can still return a quote priced in native against ZERO_ADDRESS, surfacing "Pay from Safe"
   // with an empty token dropdown. The signer fallback below then takes over.
   const preview = usePayFromSafeFeePreview({
-    enabled: !isConfirmation && !isSignerMode && !isLegacySigned && candidates.length > 0,
+    enabled: !hasLockedFeeParams && !isSignerMode && !isLegacySigned && candidates.length > 0,
     safeTx,
     chain,
     safeAddress,
@@ -227,16 +229,16 @@ export const useFeesPreview = ({
   // locked signer-pays notice as "no eligible gas token" (PLA-1435) — otherwise the component
   // would offer a "Pay fees from: Safe" choice that can never work. Confirmers are exempt:
   // they render the fields locked in the signed payload.
-  const canOfferSafePays = feePreviewAvailable || isConfirmation
+  const canOfferSafePays = feePreviewAvailable || hasLockedFeeParams
   const base = {
     executionFee: EXECUTION_FEE,
     availableGasTokens: canOfferSafePays ? availableGasTokens : [],
     selectedGasToken: selectedAddress,
-    onGasTokenChange: isConfirmation || !feePreviewAvailable ? undefined : setFeeGasToken,
-    isConfirmation: isConfirmation || undefined,
+    onGasTokenChange: hasLockedFeeParams || !feePreviewAvailable ? undefined : setFeeGasToken,
+    hasLockedFeeParams: hasLockedFeeParams || undefined,
   }
 
-  if (isConfirmation && safeTx) {
+  if (hasLockedFeeParams && safeTx) {
     const { safeTxGas, baseGas, gasPrice: signedGasPrice } = safeTx.data
     const gasFeeBaseUnits = (BigInt(safeTxGas) + BigInt(baseGas)) * BigInt(signedGasPrice)
     const gasAmount = formatVisualAmount(gasFeeBaseUnits, gasDecimals)
@@ -286,7 +288,7 @@ export const useFeesPreview = ({
     if ((!isExecution && safeTx.signatures.size < safe.threshold) || cannotEstimateLocally) {
       return {
         ...base,
-        isConfirmation: true,
+        hasLockedFeeParams: true,
         isLegacySigned: true,
         canCoverFees: true,
         gasFee: { label: 'Gas fee', note: 'Calculated at execution' },
@@ -296,7 +298,7 @@ export const useFeesPreview = ({
     }
     return {
       ...base,
-      isConfirmation: true,
+      hasLockedFeeParams: true,
       isLegacySigned: true,
       canCoverFees: true,
       gasFee: {

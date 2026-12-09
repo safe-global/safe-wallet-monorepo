@@ -14,14 +14,8 @@ import { getRtkQueryErrorMessage } from '@/utils/rtkQuery'
 import { navigateTo } from '@/utils/navigation'
 import { getWizardReturnUrl } from '../../../hooks/billing/returnUrl'
 import { toSetupRequest } from '../setupRequest'
+import { createdSpaceIdOf } from '../createdSpaceId'
 import { useWorkspaceDraft } from './useWorkspaceDraft'
-
-/** The CGW names the Workspace it created when only the checkout that followed failed. */
-const createdSpaceIdOf = (error: FetchBaseQueryError | SerializedError): string | undefined => {
-  if (!('data' in error) || typeof error.data !== 'object' || error.data === null) return undefined
-  const spaceId = 'spaceId' in error.data ? error.data.spaceId : undefined
-  return typeof spaceId === 'string' ? spaceId : undefined
-}
 
 const isNotFound = (error: FetchBaseQueryError | SerializedError): boolean => 'status' in error && error.status === 404
 
