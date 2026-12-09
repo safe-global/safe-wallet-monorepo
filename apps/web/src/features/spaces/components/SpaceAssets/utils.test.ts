@@ -161,9 +161,9 @@ describe('toHoldings', () => {
 })
 
 describe('toHoldings with a loan', () => {
-  it('counts what a loan owes as a negative amount, as its value is', () => {
+  const lending = (): Protocol => {
     const gho = { address: address(), decimals: 18, logoUri: '', name: 'GHO', symbol: 'GHO', type: 'ERC20' as const }
-    const lending: Protocol = {
+    return {
       protocol: 'lending',
       protocol_metadata: { name: 'Lending', icon: { url: null } },
       fiatTotal: '-2000',
@@ -183,10 +183,19 @@ describe('toHoldings with a loan', () => {
         },
       ],
     }
+  }
 
-    const [loan] = toHoldings(address(), '1', undefined, [lending], true)
+  it('counts what a loan owes as a negative amount, as its value is', () => {
+    const [loan] = toHoldings(address(), '1', undefined, [lending()], true)
 
     expect(loan).toEqual(expect.objectContaining({ assetKey: 'GHO', amount: -2000000000000000000000n, fiat: -2000 }))
+  })
+
+  it('keeps a position on a testnet apart from the same asset on a mainnet', () => {
+    const [mainnet] = toHoldings(address(), '1', undefined, [lending()], true)
+    const [sepolia] = toHoldings(address(), '11155111', undefined, [lending()], true, true)
+
+    expect([mainnet.assetKey, sepolia.assetKey]).toEqual(['GHO', '11155111:GHO'])
   })
 })
 
@@ -219,6 +228,18 @@ describe('toHoldings asset keys', () => {
     const [sepolia] = toHoldings(address(), '11155111', { fiatTotal: '0', items: [nativeEth()] }, undefined, true, true)
 
     expect([mainnet.assetKey, sepolia.assetKey]).toEqual(['ETH', '11155111:native'])
+  })
+
+  it('keeps a trusted token of a testnet apart from the same symbol on a mainnet', () => {
+    const sepoliaUsdc = token('USDC', true)
+
+    const [mainnet] = toHoldings(address(), '1', { fiatTotal: '0', items: [token('USDC', true)] }, undefined, true)
+    const [sepolia] = toHoldings(address(), '11155111', { fiatTotal: '0', items: [sepoliaUsdc] }, undefined, true, true)
+
+    expect([mainnet.assetKey, sepolia.assetKey]).toEqual([
+      'USDC',
+      `11155111:${sepoliaUsdc.tokenInfo.address.toLowerCase()}`,
+    ])
   })
 
   it('keeps a token without a trusted flag apart when the balances hold every token', () => {
@@ -395,15 +416,6 @@ describe('groupHoldings', () => {
     ])
 
     expect(positions.rows[0].safes.every(({ share }) => share === undefined)).toBe(true)
-  })
-
-  it('takes the logo of a mainnet holding over a testnet one of the same asset', () => {
-    const [tokens] = groupHoldings([
-      holding({ chainId: '11155111', isTestnet: true, logoUri: 'https://logos/sepolia.png', fiat: 5000 }),
-      holding({ chainId: '1', logoUri: 'https://logos/mainnet.png', fiat: 1 }),
-    ])
-
-    expect(tokens.rows[0].logoUri).toBe('https://logos/mainnet.png')
   })
 
   it('shows a testnet native token apart from the mainnet one', () => {

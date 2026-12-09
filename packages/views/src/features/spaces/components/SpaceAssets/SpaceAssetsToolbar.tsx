@@ -39,7 +39,8 @@ export type SpaceAssetsToolbarProps = {
 type ManageTokensProps = {
   hideDust: boolean
   onToggleHideDust: (hideDust: boolean) => void
-  hideDustHint: string
+  /** In US dollars, as on the Safe Assets page */
+  dustThreshold: number
   /** "Show all tokens"; off keeps spam out. Only where a network has a default token list */
   allTokens?: { showAll: boolean; onToggleShowAll: (showAll: boolean) => void; learnMoreHref: string }
 }
@@ -79,7 +80,7 @@ const SwitchRow = ({
   )
 }
 
-const ManageTokens = ({ hideDust, onToggleHideDust, hideDustHint, allTokens }: ManageTokensProps) => (
+const ManageTokens = ({ hideDust, onToggleHideDust, dustThreshold, allTokens }: ManageTokensProps) => (
   <DropdownMenu>
     <DropdownMenuTrigger
       render={
@@ -100,7 +101,7 @@ const ManageTokens = ({ hideDust, onToggleHideDust, hideDustHint, allTokens }: M
       )}
       <SwitchRow
         label="Hide small balances"
-        hint={hideDustHint}
+        hint={`Hide tokens with a value less than $${dustThreshold}`}
         checked={hideDust}
         onCheckedChange={onToggleHideDust}
       />

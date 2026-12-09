@@ -54,6 +54,20 @@ describe('useAssetsToolbar', () => {
 
     expect(result.current.chips.safes).toEqual([{ safeAddress: address, name: 'Treasury' }])
   })
+
+  it('names a Safe by its Workspace name over its address book name, in the options and the chip', () => {
+    const address = faker.finance.ethereumAddress()
+    mockUseSafeNameResolver.mockReturnValue(
+      (_: string, _chainId?: string, preferredName?: string) => preferredName || 'Address book name',
+    )
+
+    const { result } = renderHook(() =>
+      useAssetsToolbar([{ address, chainIds: ['1'], name: 'Treasury' }], { safes: [address], chainIds: [] }, jest.fn()),
+    )
+
+    expect(result.current.safe.options.map(({ name }) => name)).toEqual(['Treasury'])
+    expect(result.current.chips.safes).toEqual([{ safeAddress: address, name: 'Treasury' }])
+  })
 })
 
 describe('useAssetsToolbar spam filter', () => {
@@ -92,14 +106,14 @@ describe('useAssetsToolbar spam filter', () => {
     expect(getStoreInstance().getState().settings.tokenList).toBe(TOKEN_LISTS.TRUSTED)
   })
 
-  it('tracks the switch with the Safe Assets page events', () => {
+  it('tracks each click on the switch with the event the Safe Assets page sends, named after the state left', () => {
     givenChains(SPAM_FILTER)
     const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
 
     act(() => result.current.tokens?.allTokens?.onToggleShowAll(true))
     act(() => result.current.tokens?.allTokens?.onToggleShowAll(false))
 
-    expect(mockTrackEvent.mock.calls).toEqual([[ASSETS_EVENTS.SHOW_ALL_TOKENS], [ASSETS_EVENTS.SHOW_DEFAULT_TOKENS]])
+    expect(mockTrackEvent.mock.calls).toEqual([[ASSETS_EVENTS.SHOW_DEFAULT_TOKENS], [ASSETS_EVENTS.SHOW_ALL_TOKENS]])
   })
 
   it('shows the switch when only some networks of the Workspace can leave spam tokens out', () => {
@@ -140,8 +154,6 @@ describe('useAssetsToolbar small balances', () => {
   it('offers to hide small balances on networks without a default token list too', () => {
     givenChains([])
 
-    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens?.hideDustHint).toBe(
-      'Hide tokens with a value less than $0.01',
-    )
+    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens?.dustThreshold).toBe(0.01)
   })
 })

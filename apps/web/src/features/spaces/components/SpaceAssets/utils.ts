@@ -36,7 +36,6 @@ export type AssetHolding = {
   fiat: number
   /** The 24h price change, in the unit the gateway sends */
   change?: number
-  isTestnet?: boolean
 }
 
 export type ChainAssetsReport = {
@@ -99,8 +98,8 @@ type TokenInfo = PortfolioBalances['items'][number]['tokenInfo'] & { trusted?: b
 // Only native and trusted tokens are summed by symbol: anyone can deploy a token called USDC
 const tokenKey = (chainId: string, tokenInfo: TokenInfo, isTrustedList: boolean, isTestnet: boolean): string => {
   const isNative = tokenInfo.type === 'NATIVE_TOKEN'
-  // Sepolia ETH is worth nothing, so it must not be summed with mainnet ETH
-  if (isNative && isTestnet) return `${chainId}:native`
+  // Testnet tokens are worth nothing, so Sepolia ETH or USDC is never summed with the mainnet one
+  if (isTestnet) return isNative ? `${chainId}:native` : `${chainId}:${tokenInfo.address.toLowerCase()}`
   const isTrusted = isNative || (tokenInfo.trusted ?? isTrustedList)
   return isTrusted ? tokenInfo.symbol.toUpperCase() : `${chainId}:${tokenInfo.address.toLowerCase()}`
 }
@@ -131,7 +130,6 @@ export const toHoldings = (
       decimals: item.tokenInfo.decimals ?? 0,
       fiat: toNumber(item.fiatBalance),
       change: toChange(item.fiatBalance24hChange),
-      isTestnet,
     }))
   const positions = (protocols ?? []).flatMap((protocol) =>
     protocol.items.flatMap((group, groupIndex) =>
@@ -139,7 +137,9 @@ export const toHoldings = (
         id: `${prefix}:position:${protocol.protocol}:${groupIndex}:${index}:${position.tokenInfo.address}`,
         safeAddress,
         chainId,
-        assetKey: position.tokenInfo.symbol.toUpperCase(),
+        assetKey: isTestnet
+          ? `${chainId}:${position.tokenInfo.symbol.toUpperCase()}`
+          : position.tokenInfo.symbol.toUpperCase(),
         name: position.tokenInfo.name,
         symbol: position.tokenInfo.symbol,
         logoUri: position.tokenInfo.logoUri || undefined,
@@ -151,7 +151,6 @@ export const toHoldings = (
         decimals: position.tokenInfo.decimals ?? 0,
         fiat: toNumber(position.fiatBalance),
         change: toChange(position.fiatBalance24hChange),
-        isTestnet,
       })),
     ),
   )
@@ -345,13 +344,12 @@ const priceOf = (items: AssetHolding[]): number | undefined => {
 
 const toRow = (id: string, items: AssetHolding[]): HoldingsRow => {
   const [first] = [...items].sort((a, b) => b.fiat - a.fiat)
-  const mainnetFirst = [...items].sort((a, b) => Number(!!a.isTestnet) - Number(!!b.isTestnet) || b.fiat - a.fiat)
   return {
     id,
     assetKey: first.assetKey,
     name: first.name,
     symbol: first.symbol,
-    logoUri: mainnetFirst.find((item) => item.logoUri)?.logoUri,
+    logoUri: first.logoUri ?? items.find((item) => item.logoUri)?.logoUri,
     type: first.type,
     protocol: first.protocol,
     chainIds: unique(items.map((item) => item.chainId)),

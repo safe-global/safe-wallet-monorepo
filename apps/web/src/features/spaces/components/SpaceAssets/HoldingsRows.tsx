@@ -10,10 +10,10 @@ import {
 } from '@safe-global/views/features/spaces/components/SpaceAssets/AssetsRows'
 import { FiatChange } from '@safe-global/views/components/balances/AssetsTable/FiatChange'
 import FiatValue from '@/components/common/FiatValue'
-import { AppRoutes } from '@/config/routes'
 import useChains from '@/hooks/useChains'
-import { useUrlSpaceId, withSpaceIdInUrl } from '@/hooks/useUrlSpaceId'
+import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { toChainInfos } from '../../utils'
+import { buildSafeHomeUrl } from '../../utils/safeHref'
 import type { HoldingsRow, SafeShare } from './utils'
 
 // Weights are shares of what is held, so they add up to 100% and a debt shows as a negative share
@@ -56,7 +56,7 @@ const HoldingsRows = ({ rows, safeNames, expandedRowIds }: HoldingsRowsProps): R
     const shortName = share.chainIds
       .map((chainId) => configs.find((chain) => chain.chainId === chainId)?.shortName)
       .find(Boolean)
-    return shortName ? withSpaceIdInUrl(`${AppRoutes.home}?safe=${shortName}:${share.safeAddress}`, spaceId) : undefined
+    return buildSafeHomeUrl(shortName, share.safeAddress, spaceId)
   }
 
   const holdersOf = (row: HoldingsRow): AssetHolder[] =>

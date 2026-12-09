@@ -238,6 +238,19 @@ describe('SpaceAssets', () => {
       expect(holderRows()[0]).toHaveTextContent('Operations')
     })
 
+    it('opens a row again on a new search after it was closed by hand', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+      const search = screen.getByRole('searchbox', { name: 'Search assets' })
+
+      await user.type(search, 'treasury')
+      await user.click(await screen.findByRole('button', { name: /ETH token/, expanded: true }))
+      await user.clear(search)
+      await user.type(search, 'operations')
+
+      expect(await screen.findByRole('button', { name: /ETH token/, expanded: true })).toBeInTheDocument()
+      expect(holderRows()[0]).toHaveTextContent('Operations')
+    })
+
     it('narrows the tokens to the Safe whose address is searched, and opens them', async () => {
       const { user } = renderWithUserEvent(<SpaceAssets />)
 
@@ -488,6 +501,20 @@ describe('SpaceAssets', () => {
     expect(rows).toHaveLength(2)
     expect(within(rows[0]).getByText('Ethereum')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Sepolia')).toBeInTheDocument()
+  })
+
+  it('shows a CoinGecko thumbnail logo at the larger size, as on the Safe Assets page', () => {
+    const eth = token('ETH', '10')
+    const logoUri = 'https://coin-images.coingecko.com/coins/images/279/thumb/ethereum.png'
+    givenSpaceSafes({ address: treasury, chainId: '1' })
+    givenAssets({ [`1:${treasury}`]: loaded({ ...eth, tokenInfo: { ...eth.tokenInfo, logoUri } }) })
+
+    render(<SpaceAssets />)
+
+    expect(screen.getByTestId('space-assets-row').querySelector('img')).toHaveAttribute(
+      'src',
+      'https://coin-images.coingecko.com/coins/images/279/small/ethereum.png',
+    )
   })
 
   it('lists a network missing from the chain configs in the alert', () => {

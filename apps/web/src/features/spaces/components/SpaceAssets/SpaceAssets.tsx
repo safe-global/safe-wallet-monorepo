@@ -23,6 +23,7 @@ import HoldingsRows from './HoldingsRows'
 import ChainAssetsLoader from './ChainAssetsLoader'
 import UnavailableAssetsAlert from './UnavailableAssetsAlert'
 import { useAssetsToolbar } from './useAssetsToolbar'
+import { useSafeNames } from './useSafeNames'
 import {
   aggregateReports,
   filterAssetsSafes,
@@ -81,6 +82,7 @@ const SpaceAssets = (): ReactElement => {
     [shownSafes],
   )
   const loadLimit = useStaggeredLimit(shownPairs.length, LOAD_BATCH_SIZE, LOAD_BATCH_DELAY_MS)
+  const safeNames = useSafeNames(safes)
   const toolbar = useAssetsToolbar(safes, filters, setFilters)
 
   const onReport = useCallback((chainId: string, address: string, report: ChainAssetsReport) => {
@@ -99,20 +101,12 @@ const SpaceAssets = (): ReactElement => {
   })
 
   const holdings = useMemo(() => shownReports.flatMap((report) => report?.holdings ?? []), [shownReports])
-  // The Space's own Safe names come first, as on its Safe accounts page
-  const safeNames = useMemo(
-    () =>
-      Object.fromEntries(
-        safes.map((safe) => [safe.address.toLowerCase(), getName(safe.address, safe.chainIds[0], safe.name)]),
-      ),
-    [safes, getName],
-  )
   const describe = useCallback(
     (holding: AssetHolding) => [
-      safeNames[holding.safeAddress.toLowerCase()] ?? '',
+      safeNames[holding.safeAddress.toLowerCase()] || getName(holding.safeAddress, holding.chainId),
       configs.find((chain) => chain.chainId === holding.chainId)?.chainName ?? '',
     ],
-    [safeNames, configs],
+    [safeNames, getName, configs],
   )
   const searched = useMemo(() => searchHoldings(holdings, search, describe), [holdings, search, describe])
   const groups = useMemo(() => groupHoldings(searched.holdings), [searched])
@@ -140,7 +134,8 @@ const SpaceAssets = (): ReactElement => {
 
     return (
       <SpaceAssetsTable panelRef={setPanel} scrollsX={scrollsX}>
-        <HoldingsRows rows={rows} safeNames={safeNames} expandedRowIds={searched.expandedRowIds} />
+        {/* A new search opens the rows it matches again, even ones closed by hand */}
+        <HoldingsRows key={search} rows={rows} safeNames={safeNames} expandedRowIds={searched.expandedRowIds} />
         {isLoadingAssets && (
           <AssetsNoteRow isLoading>
             {`Loading the assets of ${loadingCount} more Safe ${loadingCount === 1 ? 'network' : 'networks'}…`}
