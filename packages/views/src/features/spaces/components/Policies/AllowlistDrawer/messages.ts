@@ -210,6 +210,12 @@ export const REMOVE_GUARD_CONNECT_HELPER = 'Connect a signer wallet to remove th
 
 export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers of this Safe account can remove the guard.'
 
+export const MANAGE_LOCKED_HELPER = 'Upgrade to Business to edit or remove the recipient allowlist.'
+
+export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this change.'
+
+export const REMOVE_GUARD_LOCKED_HELPER = 'Upgrade to Business to remove the guard.'
+
 const isLastDay = (until: number, nowMs: number): boolean => differenceInDays(until * MS_PER_SECOND, nowMs, IN_UTC) < 1
 
 const daysLeft = (until: number, nowMs: number): string =>

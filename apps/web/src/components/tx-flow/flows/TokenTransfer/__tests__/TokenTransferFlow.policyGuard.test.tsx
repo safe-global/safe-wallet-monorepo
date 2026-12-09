@@ -6,7 +6,17 @@ import { encodeGuardCheck } from '@safe-global/utils/services/policy-guard'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { TokenTransferParams } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
-import { advanceClock, fakerChecksummedAddress, fireEvent, renderOnFakeClock, screen, within } from '@/tests/test-utils'
+import type Safe from '@safe-global/protocol-kit'
+import {
+  act,
+  advanceClock,
+  fakerChecksummedAddress,
+  fireEvent,
+  renderOnFakeClock,
+  screen,
+  within,
+} from '@/tests/test-utils'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { balanceBuilder, erc20TokenBuilder, nativeTokenBuilder } from '@/tests/builders/balances'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
@@ -174,9 +184,13 @@ describe('TokenTransferFlow policy guard check', () => {
     jest.spyOn(sharedTxHooks, 'useSafeTxGas').mockReturnValue(undefined)
     jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(guardAllowingOnly(allowed) as never)
     jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockImplementation(async (calls) => builtTx(calls))
+    setSafeSDK({} as Safe)
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => {
+    act(() => setSafeSDK(undefined))
+    jest.restoreAllMocks()
+  })
 
   it.each(changes)(
     'should, when the user goes back and changes the $field, show the refusal on the form and never the earlier pass',

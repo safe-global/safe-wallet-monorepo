@@ -89,11 +89,6 @@
       "count": 6
     }
   },
-  "src/components/tx-flow/flows/TokenTransfer/__tests__/ReviewTokenTransfer.test.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
   "src/components/tx/ApprovalEditor/ApprovalItem.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1

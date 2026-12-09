@@ -3,7 +3,9 @@ import { AbiCoder, parseEther } from 'ethers'
 import { http, HttpResponse } from 'msw'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import { fakerChecksummedAddress, fireEvent, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import type Safe from '@safe-global/protocol-kit'
+import { act, fakerChecksummedAddress, fireEvent, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { balanceBuilder, nativeTokenBuilder } from '@/tests/builders/balances'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
@@ -24,7 +26,12 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
 jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ __esModule: true, default: () => null }))
 
 describe('TokenTransferFlow back from the review', () => {
-  afterEach(() => jest.restoreAllMocks())
+  beforeEach(() => setSafeSDK({} as Safe))
+
+  afterEach(() => {
+    act(() => setSafeSDK(undefined))
+    jest.restoreAllMocks()
+  })
 
   it('should, when the user goes back from the review and changes the amount, review a transaction with the new amount', async () => {
     const eth = balanceBuilder()

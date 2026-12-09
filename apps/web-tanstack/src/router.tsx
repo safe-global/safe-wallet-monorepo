@@ -48,6 +48,7 @@ import { Route as SpacesActivityRoute } from './routes/spaces/activity'
 import { Route as SpacesPoliciesRoute } from './routes/spaces/policies'
 import { Route as SpacesReportsRoute } from './routes/spaces/reports'
 import { Route as SpacesTransactionsRoute } from './routes/spaces/transactions'
+import { Route as SpacesAssetsRoute } from './routes/spaces/assets'
 import { Route as SpacesPlansRoute } from './routes/spaces/plans'
 import { Route as SpacesSettingsRoute } from './routes/spaces/settings'
 import { Route as SpacesSettingsAboutRoute } from './routes/spaces/settings/about'
@@ -123,6 +124,7 @@ const routeTree = RootRoute.addChildren([
   SpacesPoliciesRoute,
   SpacesReportsRoute,
   SpacesTransactionsRoute,
+  SpacesAssetsRoute,
   SpacesPlansRoute,
   SpacesSettingsRoute,
   SpacesSettingsGeneralRoute,

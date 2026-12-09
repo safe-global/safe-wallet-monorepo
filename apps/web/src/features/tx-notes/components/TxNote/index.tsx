@@ -40,6 +40,8 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
   if (note.hidden) return <NoteBlock variant="hidden" upgradeHref={getPlansHref(noteRef.spaceId)} />
 
   const createdAt = getNoteCreatedAt(note)
+  const isExecuted = !!txDetails?.executedAt
+  const canDelete = note.isMine && !isExecuted && createdAt !== undefined
 
   return (
     <NoteBlock
@@ -47,7 +49,7 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
       text={note.text ?? ''}
       author={getNoteAuthor(note)}
       createdAt={createdAt}
-      deleteUntil={note.isMine && createdAt !== undefined ? createdAt + WORKSPACE_NOTE_DELETE_WINDOW_MS : undefined}
+      deleteUntil={canDelete ? createdAt + WORKSPACE_NOTE_DELETE_WINDOW_MS : undefined}
       onDelete={onDelete}
     />
   )
