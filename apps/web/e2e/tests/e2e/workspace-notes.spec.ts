@@ -49,6 +49,8 @@ test.describe('Workspace notes', { tag: '@e2e' }, () => {
     await signInWithEmail(safePage, member.email)
     await journey.connectAs('bob')
     await queue.goto(workspace.id)
+    await queue.showNote(queue.row(0))
+    await expect(queue.noteTooltip).toContainText(NOTE)
     await queue.note(queue.row(0)).click()
     await expect(safePage).toHaveURL(new RegExp(proposed.id))
     await expect(notes.block).toContainText(NOTE)
