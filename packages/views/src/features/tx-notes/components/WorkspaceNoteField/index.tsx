@@ -25,15 +25,15 @@ export type WorkspaceNoteFieldProps = {
   name: string
   maxLength: number
   deleteWindowMinutes: number
-  plansHref: LinkProps['href']
   exploreHref: LinkProps['href']
+  onUpgradeClick?: () => void
   membersHref: LinkProps['href']
   workspaceName: string
   planName: string
   outsideSigners: number
 }
 
-type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 'plansHref' | 'exploreHref'>
+type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 'exploreHref' | 'onUpgradeClick'>
 
 const Title = ({ locked = false }: { locked?: boolean }): ReactElement => (
   <TxSectionTitle>
@@ -73,12 +73,6 @@ const LOCKED: Record<Exclude<WorkspaceNoteFieldAccess, 'ready'>, LockedCopy> = {
     help: ({ workspaceName, planName }) =>
       `Notes are now private and part of Safe Pro. ${workspaceName} is on ${planName}.`,
     oldNotes: true,
-    action: ({ plansHref }) => (
-      <Button size="sm" render={<Link href={plansHref} />}>
-        Upgrade to Pro
-        <ArrowRight aria-hidden />
-      </Button>
-    ),
     pro: true,
   },
   noWorkspace: {
@@ -86,8 +80,8 @@ const LOCKED: Record<Exclude<WorkspaceNoteFieldAccess, 'ready'>, LockedCopy> = {
     line: 'Tell your signers why this transaction exists',
     help: () => 'Notes are now private and part of Safe Pro, for Safes in a Workspace.',
     oldNotes: true,
-    action: ({ exploreHref }) => (
-      <Button size="sm" render={<Link href={exploreHref} />}>
+    action: ({ exploreHref, onUpgradeClick }) => (
+      <Button size="sm" render={<Link href={exploreHref} />} onClick={onUpgradeClick}>
         Explore Safe Pro
         <ArrowRight aria-hidden />
       </Button>
@@ -120,8 +114,8 @@ const WorkspaceNoteField = ({
   name,
   maxLength,
   deleteWindowMinutes,
-  plansHref,
   exploreHref,
+  onUpgradeClick,
   membersHref,
   workspaceName,
   planName,
@@ -133,8 +127,8 @@ const WorkspaceNoteField = ({
         copy={LOCKED[access]}
         workspaceName={workspaceName}
         planName={planName}
-        plansHref={plansHref}
         exploreHref={exploreHref}
+        onUpgradeClick={onUpgradeClick}
       />
     )
   }

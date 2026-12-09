@@ -10,10 +10,10 @@ import {
 import { isAddressChange } from '@safe-global/utils/features/safe-shield/utils'
 import { SEVERITY_COLORS } from '../../constants'
 import { AnalysisIssuesDisplay } from '../AnalysisIssuesDisplay/AnalysisIssuesDisplay'
-import { AddressChanges } from '@safe-global/views/features/safe-shield/components/AddressChanges'
+import { AddressChanges } from '@safe-global/views/features/safe-shield/components/AddressChanges/AddressChanges'
 import { ShowAllAddress } from '../ShowAllAddress/ShowAllAddress'
 import { ReportFalseResultModal } from '../ReportFalseResultModal/ReportFalseResultModal'
-import { AnalysisDetailsDropdown } from '@safe-global/views/features/safe-shield/components/AnalysisDetailsDropdown'
+import { AnalysisDetailsDropdown } from '@safe-global/views/features/safe-shield/components/AnalysisDetailsDropdown/AnalysisDetailsDropdown'
 
 interface AnalysisGroupCardItemProps {
   result: AnalysisResult

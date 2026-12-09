@@ -183,6 +183,7 @@ const Policies = ({
   if (replacement !== undefined) setOpenPolicy(replacement)
   const openedPolicy = listedPolicy ?? (openPolicy && isPendingPolicy(openPolicy) ? openPolicy : null)
   const isSpendingLimitLocked = locked?.lockedPolicies.includes('spending-limit')
+  const isAllowlistLocked = locked?.lockedPolicies.includes('recipient-allowlist')
 
   const startSpendingLimitFlow = useCallback(() => setTxFlow(<SpendingLimitFlow />), [setTxFlow])
 
@@ -353,6 +354,7 @@ const Policies = ({
           justActivated={newAllowlistIds.has(openedPolicy.id)}
           onApply={applyAllowlist(openedPolicy.id)}
           guardRemovalCleanup={guardRemovalCleanups?.get(openedPolicy.id)}
+          isLocked={isAllowlistLocked}
         />
       )}
 

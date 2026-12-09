@@ -181,6 +181,32 @@ jobs:
           echo "Dry run: built and attested ${GITHUB_SHA:0:7} as $ARCHIVE. Nothing was published." |
             tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Starts with the publish job, which then waits for the approval.
+  request-approval:
+    needs: [check, attest]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-26.04-arm
+    permissions: {}
+
+    steps:
+      - name: Ask for the approval on Slack
+        continue-on-error: true
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          TAG: ${{ needs.check.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "No Slack webhook configured, skipping notification"
+            exit 0
+          fi
+          nl=$'\n'
+          text="⏳ *$TAG* · built and attested, waiting for approval to publish"
+          text+="${nl}<$RUN_URL|Review deployments → Approve and deploy>"
+          jq -n --arg text "$text" '{channel: "#topic-wallet-releases", text: $text}' |
+            curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
+              -H 'Content-Type: application/json' -d @-
+
   publish:
     needs: [check, attest]
     if: ${{ !inputs.dry_run }}

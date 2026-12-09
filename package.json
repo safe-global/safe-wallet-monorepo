@@ -55,22 +55,19 @@
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
-    "@storybook/builder-webpack5": "^10.6.6",
-    "@storybook/react": "^10.6.6",
     "@types/node": "^22.13.1",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.1-rc",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "husky": "^9.1.6",
-    "knip": "^5.0.0",
+    "knip": "^6.50.0",
     "lint-staged": "^16.2.7",
     "msw": "^2.7.3",
     "prettier": "^3.9.10",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "storybook": "^10.6.6",
-    "turbo": "^2.11.10",
-    "typescript": "~5.9.2"
+    "turbo": "^2.11.10"
   },
   "dependenciesMeta": {
     "next": {

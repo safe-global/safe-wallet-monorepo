@@ -2,11 +2,17 @@ import { useCallback } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import WorkspaceNoteField from '@safe-global/views/features/tx-notes/components/WorkspaceNoteField'
 import { MODALS_EVENTS } from '@/services/analytics/events/modals'
+import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
+import { UpgradeLocation } from '@/services/analytics/mixpanel-events'
+import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import { trackEvent } from '@/services/analytics'
+import useChainId from '@/hooks/useChainId'
 import { AppRoutes } from '@/config/routes'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES, WORKSPACE_NOTE_MAX_LENGTH } from '../../constants'
-import { getPlansHref } from '../../utils'
 import type { WorkspaceNoteAccessState } from '../../types'
+import { notesUpgradePrompt } from '../../utils'
+import { trackNotesUpgradeClick } from '../../services/noteTracking'
+import { useIsWorkspacePro } from '../../public/hooks/useIsWorkspacePro'
 
 export default function WorkspaceNoteInput({
   onChange,
@@ -18,6 +24,11 @@ export default function WorkspaceNoteInput({
   defaultValue?: string
 }) {
   const { access, spaceId, workspaceName, planName, outsideSigners } = accessState
+  const chainId = useChainId()
+  const isWorkspacePro = useIsWorkspacePro()
+  const prompt = notesUpgradePrompt(UpgradeLocation.TX_FLOW_NOTE, chainId, isWorkspacePro)
+  const isUpgradePrompt = access === 'noWorkspace' || (access === 'lockedPlan' && isWorkspacePro === false)
+  useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt, isUpgradePrompt)
   const {
     control,
     watch,
@@ -61,8 +72,8 @@ export default function WorkspaceNoteInput({
             field.onBlur()
             onBlur()
           }}
-          plansHref={getPlansHref(spaceId)}
           exploreHref={AppRoutes.welcome.spaces}
+          onUpgradeClick={() => trackNotesUpgradeClick(prompt)}
           membersHref={{ pathname: AppRoutes.spaces.members, query: spaceId ? { spaceId } : undefined }}
           workspaceName={workspaceName}
           planName={planName}

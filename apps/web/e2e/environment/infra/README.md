@@ -59,19 +59,24 @@ The Decoder tags each `main` build `main-<sha7>`, so `up` pins the build that st
 
 The Events Service `/about` is behind a login, so `up` reads the [GitHub deployments](https://github.com/safe-global/safe-events-service/deployments) of the Events Service instead: the newest successful `devstaging` deployment for staging (image `main-<sha7>`) or `production` deployment (its `vX.Y.Z` tag). A production deployment from a manual redeploy records no release tag; then `up` stops, and `EVENTS_IMAGE` selects the image. Set `GITHUB_TOKEN` when the unauthenticated GitHub rate limit runs out.
 
-| Variable               | Purpose                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `SEPOLIA_FORK_RPC_URL` | Required Sepolia archive RPC URL                                                     |
-| `SAFE_E2E_BACKEND`     | `staging` (default) or `production`: the deployment whose service versions `up` uses |
-| `SAFE_E2E_PROJECT`     | Exported project name; defaults to `safe-e2e-local` and must start with `safe-e2e-`  |
-| `RPC_PORT`             | Local Anvil port; defaults to `8545`                                                 |
-| `REVERSE_PROXY_PORT`   | Local API port; defaults to `8000`                                                   |
-| `AUTH0_MOCK_PORT`      | Local port of the Auth0 mock; defaults to `8443`                                     |
-| `LEDGER_EMULATOR_PORT` | Local port of the Ledger emulator's API; defaults to `9555`                          |
-| `TREZOR_EMULATOR_PORT` | Local port of the Trezor emulator's screen and button API; defaults to `9556`        |
-| `TREZOR_BRIDGE_PORT`   | Local port of Trezor Bridge; defaults to `21328`, the only port Trezor Suite uses    |
-| `FORK_RPC_URL_MAINNET` | Archive RPC URL for the optional mainnet profile                                     |
-| `FORK_RPC_URL_POLYGON` | Archive RPC URL for the optional Polygon profile                                     |
+`up` also seeds the forks with the flags of a flag mode: `all` (default), `production` or `production+pending`. The [feature flags](../../docs/ISOLATED_ENVIRONMENT.md#feature-flags) section explains them. It writes the flags of each fork to `.test-runs/<project>.flags.env`, so a fork added later gets the same flags. `production` and `production+pending` read `https://safe-client.safe.global/v2/chains/<id>?serviceKey=WALLET_WEB`; print what they read with `python3 scripts/production_flags.py`.
+
+| Variable               | Purpose                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `SEPOLIA_FORK_RPC_URL` | Required Sepolia archive RPC URL                                                      |
+| `SAFE_E2E_BACKEND`     | `staging` (default) or `production`: the deployment whose service versions `up` uses  |
+| `SAFE_E2E_PROJECT`     | Exported project name; defaults to `safe-e2e-local` and must start with `safe-e2e-`   |
+| `SAFE_E2E_FLAG_MODE`   | `all` (default), `production` or `production+pending`: the fork flags of `up`         |
+| `SAFE_E2E_FORK_FLAGS`  | The output of `production_flags.py`; CI sets it so that `up` does not read production |
+| `SAFE_E2E_EXTRA_FLAGS` | Comma-separated flags that `up` adds to every fork, except in the `all` mode          |
+| `RPC_PORT`             | Local Anvil port; defaults to `8545`                                                  |
+| `REVERSE_PROXY_PORT`   | Local API port; defaults to `8000`                                                    |
+| `AUTH0_MOCK_PORT`      | Local port of the Auth0 mock; defaults to `8443`                                      |
+| `LEDGER_EMULATOR_PORT` | Local port of the Ledger emulator's API; defaults to `9555`                           |
+| `TREZOR_EMULATOR_PORT` | Local port of the Trezor emulator's screen and button API; defaults to `9556`         |
+| `TREZOR_BRIDGE_PORT`   | Local port of Trezor Bridge; defaults to `21328`, the only port Trezor Suite uses     |
+| `FORK_RPC_URL_MAINNET` | Archive RPC URL for the optional mainnet profile                                      |
+| `FORK_RPC_URL_POLYGON` | Archive RPC URL for the optional Polygon profile                                      |
 
 After starting Sepolia, add an optional chain with `python3 scripts/test_env.py up --chain mainnet` or `--chain polygon`. Remove it with `reset --chain <name>`; other chains remain running.
 
