@@ -37,6 +37,8 @@ export class RecipientAllowlistPage {
   readonly removeGuardButton: Locator
   /** The panel's action once a requested change expired */
   readonly discardButton: Locator
+  /** In the panel of a fully signed transaction that waits for a lower nonce: opens the queue of the Safe */
+  readonly queueLink: Locator
 
   constructor(private readonly page: Page) {
     this.setPolicyButton = page.getByRole('button', { name: 'Set policy: Recipient allowlist' })
@@ -52,6 +54,7 @@ export class RecipientAllowlistPage {
     this.removeButton = this.panel.getByRole('button', { name: 'Remove', exact: true })
     this.removeGuardButton = this.panel.getByRole('button', { name: 'Remove guard', exact: true })
     this.discardButton = this.panel.getByRole('button', { name: 'Discard', exact: true })
+    this.queueLink = this.panel.getByRole('link', { name: 'Open queue' })
   }
 
   /** Starts the setup from the catalogue tile, through the intro that opens before every setup */

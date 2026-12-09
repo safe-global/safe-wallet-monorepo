@@ -1,8 +1,8 @@
 import { type Page } from '@playwright/test'
-import { Wallet, ZeroAddress, parseUnits } from 'ethers'
-import { confirmationsOf } from '../../src/api/transaction-items'
+import { Wallet, ZeroAddress, parseEther, parseUnits } from 'ethers'
+import { confirmationsOf, nonceOf } from '../../src/api/transaction-items'
 import type { SafeApiClient } from '../../src/api/safe-api-client'
-import { tokenBalanceOf } from '../../src/chain/balances'
+import { balanceOf, tokenBalanceOf } from '../../src/chain/balances'
 import {
   RECIPIENT_PERMISSION,
   expireConfigurationRequest,
@@ -17,6 +17,7 @@ import { PoliciesPage } from '../../src/pages/policies.page'
 import { type AllowlistRowChange, RecipientAllowlistPage } from '../../src/pages/recipient-allowlist.page'
 import { SafeShieldPage } from '../../src/pages/safe-shield.page'
 import { SendTokensPage } from '../../src/pages/send-tokens.page'
+import { TxQueuePage } from '../../src/pages/tx-queue.page'
 import { TxReviewPage } from '../../src/pages/tx-review.page'
 import {
   ERC20_TRANSFER_POLICY,
@@ -30,7 +31,7 @@ import {
   removalRootOf,
   seedAllowlist,
 } from '../../src/seed/policy-guard'
-import { type SeededSafe, seedSafe } from '../../src/seed/safe'
+import { type SeededSafe, seedQueuedTransfer, seedSafe } from '../../src/seed/safe'
 import { short } from '../../environment/scenarios/chain.mjs'
 import { SEPOLIA_USDC, seedTokenBalance, waitForNativeBalance } from '../../src/seed/tokens'
 import { seedBusinessWorkspace } from '../../src/seed/workspace'
@@ -38,6 +39,7 @@ import { seedBusinessWorkspace } from '../../src/seed/workspace'
 const SAFE_NAME = 'Treasury'
 const USDC_BALANCE = '10'
 const USDC_TRANSFER = '1'
+const ETH_TRANSFER = '0.001'
 const SINGLE_OWNER: OwnerSetup = { owners: ['alice'], threshold: 1 }
 const TWO_OF_THREE: OwnerSetup = { owners: ['alice', 'bob', 'carol'], threshold: 2 }
 const CGW_POLICY_CACHE_TIMEOUT_MS = 90_000
@@ -534,6 +536,68 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       transactionGuard: POLICY_GUARD,
       moduleGuard: POLICY_GUARD,
     })
+    expect(await permissionOf(journey, safe, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
+  })
+
+  test('should, when a transfer with a lower nonce is in the queue, keep the fully signed setup from being executed until the transfer is executed', async ({
+    safePage,
+    safeApiClient,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const recipient = newRecipient()
+    const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER)
+    const payee = journey.newAddress()
+    await seedQueuedTransfer(safe, { nonce: 0, recipient: payee, amount: ETH_TRANSFER })
+
+    const policies = new PoliciesPage(safePage)
+    const allowlist = new RecipientAllowlistPage(safePage)
+    const queue = new TxQueuePage(safePage)
+    const review = new TxReviewPage(safePage)
+    await policies.goto(workspaceId)
+    await allowlist.startFromCatalogue()
+    await allowlist.selectSafe(SAFE_NAME)
+    await allowlist.pickToken(SEPOLIA_USDC.symbol)
+    await allowUsdcRecipientsAndContinue(allowlist, [recipient])
+    await expect(allowlist.setupCalls).toHaveText(SETUP_CALLS)
+    await review.sign()
+    await expect
+      .poll(async () => (await safeApiClient.getQueued(safe.address)).map(nonceOf), {
+        message: 'The setup is not in the queue behind the transfer',
+      })
+      .toEqual([0, 1])
+
+    await policies.goto(workspaceId)
+    await expect(allowlist.changeRows(safe.address)).toContainText('Ready to execute')
+    await allowlist.openPanel(safe.address, 'setup')
+    await expect(allowlist.panel).toContainText('First execute the transactions with a lower nonce')
+    await expect(allowlist.reviewTransactionButton).toBeDisabled()
+    expect(await readGuardSlots(env, safe.address), 'The setup ran before the transfer').toEqual({
+      transactionGuard: ZeroAddress,
+      moduleGuard: ZeroAddress,
+    })
+
+    await allowlist.queueLink.click()
+    await queue.execute(0)
+    await review.continueAndExecute()
+    await review.waitForExecution()
+    await expect.poll(() => safeApiClient.getNonce(safe.address)).toBe(1)
+    expect(await balanceOf(env, payee), 'The transfer with the lower nonce did not reach its recipient').toBe(
+      parseEther(ETH_TRANSFER),
+    )
+
+    await reloadUntilCgwServes(policies, workspaceId, async () => {
+      await allowlist.openPanel(safe.address, 'setup')
+      await expect(allowlist.reviewTransactionButton).toBeEnabled({ timeout: 5_000 })
+    })
+    await allowlist.reviewTransactionButton.click()
+    await review.continueAndExecute()
+    await review.waitForExecution()
+
+    await expect
+      .poll(() => readGuardSlots(env, safe.address), { message: 'The setup did not install the guard' })
+      .toEqual({ transactionGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD })
     expect(await permissionOf(journey, safe, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
   })
 })
