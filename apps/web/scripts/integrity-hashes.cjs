@@ -4,7 +4,6 @@ const crypto = require('crypto')
 const cheerio = require('cheerio')
 
 const OUT_DIR = 'out'
-const MANIFEST_JS_FILENAME = 'chunks-sri-manifest.js'
 const CHUNKS_DIR = path.join(OUT_DIR, '_next/static/chunks')
 
 /**
@@ -125,11 +124,12 @@ function generateChunkManifest() {
 }
 
 /**
- * Write chunk SRI manifest to disk
+ * Write chunk SRI manifest to disk. The file name contains a hash of the content, so the
+ * manifest can get the same immutable cache headers as the other chunks.
+ *
+ * @returns {string} Public path to the SRI manifest script
  */
 function writeChunkManifest(manifest) {
-  const manifestPath = path.join(CHUNKS_DIR, MANIFEST_JS_FILENAME)
-
   const manifestJson = JSON.stringify(manifest, null, 2)
 
   const fileContents = `/**
@@ -165,8 +165,11 @@ function writeChunkManifest(manifest) {
 })();
 `
 
-  fs.writeFileSync(manifestPath, fileContents, 'utf8')
-  console.log(`Generated chunk SRI manifest with ${Object.keys(manifest).length} chunks`)
+  const contentHash = crypto.createHash('sha256').update(fileContents).digest('hex').slice(0, 16)
+  const fileName = `chunks-sri-manifest-${contentHash}.js`
+  fs.writeFileSync(path.join(CHUNKS_DIR, fileName), fileContents, 'utf8')
+  console.log(`Generated chunk SRI manifest ${fileName} with ${Object.keys(manifest).length} chunks`)
+  return `/_next/static/chunks/${fileName}`
 }
 
 /**
@@ -178,10 +181,9 @@ function main() {
 
   // 1. Generate chunk manifest from actual files on disk (after Next.js export)
   const chunkManifest = generateChunkManifest()
-  writeChunkManifest(chunkManifest)
+  const manifestScriptPublicPath = writeChunkManifest(chunkManifest)
 
   // 2. Process HTML files: inject manifest script tag and add SRI to static scripts
-  const manifestScriptPublicPath = `/_next/static/chunks/${MANIFEST_JS_FILENAME}`
   const totalProcessed = processAllHtmlFiles(OUT_DIR, manifestScriptPublicPath)
 
   console.log(`SRI processing complete: added integrity to ${totalProcessed} scripts across all HTML files.`)
