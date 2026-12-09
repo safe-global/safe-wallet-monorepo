@@ -563,6 +563,30 @@ describe('ExecuteForm', () => {
       })
     })
 
+    it('should hand the hold of Finish that the flow set to the success screen', async () => {
+      const renderFinish = jest.fn()
+      const setTxFlow = jest.fn()
+      const mockExecuteTx = jest.fn().mockResolvedValue({ txId: '0xexecuted', isExecuted: true })
+      const { getByText } = render(
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+          <TxFlowContext.Provider value={{ ...initialContext, renderFinish }}>
+            <ExecuteForm
+              {...defaultProps}
+              safeTx={safeTransaction}
+              txActions={{ ...defaultProps.txActions, executeTx: mockExecuteTx }}
+            />
+          </TxFlowContext.Provider>
+        </TxModalContext.Provider>,
+      )
+
+      fireEvent.click(getByText('Execute'))
+
+      await waitFor(() => expect(setTxFlow).toHaveBeenCalled())
+      const [element] = setTxFlow.mock.calls[0]
+      expect(element.type).toBe(SuccessScreenFlow)
+      expect(element.props.renderFinish).toBe(renderFinish)
+    })
+
     it('opens the success screen without a scope on a Safe-level route', async () => {
       mockUseSafeScope.mockReturnValue(undefined)
       const { getByText, setTxFlow, mockExecuteTx } = renderWithModal()

@@ -36,6 +36,7 @@ import { useIsWorkspacePro } from '@/features/tx-notes/public/hooks/useIsWorkspa
 import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 import { isMultisigDetailedExecutionInfo, isOneSignatureShort } from '@/utils/transaction-guards'
 import type { GasPayer } from '@/utils/gasPayment'
+import type { RenderFinish } from '@/components/tx-flow/flows/SuccessScreen'
 import { isSafeSigner, isSmartContractWallet } from '@/utils/wallets'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 
@@ -63,6 +64,8 @@ export type TxFlowContextType<T extends unknown = any> = {
 
   txId?: string
   txNonce?: number
+  /** Holds the success screen's "Finish" after an execution, until what the flow changed is served. */
+  renderFinish?: RenderFinish
   isCreation: boolean
   isRejection: boolean
   onlyExecute: boolean
@@ -163,6 +166,7 @@ export type TxFlowProviderProps<T extends unknown> = {
   isBatchable?: TxFlowContextType['isBatchable']
   declared?: DeclaredAttribution
   onContinueToExecute?: (txId: string) => void
+  renderFinish?: TxFlowContextType['renderFinish']
 }
 
 const TxFlowProvider = <T extends unknown>({
@@ -182,6 +186,7 @@ const TxFlowProvider = <T extends unknown>({
   isBatchable = initialContext.isBatchable,
   declared,
   onContinueToExecute,
+  renderFinish,
 }: TxFlowProviderProps<T>): ReactElement => {
   const signer = useSigner()
   const isSafeOwner = useIsSafeOwner()
@@ -337,6 +342,7 @@ const TxFlowProvider = <T extends unknown>({
 
     txId,
     txNonce,
+    renderFinish,
     isCreation,
     isRejection,
     onlyExecute,
