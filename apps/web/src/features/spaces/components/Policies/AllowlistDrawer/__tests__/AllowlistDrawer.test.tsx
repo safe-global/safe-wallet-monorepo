@@ -703,10 +703,10 @@ describe('AllowlistDrawer', () => {
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
       expect(screen.getByText('Upgrade to Business to apply this change.')).toBeInTheDocument()
-      expect(screen.queryByText('Any signer can start this transaction.')).not.toBeInTheDocument()
+      expect(screen.queryByText('Any signer or proposer can start this transaction.')).not.toBeInTheDocument()
     })
 
-    it('should, when the plan of the Workspace does not include policies and the wallet is not a signer, keep saying that only signers can apply', () => {
+    it('should, when the plan of the Workspace does not include policies and the wallet is neither a signer nor a proposer, keep saying that only signers and proposers can apply', () => {
       render(
         <AllowlistDrawer
           {...SHARED}
@@ -718,7 +718,9 @@ describe('AllowlistDrawer', () => {
       )
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
-      expect(screen.getByText('Only signers of this Safe account can apply this allowlist.')).toBeInTheDocument()
+      expect(
+        screen.getByText('Only signers and proposers of this Safe account can apply this allowlist.'),
+      ).toBeInTheDocument()
       expect(screen.queryByText('Upgrade to Business to apply this change.')).not.toBeInTheDocument()
     })
 
@@ -913,10 +915,10 @@ describe('AllowlistDrawer', () => {
 
     expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
     expect(screen.getByText('Upgrade to Business to remove the guard.')).toBeInTheDocument()
-    expect(screen.queryByText('Any signer can start this transaction.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Any signer or proposer can start this transaction.')).not.toBeInTheDocument()
   })
 
-  it('should, when the plan of the Workspace does not include policies and the wallet is not a signer, keep saying that only signers can remove the guard', () => {
+  it('should, when the plan of the Workspace does not include policies and the wallet is neither a signer nor a proposer, keep saying that only signers and proposers can remove the guard', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
@@ -928,7 +930,9 @@ describe('AllowlistDrawer', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
-    expect(screen.getByText('Only signers of this Safe account can remove the guard.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Only signers and proposers of this Safe account can remove the guard.'),
+    ).toBeInTheDocument()
     expect(screen.queryByText('Upgrade to Business to remove the guard.')).not.toBeInTheDocument()
   })
 
