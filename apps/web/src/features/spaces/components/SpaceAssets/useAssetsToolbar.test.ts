@@ -62,7 +62,7 @@ describe('useAssetsToolbar spam filter', () => {
 
     const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
 
-    expect(result.current.tokens?.showAll).toBe(false)
+    expect(result.current.tokens?.allTokens?.showAll).toBe(false)
   })
 
   it('leaves spam tokens out when no token list was ever chosen, as the balance requests do', () => {
@@ -70,24 +70,24 @@ describe('useAssetsToolbar spam filter', () => {
 
     const { result } = renderToolbar(undefined)
 
-    expect(result.current.tokens?.showAll).toBe(false)
+    expect(result.current.tokens?.allTokens?.showAll).toBe(false)
   })
 
   it('saves "all tokens" for every Safe page once the switch is turned on', () => {
     givenChains(SPAM_FILTER)
     const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
 
-    act(() => result.current.tokens?.onToggleShowAll(true))
+    act(() => result.current.tokens?.allTokens?.onToggleShowAll(true))
 
     expect(getStoreInstance().getState().settings.tokenList).toBe(TOKEN_LISTS.ALL)
-    expect(result.current.tokens?.showAll).toBe(true)
+    expect(result.current.tokens?.allTokens?.showAll).toBe(true)
   })
 
   it('saves the default tokens once the switch is turned off', () => {
     givenChains(SPAM_FILTER)
     const { result } = renderToolbar(TOKEN_LISTS.ALL)
 
-    act(() => result.current.tokens?.onToggleShowAll(false))
+    act(() => result.current.tokens?.allTokens?.onToggleShowAll(false))
 
     expect(getStoreInstance().getState().settings.tokenList).toBe(TOKEN_LISTS.TRUSTED)
   })
@@ -96,8 +96,8 @@ describe('useAssetsToolbar spam filter', () => {
     givenChains(SPAM_FILTER)
     const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
 
-    act(() => result.current.tokens?.onToggleShowAll(true))
-    act(() => result.current.tokens?.onToggleShowAll(false))
+    act(() => result.current.tokens?.allTokens?.onToggleShowAll(true))
+    act(() => result.current.tokens?.allTokens?.onToggleShowAll(false))
 
     expect(mockTrackEvent.mock.calls).toEqual([[ASSETS_EVENTS.SHOW_ALL_TOKENS], [ASSETS_EVENTS.SHOW_DEFAULT_TOKENS]])
   })
@@ -107,18 +107,41 @@ describe('useAssetsToolbar spam filter', () => {
 
     const { result } = renderToolbar(TOKEN_LISTS.TRUSTED, ['1', '2'])
 
-    expect(result.current.tokens).toBeDefined()
+    expect(result.current.tokens?.allTokens).toBeDefined()
   })
 
-  it('has no switch when no network has a default token list', () => {
+  it('has no "Show all tokens" when no network has a default token list', () => {
     givenChains([FEATURES.PORTFOLIO_ENDPOINT])
 
-    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens).toBeUndefined()
+    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens?.allTokens).toBeUndefined()
   })
 
-  it('has no switch when no network reads the portfolio, which is where spam is left out', () => {
+  it('has no "Show all tokens" when no network reads the portfolio, which is where spam is left out', () => {
     givenChains([FEATURES.DEFAULT_TOKENLIST])
 
-    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens).toBeUndefined()
+    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens?.allTokens).toBeUndefined()
+  })
+})
+
+describe('useAssetsToolbar small balances', () => {
+  it('hides small balances by default, as the Safe Assets page does', () => {
+    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens?.hideDust).toBe(true)
+  })
+
+  it('saves "show small balances" for every Safe page once the option is turned off', () => {
+    const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
+
+    act(() => result.current.tokens?.onToggleHideDust(false))
+
+    expect(getStoreInstance().getState().settings.hideDust).toBe(false)
+    expect(result.current.tokens?.hideDust).toBe(false)
+  })
+
+  it('offers to hide small balances on networks without a default token list too', () => {
+    givenChains([])
+
+    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens?.hideDustHint).toBe(
+      'Hide tokens with a value less than $0.01',
+    )
   })
 })

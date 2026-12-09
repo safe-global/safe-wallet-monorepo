@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react'
+import { useId, type ReactElement, type ReactNode } from 'react'
 import { ExternalLink, ListFilter, Settings2 } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import {
@@ -32,11 +32,54 @@ export type SpaceAssetsToolbarProps = {
   onClear: () => void
   /** Rendered first, as in the queue's toolbar */
   search?: ReactNode
-  /** The Safe Assets page's "Show all tokens" switch; off keeps spam out */
-  tokens?: { showAll: boolean; onToggleShowAll: (showAll: boolean) => void; learnMoreHref: string }
+  /** The Safe Assets page's Manage tokens options */
+  tokens?: ManageTokensProps
 }
 
-const ManageTokens = ({ showAll, onToggleShowAll, learnMoreHref }: NonNullable<SpaceAssetsToolbarProps['tokens']>) => (
+type ManageTokensProps = {
+  hideDust: boolean
+  onToggleHideDust: (hideDust: boolean) => void
+  hideDustHint: string
+  /** "Show all tokens"; off keeps spam out. Only where a network has a default token list */
+  allTokens?: { showAll: boolean; onToggleShowAll: (showAll: boolean) => void; learnMoreHref: string }
+}
+
+const SwitchRow = ({
+  label,
+  hint,
+  checked,
+  onCheckedChange,
+}: {
+  label: string
+  hint?: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) => {
+  const hintId = useId()
+
+  return (
+    <DropdownMenuCheckboxItem
+      checked={checked}
+      onCheckedChange={(value) => onCheckedChange(value)}
+      closeOnClick={false}
+      aria-label={label}
+      aria-describedby={hint ? hintId : undefined}
+      className="cursor-pointer justify-between gap-3 rounded-lg px-2 py-2.5 font-medium [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
+    >
+      <span className="flex flex-col">
+        {label}
+        {hint && (
+          <span id={hintId} className="text-xs font-normal text-muted-foreground">
+            {hint}
+          </span>
+        )}
+      </span>
+      <Switch size="sm" checked={checked} tabIndex={-1} aria-hidden className="pointer-events-none" />
+    </DropdownMenuCheckboxItem>
+  )
+}
+
+const ManageTokens = ({ hideDust, onToggleHideDust, hideDustHint, allTokens }: ManageTokensProps) => (
   <DropdownMenu>
     <DropdownMenuTrigger
       render={
@@ -52,23 +95,27 @@ const ManageTokens = ({ showAll, onToggleShowAll, learnMoreHref }: NonNullable<S
       <span className="hidden sm:inline">Manage tokens</span>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-[min(100vw-2rem,280px)] p-1.5">
-      <DropdownMenuCheckboxItem
-        checked={showAll}
-        onCheckedChange={(checked) => onToggleShowAll(checked)}
-        closeOnClick={false}
-        className="cursor-pointer justify-between gap-3 rounded-lg px-2 py-2.5 font-medium [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
-      >
-        Show all tokens
-        <Switch size="sm" checked={showAll} tabIndex={-1} aria-hidden className="pointer-events-none" />
-      </DropdownMenuCheckboxItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem
-        render={<a href={learnMoreHref} target="_blank" rel="noopener noreferrer" />}
-        className="cursor-pointer rounded-lg px-2 text-muted-foreground"
-      >
-        Learn more about default tokens
-        <ExternalLink className="ml-auto" />
-      </DropdownMenuItem>
+      {allTokens && (
+        <SwitchRow label="Show all tokens" checked={allTokens.showAll} onCheckedChange={allTokens.onToggleShowAll} />
+      )}
+      <SwitchRow
+        label="Hide small balances"
+        hint={hideDustHint}
+        checked={hideDust}
+        onCheckedChange={onToggleHideDust}
+      />
+      {allTokens && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            render={<a href={allTokens.learnMoreHref} target="_blank" rel="noopener noreferrer" />}
+            className="cursor-pointer rounded-lg px-2 text-muted-foreground"
+          >
+            Learn more about default tokens
+            <ExternalLink className="ml-auto" />
+          </DropdownMenuItem>
+        </>
+      )}
     </DropdownMenuContent>
   </DropdownMenu>
 )

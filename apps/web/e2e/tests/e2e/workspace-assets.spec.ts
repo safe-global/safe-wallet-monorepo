@@ -74,6 +74,11 @@ test.describe('Workspace assets', { tag: '@e2e' }, () => {
     const assets = new WorkspaceAssetsPage(safePage)
     await assets.goto(workspaceId)
 
+    await expect(assets.row('ETH')).toContainText(`${2 * Number(SAFE_FUNDING_ETH)} ETH`)
+    await expect(assets.row(SEPOLIA_USDC.symbol)).toHaveCount(0)
+
+    await assets.setHideSmallBalances(false)
+
     await expect(assets.rows).toHaveCount(2)
     await expect(assets.row('ETH')).toHaveCount(1)
     await expect(assets.row('ETH')).toContainText(`${2 * Number(SAFE_FUNDING_ETH)} ETH`)
@@ -96,6 +101,7 @@ test.describe('Workspace assets', { tag: '@e2e' }, () => {
 
     const assets = new WorkspaceAssetsPage(safePage)
     await assets.goto(workspaceId)
+    await assets.setHideSmallBalances(false)
     await expect(assets.rows).toHaveCount(2)
     await assets.filterBySafe(OPERATIONS)
 

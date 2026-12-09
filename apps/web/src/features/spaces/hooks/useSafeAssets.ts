@@ -7,9 +7,9 @@ import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import useChains, { useChain } from '@/hooks/useChains'
 import { useAppSelector } from '@/store'
-import { selectHiddenTokensPerChain, selectTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import { selectHiddenTokensPerChain, selectHideDust, selectTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import useCurrency from '@/hooks/useCurrency'
-import { filterHiddenTokens } from '@/hooks/useVisibleBalances'
+import { filterDustTokens, filterHiddenTokens } from '@/hooks/useVisibleBalances'
 import { isTrustedTokenList } from '@/utils/tokenList'
 
 export type SafeAssets = {
@@ -42,6 +42,7 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   const tokenList = useAppSelector(selectTokenList)
   const isDeployed = useAppSelector((state) => !selectUndeployedSafes(state)[chainId]?.[address])
   const hiddenTokens = useAppSelector((state) => selectHiddenTokensPerChain(state, chainId))
+  const hideDust = useAppSelector(selectHideDust)
   const isTrustedList = !!chain && isTrustedTokenList(chain, tokenList)
 
   const hasPortfolioFeature = chain ? hasFeature(chain, FEATURES.PORTFOLIO_ENDPOINT) : false
@@ -70,8 +71,12 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   )
 
   const balances = useMemo(
-    () => totals.data && { ...totals.data, items: filterHiddenTokens(totals.data.items, hiddenTokens) },
-    [totals.data, hiddenTokens],
+    () =>
+      totals.data && {
+        ...totals.data,
+        items: filterDustTokens(filterHiddenTokens(totals.data.items, hiddenTokens), hideDust),
+      },
+    [totals.data, hiddenTokens, hideDust],
   )
 
   const { refetch: refetchTotals } = totals
