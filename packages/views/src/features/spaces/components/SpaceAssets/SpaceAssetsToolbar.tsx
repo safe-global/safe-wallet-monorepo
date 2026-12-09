@@ -39,10 +39,17 @@ export type SpaceAssetsToolbarProps = {
 const ManageTokens = ({ showAll, onToggleShowAll, learnMoreHref }: NonNullable<SpaceAssetsToolbarProps['tokens']>) => (
   <DropdownMenu>
     <DropdownMenuTrigger
-      render={<Button variant="outline" className="ml-auto" data-testid="space-assets-manage-tokens" />}
+      render={
+        <Button
+          variant="outline"
+          className="ml-auto"
+          aria-label="Manage tokens"
+          data-testid="space-assets-manage-tokens"
+        />
+      }
     >
       <Settings2 />
-      Manage tokens
+      <span className="hidden sm:inline">Manage tokens</span>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-[min(100vw-2rem,280px)] p-1.5">
       <DropdownMenuCheckboxItem
