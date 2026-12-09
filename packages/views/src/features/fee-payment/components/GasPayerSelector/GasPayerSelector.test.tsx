@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { FeePayerView, GasFeeDetails } from '@safe-global/views/features/fee-payment/types'
-import GasPayerSelector, { SponsoredQuota, type GasPayerSelectorProps } from './index'
+import GasPayerSelector, { type GasPayerSelectorProps } from './index'
+import { SponsoredQuota } from './SponsoredQuota'
 
 const ZERO = '0x0000000000000000000000000000000000000000'
 const ETH = { address: ZERO, symbol: 'ETH', logoUri: '' }
