@@ -377,6 +377,13 @@ const addTokenCard = async (canvasElement: HTMLElement, cardIndex: number, symbo
   await pickRecipients(canvasElement, cardIndex, names)
 }
 
+/** The cards remount when the Safe account resolves, which also enables Add token: touch them only after that. */
+const settledTokenCards = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement)
+  await waitFor(() => expectEnabled(canvas.getByTestId('add-token-btn')), LOAD)
+  return canvas.getAllByTestId('allowlist-token-card')
+}
+
 const goToReview = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
   const next = await canvas.findByTestId('next-btn')
@@ -514,8 +521,9 @@ export const CreateSafeWithAllowlist: Story = {
   play: async ({ canvasElement }) => {
     await pickSafe(canvasElement)
     const canvas = within(canvasElement)
-    await expect(await canvas.findByRole('button', { name: 'Allow USDC' }, LOAD)).toBeVisible()
     await expect(await canvas.findByTestId('safe-account-readonly', {}, LOAD)).toBeVisible()
+    const [usdcCard] = await settledTokenCards(canvasElement)
+    await expect(within(usdcCard).getByRole('button', { name: 'Allow USDC' })).toBeVisible()
   },
 }
 
@@ -579,8 +587,7 @@ export const EditReviewTwoChanges: Story = {
   parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }) } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('button', { name: 'Allow USDT' }, LOAD)
-    const [usdcCard, usdtCard] = canvas.getAllByTestId('allowlist-token-card')
+    const [usdcCard, usdtCard] = await settledTokenCards(canvasElement)
     await userEvent.click(within(usdtCard).getByRole('button', { name: 'Remove token' }))
     await userEvent.click(within(usdcCard).getByRole('button', { name: COINBASE_CHIP }))
     await goToReview(canvasElement)
