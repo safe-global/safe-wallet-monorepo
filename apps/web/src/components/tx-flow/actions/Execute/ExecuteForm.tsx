@@ -84,6 +84,7 @@ export const ExecuteForm = ({
     setSubmitError,
     setIsRejectedByUser,
     setGasPaymentOption,
+    renderFinish,
   } = useContext(TxFlowContext)
 
   const { offer, exclude } = useGasPaymentOptions({ safeTx })
@@ -183,7 +184,7 @@ export const ExecuteForm = ({
     const successScope = scope ? { chainId: scope.chainId, safeAddress: scope.safeAddress } : undefined
     setTxFlow(
       isExecuted ? (
-        <SuccessScreenFlow txId={executedTxId} scope={successScope} />
+        <SuccessScreenFlow txId={executedTxId} scope={successScope} renderFinish={renderFinish} />
       ) : (
         <NestedTxSuccessScreenFlow txId={executedTxId} scope={successScope} />
       ),

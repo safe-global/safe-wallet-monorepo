@@ -1,4 +1,6 @@
+import type { SpacePoliciesGetPendingPoliciesV1ApiResponse } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { CancellableChange } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import { isSamePolicySafe, type PolicySafe } from '@safe-global/views/features/spaces/components/Policies/types'
 import { delayedChangeOf, type AllowlistRow } from './allowlistStatus'
 import type { GuardRemovalCleanup } from './mapDelayedGuardRequests'
 
@@ -42,3 +44,16 @@ export const getCancelAllowlistRequest = (
 
   return { change, roots, nonce: requested.nonce }
 }
+
+/** Whether CGW still lists a request whose root the cancel invalidated, so the cancel is not served yet. */
+export const isCancelAwaitingServe = (
+  pending: SpacePoliciesGetPendingPoliciesV1ApiResponse,
+  safe: PolicySafe,
+  roots: readonly string[],
+): boolean =>
+  pending.some(
+    (dto) =>
+      dto.kind === 'delayed-guard-policies' &&
+      isSamePolicySafe(dto.safe, safe) &&
+      roots.some((root) => root.toLowerCase() === dto.root.toLowerCase()),
+  )
