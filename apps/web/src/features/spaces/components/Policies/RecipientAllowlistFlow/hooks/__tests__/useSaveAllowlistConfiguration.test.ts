@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { act, fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { OperationType } from '@safe-global/types-kit'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { SAVE_CONFIGURATION_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { getStoreInstance } from '@/store'
@@ -11,8 +11,8 @@ import { useCurrentSpaceId } from '../../../../../public/hooks/useCurrentSpaceId
 import { Errors, logError } from '@/services/exceptions'
 import { useSaveAllowlistConfiguration } from '../useSaveAllowlistConfiguration'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 jest.mock('@/store/api/gateway/spacePolicies', () => ({ usePoliciesCreateConfigurationRequestV1Mutation: jest.fn() }))
