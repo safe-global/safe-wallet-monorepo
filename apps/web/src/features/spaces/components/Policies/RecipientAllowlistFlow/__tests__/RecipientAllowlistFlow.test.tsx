@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { act, fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
 import { OperationType } from '@safe-global/types-kit'
-import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
 import { server } from '@/tests/server'
@@ -19,7 +19,7 @@ jest.mock('@/components/tx-flow/TxFlow', () => ({
   TxFlow: jest.fn(({ children }: { children: React.ReactNode }) => <div data-testid="tx-flow">{children}</div>),
 }))
 jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
-  const { SafeScopeContext } = jest.requireActual('@safe-global/views/components/tx-flow/safe-scope')
+  const { SafeScopeContext } = jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context')
   return {
     SafeScopeProvider: ({ children, initial }: { children: React.ReactNode; initial?: unknown }) => (
       <SafeScopeContext.Provider value={{ scope: mockScope, setScope: jest.fn(), clearScope: jest.fn() }}>

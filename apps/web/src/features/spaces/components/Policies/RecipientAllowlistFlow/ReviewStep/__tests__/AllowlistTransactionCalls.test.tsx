@@ -19,7 +19,7 @@ import {
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import * as encoders from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import AllowlistTransactionCalls from '../AllowlistTransactionCalls'
 
 const CHAIN_ID = '11155111'
@@ -35,8 +35,8 @@ const MULTI_SEND =
 
 const mockResolveName = (address: string): string => (address === RECIPIENT ? 'Alice' : '')
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
