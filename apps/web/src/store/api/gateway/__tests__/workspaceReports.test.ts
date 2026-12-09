@@ -85,11 +85,12 @@ describe('workspaceReports', () => {
     const { result } = renderReports()
     await waitFor(() => expect(result.current.reports.isSuccess).toBe(true))
 
-    act(() => {
+    await act(async () => {
       result.current.dispatch(cgwApi.util.invalidateTags(['spaces']))
     })
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    // A matching tag has started the refetch once act settles, so no timer is needed to see that none started
+    expect(result.current.reports.isFetching).toBe(false)
     expect(requests).toHaveLength(1)
   })
 })
