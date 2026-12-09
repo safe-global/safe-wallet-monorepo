@@ -25,6 +25,8 @@ export type AllowlistDetailsProps = {
   onApply?: () => void
   /** The removal's second root, which the guard removal applies with it while its window is open. */
   guardRemovalCleanup?: GuardRemovalCleanup
+  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
+  isLocked?: boolean
 }
 
 /** Active allowlists only: pending ones are not wired to CGW yet. */
@@ -35,6 +37,7 @@ const AllowlistDetails = ({
   justActivated,
   onApply,
   guardRemovalCleanup,
+  isLocked,
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
   const isChangeInProgress = useMemo(
@@ -70,6 +73,7 @@ const AllowlistDetails = ({
       {...content}
       justActivated={justActivated}
       isChangeInProgress={isChangeInProgress}
+      isLocked={isLocked}
       onApply={onApply}
       onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} />)}
       onRemove={onRemove}
