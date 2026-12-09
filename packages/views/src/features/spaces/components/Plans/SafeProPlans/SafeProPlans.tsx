@@ -5,6 +5,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
+import { formatPrice } from '../TrialPlanParts'
 import {
   PLAN_ORDER,
   type CompareSection,
@@ -39,9 +40,6 @@ const ENTERPRISE_GLOW = {
     'linear-gradient(180deg, var(--card) 0%, color-mix(in srgb, var(--color-static-text-brand) 20%, var(--card)) 100%)',
 }
 const CYCLE_LABEL: Record<BillingCycle, string> = { month: 'Monthly', year: 'Yearly' }
-
-const formatPrice = (amount: number, currency: string): string =>
-  new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
 
 const SeatsBox = ({ children }: { children: ReactNode }) => (
   <div className="flex h-9 items-center justify-center rounded-md bg-muted text-sm font-medium text-muted-foreground">
