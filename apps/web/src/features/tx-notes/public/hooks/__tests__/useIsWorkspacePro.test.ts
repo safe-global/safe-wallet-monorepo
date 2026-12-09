@@ -46,7 +46,7 @@ describe('useIsWorkspacePro', () => {
     expect(result.current).toBeUndefined()
   })
 
-  it('returns undefined where no plan can be read: signed out, Safe Pro off or outside a Workspace', () => {
+  it('returns undefined when the Workspace has no billing space', () => {
     mockUseSpaceFeatureGrant.mockReturnValue(grant(false, false))
 
     const { result } = renderIsWorkspacePro()
