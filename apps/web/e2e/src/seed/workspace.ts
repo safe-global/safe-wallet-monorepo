@@ -19,8 +19,14 @@ export type BusinessWorkspace = { id: string; session: EmailSession }
 
 const chainOf = (safe: SeededSafe): string => String(safe.context.chainId)
 
+export type WorkspaceSubscription = Parameters<typeof storeSubscription>[2]
+
 /** Signs the page in by email and creates a Workspace that holds the named Safes, each on its own network. */
-export async function seedBusinessWorkspace(page: Page, safes: Record<string, SeededSafe>): Promise<BusinessWorkspace> {
+export async function seedBusinessWorkspace(
+  page: Page,
+  safes: Record<string, SeededSafe>,
+  subscription: WorkspaceSubscription = {},
+): Promise<BusinessWorkspace> {
   const session = await signInWithEmail(page, uniqueEmail('business-workspace'))
   const { uuid } = await createWorkspace(session, 'Business workspace')
   const entries = Object.entries(safes)
@@ -28,7 +34,7 @@ export async function seedBusinessWorkspace(page: Page, safes: Record<string, Se
     safes: entries.map(([, safe]) => ({ chainId: chainOf(safe), address: safe.address })),
     addressBookItems: entries.map(([name, safe]) => ({ name, address: safe.address, chainIds: [chainOf(safe)] })),
   })
-  await storeSubscription(session, uuid)
+  await storeSubscription(session, uuid, subscription)
   await waitForOverviews(entries.map(([, safe]) => safe))
   return { id: uuid, session }
 }
