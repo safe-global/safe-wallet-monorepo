@@ -12,6 +12,8 @@ const TIMEOUT_MS = 60_000
 // Infura's mainnet archive answers some concurrent reads with this code, and Anvil does not retry it.
 const INTERNAL_ERROR = -32603
 export const INTERNAL_ERROR_ATTEMPTS = 4
+// Anvil retries only 429 and 503, so a server failure must reach it as 503 to use its --retries.
+const UNAVAILABLE = 503
 
 export type Answer = { status: number; body: string }
 export type Post = (upstream: string, payload: string) => Promise<Answer>
@@ -37,13 +39,17 @@ const postUpstream: Post = async (upstream, payload) => {
       body: payload,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    // Anvil retries on 429 and 5xx, so the status passes through unchanged.
     return { status: response.status, body: await response.text() }
   } catch (error) {
     // Only the error name: the message or its cause can contain the secret URL.
     console.error(`Fork upstream request failed: ${(error as Error).name}`)
-    return { status: 502, body: '' }
+    return { status: UNAVAILABLE, body: '' }
   }
+}
+
+/** The status for Anvil: every 5xx except 500 becomes 503, which Anvil retries. */
+export function statusForAnvil(status: number): number {
+  return status > 500 && status < 600 ? UNAVAILABLE : status
 }
 
 const sleep: Pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -75,7 +81,7 @@ export function forkUpstream(upstream: string, post: Post = postUpstream): Handl
     if (!body || Buffer.byteLength(body) > MAX_BODY_BYTES) return json(400, {})
     forwarded += 1
     const answer = await forward(upstream, body, post)
-    return { status: answer.status, headers: { 'Content-Type': 'application/json' }, body: answer.body }
+    return { status: statusForAnvil(answer.status), headers: { 'Content-Type': 'application/json' }, body: answer.body }
   }
 }
 

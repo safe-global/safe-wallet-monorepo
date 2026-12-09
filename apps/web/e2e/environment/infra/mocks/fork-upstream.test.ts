@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { INTERNAL_ERROR_ATTEMPTS, forkUpstream, forward, hasInternalError } from './fork-upstream.ts'
+import { INTERNAL_ERROR_ATTEMPTS, forkUpstream, forward, hasInternalError, statusForAnvil } from './fork-upstream.ts'
 import type { Answer, Post } from './fork-upstream.ts'
 
 const INTERNAL = JSON.stringify({ jsonrpc: '2.0', id: 1, error: { code: -32603, message: 'Internal error' } })
@@ -64,6 +64,26 @@ describe('fork upstream proxy', () => {
     assert.deepEqual([reply.status, reply.body], [200, RESULT])
     const status = await handle({ method: 'GET', path: '/status', query: new URLSearchParams(), headers: {}, body: '' })
     assert.deepEqual(JSON.parse(status.body), { forwarded: 1 })
+  })
+
+  it('turns every 5xx except 500 into 503, the status that Anvil retries', () => {
+    assert.deepEqual([501, 502, 503, 504, 599].map(statusForAnvil), [503, 503, 503, 503, 503])
+  })
+
+  it('passes the statuses that Anvil already handles through unchanged', () => {
+    assert.deepEqual([200, 400, 429, 500, 600].map(statusForAnvil), [200, 400, 429, 500, 600])
+  })
+
+  it('answers a gateway failure of the archive RPC with 503', async () => {
+    const handle = forkUpstream('https://rpc', upstreamAnswering({ status: 502, body: '' }))
+    const reply = await handle({ method: 'POST', path: '/', query: new URLSearchParams(), headers: {}, body: '{}' })
+    assert.equal(reply.status, 503)
+  })
+
+  it('answers with 503 when the archive RPC cannot be reached', async () => {
+    const handle = forkUpstream('http://127.0.0.1:1')
+    const reply = await handle({ method: 'POST', path: '/', query: new URLSearchParams(), headers: {}, body: '{}' })
+    assert.equal(reply.status, 503)
   })
 
   it('refuses a missing upstream URL', () => {
