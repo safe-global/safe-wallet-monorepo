@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useBalancesGetSupportedFiatCodesV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
-import type { CurrencySectionProps } from '@safe-global/views/features/spaces/components/SpaceSettings/CurrencySection'
+import type { CurrencySectionProps } from '@safe-global/views/features/spaces/components/SpaceSettings/CurrencySection/CurrencySection'
 import { formatCurrencyExact } from '@safe-global/utils/utils/formatNumber'
 import { flattenSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import { useIsAdmin } from '../../../../public/hooks/useSpaceMembers'
