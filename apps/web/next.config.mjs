@@ -110,13 +110,13 @@ const nextConfig = {
     // Forwarding browser logs to the terminal makes the next-rspack dev server panic on client navigation.
     browserToTerminal: false,
   },
-  ...(isProd || enableExperimentalOptimizations
-    ? {
-        experimental: {
-          optimizePackageImports: ['lodash', 'date-fns', '@gnosis.pm/zodiac'],
-        },
-      }
-    : {}),
+  experimental: {
+    // Stops next dev/build from writing upgrade instructions into AGENTS.md.
+    agentUpgrade: false,
+    ...(isProd || enableExperimentalOptimizations
+      ? { optimizePackageImports: ['lodash', 'date-fns', '@gnosis.pm/zodiac'] }
+      : {}),
+  },
   webpack(config, { dev, isServer, webpack }) {
     // The static export never uses the dev server render, so the dev server compiles every page as empty.
     if (dev && isServer) {
