@@ -25,9 +25,9 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
   const [deleteNote] = useSpaceTransactionsDeleteNoteV1Mutation()
   const dispatch = useAppDispatch()
   const chainId = noteRef?.chainId ?? ''
-  const prompt = notesUpgradePrompt(UpgradeLocation.TX_DETAILS_NOTE, chainId)
-  useTrackOnce(TX_NOTE_EVENTS.WORKSPACE_NOTE_VIEWED, noteEventProps(chainId, true), !!noteRef && note?.hidden === false)
-  useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt, !!noteRef && note?.hidden === true)
+  const prompt = notesUpgradePrompt(UpgradeLocation.TX_DETAILS_NOTE, chainId, false)
+  useTrackOnce(TX_NOTE_EVENTS.WORKSPACE_NOTE_VIEWED, noteEventProps(chainId, true), note?.hidden === false)
+  useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt, note?.hidden === true)
 
   const onDelete = useCallback(async () => {
     if (!noteRef) return

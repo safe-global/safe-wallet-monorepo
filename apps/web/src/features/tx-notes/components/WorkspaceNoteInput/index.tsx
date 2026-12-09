@@ -12,6 +12,7 @@ import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES, WORKSPACE_NOTE_MAX_LENGTH } from 
 import type { WorkspaceNoteAccessState } from '../../types'
 import { notesUpgradePrompt } from '../../utils'
 import { trackNotesUpgradeClick } from '../../services/noteTracking'
+import { useIsWorkspacePro } from '../../public/hooks/useIsWorkspacePro'
 
 export default function WorkspaceNoteInput({
   onChange,
@@ -24,7 +25,7 @@ export default function WorkspaceNoteInput({
 }) {
   const { access, spaceId, workspaceName, planName, outsideSigners } = accessState
   const chainId = useChainId()
-  const prompt = notesUpgradePrompt(UpgradeLocation.TX_FLOW_NOTE, chainId, access !== 'noWorkspace')
+  const prompt = notesUpgradePrompt(UpgradeLocation.TX_FLOW_NOTE, chainId, useIsWorkspacePro())
   useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt, access === 'lockedPlan' || access === 'noWorkspace')
   const {
     control,

@@ -18,15 +18,19 @@ export const getPlansHref = (spaceId: string | null | undefined): LinkProps['hre
   query: withSpaceId({}, spaceId),
 })
 
-/** The properties of every Workspace note event, without Workspace Pro outside a Workspace: never the note's text or the Safe's address */
+/** The properties of every Workspace note event, without Workspace Pro where it is unknown: never the note's text or the Safe's address */
 export const noteEventProps = (chainId: string, isWorkspacePro: boolean | undefined) => ({
   [MixpanelEventParams.CHAIN_ID]: chainId,
   ...(isWorkspacePro !== undefined && { [MixpanelEventParams.WORKSPACE_PRO]: isWorkspacePro }),
 })
 
 /** A locked note field or hidden note: shown to a Workspace whose plan has no notes, or to a Safe outside any Workspace */
-export const notesUpgradePrompt = (location: UpgradeLocation, chainId: string, hasWorkspace = true) => ({
+export const notesUpgradePrompt = (
+  location: UpgradeLocation,
+  chainId: string,
+  isWorkspacePro: boolean | undefined,
+) => ({
   [MixpanelEventParams.FEATURE]: UpgradeFeature.WORKSPACE_NOTES,
   [MixpanelEventParams.LOCATION]: location,
-  ...noteEventProps(chainId, hasWorkspace ? false : undefined),
+  ...noteEventProps(chainId, isWorkspacePro),
 })

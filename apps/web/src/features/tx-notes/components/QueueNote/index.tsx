@@ -29,7 +29,7 @@ const QueueNote = ({ note, spaceId, nonce, href, showText = false }: QueueNotePr
       createdAt={getNoteCreatedAt(note)}
       plansHref={getPlansHref(spaceId)}
       onUpgradeClick={() =>
-        trackNotesUpgradeClick(notesUpgradePrompt(UpgradeLocation.WORKSPACE_QUEUE_NOTE, note.chainId))
+        trackNotesUpgradeClick(notesUpgradePrompt(UpgradeLocation.WORKSPACE_QUEUE_NOTE, note.chainId, false))
       }
       nonce={nonce}
       href={href}

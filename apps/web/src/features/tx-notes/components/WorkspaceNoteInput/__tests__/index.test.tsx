@@ -18,6 +18,7 @@ jest.mock('@/services/analytics', () => ({
   trackEvent: jest.fn(),
 }))
 jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: jest.fn() }))
+jest.mock('../../../public/hooks/useIsWorkspacePro', () => ({ useIsWorkspacePro: jest.fn() }))
 jest.mock('@/services/analytics/events/modals', () => ({
   ...jest.requireActual('@/services/analytics/events/modals'),
   MODALS_EVENTS: {
@@ -26,14 +27,15 @@ jest.mock('@/services/analytics/events/modals', () => ({
 }))
 
 const mockUseChainId = jest.requireMock('@/hooks/useChainId').default as jest.Mock
+const mockUseIsWorkspacePro = jest.requireMock('../../../public/hooks/useIsWorkspacePro').useIsWorkspacePro as jest.Mock
 const CHAIN_ID = faker.string.numeric(3)
 
-const noWorkspacePrompt = {
+const promptWithoutPro = {
   [MixpanelEventParams.FEATURE]: UpgradeFeature.WORKSPACE_NOTES,
   [MixpanelEventParams.LOCATION]: UpgradeLocation.TX_FLOW_NOTE,
   [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
 }
-const lockedPlanPrompt = { ...noWorkspacePrompt, [MixpanelEventParams.WORKSPACE_PRO]: false }
+const lockedPlanPrompt = { ...promptWithoutPro, [MixpanelEventParams.WORKSPACE_PRO]: false }
 
 const accessStateBuilder = (overrides: Partial<WorkspaceNoteAccessState> = {}): WorkspaceNoteAccessState => ({
   access: 'ready',
@@ -68,6 +70,7 @@ describe('WorkspaceNoteInput', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseChainId.mockReturnValue(CHAIN_ID)
+    mockUseIsWorkspacePro.mockReturnValue(undefined)
     accessState = accessStateBuilder()
   })
 
@@ -292,11 +295,13 @@ describe('WorkspaceNoteInput', () => {
 
   describe('upgrade prompt analytics', () => {
     it.each([
-      ['lockedPlan', lockedPlanPrompt],
-      ['noWorkspace', noWorkspacePrompt],
+      ['lockedPlan', false, lockedPlanPrompt],
+      ['lockedPlan', undefined, promptWithoutPro],
+      ['noWorkspace', undefined, promptWithoutPro],
     ] as const)(
-      'tracks the locked field once as a Workspace notes upgrade prompt when access is %s',
-      (access, prompt) => {
+      'tracks the locked field once as a Workspace notes upgrade prompt when access is %s and Workspace Pro is %s',
+      (access, isWorkspacePro, prompt) => {
+        mockUseIsWorkspacePro.mockReturnValue(isWorkspacePro)
         const { rerender } = render(
           <WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access })} />,
         )
@@ -325,7 +330,7 @@ describe('WorkspaceNoteInput', () => {
 
       expect(analytics.trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, {
         [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
-        ...noWorkspacePrompt,
+        ...promptWithoutPro,
       })
     })
   })
