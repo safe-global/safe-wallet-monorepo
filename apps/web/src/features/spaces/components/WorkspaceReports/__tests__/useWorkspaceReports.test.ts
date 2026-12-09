@@ -111,12 +111,22 @@ describe('useWorkspaceReports', () => {
     await waitFor(() => expect(result.current.status).toBe('failed'))
   })
 
-  it('is empty when the Workspace has no Safe accounts', async () => {
+  it('is empty when the Workspace has no Safe accounts and no month ends', async () => {
     serveReports({ now: nowSummary({ safeCount: 0, total: '0' }), periods: [] })
 
     const { result } = renderReports()
 
     await waitFor(() => expect(result.current.status).toBe('empty'))
+  })
+
+  it('still shows the past month ends when every Safe account was removed', async () => {
+    const monthEnd = summary()
+    serveReports({ now: nowSummary({ safeCount: 0, total: '0' }), periods: [monthEnd] })
+
+    const { result } = renderReports()
+
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(result.current.rows.map((row) => row.id)).toContain(monthEnd.period)
   })
 
   it('loads the breakdown of the month end that is opened', async () => {
