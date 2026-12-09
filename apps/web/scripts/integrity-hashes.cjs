@@ -212,12 +212,6 @@ function writeChunkManifest(manifest) {
  * Generates the chunk SRI manifest from actual files, then processes HTML files
  */
 function main() {
-  // E2E builds set NODE_ENV=cypress and ship without SRI, like scripts/build-service-worker.mjs.
-  const nodeEnv = process.env.NODE_ENV || 'production'
-  if (nodeEnv !== 'production') {
-    console.log(`Skipping SRI: NODE_ENV is "${nodeEnv}", not "production".`)
-    return
-  }
   console.log('Generating SRI hashes from built files...')
 
   patchTurbopackRuntime()

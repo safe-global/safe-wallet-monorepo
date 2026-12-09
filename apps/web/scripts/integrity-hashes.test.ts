@@ -30,8 +30,12 @@ const writeFile = (filePath: string, content: string): void => {
 const sha384 = (filePath: string): string =>
   `sha384-${crypto.createHash('sha384').update(fs.readFileSync(filePath)).digest('base64')}`
 
-const runScript = (cwd: string, nodeEnv: NodeJS.ProcessEnv['NODE_ENV'] = 'production') =>
-  spawnSync(process.execPath, [SCRIPT], { cwd, encoding: 'utf8', env: { ...process.env, NODE_ENV: nodeEnv } })
+const runScript = (cwd: string, nodeEnv = 'production') =>
+  spawnSync(process.execPath, [SCRIPT], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: nodeEnv } as NodeJS.ProcessEnv,
+  })
 
 const integrityBySrc = (htmlFile: string): Record<string, string | undefined> => {
   const $ = cheerio.load(fs.readFileSync(htmlFile, 'utf8'))
@@ -84,12 +88,12 @@ describe('integrity-hashes', () => {
     expect(result.stderr).toContain('found 2')
   })
 
-  it('leaves the export unchanged when NODE_ENV is not production', () => {
-    const result = runScript(workDir, 'test')
+  it('adds SRI to E2E builds too (NODE_ENV=cypress)', () => {
+    const result = runScript(workDir, 'cypress')
 
     expect(result.status).toBe(0)
-    expect(fs.readFileSync(runtimeFile, 'utf8')).toBe(SCRIPT_LOADER)
-    expect(fs.existsSync(path.join(outDir, MANIFEST_SRC))).toBe(false)
+    expect(fs.readFileSync(runtimeFile, 'utf8')).toBe(PATCHED_LOADER)
+    expect(fs.existsSync(path.join(outDir, MANIFEST_SRC))).toBe(true)
   })
 
   it('adds integrity to every script of a page in a subfolder', () => {
