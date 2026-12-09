@@ -22,7 +22,7 @@ export const LOWER_NONCE_HELPER = 'Transactions with a lower nonce must be execu
 
 export const QUEUE_LINK_LABEL = 'Open queue'
 
-export const NOT_A_SIGNER_EDIT_HELPER = 'Only signers of this Safe account can edit this allowlist.'
+export const NOT_A_SIGNER_EDIT_HELPER = 'Only signers and proposers of this Safe account can edit this allowlist.'
 
 /** On the rules in force, while the row of a change to them stands beside them in the table. */
 export const CHANGE_IN_PROGRESS_HELPER =
@@ -183,11 +183,11 @@ export const applyBannerLine = (
   }
 }
 
-export const APPLY_SIGNER_HELPER = 'Any signer can start this transaction.'
+export const APPLY_SIGNER_HELPER = 'Any signer or proposer can start this transaction.'
 
 export const APPLY_CONNECT_HELPER = 'Connect a signer wallet to apply the allowlist.'
 
-export const APPLY_NOT_A_SIGNER_HELPER = 'Only signers of this Safe account can apply this allowlist.'
+export const APPLY_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can apply this allowlist.'
 
 export const DISCARD_LABEL = 'Discard'
 
@@ -208,7 +208,7 @@ export const REMOVE_GUARD_LABEL = 'Remove guard'
 
 export const REMOVE_GUARD_CONNECT_HELPER = 'Connect a signer wallet to remove the guard.'
 
-export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers of this Safe account can remove the guard.'
+export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can remove the guard.'
 
 const isLastDay = (until: number, nowMs: number): boolean => differenceInDays(until * MS_PER_SECOND, nowMs, IN_UTC) < 1
 
