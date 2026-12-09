@@ -10,7 +10,7 @@ import type {
   ReportsDto,
   SafeBreakdownDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { ReportsPageProps } from '@safe-global/views/features/spaces/components/Reports/ReportsPage'
+import type { ReportsPageProps } from '@safe-global/views/features/spaces/components/Reports/ReportsPage/ReportsPage'
 import { useWorkspaceReports } from '../useWorkspaceReports'
 
 jest.mock('@/hooks/useChains', () => ({
