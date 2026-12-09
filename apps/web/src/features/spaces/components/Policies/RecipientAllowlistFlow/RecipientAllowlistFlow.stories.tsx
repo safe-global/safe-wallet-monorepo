@@ -31,7 +31,7 @@ import { createChainData, createChainsPageData } from '@/stories/mocks/chains'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { createChainsPageDataV2 } from '@/stories/mocks/chains'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { MODULE_GUARD_STORAGE_SLOT } from '@/features/policy-guard/public/constants'
+import { GUARD_STORAGE_SLOT, MODULE_GUARD_STORAGE_SLOT } from '@/features/policy-guard/public/constants'
 import {
   buildAllowlistConfigurations,
   buildAllowlistRemovalConfigurations,
@@ -238,30 +238,31 @@ const txPreviewHandler = http.post(/\/v1\/chains\/\d+\/transactions\/0x[a-fA-F0-
 type RpcRequest = { id: number; method: string; params?: unknown[] }
 
 const abiCoder = AbiCoder.defaultAbiCoder()
-const SAFE_CALL_RESULTS: Record<string, string> = {
+const CALL_RESULTS: Record<string, string> = {
   [id('nonce()').slice(0, 10)]: abiCoder.encode(['uint256'], [12]),
   [id('VERSION()').slice(0, 10)]: abiCoder.encode(['string'], ['1.5.0']),
+  [id('DELAY()').slice(0, 10)]: abiCoder.encode(['uint256'], [24 * 60 * 60]),
 }
 
-/** The module guard slot: empty, our policy guard, or a guard the app does not know. */
-const rpcHandler = (moduleGuard: string) =>
+/** Each guard slot: empty, our policy guard, or a guard the app does not know. */
+const rpcHandler = (moduleGuard: string, txGuard = ZERO_ADDRESS) =>
   http.post(RPC_URL, async ({ request }) => {
     const body = (await request.json()) as RpcRequest | RpcRequest[]
+    const guardBySlot: Record<string, string> = {
+      [MODULE_GUARD_STORAGE_SLOT]: moduleGuard,
+      [GUARD_STORAGE_SLOT]: txGuard,
+    }
     const respond = ({ id, method, params }: RpcRequest) => {
       if (method === 'eth_chainId') return { jsonrpc: '2.0', id, result: `0x${Number(CHAIN_ID).toString(16)}` }
       if (method === 'eth_getStorageAt') {
-        const isModuleSlot = String(params?.[1]).toLowerCase() === MODULE_GUARD_STORAGE_SLOT
-        return {
-          jsonrpc: '2.0',
-          id,
-          result: `0x${(isModuleSlot ? moduleGuard : ZERO_ADDRESS).slice(2).padStart(64, '0')}`,
-        }
+        const guard = guardBySlot[String(params?.[1]).toLowerCase()] ?? ZERO_ADDRESS
+        return { jsonrpc: '2.0', id, result: `0x${guard.slice(2).padStart(64, '0')}` }
       }
       if (method === 'eth_blockNumber') return { jsonrpc: '2.0', id, result: '0x1' }
       if (method === 'eth_getCode') return { jsonrpc: '2.0', id, result: '0x6080' }
       if (method === 'eth_call') {
         const selector = String((params?.[0] as { data?: string })?.data).slice(0, 10)
-        const result = SAFE_CALL_RESULTS[selector]
+        const result = CALL_RESULTS[selector]
         if (result) return { jsonrpc: '2.0', id, result }
       }
       return { jsonrpc: '2.0', id, result: null }
@@ -291,7 +292,7 @@ const handlers = ({ version = '1.5.0', moduleGuard = ZERO_ADDRESS, txGuard, poli
   balancesHandler,
   popularTokensHandler,
   spaceAddressBookHandler,
-  rpcHandler(moduleGuard),
+  rpcHandler(moduleGuard, txGuard),
   txPreviewHandler,
   ...setup.handlers,
 ]
