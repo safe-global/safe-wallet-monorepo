@@ -11,6 +11,8 @@ export async function getTrezorSdk() {
   const { TREZOR_APP_URL, TREZOR_APP_ICON, TREZOR_EMAIL } = await import('@/config/constants')
 
   if (!trezorConnectInitialized) {
+    // Connect 10 reads this global unchecked, so an element with this id could move the Suite popup to another site
+    Object.defineProperty(window, '__SUITE_WEB_URL__', { value: '', writable: false, configurable: false })
     await TrezorConnect.init({
       manifest: { appName: 'Safe{Wallet}', appUrl: TREZOR_APP_URL, appIcon: TREZOR_APP_ICON, email: TREZOR_EMAIL },
     })
