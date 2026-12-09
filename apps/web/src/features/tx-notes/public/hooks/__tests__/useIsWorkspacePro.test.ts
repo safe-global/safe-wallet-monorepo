@@ -12,10 +12,10 @@ const mockUseHasFeature = jest.spyOn(useChainsHooks, 'useHasFeature')
 
 const SPACE_ID = faker.string.uuid()
 
-const grant = (isGranted: boolean | undefined, canReadPlan = true) => ({
+const grant = (isGranted: boolean | undefined, hasBillingSpace = true) => ({
   isGranted,
   isError: false,
-  canReadPlan,
+  hasBillingSpace,
   planName: faker.word.noun(),
 })
 

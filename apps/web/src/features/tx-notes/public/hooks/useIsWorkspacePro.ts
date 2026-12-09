@@ -8,6 +8,6 @@ import { WORKSPACE_NOTES_ENTITLEMENT } from '../../constants'
 export const useIsWorkspacePro = (): boolean | undefined => {
   const isEnabled = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
   const spaceId = useCurrentSpaceId()
-  const { isGranted, canReadPlan } = useSpaceFeatureGrant(isEnabled ? spaceId : null, WORKSPACE_NOTES_ENTITLEMENT)
-  return canReadPlan ? isGranted : undefined
+  const { isGranted, hasBillingSpace } = useSpaceFeatureGrant(isEnabled ? spaceId : null, WORKSPACE_NOTES_ENTITLEMENT)
+  return hasBillingSpace ? isGranted : undefined
 }

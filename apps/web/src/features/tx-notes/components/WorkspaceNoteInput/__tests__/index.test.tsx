@@ -296,7 +296,6 @@ describe('WorkspaceNoteInput', () => {
   describe('upgrade prompt analytics', () => {
     it.each([
       ['lockedPlan', false, lockedPlanPrompt],
-      ['lockedPlan', undefined, promptWithoutPro],
       ['noWorkspace', undefined, promptWithoutPro],
     ] as const)(
       'tracks the locked field once as a Workspace notes upgrade prompt when access is %s and Workspace Pro is %s',
@@ -311,6 +310,14 @@ describe('WorkspaceNoteInput', () => {
         expect(analytics.trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt)
       },
     )
+
+    it('tracks no upgrade prompt for a locked field whose plan is unknown, as with Safe Pro off', () => {
+      mockUseIsWorkspacePro.mockReturnValue(undefined)
+
+      render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access: 'lockedPlan' })} />)
+
+      expect(analytics.trackEvent).not.toHaveBeenCalled()
+    })
 
     it.each(['ready', 'signedOut'] as const)('tracks no upgrade prompt when access is %s', (access) => {
       render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access })} />)

@@ -390,7 +390,7 @@ describe('trackTxEvents', () => {
       )
     })
 
-    it('omits Workspace Pro outside a Workspace', () => {
+    it('omits Workspace Pro when it is unknown', () => {
       trackTxEvents(baseDetails, true, false, false, false, false, undefined, false, 2)
 
       expect(mockTrackEvent).toHaveBeenCalledWith(
