@@ -1801,6 +1801,20 @@ export type CreatePolicyConfigurationRequestResponse = {
   /** The stored configuration root */
   root: string
 }
+export type PolicyConfigurationRequestErrorResponse = {
+  /** Stable identifier of why the Safe transaction does not prove the request. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract). */
+  code?:
+    | 'TRANSACTION_UNKNOWN'
+    | 'TRANSACTION_SUPERSEDED'
+    | 'SAFE_TX_HASH_MISMATCH'
+    | 'NOT_REQUEST_CONFIGURATION'
+    | 'NOT_SAFE_GUARD'
+    | 'ROOT_NOT_PENDING'
+    | 'NOT_SIGNED'
+  /** Human-readable description of the error. Informational only; do not parse. */
+  message: string
+  statusCode: number
+}
 export type PolicyConfigurationDto = {
   /** Contract the guarded call targets */
   target: string
@@ -1814,9 +1828,10 @@ export type PolicyConfigurationDto = {
   data: string
 }
 export type CreatePolicyConfigurationRequestDto = {
-  /** keccak256(abi.encode(Configuration[])), as requested on-chain */
-  root: string
+  /** The configurations whose root, keccak256(abi.encode(Configuration[])), the Safe transaction requests */
   configurations: PolicyConfigurationDto[]
+  /** Hash of the Safe transaction calling requestConfiguration(root) on the Safe's policy guard, directly or in a MultiSend batch. Queued, and confirmed by a current owner or proposed by a proposer of one, or executed and confirmed by a current owner. */
+  safeTxHash: string
 }
 export type ModuleEnforcementDto = {
   via: 'module'

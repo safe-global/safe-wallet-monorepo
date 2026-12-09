@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { GUARD_NOT_SUPPORTED_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
@@ -12,8 +12,8 @@ import * as useChainsModule from '@/hooks/useChains'
 import { createTx } from '@/services/tx/tx-sender/create'
 import { useBuildApplyAllowlistTransaction } from '../useBuildApplyAllowlistTransaction'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 jest.mock('@/services/tx/tx-sender/create', () => ({ createTx: jest.fn() }))

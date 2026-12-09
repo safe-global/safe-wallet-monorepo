@@ -4685,7 +4685,7 @@
     },
     "/v1/spaces/{spaceId}/chains/{chainId}/safes/{safeAddress}/policies/requests": {
       "post": {
-        "description": "Stores the `Configuration[]` behind a `requestConfiguration(root)`, which publishes only the hash on-chain, so that the configurations a later `applyConfiguration` needs survive the delay. Call it before requesting the configuration on-chain: the root is recomputed from the configurations and has to match, but it is not required to exist on-chain yet. Idempotent: storing the same root again is a no-op.",
+        "description": "Stores the `Configuration[]` behind a `requestConfiguration(root)`, which publishes only the hash on-chain, so that the configurations a later `applyConfiguration` needs survive the delay. Call it after proposing the Safe transaction. The transaction must be this Safe's and call `requestConfiguration(root)` on the Safe's policy guard, directly or one level inside an official MultiSend batch, with the root recomputed from the configurations. It is either queued, and confirmed by a current owner or proposed by a proposer whose delegator is one, or executed, confirmed by a current owner, with the root still requested on-chain and neither applied, invalidated nor expired. Idempotent: storing the same root again is a no-op.",
         "operationId": "policiesCreateConfigurationRequestV1",
         "parameters": [
           {
@@ -4749,7 +4749,14 @@
             "description": "Access forbidden - user is not a member of this space, or the Safe is not in it"
           },
           "422": {
-            "description": "Invalid chain ID, Safe address or body, the configurations do not hash to the given root, the chain has no policy engine, or a policy is neither a known policy contract on the chain nor the zero address"
+            "description": "Invalid chain ID, Safe address or body, the chain has no policy engine, a policy is neither a known policy contract on the chain nor the zero address, the Safe transaction is unknown for this Safe, can no longer be executed, or does not call `requestConfiguration(root)` on the Safe's policy guard, an executed request's root is not pending on the policy guard, or it is neither confirmed by a current owner nor, while queued, proposed by a proposer of one. A rejected Safe transaction carries a `code`; `TRANSACTION_UNKNOWN` and `ROOT_NOT_PENDING` can clear once the indexers see the transaction, so clients may retry them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyConfigurationRequestErrorResponse"
+                }
+              }
+            }
           }
         },
         "summary": "Store the configurations of a delayed configuration request",
@@ -8722,7 +8729,7 @@
   "info": {
     "title": "Safe Client Gateway",
     "description": "",
-    "version": "main-69df19e",
+    "version": "main-9609e28",
     "contact": {}
   },
   "tags": [],
@@ -16517,22 +16524,23 @@
       "CreatePolicyConfigurationRequestDto": {
         "type": "object",
         "properties": {
-          "root": {
-            "type": "string",
-            "description": "keccak256(abi.encode(Configuration[])), as requested on-chain"
-          },
           "configurations": {
             "minItems": 1,
             "maxItems": 100,
+            "description": "The configurations whose root, keccak256(abi.encode(Configuration[])), the Safe transaction requests",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PolicyConfigurationDto"
             }
+          },
+          "safeTxHash": {
+            "type": "string",
+            "description": "Hash of the Safe transaction calling requestConfiguration(root) on the Safe's policy guard, directly or in a MultiSend batch. Queued, and confirmed by a current owner or proposed by a proposer of one, or executed and confirmed by a current owner."
           }
         },
         "required": [
-          "root",
-          "configurations"
+          "configurations",
+          "safeTxHash"
         ]
       },
       "CreatePolicyConfigurationRequestResponse": {
@@ -16545,6 +16553,36 @@
         },
         "required": [
           "root"
+        ]
+      },
+      "PolicyConfigurationRequestErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "TRANSACTION_UNKNOWN",
+              "TRANSACTION_SUPERSEDED",
+              "SAFE_TX_HASH_MISMATCH",
+              "NOT_REQUEST_CONFIGURATION",
+              "NOT_SAFE_GUARD",
+              "ROOT_NOT_PENDING",
+              "NOT_SIGNED"
+            ],
+            "description": "Stable identifier of why the Safe transaction does not prove the request. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract)."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable description of the error. Informational only; do not parse."
+          },
+          "statusCode": {
+            "type": "number",
+            "example": 422
+          }
+        },
+        "required": [
+          "message",
+          "statusCode"
         ]
       },
       "ModuleEnforcementDto": {
