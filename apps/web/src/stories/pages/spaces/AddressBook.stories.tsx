@@ -15,7 +15,7 @@ import SpaceAddressBook from '@/pages/spaces/address-book'
  */
 
 const chain = createChainData()
-chain.features = [...chain.features, FEATURES.PRIVATE_ADDRESS_BOOK]
+chain.features = [...chain.features, FEATURES.PRIVATE_ADDRESS_BOOK, FEATURES.WORKSPACES_ADDRESS_BOOK_V2]
 
 const chainHandlers = [
   http.get(/\/v1\/chains\/\d+$/, () => HttpResponse.json(chain)),
