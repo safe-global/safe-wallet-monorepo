@@ -9,6 +9,7 @@ import { Separator } from '@safe-global/views/components/ui/separator'
 import ReviewRecipientRow from './ReviewRecipientRow'
 import ReviewTransaction from '@/components/tx/ReviewTransactionV2'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 
 const ReviewTokenTransfer = ({
   params,
@@ -23,6 +24,7 @@ const ReviewTokenTransfer = ({
   const { setSafeTx, setSafeTxError, setNonce } = useContext(SafeTxContext)
   const [balances] = useTrustedTokenBalances()
   const scope = useSafeScope()
+  const safeSDK = useSafeSDK()
 
   const recipients = useMemo(() => params?.recipients || [], [params?.recipients])
   // A build counts while the transfer on screen is still the one it built, so a balance refresh doesn't discard it
@@ -36,7 +38,7 @@ const ReviewTokenTransfer = ({
     }
 
     if (!balances) return
-    if (scope && !scope.sdk) return
+    if (scope ? !scope.sdk : !safeSDK) return
 
     const transfers = createMultiTokenTransferParams(recipients, balances.items)
     const transfer = JSON.stringify({ scope: scope?.scopeKey, transfers })
@@ -48,7 +50,7 @@ const ReviewTokenTransfer = ({
       .catch((error) => {
         if (shownTransfer.current === transfer) setSafeTxError(error)
       })
-  }, [recipients, txNonce, setNonce, balances, scope, setSafeTx, setSafeTxError])
+  }, [recipients, txNonce, setNonce, balances, scope, safeSDK, setSafeTx, setSafeTxError])
 
   return (
     <ReviewTransaction onSubmit={onSubmit}>

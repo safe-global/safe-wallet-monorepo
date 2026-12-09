@@ -1,9 +1,7 @@
 """Configures a forked chain in the config service; docker-compose.test.yml mounts it there."""
 
 import io
-import json
 import os
-from pathlib import Path
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
@@ -11,6 +9,8 @@ from PIL import Image
 
 from chains.models import Chain, Feature, GasPrice, GasToken, Service, Wallet
 from safe_apps.models import SafeApp
+
+from ..fork_features import fork_features
 
 
 def create_placeholder_image(color: str = "#B8AAF8") -> ContentFile:
@@ -20,12 +20,6 @@ def create_placeholder_image(color: str = "#B8AAF8") -> ContentFile:
     img.save(buffer, format="PNG")
     return ContentFile(buffer.getvalue(), name="currency_logo.png")
 
-
-# The flags each forked chain gets; apps/web/config/remote-config.test.ts checks the file.
-# QUEUE_SERVICE is on because CGW runs with FF_SAFE_QUEUE_SERVICE and the wallet must sign for it.
-# SECURITY_HUB is off because it stalls transaction signing in the local stack.
-FEATURES_FILE = Path(__file__).resolve().parent.parent / "test-chain-features.json"
-DEFAULT_FEATURES = json.loads(FEATURES_FILE.read_text())["on"]
 
 # The ERC-20s that pay the gas of Pay from Safe, per forked chain; the fee service mock prices them.
 # Sepolia: Circle's USDC, which the journeys seed with `seedTokenBalance`.
@@ -206,9 +200,8 @@ class Command(BaseCommand):
         self.stdout.write(f"  Listed {len(tokens)} gas tokens for chain {chain.id}")
 
     def _setup_features(self, chain: Chain):
-        """Enable exactly the default features plus TEST_CHAIN_EXTRA_FEATURES for the chain."""
-        extra = [key for key in os.environ.get("TEST_CHAIN_EXTRA_FEATURES", "").split(",") if key]
-        features = DEFAULT_FEATURES + extra
+        """Enable exactly the fork features for the chain."""
+        features = fork_features(os.environ)
         for feature in Feature.objects.filter(chains=chain).exclude(key__in=features):
             feature.chains.remove(chain)
         services = [
