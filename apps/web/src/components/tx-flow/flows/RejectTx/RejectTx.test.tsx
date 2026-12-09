@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
-import { render, screen, waitFor } from '@/tests/test-utils'
+import { act, render, screen, waitFor } from '@/tests/test-utils'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { createRejectTx } from '@/services/tx/tx-sender/create'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { TxFlowContext, initialContext as initialTxFlowContext } from '@/components/tx-flow/TxFlowProvider'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
@@ -20,22 +21,8 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
 
 const mockCreateRejectTx = jest.mocked(createRejectTx)
 
-const setSafeTx = jest.fn()
-const setSafeTxError = jest.fn()
-const setNonce = jest.fn()
-
-const safeTxContext: SafeTxContextParams = {
-  setSafeTx,
-  setSafeTxError,
-  setNonce,
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
-  setTxOrigin: jest.fn(),
-  isReadOnly: false,
-  setFeeGasToken: jest.fn(),
-}
+const safeTxContext = safeTxContextBuilder().build()
+const { setSafeTx, setSafeTxError, setNonce } = safeTxContext
 
 const renderRejectTx = (txNonce: number | undefined, scope?: SafeScopeContextValue) =>
   render(
@@ -53,6 +40,24 @@ const scopeTarget = () => ({ chainId: faker.string.numeric(3), safeAddress: fake
 describe('RejectTx', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    setSafeSDK({} as Safe)
+  })
+
+  afterEach(() => act(() => setSafeSDK(undefined)))
+
+  it('builds the rejection once the Safe SDK is ready when the review opens before it', async () => {
+    setSafeSDK(undefined)
+    const txNonce = faker.number.int({ max: 1000 })
+    const rejectionTx = safeTxBuilder().build()
+    mockCreateRejectTx.mockResolvedValue(rejectionTx)
+
+    renderRejectTx(txNonce)
+    expect(setNonce).toHaveBeenCalledWith(txNonce)
+    expect(mockCreateRejectTx).not.toHaveBeenCalled()
+
+    act(() => setSafeSDK({} as Safe))
+
+    await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(rejectionTx))
   })
 
   it('explains that a separate rejection transaction replaces the original one', () => {

@@ -25,7 +25,6 @@ export type WorkspaceNoteFieldProps = {
   name: string
   maxLength: number
   deleteWindowMinutes: number
-  plansHref: LinkProps['href']
   exploreHref: LinkProps['href']
   membersHref: LinkProps['href']
   workspaceName: string
@@ -33,7 +32,7 @@ export type WorkspaceNoteFieldProps = {
   outsideSigners: number
 }
 
-type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 'plansHref' | 'exploreHref'>
+type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 'exploreHref'>
 
 const Title = ({ locked = false }: { locked?: boolean }): ReactElement => (
   <TxSectionTitle>
@@ -73,12 +72,6 @@ const LOCKED: Record<Exclude<WorkspaceNoteFieldAccess, 'ready'>, LockedCopy> = {
     help: ({ workspaceName, planName }) =>
       `Notes are now private and part of Safe Pro. ${workspaceName} is on ${planName}.`,
     oldNotes: true,
-    action: ({ plansHref }) => (
-      <Button size="sm" render={<Link href={plansHref} />}>
-        Upgrade to Pro
-        <ArrowRight aria-hidden />
-      </Button>
-    ),
     pro: true,
   },
   noWorkspace: {
@@ -120,7 +113,6 @@ const WorkspaceNoteField = ({
   name,
   maxLength,
   deleteWindowMinutes,
-  plansHref,
   exploreHref,
   membersHref,
   workspaceName,
@@ -129,13 +121,7 @@ const WorkspaceNoteField = ({
 }: WorkspaceNoteFieldProps): ReactElement => {
   if (access !== 'ready') {
     return (
-      <LockedField
-        copy={LOCKED[access]}
-        workspaceName={workspaceName}
-        planName={planName}
-        plansHref={plansHref}
-        exploreHref={exploreHref}
-      />
+      <LockedField copy={LOCKED[access]} workspaceName={workspaceName} planName={planName} exploreHref={exploreHref} />
     )
   }
 
