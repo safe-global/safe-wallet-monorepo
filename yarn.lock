@@ -10405,15 +10405,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/curves@npm:1.9.2":
-  version: 1.9.2
-  resolution: "@noble/curves@npm:1.9.2"
-  dependencies:
-    "@noble/hashes": "npm:1.8.0"
-  checksum: 10/f60f00ad86296054566b67be08fd659999bb64b692bfbf11dbe3be1f422ad4d826bf5ebb2015ce2e246538eab2b677707e0a46ffa8323a6fae7a9a30ec1fe318
-  languageName: node
-  linkType: hard
-
 "@noble/curves@npm:1.9.7, @noble/curves@npm:^1.0.0, @noble/curves@npm:^1.6.0, @noble/curves@npm:^1.9.6, @noble/curves@npm:^1.9.7, @noble/curves@npm:~1.9.0":
   version: 1.9.7
   resolution: "@noble/curves@npm:1.9.7"
@@ -12686,18 +12677,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reown/walletkit@npm:1.2.8":
-  version: 1.2.8
-  resolution: "@reown/walletkit@npm:1.2.8"
+"@reown/walletkit@npm:1.7.0":
+  version: 1.7.0
+  resolution: "@reown/walletkit@npm:1.7.0"
   dependencies:
-    "@walletconnect/core": "npm:2.21.4"
+    "@walletconnect/core": "npm:2.26.1"
     "@walletconnect/jsonrpc-provider": "npm:1.0.14"
     "@walletconnect/jsonrpc-utils": "npm:1.0.8"
-    "@walletconnect/logger": "npm:2.1.2"
-    "@walletconnect/sign-client": "npm:2.21.4"
-    "@walletconnect/types": "npm:2.21.4"
-    "@walletconnect/utils": "npm:2.21.4"
-  checksum: 10/41394c96ddd2a1a0d6c256834803e1143ad20d57bb1cb341c389470c8c24f4bb44794c82192897851d0174b21f3c2a9c0da42bcc8c71c49672f22e6e040c65e4
+    "@walletconnect/logger": "npm:3.0.2"
+    "@walletconnect/pay": "npm:1.1.2"
+    "@walletconnect/sign-client": "npm:2.26.1"
+    "@walletconnect/types": "npm:2.26.1"
+    "@walletconnect/utils": "npm:2.26.1"
+  checksum: 10/4cc3e9b108d51af1b07884bf7f3fcb2ff63fe4675df02c8847c0ee7e452b9b29d5664086ac9eec9f04aa60228b050de93aa9bec3413658be1f015057116cba92
   languageName: node
   linkType: hard
 
@@ -13632,7 +13624,7 @@ __metadata:
     "@reduxjs/toolkit": "npm:^2.11.0"
     "@reown/appkit-ethers-react-native": "npm:^2.0.3"
     "@reown/appkit-react-native": "npm:^2.0.3"
-    "@reown/walletkit": "npm:1.2.8"
+    "@reown/walletkit": "npm:1.7.0"
     "@rtk-query/codegen-openapi": "npm:^2.2.0"
     "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/store": "workspace:^"
@@ -13663,10 +13655,11 @@ __metadata:
     "@types/react": "npm:~19.2.10"
     "@types/react-native-get-random-values": "npm:^1"
     "@types/semver": "npm:^7.7.0"
-    "@walletconnect/core": "npm:^2.21.0"
+    "@walletconnect/core": "npm:^2.26.1"
     "@walletconnect/jsonrpc-utils": "npm:^1.0.8"
-    "@walletconnect/react-native-compat": "npm:^2.23.8"
-    "@walletconnect/utils": "npm:^2.21.0"
+    "@walletconnect/react-native-compat": "npm:^2.26.1"
+    "@walletconnect/types": "npm:^2.26.1"
+    "@walletconnect/utils": "npm:^2.26.1"
     babel-loader: "npm:^10.1.1"
     babel-plugin-react-native-web: "npm:^0.19.13"
     babel-preset-expo: "npm:~55.0.11"
@@ -14214,7 +14207,7 @@ __metadata:
     "@openzeppelin/contracts": "npm:^4.9.6"
     "@playwright/test": "npm:^1.65.0"
     "@reduxjs/toolkit": "npm:^2.11.0"
-    "@reown/walletkit": "npm:1.2.8"
+    "@reown/walletkit": "npm:1.7.0"
     "@rspack/plugin-react-refresh": "npm:^1.0.0"
     "@safe-global/api-kit": "npm:^5.0.2"
     "@safe-global/protocol-kit": "npm:^8.0.13"
@@ -14261,9 +14254,10 @@ __metadata:
     "@types/semver": "npm:^7.3.10"
     "@typescript-eslint/eslint-plugin": "npm:^8.72.1"
     "@typescript-eslint/parser": "npm:^8.72.1"
-    "@walletconnect/core": "npm:^2.21.10"
+    "@walletconnect/core": "npm:^2.26.1"
     "@walletconnect/sign-client": "npm:2.26.0"
-    "@walletconnect/utils": "npm:^2.21.10"
+    "@walletconnect/types": "npm:^2.26.1"
+    "@walletconnect/utils": "npm:^2.26.1"
     "@web3-onboard/coinbase": "npm:^2.4.2"
     "@web3-onboard/core": "patch:@web3-onboard/core@npm%3A2.24.1#~/.yarn/patches/@web3-onboard-core-npm-2.24.1-56d6bba493.patch"
     "@web3-onboard/hw-common": "npm:^2.3.3"
@@ -20608,7 +20602,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@walletconnect/core@npm:2.21.10, @walletconnect/core@npm:^2.21.10":
+"@walletconnect/core@npm:2.21.10":
   version: 2.21.10
   resolution: "@walletconnect/core@npm:2.21.10"
   dependencies:
@@ -20630,31 +20624,6 @@ __metadata:
     events: "npm:3.3.0"
     uint8arrays: "npm:3.1.1"
   checksum: 10/70c4b15942bb4ba7bb0c6cd82deb58663a55950ef87a9bab8d158a7ef5e7d16552018ee0abd646d5513f4ce5a2992674affe96c0f9eedfd6780a84f3b21ab884
-  languageName: node
-  linkType: hard
-
-"@walletconnect/core@npm:2.21.4":
-  version: 2.21.4
-  resolution: "@walletconnect/core@npm:2.21.4"
-  dependencies:
-    "@walletconnect/heartbeat": "npm:1.2.2"
-    "@walletconnect/jsonrpc-provider": "npm:1.0.14"
-    "@walletconnect/jsonrpc-types": "npm:1.0.4"
-    "@walletconnect/jsonrpc-utils": "npm:1.0.8"
-    "@walletconnect/jsonrpc-ws-connection": "npm:1.0.16"
-    "@walletconnect/keyvaluestorage": "npm:1.1.1"
-    "@walletconnect/logger": "npm:2.1.2"
-    "@walletconnect/relay-api": "npm:1.0.11"
-    "@walletconnect/relay-auth": "npm:1.1.0"
-    "@walletconnect/safe-json": "npm:1.0.2"
-    "@walletconnect/time": "npm:1.0.2"
-    "@walletconnect/types": "npm:2.21.4"
-    "@walletconnect/utils": "npm:2.21.4"
-    "@walletconnect/window-getters": "npm:1.0.1"
-    es-toolkit: "npm:1.39.3"
-    events: "npm:3.3.0"
-    uint8arrays: "npm:3.1.1"
-  checksum: 10/3f206088b06c34fc6fe71c9a8463d9e6f0d123d99c8b9d74d449c7a70e58ea28b15ca109b7d79742a0e424db02b27f15c466e623138902ee9d776cd07c5f31bf
   languageName: node
   linkType: hard
 
@@ -20683,9 +20652,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@walletconnect/core@npm:^2.21.0":
-  version: 2.23.9
-  resolution: "@walletconnect/core@npm:2.23.9"
+"@walletconnect/core@npm:2.26.1, @walletconnect/core@npm:^2.26.1":
+  version: 2.26.1
+  resolution: "@walletconnect/core@npm:2.26.1"
   dependencies:
     "@walletconnect/heartbeat": "npm:1.2.2"
     "@walletconnect/jsonrpc-provider": "npm:1.0.14"
@@ -20698,13 +20667,13 @@ __metadata:
     "@walletconnect/relay-auth": "npm:1.1.0"
     "@walletconnect/safe-json": "npm:1.0.2"
     "@walletconnect/time": "npm:1.0.2"
-    "@walletconnect/types": "npm:2.23.9"
-    "@walletconnect/utils": "npm:2.23.9"
+    "@walletconnect/types": "npm:2.26.1"
+    "@walletconnect/utils": "npm:2.26.1"
     "@walletconnect/window-getters": "npm:1.0.1"
-    es-toolkit: "npm:1.44.0"
+    es-toolkit: "npm:1.45.1"
     events: "npm:3.3.0"
     uint8arrays: "npm:3.1.1"
-  checksum: 10/ce89794b8b23b0dfb66c86ce262cdc5ca64cc5ee75114b016fd097e2e7dbdb9ae614876d0c739d09b0eb7219c2bc0790cbca53381fe6e7f97b3311ecf5fe3a95
+  checksum: 10/6fbeda068c24b843b06355abc6083a0c6a521ec178f9b0bc38cbe1b9c85e4b305be3f507a3c0f8b404b7e2430658eda416d2c7fdfe8466387971f03a30f75839
   languageName: node
   linkType: hard
 
@@ -20880,11 +20849,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@walletconnect/react-native-compat@npm:^2.23.8":
-  version: 2.23.8
-  resolution: "@walletconnect/react-native-compat@npm:2.23.8"
+"@walletconnect/pay@npm:1.1.2":
+  version: 1.1.2
+  resolution: "@walletconnect/pay@npm:1.1.2"
   dependencies:
-    events: "npm:3.3.0"
+    "@walletconnect/logger": "npm:3.0.2"
+    "@walletconnect/utils": "npm:2.26.1"
+    brotli: "npm:1.3.3"
+  peerDependencies:
+    react-native: ">=0.64.0"
+  peerDependenciesMeta:
+    react-native:
+      optional: true
+  checksum: 10/2b7f0c3dbbc768e026ad675a60187ae0faa50955474e3814271e27f0cb3c250a1c08184b1ca152dfd55f03b8f0dbc9104f8b975d080907269755c0a08189b628
+  languageName: node
+  linkType: hard
+
+"@walletconnect/react-native-compat@npm:^2.26.1":
+  version: 2.26.1
+  resolution: "@walletconnect/react-native-compat@npm:2.26.1"
+  dependencies:
     fast-text-encoding: "npm:1.0.6"
     react-native-url-polyfill: "npm:2.0.0"
   peerDependencies:
@@ -20896,7 +20880,7 @@ __metadata:
   peerDependenciesMeta:
     expo-application:
       optional: true
-  checksum: 10/b1b1565bc628bc51609576a9c6e015dd20569477c72c980695c4a0d799ea7c62d54a255b4bdf24af6fb9679b0cb4c2dd122b6d5e3f939169ccbbfea78b78241f
+  checksum: 10/97f828a3fbe650e2886bc8ea64b7ea06617f44716b0f7120b3d14b11708145e64924f4526d1061ab560207d4d63ec86bcc9ef7e95848a4041d070e363edd5c98
   languageName: node
   linkType: hard
 
@@ -20965,23 +20949,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@walletconnect/sign-client@npm:2.21.4":
-  version: 2.21.4
-  resolution: "@walletconnect/sign-client@npm:2.21.4"
-  dependencies:
-    "@walletconnect/core": "npm:2.21.4"
-    "@walletconnect/events": "npm:1.0.1"
-    "@walletconnect/heartbeat": "npm:1.2.2"
-    "@walletconnect/jsonrpc-utils": "npm:1.0.8"
-    "@walletconnect/logger": "npm:2.1.2"
-    "@walletconnect/time": "npm:1.0.2"
-    "@walletconnect/types": "npm:2.21.4"
-    "@walletconnect/utils": "npm:2.21.4"
-    events: "npm:3.3.0"
-  checksum: 10/189ac608a36b0be0f967e97c9857619557f4772d8cf989ebd9f37cb94f00d6d10344d0320f9c041bbdbd15940ff7964f7202b15cb8e6c3f7a015e37578649cbd
-  languageName: node
-  linkType: hard
-
 "@walletconnect/sign-client@npm:2.26.0":
   version: 2.26.0
   resolution: "@walletconnect/sign-client@npm:2.26.0"
@@ -20994,6 +20961,21 @@ __metadata:
     "@walletconnect/utils": "npm:2.26.0"
     events: "npm:3.3.0"
   checksum: 10/2d5cefcaf234d63b43cf5881d46f8255afa6bdd79a98d15e03d36f02be0931bfe1bd5ee86083ec478d8776bdc3c9ab1795753bc4087d352267f51dac172c0c0c
+  languageName: node
+  linkType: hard
+
+"@walletconnect/sign-client@npm:2.26.1":
+  version: 2.26.1
+  resolution: "@walletconnect/sign-client@npm:2.26.1"
+  dependencies:
+    "@walletconnect/core": "npm:2.26.1"
+    "@walletconnect/jsonrpc-utils": "npm:1.0.8"
+    "@walletconnect/logger": "npm:3.0.2"
+    "@walletconnect/time": "npm:1.0.2"
+    "@walletconnect/types": "npm:2.26.1"
+    "@walletconnect/utils": "npm:2.26.1"
+    events: "npm:3.3.0"
+  checksum: 10/3cb7a3a2f38d9d2382b3ab25b762c09ae8ee3dca3a9384fd574d11c88bda80101f7e7c79640efe0a200b8484df1b0f4988686a19b8fbc2c2f1d9d92f0ba2f052
   languageName: node
   linkType: hard
 
@@ -21034,48 +21016,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@walletconnect/types@npm:2.21.4":
-  version: 2.21.4
-  resolution: "@walletconnect/types@npm:2.21.4"
-  dependencies:
-    "@walletconnect/events": "npm:1.0.1"
-    "@walletconnect/heartbeat": "npm:1.2.2"
-    "@walletconnect/jsonrpc-types": "npm:1.0.4"
-    "@walletconnect/keyvaluestorage": "npm:1.1.1"
-    "@walletconnect/logger": "npm:2.1.2"
-    events: "npm:3.3.0"
-  checksum: 10/fdd0e121beac8bf97b436b79d533d2324727637345a11f6fc90ef424f212a0610cf8b371e72f63364f82cb6ccf53a75cefa1e316e846f52c6bedb89bccd893b5
-  languageName: node
-  linkType: hard
-
-"@walletconnect/types@npm:2.22.2":
-  version: 2.22.2
-  resolution: "@walletconnect/types@npm:2.22.2"
-  dependencies:
-    "@walletconnect/events": "npm:1.0.1"
-    "@walletconnect/heartbeat": "npm:1.2.2"
-    "@walletconnect/jsonrpc-types": "npm:1.0.4"
-    "@walletconnect/keyvaluestorage": "npm:1.1.1"
-    "@walletconnect/logger": "npm:2.1.2"
-    events: "npm:3.3.0"
-  checksum: 10/624d377675d78f441cadd6394b2336b9c91d2fd6f644c102c623ec14840de8e4b9a1da726a64bd20c4879b351780dbee57dbc0809b5606f26647e0c878dedf2a
-  languageName: node
-  linkType: hard
-
-"@walletconnect/types@npm:2.23.9":
-  version: 2.23.9
-  resolution: "@walletconnect/types@npm:2.23.9"
-  dependencies:
-    "@walletconnect/events": "npm:1.0.1"
-    "@walletconnect/heartbeat": "npm:1.2.2"
-    "@walletconnect/jsonrpc-types": "npm:1.0.4"
-    "@walletconnect/keyvaluestorage": "npm:1.1.1"
-    "@walletconnect/logger": "npm:3.0.2"
-    events: "npm:3.3.0"
-  checksum: 10/341f30be23dd5874a4bc31cd1e076b12ec7016f905ea53f60e813929e8219e181be300d416ff2ece3b449cae1661f66232652990c1e6f38bdc41b65ad0c8ecfe
-  languageName: node
-  linkType: hard
-
 "@walletconnect/types@npm:2.26.0":
   version: 2.26.0
   resolution: "@walletconnect/types@npm:2.26.0"
@@ -21087,6 +21027,20 @@ __metadata:
     "@walletconnect/logger": "npm:3.0.2"
     events: "npm:3.3.0"
   checksum: 10/52f4e3107bc0069466fb3dd3f92984409a02c58a80889ffbb4549958ccc16120a219645b688121f9b9f56be5898f789dd09bd2d29aa781435f63598c114e4374
+  languageName: node
+  linkType: hard
+
+"@walletconnect/types@npm:2.26.1, @walletconnect/types@npm:^2.26.1":
+  version: 2.26.1
+  resolution: "@walletconnect/types@npm:2.26.1"
+  dependencies:
+    "@walletconnect/events": "npm:1.0.1"
+    "@walletconnect/heartbeat": "npm:1.2.2"
+    "@walletconnect/jsonrpc-types": "npm:1.0.4"
+    "@walletconnect/keyvaluestorage": "npm:1.1.1"
+    "@walletconnect/logger": "npm:3.0.2"
+    events: "npm:3.3.0"
+  checksum: 10/b1100bf9d09531a4eff906fdf0951e870d7da804a397096a1ad0a87388eb6a118f1d88f65c0d9e20960141e4a35f46766c0432ed7c1ecf567575c9d70833d6ea
   languageName: node
   linkType: hard
 
@@ -21182,61 +21136,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@walletconnect/utils@npm:2.21.4":
-  version: 2.21.4
-  resolution: "@walletconnect/utils@npm:2.21.4"
-  dependencies:
-    "@msgpack/msgpack": "npm:3.1.2"
-    "@noble/ciphers": "npm:1.3.0"
-    "@noble/curves": "npm:1.9.2"
-    "@noble/hashes": "npm:1.8.0"
-    "@scure/base": "npm:1.2.6"
-    "@walletconnect/jsonrpc-utils": "npm:1.0.8"
-    "@walletconnect/keyvaluestorage": "npm:1.1.1"
-    "@walletconnect/relay-api": "npm:1.0.11"
-    "@walletconnect/relay-auth": "npm:1.1.0"
-    "@walletconnect/safe-json": "npm:1.0.2"
-    "@walletconnect/time": "npm:1.0.2"
-    "@walletconnect/types": "npm:2.21.4"
-    "@walletconnect/window-getters": "npm:1.0.1"
-    "@walletconnect/window-metadata": "npm:1.0.1"
-    blakejs: "npm:1.2.1"
-    bs58: "npm:6.0.0"
-    detect-browser: "npm:5.3.0"
-    query-string: "npm:7.1.3"
-    uint8arrays: "npm:3.1.1"
-    viem: "npm:2.31.0"
-  checksum: 10/937cb5c6c3a68e973eedbfe3686a9a9d419da84c4670b9b00b64122539fbca0d4a693c4157895297ecb5c1b1ea0d9227bdb05590371c8a6aa4c509480976cc73
-  languageName: node
-  linkType: hard
-
-"@walletconnect/utils@npm:2.23.9, @walletconnect/utils@npm:^2.21.0":
-  version: 2.23.9
-  resolution: "@walletconnect/utils@npm:2.23.9"
-  dependencies:
-    "@msgpack/msgpack": "npm:3.1.3"
-    "@noble/ciphers": "npm:1.3.0"
-    "@noble/curves": "npm:1.9.7"
-    "@noble/hashes": "npm:1.8.0"
-    "@scure/base": "npm:1.2.6"
-    "@walletconnect/jsonrpc-utils": "npm:1.0.8"
-    "@walletconnect/keyvaluestorage": "npm:1.1.1"
-    "@walletconnect/logger": "npm:3.0.2"
-    "@walletconnect/relay-api": "npm:1.0.11"
-    "@walletconnect/relay-auth": "npm:1.1.0"
-    "@walletconnect/safe-json": "npm:1.0.2"
-    "@walletconnect/time": "npm:1.0.2"
-    "@walletconnect/types": "npm:2.23.9"
-    "@walletconnect/window-getters": "npm:1.0.1"
-    "@walletconnect/window-metadata": "npm:1.0.1"
-    blakejs: "npm:1.2.1"
-    detect-browser: "npm:5.3.0"
-    ox: "npm:0.9.3"
-    uint8arrays: "npm:3.1.1"
-  checksum: 10/11cc6b2f7e7567d715ebde4f32e65a31246c7c25d39981d05b639e158e395e37b904200c5730c9ef43e55bb9ede788af26bc0e0bdf23411bc6908294c82a58a1
-  languageName: node
-  linkType: hard
-
 "@walletconnect/utils@npm:2.26.0":
   version: 2.26.0
   resolution: "@walletconnect/utils@npm:2.26.0"
@@ -21263,31 +21162,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@walletconnect/utils@npm:^2.21.10":
-  version: 2.22.2
-  resolution: "@walletconnect/utils@npm:2.22.2"
+"@walletconnect/utils@npm:2.26.1, @walletconnect/utils@npm:^2.26.1":
+  version: 2.26.1
+  resolution: "@walletconnect/utils@npm:2.26.1"
   dependencies:
-    "@msgpack/msgpack": "npm:3.1.2"
+    "@msgpack/msgpack": "npm:3.1.3"
     "@noble/ciphers": "npm:1.3.0"
     "@noble/curves": "npm:1.9.7"
     "@noble/hashes": "npm:1.8.0"
     "@scure/base": "npm:1.2.6"
     "@walletconnect/jsonrpc-utils": "npm:1.0.8"
     "@walletconnect/keyvaluestorage": "npm:1.1.1"
-    "@walletconnect/logger": "npm:2.1.2"
+    "@walletconnect/logger": "npm:3.0.2"
     "@walletconnect/relay-api": "npm:1.0.11"
     "@walletconnect/relay-auth": "npm:1.1.0"
-    "@walletconnect/safe-json": "npm:1.0.2"
     "@walletconnect/time": "npm:1.0.2"
-    "@walletconnect/types": "npm:2.22.2"
+    "@walletconnect/types": "npm:2.26.1"
     "@walletconnect/window-getters": "npm:1.0.1"
     "@walletconnect/window-metadata": "npm:1.0.1"
     blakejs: "npm:1.2.1"
-    bs58: "npm:6.0.0"
     detect-browser: "npm:5.3.0"
     ox: "npm:0.9.3"
     uint8arrays: "npm:3.1.1"
-  checksum: 10/c85916a4516cbaf3a3d67ee8fad14b951d6cb6085642c2303b708913efc6f3bf8080c4915bfcacd4394c33c6c25c654619d8e3d46a22deca7ee6a9203db0b60f
+  checksum: 10/a504c7e8f0f9ecf2dd3edb0b7fe2be5f19ffda439cc10f7f87be186bd15c6b460478a7fba55469e77a7601f82417f1714bdb852bdef610b7f6259f7c0b823b88
   languageName: node
   linkType: hard
 
@@ -22924,7 +22821,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"base64-js@npm:^1.3.1, base64-js@npm:^1.5.1":
+"base64-js@npm:^1.1.2, base64-js@npm:^1.3.1, base64-js@npm:^1.5.1":
   version: 1.5.1
   resolution: "base64-js@npm:1.5.1"
   checksum: 10/669632eb3745404c2f822a18fc3a0122d2f9a7a13f7fb8b5823ee19d1d2ff9ee5b52c53367176ea4ad093c332fd5ab4bd0ebae5a8e27917a4105a4cfc86b1005
@@ -23222,6 +23119,15 @@ __metadata:
   version: 1.1.0
   resolution: "brorand@npm:1.1.0"
   checksum: 10/8a05c9f3c4b46572dec6ef71012b1946db6cae8c7bb60ccd4b7dd5a84655db49fe043ecc6272e7ef1f69dc53d6730b9e2a3a03a8310509a3d797a618cbee52be
+  languageName: node
+  linkType: hard
+
+"brotli@npm:1.3.3":
+  version: 1.3.3
+  resolution: "brotli@npm:1.3.3"
+  dependencies:
+    base64-js: "npm:^1.1.2"
+  checksum: 10/78b412f54be3c96b86e2d9805ddc26aa5a52bba45588ff7f8468b80aa84c90052c60eeb2e26ad032c39bab6baa58e0b0625cf4f738279961a31c34cbe4b4b490
   languageName: node
   linkType: hard
 
@@ -26478,18 +26384,6 @@ __metadata:
     prettier-plugin-sort-re-exports@0.0.1:
       unplugged: true
   checksum: 10/18cf6dee69170f802a50d447cac3af0026c199b501fe9a151633a402ea0523463b73aacbde53072cc610914d68031e2856fbb8a305b020e34bd7f6ac24d37e6d
-  languageName: node
-  linkType: hard
-
-"es-toolkit@npm:1.44.0":
-  version: 1.44.0
-  resolution: "es-toolkit@npm:1.44.0"
-  dependenciesMeta:
-    "@trivago/prettier-plugin-sort-imports@4.3.0":
-      unplugged: true
-    prettier-plugin-sort-re-exports@0.0.1:
-      unplugged: true
-  checksum: 10/72a74c8688dec99743b3170e1e78822b983519b795643c2f04c4a8e6b49e2d6f554013e2266850de7929718b4113768912e9b8394eb6e3d6c9e28a38fb8f5317
   languageName: node
   linkType: hard
 
