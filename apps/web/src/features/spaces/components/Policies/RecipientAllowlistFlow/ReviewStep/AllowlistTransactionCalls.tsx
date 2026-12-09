@@ -3,7 +3,7 @@ import type { SafeTransaction } from '@safe-global/types-kit'
 import { useTransactionCalls } from '../hooks/useTransactionCalls'
 import AllowlistCalls, { type AllowlistCallsProps } from './AllowlistCalls'
 
-type AllowlistTransactionCallsProps = Pick<AllowlistCallsProps, 'requestedConfigurations'> & {
+type AllowlistTransactionCallsProps = Pick<AllowlistCallsProps, 'requestedConfigurations' | 'describeRoot'> & {
   safeTx?: SafeTransaction
 }
 
@@ -11,8 +11,13 @@ type AllowlistTransactionCallsProps = Pick<AllowlistCallsProps, 'requestedConfig
 const AllowlistTransactionCalls = ({
   safeTx,
   requestedConfigurations,
+  describeRoot,
 }: AllowlistTransactionCallsProps): ReactElement | null => (
-  <AllowlistCalls calls={useTransactionCalls(safeTx?.data)} requestedConfigurations={requestedConfigurations} />
+  <AllowlistCalls
+    calls={useTransactionCalls(safeTx?.data)}
+    requestedConfigurations={requestedConfigurations}
+    describeRoot={describeRoot}
+  />
 )
 
 export default AllowlistTransactionCalls

@@ -55,7 +55,7 @@ const CHANGE_STATES: Record<'edit' | 'removal', ChangeStates> = {
   },
 }
 
-const delayedChangeOf = (operation: PendingAllowlistPolicy['operation']): 'edit' | 'removal' =>
+export const delayedChangeOf = (operation: PendingAllowlistPolicy['operation']): 'edit' | 'removal' =>
   operation === 'remove' ? 'removal' : 'edit'
 
 const changeStatesOf = (operation: PendingAllowlistPolicy['operation']): ChangeStates =>
