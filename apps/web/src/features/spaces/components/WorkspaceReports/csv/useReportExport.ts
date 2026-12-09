@@ -51,7 +51,7 @@ export const useReportExport = (spaceId: string): ReportExport => {
           csv: toCsv(toCsvRows(statement, configs)),
         })
       } catch (error) {
-        logError(Errors._662, error)
+        logError(Errors._663, error)
         setExportError(toReportsError(error))
       } finally {
         setExportingRowId(undefined)

@@ -3,8 +3,10 @@ import { http, HttpResponse } from 'msw'
 import { render, screen, waitFor } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
+import { signedInAuthState } from '@/tests/builders/authState'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import CurrencySelect, { WORKSPACE_CURRENCY_HINT } from '@/components/balances/CurrencySelect'
+import CurrencySelect from '@/components/balances/CurrencySelect'
+import { WORKSPACE_CURRENCY_HINT } from '@safe-global/views/components/balances/WorkspaceCurrencySelect/WorkspaceCurrencySelect'
 
 const mockUseHasFeature = jest.fn()
 jest.mock('@/hooks/useChains', () => ({
@@ -17,14 +19,7 @@ const renderInWorkspace = () =>
   render(<CurrencySelect />, {
     routerProps: { query: { spaceId: SPACE_ID } },
     initialReduxState: {
-      auth: {
-        sessionExpiresAt: Date.now() + 60_000,
-        landingSpaceHint: null,
-        isStoreHydrated: true,
-        cfSafeSynced: false,
-        isOidcLoginPending: false,
-        isSessionCheckPending: false,
-      },
+      auth: signedInAuthState(),
     },
   })
 

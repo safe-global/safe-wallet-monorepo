@@ -10,6 +10,7 @@ import * as useGasPriceModule from '@/hooks/useGasPrice'
 import * as useChainsModule from '@/hooks/useChains'
 import * as useSafeInfoModule from '@/hooks/useSafeInfo'
 import * as useBalancesModule from '@/hooks/useBalances'
+import * as useCurrencyModule from '@/hooks/useCurrency'
 import * as useGasTokenCandidatesModule from '../../../hooks/useGasTokenCandidates'
 import * as gatewayApi from '@/store/api/gateway'
 import { chainBuilder } from '@/tests/builders/chains'
@@ -460,6 +461,24 @@ describe('useFeesPreview', () => {
 
     expect(result.current.loading).toBe(true)
     expect(result.current.canCoverFees).toBe(true)
+  })
+
+  describe('while the Workspace currency loads', () => {
+    afterEach(() => jest.restoreAllMocks())
+
+    it('shows the gas fee as loading, with no fiat value in another currency', () => {
+      jest.spyOn(useCurrencyModule, 'default').mockReturnValue(undefined)
+      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+
+      const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+        wrapper: withSafeTx(nativeSafeTx),
+      })
+
+      expect(result.current.loading).toBe(true)
+      expect(result.current.error).toBe(false)
+      expect(result.current.canCoverFees).toBe(true)
+      expect(result.current.gasFee).toEqual({ label: 'Gas fee', currency: 'ETH' })
+    })
   })
 
   it('shows "Calculated at execution" when preview is unavailable on a multi-sig Safe (PLA-1465)', () => {

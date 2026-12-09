@@ -4,7 +4,10 @@ import { act, renderHook, waitFor } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { ELEVATION_REQUIRED_ERROR } from '@/features/oidc-auth/public/utils/elevation'
+import { Errors, logError } from '@/services/exceptions'
 import { useCurrencyChange } from './useCurrencyChange'
+
+jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
 
 const SPACE_ID = faker.string.uuid()
 const SETTINGS_URL = `${GATEWAY_URL}/v1/spaces/${SPACE_ID}/settings`
@@ -29,6 +32,8 @@ const chooseAndConfirm = async (result: ReturnType<typeof renderChange>['result'
 }
 
 describe('useCurrencyChange', () => {
+  beforeEach(() => jest.clearAllMocks())
+
   it('starts on the current currency with nothing to save', () => {
     const { result } = renderChange()
 
@@ -44,7 +49,7 @@ describe('useCurrencyChange', () => {
 
     expect(bodies).toEqual([{ currency: 'EUR' }])
     await waitFor(() => expect(result.current.isConfirming).toBe(false))
-    expect(result.current.saveFailed).toBe(false)
+    expect(result.current.saveError).toBeUndefined()
   })
 
   it('sends one request when confirm is clicked twice while saving', async () => {
@@ -58,14 +63,16 @@ describe('useCurrencyChange', () => {
     expect(bodies).toHaveLength(1)
   })
 
-  it('keeps the confirmation open with an error when the gateway refuses the currency', async () => {
-    answerPatch(() => HttpResponse.json({ message: 'Unsupported currency' }, { status: 422 }))
+  it('keeps the confirmation open with the reason and logs it when the gateway refuses the currency', async () => {
+    const message = faker.lorem.sentence()
+    answerPatch(() => HttpResponse.json({ message }, { status: 422 }))
     const { result } = renderChange()
 
     await chooseAndConfirm(result, 'EUR')
 
     expect(result.current.isConfirming).toBe(true)
-    expect(result.current.saveFailed).toBe(true)
+    expect(result.current.saveError).toBe(message)
+    expect(logError).toHaveBeenCalledWith(Errors._662, expect.objectContaining({ status: 422 }))
     expect(result.current.selected).toBe('EUR')
   })
 
@@ -76,18 +83,19 @@ describe('useCurrencyChange', () => {
     await chooseAndConfirm(result, 'EUR')
 
     expect(result.current.isConfirming).toBe(true)
-    expect(result.current.saveFailed).toBe(false)
+    expect(logError).not.toHaveBeenCalled()
+    expect(result.current.saveError).toBeUndefined()
   })
 
   it('clears the error when the confirmation closes', async () => {
-    answerPatch(() => HttpResponse.json({ message: 'Unsupported currency' }, { status: 422 }))
+    answerPatch(() => HttpResponse.json({ message: faker.lorem.sentence() }, { status: 422 }))
     const { result } = renderChange()
     await chooseAndConfirm(result, 'EUR')
 
     act(() => result.current.closeConfirmation())
 
     expect(result.current.isConfirming).toBe(false)
-    expect(result.current.saveFailed).toBe(false)
+    expect(result.current.saveError).toBeUndefined()
   })
 
   it('goes back to the current currency on cancel', () => {

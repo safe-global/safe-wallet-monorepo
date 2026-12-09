@@ -10,12 +10,14 @@ import { aggregateBalance } from './aggregateBalance'
 export const useWorkspaceTotal = (
   safeItems: SafeItem[],
   currency: string | undefined,
-): { total: number; isLoading: boolean } => {
+): { total: number; isLoading: boolean; isError: boolean } => {
   const { configs } = useChains()
   // currentData, not data: data keeps the previous Safes' result while the new list loads, which summed to $0
-  const { currentData: overviews, isFetching } = useGetMultipleSafeOverviewsQuery(
-    currency ? { safes: safeItems, currency } : skipToken,
-  )
+  const {
+    currentData: overviews,
+    isFetching,
+    isError,
+  } = useGetMultipleSafeOverviewsQuery(currency ? { safes: safeItems, currency } : skipToken)
   const summaries = usePortfolioSummaries(safeItems, currency)
   const testnetChainIds = useMemo(
     () => new Set(configs.filter((config) => config.isTestnet).map((config) => config.chainId)),
@@ -25,5 +27,7 @@ export const useWorkspaceTotal = (
   return {
     total: aggregateBalance(safeItems, overviews, summaries, testnetChainIds),
     isLoading: !currency || (isFetching && !overviews) || summaries.isLoading,
+    // The query drops each Safe it cannot read, so no overview for any Safe is a failure, not a 0 balance
+    isError: (isError && !overviews) || (safeItems.length > 0 && overviews?.length === 0),
   }
 }
