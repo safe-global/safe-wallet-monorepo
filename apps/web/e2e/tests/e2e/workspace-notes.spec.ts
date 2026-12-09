@@ -27,6 +27,7 @@ test.describe('Workspace notes', { tag: '@e2e' }, () => {
     const safe = await seedSafe(journey, { owners: ['alice', 'bob'], threshold: 2 })
     await waitForNativeBalance(safe)
     const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe }, notesPlan(true))
+    const author = workspace.session
     const member = await seedWorkspaceMember(workspace, MEMBER_NAME)
 
     const queue = new WorkspaceTransactionsPage(safePage)
@@ -53,7 +54,7 @@ test.describe('Workspace notes', { tag: '@e2e' }, () => {
     await expect(notes.block).toContainText(NOTE)
     await expect(notes.deleteButton).toBeHidden()
 
-    await signInWithEmail(safePage, workspace.session.email)
+    await signInWithEmail(safePage, author.email)
     await journey.connectAs('alice')
     await notes.openTransaction(safe.prefixedAddress, proposed.id, workspace.id)
     await notes.delete()
