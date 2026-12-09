@@ -6,7 +6,7 @@ type AllTokens = NonNullable<SpaceAssetsToolbarProps['tokens']>['allTokens']
 
 const withTokens = (allTokens?: AllTokens, hideDust = { hideDust: true, onToggleHideDust: jest.fn() }) => ({
   ...hideDust,
-  hideDustHint: 'Hide tokens with a value less than $0.01',
+  dustThreshold: 0.01,
   allTokens,
 })
 

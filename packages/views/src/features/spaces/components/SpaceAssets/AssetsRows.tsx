@@ -34,14 +34,14 @@ export type AssetShare = { label: string; ratio: number }
 
 const Share = ({ share, symbol }: { share?: AssetShare; symbol: string }) =>
   share ? (
-    <span className="flex items-center justify-end gap-2" title={`Share of ${symbol} across the Space`}>
+    <span className="flex min-w-0 items-center justify-end gap-2" title={`Share of the ${symbol} shown`}>
       <span aria-hidden="true" className="h-1 w-8 shrink-0 overflow-hidden rounded-full bg-muted">
         <span
           className="block h-full rounded-full bg-foreground"
           style={{ width: `${Math.min(Math.max(share.ratio, 0), 1) * 100}%` }}
         />
       </span>
-      {share.label}
+      <span className="shrink-0">{share.label}</span>
     </span>
   ) : null
 
@@ -86,7 +86,6 @@ const HolderRow = ({ holder, symbol }: { holder: AssetHolder; symbol: string }) 
                   <NextLink
                     href={holder.href}
                     aria-label={`Open ${name}`}
-                    onClick={(event) => event.stopPropagation()}
                     className="flex shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
                     <ArrowUpRight aria-hidden="true" className="size-3.5" />

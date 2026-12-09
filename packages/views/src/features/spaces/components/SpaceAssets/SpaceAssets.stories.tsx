@@ -10,7 +10,7 @@ import SpaceAssetsTotals from './SpaceAssetsTotals'
 import { SpaceAssetsEmpty, SpaceAssetsLoadError, SpaceAssetsNoMatches } from './SpaceAssetsStates'
 
 const TREASURY = '0x8675B754342754A30A2AeF474D114d8460bca19b'
-const OPERATIONS = '0xA77DE01e157f9f57C7c4A326eeEaf0BDD2CFcD01'
+const OPERATIONS = '0xa77dE01e157F9f57c7c4A326eEeaF0BDD2CFcd01'
 const ETHEREUM = { chainId: '1', chainName: 'Ethereum', chainLogoUri: null, shortName: 'eth' }
 const GNOSIS = { chainId: '100', chainName: 'Gnosis Chain', chainLogoUri: null, shortName: 'gno' }
 const BASE = { chainId: '8453', chainName: 'Base', chainLogoUri: null, shortName: 'base' }
@@ -194,7 +194,7 @@ export const ToolbarWithFilters: Story = {
       tokens={{
         hideDust: true,
         onToggleHideDust: fn(),
-        hideDustHint: 'Hide tokens with a value less than $0.01',
+        dustThreshold: 0.01,
         allTokens: { showAll: false, onToggleShowAll: fn(), learnMoreHref: 'https://help.safe.global' },
       }}
     />
