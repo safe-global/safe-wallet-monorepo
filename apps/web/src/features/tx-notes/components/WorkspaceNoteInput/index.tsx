@@ -2,10 +2,15 @@ import { useCallback } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import WorkspaceNoteField from '@safe-global/views/features/tx-notes/components/WorkspaceNoteField'
 import { MODALS_EVENTS } from '@/services/analytics/events/modals'
+import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
+import { UpgradeLocation } from '@/services/analytics/mixpanel-events'
+import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import { trackEvent } from '@/services/analytics'
+import useChainId from '@/hooks/useChainId'
 import { AppRoutes } from '@/config/routes'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES, WORKSPACE_NOTE_MAX_LENGTH } from '../../constants'
 import type { WorkspaceNoteAccessState } from '../../types'
+import { notesUpgradePrompt, trackNotesUpgradeClick } from '../../services/noteTracking'
 
 export default function WorkspaceNoteInput({
   onChange,
@@ -17,6 +22,9 @@ export default function WorkspaceNoteInput({
   defaultValue?: string
 }) {
   const { access, spaceId, workspaceName, planName, outsideSigners } = accessState
+  const chainId = useChainId()
+  const prompt = notesUpgradePrompt(UpgradeLocation.TX_FLOW_NOTE, chainId)
+  useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt, access === 'lockedPlan' || access === 'noWorkspace')
   const {
     control,
     watch,
@@ -61,6 +69,7 @@ export default function WorkspaceNoteInput({
             onBlur()
           }}
           exploreHref={AppRoutes.welcome.spaces}
+          onUpgradeClick={() => trackNotesUpgradeClick(prompt)}
           membersHref={{ pathname: AppRoutes.spaces.members, query: spaceId ? { spaceId } : undefined }}
           workspaceName={workspaceName}
           planName={planName}

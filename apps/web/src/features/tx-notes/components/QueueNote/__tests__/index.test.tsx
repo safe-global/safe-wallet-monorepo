@@ -2,14 +2,29 @@ import { faker } from '@faker-js/faker'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import { hiddenWorkspaceNoteBuilder, workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
+import { trackEvent } from '@/services/analytics'
+import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
+import {
+  MixpanelEventParams,
+  PlanSelectionEntryPoint,
+  UpgradeFeature,
+  UpgradeLocation,
+} from '@/services/analytics/mixpanel-events'
 import QueueNote from '..'
 
+jest.mock('@/services/analytics', () => ({ ...jest.requireActual('@/services/analytics'), trackEvent: jest.fn() }))
+
 const SPACE_ID = faker.string.uuid()
+const CHAIN_ID = faker.string.numeric(3)
 
 const renderNote = (note: WorkspaceNoteDto | null, props: { href?: string; showText?: boolean } = {}) =>
-  render(<QueueNote note={note} spaceId={SPACE_ID} nonce={7} {...props} />)
+  render(<QueueNote note={note} spaceId={SPACE_ID} chainId={CHAIN_ID} nonce={7} {...props} />)
 
 describe('QueueNote', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
   it('renders nothing for a transaction without a note', () => {
     const { container } = renderNote(null)
 
@@ -61,5 +76,20 @@ describe('QueueNote', () => {
     const link = screen.getByRole('link', { name: 'Hidden note for transaction 7. Upgrade to Pro to read.' })
     expect(link).toHaveAttribute('href', `/spaces/plans?spaceId=${SPACE_ID}`)
     expect(screen.getByTestId('queue-note')).toHaveTextContent('')
+  })
+
+  it('tracks the start of plan selection from the lock of a hidden note, without tracking the note as viewed', () => {
+    renderNote(hiddenWorkspaceNoteBuilder().build())
+
+    fireEvent.click(screen.getByRole('link', { name: 'Hidden note for transaction 7. Upgrade to Pro to read.' }))
+
+    expect(trackEvent).toHaveBeenCalledTimes(1)
+    expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, {
+      [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
+      [MixpanelEventParams.FEATURE]: UpgradeFeature.WORKSPACE_NOTES,
+      [MixpanelEventParams.LOCATION]: UpgradeLocation.WORKSPACE_QUEUE_NOTE,
+      [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
+      [MixpanelEventParams.WORKSPACE_PRO]: false,
+    })
   })
 })
