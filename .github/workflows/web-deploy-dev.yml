@@ -182,7 +182,7 @@ jobs:
           path: apps/web/out/storybook
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           # PR and release branch previews use their own role, which can only write previews.
           role-to-assume: >-
