@@ -49,8 +49,7 @@ describe('registerServiceWorker', () => {
     expect(logger.warn).not.toHaveBeenCalled()
   })
 
-  it('does nothing when serviceWorker is not supported (e.g. some private-browsing modes)', async () => {
-    // `'serviceWorker' in navigator` is a key check, so "unsupported" means deleting the property.
+  it('does nothing when navigator has no serviceWorker property (e.g. some private-browsing modes)', async () => {
     delete (navigator as unknown as { serviceWorker?: unknown }).serviceWorker
 
     await expect(registerServiceWorker()).resolves.toBeUndefined()
@@ -84,8 +83,7 @@ describe('registerServiceWorker', () => {
     expect(logger.info).toHaveBeenCalledWith('Service worker registration failed', { error: abortError.message })
   })
 
-  it('catches the TypeError from a WebView stub registration and logs it at info level', async () => {
-    // In-app WebViews resolve register() with an object that has no addEventListener.
+  it('catches the TypeError when an in-app WebView registers an object with no addEventListener', async () => {
     mockServiceWorkerContainer(jest.fn().mockResolvedValue({}))
 
     await expect(registerServiceWorker()).resolves.toBeUndefined()

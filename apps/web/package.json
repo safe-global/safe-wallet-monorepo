@@ -41,7 +41,6 @@
     "test:visual:ci": "cross-env TZ=UTC test-storybook --url http://localhost:6006 --ci",
     "test:visual:update": "cross-env TZ=UTC test-storybook --url http://localhost:6006 -u",
     "generate:storybook-tests": "node scripts/generate-storybook-tests.cjs",
-    "integrity": "node scripts/integrity-hashes.cjs",
     "storybook:generate-coverage": "npx tsx ../../scripts/storybook/generate-storybook-coverage.ts && prettier -w .storybook/COVERAGE.md",
     "storybook:sweep": "npx tsx ../../scripts/storybook/render-sweep.ts"
   },
