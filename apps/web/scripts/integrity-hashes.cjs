@@ -83,6 +83,44 @@ function processAllHtmlFiles(dirPath, manifestScriptPath) {
   return totalProcessed
 }
 
+const SRI_LOOKUP_MARKER = 'window.__CHUNK_SRI_MANIFEST'
+// Matches the Turbopack runtime's chunk loader: `n=document.createElement("script");n.crossOrigin=null,n.src=t,`
+const TURBOPACK_SCRIPT_LOADER = /(\w+)=document\.createElement\("script"\);((?:\1\.\w+=[^,;]+,)*)\1\.src=(\w+)([,;])/g
+
+/**
+ * Patch the Turbopack runtime so dynamically loaded chunks get an `integrity` attribute
+ * from `window.__CHUNK_SRI_MANIFEST`. Runs before hashing so the manifest covers the patched runtime.
+ * Idempotent: an already patched runtime is left unchanged.
+ */
+function patchTurbopackRuntime() {
+  const runtimeFiles = fs.readdirSync(CHUNKS_DIR).filter((name) => /^turbopack-.*\.js$/.test(name))
+  if (runtimeFiles.length === 0) {
+    throw new Error(`No Turbopack runtime (turbopack-*.js) found in ${CHUNKS_DIR}. Run this after \`next build\`.`)
+  }
+
+  for (const name of runtimeFiles) {
+    const filePath = path.join(CHUNKS_DIR, name)
+    const content = fs.readFileSync(filePath, 'utf8')
+    if (content.includes(SRI_LOOKUP_MARKER)) continue
+
+    const loaderCount = (content.match(TURBOPACK_SCRIPT_LOADER) || []).length
+    if (loaderCount !== 1) {
+      throw new Error(
+        `Expected one script chunk loader in ${filePath}, found ${loaderCount}. ` +
+          'The Turbopack runtime changed; update TURBOPACK_SCRIPT_LOADER.',
+      )
+    }
+    const patched = content.replace(
+      TURBOPACK_SCRIPT_LOADER,
+      (_, el, assignments, url, end) =>
+        `${el}=document.createElement("script");${assignments}${el}.src=${url},` +
+        `${SRI_LOOKUP_MARKER}&&${SRI_LOOKUP_MARKER}[${url}]&&(${el}.integrity=${SRI_LOOKUP_MARKER}[${url}])${end}`,
+    )
+    fs.writeFileSync(filePath, patched, 'utf8')
+    console.log(`Patched the Turbopack runtime for SRI: ${name}`)
+  }
+}
+
 /**
  * Generate chunk SRI manifest from actual files on disk
  * This runs AFTER Next.js export to ensure hashes match the final files
@@ -178,6 +216,8 @@ function writeChunkManifest(manifest) {
  */
 function main() {
   console.log('Generating SRI hashes from built files...')
+
+  patchTurbopackRuntime()
 
   // 1. Generate chunk manifest from actual files on disk (after Next.js export)
   const chunkManifest = generateChunkManifest()

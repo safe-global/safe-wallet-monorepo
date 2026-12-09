@@ -179,14 +179,9 @@ tags:
 # ============================================
 
 # Verify Safe contract version shown
-# Footer shows implementation name and version info
-# Check icon indicates latest version
+# "Latest version" depends on the staging chain config; Settings.test.tsx covers the check icon
 - assertVisible:
-    id: 'check-icon'
-
-# Verify version text displayed (e.g., "SafeL2 1.4.1 (Latest version)")
-- assertVisible:
-    text: '.*(Latest version|SafeL2|Safe).*'
+    text: 'SafeL2 1\.4\.1 \((Latest version|New version is available: .+)\)'
 
 # ============================================
 # General Section Verification
