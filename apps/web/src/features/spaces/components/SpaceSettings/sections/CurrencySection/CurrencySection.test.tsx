@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { render, screen } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
-import { LOAD_ERROR } from '@safe-global/views/features/spaces/components/SpaceSettings/CurrencySection'
+import { LOAD_ERROR } from '@safe-global/views/features/spaces/components/SpaceSettings/CurrencySection/CurrencySection'
 import CurrencySection from './CurrencySection'
 
 const SPACE_ID = faker.string.uuid()

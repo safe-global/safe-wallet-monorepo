@@ -4,7 +4,7 @@ import {
   CurrencySection as CurrencySectionView,
   CurrencySectionLoadFailed,
   type CurrencySectionProps,
-} from '@safe-global/views/features/spaces/components/SpaceSettings/CurrencySection'
+} from '@safe-global/views/features/spaces/components/SpaceSettings/CurrencySection/CurrencySection'
 import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
