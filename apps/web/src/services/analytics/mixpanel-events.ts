@@ -121,6 +121,8 @@ export enum MixpanelEvent {
   FREE_ACCESS_REMINDER_VIEWED = 'Free Access Reminder Viewed',
   WORKSPACE_LOCKED_VIEWED = 'Workspace Locked Viewed',
   UPGRADE_PROMPT_VIEWED = 'Upgrade Prompt Viewed',
+  WORKSPACE_NOTE_ADDED = 'Workspace Note Added',
+  WORKSPACE_NOTE_VIEWED = 'Workspace Note Viewed',
   LOOKALIKE_ADDRESS_WARNING_SHOWN = 'Look-alike Address Warning Shown',
   LOOKALIKE_ADDRESS_WARNING_CONTINUED = 'Look-alike Address Warning Continued',
   LOOKALIKE_ADDRESS_WARNING_DISMISSED = 'Look-alike Address Warning Dismissed',
@@ -154,6 +156,7 @@ export enum UpgradeFeature {
   SAFE_SHIELD_CHECKS = 'safe_shield_checks',
   SPONSORED_TX = 'sponsored_tx',
   SAFE_ACCOUNTS_LIMIT = 'safe_accounts_limit',
+  WORKSPACE_NOTES = 'workspace_notes',
 }
 
 /** Where a look-alike address warning was shown. */
@@ -169,6 +172,9 @@ export enum UpgradeLocation {
   TX_FLOW_SAFE_SHIELD = 'tx_flow_safe_shield',
   TX_FLOW_GAS = 'tx_flow_gas',
   SAFE_ACCOUNTS_PAGE = 'safe_accounts_page',
+  TX_FLOW_NOTE = 'tx_flow_note',
+  TX_DETAILS_NOTE = 'tx_details_note',
+  WORKSPACE_QUEUE_NOTE = 'workspace_queue_note',
 }
 
 /** Where a plan can be chosen or compared. */
@@ -322,6 +328,7 @@ export enum MixpanelEventParams {
   AMOUNT_DUE = 'Amount Due',
   OUTCOME = 'Outcome',
   FEATURE = 'Feature',
+  WORKSPACE_PRO = 'Workspace Pro',
   SPONSORED_REMAINING = 'Sponsored Remaining',
   SPONSORED_QUOTA = 'Sponsored Quota',
   DEFAULT_SEATS = 'Default Seats',
