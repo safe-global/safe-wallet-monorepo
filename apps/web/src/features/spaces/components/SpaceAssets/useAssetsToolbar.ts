@@ -4,6 +4,12 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import type { SpaceAssetsToolbarProps } from '@safe-global/views/features/spaces/components/SpaceAssets/SpaceAssetsToolbar'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useChains from '@/hooks/useChains'
+import { useAppDispatch, useAppSelector } from '@/store'
+import { selectTokenList, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import { HelpCenterArticle } from '@safe-global/utils/config/constants'
+import { trackEvent } from '@/services/analytics'
+import { ASSETS_EVENTS } from '@/services/analytics/events/assets'
+import { isTrustedTokenList } from '@/utils/tokenList'
 import { NO_ASSETS_FILTERS, type AssetsFilters, type AssetsSafe } from './utils'
 
 const toggle = <T>(values: T[], value: T, isSame: (a: T, b: T) => boolean = Object.is): T[] =>
@@ -19,6 +25,8 @@ export const useAssetsToolbar = (
 ): Omit<SpaceAssetsToolbarProps, 'search'> => {
   const getName = useSafeNameResolver()
   const { configs } = useChains()
+  const tokenList = useAppSelector(selectTokenList)
+  const dispatch = useAppDispatch()
 
   return useMemo(() => {
     const safeOptions = safes.map(({ address, chainIds }) => ({
@@ -40,7 +48,22 @@ export const useAssetsToolbar = (
       }
     })
 
+    const canHideSpam = chainIds.some((chainId) => {
+      const chain = configs.find((config) => config.chainId === chainId)
+      return !!chain && isTrustedTokenList(chain, TOKEN_LISTS.TRUSTED)
+    })
+
     return {
+      tokens: canHideSpam
+        ? {
+            showAll: tokenList === TOKEN_LISTS.ALL,
+            onToggleShowAll: (showAll: boolean) => {
+              dispatch(setTokenList(showAll ? TOKEN_LISTS.ALL : TOKEN_LISTS.TRUSTED))
+              trackEvent(showAll ? ASSETS_EVENTS.SHOW_ALL_TOKENS : ASSETS_EVENTS.SHOW_DEFAULT_TOKENS)
+            },
+            learnMoreHref: HelpCenterArticle.SPAM_TOKENS,
+          }
+        : undefined,
       safe: {
         options: safeOptions,
         note: 'Sorted as in your Safe accounts',
@@ -61,5 +84,5 @@ export const useAssetsToolbar = (
       onRemove: (filter) => onChange({ ...filters, [filter]: [] }),
       onClear: () => onChange(NO_ASSETS_FILTERS),
     }
-  }, [safes, filters, onChange, getName, configs])
+  }, [safes, filters, onChange, getName, configs, tokenList, dispatch])
 }

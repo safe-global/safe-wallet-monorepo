@@ -1,11 +1,47 @@
 import { faker } from '@faker-js/faker'
-import { renderHook } from '@/tests/test-utils'
+import { FEATURES } from '@safe-global/utils/utils/chains'
+import { act, renderHook } from '@/tests/test-utils'
+import { chainBuilder } from '@/tests/builders/chains'
+import { initialState as initialSettings, TOKEN_LISTS } from '@/store/settingsSlice'
+import { getStoreInstance } from '@/store'
+import { ASSETS_EVENTS } from '@/services/analytics/events/assets'
 import { useAssetsToolbar } from './useAssetsToolbar'
 
 jest.mock('@/hooks/useAllAddressBooks', () => ({ useSafeNameResolver: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: () => ({ configs: [] }) }))
+jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn() }))
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
+}))
+
+const mockTrackEvent = jest.fn()
 
 const mockUseSafeNameResolver = jest.requireMock('@/hooks/useAllAddressBooks').useSafeNameResolver as jest.Mock
+const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
+
+const NO_FILTERS = { safes: [], chainIds: [] }
+
+const SPAM_FILTER = [FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST]
+
+const givenChains = (...featuresPerChain: FEATURES[][]) =>
+  mockUseChains.mockReturnValue({
+    configs: featuresPerChain.map((features, index) =>
+      chainBuilder()
+        .with({ chainId: String(index + 1), features })
+        .build(),
+    ),
+  })
+
+const renderToolbar = (tokenList?: TOKEN_LISTS, chainIds = ['1']) =>
+  renderHook(() => useAssetsToolbar([{ address: faker.finance.ethereumAddress(), chainIds }], NO_FILTERS, jest.fn()), {
+    initialReduxState: { settings: { ...initialSettings, tokenList } } as never,
+  })
+
+beforeEach(() => {
+  mockTrackEvent.mockClear()
+  mockUseSafeNameResolver.mockReturnValue(() => '')
+  mockUseChains.mockReturnValue({ configs: [] })
+})
 
 describe('useAssetsToolbar', () => {
   it('names a chosen Safe in its chip from the Workspace address book of its network', () => {
@@ -17,5 +53,72 @@ describe('useAssetsToolbar', () => {
     )
 
     expect(result.current.chips.safes).toEqual([{ safeAddress: address, name: 'Treasury' }])
+  })
+})
+
+describe('useAssetsToolbar spam filter', () => {
+  it('leaves spam tokens out by default, as the Safe Assets page does', () => {
+    givenChains(SPAM_FILTER)
+
+    const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
+
+    expect(result.current.tokens?.showAll).toBe(false)
+  })
+
+  it('leaves spam tokens out when no token list was ever chosen, as the balance requests do', () => {
+    givenChains(SPAM_FILTER)
+
+    const { result } = renderToolbar(undefined)
+
+    expect(result.current.tokens?.showAll).toBe(false)
+  })
+
+  it('saves "all tokens" for every Safe page once the switch is turned on', () => {
+    givenChains(SPAM_FILTER)
+    const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
+
+    act(() => result.current.tokens?.onToggleShowAll(true))
+
+    expect(getStoreInstance().getState().settings.tokenList).toBe(TOKEN_LISTS.ALL)
+    expect(result.current.tokens?.showAll).toBe(true)
+  })
+
+  it('saves the default tokens once the switch is turned off', () => {
+    givenChains(SPAM_FILTER)
+    const { result } = renderToolbar(TOKEN_LISTS.ALL)
+
+    act(() => result.current.tokens?.onToggleShowAll(false))
+
+    expect(getStoreInstance().getState().settings.tokenList).toBe(TOKEN_LISTS.TRUSTED)
+  })
+
+  it('tracks the switch with the Safe Assets page events', () => {
+    givenChains(SPAM_FILTER)
+    const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
+
+    act(() => result.current.tokens?.onToggleShowAll(true))
+    act(() => result.current.tokens?.onToggleShowAll(false))
+
+    expect(mockTrackEvent.mock.calls).toEqual([[ASSETS_EVENTS.SHOW_ALL_TOKENS], [ASSETS_EVENTS.SHOW_DEFAULT_TOKENS]])
+  })
+
+  it('shows the switch when only some networks of the Workspace can leave spam tokens out', () => {
+    givenChains([], SPAM_FILTER)
+
+    const { result } = renderToolbar(TOKEN_LISTS.TRUSTED, ['1', '2'])
+
+    expect(result.current.tokens).toBeDefined()
+  })
+
+  it('has no switch when no network has a default token list', () => {
+    givenChains([FEATURES.PORTFOLIO_ENDPOINT])
+
+    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens).toBeUndefined()
+  })
+
+  it('has no switch when no network reads the portfolio, which is where spam is left out', () => {
+    givenChains([FEATURES.DEFAULT_TOKENLIST])
+
+    expect(renderToolbar(TOKEN_LISTS.TRUSTED).result.current.tokens).toBeUndefined()
   })
 })

@@ -156,6 +156,7 @@ export const ToolbarWithFilters: Story = {
           className="min-w-0 flex-1"
         />
       }
+      tokens={{ showAll: false, onToggleShowAll: fn(), learnMoreHref: 'https://help.safe.global' }}
     />
   ),
 }
