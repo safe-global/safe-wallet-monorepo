@@ -1,155 +1,226 @@
 import { faker } from '@faker-js/faker'
-import type { DelegatePage } from '@safe-global/store/gateway/AUTO_GENERATED/delegates'
+import { delay, http, HttpResponse } from 'msw'
 import { FEATURES } from '@safe-global/utils/utils/chains'
+import { GATEWAY_URL } from '@/config/gateway'
 import { chainBuilder } from '@/tests/builders/chains'
 import { mockWallet } from '@/tests/mocks/hooks'
-import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
+import { server } from '@/tests/server'
+import { advanceClock, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { useIsWalletProposerOfSafe } from '../useIsWalletProposerOfSafe'
 
 jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ useChain: jest.fn() }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/delegates'),
-  useDelegatesGetDelegatesV2Query: jest.fn(),
-  useDelegatesGetDelegatesV3Query: jest.fn(),
-}))
+jest.mock('@/hooks/useChains', () => ({ useChain: jest.fn(), useHasFeature: jest.fn() }))
 
-const { useDelegatesGetDelegatesV2Query, useDelegatesGetDelegatesV3Query } = jest.requireMock<
-  Record<'useDelegatesGetDelegatesV2Query' | 'useDelegatesGetDelegatesV3Query', jest.Mock>
->('@safe-global/store/gateway/AUTO_GENERATED/delegates')
 const { useChain } = jest.requireMock<Record<'useChain', jest.Mock>>('@/hooks/useChains')
-
-const safe = { chainId: '1', address: fakerChecksummedAddress() }
-const queryArg = { chainId: safe.chainId, safe: safe.address }
-
-const transactionServiceChain = () => chainBuilder().with({ chainId: safe.chainId, features: [] }).build()
-const queueServiceChain = () =>
-  chainBuilder()
-    .with({ chainId: safe.chainId, features: [FEATURES.QUEUE_SERVICE] })
-    .build()
-
-const delegatesPage = (delegate: string): DelegatePage => ({
-  results: [{ delegate, delegator: fakerChecksummedAddress(), label: faker.word.noun() }],
-})
 
 describe('useIsWalletProposerOfSafe', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    useDelegatesGetDelegatesV2Query.mockReturnValue({ currentData: undefined, isError: false })
-    useDelegatesGetDelegatesV3Query.mockReturnValue({ currentData: undefined, isError: false })
   })
 
-  it('should, when the connected wallet is a delegate of the Safe, return true', () => {
+  it('should, when the queue service lists the connected wallet as a proposer of the Safe, return true', async () => {
     const walletAddress = fakerChecksummedAddress()
+    const safe = { chainId: '1', address: fakerChecksummedAddress() }
+    const queueServiceChain = chainBuilder()
+      .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
+      .build()
     mockWallet({ address: walletAddress })
-    useChain.mockReturnValue(transactionServiceChain())
-    useDelegatesGetDelegatesV2Query.mockReturnValue({ currentData: delegatesPage(walletAddress), isError: false })
+    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposersOf = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, ({ request }) => {
+        requestedProposersOf(new URL(request.url).searchParams.get('safe'))
+        return HttpResponse.json({
+          results: [{ delegate: walletAddress, delegator: fakerChecksummedAddress(), label: faker.word.noun() }],
+        })
+      }),
+    )
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
 
-    expect(result.current).toBe(true)
+    await waitFor(() => expect(result.current).toBe(true))
+    expect(requestedProposersOf).toHaveBeenCalledWith(safe.address)
   })
 
-  it('should, when a delegate matches the connected wallet in another letter case, return true', () => {
+  it('should, when the transaction service lists the connected wallet as a proposer of the Safe, return true', async () => {
     const walletAddress = fakerChecksummedAddress()
+    const safe = { chainId: '1', address: fakerChecksummedAddress() }
+    const transactionServiceChain = chainBuilder().with({ chainId: '1', features: [] }).build()
     mockWallet({ address: walletAddress })
-    useChain.mockReturnValue(transactionServiceChain())
-    useDelegatesGetDelegatesV2Query.mockReturnValue({
-      currentData: delegatesPage(walletAddress.toLowerCase()),
-      isError: false,
-    })
+    useChain.mockImplementation((chainId: string) => (chainId === '1' ? transactionServiceChain : undefined))
+    const requestedProposersOf = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/chains/1/delegates`, ({ request }) => {
+        requestedProposersOf(new URL(request.url).searchParams.get('safe'))
+        return HttpResponse.json({
+          results: [{ delegate: walletAddress, delegator: fakerChecksummedAddress(), label: faker.word.noun() }],
+        })
+      }),
+    )
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
 
-    expect(result.current).toBe(true)
+    await waitFor(() => expect(result.current).toBe(true))
+    expect(requestedProposersOf).toHaveBeenCalledWith(safe.address)
   })
 
-  it('should, when the delegates of the Safe do not include the connected wallet, return false', () => {
+  it('should, when the proposers of the Safe do not include the connected wallet, return false', async () => {
+    const safe = { chainId: '1', address: fakerChecksummedAddress() }
+    const queueServiceChain = chainBuilder()
+      .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
+      .build()
     mockWallet({ address: fakerChecksummedAddress() })
-    useChain.mockReturnValue(transactionServiceChain())
-    useDelegatesGetDelegatesV2Query.mockReturnValue({
-      currentData: delegatesPage(fakerChecksummedAddress()),
-      isError: false,
-    })
+    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    server.use(
+      http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () =>
+        HttpResponse.json({
+          results: [
+            { delegate: fakerChecksummedAddress(), delegator: fakerChecksummedAddress(), label: faker.word.noun() },
+          ],
+        }),
+      ),
+    )
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
 
-    expect(result.current).toBe(false)
+    await waitFor(() => expect(result.current).toBe(false))
   })
 
-  it('should, when the delegates have not loaded yet, return undefined', () => {
+  it('should, when the request for the proposers has no answer yet, return undefined', async () => {
+    const safe = { chainId: '1', address: fakerChecksummedAddress() }
+    const queueServiceChain = chainBuilder()
+      .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
+      .build()
     mockWallet({ address: fakerChecksummedAddress() })
-    useChain.mockReturnValue(transactionServiceChain())
-    useDelegatesGetDelegatesV2Query.mockReturnValue({ currentData: undefined, isError: false })
+    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposers = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, async () => {
+        requestedProposers()
+        await delay('infinite')
+        return HttpResponse.json({ results: [] })
+      }),
+    )
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
 
+    await waitFor(() => expect(requestedProposers).toHaveBeenCalledTimes(1))
     expect(result.current).toBeUndefined()
   })
 
-  it('should, when the delegates request failed, return false', () => {
+  it('should, when the request for the proposers fails, return false', async () => {
+    const safe = { chainId: '1', address: fakerChecksummedAddress() }
+    const queueServiceChain = chainBuilder()
+      .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
+      .build()
     mockWallet({ address: fakerChecksummedAddress() })
-    useChain.mockReturnValue(transactionServiceChain())
-    useDelegatesGetDelegatesV2Query.mockReturnValue({ currentData: undefined, isError: true })
+    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    server.use(http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => new HttpResponse(null, { status: 500 })))
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
 
-    expect(result.current).toBe(false)
+    await waitFor(() => expect(result.current).toBe(false))
   })
 
-  it('should, when the chain uses the transaction service, request the delegates of the Safe from it', () => {
-    mockWallet({ address: fakerChecksummedAddress() })
-    useChain.mockReturnValue(transactionServiceChain())
-
-    renderHook(() => useIsWalletProposerOfSafe(safe))
-
-    expect(useDelegatesGetDelegatesV2Query).toHaveBeenLastCalledWith(queryArg, { skip: false })
-    expect(useDelegatesGetDelegatesV3Query).toHaveBeenLastCalledWith(queryArg, { skip: true })
-  })
-
-  it('should, when the chain uses the queue service, request the delegates of the Safe from it', () => {
+  it('should, when told to skip, send no request and return undefined', async () => {
     const walletAddress = fakerChecksummedAddress()
+    const safe = { chainId: '1', address: fakerChecksummedAddress() }
+    const queueServiceChain = chainBuilder()
+      .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
+      .build()
     mockWallet({ address: walletAddress })
-    useChain.mockReturnValue(queueServiceChain())
-    useDelegatesGetDelegatesV3Query.mockReturnValue({ currentData: delegatesPage(walletAddress), isError: false })
-
-    const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
-
-    expect(useDelegatesGetDelegatesV3Query).toHaveBeenLastCalledWith(queryArg, { skip: false })
-    expect(useDelegatesGetDelegatesV2Query).toHaveBeenLastCalledWith(queryArg, { skip: true })
-    expect(result.current).toBe(true)
-  })
-
-  it('should, when told to skip, request no delegates and return undefined', () => {
-    mockWallet({ address: fakerChecksummedAddress() })
-    useChain.mockReturnValue(transactionServiceChain())
+    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposers = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => {
+        requestedProposers()
+        return HttpResponse.json({
+          results: [{ delegate: walletAddress, delegator: fakerChecksummedAddress(), label: faker.word.noun() }],
+        })
+      }),
+    )
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe, { skip: true }))
+    await advanceClock(1_000)
 
-    expect(useDelegatesGetDelegatesV2Query).toHaveBeenLastCalledWith(queryArg, { skip: true })
-    expect(useDelegatesGetDelegatesV3Query).toHaveBeenLastCalledWith(queryArg, { skip: true })
+    expect(requestedProposers).not.toHaveBeenCalled()
     expect(result.current).toBeUndefined()
   })
 
-  it('should, when no wallet is connected, request no delegates and return undefined', () => {
+  it('should, when no wallet is connected, send no request and return undefined', async () => {
+    const safe = { chainId: '1', address: fakerChecksummedAddress() }
+    const queueServiceChain = chainBuilder()
+      .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
+      .build()
     mockWallet(null)
-    useChain.mockReturnValue(transactionServiceChain())
+    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposers = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => {
+        requestedProposers()
+        return HttpResponse.json({ results: [] })
+      }),
+    )
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
+    await advanceClock(1_000)
 
-    expect(useDelegatesGetDelegatesV2Query).toHaveBeenLastCalledWith(queryArg, { skip: true })
-    expect(useDelegatesGetDelegatesV3Query).toHaveBeenLastCalledWith(queryArg, { skip: true })
+    expect(requestedProposers).not.toHaveBeenCalled()
     expect(result.current).toBeUndefined()
   })
 
-  it('should, when the chain has not loaded yet, request no delegates and return undefined', () => {
-    mockWallet({ address: fakerChecksummedAddress() })
+  it('should, when the chain of the Safe has not loaded yet, send no request and return undefined', async () => {
+    const walletAddress = fakerChecksummedAddress()
+    const safe = { chainId: '1', address: fakerChecksummedAddress() }
+    mockWallet({ address: walletAddress })
     useChain.mockReturnValue(undefined)
+    const requestedProposers = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/chains/1/delegates`, () => {
+        requestedProposers()
+        return HttpResponse.json({
+          results: [{ delegate: walletAddress, delegator: fakerChecksummedAddress(), label: faker.word.noun() }],
+        })
+      }),
+      http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => {
+        requestedProposers()
+        return HttpResponse.json({
+          results: [{ delegate: walletAddress, delegator: fakerChecksummedAddress(), label: faker.word.noun() }],
+        })
+      }),
+    )
 
     const { result } = renderHook(() => useIsWalletProposerOfSafe(safe))
+    await advanceClock(1_000)
 
-    expect(useDelegatesGetDelegatesV2Query).toHaveBeenLastCalledWith(queryArg, { skip: true })
-    expect(useDelegatesGetDelegatesV3Query).toHaveBeenLastCalledWith(queryArg, { skip: true })
+    expect(requestedProposers).not.toHaveBeenCalled()
+    expect(result.current).toBeUndefined()
+  })
+
+  it('should, when the Safe changes to one whose proposers have not loaded yet, return undefined', async () => {
+    const walletAddress = fakerChecksummedAddress()
+    const loadedSafe = { chainId: '1', address: fakerChecksummedAddress() }
+    const loadingSafe = { chainId: '1', address: fakerChecksummedAddress() }
+    const queueServiceChain = chainBuilder()
+      .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
+      .build()
+    mockWallet({ address: walletAddress })
+    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    server.use(
+      http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, async ({ request }) => {
+        if (new URL(request.url).searchParams.get('safe') === loadingSafe.address) await delay('infinite')
+        return HttpResponse.json({
+          results: [{ delegate: walletAddress, delegator: fakerChecksummedAddress(), label: faker.word.noun() }],
+        })
+      }),
+    )
+    const { result, rerender } = renderHook(({ safe }) => useIsWalletProposerOfSafe(safe), {
+      initialProps: { safe: loadedSafe },
+    })
+    await waitFor(() => expect(result.current).toBe(true))
+
+    rerender({ safe: loadingSafe })
+
     expect(result.current).toBeUndefined()
   })
 })

@@ -10,7 +10,6 @@ import type {
   Viewer,
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import {
-  ACTIVE_CONNECT_HELPER,
   CONNECT_TO_SIGN_LINE,
   connectHelper,
   executeLine,
@@ -20,6 +19,7 @@ import {
 import {
   APPLIED_ON_EXECUTION_LINE,
   CHANGE_IN_PROGRESS_HELPER,
+  EDIT_CONNECT_HELPER,
   LOWER_NONCE_HELPER,
   NOT_A_SIGNER_EDIT_HELPER,
   OUTCOME_TITLE,
@@ -117,7 +117,7 @@ const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefined =>
 
 const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawerState => {
   if (isChangeInProgress) return { kind: 'active', action: 'manage', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
-  if (!viewer.address) return { kind: 'active', action: 'connect', disabled: false, helper: ACTIVE_CONNECT_HELPER }
+  if (!viewer.address) return { kind: 'active', action: 'connect', disabled: false, helper: EDIT_CONNECT_HELPER }
   if (!viewer.isSigner && !viewer.isProposer) {
     return {
       kind: 'active',

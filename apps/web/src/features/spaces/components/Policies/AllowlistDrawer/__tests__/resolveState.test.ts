@@ -27,7 +27,7 @@ describe('resolveAllowlistDrawerState', () => {
   it('should ask a viewer without a wallet to connect one', () => {
     expect(resolveAllowlistDrawerState(mockActiveAllowlist(), MOCK_VIEWERS.disconnected, 'Treasury')).toMatchObject({
       action: 'connect',
-      helper: 'Connect a signer wallet to edit.',
+      helper: 'Connect a signer or proposer wallet to edit.',
     })
   })
 
@@ -69,10 +69,14 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
-  it('should ask to connect a signer wallet, when the guard waits to be removed and no wallet is connected', () => {
+  it('should ask to connect a signer or proposer wallet, when the guard waits to be removed and no wallet is connected', () => {
     expect(
       resolveAllowlistDrawerState(mockAllowlistAwaitingGuardRemoval(), MOCK_VIEWERS.disconnected, 'Treasury'),
-    ).toMatchObject({ kind: 'remove-guard', action: 'connect', helper: 'Connect a signer wallet to remove the guard.' })
+    ).toMatchObject({
+      kind: 'remove-guard',
+      action: 'connect',
+      helper: 'Connect a signer or proposer wallet to remove the guard.',
+    })
   })
 
   it('should disable removing the guard, when the wallet is neither a signer nor a proposer', () => {
@@ -442,7 +446,7 @@ describe('resolveAllowlistDrawerState', () => {
     [
       'viewer without a wallet',
       MOCK_VIEWERS.disconnected,
-      { action: 'connect', disabled: false, helper: 'Connect a signer wallet to apply the allowlist.' },
+      { action: 'connect', disabled: false, helper: 'Connect a signer or proposer wallet to apply the allowlist.' },
     ],
     [
       'wallet that is neither a signer nor a proposer',

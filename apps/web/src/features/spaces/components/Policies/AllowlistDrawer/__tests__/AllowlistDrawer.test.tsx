@@ -330,7 +330,7 @@ describe('AllowlistDrawer', () => {
     await user.click(screen.getByRole('button', { name: 'Connect wallet' }))
 
     expect(onConnectWallet).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('Connect a signer wallet to edit.')).toBeInTheDocument()
+    expect(screen.getByText('Connect a signer or proposer wallet to edit.')).toBeInTheDocument()
   })
 
   it('should offer only a disabled Edit and say why, when the wallet is neither a signer nor a proposer', () => {
