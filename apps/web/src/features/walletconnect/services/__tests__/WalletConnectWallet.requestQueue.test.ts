@@ -105,6 +105,7 @@ const walletConnectSdkInternals = (wallet: WalletConnectWallet) => {
       const message = await walletKit.core.crypto.encode(topic, request)
       walletKit.core.relayer.events.emit(RELAYER_EVENTS.message, { topic, message, publishedAt: Date.now() })
     },
+    pendingIds: () => walletKit.getPendingSessionRequests().map((request) => request.id),
   }
 }
 
@@ -131,7 +132,7 @@ const startWalletWithDApp = async () => {
     await jest.advanceTimersByTimeAsync(SETTLE_MS)
   }
 
-  return { handedOver, receive, answer, sendRequest, sendResponse }
+  return { handedOver, receive, answer, sendRequest, sendResponse, waitingInSdk: sdk.pendingIds }
 }
 
 const requestId = () => faker.number.int({ min: 1, max: 2 ** 40 })
@@ -165,23 +166,21 @@ describe('WalletConnect SDK request queue when storage writes are slower than it
     expect(dApp.handedOver).toEqual([first, next])
   })
 
-  it.failing(
-    'SDK gap, still open: hands over a request that arrives while the answered one is being deleted',
-    async () => {
-      const dApp = await startWalletWithDApp()
-      const first = requestId()
-      const next = requestId()
-      await dApp.receive(first)
+  it('SDK gap, still open: keeps a request that arrives while the answered one is being deleted, but never hands it over', async () => {
+    const dApp = await startWalletWithDApp()
+    const first = requestId()
+    const next = requestId()
+    await dApp.receive(first)
 
-      storage.writeMs = 5 * SDK_REQUEST_QUEUE_DELAY_MS
-      const responding = dApp.sendResponse(first)
-      await jest.advanceTimersByTimeAsync(SDK_REQUEST_QUEUE_DELAY_MS + 200)
-      storage.writeMs = 0
-      await dApp.sendRequest(next)
-      await jest.advanceTimersByTimeAsync(30 * SDK_REQUEST_QUEUE_DELAY_MS)
-      await responding
+    storage.writeMs = 5 * SDK_REQUEST_QUEUE_DELAY_MS
+    const responding = dApp.sendResponse(first)
+    await jest.advanceTimersByTimeAsync(SDK_REQUEST_QUEUE_DELAY_MS + 200)
+    storage.writeMs = 0
+    await dApp.sendRequest(next)
+    await jest.advanceTimersByTimeAsync(30 * SDK_REQUEST_QUEUE_DELAY_MS)
+    await responding
 
-      expect(dApp.handedOver).toEqual([first, next])
-    },
-  )
+    expect(dApp.waitingInSdk()).toEqual([next])
+    expect(dApp.handedOver).toEqual([first])
+  })
 })
