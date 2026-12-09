@@ -14,8 +14,7 @@ import {
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import { flattenSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import useChains from '@/hooks/useChains'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
+import useCurrency from '@/hooks/useCurrency'
 import { useSpaceSafes } from '../../public/hooks/useSpaceSafes'
 import useStaggeredLimit from '../../hooks/useStaggeredLimit'
 import SearchTransactions from '../SpaceTransactions/TransactionsToolbar/SearchTransactions'
@@ -52,7 +51,7 @@ const isSameReport = (a: ChainAssetsReport | undefined, b: ChainAssetsReport) =>
 
 const SpaceAssets = (): ReactElement => {
   const { allSafes, isLoading, isError, refetch } = useSpaceSafes()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { configs } = useChains()
   const getName = useSafeNameResolver()
   const [filters, setFilters] = useState<AssetsFilters>(NO_ASSETS_FILTERS)
@@ -159,10 +158,10 @@ const SpaceAssets = (): ReactElement => {
       ))}
 
       <SpaceAssetsTotals
-        total={formatCurrency(summary.tokens + summary.positions, currency)}
-        tokens={formatCurrency(summary.tokens, currency)}
-        positions={formatCurrency(summary.positions, currency)}
-        isLoading={isLoadingAssets && holdings.length === 0}
+        total={currency ? formatCurrency(summary.tokens + summary.positions, currency) : ''}
+        tokens={currency ? formatCurrency(summary.tokens, currency) : ''}
+        positions={currency ? formatCurrency(summary.positions, currency) : ''}
+        isLoading={!currency || (isLoadingAssets && holdings.length === 0)}
         isPartial={isPartial}
       />
 
