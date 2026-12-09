@@ -140,6 +140,36 @@ describe('SuccessScreen', () => {
     expect(screen.getByTestId('transaction-status')).toHaveTextContent('Transaction is now processing')
   })
 
+  it('should offer Finish at once, when the flow does not hold it', () => {
+    render(<SuccessScreen txId={TX_ID} />, { initialReduxState: { pendingTxs: processingTxs } })
+
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeEnabled()
+  })
+
+  it('should hold Finish while the flow says its change is not served yet, and release it once it is', () => {
+    let isHeld = true
+    const renderFinish = (finish: (isHeld: boolean) => React.ReactElement) => finish(isHeld)
+    const view = render(<SuccessScreen txId={TX_ID} renderFinish={renderFinish} />, {
+      initialReduxState: { pendingTxs: processingTxs },
+    })
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled()
+
+    isHeld = false
+    view.rerender(<SuccessScreen txId={TX_ID} renderFinish={renderFinish} />)
+
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeEnabled()
+  })
+
+  it('should offer Finish despite the hold, when the transaction failed', () => {
+    render(<SuccessScreen txId={TX_ID} renderFinish={(finish) => finish(true)} />, {
+      initialReduxState: { pendingTxs: processingTxs },
+    })
+
+    dispatchReverted(TX_ID)
+
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeEnabled()
+  })
+
   it('leaves the processing status for the error status when the transaction reverts', () => {
     render(<SuccessScreen txId={TX_ID} />, { initialReduxState: { pendingTxs: processingTxs } })
 

@@ -27,14 +27,18 @@ import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProv
 import type { SafeScopeTarget } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { useUrlSpaceId, withSpaceId } from '@/hooks/useUrlSpaceId'
 
+/** Wraps "Finish", so a flow can hold it until what its transaction changed is served. */
+export type RenderFinish = (finish: (isHeld: boolean) => ReactElement) => ReactElement
+
 interface ContentProps {
   /** The ID assigned to the transaction in the client-gateway */
   txId?: string
   /** For module transaction, pass the transaction hash while the `txId` is not yet available */
   txHash?: string
+  renderFinish?: RenderFinish
 }
 
-const SuccessScreenContent = ({ txId, txHash }: ContentProps) => {
+const SuccessScreenContent = ({ txId, txHash, renderFinish }: ContentProps) => {
   const [localTxHash, setLocalTxHash] = useState<string | undefined>(txHash)
   const [error, setError] = useState<Error>()
   const hasSucceededRef = useRef(false)
@@ -95,6 +99,19 @@ const SuccessScreenContent = ({ txId, txHash }: ContentProps) => {
   // A known error wins over any pending status: the tx is already mined, so it can neither keep
   // processing nor be sped up
   const displayedStatus = error ? undefined : status
+
+  // A failed transaction changes nothing that could still be served.
+  const finish = (isHeld: boolean): ReactElement => (
+    <Button
+      data-testid="finish-transaction-btn"
+      variant="default"
+      size="sm"
+      onClick={onClose}
+      disabled={isHeld && !error}
+    >
+      Finish
+    </Button>
+  )
 
   let StatusComponent
   switch (displayedStatus) {
@@ -168,10 +185,10 @@ const SuccessScreenContent = ({ txId, txHash }: ContentProps) => {
                 Go to Nested Safe
               </Button>
             </Track>
+          ) : renderFinish ? (
+            renderFinish(finish)
           ) : (
-            <Button data-testid="finish-transaction-btn" variant="default" size="sm" onClick={onClose}>
-              Finish
-            </Button>
+            finish(false)
           ))}
       </div>
     </div>

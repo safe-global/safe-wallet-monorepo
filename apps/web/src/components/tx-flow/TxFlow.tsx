@@ -44,6 +44,7 @@ type TxFlowProps<T extends unknown> = {
   isBatch?: TxFlowProviderProps<T>['isBatch']
   isBatchable?: TxFlowProviderProps<T>['isBatchable']
   declared?: TxFlowProviderProps<T>['declared']
+  renderFinish?: TxFlowProviderProps<T>['renderFinish']
   ReviewTransactionComponent?: ComponentType<ReviewTransactionProps>
   eventCategory?: string
   /** Prototype stories: opens the flow on a later step, with `initialData` filled */
@@ -68,6 +69,7 @@ export const TxFlow = <T extends unknown>({
   isBatch,
   isBatchable,
   declared,
+  renderFinish,
   ReviewTransactionComponent = ReviewTransaction,
   eventCategory,
   initialStep,
@@ -123,6 +125,7 @@ export const TxFlow = <T extends unknown>({
               isBatchable={isBatchable}
               declared={declared}
               onContinueToExecute={handleContinueToExecute}
+              renderFinish={renderFinish}
             >
               <FeePayerProvider>
                 <WorkspaceNoteDraftProvider>
