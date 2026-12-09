@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { delay, http, HttpResponse } from 'msw'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
-import { cgwApi, useSpaceSettingsGetV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { useSpaceSettingsGetV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { getStoreInstance } from '@/store'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
@@ -86,9 +86,9 @@ describe('useCurrency', () => {
     const { result } = renderCurrency({ spaceId: SPACE_ID })
 
     expect(result.current).toBe('gbp')
-    // A query that is not skipped starts when the hook mounts, so an uninitialized one asked for nothing
-    const settings = cgwApi.endpoints.spaceSettingsGetV1.select({ spaceId: SPACE_ID })(getStoreInstance().getState())
-    expect(settings.isUninitialized).toBe(true)
+    // A query that is not skipped is in the cache once the hook mounts, so none there asked for nothing
+    const queries = Object.keys(getStoreInstance().getState().api.queries)
+    expect(queries.filter((key) => key.startsWith('spaceSettingsGetV1'))).toEqual([])
   })
 
   it('falls back to the user currency when the Workspace settings cannot be read', async () => {
