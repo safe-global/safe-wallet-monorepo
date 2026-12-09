@@ -3,7 +3,7 @@ import type { WalletKitTypes } from '@reown/walletkit'
 import useChains from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { capitalize } from '@safe-global/utils/utils/formatters'
-import { getPeerName, isBlockedBridge, isWarnedBridge } from '../../services/utils'
+import { getPeerName, getProposalOrigin, isBlockedBridge, isWarnedBridge } from '../../services/utils'
 import { BRAND_NAME } from '@/config/constants'
 
 const NAME_FALLBACK = 'this dApp'
@@ -56,7 +56,7 @@ export const useCompatibilityWarning = (
 
   return useMemo(() => {
     const name = getPeerName(proposal.params.proposer) || NAME_FALLBACK
-    const { origin } = proposal.verifyContext.verified
+    const origin = getProposalOrigin(proposal)
     let { message, severity } = _getWarning(origin, name, isUnsupportedChain)
 
     if (message.includes(NAME_PLACEHOLDER)) {
@@ -75,5 +75,5 @@ export const useCompatibilityWarning = (
       message,
       severity,
     }
-  }, [configs, isUnsupportedChain, proposal.params, proposal.verifyContext.verified, safe.chainId])
+  }, [configs, isUnsupportedChain, proposal, safe.chainId])
 }

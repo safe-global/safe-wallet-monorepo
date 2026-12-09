@@ -26,6 +26,11 @@ describe('getProposalRisk', () => {
     ['a spoofed domain', { validation: 'INVALID' as const }, { isHighRisk: true, isVerified: false }],
     ['an unverified domain', { validation: 'UNKNOWN' as const }, { isVerified: false }],
     ['Safe{Pass}', { origin: 'https://community.safe.global' }, { isSafePass: true }],
+    [
+      'an unverified blocked bridge by the URL it claims',
+      { validation: 'UNKNOWN' as const, origin: '', url: 'https://cbridge.celer.network' },
+      { isBlocked: true },
+    ],
   ])('flags %s', (_, overrides, expected) => {
     const risk = getProposalRisk(sessionProposalBuilder(overrides), configs, '1')
 
