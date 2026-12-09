@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
 import type { ReportsDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { ReportsPageProps } from '@safe-global/views/features/spaces/components/Reports/ReportsPage'
+import type { ReportsPageProps } from '@safe-global/views/features/spaces/components/Reports/ReportsPage/ReportsPage'
 import type { BreakdownView } from '@safe-global/views/features/spaces/components/Reports/types'
 import { AppRoutes } from '@/config/routes'
 import useCopyToClipboard from '@/hooks/useCopyToClipboard'
