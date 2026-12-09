@@ -39,7 +39,7 @@ export type SpaceAssetsToolbarProps = {
 type ManageTokensProps = {
   hideDust: boolean
   onToggleHideDust: (hideDust: boolean) => void
-  /** In US dollars, as on the Safe Assets page */
+  /** In the selected currency; the hint shows "$" as the Safe Assets page does */
   dustThreshold: number
   /** "Show all tokens"; off keeps spam out. Only where a network has a default token list */
   allTokens?: { showAll: boolean; onToggleShowAll: (showAll: boolean) => void; learnMoreHref: string }
