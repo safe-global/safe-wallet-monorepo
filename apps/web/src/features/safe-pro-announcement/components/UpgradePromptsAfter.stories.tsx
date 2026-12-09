@@ -1,16 +1,27 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
-import { ArrowUpRight, Info, Lock } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, CircleCheck, Info, LayoutGrid, Loader2, Lock, Plus } from 'lucide-react'
 import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Alert, AlertDescription, AlertTitle } from '@safe-global/views/components/ui/alert'
 import { Button } from '@safe-global/views/components/ui/button'
+import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
 import { Card } from '@safe-global/views/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@safe-global/views/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
 import GasPayerSelector, { ProUpsell } from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
 import type { FeePayerView } from '@safe-global/views/features/fee-payment/types'
 import { withMockProvider } from '@/storybook/decorators'
+import { getDeterministicColor } from '@/utils/colors'
 import TokenIcon from '@/components/common/TokenIcon'
+import AddIcon from '@/public/images/common/add.svg'
 import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
 import { SAFE_PRO_HEADLINE } from '../utils/safeProHeadline'
@@ -152,6 +163,132 @@ const SettingsLock = () => (
   </Frame>
 )
 
+// Same rows as the sidebar's Add Safe to Workspace menu
+const WORKSPACES = [
+  { name: 'Acme Treasury', plan: 'Business' },
+  { name: 'Ops multisig', plan: 'Free trial · 12 days left' },
+  { name: 'Payments', plan: undefined },
+]
+
+const MENU_ITEM = 'cursor-pointer gap-3 min-h-9 px-2 py-2'
+
+type WorkspaceRowProps = { name: string; plan?: string; isAdding: boolean; onPick: () => void }
+
+const WorkspaceRow = ({ name, plan, isAdding, onPick }: WorkspaceRowProps) => {
+  const item = (
+    <DropdownMenuItem disabled={!plan} closeOnClick={false} onClick={onPick} className={MENU_ITEM}>
+      <Avatar className="size-8 shrink-0 overflow-hidden rounded-lg">
+        <AvatarFallback
+          className="rounded-lg text-xs text-primary-foreground"
+          style={{ backgroundColor: getDeterministicColor(name) }}
+        >
+          {name.charAt(0)}
+        </AvatarFallback>
+      </Avatar>
+      <span className="flex-1">{name}</span>
+      {isAdding && <Loader2 className="ml-auto size-4 animate-spin" />}
+    </DropdownMenuItem>
+  )
+  if (plan) return item
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="block w-full" />}>{item}</TooltipTrigger>
+      <TooltipContent side="right">Choose a plan for this Workspace to add Safe accounts</TooltipContent>
+    </Tooltip>
+  )
+}
+
+const AddToWorkspace = ({ defaultOpen, onAdded }: { defaultOpen?: boolean; onAdded: () => void }) => {
+  const [open, setOpen] = useState(Boolean(defaultOpen))
+  const [adding, setAdding] = useState<string>()
+
+  const pick = (name: string) => {
+    setAdding(name)
+    setTimeout(() => {
+      setOpen(false)
+      onAdded()
+    }, 1200)
+  }
+
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger render={<Button size="action" className="shrink-0" />}>
+        Add Safe to Workspace
+        <ChevronDown data-icon="inline-end" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="start" className="min-w-[230px]">
+        <div className="mb-1 px-3 py-2 text-xs text-muted-foreground">Workspaces</div>
+        {WORKSPACES.map((ws) => (
+          <WorkspaceRow key={ws.name} {...ws} isAdding={adding === ws.name} onPick={() => pick(ws.name)} />
+        ))}
+        <DropdownMenuSeparator className="my-1" />
+        <DropdownMenuItem className={MENU_ITEM}>
+          <Plus className="size-5 shrink-0 text-muted-foreground" />
+          <span>Add new Workspace</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem className={MENU_ITEM}>
+          <LayoutGrid className="size-5 shrink-0 text-muted-foreground" />
+          <span>View all</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+// Live copy from Settings > Proposers and the sidebar's add-to-Workspace success message
+const ProposersSection = ({ defaultOpen, startAdded }: { defaultOpen?: boolean; startAdded?: boolean }) => {
+  const [added, setAdded] = useState(Boolean(startAdded))
+
+  return (
+    <div className="relative flex min-h-[420px] flex-col gap-4">
+      <Typography variant="paragraph-bold">Proposers</Typography>
+      <Typography>
+        Proposers can suggest transactions but cannot approve or execute them. Signers should review and approve
+        transactions first. <span className="font-bold">Learn more</span>
+      </Typography>
+      {added ? (
+        <div>
+          <Button variant="outline" size="lg">
+            <AddIcon className="size-4" />
+            Add proposer
+          </Button>
+        </div>
+      ) : (
+        <Alert variant="subtle">
+          <Lock />
+          <AlertTitle>
+            <Typography variant="paragraph-bold">{highlightSafePro('Adding proposers requires Safe Pro')}</Typography>
+          </AlertTitle>
+          <AlertDescription>
+            <Typography>Existing ones stay active.</Typography>
+            <AddToWorkspace defaultOpen={defaultOpen} onAdded={() => setAdded(true)} />
+          </AlertDescription>
+        </Alert>
+      )}
+      {added && (
+        <div
+          role="status"
+          className="absolute right-0 bottom-0 flex flex-row items-center gap-2 border border-border px-4 py-3 rounded-lg bg-card shadow-md"
+        >
+          <CircleCheck className="size-4 text-badge-dot-success" />
+          <Typography variant="paragraph-small">Successfully added Safe to Workspace.</Typography>
+        </div>
+      )}
+      {added && !startAdded && (
+        <button type="button" className="w-fit text-xs text-muted-foreground underline" onClick={() => setAdded(false)}>
+          Start over
+        </button>
+      )}
+    </div>
+  )
+}
+
+const SettingsLockSignedIn = ({ defaultOpen, startAdded }: { defaultOpen?: boolean; startAdded?: boolean }) => (
+  <Frame label="Settings, proposers, signed in with Workspaces">
+    <ProposersSection defaultOpen={defaultOpen} startAdded={startAdded} />
+  </Frame>
+)
+
 const MyAccountsBanner = () => (
   <Frame label="Safe Pro banner on My accounts">
     <Card size="none" radius="xl" className={cn('w-full', bannerCss.banner)}>
@@ -199,4 +336,16 @@ export const TransactionFlowFees: Story = { render: () => <TxFlowFees /> }
 export const SponsoredTransactionsCounter: Story = { render: () => <SponsoredCounter /> }
 export const SafeShield: Story = { render: () => <SafeShieldProChecks /> }
 export const SettingsProposers: Story = { render: () => <SettingsLock /> }
+export const SettingsProposersSignedIn: Story = {
+  name: 'Settings proposers, signed in',
+  render: () => <SettingsLockSignedIn />,
+}
+export const SettingsProposersSignedInMenuOpen: Story = {
+  name: 'Settings proposers, signed in, menu open',
+  render: () => <SettingsLockSignedIn defaultOpen />,
+}
+export const SettingsProposersSignedInAdded: Story = {
+  name: 'Settings proposers, signed in, after adding',
+  render: () => <SettingsLockSignedIn startAdded />,
+}
 export const MyAccounts: Story = { render: () => <MyAccountsBanner /> }
