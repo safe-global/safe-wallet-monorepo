@@ -49,12 +49,8 @@ const priceOf = (plan: string) =>
   within(screen.getByText(plan).closest('[role="columnheader"]') as HTMLElement).getByTestId('plan-price')
 
 describe('SafeProPlans', () => {
-  it('starts collapsed and shows every feature row after Expand table', async () => {
-    const { user } = renderPlans()
-
-    expect(screen.queryByText('Feature 6')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Expand table' }))
+  it('shows every feature row without an Expand table button', () => {
+    renderPlans()
 
     expect(screen.getByText('Feature 6')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Expand table' })).not.toBeInTheDocument()

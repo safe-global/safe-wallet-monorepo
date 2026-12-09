@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { userEvent, within } from 'storybook/test'
 import { withMockProvider } from '@/storybook/decorators'
 import SafeProPlans from './index'
 
@@ -13,13 +12,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Collapsed: Story = {}
-
-export const Expanded: Story = {
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand table' }))
-  },
-}
+export const Default: Story = {}
 
 export const Mobile: Story = {
   parameters: { viewport: { defaultViewport: 'mobile' } },

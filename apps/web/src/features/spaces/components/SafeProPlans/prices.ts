@@ -1,4 +1,4 @@
-import type { TrialPlan } from '@safe-global/views/features/safe-pro-plans/components/SafeProPlans/SafeProPlans'
+import type { TrialPlan } from '@safe-global/views/features/spaces/components/Plans/SafeProPlans/SafeProPlans'
 
 // TODO(safe-pro): copied from safe.global/pricing; read from /v1/billing/trial-plans once it serves signed-out visitors.
 export const SAFE_PRO_TRIAL_PLANS: TrialPlan[] = [

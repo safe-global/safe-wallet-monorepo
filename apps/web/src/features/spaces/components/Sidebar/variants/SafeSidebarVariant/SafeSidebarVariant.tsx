@@ -25,6 +25,8 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 import { FEATURES, isNonCriticalUpdate } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/hooks/useChains'
+import { useIsSafeProEnabled } from '@/hooks/useIsSafeProEnabled'
+import { useIsSafeProAnnouncementEnabled } from '@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled'
 import useIsCounterfactualSafe from '@/features/counterfactual/public/hooks/useIsCounterfactualSafe'
 import { useIsHydrated } from '@/hooks/useIsHydrated'
 import { useSafeQueryParam } from '@/hooks/useSafeAddressFromUrl'
@@ -73,12 +75,14 @@ export const SafeSidebarVariant = ({
     testId: 'sidebar-settings-item',
   }
 
-  const isPlansEnabled = useHasFeature(FEATURES.SAFE_PRO_PLANS_PAGE) === true
-  // Inside a Workspace, Plans is the Workspace's own plans page; elsewhere the Safe Pro plans page.
-  const plansLink =
-    workspaceHeader.variant === 'backToSpace'
-      ? { pathname: AppRoutes.spaces.plans, query: { spaceId: workspaceHeader.spaceId } }
-      : { pathname: AppRoutes.safePro, query: settingsHref.query }
+  const isInWorkspace = workspaceHeader.variant === 'backToSpace'
+  const isAnnounced = useIsSafeProAnnouncementEnabled()
+  const isSafePro = useIsSafeProEnabled()
+  const isPlansEnabled =
+    useHasFeature(FEATURES.SAFE_PRO_PLANS_PAGE) === true && (!isInWorkspace || isAnnounced || isSafePro)
+  const plansLink = isInWorkspace
+    ? { pathname: AppRoutes.spaces.plans, query: { spaceId: workspaceHeader.spaceId } }
+    : { pathname: AppRoutes.safePro, query: settingsHref.query }
   const plansItem: ResolvedSidebarNavItem = {
     icon: ListChecks,
     label: 'Plans',

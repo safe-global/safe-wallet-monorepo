@@ -2,7 +2,7 @@ import { useState } from 'react'
 import {
   SafeProPlans as SafeProPlansView,
   type TryForFreeChoice,
-} from '@safe-global/views/features/safe-pro-plans/components/SafeProPlans/SafeProPlans'
+} from '@safe-global/views/features/spaces/components/Plans/SafeProPlans/SafeProPlans'
 import {
   COMPARE_SECTIONS,
   ENTERPRISE_TIER,
@@ -20,7 +20,7 @@ import { takePlansEntry } from '../../public/services/planSelection'
 import { CONTACT_SALES_URL } from '../../constants'
 import { SAFE_PRO_CURRENCY, SAFE_PRO_TRIAL_DAYS, SAFE_PRO_TRIAL_PLANS } from './prices'
 
-export const SIGN_IN_URL = `${AppRoutes.welcome.spaces}?from=upsell`
+const SIGN_IN_URL = `${AppRoutes.welcome.spaces}?from=upsell`
 
 const isComingSoon = (section: CompareSection) => section.rows.every((row) => row.isComingSoon)
 const SECTIONS = [

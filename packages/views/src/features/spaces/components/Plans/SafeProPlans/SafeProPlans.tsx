@@ -33,7 +33,6 @@ type SafeProPlansProps = {
   onTryForFree?: (choice: TryForFreeChoice) => void
 }
 
-const PEEK_ROWS = 5
 const GRID = 'grid grid-cols-[repeat(4,minmax(200px,1fr))]'
 const ENTERPRISE_GLOW = {
   backgroundImage:
@@ -43,17 +42,6 @@ const CYCLE_LABEL: Record<BillingCycle, string> = { month: 'Monthly', year: 'Yea
 
 const formatPrice = (amount: number, currency: string): string =>
   new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
-
-/** The first rows across sections, so the collapsed table always shows PEEK_ROWS features. */
-const peekSections = (sections: CompareSection[]): CompareSection[] => {
-  let left = PEEK_ROWS
-  return sections.flatMap((section) => {
-    if (left <= 0) return []
-    const rows = section.rows.slice(0, left)
-    left -= rows.length
-    return [{ ...section, rows }]
-  })
-}
 
 const SeatsBox = ({ children }: { children: ReactNode }) => (
   <div className="flex h-9 items-center justify-center rounded-md bg-muted text-sm font-medium text-muted-foreground">
@@ -208,7 +196,6 @@ export const SafeProPlans = ({
   signInUrl,
   onTryForFree,
 }: SafeProPlansProps) => {
-  const [isExpanded, setIsExpanded] = useState(false)
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('month')
 
   return (
@@ -252,51 +239,32 @@ export const SafeProPlans = ({
             <EnterpriseHeader {...enterprise} />
           </div>
         </div>
-        <div className="relative">
-          {(isExpanded ? sections : peekSections(sections)).map((section) => (
-            <Fragment key={section.title}>
-              <div role="row" className="flex h-11 items-center border-t border-border bg-muted-secondary px-4">
-                <Typography role="rowheader" variant="paragraph-bold">
-                  {section.title}
-                </Typography>
-              </div>
-              {section.rows.map((row) => (
-                <div key={row.feature} role="row" className={cn(GRID, 'border-t border-border')}>
-                  <div role="rowheader" className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3">
-                    <Typography variant="paragraph-small">{row.feature}</Typography>
-                    {row.isComingSoon && (
-                      <Badge variant="subtle" size="status" shape="status">
-                        Soon
-                      </Badge>
-                    )}
-                  </div>
-                  {PLAN_ORDER.map((plan) => (
-                    <div key={plan} role="cell" className="flex items-center border-l border-border px-6 py-3">
-                      <Cell value={row.values[plan]} />
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </Fragment>
-          ))}
-          {!isExpanded && (
-            <div className="absolute inset-x-0 bottom-0 flex h-20 items-end justify-center pb-3">
-              <div
-                aria-hidden
-                className="absolute inset-0 bg-linear-to-b from-card/0 to-card backdrop-blur-[3px] [mask-image:linear-gradient(to_bottom,transparent,black_45%)]"
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                weight="semibold"
-                className="relative"
-                onClick={() => setIsExpanded(true)}
-              >
-                Expand table
-              </Button>
+        {sections.map((section) => (
+          <Fragment key={section.title}>
+            <div role="row" className="flex h-11 items-center border-t border-border bg-muted-secondary px-4">
+              <Typography role="rowheader" variant="paragraph-bold">
+                {section.title}
+              </Typography>
             </div>
-          )}
-        </div>
+            {section.rows.map((row) => (
+              <div key={row.feature} role="row" className={cn(GRID, 'border-t border-border')}>
+                <div role="rowheader" className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3">
+                  <Typography variant="paragraph-small">{row.feature}</Typography>
+                  {row.isComingSoon && (
+                    <Badge variant="subtle" size="status" shape="status">
+                      Soon
+                    </Badge>
+                  )}
+                </div>
+                {PLAN_ORDER.map((plan) => (
+                  <div key={plan} role="cell" className="flex items-center border-l border-border px-6 py-3">
+                    <Cell value={row.values[plan]} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </Fragment>
+        ))}
       </div>
     </div>
   )

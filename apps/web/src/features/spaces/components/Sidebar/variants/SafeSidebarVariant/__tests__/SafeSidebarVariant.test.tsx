@@ -77,6 +77,16 @@ jest.mock('@/hooks/useChains', () => ({
   useHasFeature: (feature: string) => mockUseHasFeature(feature),
 }))
 
+const mockIsSafeProEnabled = jest.fn()
+jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+  useIsSafeProEnabled: () => mockIsSafeProEnabled(),
+}))
+
+const mockIsSafeProAnnouncementEnabled = jest.fn()
+jest.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
+  useIsSafeProAnnouncementEnabled: () => mockIsSafeProAnnouncementEnabled(),
+}))
+
 jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '42',
 }))
@@ -260,6 +270,8 @@ describe('SafeSidebarVariant', () => {
     mockUseAppSelector.mockReturnValue(true)
     mockUseUsersGetWithWalletsV1Query.mockReturnValue({ currentData: { id: CURRENT_USER_ID } })
     mockUseHasFeature.mockReturnValue(false)
+    mockIsSafeProEnabled.mockReturnValue(false)
+    mockIsSafeProAnnouncementEnabled.mockReturnValue(false)
   })
 
   it('renders all navigation sections', () => {
@@ -408,6 +420,7 @@ describe('SafeSidebarVariant', () => {
 
     it('opens the Workspace plans page when the Safe is viewed from a Workspace', () => {
       mockUseHasFeature.mockReturnValue(true)
+      mockIsSafeProAnnouncementEnabled.mockReturnValue(true)
 
       renderSidebar(createBackHeader({ spaceId: 'space-1' }))
 
@@ -415,6 +428,14 @@ describe('SafeSidebarVariant', () => {
         pathname: AppRoutes.spaces.plans,
         query: { spaceId: 'space-1' },
       })
+    })
+
+    it('hides Plans in a Workspace when Safe Pro is neither live nor announced', () => {
+      mockUseHasFeature.mockReturnValue(true)
+
+      renderSidebar(createBackHeader({ spaceId: 'space-1' }))
+
+      expect(screen.queryByTestId('sidebar-plans-item')).not.toBeInTheDocument()
     })
 
     it('opens the Safe Pro plans page when the Safe is viewed outside a Workspace', () => {
