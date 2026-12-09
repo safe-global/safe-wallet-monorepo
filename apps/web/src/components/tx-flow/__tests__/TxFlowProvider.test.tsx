@@ -257,7 +257,8 @@ describe('TxFlowProvider', () => {
     })
 
     it.each([true, false, undefined])('reports whether the Workspace is on Pro as %s', async (isWorkspacePro) => {
-      const isWorkspaceProArg = () => jest.mocked(trackTxEvents).mock.calls[0][11]
+      const IS_WORKSPACE_PRO_ARG = 11
+      const isWorkspaceProArg = () => jest.mocked(trackTxEvents).mock.calls[0][IS_WORKSPACE_PRO_ARG]
       jest.mocked(useIsWorkspacePro).mockReturnValue(isWorkspacePro)
       const { result } = renderContext({})
 

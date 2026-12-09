@@ -319,6 +319,7 @@ describe('WorkspaceNoteInput', () => {
     })
 
     it('tracks the start of plan selection from Explore Safe Pro', () => {
+      mockUseIsWorkspacePro.mockReturnValue(undefined)
       render(
         <WorkspaceNoteInput
           onChange={mockOnChange}

@@ -45,12 +45,10 @@ const proposeAnsweringWith = async (workspaceNote: WorkspaceNoteDto | null) => {
     ),
   )
   await makeStore({}).dispatch(
-    workspaceNotesApi.endpoints.spaceTransactionsProposeTransactionV1.initiate({
-      spaceId: SPACE_ID,
-      chainId: CHAIN_ID,
-      safeAddress: SAFE_ADDRESS,
-      spaceProposeTransactionDto: proposal(),
-    }),
+    workspaceNotesApi.endpoints.spaceTransactionsProposeTransactionV1.initiate(
+      { spaceId: SPACE_ID, chainId: CHAIN_ID, safeAddress: SAFE_ADDRESS, spaceProposeTransactionDto: proposal() },
+      { track: false },
+    ),
   )
 }
 
