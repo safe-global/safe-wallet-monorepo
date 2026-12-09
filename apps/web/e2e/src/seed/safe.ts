@@ -10,6 +10,8 @@ import {
   openSafe,
   proposeTransaction,
 } from '../../environment/scenarios/safe.mjs'
+
+export { SAFE_FUNDING_ETH } from '../../environment/scenarios/safe.mjs'
 import { readChain } from '../chain/local-provider'
 import type { OwnedSafes } from '@safe-global/store/gateway/types'
 import { CHAIN_IDS, NETWORK_PREFIXES } from '../data/constants'
