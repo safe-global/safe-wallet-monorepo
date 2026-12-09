@@ -58,6 +58,7 @@ enum ErrorCodes {
   _658 = '658: Error loading the policy guard delay reader',
   _660 = '660: Error fetching the Pay from Safe gas tokens',
   _661 = '661: Error discarding an allowlist configuration request',
+  _662 = '662: Error saving the Workspace currency',
 
   _700 = '700: Failed to read from local/session storage',
   _701 = '701: Failed to write to local/session storage',

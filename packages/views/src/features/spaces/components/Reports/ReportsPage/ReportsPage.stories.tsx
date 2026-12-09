@@ -56,7 +56,9 @@ const meta = {
   args: {
     status: 'ready',
     currency: 'USD',
-    isAdmin: true,
+    canChangeCurrency: true,
+    canChoosePlan: true,
+    canAddAccounts: true,
     total: '$18,558,546.50',
     totalCopyValue: '18558546.50',
     chart: REPORT_CHART,
@@ -87,7 +89,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /** Members see the currency without the Change link. */
-export const Member: Story = { args: { isAdmin: false } }
+export const Member: Story = { args: { canChangeCurrency: false, canChoosePlan: false, canAddAccounts: false } }
 
 /** The first day of Reports: only Now, no month ends yet. */
 export const DayOne: Story = { args: { rows: DAY_ONE_ROWS, chart: DAY_ONE_CHART } }
@@ -142,10 +144,10 @@ export const ExportLimitReached: Story = { args: { exportError: 'rateLimited' } 
 
 export const LockedWorkspace: Story = { args: { status: 'locked' } }
 
-export const LockedWorkspaceMember: Story = { args: { status: 'locked', isAdmin: false } }
+export const LockedWorkspaceMember: Story = { args: { status: 'locked', canChoosePlan: false } }
 
 export const NoSafeAccounts: Story = { args: { status: 'empty' } }
 
-export const NoSafeAccountsMember: Story = { args: { status: 'empty', isAdmin: false } }
+export const NoSafeAccountsMember: Story = { args: { status: 'empty', canAddAccounts: false } }
 
 export const BalanceStatement: Story = { args: { statement: STATEMENT } }

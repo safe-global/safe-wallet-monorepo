@@ -9,30 +9,23 @@ import { useWorkspaceTotal } from '../../../Dashboard/useWorkspaceTotal'
 import { currencyLabel, toCurrencyOptions } from './currencyOptions'
 import { useCurrencyChange } from './useCurrencyChange'
 
-const useTotalIn = (currency: string): string | undefined => {
-  const { allSafes, isLoading: isSafesLoading } = useSpaceSafes()
+/** The Workspace total in `currency`; failed when the Safes or their balances cannot be read, never a wrong 0. */
+const useTotalIn = (currency: string): { preview?: string; isPreviewFailed: boolean } => {
+  const { allSafes, isLoading: isSafesLoading, isError: isSafesError } = useSpaceSafes()
   const safeItems = useMemo(() => flattenSafeItems(allSafes), [allSafes])
   // The lower-case code the dashboard uses, so the preview reads its cached balances
-  const { total, isLoading } = useWorkspaceTotal(safeItems, currency.toLowerCase())
-  return isSafesLoading || isLoading ? undefined : formatCurrencyExact(total, currency)
+  const { total, isLoading, isError } = useWorkspaceTotal(safeItems, currency.toLowerCase())
+  if (isSafesError || isError) return { isPreviewFailed: true }
+  if (isSafesLoading || isLoading) return { isPreviewFailed: false }
+  return { preview: formatCurrencyExact(total, currency), isPreviewFailed: false }
 }
 
-/**
- * Everything the currency section shows once the Workspace currency is known.
- *
- * Args:
- *   spaceId: The Workspace.
- *   current: Its saved currency, as the API returns it (e.g. "EUR").
- *
- * Returns:
- *   The props of the currency section: the options, the pending choice with the total in it,
- *   the confirmation dialog and the handlers.
- */
+/** Everything the currency section shows once the Workspace currency (e.g. "EUR") is known. */
 export const useCurrencySettings = (spaceId: string, current: string): CurrencySectionProps => {
   const isAdmin = useIsAdmin(spaceId)
   const { data: codes } = useBalancesGetSupportedFiatCodesV1Query()
   const change = useCurrencyChange(spaceId, current)
-  const preview = useTotalIn(change.selected)
+  const { preview, isPreviewFailed } = useTotalIn(change.selected)
   const currencies = useMemo(() => toCurrencyOptions(codes ?? [current]), [codes, current])
 
   return {
@@ -42,13 +35,14 @@ export const useCurrencySettings = (spaceId: string, current: string): CurrencyS
     selected: change.selected,
     currentLabel: currencyLabel(current),
     preview,
+    isPreviewFailed,
     isChanged: change.isChanged,
     confirmation: change.isConfirming
       ? {
           currentLabel: currencyLabel(current),
           next: change.selected,
           nextLabel: currencyLabel(change.selected),
-          saveFailed: change.saveFailed,
+          saveError: change.saveError,
           isSaving: change.isSaving,
         }
       : undefined,
