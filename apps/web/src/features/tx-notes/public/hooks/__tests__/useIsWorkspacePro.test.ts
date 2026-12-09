@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { renderHook } from '@/tests/test-utils'
 import * as useChainsHooks from '@/hooks/useChains'
 import { signedInAuthState } from '@/tests/builders/authState'
@@ -53,6 +54,15 @@ describe('useIsWorkspacePro', () => {
 
   it('returns undefined for a Safe opened outside a Workspace', () => {
     const { result } = renderIsWorkspacePro(null)
+
+    expect(result.current).toBeUndefined()
+  })
+
+  it('returns undefined with Safe Pro off, where no plan can be read', () => {
+    mockUseHasFeature.mockImplementation((feature) => feature !== FEATURES.SAFE_PRO)
+    mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: false, isError: false, planName: undefined })
+
+    const { result } = renderIsWorkspacePro()
 
     expect(result.current).toBeUndefined()
   })

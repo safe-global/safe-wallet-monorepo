@@ -3,7 +3,7 @@ import { cgwApi as workspaceNotesApi } from '@safe-global/store/gateway/AUTO_GEN
 import { Errors, logError } from '@/services/exceptions'
 import { trackEvent } from '@/services/analytics'
 import { TX_NOTE_EVENTS } from '@/services/analytics/events/tx-notes'
-import { noteEventProps } from '../../services/noteTracking'
+import { noteEventProps } from '../../utils'
 
 export const workspaceNotesListener = (listenerMiddleware: typeof listenerMiddlewareInstance) => {
   const notesRejected = workspaceNotesApi?.endpoints?.spaceTransactionsGetNotesV1?.matchRejected

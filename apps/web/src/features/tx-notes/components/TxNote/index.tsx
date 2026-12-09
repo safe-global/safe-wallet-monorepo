@@ -16,9 +16,9 @@ import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import NoteBlock from '../NoteBlock'
 import PublicNote from '../PublicNote'
 import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
-import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
+import { getNoteAuthor, getNoteCreatedAt, getPlansHref, noteEventProps, notesUpgradePrompt } from '../../utils'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MS } from '../../constants'
-import { noteEventProps, notesUpgradePrompt, trackNotesUpgradeClick } from '../../services/noteTracking'
+import { trackNotesUpgradeClick } from '../../services/noteTracking'
 
 const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefined }): ReactElement | null => {
   const { note, noteRef } = useWorkspaceNote(txDetails)

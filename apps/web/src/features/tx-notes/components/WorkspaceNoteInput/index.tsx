@@ -10,7 +10,8 @@ import useChainId from '@/hooks/useChainId'
 import { AppRoutes } from '@/config/routes'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES, WORKSPACE_NOTE_MAX_LENGTH } from '../../constants'
 import type { WorkspaceNoteAccessState } from '../../types'
-import { notesUpgradePrompt, trackNotesUpgradeClick } from '../../services/noteTracking'
+import { notesUpgradePrompt } from '../../utils'
+import { trackNotesUpgradeClick } from '../../services/noteTracking'
 
 export default function WorkspaceNoteInput({
   onChange,

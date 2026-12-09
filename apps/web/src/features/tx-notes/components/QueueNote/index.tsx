@@ -3,8 +3,8 @@ import type { LinkProps } from 'next/link'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import QueueNoteView from '@safe-global/views/features/tx-notes/components/QueueNote'
 import { UpgradeLocation } from '@/services/analytics/mixpanel-events'
-import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
-import { notesUpgradePrompt, trackNotesUpgradeClick } from '../../services/noteTracking'
+import { getNoteAuthor, getNoteCreatedAt, getPlansHref, notesUpgradePrompt } from '../../utils'
+import { trackNotesUpgradeClick } from '../../services/noteTracking'
 
 type QueueNoteProps = {
   /** The note CGW returns with the queue item */
