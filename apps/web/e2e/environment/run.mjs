@@ -153,9 +153,10 @@ export async function missingShardCommands(env, manifest, infrastructure) {
 /**
  * The matrix entries of one flag run: the Playwright shards, plus one entry for each group of specs that declare the
  * same flags that the run has off. Such a group runs on its own stack, with those flags as `extraFlags`. `name` labels
- * the job, project and artifact; `shard` and `total` go to `playwright --shard`.
+ * the job, project and artifact; `shard` and `total` go to `playwright --shard`. Without `flagGroups` those specs do
+ * not run.
  */
-function runEntries({ flagMode, prefix, chainFlags }, shardCount, specs, registry) {
+function runEntries({ flagMode, prefix, chainFlags }, shardCount, specs, registry, flagGroups) {
   const groups = groupByMissingFlags(specs, chainFlags, registry)
   const rest = groups.get('') ?? []
   groups.delete('')
@@ -170,6 +171,7 @@ function runEntries({ flagMode, prefix, chainFlags }, shardCount, specs, registr
         ...restFilter,
       }))
     : []
+  if (!flagGroups) return shards
   const flagged = [...groups].map(([extraFlags, groupSpecs], index) => ({
     name: `${prefix}flags${index + 1}`,
     specs: specsFilter(groupSpecs),
@@ -191,6 +193,7 @@ function burnInEntry(burnInSpecs, { flagMode, chainFlags }, registry) {
  * The GitHub Actions matrix: for each flag mode of `SAFE_E2E_FLAG_MODES`, one entry per Playwright shard, each on
  * its own stack. A second mode prefixes its entry names with `next`. `SAFE_E2E_BURN_IN_SPECS` adds a `burnin` entry
  * that runs those specs several times with the last mode, for a pull request that releases the flags they cover.
+ * `SAFE_E2E_FLAG_GROUPS=off` leaves out the specs that need a flag the mode has off, as a release does.
  */
 export function planMatrix(shardCount, env = process.env, registry = playwrightSpecs) {
   if (!Number.isInteger(shardCount) || shardCount < 1) throw new Error('Shard count must be a positive integer')
@@ -198,7 +201,8 @@ export function planMatrix(shardCount, env = process.env, registry = playwrightS
   // A sharded Playwright run that matches no test passes, so an unmatched filter must fail here.
   if (!specs.length) throw new Error(`SAFE_E2E_SPECS matches no registered Playwright spec: ${env.SAFE_E2E_SPECS}`)
   const runs = flagRuns(env)
-  const include = runs.flatMap((run) => runEntries(run, shardCount, specs, registry))
+  const flagGroups = env.SAFE_E2E_FLAG_GROUPS !== 'off'
+  const include = runs.flatMap((run) => runEntries(run, shardCount, specs, registry, flagGroups))
   if (env.SAFE_E2E_BURN_IN_SPECS) include.push(burnInEntry(env.SAFE_E2E_BURN_IN_SPECS, runs.at(-1), registry))
   return { include }
 }
