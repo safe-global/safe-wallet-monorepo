@@ -17,6 +17,11 @@ jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () =
   __esModule: true,
   default: jest.fn(),
 }))
+jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: jest.fn() }))
+jest.mock('@/hooks/useProposers', () => ({
+  ...jest.requireActual('@/hooks/useProposers'),
+  useIsWalletProposer: jest.fn(),
+}))
 jest.mock('@/features/tx-notes/public/components/TxNoteForm', () => ({
   __esModule: true,
   default: ({ onChange }: { onChange: (note: string) => void }) => (
@@ -29,6 +34,8 @@ const mockUseWorkspaceNote = jest.requireMock('@/features/tx-notes/public/hooks/
   .useWorkspaceNote as jest.Mock
 const mockUseIsCounterfactualSafe = jest.requireMock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe')
   .default as jest.Mock
+const mockUseIsSafeOwner = jest.requireMock('@/hooks/useIsSafeOwner').default as jest.Mock
+const mockUseIsWalletProposer = jest.requireMock('@/hooks/useProposers').useIsWalletProposer as jest.Mock
 
 const DraftProbe = () => {
   const { getDraft } = useWorkspaceNoteDraft()
@@ -42,6 +49,8 @@ describe('TxNote in the tx flow', () => {
     mockUseHasFeature.mockReturnValue(true)
     mockUseWorkspaceNote.mockReturnValue({ note: undefined, noteRef: undefined })
     mockUseIsCounterfactualSafe.mockReturnValue(false)
+    mockUseIsSafeOwner.mockReturnValue(true)
+    mockUseIsWalletProposer.mockReturnValue(false)
   })
 
   const renderTxNote = () =>
@@ -78,6 +87,13 @@ describe('TxNote in the tx flow', () => {
       }).result.current
 
     it('registers when a transaction is created', () => {
+      expect(renderSlotIds({ isCreation: true })).toContain('txNote')
+    })
+
+    it('registers when a proposer who is not an owner creates a transaction', () => {
+      mockUseIsSafeOwner.mockReturnValue(false)
+      mockUseIsWalletProposer.mockReturnValue(true)
+
       expect(renderSlotIds({ isCreation: true })).toContain('txNote')
     })
 
