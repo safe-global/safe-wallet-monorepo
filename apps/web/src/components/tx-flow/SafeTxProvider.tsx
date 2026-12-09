@@ -5,6 +5,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { createTx } from '@/services/tx/tx-sender/create'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { useSafeSDK, useSafeSDKInitError } from '@/hooks/coreSDK/safeCoreSDK'
 import { useRecommendedNonce, useSafeTxGas } from '@/components/tx/shared/hooks'
 import { Errors, logError } from '@/services/exceptions'
 import { getTxOrigin } from '@/utils/transactions'
@@ -14,6 +15,8 @@ export type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/
 
 const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => {
   const scope = useSafeScope()
+  const safeSDK = useSafeSDK()
+  const sdkInitError = useSafeSDKInitError()
   const [safeTx, setSafeTx] = useState<SafeTransaction>()
   const [safeMessage, setSafeMessage] = useState<TypedData>()
   const [safeMessageHash, setSafeMessageHash] = useState<`0x${string}`>()
@@ -31,6 +34,9 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
     if (error) logError(Errors._103, error)
     setSafeTxErrorState(error)
   }, [])
+
+  // Flows never build without an SDK, so show why instead of loading forever
+  const sdkUnavailableError = !scope && !safeSDK ? sdkInitError : undefined
 
   // Signed txs cannot be updated
   const isSigned = Boolean(safeTx && safeTx.signatures.size > 0)
@@ -55,8 +61,8 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
     if (!canEdit) return
     if (!safeTx?.data) return
     if (safeTx.data.nonce === finalNonce && safeTx.data.safeTxGas === finalSafeTxGas) return
-    // A Space-level scope drops its SDK while it is recreated; building without it fails.
-    if (scope && !scope.sdk) return
+    // An SDK is dropped while it is recreated; building without it fails.
+    if (scope ? !scope.sdk : !safeSDK) return
 
     setSafeTxError(undefined)
 
@@ -72,13 +78,13 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
     return () => {
       isStale = true
     }
-  }, [canEdit, finalNonce, finalSafeTxGas, safeTx?.data, scope, setSafeTxError])
+  }, [canEdit, finalNonce, finalSafeTxGas, safeTx?.data, scope, safeSDK, setSafeTxError])
 
   return (
     <SafeTxContext.Provider
       value={{
         safeTx,
-        safeTxError,
+        safeTxError: safeTxError ?? sdkUnavailableError,
         setSafeTx,
         setSafeTxError,
         safeMessage,

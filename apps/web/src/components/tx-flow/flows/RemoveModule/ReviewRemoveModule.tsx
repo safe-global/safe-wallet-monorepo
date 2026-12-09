@@ -3,6 +3,7 @@ import { useCallback, useContext, useEffect, type PropsWithChildren } from 'reac
 import { trackEvent } from '@/services/analytics'
 import { SETTINGS_EVENTS } from '@/services/analytics/events/settings'
 import { createRemoveModuleTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { type RemoveModuleFlowProps } from '.'
 import EthHashInfo from '@/components/common/EthHashInfo'
@@ -14,10 +15,13 @@ export const ReviewRemoveModule = ({
   children,
 }: PropsWithChildren<{ params: RemoveModuleFlowProps; onSubmit: () => void }>) => {
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
 
   useEffect(() => {
+    if (!safeSDK) return
+
     createRemoveModuleTx(params.address).then(setSafeTx).catch(setSafeTxError)
-  }, [params.address, setSafeTx, setSafeTxError])
+  }, [params.address, safeSDK, setSafeTx, setSafeTxError])
 
   const onFormSubmit = useCallback(() => {
     trackEvent(SETTINGS_EVENTS.MODULES.REMOVE_MODULE)
