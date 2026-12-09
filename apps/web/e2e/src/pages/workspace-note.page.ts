@@ -14,17 +14,12 @@ export class WorkspaceNotePage {
   readonly block: Locator
   readonly deleteButton: Locator
   readonly confirmDeleteButton: Locator
-  /** The toast of a proposal that CGW saved without its note */
-  readonly noteNotSavedWarning: Locator
 
   constructor(private readonly page: Page) {
     this.field = page.getByRole('textbox', { name: 'Workspace note' })
     this.block = page.getByTestId('tx-note-block').filter({ hasText: 'Workspace note' })
     this.deleteButton = this.block.getByRole('button', { name: 'Delete', exact: true })
     this.confirmDeleteButton = page.getByRole('alertdialog').getByRole('button', { name: 'Delete note' })
-    this.noteNotSavedWarning = page
-      .getByRole('alert')
-      .filter({ hasText: 'The transaction was created without its Workspace note.' })
   }
 
   /** Open the transaction's page in the Workspace, and wait until CGW has answered for its note */

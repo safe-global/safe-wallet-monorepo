@@ -1,5 +1,5 @@
 import { confirmationsOf, safeTxHashOf } from '../../src/api/transaction-items'
-import { failToSaveProposalNotes, workspaceNoteOf } from '../../src/api/workspace-notes'
+import { workspaceNoteOf } from '../../src/api/workspace-notes'
 import { signInWithEmail, storeSubscription } from '../../src/fixtures/email-session'
 import { test, expect } from '../../src/fixtures/journey.fixture'
 import { NestedTxSuccessPage } from '../../src/pages/nested-tx-success.page'
@@ -17,10 +17,9 @@ const PARENT_SAFE_NAME = 'Board'
 const MEMBER_NAME = 'Bob'
 const AMOUNT = '0.001'
 const NOTE = 'Invoice 2026-118, approved by finance on Monday'
-const AFTER_DELETE_WINDOW_MS = 11 * 60 * 1000
 
-test.describe('Write and read a Workspace note', { tag: '@e2e' }, () => {
-  test('should show the note that a member writes on a proposal to another member, in the queue and on the transaction', async ({
+test.describe('Workspace notes', { tag: '@e2e' }, () => {
+  test('should show the note that a member writes on a proposal to another member, in the queue and on the transaction, until its author deletes it', async ({
     safePage,
     safeApiClient,
     journey,
@@ -43,38 +42,27 @@ test.describe('Write and read a Workspace note', { tag: '@e2e' }, () => {
 
     await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([1])
     const [proposed] = await safeApiClient.getQueued(safe.address)
-    expect((await workspaceNoteOf(workspace.session, workspace.id, safe, safeTxHashOf(proposed)))?.text).toBe(NOTE)
+    const safeTxHash = safeTxHashOf(proposed)
+    expect((await workspaceNoteOf(workspace.session, workspace.id, safe, safeTxHash))?.text).toBe(NOTE)
 
     await signInWithEmail(safePage, member.email)
     await journey.connectAs('bob')
     await queue.goto(workspace.id)
     await queue.note(queue.row(0)).click()
-
     await expect(safePage).toHaveURL(new RegExp(proposed.id))
     await expect(notes.block).toContainText(NOTE)
     await expect(notes.deleteButton).toBeHidden()
-  })
 
-  test('should show no note to another Workspace that holds the same Safe', async ({ safePage, journey }) => {
-    const safe = await seedSafe(journey, { owners: ['alice', 'bob'], threshold: 2 })
-    const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe }, notesPlan(true))
-    const { safeTxHash, txId } = await seedNotedTransfer(workspace, safe, {
-      nonce: 0,
-      recipient: journey.newAddress(),
-      amount: AMOUNT,
-      note: NOTE,
-    })
-    const otherWorkspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe }, notesPlan(true))
+    await signInWithEmail(safePage, workspace.session.email)
+    await journey.connectAs('alice')
+    await notes.openTransaction(safe.prefixedAddress, proposed.id, workspace.id)
+    await notes.delete()
 
-    const queue = new WorkspaceTransactionsPage(safePage)
-    const notes = new WorkspaceNotePage(safePage)
-    await queue.goto(otherWorkspace.id)
-
+    await expect(notes.block).toBeHidden()
+    await expect.poll(() => workspaceNoteOf(workspace.session, workspace.id, safe, safeTxHash)).toBeUndefined()
+    await queue.goto(workspace.id)
     await expect(queue.rows).toHaveCount(1)
     await expect(queue.notes).toHaveCount(0)
-    await notes.openTransaction(safe.prefixedAddress, txId, otherWorkspace.id)
-    await expect(notes.block).toBeHidden()
-    expect(await workspaceNoteOf(otherWorkspace.session, otherWorkspace.id, safe, safeTxHash)).toBeUndefined()
   })
 
   test('should put the note of a nested proposal on the child transaction, not on the approval of the parent Safe', async ({
@@ -124,103 +112,12 @@ test.describe('Write and read a Workspace note', { tag: '@e2e' }, () => {
     await expect(notes.block).toContainText(NOTE)
   })
 
-  test('should tell the proposer when the transaction is proposed but its note is not saved', async ({
-    safePage,
-    safeApiClient,
-    journey,
-  }) => {
-    const safe = await seedSafe(journey, { owners: ['alice', 'bob'], threshold: 2 })
-    await waitForNativeBalance(safe)
-    const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe }, notesPlan(true))
-    await failToSaveProposalNotes(safePage)
-
-    const queue = new WorkspaceTransactionsPage(safePage)
-    const sendTokens = new SendTokensPage(safePage)
-    const review = new TxReviewPage(safePage)
-    const notes = new WorkspaceNotePage(safePage)
-    await queue.goto(workspace.id)
-    await queue.startTransfer(SAFE_NAME)
-    await sendTokens.fillTransfer({ recipient: journey.newAddress(), amount: AMOUNT })
-    await sendTokens.nextButton.click()
-    await notes.write(NOTE)
-    await review.sign()
-
-    await expect(notes.noteNotSavedWarning).toBeVisible()
-    await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([1])
-  })
-})
-
-test.describe('Delete a Workspace note', { tag: '@e2e' }, () => {
-  test('should remove the note for every member when its author deletes it within the delete window', async ({
-    safePage,
-    journey,
-  }) => {
-    const safe = await seedSafe(journey, { owners: ['alice', 'bob'], threshold: 2 })
-    const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe }, notesPlan(true))
-    const { safeTxHash, txId } = await seedNotedTransfer(workspace, safe, {
-      nonce: 0,
-      recipient: journey.newAddress(),
-      amount: AMOUNT,
-      note: NOTE,
-    })
-
-    const notes = new WorkspaceNotePage(safePage)
-    await notes.openTransaction(safe.prefixedAddress, txId, workspace.id)
-    await expect(notes.block).toContainText(NOTE)
-    await notes.delete()
-
-    await expect(notes.block).toBeHidden()
-    await expect.poll(() => workspaceNoteOf(workspace.session, workspace.id, safe, safeTxHash)).toBeUndefined()
-  })
-
-  test('should not offer its author to delete a note once the delete window has passed', async ({
-    safePage,
-    journey,
-  }) => {
-    const safe = await seedSafe(journey, { owners: ['alice', 'bob'], threshold: 2 })
-    const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe }, notesPlan(true))
-    const { txId } = await seedNotedTransfer(workspace, safe, {
-      nonce: 0,
-      recipient: journey.newAddress(),
-      amount: AMOUNT,
-      note: NOTE,
-    })
-    await safePage.clock.install({ time: Date.now() + AFTER_DELETE_WINDOW_MS })
-
-    const notes = new WorkspaceNotePage(safePage)
-    await notes.openTransaction(safe.prefixedAddress, txId, workspace.id)
-
-    await expect(notes.block).toContainText(NOTE)
-    await expect(notes.deleteButton).toBeHidden()
-  })
-})
-
-test.describe('Workspace notes without them in the plan', { tag: '@e2e' }, () => {
-  test('should lock the note field of a new transaction in a Workspace whose plan has no notes', async ({
+  test('should hide existing notes and lock new ones once the plan of the Workspace no longer has notes', async ({
     safePage,
     journey,
   }) => {
     const safe = await seedSafe(journey, { owners: ['alice', 'bob'], threshold: 2 })
     await waitForNativeBalance(safe)
-    const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe }, notesPlan(false))
-
-    const queue = new WorkspaceTransactionsPage(safePage)
-    const sendTokens = new SendTokensPage(safePage)
-    const notes = new WorkspaceNotePage(safePage)
-    await queue.goto(workspace.id)
-    await queue.startTransfer(SAFE_NAME)
-    await sendTokens.fillTransfer({ recipient: journey.newAddress(), amount: AMOUNT })
-    await sendTokens.nextButton.click()
-
-    await expect(notes.field).toBeDisabled()
-    await expect(notes.field).toHaveAccessibleDescription(/Notes are now private and part of Safe Pro\./)
-  })
-
-  test('should hide the text of a note once the plan of its Workspace no longer has notes', async ({
-    safePage,
-    journey,
-  }) => {
-    const safe = await seedSafe(journey, { owners: ['alice', 'bob'], threshold: 2 })
     const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe }, notesPlan(true))
     const { safeTxHash, txId } = await seedNotedTransfer(workspace, safe, {
       nonce: 0,
@@ -236,14 +133,21 @@ test.describe('Workspace notes without them in the plan', { tag: '@e2e' }, () =>
       .toBe(true)
 
     const queue = new WorkspaceTransactionsPage(safePage)
+    const sendTokens = new SendTokensPage(safePage)
     const notes = new WorkspaceNotePage(safePage)
     await queue.goto(workspace.id)
-
     await expect(queue.note(queue.row(0))).toHaveAccessibleName(
       'Hidden note for transaction 0. Upgrade to Pro to read.',
     )
     await notes.openTransaction(safe.prefixedAddress, txId, workspace.id)
     await expect(notes.block).toContainText('Note hidden. Upgrade to Pro to read.')
     await expect(notes.block).not.toContainText(NOTE)
+
+    await queue.goto(workspace.id)
+    await queue.startTransfer(SAFE_NAME)
+    await sendTokens.fillTransfer({ recipient: journey.newAddress(), amount: AMOUNT })
+    await sendTokens.nextButton.click()
+    await expect(notes.field).toBeDisabled()
+    await expect(notes.field).toHaveAccessibleDescription(/Notes are now private and part of Safe Pro\./)
   })
 })

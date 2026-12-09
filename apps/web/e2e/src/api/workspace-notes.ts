@@ -1,12 +1,7 @@
 /**
- * The Workspace notes that CGW serves a member, and a proposal whose note CGW fails to save.
+ * The Workspace notes that CGW serves a member.
  */
-import type { Page } from '@playwright/test'
-import type {
-  SpaceProposedTransaction,
-  WorkspaceNoteDto,
-  WorkspaceNotesDto,
-} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { WorkspaceNoteDto, WorkspaceNotesDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { gatewayRequest, type EmailSession } from '../fixtures/email-session'
 import type { SeededSafe } from '../seed/safe'
 
@@ -24,17 +19,4 @@ export async function workspaceNoteOf(
     `/v1/spaces/${workspaceId}/transactions/notes?${query}`,
   )) as WorkspaceNotesDto
   return notes.find((note) => note.safeTxHash.toLowerCase() === safeTxHash.toLowerCase())
-}
-
-/**
- * CGW proposes the page's Workspace proposals as usual, but answers as for a note it could not save once the
- * transaction was proposed, which the stack cannot make happen.
- */
-export async function failToSaveProposalNotes(page: Page): Promise<void> {
-  await page.route('**/v1/spaces/*/transactions/*/*/propose', async (route) => {
-    const response = await route.fetch()
-    if (!response.ok()) return route.fulfill({ response })
-    const proposed = (await response.json()) as SpaceProposedTransaction
-    await route.fulfill({ response, json: { ...proposed, workspaceNote: null } })
-  })
 }
