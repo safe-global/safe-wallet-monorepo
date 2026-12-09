@@ -5,10 +5,12 @@ import { Button } from '@safe-global/views/components/ui/button'
 import ProChip from '@safe-global/views/assets/images/safe-pro/pro-chip.svg'
 import GasPayerSelectorView, {
   ProUpsell as ProUpsellView,
+} from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
+import {
   CampaignQuota,
   SponsoredQuota,
-  type TokenIconRenderer,
-} from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
+} from '@safe-global/views/features/fee-payment/components/GasPayerSelector/SponsoredQuota'
+import type { TokenIconRenderer } from '@safe-global/views/features/fee-payment/components/GasPayerSelector/GasTokenSelector'
 import { AppRoutes } from '@/config/routes'
 import TokenIcon from '@/components/common/TokenIcon'
 import SponsoredTxsCounter, { formatResetsAt } from '@/components/tx/SponsoredTxsCounter'

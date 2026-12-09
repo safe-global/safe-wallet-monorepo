@@ -12,7 +12,8 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { safeSignatureBuilder, safeTxBuilder } from '@/tests/builders/safeTx'
 import type { ReactNode } from 'react'
 import { getAddress } from 'ethers'
-import { SafeScopeContext, type SafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { type SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 
 jest.mock('../../../hooks/useRecipientAnalysis', () => ({
   useRecipientAnalysis: jest.fn(() => undefined),
