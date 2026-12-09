@@ -84,6 +84,8 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   uncoveredSpendingLimitCount?: number
   /** The row of a change to these rules stands beside them in the table, so they can't be changed again yet. */
   isChangeInProgress?: boolean
+  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
+  isLocked?: boolean
 }
 
 type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
@@ -155,6 +157,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onApply: activeProps.onApply,
         onDiscard: activeProps.onDiscard,
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
+        isLocked: activeProps.isLocked,
       }
     : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }
 
