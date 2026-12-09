@@ -30,7 +30,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const { within } = await import('storybook/test')
-    await within(canvasElement).findAllByTestId('space-assets-protocol', {}, { timeout: 10_000 })
+    await within(canvasElement).findAllByTestId('space-assets-row', {}, { timeout: 10_000 })
   },
 }
 

@@ -1,7 +1,7 @@
 /**
- * Workspace Assets Page Object — the Assets and Positions tabs, the Safe account and Network filters, and the
- * table that lists each asset of the Workspace's Safes once, summed across Safes and networks, with the Safes
- * holding it in a tooltip.
+ * Workspace Assets Page Object — the Tokens and Positions tabs, the Safe account and Network filters, and the
+ * table that lists each asset of the Workspace's Safes once, summed across Safes and networks, each row opening
+ * on the Safes holding it.
  *
  * Rule: Page Objects hold locators and actions only. Assertions belong in the test file.
  */
@@ -11,7 +11,7 @@ import { ROUTES } from '../data/constants'
 export class WorkspaceAssetsPage {
   readonly table: Locator
   readonly rows: Locator
-  readonly owners: Locator
+  readonly holders: Locator
   readonly filterChips: Locator
   readonly manageTokensButton: Locator
   readonly manageTokensMenu: Locator
@@ -19,7 +19,7 @@ export class WorkspaceAssetsPage {
   constructor(private readonly page: Page) {
     this.table = page.getByRole('table', { name: 'Assets' })
     this.rows = this.table.getByTestId('space-assets-row')
-    this.owners = page.getByTestId('signer-row')
+    this.holders = this.table.getByTestId('space-assets-holder')
     this.filterChips = page.getByText(/^(Safe|Network):/).locator('..')
     this.manageTokensButton = page.getByRole('button', { name: 'Manage tokens' })
     this.manageTokensMenu = page.getByRole('menu')
@@ -29,19 +29,18 @@ export class WorkspaceAssetsPage {
     await this.page.goto(`${ROUTES.spacesAssets}?spaceId=${workspaceId}`)
   }
 
-  /** The row of the asset whose symbol is `symbol`, shown under its name */
+  /** The rows of the assets whose symbol is `symbol`, which starts the line under the name */
   row(symbol: string): Locator {
-    return this.rows.filter({ has: this.page.getByText(symbol, { exact: true }) })
+    const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return this.rows.filter({ has: this.page.getByText(new RegExp(`^${escaped} · `)) })
   }
 
-  /** Opens the tooltip that lists the Safes holding the asset */
-  async showOwners(symbol: string): Promise<void> {
-    await this.row(symbol)
-      .getByRole('button', { name: /held by/ })
-      .hover()
+  /** Opens the row of the asset on the Safes holding it */
+  async showHolders(symbol: string): Promise<void> {
+    await this.row(symbol).getByRole('button', { expanded: false }).click()
   }
 
-  async openTab(name: 'Assets' | 'Positions'): Promise<void> {
+  async openTab(name: 'Tokens' | 'Positions'): Promise<void> {
     await this.page.getByRole('tab', { name, exact: true }).click()
   }
 

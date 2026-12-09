@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useState, type ReactElement } from 'react'
-import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
+import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
 import SkeletonTxList from '@safe-global/views/components/common/PaginatedTxns/SkeletonTxList'
 import { AssetsNoteRow } from '@safe-global/views/features/spaces/components/SpaceAssets/AssetsRows'
 import SpaceAssetsTable from '@safe-global/views/features/spaces/components/SpaceAssets/SpaceAssetsTable'
@@ -40,11 +40,9 @@ import {
 
 const LOAD_BATCH_SIZE = 3
 const LOAD_BATCH_DELAY_MS = 300
-type AssetsTab = 'assets' | 'positions'
+type AssetsTab = HoldingsGroup['id']
 
-const TAB_GROUPS: Record<AssetsTab, HoldingsGroup['id']> = { assets: 'tokens', positions: 'positions' }
-
-const EMPTY_LABELS: Record<AssetsTab, string> = { assets: 'No assets', positions: 'No positions' }
+const EMPTY_LABELS: Record<AssetsTab, string> = { tokens: 'No tokens', positions: 'No positions' }
 
 const isSameReport = (a: ChainAssetsReport | undefined, b: ChainAssetsReport) =>
   a?.state === b.state && a.isPartial === b.isPartial && a.holdings === b.holdings
@@ -53,9 +51,9 @@ const isSameReport = (a: ChainAssetsReport | undefined, b: ChainAssetsReport) =>
 const totalsOf = (summary: { tokens: number; positions: number }, currency: string | undefined, isLoading: boolean) =>
   currency
     ? {
-        total: formatCurrency(summary.tokens + summary.positions, currency),
-        tokens: formatCurrency(summary.tokens, currency),
-        positions: formatCurrency(summary.positions, currency),
+        total: formatCurrencyPrecise(summary.tokens + summary.positions, currency),
+        tokens: formatCurrencyPrecise(summary.tokens, currency),
+        positions: formatCurrencyPrecise(summary.positions, currency),
         isLoading,
       }
     : { total: '', tokens: '', positions: '', isLoading: true }
@@ -68,7 +66,7 @@ const SpaceAssets = (): ReactElement => {
   const [filters, setFilters] = useState<AssetsFilters>(NO_ASSETS_FILTERS)
   const [search, setSearch] = useState('')
   const [searchKey, setSearchKey] = useState(0)
-  const [tab, setTab] = useState<AssetsTab>('assets')
+  const [tab, setTab] = useState<AssetsTab>('tokens')
   const [reports, setReports] = useState<Record<string, ChainAssetsReport>>({})
   const [retryKey, setRetryKey] = useState(0)
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
@@ -111,16 +109,24 @@ const SpaceAssets = (): ReactElement => {
   })
 
   const holdings = useMemo(() => shownReports.flatMap((report) => report?.holdings ?? []), [shownReports])
+  // The Space's own Safe names come first, as on its Safe accounts page
+  const safeNames = useMemo(
+    () =>
+      Object.fromEntries(
+        safes.map((safe) => [safe.address.toLowerCase(), getName(safe.address, safe.chainIds[0], safe.name)]),
+      ),
+    [safes, getName],
+  )
   const describe = useCallback(
     (holding: AssetHolding) => [
-      getName(holding.safeAddress, holding.chainId),
+      safeNames[holding.safeAddress.toLowerCase()] ?? '',
       configs.find((chain) => chain.chainId === holding.chainId)?.chainName ?? '',
     ],
-    [getName, configs],
+    [safeNames, configs],
   )
   const searched = useMemo(() => searchHoldings(holdings, search, describe), [holdings, search, describe])
-  const groups = useMemo(() => groupHoldings(searched), [searched])
-  const summary = summarizeHoldings(searched)
+  const groups = useMemo(() => groupHoldings(searched.holdings), [searched])
+  const summary = summarizeHoldings(searched.holdings)
 
   const clearAll = () => {
     toolbar.onClear()
@@ -133,7 +139,7 @@ const SpaceAssets = (): ReactElement => {
   if (safes.length === 0) return <SpaceAssetsEmpty />
 
   const isNarrowed = hasAssetsFilters(filters) || search !== ''
-  const rowsOf = (id: AssetsTab) => groups.find((group) => group.id === TAB_GROUPS[id])?.rows ?? []
+  const rowsOf = (id: AssetsTab) => groups.find((group) => group.id === id)?.rows ?? []
 
   const tabContent = (id: AssetsTab) => {
     const rows = rowsOf(id)
@@ -144,7 +150,7 @@ const SpaceAssets = (): ReactElement => {
 
     return (
       <SpaceAssetsTable panelRef={setPanel} scrollsX={scrollsX}>
-        <HoldingsRows rows={rows} />
+        <HoldingsRows rows={rows} safeNames={safeNames} expandedRowIds={searched.expandedRowIds} />
         {isLoadingAssets && (
           <AssetsNoteRow isLoading>
             {`Loading the assets of ${loadingCount} more Safe ${loadingCount === 1 ? 'network' : 'networks'}…`}
@@ -176,8 +182,8 @@ const SpaceAssets = (): ReactElement => {
       {/* The Transactions page's tabs */}
       <Tabs value={tab} onValueChange={(value) => setTab(value as AssetsTab)}>
         <TabsList variant="underline" className="mb-4">
-          <TabsTrigger value="assets" className="cursor-pointer">
-            Assets
+          <TabsTrigger value="tokens" className="cursor-pointer">
+            Tokens
           </TabsTrigger>
           <TabsTrigger value="positions" className="cursor-pointer">
             Positions
@@ -203,7 +209,7 @@ const SpaceAssets = (): ReactElement => {
             </div>
           )}
 
-          <TabsContent value="assets">{tabContent('assets')}</TabsContent>
+          <TabsContent value="tokens">{tabContent('tokens')}</TabsContent>
           <TabsContent value="positions">{tabContent('positions')}</TabsContent>
         </div>
       </Tabs>

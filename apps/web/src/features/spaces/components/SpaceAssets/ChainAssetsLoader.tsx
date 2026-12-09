@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
+import { useChain } from '@/hooks/useChains'
 import useSafeAssets from '../../hooks/useSafeAssets'
 import { toHoldings, type ChainAssetsReport } from './utils'
 
@@ -20,6 +21,7 @@ const ChainAssetsLoader = ({ chainId, address, skip, retryKey, onReport }: Chain
       address,
       skip,
     })
+  const isTestnet = !!useChain(chainId)?.isTestnet
 
   const state: ChainAssetsReport['state'] = skip
     ? 'pending'
@@ -34,8 +36,8 @@ const ChainAssetsLoader = ({ chainId, address, skip, retryKey, onReport }: Chain
             : 'loading'
 
   const holdings = useMemo(
-    () => (state === 'ready' ? toHoldings(address, chainId, balances, protocols, isTrustedList) : undefined),
-    [state, address, chainId, balances, protocols, isTrustedList],
+    () => (state === 'ready' ? toHoldings(address, chainId, balances, protocols, isTrustedList, isTestnet) : undefined),
+    [state, address, chainId, balances, protocols, isTrustedList, isTestnet],
   )
   const positionsFailed = state === 'ready' && !!positionsError
 
