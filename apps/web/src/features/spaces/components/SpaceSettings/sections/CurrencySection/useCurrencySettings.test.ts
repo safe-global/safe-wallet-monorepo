@@ -16,11 +16,15 @@ jest.mock('@/hooks/useChains', () => ({
   useHasFeature: () => false,
 }))
 jest.mock('../../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => true }))
-jest.mock('../../../../public/hooks/useSpaceSafes', () => ({
-  useSpaceSafes: () => ({ allSafes: SAFES, isLoading: false }),
-}))
+const mockSpaceSafes = jest.fn()
+jest.mock('../../../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: () => mockSpaceSafes() }))
 
 describe('useCurrencySettings', () => {
+  beforeEach(() => {
+    mockSpaceSafes.mockReturnValue({ allSafes: SAFES, isLoading: false, isError: false })
+    server.use(http.get(`${GATEWAY_URL}/v1/balances/supported-fiat-codes`, () => HttpResponse.json(['USD', 'EUR'])))
+  })
+
   it('previews the saved currency from the balances the dashboard already loaded', async () => {
     const overviewCurrencies: Array<string | null> = []
     server.use(
@@ -40,5 +44,22 @@ describe('useCurrencySettings', () => {
 
     await waitFor(() => expect(result.current.settings.preview).toBe('€1,234.50'))
     expect(overviewCurrencies).toEqual(['eur'])
+  })
+
+  it('shows no total when the Safe list cannot be read', () => {
+    mockSpaceSafes.mockReturnValue({ allSafes: [], isLoading: false, isError: true })
+
+    const { result } = renderHook(() => useCurrencySettings(SPACE_ID, 'EUR'))
+
+    expect(result.current).toEqual(expect.objectContaining({ preview: undefined, isPreviewFailed: true }))
+  })
+
+  it('shows no total when the balances cannot be read', async () => {
+    server.use(http.get(`${GATEWAY_URL}/v2/safes`, () => HttpResponse.json({}, { status: 503 })))
+
+    const { result } = renderHook(() => useCurrencySettings(SPACE_ID, 'EUR'))
+
+    await waitFor(() => expect(result.current.isPreviewFailed).toBe(true))
+    expect(result.current.preview).toBeUndefined()
   })
 })
