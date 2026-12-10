@@ -81,7 +81,14 @@ export const BalanceStatementDialog = ({
                     <TableCell />
                     <TableCell className="max-md:hidden" />
                     <TableCell className="rounded-r-md text-right font-semibold tabular-nums">
-                      {group.isUnavailable ? <Badge variant="warning">Unavailable</Badge> : group.subtotal}
+                      {group.isUnavailable ? (
+                        <Badge variant="warning">Unavailable</Badge>
+                      ) : (
+                        <span className="inline-flex items-center gap-2">
+                          {group.isPartial && <Badge variant="warning">Partial</Badge>}
+                          {group.subtotal}
+                        </span>
+                      )}
                     </TableCell>
                   </TableRow>
                   {group.lines.map((line) => (

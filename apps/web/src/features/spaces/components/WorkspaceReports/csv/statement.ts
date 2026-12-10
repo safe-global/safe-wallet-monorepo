@@ -37,13 +37,14 @@ const networkNameOf = (chainId: string, configs: Chain[]): string => toChainInfo
 
 const toGroup = (entries: StatementSafeDto[], configs: Chain[], currency: string): StatementGroup => {
   const [first] = entries
-  const { total, isUnavailable } = subtotalOf(entries)
+  const { total, isUnavailable, isPartial } = subtotalOf(entries)
   return {
     id: safeKey(first.address),
     name: first.name ?? shortenAddress(first.address),
     address: shortenAddress(first.address),
     subtotal: moneyOrDash(total, currency),
     isUnavailable,
+    isPartial,
     lines: entries.flatMap((entry) =>
       entry.holdings.map((holding) => ({
         id: `${entry.chainId}|${holding.tokenAddress ?? holding.symbol}|${holding.type}|${holding.protocol ?? ''}`,

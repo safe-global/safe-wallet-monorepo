@@ -110,6 +110,22 @@ describe('toBalanceStatement', () => {
       lines: [],
     })
   })
+
+  it('marks a Safe account as partial when one of its networks could not be read', () => {
+    const address = faker.finance.ethereumAddress()
+    const read = safe({ address, total: '100' })
+    const unread = safe({ address, chainId: '10', status: 'unavailable', total: null, holdings: [] })
+
+    const [group] = toBalanceStatement(statement({ safes: [read, unread] }), 'Acme', configs).groups
+
+    expect(group).toMatchObject({ subtotal: '$100.00', isUnavailable: false, isPartial: true })
+  })
+
+  it('does not mark a Safe account as partial when every network was read', () => {
+    const [group] = toBalanceStatement(statement(), 'Acme', configs).groups
+
+    expect(group.isPartial).toBe(false)
+  })
 })
 
 describe('toCsvRows', () => {

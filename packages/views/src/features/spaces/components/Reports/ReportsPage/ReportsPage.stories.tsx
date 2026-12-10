@@ -14,6 +14,7 @@ import {
   MIXED_CURRENCY_ROWS,
   NO_SAFE_ACCOUNTS_NOW_ROWS,
   NOVEMBER,
+  PARTIAL_STATEMENT,
   REPORT_CHART,
   REMOVED_AND_PARTIAL_ROWS,
   REPORT_ROWS,
@@ -166,3 +167,6 @@ export const NoSafeAccounts: Story = { args: { status: 'empty' } }
 export const NoSafeAccountsMember: Story = { args: { status: 'empty', canAddAccounts: false } }
 
 export const BalanceStatement: Story = { args: { statement: STATEMENT } }
+
+/** A Safe account with a network that could not be read: its subtotal is marked partial. */
+export const BalanceStatementPartial: Story = { args: { statement: PARTIAL_STATEMENT } }
