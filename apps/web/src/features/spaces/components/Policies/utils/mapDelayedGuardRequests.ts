@@ -26,7 +26,7 @@ import { applyAllowlistRequest } from './applyAllowlistRequest'
 import { getApplyStage } from './allowlistStatus'
 import { toAllowlistChangeId } from './mapAllowlists'
 
-// TODO(WA-4553): drop once CGW's `requestedAt` is in the generated types.
+// Drop once CGW's `requestedAt` is in the generated types.
 type PendingDelayedGuardRequestDto = PendingDelayedGuardPoliciesDto & {
   /** Unix seconds requestConfiguration executed on chain; null until it does. */
   requestedAt?: number | null
