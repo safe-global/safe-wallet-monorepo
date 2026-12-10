@@ -4,7 +4,6 @@ const crypto = require('crypto')
 const cheerio = require('cheerio')
 
 const OUT_DIR = 'out'
-const MANIFEST_JS_FILENAME = 'chunks-sri-manifest.js'
 const CHUNKS_DIR = path.join(OUT_DIR, '_next/static/chunks')
 
 /**
@@ -84,6 +83,44 @@ function processAllHtmlFiles(dirPath, manifestScriptPath) {
   return totalProcessed
 }
 
+const SRI_LOOKUP_MARKER = 'window.__CHUNK_SRI_MANIFEST'
+// Matches the Turbopack runtime's chunk loader: `n=document.createElement("script");n.crossOrigin=null,n.src=t,`
+const TURBOPACK_SCRIPT_LOADER = /(\w+)=document\.createElement\("script"\);((?:\1\.\w+=[^,;]+,)*)\1\.src=(\w+)([,;])/g
+
+/**
+ * Patch the Turbopack runtime so dynamically loaded chunks get an `integrity` attribute
+ * from `window.__CHUNK_SRI_MANIFEST`. Runs before hashing so the manifest covers the patched runtime.
+ * Idempotent: an already patched runtime is left unchanged.
+ */
+function patchTurbopackRuntime() {
+  const runtimeFiles = fs.readdirSync(CHUNKS_DIR).filter((name) => /^turbopack-.*\.js$/.test(name))
+  if (runtimeFiles.length === 0) {
+    throw new Error(`No Turbopack runtime (turbopack-*.js) found in ${CHUNKS_DIR}. Run this after \`next build\`.`)
+  }
+
+  for (const name of runtimeFiles) {
+    const filePath = path.join(CHUNKS_DIR, name)
+    const content = fs.readFileSync(filePath, 'utf8')
+    if (content.includes(SRI_LOOKUP_MARKER)) continue
+
+    const loaderCount = (content.match(TURBOPACK_SCRIPT_LOADER) || []).length
+    if (loaderCount !== 1) {
+      throw new Error(
+        `Expected one script chunk loader in ${filePath}, found ${loaderCount}. ` +
+          'The Turbopack runtime changed; update TURBOPACK_SCRIPT_LOADER.',
+      )
+    }
+    const patched = content.replace(
+      TURBOPACK_SCRIPT_LOADER,
+      (_, el, assignments, url, end) =>
+        `${el}=document.createElement("script");${assignments}${el}.src=${url},` +
+        `${SRI_LOOKUP_MARKER}&&${SRI_LOOKUP_MARKER}[${url}]&&(${el}.integrity=${SRI_LOOKUP_MARKER}[${url}])${end}`,
+    )
+    fs.writeFileSync(filePath, patched, 'utf8')
+    console.log(`Patched the Turbopack runtime for SRI: ${name}`)
+  }
+}
+
 /**
  * Generate chunk SRI manifest from actual files on disk
  * This runs AFTER Next.js export to ensure hashes match the final files
@@ -125,11 +162,12 @@ function generateChunkManifest() {
 }
 
 /**
- * Write chunk SRI manifest to disk
+ * Write chunk SRI manifest to disk. The file name contains a hash of the content, so the
+ * manifest can get the same immutable cache headers as the other chunks.
+ *
+ * @returns {string} Public path to the SRI manifest script
  */
 function writeChunkManifest(manifest) {
-  const manifestPath = path.join(CHUNKS_DIR, MANIFEST_JS_FILENAME)
-
   const manifestJson = JSON.stringify(manifest, null, 2)
 
   const fileContents = `/**
@@ -165,8 +203,11 @@ function writeChunkManifest(manifest) {
 })();
 `
 
-  fs.writeFileSync(manifestPath, fileContents, 'utf8')
-  console.log(`Generated chunk SRI manifest with ${Object.keys(manifest).length} chunks`)
+  const contentHash = crypto.createHash('sha256').update(fileContents).digest('hex').slice(0, 16)
+  const fileName = `chunks-sri-manifest-${contentHash}.js`
+  fs.writeFileSync(path.join(CHUNKS_DIR, fileName), fileContents, 'utf8')
+  console.log(`Generated chunk SRI manifest ${fileName} with ${Object.keys(manifest).length} chunks`)
+  return `/_next/static/chunks/${fileName}`
 }
 
 /**
@@ -176,12 +217,13 @@ function writeChunkManifest(manifest) {
 function main() {
   console.log('Generating SRI hashes from built files...')
 
+  patchTurbopackRuntime()
+
   // 1. Generate chunk manifest from actual files on disk (after Next.js export)
   const chunkManifest = generateChunkManifest()
-  writeChunkManifest(chunkManifest)
+  const manifestScriptPublicPath = writeChunkManifest(chunkManifest)
 
   // 2. Process HTML files: inject manifest script tag and add SRI to static scripts
-  const manifestScriptPublicPath = `/_next/static/chunks/${MANIFEST_JS_FILENAME}`
   const totalProcessed = processAllHtmlFiles(OUT_DIR, manifestScriptPublicPath)
 
   console.log(`SRI processing complete: added integrity to ${totalProcessed} scripts across all HTML files.`)

@@ -622,5 +622,22 @@ describe('TxSigners (Audit Log)', () => {
       await waitFor(() => expect(screen.getByText(/Signed/)).toBeInTheDocument())
       expect(container.getElementsByClassName('timelineLine')).toHaveLength(1)
     })
+
+    it(
+      'moves isLast off the signing row when a pending tx cannot read its check',
+      async () => {
+        mockUseHasFeature.mockReturnValue(true)
+        mockSafeInfo({ chainId: '1', threshold: 2, owners: [{ value: ownerAddress, name: null, logoUri: null }] })
+        mockUseSafenetCheck.mockReturnValue(buildCheckView({ unavailableReason: 'READ_FAILED' }))
+
+        const { container } = renderTxSigners(safenetTx())
+
+        await waitFor(() => expect(screen.getByText("Couldn't read Safenet status")).toBeInTheDocument(), {
+          timeout: LAZY_FEATURE_TIMEOUT_MS,
+        })
+        expect(container.getElementsByClassName('timelineLine')).toHaveLength(2)
+      },
+      SLOW_TEST_TIMEOUT_MS,
+    )
   })
 })

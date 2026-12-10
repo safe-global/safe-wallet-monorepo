@@ -214,6 +214,7 @@ const config: ExpoConfig = {
       },
     ],
     './queries.js',
+    './expo-plugins/withPodsDeploymentTarget.js',
   ],
   experiments: {
     typedRoutes: true,

@@ -217,7 +217,12 @@ const offersTrial = async (session: EmailSession, uuid: string): Promise<boolean
 export async function storeSubscription(
   session: EmailSession,
   uuid: string,
-  subscription: { plan?: 'business' | 'starter'; status?: string; currentPeriodEnd?: number } = {},
+  subscription: {
+    plan?: 'business' | 'starter'
+    status?: string
+    currentPeriodEnd?: number
+    metadata?: Record<string, string>
+  } = {},
 ): Promise<void> {
   const url = billingSubscriptionsUrl(uuid)
   const response = await fetch(url, {

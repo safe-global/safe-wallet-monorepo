@@ -6,6 +6,8 @@ export type SpaceFeatureGrant = {
   isGranted: boolean | undefined
   /** The entitlements failed to load, so the grant is unknown */
   isError: boolean
+  /** Billing applies, so the plan can be asked for: signed in, SAFE_PRO on and in a Workspace. Not whether a plan is bought. */
+  hasBillingSpace: boolean
   planName: string | undefined
 }
 
@@ -14,8 +16,9 @@ export const useSpaceFeatureGrant = (spaceId: string | null, feature: string): S
   const billingSpaceId = useBillingSpaceId(spaceId)
   const { isEntitled, isLoading, isUninitialized, isError, plan } = useSpaceEntitlements(spaceId)
 
-  if (!billingSpaceId) return { isGranted: false, isError: false, planName: undefined }
-  if (isError) return { isGranted: undefined, isError: true, planName: undefined }
-  if (isLoading || isUninitialized) return { isGranted: undefined, isError: false, planName: undefined }
-  return { isGranted: isEntitled(feature), isError: false, planName: plan?.name ?? undefined }
+  if (!billingSpaceId) return { isGranted: false, isError: false, hasBillingSpace: false, planName: undefined }
+  if (isError) return { isGranted: undefined, isError: true, hasBillingSpace: true, planName: undefined }
+  if (isLoading || isUninitialized)
+    return { isGranted: undefined, isError: false, hasBillingSpace: true, planName: undefined }
+  return { isGranted: isEntitled(feature), isError: false, hasBillingSpace: true, planName: plan?.name ?? undefined }
 }
