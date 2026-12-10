@@ -687,8 +687,46 @@ describe('AllowlistDrawer', () => {
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
       expect(
-        screen.getByText('Only signers and proposers of this Safe account can apply or cancel this change.'),
+        screen.getByText('Only signers and proposers of this Safe account can apply this allowlist.'),
       ).toBeInTheDocument()
+    })
+
+    it.each([
+      ['waits out the delay', change('create', 1 / 6, 168)],
+      ['is ready to apply', change('create', -1, 167)],
+    ])('should offer no cancel of a new allowlist that %s', (_, policy) => {
+      render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onCancel={jest.fn()} />)
+
+      expect(screen.queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['a new allowlist', 'create', 'Connect a signer or proposer wallet to apply the allowlist.'],
+      ['an edit', 'update', 'Connect a signer or proposer wallet to apply or cancel the edit.'],
+      ['a removal', 'remove', 'Connect a signer or proposer wallet to apply or cancel the removal.'],
+    ] as const)(
+      'should, when no wallet is connected and %s is ready to apply, say what connecting one allows',
+      (_, operation, sentence) => {
+        render(<AllowlistDrawer {...SHARED} policy={change(operation, -1, 167)} viewer={MOCK_VIEWERS.disconnected} />)
+
+        expect(screen.getByRole('button', { name: 'Connect wallet' })).toBeEnabled()
+        expect(screen.getByText(sentence)).toBeInTheDocument()
+      },
+    )
+
+    it('should, when the plan of the Workspace does not include policies and a new allowlist is ready to apply, ask for the upgrade to apply it', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={change('create', -1, 167)}
+          viewer={MOCK_VIEWERS.signer}
+          onApply={jest.fn()}
+          isLocked
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to apply this allowlist.')).toBeInTheDocument()
     })
 
     it('should, when the plan of the Workspace does not include policies and a change is ready to apply, disable Review transaction and ask a signer for the upgrade', () => {
