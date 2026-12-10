@@ -17,7 +17,6 @@ import {
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { getTokenCallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
-import { getOfficialMultiSendCallOnlyAddresses } from '@/features/policy-guard/services/firstSetupDefaults'
 import type { AllowlistRule, PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { buildAllowlistSetup, type AllowlistSetupInput } from '../buildAllowlistSetup'
 
@@ -44,6 +43,12 @@ const SET_FALLBACK_HANDLER = '0xf08a0323'
 const TRANSFER = '0xa9059cbb'
 const MULTI_SEND = '0x8d80ff0a'
 const NO_DATA = '0x00000000'
+const SEPOLIA_MULTI_SEND_CALL_ONLY = [
+  '0xA1dabEF33b3B82c7814B6D82A79e50F4AC44102B',
+  '0x40A2aCCbd92BCA938b02010E17A5b8929b49130D',
+  '0x9641d764fc13c8B624c04430C7356C1C7C8102e2',
+  '0xA83c336B20401Af773B6219BA5027174338D1836',
+]
 const USDC = getAddress(faker.finance.ethereumAddress())
 const ALICE = getAddress(faker.finance.ethereumAddress())
 const BOB = getAddress(faker.finance.ethereumAddress())
@@ -95,7 +100,7 @@ describe('buildAllowlistSetup', () => {
         encodeErc20TransferPolicyData([ALICE, BOB]),
       ),
       rule(TREASURY, NO_DATA, policy('NativeTransferPolicy')),
-      ...getOfficialMultiSendCallOnlyAddresses(SEPOLIA).map((multiSend) =>
+      ...SEPOLIA_MULTI_SEND_CALL_ONLY.map((multiSend) =>
         rule(multiSend, MULTI_SEND, policy('MultiSendPolicy'), OperationType.DelegateCall),
       ),
       rule(SAFE, NO_DATA, policy('AllowPolicy')),
