@@ -10,19 +10,30 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { ChainLogo } from '@safe-global/views/features/spaces/components/AddressBookV2/ChainLogos'
 import { cn } from '@safe-global/views/utils/cn'
 
-import { ChangeValue } from '../ChangeValue/ChangeValue'
-import { CopyableValue } from '../CopyValueButton/CopyableValue'
-import { RowToggle, rowClickProps } from '../RowToggle'
-import type { BreakdownView, ReportAssetLine, ReportNetworkLine, ReportSafeLine } from '../types'
+import { ChangeValue } from '@safe-global/views/features/spaces/components/Reports/ChangeValue/ChangeValue'
+import { EMPTY_BREAKDOWN } from '@safe-global/views/features/spaces/components/Reports/copy'
+import { CopyableValue } from '@safe-global/views/features/spaces/components/Reports/CopyValueButton/CopyableValue'
+import { RowToggle, rowClickProps } from '@safe-global/views/features/spaces/components/Reports/RowToggle'
+import type {
+  BreakdownView,
+  ReportAssetLine,
+  ReportNetworkLine,
+  ReportSafeLine,
+} from '@safe-global/views/features/spaces/components/Reports/types'
 
 const CELL = 'bg-muted/50 py-2.5'
 const LAST_LINE = 'pb-4.5'
 const SKELETON_LINES = ['first', 'second', 'third']
 
 const SafeLineBalance = ({ line, onCopy }: { line: ReportSafeLine; onCopy: (value: string) => void }) => {
-  if (line.isUnavailable) return <Badge variant="warning">Unavailable</Badge>
+  if (line.isUnavailable)
+    return (
+      <Badge variant="warning" className="mr-9">
+        Unavailable
+      </Badge>
+    )
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="flex items-center justify-end gap-2">
       {line.isPartial && <Badge variant="warning">Partial</Badge>}
       <CopyableValue
         value={line.balance}
@@ -235,9 +246,8 @@ const ViewTab = ({
   children: string
 }): ReactElement => (
   <Button
-    role="tab"
     variant={view === current ? 'default' : 'outline'}
-    aria-selected={view === current}
+    aria-pressed={view === current}
     onClick={(event) => {
       event.stopPropagation()
       onChange(view)
@@ -261,7 +271,7 @@ const BreakdownHeader = ({
     <>
       <TableRow data-no-hover data-no-divider data-flush>
         <TableCell colSpan={6} className="bg-muted/50 pt-3.5 pb-1.5">
-          <ButtonGroup role="tablist">
+          <ButtonGroup aria-label="Breakdown">
             <ViewTab view="safeAccount" current={view} onChange={onViewChange}>
               By Safe account
             </ViewTab>
@@ -279,7 +289,7 @@ const BreakdownHeader = ({
         <TableCell className={cn(HEAD_CELL, 'text-right max-md:hidden')}>
           {isByAsset ? 'Quantity change' : 'Change'}
         </TableCell>
-        <TableCell className={cn(HEAD_CELL, 'text-right')}>Balance</TableCell>
+        <TableCell className={cn(HEAD_CELL, 'pr-11 text-right')}>Balance</TableCell>
         <TableCell className={HEAD_CELL} />
       </TableRow>
     </>
@@ -298,7 +308,7 @@ const BreakdownSkeleton = (): ReactElement => (
           <Skeleton className="ml-auto h-5 w-32" />
         </TableCell>
         <TableCell className={CELL}>
-          <Skeleton className="ml-auto h-5 w-28" />
+          <Skeleton className="mr-9 ml-auto h-5 w-28" />
         </TableCell>
         <TableCell className={CELL} />
       </TableRow>
@@ -315,8 +325,19 @@ type BreakdownLinesProps = {
   onCopy: (value: string) => void
 }
 
+const EmptyBreakdown = ({ view }: { view: BreakdownView }): ReactElement => (
+  <TableRow data-no-hover data-no-divider data-flush="line">
+    <TableCell colSpan={6} className={cn(CELL, LAST_LINE)}>
+      <Typography variant="paragraph-small" color="muted">
+        {EMPTY_BREAKDOWN[view]}
+      </Typography>
+    </TableCell>
+  </TableRow>
+)
+
 const BreakdownLines = (props: BreakdownLinesProps): ReactElement => {
   const { bySafeAccount, byAsset, onCopy } = props
+  if ((props.view === 'asset' ? byAsset : bySafeAccount).length === 0) return <EmptyBreakdown view={props.view} />
   if (props.view === 'asset') {
     return (
       <>
@@ -342,17 +363,26 @@ const BreakdownLines = (props: BreakdownLinesProps): ReactElement => {
   )
 }
 
+const breakdownBody = (isLoading: boolean, isFailed: boolean, lines: BreakdownLinesProps): ReactElement | null => {
+  if (isLoading) return <BreakdownSkeleton />
+  // The page says why it failed; the empty state would claim the report has no lines
+  if (isFailed) return null
+  return <BreakdownLines {...lines} />
+}
+
 /** The rows under an open date, in the main table's columns so nothing shifts. */
 export const ReportBreakdownRows = ({
   isLoading,
+  isFailed = false,
   onViewChange,
   ...lines
 }: BreakdownLinesProps & {
   isLoading: boolean
+  isFailed?: boolean
   onViewChange: (view: BreakdownView) => void
 }): ReactElement => (
   <>
     <BreakdownHeader view={lines.view} onViewChange={onViewChange} />
-    {isLoading ? <BreakdownSkeleton /> : <BreakdownLines {...lines} />}
+    {breakdownBody(isLoading, isFailed, lines)}
   </>
 )
