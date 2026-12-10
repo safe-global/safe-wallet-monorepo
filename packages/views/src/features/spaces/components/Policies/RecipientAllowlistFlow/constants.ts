@@ -94,6 +94,9 @@ export const CONFIGURATION_MISMATCH_DESCRIPTION = "Don't sign it, and contact su
 export const CONFIGURATION_UNAVAILABLE_TITLE = "The rules of this transaction can't be shown"
 export const CONFIGURATION_UNAVAILABLE_DESCRIPTION =
   'No configurations were found for this root. Sign only if you know what it changes.'
+export const CANCEL_CONFIGURATION_MISMATCH_TITLE = "The rules from the server don't match this cancel"
+export const CANCEL_CONFIGURATION_MISMATCH_DESCRIPTION =
+  "The rules of the change can't be shown. The cancel only withdraws the roots listed below, and the current rules stay in force."
 
 export const POLICY_GUARD_NAME = 'SafePolicyGuard'
 export const TOKEN_CALLBACK_HANDLER_NAME = 'TokenCallbackHandler'
