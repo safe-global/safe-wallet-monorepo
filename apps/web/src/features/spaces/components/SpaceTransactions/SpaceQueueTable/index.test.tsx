@@ -323,6 +323,7 @@ describe('SpaceQueueTable', () => {
       container.querySelectorAll('col')[QUEUE_COLUMNS.indexOf('Note')].style.width
 
     it('is left out while Workspace notes are off, however wide the panel', () => {
+      mockHasFeature.mockImplementation((feature) => feature === FEATURES.TX_NOTES)
       panelOf(1880)
       const { container } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
 

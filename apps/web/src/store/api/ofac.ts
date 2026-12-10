@@ -3,10 +3,9 @@ import { chainsAdapter, apiSliceWithChainsConfig } from '@safe-global/store/gate
 import { Contract } from 'ethers'
 import { createWeb3ReadOnly } from '@/hooks/wallets/web3'
 import type { RootState } from '..'
-import { CHAINALYSIS_OFAC_CONTRACT, CONFIG_SERVICE_KEY } from '@/config/constants'
+import { CONFIG_SERVICE_KEY, SANCTIONS_ORACLE_CONTRACT } from '@/config/constants'
 import chains from '@safe-global/utils/config/chains'
 
-// Chainalysis contract ABI and address
 const contractAbi = [
   {
     inputs: [],
@@ -66,7 +65,7 @@ export const ofacApi = createApi({
         if (!chain) return createBadRequestError('Chain info not found')
 
         const provider = createWeb3ReadOnly(chain)
-        const contract = new Contract(CHAINALYSIS_OFAC_CONTRACT, contractAbi, provider)
+        const contract = new Contract(SANCTIONS_ORACLE_CONTRACT, contractAbi, provider)
 
         try {
           const isAddressBlocked: boolean = await contract['isSanctioned'](address)
