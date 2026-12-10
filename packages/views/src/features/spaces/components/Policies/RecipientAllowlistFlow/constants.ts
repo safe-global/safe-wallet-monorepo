@@ -17,6 +17,13 @@ export const POLICY_CHANGE_DELAY = formatPolicyChangeDelay(POLICY_GUARD_DELAY_SE
 
 export const FLOW_SUBTITLE = 'Allowlist'
 
+export const OPEN_APPROVALS_TITLE = 'Your Safe may have open approvals'
+export const OPEN_APPROVALS_DESCRIPTION = 'Make sure to revoke them all before proceeding'
+export const OPEN_APPROVALS_DETAILS_LABEL = 'About open approvals'
+export const OPEN_APPROVALS_DETAILS =
+  'The allowlist only works as expected for a token when all approvals for that token on this chain are revoked.'
+export const REVOKE_APPROVALS_LABEL = 'Revoke approvals'
+
 export const NO_ELIGIBLE_SAFES_TITLE = 'No eligible Safes'
 export const NO_ELIGIBLE_SAFES_DESCRIPTION = `Recipient allowlists need a Safe account on a supported network, running Safe v${MIN_POLICY_GUARD_SAFE_VERSION} or newer.`
 
