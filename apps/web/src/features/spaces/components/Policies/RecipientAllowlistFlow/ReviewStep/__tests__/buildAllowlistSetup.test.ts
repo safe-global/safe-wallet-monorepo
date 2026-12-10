@@ -1,4 +1,7 @@
+import { getAddress, Interface } from 'ethers'
 import { faker } from '@faker-js/faker'
+import { OperationType } from '@safe-global/types-kit'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
   GUARD_NOT_SUPPORTED_ERROR,
   GUARD_UNAVAILABLE_ERROR,
@@ -8,12 +11,19 @@ import {
   createInvalidateRootTx,
   createRequestConfigurationTx,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import type { AllowlistRule } from '@/features/policy-guard/public/types'
+import { encodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import {
+  getPolicyEngineAddress,
+  getPolicyGuardAddress,
+} from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { getTokenCallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
+import { getOfficialMultiSendCallOnlyAddresses } from '@/features/policy-guard/services/firstSetupDefaults'
+import type { AllowlistRule, PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { buildAllowlistSetup, type AllowlistSetupInput } from '../buildAllowlistSetup'
 
 const SEPOLIA = '11155111'
 const CHAIN_WITHOUT_GUARD = '999999'
-const SAFE = faker.finance.ethereumAddress()
+const SAFE = getAddress(faker.finance.ethereumAddress())
 const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
 const rules: AllowlistRule[] = [
   { tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] },
@@ -28,7 +38,120 @@ const input = (overrides: Partial<AllowlistSetupInput>): AllowlistSetupInput => 
   ...overrides,
 })
 
+const SET_GUARD = '0xe19a9dd9'
+const SET_MODULE_GUARD = '0xe068df37'
+const SET_FALLBACK_HANDLER = '0xf08a0323'
+const TRANSFER = '0xa9059cbb'
+const MULTI_SEND = '0x8d80ff0a'
+const NO_DATA = '0x00000000'
+const USDC = getAddress(faker.finance.ethereumAddress())
+const ALICE = getAddress(faker.finance.ethereumAddress())
+const BOB = getAddress(faker.finance.ethereumAddress())
+const TREASURY = getAddress(faker.finance.ethereumAddress())
+
+const rule = (
+  target: string,
+  selector: string,
+  policy: string | undefined,
+  operation = OperationType.Call,
+  data = '0x',
+): PolicyConfiguration => ({ target, selector, operation, policy: policy ?? '', data })
+
+const policy = (contract: Parameters<typeof getPolicyEngineAddress>[1]) => getPolicyEngineAddress(SEPOLIA, contract)
+
+const TUPLE = 'tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)'
+const calls = new Interface([
+  `function configureImmediately(${TUPLE}[] configurations)`,
+  'function setGuard(address)',
+  'function setModuleGuard(address)',
+  'function setFallbackHandler(address)',
+])
+
+const firstSetup = (overrides: Partial<AllowlistSetupInput> = {}) =>
+  buildAllowlistSetup(
+    input({
+      guardState: { status: 'none' },
+      rules: [
+        { tokenAddress: ZERO_ADDRESS, recipients: [TREASURY] },
+        { tokenAddress: USDC, recipients: [ALICE, BOB] },
+      ],
+      ...overrides,
+    }),
+  )
+
 describe('buildAllowlistSetup', () => {
+  it('should, when no guard is installed, configure exactly the rules of the setup transaction T1 in their order', () => {
+    const { configurations } = firstSetup()
+
+    expect(configurations).toEqual([
+      rule(SAFE, SET_GUARD, ZERO_ADDRESS),
+      rule(SAFE, SET_MODULE_GUARD, ZERO_ADDRESS),
+      rule(SAFE, SET_FALLBACK_HANDLER, ZERO_ADDRESS),
+      rule(
+        USDC,
+        TRANSFER,
+        policy('ERC20TransferPolicy'),
+        OperationType.Call,
+        encodeErc20TransferPolicyData([ALICE, BOB]),
+      ),
+      rule(TREASURY, NO_DATA, policy('NativeTransferPolicy')),
+      ...getOfficialMultiSendCallOnlyAddresses(SEPOLIA).map((multiSend) =>
+        rule(multiSend, MULTI_SEND, policy('MultiSendPolicy'), OperationType.DelegateCall),
+      ),
+      rule(SAFE, NO_DATA, policy('AllowPolicy')),
+      rule(ZERO_ADDRESS, NO_DATA, policy('DenyPolicy')),
+      rule(ZERO_ADDRESS, NO_DATA, policy('DenyPolicy'), OperationType.DelegateCall),
+    ])
+  })
+
+  it('should, when no guard is installed, submit the calls of the setup transaction T1 in their order', () => {
+    const guard = getPolicyGuardAddress(SEPOLIA)
+
+    const { txs, configurations } = firstSetup()
+
+    const decoded = txs.map((tx) => ({ to: tx.to, call: calls.parseTransaction({ data: tx.data }) }))
+    expect(decoded.map(({ to, call }) => [to, call?.name])).toEqual([
+      [guard, 'configureImmediately'],
+      [SAFE, 'setGuard'],
+      [SAFE, 'setModuleGuard'],
+      [SAFE, 'setFallbackHandler'],
+    ])
+    expect(decoded[0].call?.args[0].map((entry: unknown[]) => [...entry])).toEqual(
+      configurations.map(({ target, selector, operation, policy, data }) => [
+        target,
+        selector,
+        BigInt(operation),
+        policy,
+        data,
+      ]),
+    )
+    expect(decoded.slice(1).map(({ call }) => call?.args[0])).toEqual([
+      guard,
+      guard,
+      getTokenCallbackHandlerAddress(SEPOLIA),
+    ])
+  })
+
+  it('should, when no guard is installed, leave no rule that lets the Safe call setGuard, setModuleGuard or setFallbackHandler', () => {
+    const { configurations } = firstSetup()
+
+    const setterRules = configurations.filter(({ selector }) =>
+      [SET_GUARD, SET_MODULE_GUARD, SET_FALLBACK_HANDLER].includes(selector),
+    )
+    expect(setterRules.map(({ policy }) => policy)).toEqual([ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS])
+  })
+
+  it('should, when the guard is already installed, request the deletes of the three setter rules before the rules of the allowlist', () => {
+    const { configurations } = buildAllowlistSetup(input({ guardState: { status: 'known', guardAddress: GUARD_180 } }))
+
+    expect(configurations.slice(0, 3)).toEqual([
+      rule(SAFE, SET_GUARD, ZERO_ADDRESS),
+      rule(SAFE, SET_MODULE_GUARD, ZERO_ADDRESS),
+      rule(SAFE, SET_FALLBACK_HANDLER, ZERO_ADDRESS),
+    ])
+    expect(configurations).toHaveLength(4)
+  })
+
   it('should, when the guard holds no request with the same root, only request it', () => {
     const setup = buildAllowlistSetup(input({ heldRoots: [] }))
 

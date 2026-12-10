@@ -55,9 +55,13 @@ export const buildAllowlistSetup = ({
     throw new Error(guardState.status === 'none' ? GUARD_UNAVAILABLE_ERROR : GUARD_NOT_SUPPORTED_ERROR)
   }
 
+  const setupConfigurations = () =>
+    isGuardInstalled
+      ? [...clearGuardExitConfigurations(safeAddress), ...buildAllowlistConfigurations(chainId, rules)]
+      : buildAllowlistConfigurations(chainId, rules)
   const configurations = edit
     ? buildAllowlistChangeConfigurations(chainId, edit.rulesInForce, rules)
-    : [...clearGuardExitConfigurations(safeAddress), ...buildAllowlistConfigurations(chainId, rules)]
+    : setupConfigurations()
   if (configurations.length === 0) throw new Error(EMPTY_ALLOWLIST_ERROR)
 
   const setup = createAllowlistSetupTxs({

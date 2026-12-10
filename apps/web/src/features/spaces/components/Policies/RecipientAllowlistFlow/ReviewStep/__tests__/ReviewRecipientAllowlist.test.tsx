@@ -200,6 +200,7 @@ const renderReview = (
   )
 
 const configurations = buildAllowlistConfigurations(SEPOLIA, rules)
+const SETTER_DELETES = 3
 const guardAddress = getPolicyGuardAddress(SEPOLIA)!
 
 const setupFor = (guardState: PolicyGuardState, input = configurations) =>
@@ -402,7 +403,7 @@ describe('ReviewRecipientAllowlist', () => {
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const [, tokenRule] = screen.getAllByTestId('allowlist-rule')
+    const tokenRule = screen.getAllByTestId('allowlist-rule')[SETTER_DELETES]
     expect(within(tokenRule).getByText('Payroll')).toBeInTheDocument()
   })
 
@@ -429,9 +430,19 @@ describe('ReviewRecipientAllowlist', () => {
     renderReview()
     fireEvent.click(screen.getAllByTestId('action-item')[0])
     const rules = screen.getAllByTestId('allowlist-rule')
-    const [native, token, ...defaults] = rules
+    const setterDeletes = rules.slice(0, SETTER_DELETES)
+    const [token, native, ...defaults] = rules.slice(SETTER_DELETES)
     const [reject, callFallback, delegateCallFallback] = defaults.slice(-3)
-    return { rules, native, token, batches: defaults.slice(0, -3), reject, callFallback, delegateCallFallback }
+    return {
+      rules,
+      setterDeletes,
+      native,
+      token,
+      batches: defaults.slice(0, -3),
+      reject,
+      callFallback,
+      delegateCallFallback,
+    }
   }
 
   it("should, when a first setup's rules are expanded, number every rule the setup sets", () => {
@@ -441,6 +452,20 @@ describe('ReviewRecipientAllowlist', () => {
     expect(rules.map((rule) => within(rule).getByText(/^Rule \d+ of \d+$/).textContent)).toEqual(
       Array.from({ length: count }, (_, index) => `Rule ${index + 1} of ${count}`),
     )
+  })
+
+  it("should, when a first setup's rules are expanded, show the deletes of the setGuard, setModuleGuard and setFallbackHandler rules first", () => {
+    const { setterDeletes } = expandFirstSetupRules()
+
+    expect(setterDeletes.map((rule) => within(rule).getByTestId('tx-hexData').textContent)).toEqual([
+      expect.stringContaining('0xe19a9dd9'),
+      expect.stringContaining('0xe068df37'),
+      expect.stringContaining('0xf08a0323'),
+    ])
+    setterDeletes.forEach((rule) => {
+      expect(within(rule).getByText(POLICY_LABELS.removal)).toBeInTheDocument()
+      expect(within(rule).getByText('This Safe account')).toBeInTheDocument()
+    })
   })
 
   it("should, when a first setup's rules are expanded, show the native rule as native transfers without a recipient list", () => {
@@ -500,7 +525,7 @@ describe('ReviewRecipientAllowlist', () => {
   it('names only the catch-all access "Any address", whatever policy a rule binds', () => {
     const installed = setupFor({ status: 'none' }).configurations
     const fallback = installed[installed.length - 1]
-    const [, erc20] = configurations
+    const [erc20] = configurations
     const allowOnToken = { ...erc20, policy: fallback.policy, data: '0x' }
     const setup = setupFor({ status: 'none' }, [allowOnToken, fallback])
     mockBuild.mockReturnValue({ guardState: { status: 'none' }, configurations: setup.configurations, txs: setup.txs })
@@ -509,7 +534,7 @@ describe('ReviewRecipientAllowlist', () => {
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
     const rules = screen.getAllByTestId('allowlist-rule')
-    const [tokenRule, fallbackRule] = [rules[0], rules[rules.length - 1]]
+    const [tokenRule, fallbackRule] = [rules[SETTER_DELETES], rules[rules.length - 1]]
     expect(within(tokenRule).queryByText('Any address')).not.toBeInTheDocument()
     expect(within(tokenRule).getByText('USDC')).toBeInTheDocument()
     expect(within(fallbackRule).getByText('Any address')).toBeInTheDocument()
@@ -531,25 +556,25 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('lists the recipients encoded in the configuration, not the form rules', () => {
-    const [native, erc20] = configurations
+    const [erc20, native] = configurations
     const encodedOnlyOther = { ...erc20, data: encodeErc20TransferPolicyData([OTHER]) }
     mockBuild.mockReturnValue({
       guardState: { status: 'none' },
-      configurations: [native, encodedOnlyOther],
-      txs: setupFor({ status: 'none' }, [native, encodedOnlyOther]).txs,
+      configurations: [encodedOnlyOther, native],
+      txs: setupFor({ status: 'none' }, [encodedOnlyOther, native]).txs,
     })
     renderReview()
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const erc20Rule = screen.getAllByTestId('allowlist-rule')[1]
+    const erc20Rule = screen.getAllByTestId('allowlist-rule')[SETTER_DELETES]
     expect(erc20Rule).toHaveTextContent(OTHER)
     expect(erc20Rule).not.toHaveTextContent(RECIPIENT)
   })
 
   it('should, when the configurations in memory differ from the signed first setup, list the rules its calldata configures', () => {
-    const [native, erc20] = configurations
-    const signed = [native, { ...erc20, data: encodeErc20TransferPolicyData([OTHER]) }]
+    const [erc20, native] = configurations
+    const signed = [{ ...erc20, data: encodeErc20TransferPolicyData([OTHER]) }, native]
     mockBuild.mockReturnValue({
       guardState: { status: 'none' },
       configurations: setupFor({ status: 'none' }).configurations,
@@ -559,7 +584,7 @@ describe('ReviewRecipientAllowlist', () => {
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const erc20Rule = screen.getAllByTestId('allowlist-rule')[1]
+    const erc20Rule = screen.getAllByTestId('allowlist-rule')[SETTER_DELETES]
     expect(erc20Rule).toHaveTextContent(OTHER)
     expect(erc20Rule).not.toHaveTextContent(RECIPIENT)
   })
