@@ -249,10 +249,11 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     [immediateDtos, resolveGuardToken],
   )
   const pendingRows = useMemo(() => mapPendingPolicies(pendingDtos, activeRows), [pendingDtos, activeRows])
-  const listed = useMemo(
-    () => [...allowlistRows, ...setupRows, ...pendingRows],
-    [allowlistRows, setupRows, pendingRows],
-  )
+  const listed = useMemo(() => {
+    // A queued setup is also listed as the request CGW stores for it, under the same id
+    const setupIds = new Set(setupRows.map(({ id }) => id))
+    return [...allowlistRows.filter(({ id }) => !setupIds.has(id)), ...setupRows, ...pendingRows]
+  }, [allowlistRows, setupRows, pendingRows])
   const queuedRows = useMemo<QueuedPolicy[]>(
     () => [...pendingRows, ...listed.filter(isQueuedAllowlist)],
     [pendingRows, listed],

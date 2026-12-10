@@ -39,7 +39,7 @@ describe('mapImmediateGuardPolicies', () => {
     const setup = makeSetup()
 
     expect(mapImmediateGuardPolicies(setup, resolveToken)).toMatchObject({
-      id: `${setup.safe.chainId}:${setup.safe.address}:${setup.transaction.safeTxHash}`,
+      id: setup.transaction.safeTxHash,
       type: 'allowlist',
       status: 'pending',
       operation: 'create',

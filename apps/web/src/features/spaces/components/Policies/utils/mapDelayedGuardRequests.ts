@@ -18,6 +18,7 @@ import {
   type PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
+import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
 import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
@@ -47,10 +48,12 @@ type MapOptions = {
 
 /**
  * One entry per token, the way the drawer lists them. Accesses other than token and native transfers are skipped,
- * as are the guard's catch-all rules and unbound token or native rules, which name no recipient.
+ * as are the guard's catch-all rules, unbound token or native rules, which name no recipient, and the Safe's
+ * reject access, which shares the native transfer's empty selector.
  */
 export const toAllowlistData = (
   configurations: readonly PolicyConfigurationDto[],
+  safeAddress: string,
   resolveToken: MapOptions['resolveToken'],
 ): AllowlistPolicyData => {
   const entries: AllowlistEntry[] = []
@@ -62,7 +65,9 @@ export const toAllowlistData = (
     return entry
   }
 
-  for (const { target, selector, policy, data } of configurations) {
+  for (const configuration of configurations) {
+    const { target, selector, policy, data } = configuration
+    if (isRejectAccess(configuration, safeAddress)) continue
     if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0 || revoked.length === 0) entryFor(target).recipients.push(...recipients)
@@ -77,6 +82,9 @@ export const toAllowlistData = (
 
   return { entries }
 }
+
+/** A setup configures its root at once, so it has no apply window and CGW reports it applied once indexed. */
+const isAppliedSetup = (dto: DelayedGuardRequestDto): boolean => dto.status === 'applied' && dto.readyAt === null
 
 /** A request's row is keyed on its own transaction; one CGW knows only by its root falls back to that. */
 export const toRequestRowId = (dto: DelayedGuardRequestDto): string => {
@@ -108,19 +116,21 @@ export const mapDelayedGuardRequest = (
     safe: dto.safe,
     enforcement: { via: 'guard', guardAddress: dto.guard },
     enabled: true,
-    data: toAllowlistData(dto.configurations, resolveToken),
+    data: toAllowlistData(dto.configurations, dto.safe.address, resolveToken),
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
     spendingLimitsCovered: true,
   } as const
+  // An applied setup's record dates from when CGW stored it, as it waited out no delay
+  const appliesAt = dto.readyAt ?? (isAppliedSetup(dto) ? dto.createdAt : null)
   const scheduled = (closedAs?: AllowlistScheduledChange['closedAs']): ActiveAllowlistPolicy | undefined =>
-    dto.readyAt === null
+    appliesAt === null
       ? undefined
       : {
           ...base,
           status: 'active',
           scheduledChange: {
             operation,
-            appliesAt: dto.readyAt,
+            appliesAt,
             expiresAt: dto.expiresAt ?? undefined,
             requestedAt: dto.requestedAt ?? undefined,
             root: dto.root,
@@ -214,15 +224,17 @@ export const mergeDelayedGuardRequests = (
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
 
     const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
+    // The rules in force after a setup are the ones it created, not a change to them
+    const changesLive = !!live && !isAppliedSetup(dto)
     const resolveRequestToken = (address: string) => resolveToken(dto.safe.chainId, address)
     const row = mapDelayedGuardRequest(dto, {
-      operation: isRemoval ? 'remove' : live ? 'update' : 'create',
+      operation: isRemoval ? 'remove' : changesLive ? 'update' : 'create',
       resolveToken: resolveRequestToken,
     })
     if (!row) continue
 
     let data = row.data
-    if (live && dto.configurations) {
+    if (live && changesLive && dto.configurations) {
       data = isRemoval
         ? { entries: [], baseline: live.data.entries }
         : applyAllowlistRequest(live.data, dto.configurations, resolveRequestToken)

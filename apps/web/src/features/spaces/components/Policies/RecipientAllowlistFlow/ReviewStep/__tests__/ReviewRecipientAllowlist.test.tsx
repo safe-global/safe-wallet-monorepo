@@ -611,6 +611,7 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it.each<PolicyGuardState>([
+    { status: 'none' },
     { status: 'known', guardAddress },
     { status: 'partial', missingSlot: 'module', guardAddress },
   ])(
@@ -627,15 +628,6 @@ describe('ReviewRecipientAllowlist', () => {
       )
     },
   )
-
-  it('should, on continue with a first setup, hand over no request to store', () => {
-    built({ status: 'none' })
-    renderReview()
-
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-
-    expect(onNext).toHaveBeenCalledWith(expect.objectContaining({ configurationRequests: [] }))
-  })
 
   it('should, when the setup has no configurations yet, disable the submit', () => {
     built()

@@ -28,6 +28,7 @@ import {
 import { mockPendingDto } from '../../mocks/pendingPolicies'
 import { MOCK_SAFES, MOCK_TOKENS, mockActivatingPolicy } from '../../../../public/utils/policies'
 import { getPendingTxId } from '../../utils/mapPendingPolicies'
+import type { DelayedGuardRequestDto } from '../../utils/mapDelayedGuardRequests'
 import type { QueuedTxSignals } from '../useQueuedTxSignals'
 import { PENDING_POLICY_TYPES, TABLE_POLICY_TYPES, useSpacePolicies } from '../useSpacePolicies'
 
@@ -573,6 +574,30 @@ describe('useSpacePolicies', () => {
         expect.anything(),
         expect.objectContaining({ pollingInterval: POLLING_INTERVAL }),
       )
+    })
+
+    it('should, while a queued setup is also listed as the request CGW stores for it, show it on one row', () => {
+      const setup = mockQueuedGuardSetup('in-signing')
+      const stored: DelayedGuardRequestDto = {
+        kind: 'delayed-guard-policies',
+        status: 'queued',
+        safeTxHash: setup.transaction.safeTxHash,
+        safe: setup.safe,
+        guard: setup.guard,
+        root: faker.string.hexadecimal({ length: 64 }),
+        configurations: setup.configurations,
+        readyAt: null,
+        expiresAt: null,
+        createdAt: 1_800_000_000,
+        transaction: setup.transaction,
+      }
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [setup, stored] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+
+      expect(result.current.policies).toEqual([
+        expect.objectContaining({ id: setup.transaction.safeTxHash, status: 'pending', appliesOnExecution: true }),
+      ])
     })
 
     it('should, when an edit of a live allowlist waits for signatures, show it on a row of its own after the rules in force', () => {
