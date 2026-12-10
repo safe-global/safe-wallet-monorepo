@@ -53,7 +53,7 @@ export const createAllowlistSetupTxs = ({
     return {
       ...setup,
       txs: createFirstSetupTxs({ safeAddress, guardAddress, configurations: installed, fallbackHandler }),
-      requests: [],
+      requests: [setup],
     }
   }
 

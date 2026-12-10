@@ -243,6 +243,29 @@ describe('mergeDelayedGuardRequests', () => {
     ])
   })
 
+  it('should, once a setup is applied, show it as the record of the creation of the rules in force, after them', () => {
+    const live = mockActiveAllowlist()
+    const setup = makeRequest(live.safe, {
+      kind: 'setup',
+      status: 'applied',
+      readyAt: null,
+      expiresAt: null,
+      createdAt: 1_799_900_000,
+    })
+
+    const { policies } = mergeDelayedGuardRequests([setup], [live], resolveToken)
+
+    expect(policies).toEqual([
+      live,
+      expect.objectContaining({
+        id: setup.safeTxHash,
+        status: 'active',
+        scheduledChange: expect.objectContaining({ operation: 'create', closedAs: 'applied' }),
+      }),
+    ])
+    expect(policies[1].data).not.toHaveProperty('changes')
+  })
+
   it('should, when no request is waiting, return the active rows as they are', () => {
     const live = mockActiveAllowlist()
 

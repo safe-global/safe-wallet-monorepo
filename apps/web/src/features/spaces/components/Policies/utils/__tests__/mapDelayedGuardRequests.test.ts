@@ -307,6 +307,35 @@ describe('mapDelayedGuardRequest', () => {
 
     expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toBeUndefined()
   })
+
+  it('should keep an applied setup, which waited out no delay, as a record of its creation dated when CGW stored it', () => {
+    const request = makeRequest({ kind: 'setup', status: 'applied', readyAt: null, expiresAt: null, requestedAt: null })
+
+    expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toMatchObject({
+      status: 'active',
+      scheduledChange: { operation: 'create', appliesAt: request.createdAt, closedAs: 'applied' },
+    })
+  })
+
+  it('should not list the Safe as a recipient of its own reject access, which a setup installs', () => {
+    const request = makeRequest({ kind: 'setup', status: 'processing', readyAt: null })
+    const rejectAccess = {
+      target: request.safe.address,
+      selector: '0x00000000',
+      operation: 0 as const,
+      policy: faker.finance.ethereumAddress(),
+      data: '0x',
+    }
+
+    const row = mapDelayedGuardRequest(
+      { ...request, configurations: [...request.configurations, rejectAccess] },
+      { operation: 'create', resolveToken },
+    )
+
+    expect(row?.data.entries.flatMap((entry) => entry.recipients.map(({ account }) => account))).not.toContain(
+      request.safe.address,
+    )
+  })
 })
 
 describe('getApplyAllowlistRequest', () => {

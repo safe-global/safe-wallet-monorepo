@@ -187,11 +187,8 @@ describe('createAllowlistSetupTxs', () => {
     expect(iface.parseTransaction({ data: txs[1].data })?.args[0]).toBe(installed)
   })
 
-  it('should return no request to store for a first setup, since it configures immediately', () => {
-    expect(setup({ status: 'none' }).requests).toEqual([])
-  })
-
   it.each<PolicyGuardState>([
+    { status: 'none' },
     { status: 'known', guardAddress },
     { status: 'partial', missingSlot: 'transaction', guardAddress },
   ])('should return the requested configurations and their root to store, when the guard is $status', (guardState) => {

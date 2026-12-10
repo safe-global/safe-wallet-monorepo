@@ -6,6 +6,8 @@ import { OperationType } from '@safe-global/types-kit'
 import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
+import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
@@ -129,6 +131,36 @@ describe('RecipientAllowlistFlow', () => {
       ]),
     )
   })
+
+  it.each(['signed', 'proposed'])(
+    'should store the configurations of a first setup, with its hash, once it is %s',
+    async () => {
+      const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+      const { configurations, requests } = createAllowlistSetupTxs({
+        chainId: CHAIN_ID,
+        safeAddress: SAFE,
+        guardAddress: getPolicyGuardAddress(CHAIN_ID)!,
+        guardState: { status: 'none' },
+        configurations: [],
+      })
+      render(<RecipientAllowlistFlow />)
+      const { onSubmit, initialData } = mockTxFlow.mock.calls[0][0]
+
+      act(() =>
+        onSubmit?.({
+          txId: `multisig_${SAFE}_${safeTxHash}`,
+          isExecuted: false,
+          data: { ...initialData!, configurationRequests: requests },
+        }),
+      )
+
+      await waitFor(() =>
+        expect(posted).toEqual([
+          { params: { spaceId: SPACE_ID, chainId: CHAIN_ID, safeAddress: SAFE }, body: { configurations, safeTxHash } },
+        ]),
+      )
+    },
+  )
 
   it('reviews through the allowlist review step', () => {
     render(<RecipientAllowlistFlow />)

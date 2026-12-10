@@ -660,6 +660,33 @@ describe('useSpacePolicies', () => {
       )
     })
 
+    it('should, while a queued setup is also listed as the request CGW stores for it, show it on one row', () => {
+      const setup = mockQueuedGuardSetup('in-signing')
+      const stored = mockConfigurationRequest({
+        kind: 'setup',
+        status: 'queued',
+        safe: setup.safe,
+        guard: null,
+        configurations: setup.configurations,
+        requestedAt: null,
+        readyAt: null,
+        expiresAt: null,
+        transactions: {
+          request: mockLinkedTransaction({ safeTxHash: setup.transaction.safeTxHash }),
+          apply: [],
+          cancel: [],
+        },
+      })
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [setup] })
+      mockRequestsQuery.mockReturnValue({ ...idle, currentData: [stored] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+
+      expect(result.current.policies).toEqual([
+        expect.objectContaining({ id: setup.transaction.safeTxHash, status: 'pending', appliesOnExecution: true }),
+      ])
+    })
+
     it('should, when an edit of a live allowlist waits for signatures, show it on a row of its own after the rules in force', () => {
       mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
       const request = mockQueuedEditRequest()

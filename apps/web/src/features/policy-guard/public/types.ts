@@ -9,7 +9,7 @@ export type AllowlistRule = { tokenAddress: string; recipients: string[] }
 /** The configurations a `requestConfiguration(root)` asks the guard for, with their root. */
 export type PolicyConfigurationRequest = { configurations: PolicyConfiguration[]; root: string }
 
-/** `requests` is what CGW must store: empty for a first setup, which configures immediately. */
+/** `requests` is what CGW must store; a first setup's lets CGW list it until it is executed. */
 export type AllowlistSetup = PolicyConfigurationRequest & {
   txs: MetaTransactionData[]
   requests: PolicyConfigurationRequest[]
