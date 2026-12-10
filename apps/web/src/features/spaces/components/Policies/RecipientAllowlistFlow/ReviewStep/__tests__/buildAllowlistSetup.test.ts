@@ -17,7 +17,7 @@ import {
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { getTokenCallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
-import type { AllowlistRule, PolicyConfiguration } from '@/features/policy-guard/public/types'
+import type { AllowlistRule, PolicyConfiguration, PolicyGuardState } from '@/features/policy-guard/public/types'
 import { buildAllowlistSetup, type AllowlistSetupInput } from '../buildAllowlistSetup'
 
 const SEPOLIA = '11155111'
@@ -109,7 +109,7 @@ describe('buildAllowlistSetup', () => {
     ])
   })
 
-  it('should, when no guard is installed, submit the calls of the setup transaction T1 in their order', () => {
+  it('should, when no guard is installed, submit configureImmediately with the configurations, then setGuard and setModuleGuard to the guard and setFallbackHandler to the token callback handler', () => {
     const guard = getPolicyGuardAddress(SEPOLIA)
 
     const { txs, configurations } = firstSetup()
@@ -146,16 +146,24 @@ describe('buildAllowlistSetup', () => {
     expect(setterRules.map(({ policy }) => policy)).toEqual([ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS])
   })
 
-  it('should, when the guard is already installed, request the deletes of the three setter rules before the rules of the allowlist', () => {
-    const { configurations } = buildAllowlistSetup(input({ guardState: { status: 'known', guardAddress: GUARD_180 } }))
+  it.each<PolicyGuardState>([
+    { status: 'known', guardAddress: GUARD_180 },
+    { status: 'partial', missingSlot: 'module', guardAddress: GUARD_180 },
+  ])(
+    'should, when the guard is $status, request the deletes of the three setter rules before the rules of the allowlist',
+    (guardState) => {
+      const { configurations } = buildAllowlistSetup(
+        input({ guardState, rules: [{ tokenAddress: USDC, recipients: [ALICE] }] }),
+      )
 
-    expect(configurations.slice(0, 3)).toEqual([
-      rule(SAFE, SET_GUARD, ZERO_ADDRESS),
-      rule(SAFE, SET_MODULE_GUARD, ZERO_ADDRESS),
-      rule(SAFE, SET_FALLBACK_HANDLER, ZERO_ADDRESS),
-    ])
-    expect(configurations).toHaveLength(4)
-  })
+      expect(configurations).toEqual([
+        rule(SAFE, SET_GUARD, ZERO_ADDRESS),
+        rule(SAFE, SET_MODULE_GUARD, ZERO_ADDRESS),
+        rule(SAFE, SET_FALLBACK_HANDLER, ZERO_ADDRESS),
+        rule(USDC, TRANSFER, policy('ERC20TransferPolicy'), OperationType.Call, encodeErc20TransferPolicyData([ALICE])),
+      ])
+    },
+  )
 
   it('should, when the guard holds no request with the same root, only request it', () => {
     const setup = buildAllowlistSetup(input({ heldRoots: [] }))
