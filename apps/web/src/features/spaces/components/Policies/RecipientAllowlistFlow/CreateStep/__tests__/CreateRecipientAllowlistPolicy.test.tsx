@@ -601,12 +601,12 @@ describe('CreateRecipientAllowlistPolicy', () => {
     )
   })
 
-  it('should, when editing, not warn about open approvals', () => {
+  it('should, when editing, warn that the Safe may have open approvals', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'known' })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues(), { isEditMode: true })
 
-    expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
+    expect(screen.getByTestId('open-approvals-warning')).toHaveTextContent(OPEN_APPROVALS_TITLE)
   })
 
   it('should, when the guard blocks an allowlist, not warn about open approvals', () => {

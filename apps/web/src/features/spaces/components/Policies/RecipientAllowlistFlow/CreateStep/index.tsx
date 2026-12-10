@@ -202,7 +202,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             />
           )}
 
-          {!isEditMode && account && canContinue && (
+          {account && canContinue && (
             <OpenApprovalsWarning
               onRevoke={
                 revokeAppHref
