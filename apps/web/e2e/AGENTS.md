@@ -1,6 +1,6 @@
 # Playwright E2E Guidelines
 
-All new web E2E tests are written here. A Playwright test is only for behaviour that needs a real browser or several real services together; everything else goes in Jest ([Choose the test level](../AGENTS.md#choose-the-test-level)). Write it by the [Clean tests](../../../docs/ai/testing-conventions.md#clean-tests) rules.
+All new web E2E tests are written here. A Playwright test is only for behaviour that needs a real browser or several real services together; everything else goes in Jest ([Choose the test level](../docs/TESTING.md#choose-the-test-level)). Write it by the [Clean tests](../../../docs/ai/testing-conventions.md#clean-tests) rules.
 
 **Before writing any test, answer the 4 questions in [docs/AI_TEST_OUTPUT_FORMAT.md](docs/AI_TEST_OUTPUT_FORMAT.md).** How to write a journey, page objects, waits and debugging: [docs/README.md](docs/README.md).
 

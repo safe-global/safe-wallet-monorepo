@@ -108,7 +108,7 @@ Broken selectors = broken CI = blocked merges.
 
 ## 9. Test Pyramid Ownership
 
-This is the most important section. Playwright E2E tests are the **top** of the pyramid, not the foundation. Which behaviour goes at which level: [Choose the test level](../../AGENTS.md#choose-the-test-level).
+This is the most important section. Playwright E2E tests are the **top** of the pyramid, not the foundation. Which behaviour goes at which level: [Choose the test level](../../docs/TESTING.md#choose-the-test-level).
 
 | Test level           | Owner                                                          | What it covers                                                       |
 | -------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |

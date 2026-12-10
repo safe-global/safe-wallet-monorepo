@@ -102,7 +102,7 @@ The app is automatically deployed via GitHub Actions (`.github/workflows/tx-buil
    git commit -m "chore: bump tx-builder to 1.1.0"
    ```
 
-2. **Trigger release**: Go to [GitHub Actions](../../actions/workflows/tx-builder-deploy.yml) and click "Run workflow" (from `main` or `dev` branch)
+2. **Trigger release**: Go to [GitHub Actions](https://github.com/safe-global/safe-wallet-monorepo/actions/workflows/tx-builder-deploy.yml) and click "Run workflow" (from `main` or `dev` branch)
 
 3. **Automated steps**: The workflow will:
    - Build the production bundle from `main`
