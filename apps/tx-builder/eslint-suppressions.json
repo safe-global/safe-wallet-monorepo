@@ -1,7 +1,95 @@
 {
+  "src/components/ETHHashInfo.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/TransactionBatchListItem.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/TransactionsBatchList.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
   "src/components/forms/SolidityForm.tsx": {
     "@eslint-community/eslint-comments/no-restricted-disable": {
       "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/forms/fields/AddressInput.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/forms/fields/JsonField.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/forms/validations/basicSolidityValidation.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/lib/interfaceRepository.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/simulation/simulation.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/pages/Dashboard.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/pages/ReviewAndConfirm.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/pages/TransactionLibrary.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/store/transactionLibraryContext.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/theme/safeTheme.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/utils.ts": {
+    "complexity": {
+      "count": 2
     }
   }
 }

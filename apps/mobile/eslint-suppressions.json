@@ -1,4 +1,171 @@
 {
+  "src/app/import-signers/_layout.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/ActionsRow/ActionsRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/Alert/Alert.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/Camera/QrCamera.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/components/ChainIndicator/ChainIndicator.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/HashDisplay/HashDisplay.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/Logo/Logo.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/OptIn/OptIn.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/SafeAccountInput/hooks/useImportSafe.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/SafeAccountInput/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/SafeBottomSheet/SafeBottomSheet.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/SafeButton/SafeButton.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/components/SafeListItem/SafeListItem.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/SafeSkeleton/SafeSkeleton.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/TxInfo/TxInfo.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/transactions-list/Card/SignersCard/SignersCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/transactions-list/Card/TxBridgeCard/TxBridgeCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/transactions-list/Card/TxContractInteractionCard/TxContractInteractionCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/AccountsSheet/AccountItem/utils/__tests__/editAccountHelpers.test.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/AccountsSheet/AccountItem/utils/editAccountHelpers.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/features/AddressBook/Contact/ContactForm.container.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/AddressBook/Contact/components/ContactNameField.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/AdvancedDetails/utils/formatParameters.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/AdvancedDetails/utils/formatTxDetails.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Assets/components/Balance/ChainItems.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/Assets/components/Navbar/Navbar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ChangeEstimatedFeeSheet/components/ChangeEstimatedFeeForm/ChangeEstimatedFeeForm.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/ConfirmTx/ConfirmTx.container.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ConfirmTx/components/ConfirmTxForm/ConfirmTxForm.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ConfirmTx/components/ConfirmationView/ConfirmationView.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/ConfirmTx/components/ReviewAndConfirm/ReviewAndConfirmContainer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/features/ConfirmTx/components/ReviewAndConfirm/ReviewAndConfirmView.tsx": {
     "@eslint-community/eslint-comments/no-restricted-disable": {
       "count": 1
@@ -9,19 +176,601 @@
       "count": 1
     }
   },
+  "src/features/ConfirmTx/components/SignTransaction/hooks/useTransactionSigning.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/ConfirmTx/components/TransactionChecks/hooks/useTransactionSecurity.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ConfirmTx/components/TransactionInfo/FeesBreakdown.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ConfirmTx/components/TransactionInfo/feeRows.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ConfirmTx/components/confirmation-views/BridgeTransaction/BridgeTransaction.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/features/ConfirmTx/utils/synthesizeDraftTxDetails.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/DataImport/components/ReviewDataView.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/DataImport/helpers/transforms.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/features/DataImport/hooks/useLegacyImport.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/Developer/Developer.container.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/EditApprovalSheet/components/EditApprovalForm.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/ExecuteTx/components/ReviewAndExecute/ReviewAndExecuteContainer.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/ExecuteTx/components/ReviewAndExecute/ReviewExecuteFooter.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ExecuteTx/components/ReviewAndExecute/helpers.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/HistoryTransactionDetails/components/HistoryTransactionInfo/HistoryTransactionInfo.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/HistoryTransactionDetails/components/HistoryTransactionView/HistoryTransactionView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/HistoryTransactionDetails/components/history-views/HistoryTokenTransfer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/HowToExecuteSheet/HowToExecuteSheet.container.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ImportReadOnly/components/ImportAccountFormView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ImportSigner/SeedPhraseAddresses.container.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/ImportSigner/hooks/useImportPrivateKey.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/features/ImportSigner/hooks/useImportSeedPhraseAddress.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/Ledger/LedgerAddresses.container.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Ledger/components/LedgerConnect.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Ledger/hooks/useImportLedgerAddress.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/LedgerExecute/LedgerReview.container.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/LedgerSign/LedgerReview.container.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/PendingTx/components/PendingTxList/PendingTxList.container.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/PendingTx/utils.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/AnalysisDetails/AnalysisDetails.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/AnalysisDetails/AnalysisDetailsContent.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/AnalysisGroup/AnalysisDisplay/AnalysisDisplay.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/AnalysisGroup/AnalysisDisplay/components/AnalysisDetailsDropdown.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/AnalysisGroup/AnalysisDisplay/components/AnalysisIssuesDisplay.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/BalanceChange/BalanceChangeItem.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/SafeShieldWidget/SafeShieldWidget.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/SafeShieldWidget/WidgetDisplay/WidgetDisplay.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/SafeShield/components/TransactionSimulation/TransactionSimulation.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/Send/EnterAmount.container.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Send/SelectRecipient.container.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Send/components/RecipientInput.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/Send/hooks/useRecipientValidation.test.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/Send/hooks/useSuspiciousAddressDetection.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/features/Send/services/prepareSendDraft.test.ts": {
     "@eslint-community/eslint-comments/no-restricted-disable": {
+      "count": 1
+    }
+  },
+  "src/features/Settings/Settings.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Settings/components/AppSettings/AppSettings.container.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Settings/components/Navbar/SettingsMenu.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Signer/Signer.container.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Signer/components/SignerView.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/TransactionActions/components/TxActionsList.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/TransactionChecks/components/TransactionChecksView.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/TransactionChecks/components/blockaid/balance/BlockaidBalanceChanges.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/TransactionChecks/components/blockaid/scans/BlockaidWarning.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Signer/components/WalletConnectBadge/WalletConnectBadge.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Signer/context/WalletConnectContext.e2e.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Signer/context/__tests__/WalletConnectContext.test.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Signer/hooks/useConnect.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Signer/hooks/useImportSignerFlow.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/WalletKitController.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/components/DappIcon.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/components/RequestSheetHost.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/components/WalletConnectScan.container.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/hooks/useSessionProposalHandler.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/hooks/useWalletConnectScan.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/services/getCallsStatus.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/services/methodRouter.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/WalletConnect/Wallet/store/walletKitListeners.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/hooks/coreSDK/safeCoreSDK.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hooks/coreSDK/useInitSafeCoreSDK.ts": {
+    "complexity": {
       "count": 1
     }
   },
   "src/hooks/useBiometrics.ts": {
     "@eslint-community/eslint-comments/no-restricted-disable": {
       "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/hooks/useDisplayName.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hooks/useFeeParams/useFeeParams.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hooks/useNotificationManager.ts": {
+    "max-depth": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/hooks/useSafeCreationData.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hooks/useTokenDetails/useTokenDetails.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hooks/useTransactionType/index.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/platform/fetch.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/analytics/utils.ts": {
+    "complexity": {
+      "count": 1
     }
   },
   "src/services/contracts/safeContracts.ts": {
     "@eslint-community/eslint-comments/no-restricted-disable": {
       "count": 1
+    }
+  },
+  "src/services/delegate-cleanup/DelegateCleanupService.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/services/key-storage/errors.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/key-storage/key-storage.service.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/services/ledger/ledger-dmk.service.ts": {
+    "max-depth": {
+      "count": 2
+    }
+  },
+  "src/services/ledger/ledger-ethereum.service.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/ledger/ledger-execution.service.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/notifications/NotificationService.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/notifications/backend.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/notifications/backgroundHandlers.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/notifications/notificationNavigationHandler.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/notifications/notificationParser.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/services/tx-execution/walletConnectExecutor.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/tx/extractTx.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/services/tx/proposeNewTransaction.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/tx/rebuildDraftWithApproval.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/store/__tests__/signersSlice.test.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/store/constants.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/store/middleware/pendingTxs.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/store/migrations.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/tests/e2e-maestro/setup/setupHelpers.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/utils/notifications/cleanup.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/utils/retry.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/utils/transactions.tsx": {
+    "complexity": {
+      "count": 2
     }
   }
 }

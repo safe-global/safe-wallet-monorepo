@@ -1,0 +1,10 @@
+{
+  "src/generators/mui.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  }
+}
