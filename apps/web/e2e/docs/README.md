@@ -2,7 +2,7 @@
 
 ## When to write a Playwright test
 
-Only when the behaviour needs a real browser or several real services together. Everything else goes in Jest. The rule, with an example for each level: [Choose the test level](../../AGENTS.md#choose-the-test-level). How to write a readable test, in Jest and Playwright: [Clean tests](../../../../docs/ai/testing-conventions.md#clean-tests).
+Only when the behaviour needs a real browser or several real services together. Everything else goes in Jest. The rule, with an example for each level: [Choose the test level](../../docs/TESTING.md#choose-the-test-level). How to write a readable test, in Jest and Playwright: [Clean tests](../../../../docs/ai/testing-conventions.md#clean-tests).
 
 ## Where the specs run
 
