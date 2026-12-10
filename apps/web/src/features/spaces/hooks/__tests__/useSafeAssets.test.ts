@@ -92,18 +92,6 @@ describe('useSafeAssets', () => {
     expect(result.current.balances?.items).toEqual([shown])
   })
 
-  it('says the balances hold trusted tokens only on the trusted token list', () => {
-    mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
-
-    expect(renderUseSafeAssets(address).result.current.isTrustedList).toBe(true)
-  })
-
-  it('says the balances may hold untrusted tokens when the user chose all tokens', () => {
-    mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
-
-    expect(renderUseSafeAssets(address, { tokenList: TOKEN_LISTS.ALL }).result.current.isTrustedList).toBe(false)
-  })
-
   it('leaves out the tokens worth less than a cent, as the Safe Assets page does by default', () => {
     mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
     const worthy = balanceBuilder().with({ fiatBalance: '0.01' }).build()
@@ -166,6 +154,26 @@ describe('useSafeAssets', () => {
     const { result } = renderUseSafeAssets(address)
 
     expect(result.current).toEqual(expect.objectContaining({ error: undefined, positionsError: { status: 500 } }))
+  })
+
+  it('reports a positions failure when the portfolio failed and the tokens fell back to the Transaction Service', () => {
+    mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.POSITIONS))
+    const portfolioError = new Error('Portfolio unreachable')
+    mockUseTotalBalances.mockReturnValue({
+      data: { items: [balanceBuilder().with({ fiatBalance: '10' }).build()], fiatTotal: '10', positions: undefined },
+      error: undefined,
+      portfolioError,
+      loading: false,
+      isFetching: false,
+      refetch: jest.fn(),
+    })
+
+    const { result } = renderUseSafeAssets(address)
+
+    expect(result.current).toEqual(
+      expect.objectContaining({ error: undefined, positionsError: portfolioError, protocols: undefined }),
+    )
+    expect(result.current.balances?.items).toHaveLength(1)
   })
 
   it('reads nothing for a Safe that is not deployed on the chain', () => {

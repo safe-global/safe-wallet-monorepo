@@ -20,8 +20,6 @@ import { isTrustedTokenList } from '@/utils/tokenList'
 export type SafeAssets = {
   /** Without the tokens hidden on the Safe's Assets page */
   balances?: PortfolioBalances
-  /** The balances only hold trusted tokens */
-  isTrustedList: boolean
   /** Undefined where the chain has no positions */
   protocols?: Protocol[]
   isDeployed: boolean
@@ -30,7 +28,7 @@ export type SafeAssets = {
   isLoading: boolean
   isFetching: boolean
   error?: unknown
-  /** The positions failed while the tokens loaded */
+  /** The positions, or the portfolio holding them, failed while the tokens loaded */
   positionsError?: unknown
   refetch: () => void
 }
@@ -48,7 +46,6 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   const isDeployed = useAppSelector((state) => !selectUndeployedSafes(state)[chainId]?.[address])
   const hiddenTokens = useAppSelector((state) => selectHiddenTokensPerChain(state, chainId))
   const hideDust = useAppSelector(selectHideDust)
-  const isTrustedList = !!chain && isTrustedTokenList(chain, tokenList)
 
   const hasPortfolioFeature = chain ? hasFeature(chain, FEATURES.PORTFOLIO_ENDPOINT) : false
   const { shouldUsePortfolioEndpoint, shouldUsePositionsEndpoint } = getPositionsEndpointConfig(
@@ -90,27 +87,28 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   }, [refetchTotals, refetchPositions, shouldUsePositionsEndpoint])
 
   return useMemo<SafeAssets>(() => {
-    const portfolioProtocols = totals.data && (transformAppBalancesToProtocols(totals.data.positions) ?? [])
+    const portfolioProtocols =
+      totals.data && !totals.portfolioError ? (transformAppBalancesToProtocols(totals.data.positions) ?? []) : undefined
     const endpointProtocols = shouldUsePositionsEndpoint ? positionsQuery.currentData : undefined
+    const portfolioPositionsError = shouldUsePortfolioEndpoint ? totals.portfolioError : undefined
 
     return {
       balances,
-      isTrustedList,
       protocols: shouldUsePortfolioEndpoint ? portfolioProtocols : endpointProtocols,
       isDeployed,
       isUnsupported,
       isLoading: !shouldSkip && (totals.loading || (shouldUsePositionsEndpoint && positionsQuery.isLoading)),
       isFetching: totals.isFetching || positionsQuery.isFetching,
       error: totals.error,
-      positionsError: shouldUsePositionsEndpoint ? positionsQuery.error : undefined,
+      positionsError: shouldUsePositionsEndpoint ? positionsQuery.error : portfolioPositionsError,
       refetch,
     }
   }, [
     totals.data,
     balances,
-    isTrustedList,
     totals.loading,
     totals.error,
+    totals.portfolioError,
     totals.isFetching,
     positionsQuery.isFetching,
     positionsQuery.currentData,

@@ -1,5 +1,5 @@
 /**
- * Workspace Assets Page Object — the Tokens and Positions tabs, the Safe account and Network filters, and the
+ * Workspace Assets Page Object — the Tokens and Positions tabs, the search, Manage tokens, and the
  * table that lists each asset of the Workspace's Safes once, summed across Safes and networks, each row opening
  * on the Safes holding it.
  *
@@ -12,7 +12,7 @@ export class WorkspaceAssetsPage {
   readonly table: Locator
   readonly rows: Locator
   readonly holders: Locator
-  readonly filterChips: Locator
+  readonly searchBox: Locator
   readonly manageTokensButton: Locator
   readonly manageTokensMenu: Locator
 
@@ -20,7 +20,7 @@ export class WorkspaceAssetsPage {
     this.table = page.getByRole('table', { name: 'Assets' })
     this.rows = this.table.getByTestId('space-assets-row')
     this.holders = this.table.getByTestId('space-assets-holder')
-    this.filterChips = page.getByText(/^(Safe|Network):/).locator('..')
+    this.searchBox = page.getByRole('searchbox', { name: 'Search assets' })
     this.manageTokensButton = page.getByRole('button', { name: 'Manage tokens' })
     this.manageTokensMenu = page.getByRole('menu')
   }
@@ -35,9 +35,19 @@ export class WorkspaceAssetsPage {
     return this.rows.filter({ has: this.page.getByText(new RegExp(`^${escaped} · `)) })
   }
 
+  /** The button that opens or closes the row of the asset on the Safes holding it */
+  rowToggle(symbol: string): Locator {
+    return this.row(symbol).locator('button[aria-expanded]')
+  }
+
   /** Opens the row of the asset on the Safes holding it */
   async showHolders(symbol: string): Promise<void> {
     await this.row(symbol).getByRole('button', { expanded: false }).click()
+  }
+
+  /** Replaces the search with `text` */
+  async search(text: string): Promise<void> {
+    await this.searchBox.fill(text)
   }
 
   async openTab(name: 'Tokens' | 'Positions'): Promise<void> {
@@ -58,22 +68,5 @@ export class WorkspaceAssetsPage {
     }
     await this.manageTokensButton.click()
     await this.manageTokensMenu.waitFor({ state: 'hidden' })
-  }
-
-  /** Keeps only the Safe named `safeName`, from Filter > Safe account */
-  async filterBySafe(safeName: string): Promise<void> {
-    await this.chooseFilter('Safe account', safeName)
-  }
-
-  /** Keeps only the network named `networkName`, from Filter > Network */
-  async filterByNetwork(networkName: string): Promise<void> {
-    await this.chooseFilter('Network', networkName)
-  }
-
-  private async chooseFilter(menu: string, option: string): Promise<void> {
-    await this.page.getByRole('button', { name: 'Filter', exact: true }).click()
-    await this.page.getByRole('menuitem', { name: menu }).click()
-    await this.page.getByRole('menuitemcheckbox', { name: new RegExp(`^${option}`) }).click()
-    await this.page.keyboard.press('Escape')
   }
 }

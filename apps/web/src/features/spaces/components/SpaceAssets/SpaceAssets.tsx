@@ -47,7 +47,7 @@ type AssetsTab = HoldingsGroup['id']
 const EMPTY_LABELS: Record<AssetsTab, string> = { tokens: 'No tokens', positions: 'No positions' }
 
 const isSameReport = (a: ChainAssetsReport | undefined, b: ChainAssetsReport) =>
-  a?.state === b.state && a.isPartial === b.isPartial && a.holdings === b.holdings
+  a?.state === b.state && a.isPartial === b.isPartial && a.isRetrying === b.isRetrying && a.holdings === b.holdings
 
 const SpaceAssets = (): ReactElement => {
   const { allSafes, isLoading, isError, refetch } = useSpaceSafes()
@@ -99,6 +99,7 @@ const SpaceAssets = (): ReactElement => {
     const report = shownReports[index]
     return report?.state === 'error' || report?.state === 'unsupported' || !!report?.isPartial
   })
+  const isRetrying = shownReports.some((report) => !!report?.isRetrying)
 
   const holdings = useMemo(() => shownReports.flatMap((report) => report?.holdings ?? []), [shownReports])
   const describe = useCallback(
@@ -193,7 +194,11 @@ const SpaceAssets = (): ReactElement => {
 
           {failedPairs.length > 0 && (
             <div className="flex justify-end">
-              <UnavailableAssetsAlert safes={failedPairs} onRetry={() => setRetryKey((key) => key + 1)} />
+              <UnavailableAssetsAlert
+                safes={failedPairs}
+                isRetrying={isRetrying}
+                onRetry={() => setRetryKey((key) => key + 1)}
+              />
             </div>
           )}
 

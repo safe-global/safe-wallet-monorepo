@@ -3,7 +3,7 @@ import { formatPercentage, shortenAddress } from '@safe-global/utils/utils/forma
 import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
 import { chainBuilder } from '@/tests/builders/chains'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
-import { render, renderWithUserEvent, screen, within } from '@/tests/test-utils'
+import { fireEvent, render, renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import type { SafeAssets as SafeAssetsResult } from '../../hooks/useSafeAssets'
 import SpaceAssets from './SpaceAssets'
 
@@ -22,20 +22,24 @@ const mockUseChain = jest.requireMock('@/hooks/useChains').useChain as jest.Mock
 const ETHEREUM = chainBuilder().with({ chainId: '1', chainName: 'Ethereum' }).build()
 const GNOSIS = chainBuilder().with({ chainId: '100', chainName: 'Gnosis Chain' }).build()
 
+const TRUSTED = { trusted: true }
+
 const token = (symbol: string, fiatBalance: string) =>
   balanceBuilder()
     .with({
       balance: '1000000',
       fiatBalance,
-      tokenInfo: erc20TokenBuilder()
-        .with({ symbol, name: `${symbol} token`, decimals: 6 })
-        .build(),
+      tokenInfo: {
+        ...erc20TokenBuilder()
+          .with({ symbol, name: `${symbol} token`, decimals: 6 })
+          .build(),
+        ...TRUSTED,
+      },
     })
     .build()
 
 const loaded = (...items: ReturnType<typeof token>[]): SafeAssetsResult => ({
   balances: { items, fiatTotal: '0' },
-  isTrustedList: true,
   protocols: [],
   isDeployed: true,
   isUnsupported: false,
@@ -45,7 +49,6 @@ const loaded = (...items: ReturnType<typeof token>[]): SafeAssetsResult => ({
 })
 
 const failed = (refetch = jest.fn()): SafeAssetsResult => ({
-  isTrustedList: true,
   isDeployed: true,
   isUnsupported: false,
   isLoading: false,
@@ -77,6 +80,15 @@ const withChange = (balance: ReturnType<typeof token>, fiatBalance24hChange: str
 })
 
 const totals = () => within(screen.getByTestId('space-assets-totals'))
+
+const unavailableSafes = () => screen.getByRole('list', { name: "Safe accounts that couldn't be loaded" })
+
+const chooseFilter = async (menu: string, option: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: menu }))
+  fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: new RegExp(`^${option}`) }))
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+}
 
 const holderRows = () => screen.getAllByTestId('space-assets-holder')
 
@@ -304,6 +316,54 @@ describe('SpaceAssets', () => {
       expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
     })
 
+    it('keeps only the holdings of the Safe chosen in Filter, narrows the totals and names the Safe in a chip', async () => {
+      render(<SpaceAssets />)
+
+      await chooseFilter('Safe account', 'Operations')
+
+      expect(await totals().findAllByText('$ 1,000.00')).toHaveLength(2)
+      expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
+      expect(screen.getByTestId('space-assets-row')).toHaveTextContent('1 ETH')
+      expect(screen.getByText('Safe:').parentElement).toHaveTextContent('Operations')
+    })
+
+    it('keeps only the holdings on the network chosen in Filter', async () => {
+      render(<SpaceAssets />)
+
+      await chooseFilter('Network', 'Gnosis Chain')
+
+      expect(await totals().findAllByText('$ 2,000.00')).toHaveLength(2)
+      expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
+      expect(screen.getByTestId('space-assets-row')).toHaveTextContent('1 ETH')
+      expect(screen.getByTestId('space-assets-row')).toHaveTextContent('Gnosis Chain')
+      expect(screen.getByText('Network:').parentElement).toHaveTextContent('Gnosis Chain')
+    })
+
+    it('brings every holding back when the filter chip is removed', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+      await chooseFilter('Network', 'Gnosis Chain')
+      await totals().findAllByText('$ 2,000.00')
+
+      await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+      expect(await totals().findAllByText('$ 6,001.00')).toHaveLength(2)
+      expect(screen.getAllByTestId('space-assets-row')).toHaveLength(2)
+      expect(screen.queryByText('Network:')).not.toBeInTheDocument()
+    })
+
+    it('clears both the search and the filters from "Clear search and filters"', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+      await chooseFilter('Network', 'Gnosis Chain')
+      await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), 'usdc')
+
+      await user.click(await screen.findByRole('button', { name: 'Clear search and filters' }))
+
+      expect(await totals().findAllByText('$ 6,001.00')).toHaveLength(2)
+      expect(screen.getAllByTestId('space-assets-row')).toHaveLength(2)
+      expect(screen.getByRole('searchbox', { name: 'Search assets' })).toHaveValue('')
+      expect(screen.queryByText('Network:')).not.toBeInTheDocument()
+    })
+
     it('offers to clear a search that matches nothing', async () => {
       const { user } = renderWithUserEvent(<SpaceAssets />)
 
@@ -527,12 +587,94 @@ describe('SpaceAssets', () => {
     )
   })
 
+  it('lists the Safe and the network that failed in the alert', async () => {
+    givenSpaceSafes({ address: treasury, chainId: '1' }, { address: treasury, chainId: '100' })
+    givenAssets({ [`1:${treasury}`]: loaded(token('ETH', '10')), [`100:${treasury}`]: failed() })
+
+    const { user } = renderWithUserEvent(<SpaceAssets />)
+    await user.click(screen.getByTestId('unavailable-safes-alert'))
+
+    const listed = within(unavailableSafes()).getAllByRole('listitem')
+    expect(listed).toHaveLength(1)
+    expect(listed[0]).toHaveTextContent(shortenAddress(treasury))
+    expect(listed[0]).toHaveTextContent('on Gnosis Chain')
+  })
+
+  it('reloads a Safe whose positions failed from the alert', async () => {
+    const refetch = jest.fn()
+    givenSpaceSafes({ address: treasury, chainId: '1' })
+    givenAssets({
+      [`1:${treasury}`]: { ...loaded(token('ETH', '10')), positionsError: new Error('Unreachable'), refetch },
+    })
+
+    const { user } = renderWithUserEvent(<SpaceAssets />)
+    await user.click(screen.getByTestId('unavailable-safes-alert'))
+    await user.click(screen.getByRole('button', { name: 'Reload' }))
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('lists a Safe whose portfolio failed in the alert, notes it under the totals and reloads it', async () => {
+    const refetch = jest.fn()
+    givenSpaceSafes({ address: treasury, chainId: '1' }, { address: ops, chainId: '1' })
+    givenAssets({
+      [`1:${treasury}`]: loaded(token('ETH', '10')),
+      [`1:${ops}`]: {
+        ...loaded(token('USDC', '5')),
+        protocols: undefined,
+        positionsError: new Error('Portfolio unreachable'),
+        refetch,
+      },
+    })
+
+    const { user } = renderWithUserEvent(<SpaceAssets />)
+    await user.click(screen.getByTestId('unavailable-safes-alert'))
+    const listed = within(unavailableSafes()).getAllByRole('listitem')
+    await user.click(screen.getByRole('button', { name: 'Reload' }))
+
+    expect(listed).toHaveLength(1)
+    expect(listed[0]).toHaveTextContent(shortenAddress(ops))
+    expect(totals().getByText(/couldn.t be loaded/)).toBeInTheDocument()
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a Safe that is loading or not deployed out of the alert', async () => {
+    const loading = faker.finance.ethereumAddress()
+    const undeployed = faker.finance.ethereumAddress()
+    givenSpaceSafes(
+      { address: treasury, chainId: '1' },
+      { address: loading, chainId: '1' },
+      { address: undeployed, chainId: '1' },
+    )
+    givenAssets({
+      [`1:${treasury}`]: failed(),
+      [`1:${loading}`]: { ...failed(), error: undefined, isLoading: true, isFetching: true },
+      [`1:${undeployed}`]: { ...failed(), error: undefined, isDeployed: false },
+    })
+
+    const { user } = renderWithUserEvent(<SpaceAssets />)
+    await user.click(await screen.findByTestId('unavailable-safes-alert'))
+
+    const listed = within(unavailableSafes()).getAllByRole('listitem')
+    expect(listed).toHaveLength(1)
+    expect(listed[0]).toHaveTextContent(shortenAddress(treasury))
+  })
+
+  it('keeps Reload busy while a failed Safe loads again', async () => {
+    givenSpaceSafes({ address: treasury, chainId: '1' })
+    givenAssets({ [`1:${treasury}`]: { ...failed(), isFetching: true } })
+
+    const { user } = renderWithUserEvent(<SpaceAssets />)
+    await user.click(screen.getByTestId('unavailable-safes-alert'))
+
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled()
+  })
+
   it('lists a network missing from the chain configs in the alert', () => {
     givenSpaceSafes({ address: treasury, chainId: '1' }, { address: treasury, chainId: '100' })
     givenAssets({
       [`1:${treasury}`]: loaded(token('ETH', '10')),
       [`100:${treasury}`]: {
-        isTrustedList: true,
         isDeployed: true,
         isUnsupported: true,
         isLoading: false,
