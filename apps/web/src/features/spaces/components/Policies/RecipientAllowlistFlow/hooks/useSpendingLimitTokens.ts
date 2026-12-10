@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { SpacePoliciesResult } from '../../hooks/useSpacePolicies'
 import { getSpendingLimitTokens } from '../utils/spendingLimitTokens'

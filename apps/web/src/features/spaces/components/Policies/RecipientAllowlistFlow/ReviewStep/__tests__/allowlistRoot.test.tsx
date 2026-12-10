@@ -4,7 +4,7 @@ import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
 import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import {
@@ -21,8 +21,8 @@ import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { useSaveAllowlistConfiguration } from '../../../hooks/useSaveAllowlistConfiguration'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({

@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { backOff } from 'exponential-backoff'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { SAVE_CONFIGURATION_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { getHttpStatusFromError } from '@safe-global/utils/services/exceptions/utils'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'

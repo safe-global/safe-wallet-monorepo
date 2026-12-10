@@ -1,6 +1,6 @@
 import { act, mockClipboard, render, screen, waitFor, within } from '@/tests/test-utils'
 import CopyTransactionLink from '../CopyTransactionLink/CopyTransactionLink'
-import { PendingBanner } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/components/PendingBanner'
+import PendingBanner from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/components/PendingBanner/PendingBanner'
 import PendingSignatures from '../PendingSignatures/PendingSignatures'
 import PolicyOverview from '../PolicyOverview/PolicyOverview'
 
