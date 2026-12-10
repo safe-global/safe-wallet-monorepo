@@ -446,7 +446,7 @@ describe('resolveAllowlistDrawerState', () => {
       {
         action: 'apply',
         disabled: false,
-        helper: 'Any signer or proposer can start this transaction.',
+        helper: 'Any signer or proposer can apply or cancel this change.',
         cancel: { change: 'edit', action: 'cancel', disabled: false },
       },
     ],
@@ -461,13 +461,8 @@ describe('resolveAllowlistDrawerState', () => {
       {
         action: 'apply',
         disabled: true,
-        helper: 'Only signers and proposers of this Safe account can apply this allowlist.',
-        cancel: {
-          change: 'edit',
-          action: 'cancel',
-          disabled: true,
-          helper: 'Only signers and proposers of this Safe account can cancel the edit.',
-        },
+        helper: 'Only signers and proposers of this Safe account can apply or cancel this change.',
+        cancel: { change: 'edit', action: 'cancel', disabled: true },
       },
     ],
   ] as const)('should, for a %s, resolve a request whose delay is over', (_, viewer, expected) => {
@@ -484,7 +479,7 @@ describe('resolveAllowlistDrawerState', () => {
       operation: 'create',
       action: 'apply',
       disabled: false,
-      helper: 'Any signer or proposer can start this transaction.',
+      helper: 'Any signer or proposer can apply or cancel this change.',
       cancel: { change: 'edit', action: 'cancel', disabled: false },
     })
   })

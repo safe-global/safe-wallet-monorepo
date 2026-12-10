@@ -13,7 +13,14 @@ type CancelChangeActionProps = {
 /** The cancel of a requested change, under the panel's own action. */
 const CancelChangeAction = ({ label, onClick, disabled = false, hint }: CancelChangeActionProps): ReactElement => (
   <>
-    <Button variant="secondary" className="w-full" onClick={onClick} disabled={disabled} data-testid="cancel-change">
+    {/* A disabled secondary button only fades: the default variant gives it the disabled look of the action above. */}
+    <Button
+      variant={disabled ? 'default' : 'secondary'}
+      className="w-full"
+      onClick={onClick}
+      disabled={disabled}
+      data-testid="cancel-change"
+    >
       {label}
     </Button>
 
