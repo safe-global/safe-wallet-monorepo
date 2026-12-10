@@ -25,6 +25,7 @@ import {
   OUTCOME_TITLE,
   PENDING_BANNER_TITLE,
   APPLY_CONNECT_HELPER,
+  APPLY_NOT_A_SIGNER_HELPER,
   APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER,
   APPLY_OR_CANCEL_SIGNER_HELPER,
   APPLY_EXECUTED_LINE,
@@ -46,7 +47,7 @@ import {
   type CancellableChange,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { POLICY_CHANGE_DELAY } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { delayedChangeOf, getAllowlistOutcome, getApplyStage } from '../utils/allowlistStatus'
+import { cancellableChangeOf, getAllowlistOutcome, getApplyStage } from '../utils/allowlistStatus'
 
 /** The cancel of a requested change (`invalidateRoot`), offered under the panel's own action. */
 export type CancelAction = {
@@ -62,7 +63,8 @@ export type ScheduledDrawerState = {
   operation: AllowlistScheduledChange['operation']
   action: 'apply-later'
   disabled: true
-  cancel: CancelAction
+  /** Unset for a setup. */
+  cancel?: CancelAction
 }
 
 /** The delay is over: `applyConfiguration` can be proposed until the apply window closes. */
@@ -72,7 +74,7 @@ export type ReadyToApplyDrawerState = {
   action: 'apply' | 'connect'
   disabled: boolean
   helper?: string
-  /** Unset while the panel's own action connects a wallet. */
+  /** Unset for a setup, and while the panel's own action connects a wallet. */
   cancel?: CancelAction
 }
 
@@ -174,8 +176,9 @@ const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
   return { ...base, action: 'remove-guard', disabled: false, helper: APPLY_SIGNER_HELPER }
 }
 
-const resolveCancel = (operation: AllowlistScheduledChange['operation'], viewer: Viewer): CancelAction => {
-  const change = delayedChangeOf(operation)
+const resolveCancel = (operation: AllowlistScheduledChange['operation'], viewer: Viewer): CancelAction | undefined => {
+  const change = cancellableChangeOf(operation)
+  if (!change) return undefined
 
   if (!viewer.address) return { change, action: 'connect', disabled: false, helper: CANCEL_CONNECT_HELPER[change] }
   if (!viewer.isSigner && !viewer.isProposer) {
@@ -196,16 +199,26 @@ const resolveReadyToApply = (
 ): ReadyToApplyDrawerState => {
   const base = { kind: 'ready-to-apply', operation } as const
 
-  if (!viewer.address) return { ...base, action: 'connect', disabled: false, helper: APPLY_CONNECT_HELPER }
+  if (!viewer.address) return { ...base, action: 'connect', disabled: false, helper: APPLY_CONNECT_HELPER[operation] }
 
   const disabled = !viewer.isSigner && !viewer.isProposer
+  const change = cancellableChangeOf(operation)
+
+  if (!change) {
+    return {
+      ...base,
+      action: 'apply',
+      disabled,
+      helper: disabled ? reasonOnceKnown(viewer, APPLY_NOT_A_SIGNER_HELPER) : APPLY_SIGNER_HELPER,
+    }
+  }
 
   return {
     ...base,
     action: 'apply',
     disabled,
     helper: disabled ? reasonOnceKnown(viewer, APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER) : APPLY_OR_CANCEL_SIGNER_HELPER,
-    cancel: { change: delayedChangeOf(operation), action: 'cancel', disabled },
+    cancel: { change, action: 'cancel', disabled },
   }
 }
 
@@ -221,13 +234,9 @@ const resolveScheduled = (
   }
   if (stage === 'ready') return resolveReadyToApply(operation, viewer)
 
-  return {
-    kind: 'scheduled',
-    operation,
-    action: 'apply-later',
-    disabled: true,
-    cancel: resolveCancel(operation, viewer),
-  }
+  const cancel = resolveCancel(operation, viewer)
+
+  return { kind: 'scheduled', operation, action: 'apply-later', disabled: true, ...(cancel && { cancel }) }
 }
 
 const resolvePending = (
@@ -320,9 +329,9 @@ export const resolveAllowlistDrawerState = (
 
     const pending = resolvePending(policy, viewer, safeName, isBehindLowerNonce)
     // Without a wallet the panel's own action connects one.
-    return policy.step === 'apply' && viewer.address
-      ? { ...pending, cancel: resolveCancel(policy.operation, viewer) }
-      : pending
+    const cancel = policy.step === 'apply' && viewer.address ? resolveCancel(policy.operation, viewer) : undefined
+
+    return cancel ? { ...pending, cancel } : pending
   }
 
   if (policy.awaitingGuardRemoval) return resolveRemoveGuard(viewer)

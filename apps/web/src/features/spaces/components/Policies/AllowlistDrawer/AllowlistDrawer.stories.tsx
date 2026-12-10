@@ -247,6 +247,11 @@ export const ReadyToApplyChange: Story = {
   args: { policy: mockReadyToApplyAllowlist('update'), signatures: SIGNATURES },
 }
 
+/** With no wallet, one line says that connecting one allows both the apply and the cancel. */
+export const ReadyToApplyChangeNoWallet: Story = {
+  args: { policy: mockReadyToApplyAllowlist('update'), signatures: SIGNATURES, viewer: MOCK_VIEWERS.disconnected },
+}
+
 export const ReadyToApplyChangeLocked: Story = {
   args: { policy: mockReadyToApplyAllowlist('update'), signatures: SIGNATURES, isLocked: true },
 }

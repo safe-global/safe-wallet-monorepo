@@ -2,7 +2,7 @@ import type { SpacePoliciesGetPendingPoliciesV1ApiResponse } from '@safe-global/
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { CancellableChange } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { isSamePolicySafe, type PolicySafe } from '@safe-global/views/features/spaces/components/Policies/types'
-import { delayedChangeOf, type AllowlistRow } from './allowlistStatus'
+import { cancellableChangeOf, type AllowlistRow } from './allowlistStatus'
 import type { GuardRemovalCleanup } from './mapDelayedGuardRequests'
 
 export type CancelledRoot = {
@@ -40,9 +40,9 @@ export const getCancelAllowlistRequest = (
   configurations?: PolicyConfiguration[],
 ): CancelAllowlistRequest | undefined => {
   const requested = getRequestedChange(policy)
-  if (!requested?.root) return undefined
+  const change = requested && cancellableChangeOf(requested.operation)
+  if (!requested?.root || !change) return undefined
 
-  const change = delayedChangeOf(requested.operation)
   const roots: CancelledRoot[] = [{ root: requested.root, of: change, configurations }]
   if (change === 'removal' && cleanup) {
     roots.push({ root: cleanup.root, of: 'cleanup', configurations: cleanup.configurations })
