@@ -54,7 +54,7 @@ export const TABLE_POLICY_TYPES: SpacePoliciesGetActivePoliciesV1ApiArg['types']
 
 /**
  * Proposer grants take effect off chain at once, so only spending limits and allowlists can be pending. `allow` keeps a
- * removal listed, which binds the Safe's setters to the AllowPolicy.
+ * removal listed: its request binds the Safe's setters to the AllowPolicy.
  */
 export const PENDING_POLICY_TYPES: SpacePoliciesGetPendingPoliciesV1ApiArg['types'] = [
   'spending-limit',

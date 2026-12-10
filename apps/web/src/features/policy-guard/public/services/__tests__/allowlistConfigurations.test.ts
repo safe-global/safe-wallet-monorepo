@@ -202,7 +202,7 @@ describe('buildAllowlistRemovalConfigurations', () => {
     ])
   })
 
-  it('should, when the allowlist is removed, leave the reject access bound until the clean-up', () => {
+  it('should, when the allowlist is removed, leave the reject access bound', () => {
     const configurations = buildAllowlistRemovalConfigurations({
       chainId: CHAIN_ID,
       safeAddress: SAFE,

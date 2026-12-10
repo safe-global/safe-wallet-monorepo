@@ -75,8 +75,8 @@ describe('ReviewRemoveAllowlist', () => {
     expect(useBuildRemoveAllowlistTransaction).toHaveBeenLastCalledWith(GUARD, rules)
   })
 
-  it('should, on continue, hand the deletion and clean-up requests to the flow to store once signed', () => {
-    const requests = [request(), request()]
+  it('should, on continue, hand the removal request to the flow to store once signed', () => {
+    const requests = [request()]
     jest.mocked(useBuildRemoveAllowlistTransaction).mockReturnValue(requests)
 
     renderReview([{ tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] }])
