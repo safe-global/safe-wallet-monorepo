@@ -134,9 +134,9 @@ export class TxReviewPage {
     await this.safeAccountOption.click()
   }
 
-  /** Wait until the signer select shows `address`; it fills in once CGW returns the wallet's Safes */
-  async waitForSigner(address: string): Promise<void> {
-    await this.signerSelect.filter({ hasText: short(address) }).waitFor()
+  /** Wait until the signer select shows `name`, else `address`; it fills in once CGW returns the wallet's Safes */
+  async waitForSigner(address: string, name?: string): Promise<void> {
+    await this.signerSelect.filter({ hasText: name ?? short(address) }).waitFor()
   }
 
   /** The option for `address` in the open signer select, with an "Already signed" pill when it has signed */
