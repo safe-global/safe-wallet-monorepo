@@ -9,7 +9,7 @@ Cross-cutting test conventions for every workspace — read this before writing 
 
 ## Clean tests
 
-Hold a test to the same standard as production code: a reader understands it without opening another file. The rules follow chapter 9 of _Clean Code_ and apply to Jest and Playwright alike.
+A reader understands a test without opening another file. The rules apply to Jest and Playwright alike.
 
 1. **The name is the specification.** It states the behaviour and the condition, so a CI failure says what broke: `returns false when a multiSend sets the official 1.4.1 fallback handler`.
 2. **One behaviour per test.** A unit or component test has three parts — build, operate, check — with a blank line between them.

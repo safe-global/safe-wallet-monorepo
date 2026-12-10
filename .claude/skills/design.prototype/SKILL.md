@@ -57,7 +57,7 @@ Lay the prototype out the way a developer would build the real feature, so each 
 
 - Use only shadcn/ui components from `packages/views/src/components/ui/`
 - No custom styling on components
-- Use layout-only Tailwind classes on wrapper `div`s
+- Use layout-only Tailwind classes (`flex`, `grid`, `gap-*`, `p-*`) on wrapper `div`s
 
 **Views (sections and screen)** only turn props into markup:
 
@@ -75,20 +75,10 @@ Lay the prototype out the way a developer would build the real feature, so each 
 
 If the prototype truly needs to break one of these rules, it may; they are defaults, not hard limits. This only changes how the code is organised: the user sees the same Storybook story, so there is nothing to explain to them.
 
-**Styling Guidelines:**
+**Styling:**
 
-DO:
-
-- Use shadcn variants (`variant="outline"`, `size="sm"`)
-- Use Tailwind for layout: `flex`, `grid`, `gap-*`, `p-*`
-- Prefer using wrapper classes for layout, to use pure shadcn components without added Tailwind classes
-- Use CSS variables from shadcn for colors
-
-DON'T:
-
-- Add custom colors (`bg-blue-500`)
-- Override shadcn styles
-- Hardcode pixel values
+- Use shadcn variants (`variant="outline"`, `size="sm"`) and the shadcn CSS variables for colors
+- Don't add custom colors (`bg-blue-500`), override shadcn styles, or hardcode pixel values
 
 **Template**:
 
@@ -188,20 +178,12 @@ yarn workspace @safe-global/web storybook
 
 ## Naming Convention
 
-| Item      | Format                                     | Example                                          |
-| --------- | ------------------------------------------ | ------------------------------------------------ |
-| Section   | `<Section>/<Section>.tsx`                  | `SummaryCard/SummaryCard.tsx`                    |
-| Screen    | `<Name>Page/<Name>Page.tsx`                | `SecurityHubPage/SecurityHubPage.tsx`            |
-| Container | `<Name>Prototype.tsx`                      | `SecurityHubPrototype.tsx`                       |
-| Story     | `<Name>Prototype.stories.tsx`              | `SecurityHubPrototype.stories.tsx`               |
-| Title     | `Design System/Prototypes/<Name>`          | `Design System/Prototypes/Security Hub`          |
-| Slug      | `design-system-prototypes-<name>--default` | `design-system-prototypes-security-hub--default` |
+| Item  | Format                                     | Example                                          |
+| ----- | ------------------------------------------ | ------------------------------------------------ |
+| Title | `Design System/Prototypes/<Name>`          | `Design System/Prototypes/Security Hub`          |
+| Slug  | `design-system-prototypes-<name>--default` | `design-system-prototypes-security-hub--default` |
 
 ## Project Notes
 
-- **Components Path**: `packages/views/src/components/ui/`
 - **Utility Path**: `@safe-global/views/utils/cn`
 - **Icon Library**: `lucide-react`
-- **Views Path**: `packages/views/src/features/<feature>/components/`
-- **Prototype Logic and Stories Path**: `apps/web/src/features/<feature>/prototype/`
-- **Storybook**: `yarn workspace @safe-global/web storybook`

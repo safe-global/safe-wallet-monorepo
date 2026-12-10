@@ -44,9 +44,6 @@ packages/store/src/gateway/AUTO_GENERATED/
 # Expo plugins
 expo-plugins/notification-service-ios/dist
 
-# Spec templates (contain placeholders that aren't valid syntax)
-specs/**/contracts/*.template.*
-
 # Agent worktrees (spawned-session sandboxes; contain vendored third-party files)
 .claude/worktrees/
 apps/web/e2e/environment/infra/.anvil-cache

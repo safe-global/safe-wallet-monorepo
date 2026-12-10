@@ -1,6 +1,6 @@
 # Tx-Builder AI Contributor Guidelines
 
-`apps/tx-builder` is a **Safe App** (runs in an iframe inside Safe{Wallet}) for composing and batching custom contract interactions. Migrated from the separate safe-apps repo; it keeps its own stack.
+`apps/tx-builder` is a **Safe App** (runs in an iframe inside Safe{Wallet}) for composing and batching custom contract interactions.
 
 ## Stack divergence — root/web UI rules don't apply here
 
@@ -16,8 +16,13 @@ Root `yarn verify:changed` doesn't cover this app; run `node scripts/verify.mjs 
 
 ## Testing
 
-Unit tests are colocated. Page tests render the whole app with `renderApp()` from `src/test/app.tsx`. They replace the host with the Safe Apps SDK fake in `src/test/sdk.ts` (`jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)`) and mock Sourcify, the Client Gateway and the Tenderly simulation API with the MSW server in `src/test/server.ts`, which `setupTests.ts` starts. The builder's own forms, uploads, library and simulation are tested here. The Playwright journey `apps/web/e2e/tests/e2e/tx-builder.spec.ts` covers only what needs the wallet around the iframe. `VITE_GATEWAY_URL` makes one Client Gateway serve every gateway request and the only ABI source; the isolated E2E stack uses it (see `apps/web/e2e/docs/ISOLATED_ENVIRONMENT.md`).
+- Colocate unit tests.
+- For a page test, render the whole app with `renderApp()` from `src/test/app.tsx`.
+- Replace the host with the Safe Apps SDK fake in `src/test/sdk.ts`: `jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)`.
+- Mock Sourcify, the Client Gateway and the Tenderly simulation API with the MSW server in `src/test/server.ts`.
+- Test the builder's own forms, uploads, library and simulation here. The Playwright journey `apps/web/e2e/tests/e2e/tx-builder.spec.ts` covers only what needs the wallet around the iframe.
+- `VITE_GATEWAY_URL` makes one Client Gateway serve every gateway request and the only ABI source; the isolated E2E stack sets it (see `apps/web/e2e/docs/ISOLATED_ENVIRONMENT.md`).
 
 ## Safe App constraints
 
-The app talks to the host via `safe-apps-sdk` / `safe-apps-react-sdk` — no direct wallet connection; the host Safe provides the signer. Architecture and setup: [README.md](README.md). Releases: [docs/release-procedure.md](docs/release-procedure.md).
+The app talks to the host via `safe-apps-sdk` / `safe-apps-react-sdk` — no direct wallet connection; the host Safe provides the signer. Setup: [README.md](README.md). Releases: [docs/release-procedure.md](docs/release-procedure.md).

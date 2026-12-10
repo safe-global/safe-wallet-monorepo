@@ -1,8 +1,8 @@
 import { useCallback } from 'react'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
-import { useHasFeature } from '@/hooks/useChains'
-import { FEATURES } from '@safe-global/utils/utils/chains'
+import { useChain, useHasFeature } from '@/hooks/useChains'
+import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import {
   useDelegatesGetDelegatesV2Query,
   useDelegatesGetDelegatesV3Query,
@@ -12,17 +12,20 @@ import {
   type DelegatePage,
 } from '@safe-global/store/gateway/AUTO_GENERATED/delegates'
 
-const hasDelegate = ({ results }: DelegatePage, address: string | undefined) =>
+export const hasDelegate = ({ results }: DelegatePage, address: string | undefined) =>
   results.some((proposer) => proposer.delegate === address)
 
-const useProposers = () => {
-  const {
-    safe: { chainId },
-    safeAddress,
-  } = useSafeInfo()
+const useProposers = (ofSafe?: { chainId: string; address: string }, { skip = false }: { skip?: boolean } = {}) => {
+  const currentSafe = useSafeInfo()
+  const chainId = ofSafe?.chainId ?? currentSafe.safe.chainId
+  const safeAddress = ofSafe?.address ?? currentSafe.safeAddress
 
-  const isQueueService = useHasFeature(FEATURES.QUEUE_SERVICE)
-  const shouldFetch = Boolean(chainId && safeAddress) && isQueueService !== undefined
+  const isCurrentChainQueueService = useHasFeature(FEATURES.QUEUE_SERVICE)
+  const chainOfSafe = useChain(ofSafe?.chainId ?? '')
+  const isQueueService = ofSafe
+    ? chainOfSafe && hasFeature(chainOfSafe, FEATURES.QUEUE_SERVICE)
+    : isCurrentChainQueueService
+  const shouldFetch = !skip && Boolean(chainId && safeAddress) && isQueueService !== undefined
 
   const queryArg: DelegatesGetDelegatesV3ApiArg | undefined = shouldFetch ? { chainId, safe: safeAddress } : undefined
 

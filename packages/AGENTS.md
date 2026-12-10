@@ -4,19 +4,19 @@ Guidance for shared libraries under `packages/` (`store`, `theme`, `utils`) cons
 
 ## Verifying packages/ changes
 
-`yarn verify:changed` / `verify:changed:web` only checks files under `apps/<workspace>/` — changed files under `packages/` are **silently skipped** (`scripts/verify.mjs` filters on the `apps/<ws>/` prefix), so a green verify run says nothing about a packages/ change. Run the package's own checks instead:
+`yarn verify:changed` / `verify:changed:web` **silently skip** files under `packages/`, so a green verify run says nothing about a packages/ change. Run the package's own checks instead:
 
 ```bash
 yarn workspace @safe-global/<pkg> test|lint|type-check
 ```
 
-To also cover dependents, use the turbo `--filter` command from the root AGENTS.md "Turborepo" section. CI only runs the `utils` suite (`.github/workflows/package-utils-unit-tests.yml`) — `store` and `theme` tests run in **no** CI workflow, so for those the local run above is the only gate.
+To also cover dependents, use the turbo `--filter` command from the root AGENTS.md "Turborepo" section. CI runs only the `utils` suite — `store` and `theme` tests run in **no** CI workflow, so the local run is their only gate.
 
 ## Cross-platform constraints
 
 - Package code runs on both platforms — don't assume DOM globals or React Native primitives in package source.
 - Env vars: web injects `NEXT_PUBLIC_*`, mobile `EXPO_PUBLIC_*` — check for both prefixes in package code.
-- New dependencies must work under both bundlers (Next.js/Vite and Metro). `utils` declares `@safe-global/protocol-kit`, `@safe-global/store`, `@safe-global/types-kit` as peerDependencies.
+- New dependencies must work under both bundlers (Next.js/Vite and Metro).
 
 ## Auto-generated files
 
@@ -30,11 +30,11 @@ CI fails if AUTO_GENERATED files don't match the schema.
 
 ## packages/store structure
 
-Only `AUTO_GENERATED/` is generated. Hand-written code lives alongside it: RTK Query endpoints in `src/gateway/` (`chains/`, `cgwClient.ts`, `transactions.ts`), Redux slices in `src/slices/`, plus `safenet/` and `hypernative/`. New hand-written endpoints and slices go there. The store is consumed by both apps — state changes must keep working for web and mobile. Full codegen pipeline: [store/README.md](store/README.md).
+Only `AUTO_GENERATED/` is generated. New hand-written RTK Query endpoints go in `src/gateway/` and new Redux slices in `src/slices/`. State changes must keep working for web and mobile.
 
 ## packages/theme
 
-Single source of truth for design tokens on both platforms. Edit `src/palettes/` / `src/tokens/` — always update light **and** dark palettes together — then:
+Edit `src/palettes/` / `src/tokens/` — always update light **and** dark palettes together — then:
 
 ```bash
 yarn workspace @safe-global/theme type-check
@@ -45,4 +45,4 @@ No barrel export — import from sub-paths (`@safe-global/theme/palettes`, `/tok
 
 ## packages/utils integration tests
 
-`yarn workspace @safe-global/utils test:integration` runs `*.integration.test.ts` against a **live Safenet devnet** (`SAFENET_IT_RPC`) and is excluded from default/turbo runs. Don't run it casually, and never name ordinary unit tests `*.integration.test.ts`.
+`yarn workspace @safe-global/utils test:integration` runs `*.integration.test.ts` against a **live Safenet devnet** (`SAFENET_IT_RPC`); default and turbo runs exclude it. Run it only when asked, and never name an ordinary unit test `*.integration.test.ts`.

@@ -1,18 +1,10 @@
 # Figma Code Connect Reference
 
-This document maps Figma design components to their code implementations in the Safe Wallet design system.
+Figma component nodes and the primitives in `packages/views/src/components/ui/` that Code Connect links them to.
 
-## Overview
+**Figma file:** [Obra shadcn-ui (safe)](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-), file key `trBVcpjZslO63zxiNUI9io`
 
-**Figma File:** [Obra shadcn-ui (safe)](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-)
-**File Key:** `trBVcpjZslO63zxiNUI9io`
-**Code Location:** `apps/web/src/components/ui/`
-
-Code Connect links Figma component definitions to their React implementations, enabling designers and developers to navigate between design and code seamlessly.
-
----
-
-## Connected Components
+## Connected components
 
 | Component      | Code File                                     | Component Node       | Figma Canvas                                                                                        |
 | -------------- | --------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------- |
@@ -25,9 +17,7 @@ Code Connect links Figma component definitions to their React implementations, e
 | Button         | [button.tsx](../button.tsx)                   | `9:1071`             | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-44442) |
 | Calendar       | [calendar.tsx](../calendar.tsx)               | `288:119954`         | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-49186) |
 | Card           | [card.tsx](../card.tsx)                       | `179:29234`          | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-51942) |
-| Carousel       | [carousel.tsx](../carousel.tsx)               | `164:18293`          | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-44448) |
 | Checkbox       | [checkbox.tsx](../checkbox.tsx)               | `16:1790`            | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-49175) |
-| Command        | [command.tsx](../command.tsx)                 | `66:5046`            | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-52056) |
 | Dialog         | [dialog.tsx](../dialog.tsx)                   | `151:12298`          | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-51941) |
 | Drawer         | [drawer.tsx](../drawer.tsx)                   | `151:12313`          | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-52050) |
 | HoverCard      | [hover-card.tsx](../hover-card.tsx)           | `303:246487`         | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-52051) |
@@ -54,55 +44,11 @@ Code Connect links Figma component definitions to their React implementations, e
 | Toggle         | [toggle.tsx](../toggle.tsx)                   | `816:112827`         | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-44447) |
 | Tooltip        | [tooltip.tsx](../tooltip.tsx)                 | `133:14788`          | [View](https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=842-44449) |
 
----
+A primitive that is not in the table has no design in this file.
 
-## Components Without Figma Designs
+## Connecting a component
 
-These components exist in code but don't have corresponding Figma designs in this file:
-
-- `chart.tsx` - Chart visualization component
-- `collapsible.tsx` - Collapsible/accordion primitive
-- `context-menu.tsx` - Right-click context menu
-- `dropdown-menu.tsx` - Dropdown menu component
-- `form.tsx` - Form utilities (react-hook-form integration)
-- `menubar.tsx` - Menu bar component
-- `popover.tsx` - Popover/floating content
-- `toggle-group.tsx` - Composed layout using Toggle components
-
----
-
-## How to Connect New Components
-
-### 1. Find the Component Node ID
-
-Canvas pages are documentation containers. To find the actual component definition:
-
-1. Open the Figma canvas page
-2. Look for a frame containing `<symbol>` elements (component variants)
-3. The frame ID (e.g., `139:11361`) is the component node ID
-
-### 2. Connect via Figma MCP
-
-Use the `add_code_connect_map` tool:
-
-```
-fileKey: trBVcpjZslO63zxiNUI9io
-nodeId: <component-node-id>
-source: https://github.com/safe-global/safe-wallet-monorepo/blob/design-system-exploration/apps/web/src/components/ui/<component>.tsx
-componentName: <PascalCaseName>
-label: React
-```
-
-### 3. Verify Connection
-
-Use `get_code_connect_map` to verify the connection was successful.
-
----
-
-## Statistics
-
-| Status               | Count  |
-| -------------------- | ------ |
-| Connected            | 37     |
-| No Figma Design      | 8      |
-| **Total Components** | **45** |
+1. Find the component node ID. A canvas page is a documentation container: open it and look for the frame that holds the `<symbol>` elements (the variants). The ID of that frame (for example `139:11361`) is the component node ID.
+2. Call `add_code_connect_map` of the Figma MCP server with `fileKey: trBVcpjZslO63zxiNUI9io`, `nodeId`, `source` (the GitHub URL of the file), `componentName` (PascalCase) and `label: React`.
+3. Check the result with `get_code_connect_map`.
+4. Add the row to the table.
