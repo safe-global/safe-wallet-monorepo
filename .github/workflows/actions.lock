@@ -37,7 +37,7 @@ workflows:
         - 'expo/expo-github-action@9.0.2'
     '.github/workflows/mobile-linear-release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'linear/linear-release-action@v0.18.2'
+        - 'linear/linear-release-action@v0.18.3'
     '.github/workflows/mobile-unit-tests.yml':
         - 'actions/cache@v5.0.5'
         - 'actions/checkout@v7.0.1'
@@ -108,7 +108,7 @@ workflows:
         - 'marocchino/sticky-pull-request-comment@v3.0.5'
     '.github/workflows/web-linear-release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'linear/linear-release-action@v0.18.2'
+        - 'linear/linear-release-action@v0.18.3'
     '.github/workflows/web-nextjs-bundle-analysis.yml':
         - 'actions/cache@v5.0.5'
         - 'actions/checkout@v7.0.1'
@@ -119,7 +119,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/web-release-start.yml':
         - 'actions/checkout@v7.0.1'
-        - 'linear/linear-release-action@v0.18.2'
+        - 'linear/linear-release-action@v0.18.3'
     '.github/workflows/web-storybook-tests.yml':
         - 'actions/cache@v5.0.5'
         - 'actions/checkout@v7.0.1'
@@ -135,7 +135,7 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'aws-actions/configure-aws-credentials@v6.3.0'
         - 'crazy-max/ghaction-import-gpg@v7.0.0'
-        - 'linear/linear-release-action@v0.18.2'
+        - 'linear/linear-release-action@v0.18.3'
     '.github/workflows/web-tanstack-checks.yml':
         - 'actions/cache@v5.0.5'
         - 'actions/checkout@v7.0.1'
@@ -252,9 +252,9 @@ dependencies:
         commit: 'sha1-5273c2136bd09c2a341fe3340d3e767ce5a13015'
         owner_id: 12504344
         repo_id: 161909611
-    'linear/linear-release-action@v0.18.2':
-        ref: 'v0.18.2'
-        commit: 'sha1-dd4fc407f860b9460d2cf0b3fb1edd8985cf443f'
+    'linear/linear-release-action@v0.18.3':
+        ref: 'v0.18.3'
+        commit: 'sha1-cfd42077dccdc0c26a38589934e2aa11046f57b7'
         owner_id: 46686594
         repo_id: 1150447766
     'marocchino/sticky-pull-request-comment@v3.0.5':
