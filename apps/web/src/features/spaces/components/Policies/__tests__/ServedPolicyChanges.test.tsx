@@ -2,11 +2,11 @@ import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type {
   ActivePolicyDto,
-  PendingDelayedGuardPoliciesDto,
   PendingTransactionDto,
   PolicyConfigurationDto,
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { ConfigurationRequestDto } from '@/store/api/gateway/spacePolicies'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { TxModalProvider } from '@/components/tx-flow'
 import { GATEWAY_URL } from '@/config/gateway'
@@ -35,13 +35,15 @@ import { mockErc20TransferDto, mockGuardExitDto, mockSpendingLimitDto } from '..
 import { mockEthMetadata, mockPendingDto, PENDING_MOCK_DELEGATE } from '../mocks/pendingPolicies'
 import {
   buildAllowlistWorkspace,
-  delayedGuardRequest,
+  configurationRequestOn,
   erc20TransferConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
+  withQueuedApply,
   type AllowlistWorkspace,
 } from '../mocks/allowlistWorkspace'
+import { mockLinkedTransaction } from '../mocks/configurationRequests'
 import { getPendingTxId } from '../utils/mapPendingPolicies'
 import SpacePoliciesPage from '../Page'
 
@@ -56,7 +58,13 @@ const MINUTE = 60
 const DAY = 86_400
 const nowSeconds = () => Math.floor(Date.now() / 1_000)
 
-type Cgw = { active: ActivePolicyDto[]; pending: SpacePoliciesGetPendingPoliciesV1ApiResponse }
+type Cgw = {
+  active: ActivePolicyDto[]
+  pending: SpacePoliciesGetPendingPoliciesV1ApiResponse
+  requests: ConfigurationRequestDto[]
+}
+
+const cgwState = (state: Partial<Cgw>): Cgw => ({ active: [], pending: [], requests: [], ...state })
 
 const executedTxIds = new Set<string>()
 
@@ -65,6 +73,7 @@ const servePolicies = (workspace: AllowlistWorkspace, cgw: Cgw) => {
   server.use(
     http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/active`, () => HttpResponse.json(cgw.active)),
     http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/pending`, () => HttpResponse.json(cgw.pending)),
+    http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/requests`, () => HttpResponse.json(cgw.requests)),
     http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, ({ params }) =>
       HttpResponse.json(
         transactionDetailsBuilder()
@@ -126,28 +135,35 @@ const removalConfigurations = (workspace: AllowlistWorkspace): PolicyConfigurati
   },
 ]
 
+const linked = ({ safeTxHash, nonce, confirmations, confirmationsRequired }: PendingTransactionDto) =>
+  mockLinkedTransaction({ safeTxHash, nonce, confirmations, confirmationsRequired })
+
 const queuedRequest = (
   workspace: AllowlistWorkspace,
   root: string,
   transaction: PendingTransactionDto,
-  overrides: Partial<PendingDelayedGuardPoliciesDto> = {},
+  overrides: Partial<ConfigurationRequestDto> = {},
 ) =>
-  delayedGuardRequest(workspace, {
+  configurationRequestOn(workspace, {
     root,
-    status: 'configuration-in-signing',
+    status: 'queued',
+    guard: null,
+    requestedAt: null,
     readyAt: null,
     expiresAt: null,
-    transaction,
+    transactions: { request: linked(transaction), apply: [], cancel: [] },
     ...overrides,
   })
 
 const requestInDelay = (
   workspace: AllowlistWorkspace,
   root: string,
-  overrides: Partial<PendingDelayedGuardPoliciesDto> = {},
+  { safeTxHash }: PendingTransactionDto,
+  overrides: Partial<ConfigurationRequestDto> = {},
 ) =>
-  delayedGuardRequest(workspace, {
+  configurationRequestOn(workspace, {
     root,
+    safeTxHash,
     readyAt: nowSeconds() + MINUTE,
     expiresAt: nowSeconds() + DAY,
     ...overrides,
@@ -157,14 +173,13 @@ const queuedApply = (
   workspace: AllowlistWorkspace,
   root: string,
   transaction: PendingTransactionDto,
-  overrides: Partial<PendingDelayedGuardPoliciesDto> = {},
+  overrides: Partial<ConfigurationRequestDto> = {},
 ) =>
-  delayedGuardRequest(workspace, {
+  configurationRequestOn(workspace, {
     root,
-    status: 'application-ready',
     readyAt: nowSeconds() - MINUTE,
     expiresAt: nowSeconds() + DAY,
-    transaction,
+    ...withQueuedApply(linked(transaction)),
     ...overrides,
   })
 
@@ -302,10 +317,10 @@ const executeRequestIntoDelay = async (
   workspace: AllowlistWorkspace,
   cgw: Cgw,
   request: PendingTransactionDto,
-  inDelay: Cgw['pending'][number],
+  inDelay: ConfigurationRequestDto,
 ) => {
   executeInThisBrowser(workspace, request)
-  cgw.pending = [inDelay]
+  cgw.requests = [inDelay]
   await advanceClock(POLLING_INTERVAL)
   await screen.findByText('In delay')
 }
@@ -340,8 +355,8 @@ describe('Policies page after a policy transaction executes', () => {
       [
         'a first setup',
         (tx) => ({
-          queued: { active: [], pending: [queuedSetup(workspace, tx)] },
-          served: { active: [liveAllowlist(workspace)], pending: [] },
+          queued: cgwState({ pending: [queuedSetup(workspace, tx)] }),
+          served: cgwState({ active: [liveAllowlist(workspace)] }),
           servedStatuses: ['Active'],
         }),
       ],
@@ -351,8 +366,8 @@ describe('Policies page after a policy transaction executes', () => {
           const root = randomRoot()
           const live = liveAllowlist(workspace)
           return {
-            queued: { active: [live], pending: [queuedRequest(workspace, root, tx)] },
-            served: { active: [live], pending: [requestInDelay(workspace, root)] },
+            queued: cgwState({ active: [live], requests: [queuedRequest(workspace, root, tx)] }),
+            served: cgwState({ active: [live], requests: [requestInDelay(workspace, root, tx)] }),
             servedStatuses: ['In delay', 'Active'],
           }
         },
@@ -364,8 +379,8 @@ describe('Policies page after a policy transaction executes', () => {
           const live = liveAllowlist(workspace)
           const configurations = removalConfigurations(workspace)
           return {
-            queued: { active: [live], pending: [queuedRequest(workspace, root, tx, { configurations })] },
-            served: { active: [live], pending: [requestInDelay(workspace, root, { configurations })] },
+            queued: cgwState({ active: [live], requests: [queuedRequest(workspace, root, tx, { configurations })] }),
+            served: cgwState({ active: [live], requests: [requestInDelay(workspace, root, tx, { configurations })] }),
             servedStatuses: ['In delay', 'Active'],
           }
         },
@@ -373,8 +388,11 @@ describe('Policies page after a policy transaction executes', () => {
       [
         'the apply of an edit',
         (tx) => ({
-          queued: { active: [liveAllowlist(workspace)], pending: [queuedApply(workspace, randomRoot(), tx)] },
-          served: { active: [liveAllowlist(workspace)], pending: [] },
+          queued: cgwState({
+            active: [liveAllowlist(workspace)],
+            requests: [queuedApply(workspace, randomRoot(), tx)],
+          }),
+          served: cgwState({ active: [liveAllowlist(workspace)] }),
           servedStatuses: ['Active'],
         }),
       ],
@@ -383,11 +401,11 @@ describe('Policies page after a policy transaction executes', () => {
         (tx) => {
           const configurations = removalConfigurations(workspace)
           return {
-            queued: {
+            queued: cgwState({
               active: [liveAllowlist(workspace)],
-              pending: [queuedApply(workspace, randomRoot(), tx, { configurations })],
-            },
-            served: { active: [guardExit(workspace)], pending: [] },
+              requests: [queuedApply(workspace, randomRoot(), tx, { configurations })],
+            }),
+            served: cgwState({ active: [guardExit(workspace)] }),
             servedStatuses: ['Pending'],
           }
         },
@@ -395,16 +413,16 @@ describe('Policies page after a policy transaction executes', () => {
       [
         'a guard removal',
         (tx) => ({
-          queued: { active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, tx)] },
-          served: { active: [], pending: [] },
+          queued: cgwState({ active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, tx)] }),
+          served: cgwState({}),
           servedStatuses: [],
         }),
       ],
       [
         'a spending limit change',
         (tx) => ({
-          queued: { active: [], pending: [queuedSpendingLimit(workspace, tx, ONE_TENTH_ETH)] },
-          served: { active: [spendingLimit(workspace, ONE_TENTH_ETH)], pending: [] },
+          queued: cgwState({ pending: [queuedSpendingLimit(workspace, tx, ONE_TENTH_ETH)] }),
+          served: cgwState({ active: [spendingLimit(workspace, ONE_TENTH_ETH)] }),
           servedStatuses: ['Active'],
         }),
       ],
@@ -432,14 +450,14 @@ describe('Policies page after a policy transaction executes', () => {
     const root = randomRoot()
     const live = liveAllowlist(workspace)
     const request = fullySignedTx(workspace)
-    const cgw: Cgw = { active: [live], pending: [queuedRequest(workspace, root, request)] }
+    const cgw = cgwState({ active: [live], requests: [queuedRequest(workspace, root, request)] })
     servePolicies(workspace, cgw)
     renderPage(workspace)
     await screen.findByText('Ready to execute')
-    await executeRequestIntoDelay(workspace, cgw, request, requestInDelay(workspace, root))
+    await executeRequestIntoDelay(workspace, cgw, request, requestInDelay(workspace, root, request))
 
     const apply = fullySignedTx(workspace, request.nonce + 1)
-    cgw.pending = [queuedApply(workspace, root, apply)]
+    cgw.requests = [queuedApply(workspace, root, apply, { safeTxHash: request.safeTxHash })]
     proposeInThisBrowser(workspace, apply)
 
     await waitForStatuses(['Apply ready to execute', 'Active'])
@@ -450,14 +468,14 @@ describe('Policies page after a policy transaction executes', () => {
     const configurations = removalConfigurations(workspace)
     const live = liveAllowlist(workspace)
     const request = fullySignedTx(workspace)
-    const cgw: Cgw = { active: [live], pending: [queuedRequest(workspace, root, request, { configurations })] }
+    const cgw = cgwState({ active: [live], requests: [queuedRequest(workspace, root, request, { configurations })] })
     servePolicies(workspace, cgw)
     renderPage(workspace)
     await screen.findByText('Ready to execute')
-    await executeRequestIntoDelay(workspace, cgw, request, requestInDelay(workspace, root, { configurations }))
+    await executeRequestIntoDelay(workspace, cgw, request, requestInDelay(workspace, root, request, { configurations }))
 
     const apply = fullySignedTx(workspace, request.nonce + 1)
-    cgw.pending = [queuedApply(workspace, root, apply, { configurations })]
+    cgw.requests = [queuedApply(workspace, root, apply, { safeTxHash: request.safeTxHash, configurations })]
     proposeInThisBrowser(workspace, apply)
 
     await waitForStatuses(['Apply ready to execute', 'Active'])
@@ -467,18 +485,18 @@ describe('Policies page after a policy transaction executes', () => {
     const root = randomRoot()
     const request = fullySignedTx(workspace)
     const apply = fullySignedTx(workspace, request.nonce + 1)
-    const cgw: Cgw = { active: [liveAllowlist(workspace)], pending: [queuedRequest(workspace, root, request)] }
+    const cgw = cgwState({ active: [liveAllowlist(workspace)], requests: [queuedRequest(workspace, root, request)] })
     servePolicies(workspace, cgw)
     renderPage(workspace)
     await screen.findByText('Ready to execute')
-    await executeRequestIntoDelay(workspace, cgw, request, requestInDelay(workspace, root))
-    cgw.pending = [queuedApply(workspace, root, apply)]
+    await executeRequestIntoDelay(workspace, cgw, request, requestInDelay(workspace, root, request))
+    cgw.requests = [queuedApply(workspace, root, apply, { safeTxHash: request.safeTxHash })]
     proposeInThisBrowser(workspace, apply)
     await screen.findByText('Apply ready to execute')
     executeInThisBrowser(workspace, apply)
 
     cgw.active = [liveAllowlist(workspace)]
-    cgw.pending = []
+    cgw.requests = []
     await advanceClock(POLLING_INTERVAL)
 
     await waitForStatuses(['Active'])
@@ -487,7 +505,7 @@ describe('Policies page after a policy transaction executes', () => {
   it('should, when a spending limit is changed again after its first change was served, show no row as activating', async () => {
     const first = fullySignedTx(workspace)
     const second = fullySignedTx(workspace, first.nonce + 1)
-    const cgw: Cgw = { active: [], pending: [queuedSpendingLimit(workspace, first, ONE_TENTH_ETH)] }
+    const cgw = cgwState({ pending: [queuedSpendingLimit(workspace, first, ONE_TENTH_ETH)] })
     servePolicies(workspace, cgw)
     renderPage(workspace)
     await screen.findAllByTestId('table-row')
@@ -512,7 +530,7 @@ describe('Policies page after a policy transaction executes', () => {
     it('should, when the apply of an edit executes, show the rules in force in the panel once CGW serves them', async () => {
       const root = randomRoot()
       const apply = fullySignedTx(workspace)
-      const cgw: Cgw = { active: [liveAllowlist(workspace)], pending: [queuedApply(workspace, root, apply)] }
+      const cgw = cgwState({ active: [liveAllowlist(workspace)], requests: [queuedApply(workspace, root, apply)] })
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
       const drawer = await openRowWithStatus(view, /^Apply ready to execute$/)
@@ -520,7 +538,7 @@ describe('Policies page after a policy transaction executes', () => {
       await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
 
       cgw.active = [liveAllowlist(workspace)]
-      cgw.pending = []
+      cgw.requests = []
       await advanceClock(POLLING_INTERVAL)
 
       await waitFor(() =>
@@ -530,7 +548,7 @@ describe('Policies page after a policy transaction executes', () => {
 
     it('should, when a first setup executes, show the allowlist in force in the panel once CGW serves it', async () => {
       const setup = fullySignedTx(workspace)
-      const cgw: Cgw = { active: [], pending: [queuedSetup(workspace, setup)] }
+      const cgw = cgwState({ pending: [queuedSetup(workspace, setup)] })
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
       const drawer = await openRowWithStatus(view, /^Ready to execute$/)
@@ -548,7 +566,7 @@ describe('Policies page after a policy transaction executes', () => {
 
     it('should, when a guard removal executes, close the panel once CGW serves it', async () => {
       const guardRemoval = fullySignedTx(workspace)
-      const cgw: Cgw = { active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] }
+      const cgw = cgwState({ active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] })
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
       const drawer = await openRowWithStatus(view, /^Ready to execute$/)
@@ -564,7 +582,7 @@ describe('Policies page after a policy transaction executes', () => {
 
     it('should, when a guard removal executes and a new setup of the Safe is queued, open the setup in the panel once CGW serves the removal', async () => {
       const guardRemoval = fullySignedTx(workspace)
-      const cgw: Cgw = { active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] }
+      const cgw = cgwState({ active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] })
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
       const drawer = await openRowWithStatus(view, /^Ready to execute$/)
@@ -584,7 +602,7 @@ describe('Policies page after a policy transaction executes', () => {
 
     it('should, when a spending limit change executes, show the spending limit in force in the panel once CGW serves it', async () => {
       const change = fullySignedTx(workspace)
-      const cgw: Cgw = { active: [], pending: [queuedSpendingLimit(workspace, change, ONE_TENTH_ETH)] }
+      const cgw = cgwState({ pending: [queuedSpendingLimit(workspace, change, ONE_TENTH_ETH)] })
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
       const drawer = await openRowWithStatus(view, /^Pending/)
@@ -600,10 +618,10 @@ describe('Policies page after a policy transaction executes', () => {
 
     it('should, when a spending limit removal executes, close the panel once CGW serves it', async () => {
       const removal = fullySignedTx(workspace)
-      const cgw: Cgw = {
+      const cgw = cgwState({
         active: [spendingLimit(workspace, ONE_TENTH_ETH)],
         pending: [queuedSpendingLimitRemoval(workspace, removal)],
-      }
+      })
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
       const drawer = await openRowWithStatus(view, /^Pending/)

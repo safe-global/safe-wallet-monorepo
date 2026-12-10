@@ -7,7 +7,6 @@ import { TxEvent } from '@/services/tx/txEvents'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type {
   ActivePolicyDto,
-  PendingDelayedGuardPoliciesDto,
   PendingGuardInstallationDto,
   PendingImmediateGuardPoliciesDto,
   PendingPolicyDto,
@@ -16,7 +15,10 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   useSpacePoliciesGetActivePoliciesV1Query,
+  useSpacePoliciesGetConfigurationRequestsV1Query,
   useSpacePoliciesGetPendingPoliciesV1Query,
+  type ConfigurationRequestDto,
+  type LinkedTransactionDto,
 } from '@/store/api/gateway/spacePolicies'
 import useChains from '@/hooks/useChains'
 import { isAllowlistEnabled } from '@/features/policy-guard/public/services/allowlistAvailability'
@@ -76,9 +78,18 @@ const POLL_EVENTS = [TxEvent.PROCESSED, TxEvent.SUCCESS]
 
 const NO_POLICIES: ActivePolicyDto[] = []
 const NO_PENDING: PendingPolicyDto[] = []
-const NO_DELAYED: PendingDelayedGuardPoliciesDto[] = []
+const NO_REQUESTS: ConfigurationRequestDto[] = []
 const NO_IMMEDIATE: PendingImmediateGuardPoliciesDto[] = []
 const NO_GUARD_INSTALLATIONS: PendingGuardInstallationDto[] = []
+
+const isExecutable = (tx: LinkedTransactionDto): boolean =>
+  !tx.isExecuted && tx.confirmationsRequired !== null && (tx.confirmations ?? 0) >= tx.confirmationsRequired
+
+/** A request whose transaction can execute, or was executed and is not indexed yet, is about to change. */
+const isRequestChanging = (request: ConfigurationRequestDto): boolean =>
+  request.status === 'processing' ||
+  isExecutable(request.transactions.request) ||
+  request.transactions.apply.some(isExecutable)
 
 const isQueuedAllowlist = (policy: Policy): policy is QueuedAllowlistPolicy =>
   isAllowlistPolicy(policy) && policy.status === 'pending'
@@ -160,7 +171,18 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     },
   )
 
+  const requests = useSpacePoliciesGetConfigurationRequestsV1Query(
+    { spaceId: spaceId ?? '' },
+    {
+      skip,
+      ...SPACE_REFRESH_OPTIONS,
+      pollingInterval: hasExecutable || isAwaitingServe || isPollingAfterTx ? POLLING_INTERVAL : 0,
+      skipPollingIfUnfocused: true,
+    },
+  )
+
   useRefetchOnTxEvents(PENDING_REFETCH_EVENTS, pending.refetch, !skip)
+  useRefetchOnTxEvents(PENDING_REFETCH_EVENTS, requests.refetch, !skip)
   useRefetchOnTxEvents(ACTIVE_REFETCH_EVENTS, active.refetch, !skip)
 
   const dtos = active.currentData ?? NO_POLICIES
@@ -173,14 +195,8 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     [pending.currentData],
   )
 
-  const delayedDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingDelayedGuardPoliciesDto & { kind: 'delayed-guard-policies' } =>
-          dto.kind === 'delayed-guard-policies',
-      ) ?? NO_DELAYED,
-    [pending.currentData],
-  )
+  // Like the queued changes, the requests are extra information.
+  const requestDtos = requests.currentData ?? NO_REQUESTS
 
   const immediateDtos = useMemo(
     () =>
@@ -203,10 +219,10 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     setHasExecutable(
       pendingDtos.some((dto) => dto.confirmations >= dto.confirmationsRequired) ||
         immediateDtos.some((dto) => dto.status === 'ready') ||
-        delayedDtos.some((dto) => dto.status === 'application-ready') ||
+        requestDtos.some(isRequestChanging) ||
         guardInstallationDtos.some((dto) => dto.status === 'ready'),
     )
-  }, [pendingDtos, immediateDtos, delayedDtos, guardInstallationDtos])
+  }, [pendingDtos, immediateDtos, requestDtos, guardInstallationDtos])
 
   const activeRows = useMemo(() => toActiveRows(dtos, chains), [dtos, chains])
   const resolveGuardToken = useMemo(() => {
@@ -233,8 +249,8 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
       }
   }, [chains, dtos])
   const delayed = useMemo(
-    () => mergeDelayedGuardRequests(delayedDtos, activeRows, resolveGuardToken),
-    [delayedDtos, activeRows, resolveGuardToken],
+    () => mergeDelayedGuardRequests(requestDtos, activeRows, resolveGuardToken),
+    [requestDtos, activeRows, resolveGuardToken],
   )
   const allowlistRows = useMemo(
     () => mergeGuardRemovals(guardInstallationDtos, delayed.policies),
@@ -259,11 +275,13 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   )
   const { refetch: refetchActive } = active
   const { refetch: refetchPending } = pending
+  const { refetch: refetchRequests } = requests
   // An allowlist change shows in the pending requests as well as in the active rules.
   const refetchHeld = useCallback(() => {
     refetchActive()
     refetchPending()
-  }, [refetchActive, refetchPending])
+    refetchRequests()
+  }, [refetchActive, refetchPending, refetchRequests])
   const signals = useQueuedTxSignals(queuedRows, spaceId)
   const { activating: activatingRows, served: servedRows } = useActivatingPolicies(queuedRows, listed, {
     refetch: refetchHeld,
@@ -292,6 +310,7 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   const refetch = () => {
     active.refetch()
     pending.refetch()
+    requests.refetch()
   }
 
   return {

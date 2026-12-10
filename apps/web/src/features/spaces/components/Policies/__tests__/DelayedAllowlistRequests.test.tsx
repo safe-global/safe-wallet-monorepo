@@ -8,7 +8,8 @@ import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within }
 import { mockErc20TransferDto } from '../mocks/activePolicies'
 import {
   buildAllowlistWorkspace,
-  delayedGuardRequest,
+  configurationRequestOn,
+  withQueuedApply,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -79,8 +80,8 @@ describe('Policies page with delayed allowlist requests', () => {
 
   it('says a first allowlist can be applied once the waiting period is over, with apply disabled', async () => {
     serveAllowlistWorkspace(workspace, {
-      pending: [
-        delayedGuardRequest(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
+      requests: [
+        configurationRequestOn(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
       ],
     })
     const view = renderPage(workspace)
@@ -94,7 +95,9 @@ describe('Policies page with delayed allowlist requests', () => {
 
   it('lets a signer open the apply flow once the delay is over', async () => {
     serveAllowlistWorkspace(workspace, {
-      pending: [delayedGuardRequest(workspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY })],
+      requests: [
+        configurationRequestOn(workspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY }),
+      ],
     })
     const view = renderPage(workspace)
 
@@ -114,8 +117,8 @@ describe('Policies page with delayed allowlist requests', () => {
     const owner = fakerChecksummedAddress()
     const proposerWorkspace = { ...workspace, safe: { ...workspace.safe, owners: [{ value: owner }] } }
     serveAllowlistWorkspace(proposerWorkspace, {
-      pending: [
-        delayedGuardRequest(proposerWorkspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY }),
+      requests: [
+        configurationRequestOn(proposerWorkspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY }),
       ],
     })
     const requestedProposersOf = jest.fn()
@@ -141,8 +144,8 @@ describe('Policies page with delayed allowlist requests', () => {
 
   it('reports a request that was never applied in time as expired, offering only to request it again', async () => {
     serveAllowlistWorkspace(workspace, {
-      pending: [
-        delayedGuardRequest(workspace, {
+      requests: [
+        configurationRequestOn(workspace, {
           status: 'expired',
           readyAt: nowSeconds() - 8 * DAY,
           expiresAt: nowSeconds() - DAY,
@@ -161,19 +164,11 @@ describe('Policies page with delayed allowlist requests', () => {
 
   it('should, when the apply of an edit waits for signatures, show edit and apply pending with its signatures, and its panel counts them', async () => {
     serveAllowlistWorkspace(workspace, {
-      pending: [
-        delayedGuardRequest(workspace, {
-          status: 'application-in-signing',
+      requests: [
+        configurationRequestOn(workspace, {
           readyAt: nowSeconds() - HOUR,
           expiresAt: nowSeconds() + 6 * DAY,
-          transaction: {
-            safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
-            nonce: 3,
-            confirmations: 1,
-            confirmationsRequired: 2,
-            proposedAt: nowSeconds() - HOUR,
-            proposer: workspace.wallet.address,
-          },
+          ...withQueuedApply({ nonce: 3, confirmations: 1, confirmationsRequired: 2 }),
         }),
       ],
     })
@@ -189,19 +184,15 @@ describe('Policies page with delayed allowlist requests', () => {
 
   it('should, when the fully signed apply waits for a lower nonce, keep it ready to execute and send the user to the queue first', async () => {
     serveAllowlistWorkspace(workspace, {
-      pending: [
-        delayedGuardRequest(workspace, {
-          status: 'application-ready',
+      requests: [
+        configurationRequestOn(workspace, {
           readyAt: nowSeconds() - HOUR,
           expiresAt: nowSeconds() + 6 * DAY,
-          transaction: {
-            safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+          ...withQueuedApply({
             nonce: workspace.safe.nonce + faker.number.int({ min: 1, max: 5 }),
             confirmations: 2,
             confirmationsRequired: 2,
-            proposedAt: nowSeconds() - HOUR,
-            proposer: workspace.wallet.address,
-          },
+          }),
         }),
       ],
     })
@@ -225,8 +216,8 @@ describe('Policies page with delayed allowlist requests', () => {
   it('should, when the Safe already has an allowlist, show the request as an edit in delay on a row of its own', async () => {
     serveAllowlistWorkspace(workspace, {
       active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
-      pending: [
-        delayedGuardRequest(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
+      requests: [
+        configurationRequestOn(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
       ],
     })
     const view = renderPage(workspace)
@@ -240,8 +231,8 @@ describe('Policies page with delayed allowlist requests', () => {
   it('should, while an edit of the allowlist is in delay, keep the row of the rules in force active, with Edit held', async () => {
     serveAllowlistWorkspace(workspace, {
       active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
-      pending: [
-        delayedGuardRequest(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
+      requests: [
+        configurationRequestOn(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
       ],
     })
     const view = renderPage(workspace)
@@ -259,8 +250,8 @@ describe('Policies page with delayed allowlist requests', () => {
     const recipient = fakerChecksummedAddress()
     serveAllowlistWorkspace(workspace, {
       active: [liveAllowlistDto(workspace, recipient)],
-      pending: [
-        delayedGuardRequest(workspace, {
+      requests: [
+        configurationRequestOn(workspace, {
           readyAt: nowSeconds() + TEN_MINUTES,
           expiresAt: nowSeconds() + 7 * DAY,
           configurations: [
@@ -289,8 +280,8 @@ describe('Policies page with delayed allowlist requests', () => {
     const recipient = fakerChecksummedAddress()
     serveAllowlistWorkspace(workspace, {
       active: [liveAllowlistDto(workspace, recipient)],
-      pending: [
-        delayedGuardRequest(workspace, {
+      requests: [
+        configurationRequestOn(workspace, {
           status: 'expired',
           readyAt: nowSeconds() - 8 * DAY,
           expiresAt: nowSeconds() - DAY,
@@ -320,8 +311,8 @@ describe('Policies page with delayed allowlist requests', () => {
   it('should, when an expired edit is requested again, keep its row and open the edit of the allowlist in force', async () => {
     serveAllowlistWorkspace(workspace, {
       active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
-      pending: [
-        delayedGuardRequest(workspace, {
+      requests: [
+        configurationRequestOn(workspace, {
           status: 'expired',
           readyAt: nowSeconds() - 8 * DAY,
           expiresAt: nowSeconds() - DAY,
