@@ -1,6 +1,6 @@
 # Pre-implementation regression checklist
 
-Before writing code for any non-trivial change (anything beyond a typo, doc tweak, or single-line local fix), produce a regression checklist and include it in your response to the user. Optimise for **impact analysis**, not diff completion: a change to a shared hook, selector, component, slice, or API endpoint touches many user journeys, and plain text search is not enough to find them.
+Before writing code for any non-trivial change (anything beyond a typo, doc tweak, or single-line local fix), produce a regression checklist and include it in your response to the user.
 
 ## Build the checklist in this order
 
@@ -35,4 +35,4 @@ Before writing code for any non-trivial change (anything beyond a typo, doc twea
 
 - Don't start editing code until this checklist exists in the conversation. For small, strictly local changes, a one-line "local change, no shared surfaces touched" note is sufficient.
 - When you open the PR, carry the relevant lines into the "Affected flows", "Blast radius", and "Risks / not checked" fields of the PR template.
-- If the checklist reveals that a shared abstraction has many unknown consumers, slow down and investigate before coding — that is the signal this process is designed to surface.
+- If the checklist reveals that a shared abstraction has many unknown consumers, investigate them before coding.
