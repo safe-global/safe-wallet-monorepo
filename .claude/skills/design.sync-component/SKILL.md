@@ -43,11 +43,9 @@ Also get a screenshot for visual reference:
 mcp__figma-remote-mcp__get_screenshot(fileKey, nodeId)
 ```
 
-**Check for changelog comments**: Look for comments on the Figma component page that document changes (e.g., "removed shadow and border", "updated spacing", "changed variant names"). These comments indicate intentional design changes that should be synced to code.
-
 ### 3. Compare & Document
 
-**First, check Figma comments for changelog** - Look for documented changes in component comments that describe what was modified (e.g., "removed shadow", "updated border radius", "changed color scheme").
+**First, check the Figma comments for a changelog**: comments on the component page that document changes (e.g., "removed shadow and border", "updated spacing", "changed variant names") are intentional design changes. Sync those first.
 
 Then compare:
 
@@ -58,8 +56,6 @@ Then compare:
 | Border   | border-_, rounded-_ classes                                     |
 | Shadow   | shadow-\* classes (Figma often has none)                        |
 | Variants | CVA variants object keys                                        |
-
-**Prioritize changelog items** - If changelog comments exist, sync those changes first before doing a full comparison.
 
 ### 4. Update Code
 
@@ -82,8 +78,6 @@ Add/update component header comment:
  */
 ```
 
-**Note**: The changelog should reflect changes documented in Figma component comments. If Figma has a changelog comment, include those changes in the code changelog.
-
 ### 5. Verify
 
 Run type-check:
@@ -94,9 +88,7 @@ yarn workspace @safe-global/web type-check
 
 ## Rules
 
-1. **Check Figma changelog first** - Always look for changelog comments on the Figma component page that document design changes
-2. **Document the delta** - Note intentional differences, only sync breaking changes
-3. **Preserve code patterns** - Keep CVA structure, only update classes/variants
-4. **Keep existing functionality** - Don't remove event handlers, refs, or accessibility
-5. **Verify sizes match** - Check actual pixel values, not just naming conventions
-6. **Sync changelog items** - If Figma comments document changes (e.g., "removed shadow", "updated border"), ensure those changes are reflected in code
+1. **Document the delta** - Note intentional differences, only sync breaking changes
+2. **Preserve code patterns** - Keep CVA structure, only update classes/variants
+3. **Keep existing functionality** - Don't remove event handlers, refs, or accessibility
+4. **Verify sizes match** - Check actual pixel values, not just naming conventions
