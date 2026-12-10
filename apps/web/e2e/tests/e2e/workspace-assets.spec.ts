@@ -87,7 +87,6 @@ test.describe('Workspace assets', { tag: '@e2e' }, () => {
 
     await assets.showHolders('ETH')
 
-    await expect(safePage.getByText('Held in 2 Safes')).toBeVisible()
     await expect(assets.holders).toHaveCount(2)
     await expect(assets.holders.filter({ hasText: TREASURY })).toContainText(`${SAFE_FUNDING_ETH} ETH`)
     await expect(assets.holders.filter({ hasText: TREASURY })).toContainText('50.00%')

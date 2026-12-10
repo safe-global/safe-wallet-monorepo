@@ -1,6 +1,6 @@
-import { useId, type ReactElement, type ReactNode } from 'react'
+import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import NextLink from 'next/link'
-import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
@@ -68,30 +68,51 @@ export type AssetHolder = {
 
 const AMOUNT_CELL = 'text-right tabular-nums'
 
-const HolderRow = ({ holder, symbol }: { holder: AssetHolder; symbol: string }) => {
+type HolderRowProps = {
+  holder: AssetHolder
+  symbol: string
+  /** Opens the Safe on a click anywhere on its row, as on the Safe accounts page */
+  onOpen?: (holder: AssetHolder) => void
+  /** The last row of the open asset draws the divider under the group */
+  isLast: boolean
+}
+
+const HolderRow = ({ holder, symbol, onOpen, isLast }: HolderRowProps) => {
   const name = holder.name || shortenAddress(holder.address)
+  const hasNetworks = holder.networks.length > 1
+  const isNavigable = !!holder.href && !!onOpen
+
+  // The name is the real link, for the keyboard and modifier-clicks; a click on it is left to it
+  const onRowClick = (event: MouseEvent<HTMLElement>) => {
+    if ((event.target as HTMLElement).closest('a, button')) return
+    onOpen?.(holder)
+  }
 
   return (
     <>
-      <TableRow data-testid="space-assets-holder">
+      <TableRow
+        data-testid="space-assets-holder"
+        data-no-divider={hasNetworks || !isLast ? '' : undefined}
+        onClick={isNavigable ? onRowClick : undefined}
+        className={cn(isNavigable && 'cursor-pointer')}
+      >
         <TableCell data-pin="start">
-          <span className="flex min-w-0 items-center gap-3 pl-7">
+          <span className="flex min-w-0 items-center gap-3 pl-[4.25rem]">
             <span className="flex shrink-0">
               <Identicon address={holder.address} size={24} />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="flex min-w-0 items-center gap-1">
+              {holder.href ? (
+                <NextLink
+                  href={holder.href}
+                  data-testid="space-assets-holder-link"
+                  className="truncate rounded-sm font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {name}
+                </NextLink>
+              ) : (
                 <span className="truncate font-bold">{name}</span>
-                {holder.href && (
-                  <NextLink
-                    href={holder.href}
-                    aria-label={`Open ${name}`}
-                    className="flex shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    <ArrowUpRight aria-hidden="true" className="size-3.5" />
-                  </NextLink>
-                )}
-              </span>
+              )}
               {holder.name && (
                 <span className="truncate text-xs text-muted-foreground">{shortenAddress(holder.address)}</span>
               )}
@@ -111,11 +132,17 @@ const HolderRow = ({ holder, symbol }: { holder: AssetHolder; symbol: string }) 
         <TableCell className={AMOUNT_CELL}>{holder.value}</TableCell>
       </TableRow>
 
-      {holder.networks.length > 1 &&
-        holder.networks.map((network) => (
-          <TableRow key={network.chain.chainId} data-testid="space-assets-holder-network">
+      {hasNetworks &&
+        holder.networks.map((network, index) => (
+          <TableRow
+            key={network.chain.chainId}
+            data-testid="space-assets-holder-network"
+            data-no-divider={!isLast || index < holder.networks.length - 1 ? '' : undefined}
+            data-no-hover
+            className="text-muted-foreground"
+          >
             <TableCell data-pin="start">
-              <span className="flex min-w-0 items-center gap-2 pl-[4.25rem]">
+              <span className="flex min-w-0 items-center gap-2 pl-[6.5rem]">
                 <ChainLogo chain={network.chain} size="sm" />
                 <span className="truncate">{network.chain.chainName}</span>
               </span>
@@ -152,6 +179,7 @@ type AssetHoldingRowProps = {
   holders?: AssetHolder[]
   expanded?: boolean
   onToggle?: () => void
+  onOpenHolder?: (holder: AssetHolder) => void
 }
 
 /** One asset, summed across the Safes and networks holding it, that expands to list those Safes */
@@ -169,8 +197,8 @@ export const AssetHoldingRow = ({
   holders,
   expanded = false,
   onToggle,
+  onOpenHolder,
 }: AssetHoldingRowProps): ReactElement => {
-  const panelId = useId()
   const label = <Label logo={logo} title={title} subtitle={subtitle} />
   const isExpandable = !!holders && holders.length > 0
 
@@ -179,6 +207,7 @@ export const AssetHoldingRow = ({
       <TableRow
         data-testid="space-assets-row"
         data-state={isExpandable ? (expanded ? 'open' : 'closed') : undefined}
+        data-no-divider={isExpandable && expanded ? '' : undefined}
         onClick={isExpandable ? onToggle : undefined}
         className={cn(isExpandable && 'cursor-pointer')}
       >
@@ -188,7 +217,6 @@ export const AssetHoldingRow = ({
             <button
               type="button"
               aria-expanded={expanded}
-              aria-controls={expanded ? panelId : undefined}
               className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <ChevronRight
@@ -215,18 +243,17 @@ export const AssetHoldingRow = ({
         </TableCell>
       </TableRow>
 
-      {isExpandable && expanded && (
-        <>
-          <TableRow id={panelId} data-no-hover>
-            <TableCell colSpan={ASSETS_COLUMNS.length} className="pt-1 pb-0 text-xs text-muted-foreground">
-              <span className="pl-7">{`Held in ${holders.length} ${holders.length === 1 ? 'Safe' : 'Safes'}`}</span>
-            </TableCell>
-          </TableRow>
-          {holders.map((holder) => (
-            <HolderRow key={holder.address} holder={holder} symbol={symbol} />
-          ))}
-        </>
-      )}
+      {isExpandable &&
+        expanded &&
+        holders.map((holder, index) => (
+          <HolderRow
+            key={holder.address}
+            holder={holder}
+            symbol={symbol}
+            onOpen={onOpenHolder}
+            isLast={index === holders.length - 1}
+          />
+        ))}
     </>
   )
 }
