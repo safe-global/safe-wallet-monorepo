@@ -43,6 +43,8 @@ export type ChainAssetsReport = {
   holdings?: AssetHolding[]
   /** Loaded, but some of its assets failed and are left out */
   isPartial?: boolean
+  /** Its failed part is being loaded again */
+  isRetrying?: boolean
 }
 
 export const toAssetsKey = (chainId: string, address: string): string => `${chainId}:${address.toLowerCase()}`
@@ -95,13 +97,14 @@ const toUnits = (balance: string): bigint => {
 
 type TokenInfo = PortfolioBalances['items'][number]['tokenInfo'] & { trusted?: boolean }
 
-// Only native and trusted tokens are summed by symbol: anyone can deploy a token called USDC
-const tokenKey = (chainId: string, tokenInfo: TokenInfo, isTrustedList: boolean, isTestnet: boolean): string => {
+// Only native tokens and tokens the portfolio marks trusted are summed by symbol: anyone can deploy a token called USDC
+const tokenKey = (chainId: string, tokenInfo: TokenInfo, isTestnet: boolean): string => {
   const isNative = tokenInfo.type === 'NATIVE_TOKEN'
   // Testnet tokens are worth nothing, so Sepolia ETH or USDC is never summed with the mainnet one
   if (isTestnet) return isNative ? `${chainId}:native` : `${chainId}:${tokenInfo.address.toLowerCase()}`
-  const isTrusted = isNative || (tokenInfo.trusted ?? isTrustedList)
-  return isTrusted ? tokenInfo.symbol.toUpperCase() : `${chainId}:${tokenInfo.address.toLowerCase()}`
+  return isNative || tokenInfo.trusted === true
+    ? tokenInfo.symbol.toUpperCase()
+    : `${chainId}:${tokenInfo.address.toLowerCase()}`
 }
 
 export const toHoldings = (
@@ -109,8 +112,6 @@ export const toHoldings = (
   chainId: string,
   balances: PortfolioBalances | undefined,
   protocols: Protocol[] | undefined,
-  /** The balances only hold trusted tokens */
-  isTrustedList: boolean,
   isTestnet = false,
 ): AssetHolding[] => {
   const prefix = toAssetsKey(chainId, safeAddress)
@@ -120,7 +121,7 @@ export const toHoldings = (
       id: `${prefix}:token:${item.tokenInfo.address}`,
       safeAddress,
       chainId,
-      assetKey: tokenKey(chainId, item.tokenInfo, isTrustedList, isTestnet),
+      assetKey: tokenKey(chainId, item.tokenInfo, isTestnet),
       name: item.tokenInfo.name,
       symbol: item.tokenInfo.symbol,
       logoUri: item.tokenInfo.logoUri || undefined,
@@ -361,7 +362,7 @@ const toRow = (id: string, items: AssetHolding[]): HoldingsRow => {
   }
 }
 
-/** Tokens, then positions, each asset summed across Safes and networks, highest value first */
+/** Tokens, then positions, each asset summed across Safes and networks, largest value first, debts by size */
 export const groupHoldings = (holdings: AssetHolding[]): HoldingsGroup[] =>
   (['tokens', 'positions'] as const)
     .map((id) => {
@@ -370,7 +371,7 @@ export const groupHoldings = (holdings: AssetHolding[]): HoldingsGroup[] =>
         id,
         rows: [...byKey(items, toRowId).entries()]
           .map(([rowId, rowItems]) => toRow(rowId, rowItems))
-          .sort((a, b) => b.fiat - a.fiat),
+          .sort((a, b) => Math.abs(b.fiat) - Math.abs(a.fiat)),
         chainIds: unique(items.map((item) => item.chainId)),
         fiat: sumFiat(items),
       }
