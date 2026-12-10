@@ -34,7 +34,7 @@ The cut and every later push to the release branch start **Web release 2: Test (
 - the isolated E2E suite against the service versions that production runs;
 - the preview deploy at `https://release-X-Y-Z-web--walletweb.review.5afe.dev`.
 
-When it finishes, it posts the result, the commit and the preview link in Slack. The preview footer shows the version and the commit.
+When it finishes, it posts the result, the commit and the preview link in Slack. If a check fails but the preview deployed, the message still links the preview, so QA can start while the team decides how to handle the failure. The preview footer shows the version and the commit.
 
 ## 3. QA and fixes
 
