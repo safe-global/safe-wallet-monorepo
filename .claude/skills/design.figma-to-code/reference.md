@@ -173,4 +173,4 @@ Some shadcn components have hidden dependencies:
 - [ ] No hardcoded colors - uses theme variables
 - [ ] Component is typed with TypeScript
 - [ ] Storybook story created
-- [ ] Import paths fixed (`@/utils/cn`)
+- [ ] Import paths fixed (`@safe-global/views/utils/cn`)

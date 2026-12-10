@@ -157,15 +157,3 @@ yarn workspace @safe-global/web storybook
 This will start Storybook on [http://localhost:6006](http://localhost:6006).
 
 When creating new components, add a corresponding `.stories.tsx` file for documentation. See [docs/storybook-guide.md](docs/storybook-guide.md) for story authoring and visual regression.
-
-## Frameworks
-
-This app is built using the following frameworks:
-
-- [Safe Protocol Kit](https://github.com/safe-global/safe-core-sdk/tree/main/packages/protocol-kit) and [API Kit](https://github.com/safe-global/safe-core-sdk/tree/main/packages/api-kit)
-- [Next.js 16](https://nextjs.org/)
-- [React 19](https://react.dev/)
-- [Redux Toolkit](https://redux-toolkit.js.org/)
-- [shadcn/ui](https://ui.shadcn.com/) + [Tailwind CSS v4](https://tailwindcss.com/)
-- [ethers.js v6](https://docs.ethers.org/v6/)
-- [web3-onboard](https://onboard.blocknative.com/)
