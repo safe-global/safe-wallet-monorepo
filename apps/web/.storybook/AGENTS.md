@@ -8,7 +8,7 @@ Guidance for the Storybook **configuration** in this directory. For writing stor
 - `preview.tsx` — global setup that stories don't re-add per file: the global `mswLoader`, `ShadcnProvider` + light/dark theme sync decorators, viewport presets, and the sidebar `storySort` (including the curated `Design System` top-level group).
 - `decorators/` — shared story decorators; stories import `withMockProvider` from `@/storybook/decorators`. Never re-export them from `preview.tsx`: every story downloads its imports, and `withMockProvider` pulls in the whole store.
 - `mocks/` — config-level mocks.
-- `COVERAGE.md` — **generated**; regenerate with `yarn workspace @safe-global/web storybook:generate-coverage`, never hand-edit.
+- `COVERAGE.md` — **generated and git-ignored**; create it with `yarn workspace @safe-global/web storybook:generate-coverage` when you need the story coverage report.
 - `test-runner.mjs` — Storybook test-runner config.
 
 ## The `.storybook-vite` twin config

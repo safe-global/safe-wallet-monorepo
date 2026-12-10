@@ -156,7 +156,7 @@ yarn workspace @safe-global/web storybook
 
 This will start Storybook on [http://localhost:6006](http://localhost:6006).
 
-When creating new components, add a corresponding `.stories.tsx` file for documentation. See `docs/storybook-snapshots.md` for more information on Storybook snapshot testing.
+When creating new components, add a corresponding `.stories.tsx` file for documentation. See [docs/storybook-guide.md](docs/storybook-guide.md) for story authoring and visual regression.
 
 ## Frameworks
 

@@ -181,7 +181,7 @@ yarn workspace @safe-global/web storybook:sweep -- --shots=<dir>   # add --filte
 yarn workspace @safe-global/web storybook                    # dev server on :6006 (storybook:lazy = faster, lazy compilation)
 yarn workspace @safe-global/web generate:storybook-tests     # regenerates *.stories.test.tsx render checks
 yarn workspace @safe-global/web test:storybook               # runs them
-yarn workspace @safe-global/web storybook:generate-coverage  # regenerates .storybook/COVERAGE.md
+yarn workspace @safe-global/web storybook:generate-coverage  # writes .storybook/COVERAGE.md (git-ignored)
 ```
 
 ## Adding learnings
