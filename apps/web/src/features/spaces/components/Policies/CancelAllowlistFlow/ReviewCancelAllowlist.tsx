@@ -21,6 +21,10 @@ const ReviewCancelAllowlist = ({ children, ...props }: ReviewTransactionProps): 
   const change = data?.change ?? 'edit'
   const cancelled = data?.roots
   const roots = useMemo(() => cancelled?.map(({ root }) => root) ?? [], [cancelled])
+  const configurations = useMemo(
+    () => cancelled?.flatMap((entry) => (entry.configurations ? [entry.configurations] : [])),
+    [cancelled],
+  )
   useBuildCancelAllowlistTransaction(data?.guardAddress ?? '', roots, data?.nonce)
 
   const describeRoot = useCallback(
@@ -44,7 +48,11 @@ const ReviewCancelAllowlist = ({ children, ...props }: ReviewTransactionProps): 
         data-testid="cancel-allowlist-summary"
       />
       {children}
-      <AllowlistTransactionCalls safeTx={safeTx} describeRoot={describeRoot} />
+      <AllowlistTransactionCalls
+        safeTx={safeTx}
+        invalidatedConfigurations={configurations}
+        describeRoot={describeRoot}
+      />
     </ReviewTransaction>
   )
 }

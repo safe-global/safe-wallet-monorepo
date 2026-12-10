@@ -21,7 +21,7 @@ export type PendingAllowlistDetailsProps = {
   policy: PendingAllowlistPolicy
   /** The row has left the list: the panel stays to report why. */
   isUnlisted?: boolean
-  /** What CGW stored for the change, so the review of a queued request can list the rules its root commits to. */
+  /** What CGW stored for the change, so the review of a queued request, or of a cancel, can list the rules of its root. */
   requestedConfigurations?: PolicyConfiguration[]
   /** A removal's second root, which a cancel of the removal withdraws with it. */
   guardRemovalCleanup?: GuardRemovalCleanup
@@ -78,7 +78,9 @@ const PendingAllowlistDetails = ({
   // Only the cancel of a queued apply reads the proposers: any other queued transaction is signed, not started.
   const isCancellable = policy.step === 'apply' && !isUnlisted
   const isProposer = useIsWalletProposerOfSafe(policy.safe, { skip: !isCancellable || base.viewer.isSigner })
-  const cancelRequest = isCancellable ? getCancelAllowlistRequest(policy, guardRemovalCleanup) : undefined
+  const cancelRequest = isCancellable
+    ? getCancelAllowlistRequest(policy, guardRemovalCleanup, requestedConfigurations)
+    : undefined
   const { enforcement } = policy
   // A signed or proposed cancel has no row of its own yet, so the panel closes rather than offer it again.
   const onCancel =
