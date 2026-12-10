@@ -1,10 +1,8 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
-import type {
-  PendingDelayedGuardPoliciesDto,
-  PolicyConfigurationDto,
-} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { ConfigurationRequestDto, LinkedTransactionDto } from '@/store/api/gateway/spacePolicies'
 import {
   isActiveAllowlistPolicy,
   isSamePolicySafe,
@@ -19,6 +17,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
 import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
@@ -26,19 +25,6 @@ import {
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
-
-/** The row statuses CGW serves per request (WA-4584). */
-export type AllowlistRequestStatus =
-  'queued' | 'processing' | 'delay' | 'ready' | 'applied' | 'cancelled' | 'expired' | 'failed' | 'replaced' | 'rejected'
-
-// Drop the extra fields once CGW's per-request rows are in the generated types.
-export type DelayedGuardRequestDto = Omit<PendingDelayedGuardPoliciesDto, 'status'> & {
-  status: PendingDelayedGuardPoliciesDto['status'] | AllowlistRequestStatus
-  /** Unix seconds requestConfiguration executed on chain; null until it does. */
-  requestedAt?: number | null
-  /** The request's own transaction, `requestConfiguration`, which identifies its row. */
-  safeTxHash?: string | null
-}
 
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
@@ -83,45 +69,43 @@ export const toAllowlistData = (
   return { entries }
 }
 
-/** A setup configures its root at once, so it has no apply window and CGW reports it applied once indexed. */
-const isAppliedSetup = (dto: DelayedGuardRequestDto): boolean => dto.status === 'applied' && dto.readyAt === null
+/** A setup configures its root at once: it has no apply window and isn't a change to the rules in force. */
+const isSetup = (dto: ConfigurationRequestDto): boolean => dto.kind === 'setup'
 
-/** A request's row is keyed on its own transaction; one CGW knows only by its root falls back to that. */
-export const toRequestRowId = (dto: DelayedGuardRequestDto): string => {
-  const isOwnTx = dto.status === 'configuration-in-signing' || dto.status === 'queued'
-  const safeTxHash = dto.safeTxHash ?? (isOwnTx ? dto.transaction?.safeTxHash : undefined)
-
-  return safeTxHash ?? `${dto.safe.chainId}:${dto.safe.address}:${dto.root}`
-}
-
-const QUEUED_CLOSURE: Partial<Record<DelayedGuardRequestDto['status'], AllowlistQueuedClosure>> = {
+const QUEUED_CLOSURE: Partial<Record<ConfigurationRequestDto['status'], AllowlistQueuedClosure>> = {
   replaced: 'replaced',
   rejected: 'rejected',
 }
 
+/** The apply that decides the row of a request in its window: one queued for signatures, or one executed. */
+const openApplyOf = (dto: ConfigurationRequestDto): LinkedTransactionDto | undefined =>
+  dto.transactions.apply.find((tx) => tx.isExecuted) ?? dto.transactions.apply.find((tx) => tx.safeTxHash !== null)
+
 /**
- * One request as its row shows it: its `requestConfiguration` or `applyConfiguration` queued or processing, the
- * request waiting out, in or past its apply window, or ended. Drafts have no transaction to show.
+ * One request as its row shows it, keyed on the Safe transaction CGW stored it for: that transaction or an apply
+ * queued or processing, the request waiting out, in or past its apply window, or ended.
  */
 export const mapDelayedGuardRequest = (
-  dto: DelayedGuardRequestDto,
+  dto: ConfigurationRequestDto,
   { operation, resolveToken }: MapOptions,
 ): ActiveAllowlistPolicy | PendingAllowlistPolicy | undefined => {
-  if (!dto.guard || !dto.configurations) return undefined
+  // CGW names the guard once the request executes on it; until then it can only be the chain's.
+  const guardAddress = dto.guard ?? getPolicyGuardAddress(dto.safe.chainId)
+  if (!guardAddress) return undefined
 
-  const id = toRequestRowId(dto)
+  const id = dto.safeTxHash
   const base = {
     id,
     type: 'allowlist',
     safe: dto.safe,
-    enforcement: { via: 'guard', guardAddress: dto.guard },
+    enforcement: { via: 'guard', guardAddress },
     enabled: true,
     data: toAllowlistData(dto.configurations, dto.safe.address, resolveToken),
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
     spendingLimitsCovered: true,
   } as const
   // An applied setup's record dates from when CGW stored it, as it waited out no delay
-  const appliesAt = dto.readyAt ?? (isAppliedSetup(dto) ? dto.createdAt : null)
+  const appliesAt = dto.readyAt ?? (isSetup(dto) && dto.status === 'applied' ? dto.createdAt : null)
   const scheduled = (closedAs?: AllowlistScheduledChange['closedAs']): ActiveAllowlistPolicy | undefined =>
     appliesAt === null
       ? undefined
@@ -138,26 +122,38 @@ export const mapDelayedGuardRequest = (
           },
         }
   const transaction = (
+    tx: LinkedTransactionDto,
     status: PendingAllowlistPolicy['status'],
     step: AllowlistTransactionStep,
   ): PendingAllowlistPolicy => ({
     ...base,
     status,
     operation,
-    safeTxHash: dto.transaction?.safeTxHash ?? id,
-    nonce: dto.transaction?.nonce ?? 0,
-    confirmationsSubmitted: dto.transaction?.confirmations ?? 0,
-    confirmationsRequired: dto.transaction?.confirmationsRequired ?? 0,
-    proposedAt: dto.transaction?.proposedAt ?? 0,
+    safeTxHash: tx.safeTxHash ?? id,
+    nonce: tx.nonce ?? 0,
+    confirmationsSubmitted: tx.confirmations ?? 0,
+    confirmationsRequired: tx.confirmationsRequired ?? 0,
+    proposedAt: dto.createdAt,
     expiresAt: dto.expiresAt ?? undefined,
     step,
     root: dto.root,
   })
+  const request = dto.transactions.request
 
   switch (dto.status) {
-    case 'pending-application':
+    case 'queued':
+      return transaction(request, 'pending', 'request')
+
+    case 'processing':
+      return transaction(request, 'activating', 'request')
+
     case 'delay':
-    case 'ready':
+    case 'ready': {
+      const apply = openApplyOf(dto)
+      if (!apply) return scheduled()
+      return transaction(apply, apply.isExecuted ? 'activating' : 'pending', 'apply')
+    }
+
     case 'expired':
       return scheduled()
 
@@ -165,22 +161,11 @@ export const mapDelayedGuardRequest = (
     case 'cancelled':
       return scheduled(dto.status)
 
-    case 'configuration-in-signing':
-    case 'queued':
-      return dto.transaction ? transaction('pending', 'request') : undefined
-
-    case 'application-in-signing':
-    case 'application-ready':
-      return dto.transaction ? transaction('pending', 'apply') : undefined
-
-    case 'processing':
-      return transaction('activating', dto.readyAt === null ? 'request' : 'apply')
-
     case 'failed':
     case 'replaced':
     case 'rejected': {
       const closedAs = QUEUED_CLOSURE[dto.status]
-      return { ...transaction('failed', 'request'), ...(closedAs ? { closedAs } : {}) }
+      return { ...transaction(request, 'failed', 'request'), ...(closedAs ? { closedAs } : {}) }
     }
 
     default:
@@ -188,9 +173,9 @@ export const mapDelayedGuardRequest = (
   }
 }
 
-/** What the apply flow needs to replay the request, once CGW knows its configurations. */
-export const getApplyAllowlistRequest = (dto: DelayedGuardRequestDto): ApplyAllowlistFlowData | undefined =>
-  dto.guard && dto.configurations
+/** What the apply flow needs to replay the request, once it is requested on a guard. */
+export const getApplyAllowlistRequest = (dto: ConfigurationRequestDto): ApplyAllowlistFlowData | undefined =>
+  dto.guard
     ? {
         chainId: dto.safe.chainId,
         safeAddress: dto.safe.address,
@@ -207,7 +192,7 @@ export type MergedDelayedGuardRequests = {
 }
 
 export const mergeDelayedGuardRequests = (
-  dtos: readonly DelayedGuardRequestDto[],
+  dtos: readonly ConfigurationRequestDto[],
   active: readonly Policy[],
   resolveToken: (chainId: string, address: string) => PolicyTokenInfo,
 ): MergedDelayedGuardRequests => {
@@ -223,9 +208,8 @@ export const mergeDelayedGuardRequests = (
     // An applied removal left no rule in force to change.
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
 
-    const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
-    // The rules in force after a setup are the ones it created, not a change to them
-    const changesLive = !!live && !isAppliedSetup(dto)
+    const isRemoval = isAllowlistRemoval(dto.configurations, dto.safe.address)
+    const changesLive = !!live && !isSetup(dto)
     const resolveRequestToken = (address: string) => resolveToken(dto.safe.chainId, address)
     const row = mapDelayedGuardRequest(dto, {
       operation: isRemoval ? 'remove' : changesLive ? 'update' : 'create',
@@ -234,7 +218,7 @@ export const mergeDelayedGuardRequests = (
     if (!row) continue
 
     let data = row.data
-    if (live && changesLive && dto.configurations) {
+    if (live && changesLive) {
       data = isRemoval
         ? { entries: [], baseline: live.data.entries }
         : applyAllowlistRequest(live.data, dto.configurations, resolveRequestToken)
