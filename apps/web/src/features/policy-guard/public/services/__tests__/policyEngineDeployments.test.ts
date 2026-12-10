@@ -65,6 +65,14 @@ describe('isPolicyGuardOnChain', () => {
     expect(isPolicyGuardOnChain('11155111', null)).toBe(false)
   })
 
+  it.each(['1', '137', '11155111'])(
+    'accepts the audited one-minute guard with a five-minute expiry on chain %s',
+    (chainId) => {
+      expect(isPolicyGuardOnChain(chainId, '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488')).toBe(true)
+      expect(getPolicyGuardDelay(chainId, '0xf72b9e66c1d76b30d1bac9d06254125467dad488')).toBe(60)
+    },
+  )
+
   it('has a guard on chains with any deployment only', () => {
     expect(hasPolicyGuardOnChain('1')).toBe(true)
     expect(hasPolicyGuardOnChain('999999')).toBe(false)
