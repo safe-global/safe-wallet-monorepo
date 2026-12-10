@@ -186,4 +186,4 @@ yarn workspace @safe-global/web storybook:generate-coverage  # regenerates .stor
 
 ## Adding learnings
 
-Add durable patterns and gotchas to **this guide**. (The `specs/001-shadcn-storybook-migration/*` documents are a frozen historical record of the 2026-02 migration — don't add to them.)
+Add durable patterns and gotchas to **this guide**.
