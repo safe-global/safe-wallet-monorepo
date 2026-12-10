@@ -1,4 +1,6 @@
 import { faker } from '@faker-js/faker'
+import { OperationType } from '@safe-global/types-kit'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
   GUARD_NOT_SUPPORTED_ERROR,
   GUARD_UNAVAILABLE_ERROR,
@@ -8,6 +10,7 @@ import {
   createInvalidateRootTx,
   createRequestConfigurationTx,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { SAFE_SETTER_SELECTORS } from '@/features/policy-guard/public/services/guardExit'
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
 import { buildAllowlistSetup, type AllowlistSetupInput } from '../buildAllowlistSetup'
 
@@ -41,6 +44,25 @@ describe('buildAllowlistSetup', () => {
     const setup = buildAllowlistSetup(input({ heldRoots: [root] }))
 
     expect(setup.txs).toEqual([createInvalidateRootTx(GUARD_180, root), createRequestConfigurationTx(GUARD_180, root)])
+  })
+
+  it.each([
+    ['no guard is installed, as after a removal', { status: 'none' } as const],
+    ['the guard is installed', { status: 'known', guardAddress: GUARD_180 } as const],
+  ])("should, when %s, clear the Safe's setter rules that a removal leaves on the guard", (_, guardState) => {
+    const setup = buildAllowlistSetup(input({ guardState }))
+
+    expect(setup.configurations).toEqual(
+      expect.arrayContaining(
+        SAFE_SETTER_SELECTORS.map((selector) => ({
+          target: SAFE,
+          selector,
+          operation: OperationType.Call,
+          policy: ZERO_ADDRESS,
+          data: '0x',
+        })),
+      ),
+    )
   })
 
   it('should, when an edit targets another guard than the one holding the rules in force, throw the not-supported error', () => {

@@ -107,7 +107,7 @@ describe('createRemoveGuardTxs', () => {
   it('should set both guard slots of the Safe to the zero address and the fallback handler back, when the guard comes off', () => {
     const fallbackHandler = getAddress(faker.finance.ethereumAddress())
 
-    const txs = createRemoveGuardTxs({ safeAddress, guardAddress, fallbackHandler })
+    const txs = createRemoveGuardTxs({ safeAddress, fallbackHandler })
 
     expect(txs.map((tx) => tx.to)).toEqual([safeAddress, safeAddress, safeAddress])
     expect(txs.map((tx) => safeIface.parseTransaction({ data: tx.data })?.name)).toEqual([
@@ -120,20 +120,6 @@ describe('createRemoveGuardTxs', () => {
       ZERO_ADDRESS,
       fallbackHandler,
     ])
-  })
-
-  it('should apply the clean-up configurations last, when they are given', () => {
-    const fallbackHandler = getAddress(faker.finance.ethereumAddress())
-
-    const txs = createRemoveGuardTxs({
-      safeAddress,
-      guardAddress,
-      fallbackHandler,
-      cleanupConfigurations: configurations,
-    })
-
-    expect(txs).toHaveLength(4)
-    expect(txs[3]).toEqual(createApplyConfigurationTx(guardAddress, configurations))
   })
 })
 

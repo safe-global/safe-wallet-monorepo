@@ -53,23 +53,18 @@ export const createSetFallbackHandlerTx = (safeAddress: string, handler: string)
 
 /**
  * Takes the guard off both slots and sets the fallback handler back, once an applied removal lets the three setters and
- * their batch through. Applies the removal's second root last, while the guard still checks the batch.
+ * their batch through. The setter rules stay with the guard until the next setup clears them.
  */
 export const createRemoveGuardTxs = ({
   safeAddress,
-  guardAddress,
   fallbackHandler,
-  cleanupConfigurations,
 }: {
   safeAddress: string
-  guardAddress: string
   fallbackHandler: string
-  cleanupConfigurations?: PolicyConfiguration[]
 }): MetaTransactionData[] => [
   createSetGuardTx(safeAddress, ZERO_ADDRESS),
   createSetModuleGuardTx(safeAddress, ZERO_ADDRESS),
   createSetFallbackHandlerTx(safeAddress, fallbackHandler),
-  ...(cleanupConfigurations ? [createApplyConfigurationTx(guardAddress, cleanupConfigurations)] : []),
 ]
 
 // configureImmediately reverts once our guard is in either slot, so it must run before both setters
