@@ -338,8 +338,9 @@ describe('SignOrExecute hooks', () => {
       expect(id2.txId).toBe('456')
     })
 
-    it('should sign a tx on-chain', async () => {
+    it('should sign a tx on-chain when a smart contract wallet cannot sign it off-chain', async () => {
       jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      jest.spyOn(txSender, 'dispatchContractTxSigning').mockResolvedValue(undefined)
 
       jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
@@ -370,6 +371,92 @@ describe('SignOrExecute hooks', () => {
       const id = await signTx(createSafeTx(), '456')
       expect(signSpy).toHaveBeenCalled()
       expect(id.txId).toBe('456')
+    })
+
+    describe('with a smart contract wallet that signs off-chain', () => {
+      const SMART_ACCOUNT = zeroPadValue('0x0456', 20)
+
+      const connectSigner = (signer: SignerWallet) => {
+        jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(true)
+        jest.spyOn(wallet, 'useSigner').mockReturnValue(signer)
+        jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+          safe: {
+            ...extendedSafeInfo,
+            version: '1.4.1',
+            address: { value: zeroPadValue('0x0000', 20) },
+            nonce: 100,
+            threshold: 2,
+            owners: [{ value: zeroPadValue('0x0123', 20) }, { value: SMART_ACCOUNT }],
+            chainId: '1',
+          },
+          safeAddress: '0x123',
+          safeError: undefined,
+          safeLoading: false,
+          safeLoaded: true,
+        }))
+      }
+
+      const smartAccount = { chainId: '1', address: SMART_ACCOUNT, provider: MockEip1193Provider } as SignerWallet
+
+      it("proposes a new tx with the wallet's contract signature and signs nothing on-chain", async () => {
+        connectSigner(smartAccount)
+        const signedTx = createSafeTx()
+        const contractSignSpy = jest.spyOn(txSender, 'dispatchContractTxSigning').mockResolvedValue(signedTx)
+        const proposeSpy = jest
+          .spyOn(txSender, 'dispatchTxProposal')
+          .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+        const onChainSpy = jest.spyOn(txSender, 'dispatchOnChainSigning')
+
+        const { result } = renderHook(() => useTxActions())
+        const id = await result.current.signTx(createSafeTx())
+
+        expect(contractSignSpy).toHaveBeenCalledWith(
+          expect.anything(),
+          MockEip1193Provider,
+          SMART_ACCOUNT,
+          undefined,
+          undefined,
+        )
+        expect(proposeSpy).toHaveBeenCalledTimes(1)
+        expect(proposeSpy).toHaveBeenCalledWith(expect.objectContaining({ sender: SMART_ACCOUNT, safeTx: signedTx }))
+        expect(onChainSpy).not.toHaveBeenCalled()
+        expect(id).toEqual({ txId: '123', isNestedSigning: false })
+      })
+
+      it("confirms a queued tx with the wallet's contract signature and signs nothing on-chain", async () => {
+        connectSigner(smartAccount)
+        const signedTx = createSafeTx()
+        jest.spyOn(txSender, 'dispatchContractTxSigning').mockResolvedValue(signedTx)
+        const proposeSpy = jest.spyOn(txSender, 'dispatchTxProposal')
+        const confirmSpy = jest
+          .spyOn(txSender, 'dispatchTxConfirmation')
+          .mockImplementation((() =>
+            Promise.resolve({ txId: '456' })) as unknown as typeof txSender.dispatchTxConfirmation)
+        const onChainSpy = jest.spyOn(txSender, 'dispatchOnChainSigning')
+
+        const { result } = renderHook(() => useTxActions())
+        const id = await result.current.signTx(createSafeTx(), '456')
+
+        expect(confirmSpy).toHaveBeenCalledWith(
+          expect.objectContaining({ txId: '456', sender: SMART_ACCOUNT, safeTx: signedTx }),
+        )
+        expect(proposeSpy).not.toHaveBeenCalled()
+        expect(onChainSpy).not.toHaveBeenCalled()
+        expect(id).toEqual({ txId: '456', isNestedSigning: false })
+      })
+
+      it('does not ask a Safe connected over WalletConnect for a contract signature', async () => {
+        connectSigner({ ...smartAccount, isConnectedSafe: true, threshold: 2 })
+        const contractSignSpy = jest.spyOn(txSender, 'dispatchContractTxSigning')
+        jest
+          .spyOn(txSender, 'dispatchOnChainSigning')
+          .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
+
+        const { result } = renderHook(() => useTxActions())
+        await result.current.signTx(createSafeTx(), '456')
+
+        expect(contractSignSpy).not.toHaveBeenCalled()
+      })
     })
 
     it('signs a proposer tx and proposes it with the proposer as sender and the Workspace note', async () => {
@@ -424,8 +511,9 @@ describe('SignOrExecute hooks', () => {
       expect(txId).toBe('123')
     })
 
-    it('should propose before signing on-chain when a non-Safe smart account is the first signer', async () => {
+    it('should propose before signing on-chain when a non-Safe smart account that cannot sign off-chain is the first signer', async () => {
       jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      jest.spyOn(txSender, 'dispatchContractTxSigning').mockResolvedValue(undefined)
 
       jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
@@ -919,9 +1007,10 @@ describe('SignOrExecute hooks', () => {
         )
       })
 
-      it('should not pass it when a smart contract wallet that is not a Safe signs', async () => {
+      it('should not pass it when a smart contract wallet that is not a Safe signs on-chain', async () => {
         const smartAccountSigner = { chainId: '1', address: zeroPadValue('0x0456', 20), provider: MockEip1193Provider }
         jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(true)
+        jest.spyOn(txSender, 'dispatchContractTxSigning').mockResolvedValue(undefined)
         jest
           .spyOn(txSender, 'dispatchTxProposal')
           .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)

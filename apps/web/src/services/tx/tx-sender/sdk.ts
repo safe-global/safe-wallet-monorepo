@@ -7,10 +7,16 @@ import {
   type SafeTransaction,
   type SafeMultisigTransactionResponse,
 } from '@safe-global/types-kit'
-import { generatePreValidatedSignature } from '@safe-global/protocol-kit'
+import {
+  buildSignatureBytes,
+  EthSafeSignature,
+  generatePreValidatedSignature,
+  preimageSafeTransactionHash,
+} from '@safe-global/protocol-kit'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
-import type { Eip1193Provider, JsonRpcSigner } from 'ethers'
-import { isHardwareWallet, isWalletConnect } from '@/utils/wallets'
+import { Interface, ZeroAddress, type Eip1193Provider, type JsonRpcSigner } from 'ethers'
+import semverSatisfies from 'semver/functions/satisfies'
+import { isHardwareWallet, isWalletConnect, isWalletRejection } from '@/utils/wallets'
 import { getChainConfig } from '@/utils/chains'
 import { createWeb3 } from '@/hooks/wallets/web3'
 import { getWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
@@ -180,6 +186,53 @@ export const getSafeSDKWithSigner = async (provider: Eip1193Provider, scope?: Tx
 
 export const tryOffChainTxSigning = async (safeTx: SafeTransaction, sdk: Safe): Promise<SafeTransaction> => {
   return sdk.signTransaction(safeTx, SigningMethod.ETH_SIGN_TYPED_DATA)
+}
+
+// The overload every Safe from 1.3.0 has; it makes the same EIP-1271 call as an execution
+const checkNSignaturesInterface = new Interface([
+  'function checkNSignatures(bytes32 dataHash, bytes data, bytes signatures, uint256 requiredSignatures) view',
+])
+
+/**
+ * Signs with a smart contract wallet that is not a Safe: its EIP-712 signature becomes an EIP-1271 contract signature.
+ * Resolves to undefined when the wallet can't sign typed data or the Safe would not accept the signature.
+ */
+export const tryContractTxSigning = async (
+  safeTx: SafeTransaction,
+  sdk: Safe,
+  signerAddress: string,
+  scope?: TxSenderScope,
+): Promise<SafeTransaction | undefined> => {
+  const safeVersion = sdk.getContractVersion()
+  if (!semverSatisfies(safeVersion, '>=1.3.0')) return undefined
+
+  const safeAddress = await sdk.getAddress()
+  const chainId = await sdk.getChainId()
+
+  let signature: string
+  try {
+    signature = await sdk.getSafeProvider().signTypedData({ safeAddress, safeVersion, chainId, data: safeTx.data })
+  } catch (error) {
+    if (isWalletRejection(error)) throw error
+    return undefined
+  }
+
+  const contractSignature = new EthSafeSignature(signerAddress, signature, true)
+  const checkData = checkNSignaturesInterface.encodeFunctionData('checkNSignatures', [
+    await sdk.getTransactionHash(safeTx),
+    preimageSafeTransactionHash(safeAddress, safeTx.data, safeVersion, chainId),
+    buildSignatureBytes([contractSignature]),
+    1,
+  ])
+  try {
+    await getSafeProvider(scope).call({ from: ZeroAddress, to: safeAddress, data: checkData })
+  } catch {
+    return undefined
+  }
+
+  const signedTx = await sdk.copyTransaction(safeTx)
+  signedTx.addSignature(contractSignature)
+  return signedTx
 }
 
 export const isDelegateCall = (safeTx: SafeTransaction): boolean => {
