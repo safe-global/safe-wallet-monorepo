@@ -382,3 +382,25 @@ jobs:
             "✅ *$TAG* · published, ready to go live" \
             "<$RELEASE_URL|View release on GitHub>" \
             "${LINEAR_URL:+<$LINEAR_URL|View release in Linear>}"
+
+  # Reports a failed job on Slack, so that a stopped release does not go unnoticed.
+  notify-failure:
+    needs: [check, build, attest, request-approval, publish, announce]
+    if: ${{ failure() }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
+
+      - name: Notify on Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash apps/web/scripts/release/release-slack.sh run-failure
