@@ -193,6 +193,10 @@ const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) => ({
   method: index % 2 ? 'approve' : 'transfer',
   to: { address: USDC, name: 'USD Coin' },
   value: { kind: 'text', text: index % 3 ? '0 ETH' : '0.1 ETH' },
+  parameters: [
+    { label: index % 2 ? 'spender' : 'to', value: { kind: 'mono', text: RECIPIENT } },
+    { label: index % 2 ? 'amount' : 'value', value: { kind: 'mono', text: '1500000000' } },
+  ],
 }))
 
 export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE>, TypeSectionProps> = {

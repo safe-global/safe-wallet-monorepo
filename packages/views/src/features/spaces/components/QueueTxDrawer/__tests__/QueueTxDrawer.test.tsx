@@ -191,10 +191,10 @@ describe('QueueTxDrawerContent', () => {
   it('shows the queue alerts first', () => {
     renderContent({
       ...baseModel,
-      alerts: [{ id: 'missing-nonce', tone: 'warning', title: '#41 has no proposal' }],
+      alerts: [{ id: 'expired', tone: 'warning', title: 'Order expired' }],
     })
 
-    expect(screen.getByText('#41 has no proposal')).toBeInTheDocument()
+    expect(screen.getByText('Order expired')).toBeInTheDocument()
   })
 
   it('offers a retry when the details failed to load', async () => {
@@ -229,10 +229,10 @@ describe('QueueTxDrawerContent', () => {
     )
   })
 
-  it('copies the transaction link', async () => {
+  it('copies the transaction link from the share button', async () => {
     const { user, props } = renderContent(baseModel)
 
-    await user.click(screen.getByRole('button', { name: 'Copy transaction link' }))
+    await user.click(screen.getByRole('button', { name: 'Share transaction link' }))
 
     expect(props.onCopyLink).toHaveBeenCalled()
   })

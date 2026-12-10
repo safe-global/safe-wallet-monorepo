@@ -18,7 +18,7 @@ import SecurityBanner from './components/SecurityBanner'
 import SecuritySection from './components/SecuritySection'
 import StatusAlerts from './components/StatusAlerts'
 import SummarySection from './components/SummarySection'
-import TransactionDataSection from './components/TransactionDataSection'
+import TransactionDataSection, { type RenderHexData } from './components/TransactionDataSection/TransactionDataSection'
 import { TypeSection } from './variants'
 
 type QueueTxDrawerSlots = {
@@ -36,6 +36,7 @@ export type QueueTxDrawerContentProps = {
   sections: SectionsState
   onToggleSections: () => void
   renderParty: RenderParty
+  renderHexData?: RenderHexData
   linkCopied: boolean
   onCopyLink: () => void
 }
@@ -104,6 +105,7 @@ export const QueueTxDrawerContent = ({
   sections,
   onToggleSections,
   renderParty,
+  renderHexData,
   linkCopied,
   onCopyLink,
 }: QueueTxDrawerContentProps): ReactElement => {
@@ -170,7 +172,7 @@ export const QueueTxDrawerContent = ({
             reviewRequest={reviewRequest}
           />
           <TypeSection {...model.typeSection} sections={sections} renderParty={renderParty} />
-          <TransactionDataSection technical={model.technical} sections={sections} />
+          <TransactionDataSection technical={model.technical} sections={sections} renderHexData={renderHexData} />
         </div>
       </DrawerBody>
       <QueueTxDrawerFooter

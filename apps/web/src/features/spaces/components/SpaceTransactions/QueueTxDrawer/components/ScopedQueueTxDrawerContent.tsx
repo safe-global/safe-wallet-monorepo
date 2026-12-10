@@ -10,6 +10,7 @@ import { useShowHypernativeAssessment } from '@/features/hypernative/public/hook
 import { useAppSelector } from '@/store'
 import { selectPendingTxById } from '@/store/pendingTxsSlice'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
+import { HexEncodedData } from '@/components/transactions/HexEncodedData'
 import { useSpaceMembersByStatus } from '../../../../public/hooks/useSpaceMembers'
 import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
@@ -27,13 +28,14 @@ import DrawerParty from './DrawerParty'
 import DrawerPrimaryAction from './DrawerPrimaryAction'
 import DrawerSimulation from './DrawerSimulation'
 
+const renderHexData = (hex: string) => <HexEncodedData hexData={hex} />
+
 type ScopedQueueTxDrawerContentProps = Pick<
   QueueTxDrawerContentProps,
   'navigation' | 'sections' | 'onToggleSections' | 'linkCopied' | 'onCopyLink'
 > & {
   entry: QueueTxEntry
   all: QueueTxEntry[]
-  isComplete: boolean
   signers: SignerWallets
   onOpen: (txId: string) => void
 }
@@ -42,14 +44,13 @@ type ScopedQueueTxDrawerContentProps = Pick<
 const ScopedQueueTxDrawerContent = ({
   entry,
   all,
-  isComplete,
   signers,
   onOpen,
   ...content
 }: ScopedQueueTxDrawerContentProps): ReactElement => {
   const { chainId, safeAddress } = entry
   const tx = entry.item.transaction
-  const { model, details, expired } = useQueueTxDrawerModel({ entry, all, isComplete, signers, onOpen })
+  const { model, details, expired } = useQueueTxDrawerModel({ entry, all, signers, onOpen })
   const pendingTx = useAppSelector((state) => selectPendingTxById(state, tx.id))
   const { activeMembers } = useSpaceMembersByStatus()
   const nonceTaken = useIsNonceExecutingElsewhere(tx.id, chainId, safeAddress, getNonce(tx))
@@ -101,6 +102,7 @@ const ScopedQueueTxDrawerContent = ({
         ),
       }}
       renderParty={renderParty}
+      renderHexData={renderHexData}
       slots={{
         typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
         security: {

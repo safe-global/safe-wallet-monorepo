@@ -32,6 +32,17 @@ export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] 
   return Array.isArray(decoded) ? decoded : undefined
 }
 
+const formatParameter = (value: DataDecodedParameter['value']): string =>
+  Array.isArray(value) ? `[${value.join(', ')}]` : value
+
+/** The decoded arguments of a call, one row each */
+const toParameterRows = (parameters?: DataDecodedParameter[] | null): QueueTxRow[] =>
+  (parameters ?? []).map((parameter, index) => ({
+    id: `parameter-${index}`,
+    label: parameter.name || parameter.type,
+    value: { kind: 'mono', text: formatParameter(parameter.value) },
+  }))
+
 const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
   calls.map((call, index) => {
     const known = txData.addressInfoIndex?.[call.to]
@@ -41,6 +52,7 @@ const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: Na
       method: call.dataDecoded?.method ?? (isTransfer ? 'Native transfer' : 'Unknown method'),
       to: { address: call.to, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined },
       value: nativeValue(call.value, native),
+      parameters: toParameterRows(call.dataDecoded?.parameters),
     }
   })
 
@@ -130,17 +142,6 @@ const getSwapRows = (info: OrderTransactionInfo, expired: boolean): QueueTxRow[]
   ]
 }
 
-const formatParameter = (value: DataDecodedParameter['value']): string =>
-  Array.isArray(value) ? `[${value.join(', ')}]` : value
-
-/** The decoded arguments of a contract call, one row each */
-const getParameterRows = (source: DrawerTxSource): QueueTxRow[] =>
-  (source.details?.txData?.dataDecoded?.parameters ?? []).map((parameter, index) => ({
-    id: `parameter-${index}`,
-    label: parameter.name || parameter.type,
-    value: { kind: 'mono', text: formatParameter(parameter.value) },
-  }))
-
 /** The section after Security: Batch, Swap order or Contract call, or none for the types that fit in Summary */
 export const getTypeSection = (
   source: DrawerTxSource,
@@ -176,7 +177,9 @@ export const getTypeSection = (
       { label: 'Value', value: nativeValue(txInfo.value, native) },
       // The gateway says nothing that tells a verified contract apart; a name can be anyone's
       { label: 'Contract verification', value: UNAVAILABLE },
-      ...(source.detailsLoading ? [{ label: 'Arguments', value: LOADING }] : getParameterRows(source)),
+      ...(source.detailsLoading
+        ? [{ label: 'Arguments', value: LOADING }]
+        : toParameterRows(source.details?.txData?.dataDecoded?.parameters)),
     ],
   }
 }

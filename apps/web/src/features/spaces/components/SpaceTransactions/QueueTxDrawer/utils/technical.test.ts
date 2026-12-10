@@ -91,7 +91,7 @@ describe('getTechnical', () => {
       expect(ready(technical({ details })).data).toEqual([
         { label: 'To', value: to, mono: true },
         { label: 'Value', value: '1000', mono: true },
-        { label: 'Data', value: hexData, mono: true },
+        { label: 'Data', value: hexData, mono: true, hex: true },
         { label: 'Operation', value: '0 (call)' },
         { label: 'SafeTxGas', value: '0', mono: true },
         { label: 'BaseGas', value: '0', mono: true },
@@ -178,7 +178,7 @@ describe('getTechnical', () => {
     expect(result.data.slice(0, 4)).toEqual([
       { label: 'To', value: '', mono: true },
       { label: 'Value', value: '0', mono: true },
-      { label: 'Data', value: '0x', mono: true },
+      { label: 'Data', value: '0x', mono: true, hex: true },
       { label: 'Operation', value: '0 (call)' },
     ])
   })

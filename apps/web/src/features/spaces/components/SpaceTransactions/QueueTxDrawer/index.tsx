@@ -76,7 +76,7 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
     [],
   )
 
-  // Unfiltered and the same cache entry the page polls: conflicts and missing nonces need the whole queue
+  // Unfiltered and the same cache entry the page polls: conflicts need the whole queue
   const { queue: liveQueue, isError, refetch } = useSpaceQueue(spaceId)
   // Kept while closed, so the drawer doesn't rebuild the list on every poll
   const [queue, setQueue] = useState(liveQueue)
@@ -101,8 +101,6 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
   const fallback = useMemo(() => visibleRow && withoutQueueClaims(visibleRow), [visibleRow])
   const entry = queueEntry ?? fallback
   const all = useMemo(() => (queueEntry || !fallback ? queueList : [fallback]), [queueEntry, fallback, queueList])
-  // Only the unfiltered queue can tell a missing nonce
-  const isComplete = !!queueEntry && (queue?.isComplete ?? false)
 
   const { index, count, previousId, nextId } = getNavigation(visibleIds, shownId)
   const onPrevious = useCallback(() => previousId && openTx(previousId), [previousId, openTx])
@@ -155,7 +153,6 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
               key={entry.item.transaction.id}
               entry={entry}
               all={all}
-              isComplete={isComplete}
               signers={signers}
               onOpen={openTx}
               navigation={navigation}

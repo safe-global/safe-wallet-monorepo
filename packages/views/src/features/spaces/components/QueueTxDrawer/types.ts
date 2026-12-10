@@ -80,7 +80,8 @@ export type QueueTxSecurity = {
 
 export type QueueTxNote = { text: string; author?: string; date?: string }
 
-export type QueueTxDataField = { label: string; value: string; mono?: boolean }
+/** `hex` renders through the app's hex data view, with show more and copy */
+export type QueueTxDataField = { label: string; value: string; mono?: boolean; hex?: boolean }
 
 export type QueueTxTechnical =
   | { state: 'loading' }
@@ -127,7 +128,7 @@ export type QueueTxDrawerModel = {
   id: string
   /** `title` is what the transaction does, e.g. "Send 500 USDC"; `subtitle` is "Safe · Network" */
   header: { title: string; safeAddress: string; subtitle: string }
-  /** Queue problems that aren't about security, such as a missing nonce */
+  /** Queue problems that aren't about security, such as an expired order */
   alerts: QueueTxAlert[]
   summary: QueueTxSummary
   conflicts: QueueTxConflicts

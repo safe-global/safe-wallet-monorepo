@@ -87,12 +87,11 @@ const entryAt = (nonce: number, overrides: Partial<QueueTxEntry> = {}) =>
     ...overrides,
   })
 
-const content = (entry: QueueTxEntry, all: QueueTxEntry[], isComplete = true, mode: SectionsMode = 'default') => (
+const content = (entry: QueueTxEntry, all: QueueTxEntry[], mode: SectionsMode = 'default') => (
   <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction">
     <ScopedQueueTxDrawerContent
       entry={entry}
       all={all}
-      isComplete={isComplete}
       signers={new Set()}
       onOpen={jest.fn()}
       navigation={{ onPrevious: jest.fn(), onNext: jest.fn(), hasPrevious: false, hasNext: false }}
@@ -104,8 +103,8 @@ const content = (entry: QueueTxEntry, all: QueueTxEntry[], isComplete = true, mo
   </QueueTxDrawer>
 )
 
-const renderContent = (entry: QueueTxEntry, all: QueueTxEntry[], isComplete = true, mode?: SectionsMode) =>
-  render(content(entry, all, isComplete, mode))
+const renderContent = (entry: QueueTxEntry, all: QueueTxEntry[], mode?: SectionsMode) =>
+  render(content(entry, all, mode))
 
 const okScan: AsyncResult<ThreatAnalysisResults> = [
   {
@@ -128,21 +127,6 @@ describe('ScopedQueueTxDrawerContent', () => {
         HttpResponse.json({ message: 'down' }, { status: 500 }),
       ),
     )
-  })
-
-  it('warns about the nonce nothing uses, between the scope Safe nonce and this one, once the queue is complete', async () => {
-    const entry = entryAt(6, { status: 'blocked' })
-    renderContent(entry, [entryAt(SAFE_NONCE), entry])
-
-    expect(await screen.findByText('#5 has no proposal')).toBeInTheDocument()
-  })
-
-  it('says nothing about a missing nonce while the queue is incomplete', async () => {
-    const entry = entryAt(6, { status: 'blocked' })
-    renderContent(entry, [entryAt(SAFE_NONCE), entry], false)
-    await screen.findByText('Primary goTo')
-
-    expect(screen.queryByText('#5 has no proposal')).not.toBeInTheDocument()
   })
 
   it('offers to go to the loaded blocker, with why in the footer', async () => {
@@ -188,7 +172,7 @@ describe('ScopedQueueTxDrawerContent', () => {
 
   it('leaves Hypernative out when the Safe is not eligible', async () => {
     const entry = entryAt(SAFE_NONCE, { status: 'sign' })
-    renderContent(entry, [entry], true, 'expanded')
+    renderContent(entry, [entry], 'expanded')
 
     expect(await screen.findByText('Not run yet')).toBeInTheDocument()
     expect(screen.queryByText(/Hypernative scan/)).not.toBeInTheDocument()
@@ -199,7 +183,7 @@ describe('ScopedQueueTxDrawerContent', () => {
     mockHn.authenticated = true
     mockHn.assessment = okScan
     const entry = entryAt(SAFE_NONCE, { status: 'sign' })
-    renderContent(entry, [entry], true, 'expanded')
+    renderContent(entry, [entry], 'expanded')
 
     const safeTxHash = entry.item.transaction.id.split('_').pop()
     expect(await screen.findByText(`Hypernative scan of ${safeTxHash} signed in`)).toBeInTheDocument()
@@ -210,7 +194,7 @@ describe('ScopedQueueTxDrawerContent', () => {
     mockHn.show = true
     mockHn.assessment = okScan
     const entry = entryAt(SAFE_NONCE, { status: 'sign' })
-    renderContent(entry, [entry], true, 'expanded')
+    renderContent(entry, [entry], 'expanded')
 
     expect(await screen.findByText(/signed out/)).toBeInTheDocument()
     expect(screen.getByText('Not run yet')).toBeInTheDocument()
@@ -221,7 +205,7 @@ describe('ScopedQueueTxDrawerContent', () => {
     const entry = entryAt(SAFE_NONCE, { status: 'sign' })
     const details = transactionDetailsBuilder().with({ txId: entry.item.transaction.id }).build()
     server.use(http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)))
-    const { unmount } = renderContent(entry, [entry], true, 'expanded')
+    const { unmount } = renderContent(entry, [entry], 'expanded')
 
     await waitFor(() =>
       expect(mockHn.setTx).toHaveBeenCalledWith(expect.objectContaining({ txId: details.txId }), 'queue-tx-drawer'),

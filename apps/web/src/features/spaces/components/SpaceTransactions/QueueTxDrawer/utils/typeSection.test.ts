@@ -280,12 +280,24 @@ describe('getTypeSection', () => {
       expect(section(batchTx(), { details })).toMatchObject({ actions: { state: 'ready', items: [] } })
     })
 
-    it('lists each decoded call with its method, target and value', () => {
+    it('lists each decoded call with its method, target, value and parameters', () => {
       const token = randomAddress()
       const recipient = randomAddress()
       const unknown = randomAddress()
       const calls: MultiSend[] = [
-        { operation: 0, value: '0', to: token, data: '0xa9059cbb', dataDecoded: { method: 'transfer' } },
+        {
+          operation: 0,
+          value: '0',
+          to: token,
+          data: '0xa9059cbb',
+          dataDecoded: {
+            method: 'transfer',
+            parameters: [
+              { name: 'to', type: 'address', value: recipient },
+              { name: 'value', type: 'uint256', value: '1500000' },
+            ],
+          },
+        },
         { operation: 0, value: '1000000000000000000', to: recipient, data: null },
         { operation: 0, value: '0', to: recipient, data: '0x' },
         { operation: 0, value: '0', to: unknown, data: '0x12345678' },
@@ -304,8 +316,18 @@ describe('getTypeSection', () => {
               method: 'transfer',
               to: { address: token, name: 'USDC', logoUri: 'usdc.png' },
               value: plain('0 ETH'),
+              parameters: [
+                { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: recipient } },
+                { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000' } },
+              ],
             },
-            { id: '1', method: 'Native transfer', to: { address: recipient, name: undefined }, value: plain('1 ETH') },
+            {
+              id: '1',
+              method: 'Native transfer',
+              to: { address: recipient, name: undefined },
+              value: plain('1 ETH'),
+              parameters: [],
+            },
             { id: '2', method: 'Native transfer', to: { address: recipient }, value: plain('0 ETH') },
             { id: '3', method: 'Unknown method', to: { address: unknown }, value: plain('0 ETH') },
           ],

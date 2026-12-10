@@ -249,6 +249,8 @@ export type StoryDetailsOverrides = {
   trusted?: boolean
   operation?: 0 | 1
   trustedDelegateCallTarget?: boolean | null
+  /** Merged into the details' txData, e.g. hexData or dataDecoded */
+  txData?: Record<string, unknown>
 }
 
 const toTxDetails = (item: TransactionQueuedItem, overrides: StoryDetailsOverrides = {}) => {
@@ -264,6 +266,7 @@ const toTxDetails = (item: TransactionQueuedItem, overrides: StoryDetailsOverrid
       hexData: null,
       operation: overrides.operation ?? 0,
       trustedDelegateCallTarget: overrides.trustedDelegateCallTarget ?? null,
+      ...overrides.txData,
     },
     detailedExecutionInfo: {
       type: DetailedExecutionInfoType.MULTISIG,

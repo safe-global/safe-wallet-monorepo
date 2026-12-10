@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Check, Share2 } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
@@ -107,14 +107,14 @@ const QueueTxDrawerFooter = ({
                 <Button
                   variant="ghost-muted"
                   size="icon-sm"
-                  aria-label={linkCopied ? 'Transaction link copied' : 'Copy transaction link'}
+                  aria-label={linkCopied ? 'Transaction link copied' : 'Share transaction link'}
                   onClick={onCopyLink}
                 />
               }
             >
-              {linkCopied ? <Check /> : <Copy />}
+              {linkCopied ? <Check /> : <Share2 />}
             </TooltipTrigger>
-            <TooltipContent>{linkCopied ? 'Copied' : 'Copy transaction link'}</TooltipContent>
+            <TooltipContent>{linkCopied ? 'Link copied' : 'Copy link to share'}</TooltipContent>
           </Tooltip>
         }
       />

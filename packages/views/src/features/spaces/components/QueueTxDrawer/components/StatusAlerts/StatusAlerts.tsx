@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import type { QueueTxAlert } from '../../types'
 
-/** Queue problems: a missing nonce that stops the queue, an expired order */
+/** Queue problems, such as an expired order */
 const StatusAlerts = ({ alerts }: { alerts: QueueTxAlert[] }): ReactElement | null =>
   alerts.length === 0 ? null : (
     <div className="flex flex-col gap-2">

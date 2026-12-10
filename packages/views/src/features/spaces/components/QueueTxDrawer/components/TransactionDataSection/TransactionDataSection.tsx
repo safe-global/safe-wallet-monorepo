@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { Button } from '@safe-global/views/components/ui/button'
 import { DrawerList } from '@safe-global/views/components/common/Drawer/components/DrawerList'
@@ -12,13 +12,28 @@ import { PanelSection, useSectionOpen } from '../Panel'
 const SAFE_UTILS_URL = 'https://safeutils.openzeppelin.com'
 const TX_DECODER_URL = 'https://transaction-decoder.pages.dev'
 
-const toItems = (fields: QueueTxDataField[]) =>
-  fields.map(({ label, value, mono }) => ({
+export type RenderHexData = (hex: string) => ReactNode
+
+const toItems = (fields: QueueTxDataField[], renderHexData?: RenderHexData) =>
+  fields.map(({ label, value, mono, hex }) => ({
     label,
-    content: mono ? <span className="block break-all text-right font-mono text-xs">{truncateHex(value)}</span> : value,
+    content:
+      hex && renderHexData ? (
+        renderHexData(value)
+      ) : mono ? (
+        <span className="block break-all text-right font-mono text-xs">{truncateHex(value)}</span>
+      ) : (
+        value
+      ),
   }))
 
-const TechnicalContent = ({ technical }: { technical: QueueTxTechnical }): ReactElement => {
+const TechnicalContent = ({
+  technical,
+  renderHexData,
+}: {
+  technical: QueueTxTechnical
+  renderHexData?: RenderHexData
+}): ReactElement => {
   if (technical.state === 'loading') {
     return (
       <div className="flex flex-col gap-2" aria-label="Loading transaction data">
@@ -46,7 +61,7 @@ const TechnicalContent = ({ technical }: { technical: QueueTxTechnical }): React
         <TabsTrigger value="json">JSON</TabsTrigger>
       </TabsList>
       <TabsContent value="data">
-        <DrawerList mobileStack items={toItems(technical.data)} />
+        <DrawerList mobileStack items={toItems(technical.data, renderHexData)} />
       </TabsContent>
       <TabsContent value="hashes">
         <DrawerList mobileStack items={toItems(technical.hashes)} />
@@ -61,9 +76,12 @@ const TechnicalContent = ({ technical }: { technical: QueueTxTechnical }): React
 const TransactionDataSection = ({
   technical,
   sections,
+  renderHexData,
 }: {
   technical: QueueTxTechnical
   sections: SectionsState
+  /** Without it, hex data shows shortened */
+  renderHexData?: RenderHexData
 }): ReactElement => {
   const section = useSectionOpen(sections)
   const method = technical.state === 'ready' ? technical.method : undefined
@@ -78,7 +96,7 @@ const TransactionDataSection = ({
           Cross-verify your transaction data with <ExternalLink href={SAFE_UTILS_URL}>Safe Utils</ExternalLink> and{' '}
           <ExternalLink href={TX_DECODER_URL}>Transaction Decoder</ExternalLink>.
         </p>
-        <TechnicalContent technical={technical} />
+        <TechnicalContent technical={technical} renderHexData={renderHexData} />
       </div>
     </PanelSection>
   )

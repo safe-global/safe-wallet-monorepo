@@ -7,7 +7,14 @@ export enum TypeSectionKind {
   CONTRACT_CALL = 'contractCall',
 }
 
-export type BatchAction = { id: string; method: string; to: QueueTxParty; value: QueueTxValue }
+export type BatchAction = {
+  id: string
+  method: string
+  to: QueueTxParty
+  value: QueueTxValue
+  /** The call's decoded arguments; empty for a transfer or a call that couldn't be decoded */
+  parameters: QueueTxRow[]
+}
 
 /** The decoded calls: loading with the details, failed with them, or ready (empty when they couldn't be decoded) */
 export type BatchActions = { state: 'loading' } | { state: 'error' } | { state: 'ready'; items: BatchAction[] }

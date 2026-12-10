@@ -3,7 +3,7 @@ import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction
 
 import { WARNING_LABELS } from '../../utils'
 import type { QueueTxEntry } from '../types'
-import { getAlerts, getConflicts, getMissingNonce } from './conflicts'
+import { getAlerts, getConflicts } from './conflicts'
 import { addressInfo, customTxInfo, NATIVE, queuedTx, queueTxEntry, txAtNonce } from './test-helpers'
 
 const entryAt = (nonce: number, overrides: Partial<QueueTxEntry> = {}, txOverrides: Partial<Transaction> = {}) =>
@@ -134,73 +134,13 @@ describe('getConflicts', () => {
   })
 })
 
-describe('getMissingNonce', () => {
-  it('finds the first nonce between the Safe nonce and this one that nothing uses', () => {
-    const entry = entryAt(8)
-    const all = [entryAt(5), entryAt(7), entry]
-
-    expect(getMissingNonce({ entry, all, safeNonce: 5, isComplete: true })).toBe(6)
-  })
-
-  it('is undefined when every earlier nonce is used', () => {
-    const entry = entryAt(7)
-    const all = [entryAt(5), entryAt(6), entry]
-
-    expect(getMissingNonce({ entry, all, safeNonce: 5, isComplete: true })).toBeUndefined()
-  })
-
-  it('is undefined for the transaction at the Safe nonce', () => {
-    const entry = entryAt(5)
-
-    expect(getMissingNonce({ entry, all: [entry], safeNonce: 5, isComplete: true })).toBeUndefined()
-  })
-
-  it('is undefined while the queue is incomplete or narrowed', () => {
-    const entry = entryAt(8)
-
-    expect(getMissingNonce({ entry, all: [entryAt(5), entry], safeNonce: 5, isComplete: false })).toBeUndefined()
-  })
-
-  it('is undefined when the Safe nonce is unknown', () => {
-    const entry = entryAt(8)
-
-    expect(getMissingNonce({ entry, all: [entryAt(5), entry], isComplete: true })).toBeUndefined()
-  })
-
-  it('is undefined for a transaction without a nonce', () => {
-    const entry = moduleEntry()
-
-    expect(getMissingNonce({ entry, all: [entry], safeNonce: 5, isComplete: true })).toBeUndefined()
-  })
-
-  it('skips nonces below the lowest queued one: the Safe nonce can lag right after an execution', () => {
-    const entry = entryAt(8)
-    const all = [entryAt(6), entryAt(7), entry]
-
-    expect(getMissingNonce({ entry, all, safeNonce: 5, isComplete: true })).toBeUndefined()
-  })
-
-  it('ignores nonces used by another Safe or chain', () => {
-    const entry = entryAt(7)
-    const all = [entryAt(5), entryAt(6, { scopeKey: 'other' }), entry]
-
-    expect(getMissingNonce({ entry, all, safeNonce: 5, isComplete: true })).toBe(6)
-  })
-})
-
 describe('getAlerts', () => {
-  it('has no alerts without a missing nonce or an expired order', () => {
+  it('has no alerts without an expired order', () => {
     expect(getAlerts({ warnings: [WARNING_LABELS.imitation, WARNING_LABELS.toSelf] })).toEqual([])
   })
 
-  it('warns about a missing nonce, then an expired order', () => {
-    expect(getAlerts({ warnings: [WARNING_LABELS.expired], missingNonce: 6 })).toEqual([
-      {
-        id: 'missing-nonce',
-        tone: 'warning',
-        title: '#6 has no proposal',
-        description: 'Nothing after #6 can execute until a transaction uses that nonce.',
-      },
+  it('warns about an expired order', () => {
+    expect(getAlerts({ warnings: [WARNING_LABELS.expired] })).toEqual([
       { id: WARNING_LABELS.expired, title: WARNING_LABELS.expired, tone: 'warning', description: expect.any(String) },
     ])
   })

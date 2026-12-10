@@ -171,7 +171,49 @@ export const ContractCall: Story = variant({
   txInfo: customTxInfo({ to: addressInfo('Uniswap'), methodName: 'approve' }),
 })
 
-export const Batch: Story = variant({ txInfo: multiSendTxInfo(4) })
+const TOKEN = `0x${'a1'.repeat(20)}`
+const SPENDER = `0x${'b2'.repeat(20)}`
+const PAYEE = `0x${'c3'.repeat(20)}`
+const BATCH_HEX = `0x8d80ff0a${'0'.repeat(56)}20${'00a1'.repeat(40)}${'0'.repeat(48)}095ea7b3${'0'.repeat(24)}${'b2'.repeat(20)}`
+
+const tokenCall = (method: string, parameters: { name: string; type: string; value: string }[]) => ({
+  operation: 0,
+  to: TOKEN,
+  value: '0',
+  data: '0xa9059cbb',
+  dataDecoded: { method, parameters },
+})
+
+/** Each action opens to its decoded parameters; Transaction data shows the hex with show more and copy */
+export const Batch: Story = variant({
+  txInfo: multiSendTxInfo(3),
+  details: {
+    txData: {
+      hexData: BATCH_HEX,
+      dataDecoded: {
+        method: 'multiSend',
+        parameters: [
+          {
+            name: 'transactions',
+            type: 'bytes',
+            value: BATCH_HEX,
+            valueDecoded: [
+              tokenCall('approve', [
+                { name: 'spender', type: 'address', value: SPENDER },
+                { name: 'amount', type: 'uint256', value: '2500000000' },
+              ]),
+              tokenCall('transfer', [
+                { name: 'to', type: 'address', value: PAYEE },
+                { name: 'value', type: 'uint256', value: '1500000000' },
+              ]),
+              { operation: 0, to: PAYEE, value: ONE_ETH, data: null, dataDecoded: null },
+            ],
+          },
+        ],
+      },
+    },
+  },
+})
 
 export const Swap: Story = variant({ txInfo: swapOrderTxInfo({ kind: 'sell' }) })
 

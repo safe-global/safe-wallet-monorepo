@@ -44,7 +44,7 @@ export const getTechnical = (args: {
   const dataFields: QueueTxDataField[] = [
     { label: 'To', value: to, mono: true },
     { label: 'Value', value, mono: true },
-    { label: 'Data', value: data, mono: true },
+    { label: 'Data', value: data, mono: true, hex: true },
     { label: 'Operation', value: OPERATIONS[operation] ?? String(operation) },
     ...(execution
       ? [

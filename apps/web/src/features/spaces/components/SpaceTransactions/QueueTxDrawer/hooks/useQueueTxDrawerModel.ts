@@ -24,7 +24,7 @@ import {
 } from '@/utils/transaction-guards'
 import { getNonce, getQueueWarnings, type SignerWallets } from '../../utils'
 import type { DrawerTxSource, QueueTxEntry } from '../types'
-import { getAlerts, getConflicts, getMissingNonce } from '../utils/conflicts'
+import { getAlerts, getConflicts } from '../utils/conflicts'
 import { getSecurityIssues, isSecurityOpen } from '../utils/issues'
 import { getTxHeadline } from '../utils/headline'
 import { getKnownNestedOwner, getSignatures, getWaitingOn } from '../utils/signatures'
@@ -37,8 +37,6 @@ type ModelArgs = {
   entry: QueueTxEntry
   /** Every transaction of the unfiltered queue, collapsed ones too */
   all: QueueTxEntry[]
-  /** The whole, unfiltered queue is loaded, not only its first pages */
-  isComplete: boolean
   /** The user's wallets, lowercased */
   signers: SignerWallets
   onOpen: (txId: string) => void
@@ -61,7 +59,6 @@ const useRefetchOnSummaryChange = (txId: string, summaryKey: string, refetch: ()
 export const useQueueTxDrawerModel = ({
   entry,
   all,
-  isComplete,
   signers,
   onOpen,
 }: ModelArgs): { model: QueueTxDrawerModel; details?: TransactionDetails; expired: boolean } => {
@@ -120,7 +117,6 @@ export const useQueueTxDrawerModel = ({
   const notesEnabled = !!chain && hasFeature(chain, FEATURES.TX_NOTES)
   const author = execution?.proposedByDelegate ?? execution?.proposer
   const isScopeSafe = safe.chainId === chainId && !!safe.address.value
-  const safeNonce = isScopeSafe ? safe.nonce : undefined
 
   const issues = getSecurityIssues({ entry, warnings, details, untrustedFallbackHandler, isPending })
   const model: QueueTxDrawerModel = {
@@ -130,10 +126,7 @@ export const useQueueTxDrawerModel = ({
       safeAddress,
       subtitle: [safeName, chain?.chainName].filter(Boolean).join(' · '),
     },
-    alerts: getAlerts({
-      warnings,
-      missingNonce: getMissingNonce({ entry, all, safeNonce, isComplete }),
-    }),
+    alerts: getAlerts({ warnings }),
     summary: {
       status: getSummaryStatus({
         status,

@@ -58,45 +58,8 @@ export const getConflicts = (args: {
   }
 }
 
-/**
- * The first nonce between the Safe's and this one that nothing in the queue uses: it stops every later transaction.
- * Only told when the whole, unfiltered queue is loaded, else the nonce may simply be on a page not fetched.
- * Nonces below the lowest queued one are skipped: just after an execution the Safe's nonce can lag the queue.
- */
-export const getMissingNonce = (args: {
-  entry: QueueTxEntry
-  all: QueueTxEntry[]
-  safeNonce?: number
-  isComplete: boolean
-}): number | undefined => {
-  const nonce = getNonce(args.entry.item.transaction)
-  if (!args.isComplete || nonce === undefined || args.safeNonce === undefined) return undefined
-  const used = new Set(
-    args.all
-      .filter((other) => sameScope(args.entry, other))
-      .map((other) => getNonce(other.item.transaction))
-      .filter((other) => other !== undefined),
-  )
-  const lowest = Math.min(...used)
-  for (let candidate = Math.max(args.safeNonce, lowest); candidate < nonce; candidate++) {
-    if (!used.has(candidate)) return candidate
-  }
-  return undefined
-}
-
-export const getAlerts = (args: { warnings: string[]; missingNonce?: number }): QueueTxAlert[] => {
-  const { warnings, missingNonce } = args
+export const getAlerts = ({ warnings }: { warnings: string[] }): QueueTxAlert[] => {
   return [
-    ...(missingNonce !== undefined
-      ? [
-          {
-            id: 'missing-nonce',
-            tone: 'warning' as const,
-            title: `#${missingNonce} has no proposal`,
-            description: `Nothing after #${missingNonce} can execute until a transaction uses that nonce.`,
-          },
-        ]
-      : []),
     ...(warnings.includes(WARNING_LABELS.expired)
       ? [
           {

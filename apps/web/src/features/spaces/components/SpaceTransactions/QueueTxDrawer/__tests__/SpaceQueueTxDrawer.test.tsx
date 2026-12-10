@@ -15,7 +15,6 @@ jest.mock('../components/ScopedQueueTxDrawerContent', () => ({
   __esModule: true,
   default: function MockContent(props: {
     entry: { item: { transaction: { id: string } } }
-    isComplete: boolean
     navigation: { position?: string; onNext: () => void; onPrevious: () => void }
     sections: { mode: string }
   }) {
@@ -126,12 +125,11 @@ describe('SpaceQueueTxDrawer', () => {
     expect(screen.getByText('2 of 3')).toBeInTheDocument()
   })
 
-  it('reads the unfiltered queue and passes on whether it is complete', async () => {
-    renderDrawer(second, { isComplete: false })
+  it('reads the unfiltered queue', async () => {
+    renderDrawer(second)
     await screen.findByText(`Showing ${second}`)
 
     expect(mockUseSpaceQueue).toHaveBeenCalledWith(SPACE_ID)
-    expect(mockContent).toHaveBeenLastCalledWith(expect.objectContaining({ isComplete: false }))
   })
 
   it('shows a transaction the filters hide from the table, without a position', async () => {
@@ -330,7 +328,6 @@ describe('SpaceQueueTxDrawer', () => {
     expect(screen.queryByText('Transaction not found')).not.toBeInTheDocument()
     expect(screen.getByText('2 of 2')).toBeInTheDocument()
     const props = mockContent.mock.lastCall?.[0]
-    expect(props.isComplete).toBe(false)
     expect(props.all).toHaveLength(1)
     expect(props.entry).toMatchObject({ nextNonce: undefined, nextStatus: undefined, conflict: undefined })
   })
