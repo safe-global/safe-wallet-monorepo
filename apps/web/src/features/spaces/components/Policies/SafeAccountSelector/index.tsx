@@ -221,7 +221,7 @@ const SafeAccountSelector = ({
             >
               <AlertSeverityIcon variant="info" />
               <AlertTitle className="text-sm font-normal">{notice.title}</AlertTitle>
-              <AlertDescription>{notice.description}</AlertDescription>
+              <AlertDescription className="text-wrap md:text-wrap">{notice.description}</AlertDescription>
             </Alert>
           )}
 
