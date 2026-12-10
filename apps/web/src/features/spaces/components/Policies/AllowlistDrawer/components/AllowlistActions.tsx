@@ -5,7 +5,7 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { EDIT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import CancelChangeAction from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/CancelChangeAction'
 import {
-  APPLY_LOCKED_HELPER,
+  APPLY_OR_CANCEL_LOCKED_HELPER,
   CANCEL_LABEL,
   CANCEL_LOCKED_HELPER,
   DISCARD_LABEL,
@@ -123,10 +123,16 @@ const AllowlistActions = ({
         <PolicyDrawerActions
           actionLabel="Review transaction"
           onClick={onApply}
-          hint={isLocked && !state.disabled ? APPLY_LOCKED_HELPER : state.helper}
+          hint={isLocked && !state.disabled ? APPLY_OR_CANCEL_LOCKED_HELPER : state.helper}
           disabled={state.disabled || isLocked || !onApply}
         >
-          {renderCancel(state.cancel)}
+          {state.cancel && (
+            <CancelChangeAction
+              label={CANCEL_LABEL[state.cancel.change]}
+              onClick={onCancel}
+              disabled={state.cancel.disabled || isLocked || !onCancel}
+            />
+          )}
         </PolicyDrawerActions>
       )
 

@@ -189,7 +189,11 @@ export const APPLY_SIGNER_HELPER = 'Any signer or proposer can start this transa
 
 export const APPLY_CONNECT_HELPER = 'Connect a signer or proposer wallet to apply the allowlist.'
 
-export const APPLY_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can apply this allowlist.'
+/** One line above both buttons of a change that is ready to apply: its apply and its cancel. */
+export const APPLY_OR_CANCEL_SIGNER_HELPER = 'Any signer or proposer can apply or cancel this change.'
+
+export const APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER =
+  'Only signers and proposers of this Safe account can apply or cancel this change.'
 
 export const DISCARD_LABEL = 'Discard'
 
@@ -214,7 +218,7 @@ export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers and proposers of t
 
 export const MANAGE_LOCKED_HELPER = 'Upgrade to Business to edit or remove the recipient allowlist.'
 
-export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this change.'
+export const APPLY_OR_CANCEL_LOCKED_HELPER = 'Upgrade to Business to apply or cancel this change.'
 
 export const REMOVE_GUARD_LOCKED_HELPER = 'Upgrade to Business to remove the guard.'
 

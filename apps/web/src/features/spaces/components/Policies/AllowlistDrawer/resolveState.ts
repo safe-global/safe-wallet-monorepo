@@ -25,7 +25,8 @@ import {
   OUTCOME_TITLE,
   PENDING_BANNER_TITLE,
   APPLY_CONNECT_HELPER,
-  APPLY_NOT_A_SIGNER_HELPER,
+  APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER,
+  APPLY_OR_CANCEL_SIGNER_HELPER,
   APPLY_EXECUTED_LINE,
   APPLY_SIGNER_HELPER,
   EXPIRED_HELPER,
@@ -197,18 +198,15 @@ const resolveReadyToApply = (
 
   if (!viewer.address) return { ...base, action: 'connect', disabled: false, helper: APPLY_CONNECT_HELPER }
 
-  const cancel = resolveCancel(operation, viewer)
-  if (!viewer.isSigner && !viewer.isProposer) {
-    return {
-      ...base,
-      action: 'apply',
-      disabled: true,
-      helper: reasonOnceKnown(viewer, APPLY_NOT_A_SIGNER_HELPER),
-      cancel,
-    }
-  }
+  const disabled = !viewer.isSigner && !viewer.isProposer
 
-  return { ...base, action: 'apply', disabled: false, helper: APPLY_SIGNER_HELPER, cancel }
+  return {
+    ...base,
+    action: 'apply',
+    disabled,
+    helper: disabled ? reasonOnceKnown(viewer, APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER) : APPLY_OR_CANCEL_SIGNER_HELPER,
+    cancel: { change: delayedChangeOf(operation), action: 'cancel', disabled },
+  }
 }
 
 const resolveScheduled = (

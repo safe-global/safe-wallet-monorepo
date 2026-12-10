@@ -657,7 +657,7 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByText('Apply window')).toBeInTheDocument()
       expect(screen.getByText('6 days left')).toBeInTheDocument()
       expect(screen.getByText('Ready since')).toBeInTheDocument()
-      expect(screen.getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
+      expect(screen.getByText('Any signer or proposer can apply or cancel this change.')).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Review transaction' }))
 
@@ -687,7 +687,7 @@ describe('AllowlistDrawer', () => {
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
       expect(
-        screen.getByText('Only signers and proposers of this Safe account can apply this allowlist.'),
+        screen.getByText('Only signers and proposers of this Safe account can apply or cancel this change.'),
       ).toBeInTheDocument()
     })
 
@@ -703,8 +703,8 @@ describe('AllowlistDrawer', () => {
       )
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
-      expect(screen.getByText('Upgrade to Business to apply this change.')).toBeInTheDocument()
-      expect(screen.queryByText('Any signer or proposer can start this transaction.')).not.toBeInTheDocument()
+      expect(screen.getByText('Upgrade to Business to apply or cancel this change.')).toBeInTheDocument()
+      expect(screen.queryByText('Any signer or proposer can apply or cancel this change.')).not.toBeInTheDocument()
     })
 
     it('should, when the plan of the Workspace does not include policies and the wallet is neither a signer nor a proposer, keep saying that only signers and proposers can apply', () => {
@@ -720,9 +720,9 @@ describe('AllowlistDrawer', () => {
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
       expect(
-        screen.getByText('Only signers and proposers of this Safe account can apply this allowlist.'),
+        screen.getByText('Only signers and proposers of this Safe account can apply or cancel this change.'),
       ).toBeInTheDocument()
-      expect(screen.queryByText('Upgrade to Business to apply this change.')).not.toBeInTheDocument()
+      expect(screen.queryByText('Upgrade to Business to apply or cancel this change.')).not.toBeInTheDocument()
     })
 
     it('reports an expired request in red with the edit and expired tags, and offers to discard it', async () => {
@@ -1067,6 +1067,37 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
     })
+
+    it.each([
+      [
+        'the wallet is neither a signer nor a proposer',
+        { viewer: MOCK_VIEWERS.nonSigner },
+        'Only signers and proposers of this Safe account can apply or cancel this change.',
+      ],
+      [
+        'the plan of the Workspace does not include policies',
+        { viewer: MOCK_VIEWERS.signer, isLocked: true },
+        'Upgrade to Business to apply or cancel this change.',
+      ],
+    ])(
+      'should, when %s and the change is ready to apply, disable both buttons under one line that covers both',
+      (_, props, line) => {
+        render(
+          <AllowlistDrawer
+            {...SHARED}
+            policy={mockReadyToApplyAllowlist('update')}
+            onApply={jest.fn()}
+            onCancel={jest.fn()}
+            {...props}
+          />,
+        )
+
+        expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+        expect(screen.getByText(line)).toBeInTheDocument()
+        expect(screen.queryByTestId('cancel-change-hint')).not.toBeInTheDocument()
+      },
+    )
 
     it('should let a proposer start the cancel', () => {
       render(

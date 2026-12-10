@@ -139,7 +139,7 @@ describe('Policies page with delayed allowlist requests', () => {
     expect(within(drawer).getByText('Apply window')).toBeInTheDocument()
     const review = await within(drawer).findByRole('button', { name: 'Review transaction' })
     await waitFor(() => expect(review).toBeEnabled())
-    expect(within(drawer).getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
+    expect(within(drawer).getByText('Any signer or proposer can apply or cancel this change.')).toBeInTheDocument()
     await view.user.click(review)
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('Allowlist')
