@@ -1,4 +1,5 @@
 import type { SpacePoliciesGetPendingPoliciesV1ApiResponse } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { CancellableChange } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { isSamePolicySafe, type PolicySafe } from '@safe-global/views/features/spaces/components/Policies/types'
 import { delayedChangeOf, type AllowlistRow } from './allowlistStatus'
@@ -8,6 +9,8 @@ export type CancelledRoot = {
   root: string
   /** The request the root belongs to; a removal requests a second root for its clean-up. */
   of: CancellableChange | 'cleanup'
+  /** What CGW stored for the root, so the review can list the rules the cancel withdraws. */
+  configurations?: PolicyConfiguration[]
 }
 
 export type CancelAllowlistRequest = {
@@ -34,13 +37,16 @@ const getRequestedChange = (
 export const getCancelAllowlistRequest = (
   policy: AllowlistRow,
   cleanup?: GuardRemovalCleanup,
+  configurations?: PolicyConfiguration[],
 ): CancelAllowlistRequest | undefined => {
   const requested = getRequestedChange(policy)
   if (!requested?.root) return undefined
 
   const change = delayedChangeOf(requested.operation)
-  const roots: CancelledRoot[] = [{ root: requested.root, of: change }]
-  if (change === 'removal' && cleanup) roots.push({ root: cleanup.root, of: 'cleanup' })
+  const roots: CancelledRoot[] = [{ root: requested.root, of: change, configurations }]
+  if (change === 'removal' && cleanup) {
+    roots.push({ root: cleanup.root, of: 'cleanup', configurations: cleanup.configurations })
+  }
 
   return { change, roots, nonce: requested.nonce }
 }
