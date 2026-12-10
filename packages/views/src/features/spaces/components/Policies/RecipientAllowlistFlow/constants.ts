@@ -17,6 +17,10 @@ export const POLICY_CHANGE_DELAY = formatPolicyChangeDelay(POLICY_GUARD_DELAY_SE
 
 export const FLOW_SUBTITLE = 'Allowlist'
 
+export const NESTED_SAFES_NOT_SUPPORTED_TEXT =
+  "Nested Safe accounts don't support policies, so they aren't listed here."
+export const NESTED_SAFES_LINK_TEXT = 'What are Nested Safes?'
+
 export const NO_ELIGIBLE_SAFES_TITLE = 'No eligible Safes'
 export const NO_ELIGIBLE_SAFES_DESCRIPTION = `Recipient allowlists need a Safe account on a supported network, running Safe v${MIN_POLICY_GUARD_SAFE_VERSION} or newer.`
 

@@ -35,12 +35,13 @@ import GuardStatusBanner, {
   type GuardStatus,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
-import {
-  NESTED_SAFES_NOTICE_TITLE,
-  getNestedSafesNoticeText,
-} from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/constants'
+import ExternalLink from '@safe-global/views/components/common/ExternalLink'
+import { HelpCenterArticle } from '@safe-global/utils/config/constants'
+import { NESTED_SAFES_NOTICE_TITLE } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/constants'
 import { NEXT_LABEL } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
 import {
+  NESTED_SAFES_LINK_TEXT,
+  NESTED_SAFES_NOT_SUPPORTED_TEXT,
   NO_ELIGIBLE_SAFES_DESCRIPTION,
   NO_ELIGIBLE_SAFES_TITLE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
@@ -153,7 +154,12 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             hasWallet={hasWallet}
             notice={{
               title: NESTED_SAFES_NOTICE_TITLE,
-              description: getNestedSafesNoticeText('recipient allowlists'),
+              description: (
+                <>
+                  {NESTED_SAFES_NOT_SUPPORTED_TEXT}{' '}
+                  <ExternalLink href={HelpCenterArticle.NESTED_SAFES}>{NESTED_SAFES_LINK_TEXT}</ExternalLink>
+                </>
+              ),
             }}
             readOnly={isEditMode}
             // The read-only field needs the Safe in `accounts`; a wallet switch can drop it, and the edit must keep it
