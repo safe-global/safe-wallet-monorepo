@@ -6,6 +6,7 @@ import { GATEWAY_URL } from '@/config/gateway'
 import useWallet from '@/hooks/wallets/useWallet'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { buildAllowlistConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import {
   createInvalidateRootTx,
@@ -177,9 +178,22 @@ describe('CancelAllowlistFlow', () => {
 
     const [first, second] = within(calls).getAllByTestId('invalidated-root')
     expect(first).toHaveTextContent('Root of the removal')
-    expect(first).toHaveTextContent(removalRoot)
+    expect(first).toHaveTextContent(shortenAddress(removalRoot))
     expect(second).toHaveTextContent('Root of the clean-up')
-    expect(second).toHaveTextContent(cleanupRoot)
+    expect(second).toHaveTextContent(shortenAddress(cleanupRoot))
+  })
+
+  it('should copy the full root of an invalidateRoot call from the button next to it', async () => {
+    servePreview()
+    const root = makeRoot()
+    const { user } = renderWithUserEvent(flow(editCancel(root)), { initialReduxState: signedInState() })
+    const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
+    await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
+    const writeText = jest.spyOn(navigator.clipboard, 'writeText')
+
+    await user.click(within(within(calls).getByTestId('invalidated-root')).getByTestId('copy-btn-icon'))
+
+    expect(writeText).toHaveBeenCalledWith(root)
   })
 
   it('should list the rules the server stored for the edit under its invalidateRoot call, when they hash to its root', async () => {
