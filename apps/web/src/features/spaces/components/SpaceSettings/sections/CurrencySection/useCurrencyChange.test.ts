@@ -5,6 +5,7 @@ import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { ELEVATION_REQUIRED_ERROR } from '@/features/oidc-auth/public/utils/elevation'
 import { Errors, logError } from '@/services/exceptions'
+import { useSpaceSettingsGetV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { useCurrencyChange } from './useCurrencyChange'
 
 jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
@@ -25,7 +26,7 @@ const answerPatch = (response: () => Response) => {
 
 const renderChange = () => renderHook(() => useCurrencyChange(SPACE_ID, 'USD'))
 
-const chooseAndConfirm = async (result: ReturnType<typeof renderChange>['result'], code: string) => {
+const chooseAndConfirm = async (result: { current: ReturnType<typeof useCurrencyChange> }, code: string) => {
   act(() => result.current.select(code))
   act(() => result.current.openConfirmation())
   await act(() => result.current.confirm())
@@ -50,6 +51,31 @@ describe('useCurrencyChange', () => {
     expect(bodies).toEqual([{ currency: 'EUR' }])
     await waitFor(() => expect(result.current.isConfirming).toBe(false))
     expect(result.current.saveError).toBeUndefined()
+  })
+
+  it('shows the saved currency while the Workspace settings reload', async () => {
+    let releaseReload = () => {}
+    let settingsRequests = 0
+    server.use(
+      http.get(SETTINGS_URL, async () => {
+        settingsRequests += 1
+        if (settingsRequests === 1) return HttpResponse.json({ currency: 'USD' })
+        await new Promise<void>((resolve) => (releaseReload = resolve))
+        return HttpResponse.json({ currency: 'EUR' })
+      }),
+    )
+    answerPatch(() => HttpResponse.json({ currency: 'EUR' }))
+    const { result } = renderHook(() => {
+      const { currentData } = useSpaceSettingsGetV1Query({ spaceId: SPACE_ID })
+      return useCurrencyChange(SPACE_ID, currentData?.currency ?? '')
+    })
+    await waitFor(() => expect(result.current.selected).toBe('USD'))
+
+    await chooseAndConfirm(result, 'EUR')
+
+    expect(result.current.selected).toBe('EUR')
+    expect(result.current.isChanged).toBe(false)
+    releaseReload()
   })
 
   it('sends one request when confirm is clicked twice while saving', async () => {

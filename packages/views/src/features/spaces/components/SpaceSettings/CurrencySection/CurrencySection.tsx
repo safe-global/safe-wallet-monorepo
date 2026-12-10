@@ -7,12 +7,15 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@safe-glo
 import { Label } from '@safe-global/views/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@safe-global/views/components/ui/select'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
+import { Spinner } from '@safe-global/views/components/ui/spinner'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
 
-import { PAST_MONTH_ENDS_NOTE } from '../../Reports/copy'
-import ErrorAlert from '../ErrorAlert'
-import SpaceSettingsSection, { SpaceSettingsSectionTitle } from '../SpaceSettingsSection'
+import { PAST_MONTH_ENDS_NOTE } from '@safe-global/views/features/spaces/components/Reports/copy'
+import ErrorAlert from '@safe-global/views/features/spaces/components/SpaceSettings/ErrorAlert'
+import SpaceSettingsSection, {
+  SpaceSettingsSectionTitle,
+} from '@safe-global/views/features/spaces/components/SpaceSettings/SpaceSettingsSection'
 
 export type CurrencyConfirmation = {
   /** "USD · US Dollar" */
@@ -96,10 +99,11 @@ const ConfirmationBody = ({
       </Alert>
     )}
     <div className="flex justify-end gap-2 pt-1">
-      <Button variant="outline" onClick={onClose}>
+      <Button variant="outline" disabled={confirmation.isSaving} onClick={onClose}>
         Cancel
       </Button>
       <Button disabled={confirmation.isSaving} onClick={onConfirm}>
+        {confirmation.isSaving && <Spinner />}
         Change currency
       </Button>
     </div>
@@ -115,7 +119,8 @@ const ConfirmationDialog = ({
   onClose: () => void
   onConfirm: () => void
 }): ReactElement => (
-  <Dialog open={confirmation !== undefined} onOpenChange={(open) => !open && onClose()}>
+  // Closing while saving would hide a failed save
+  <Dialog open={confirmation !== undefined} onOpenChange={(open) => !open && !confirmation?.isSaving && onClose()}>
     {confirmation && (
       <DialogContent showCloseButton={false} padding="md">
         <ConfirmationBody confirmation={confirmation} onClose={onClose} onConfirm={onConfirm} />

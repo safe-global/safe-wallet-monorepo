@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useSpaceSettingsUpdateV1Mutation } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { cgwApi as spacesApi, useSpaceSettingsUpdateV1Mutation } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { Errors, logError } from '@/services/exceptions'
 import { isElevationRequiredError } from '@/features/oidc-auth/public/utils/elevation'
 import { useAppDispatch } from '@/store'
@@ -48,6 +48,8 @@ export const useCurrencyChange = (spaceId: string, current: string): CurrencyCha
       setSaveError(getRtkQueryErrorMessage(result.error))
       return
     }
+    // The settings refetch lands later; without this the old currency shows until it does
+    dispatch(spacesApi.util.updateQueryData('spaceSettingsGetV1', { spaceId }, () => result.data))
     setPending(undefined)
     closeConfirmation()
     dispatch(

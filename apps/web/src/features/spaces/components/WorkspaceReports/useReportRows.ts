@@ -24,18 +24,7 @@ const unreadOf = (nowReport: ReportDto | undefined): UnreadSafeAccounts => {
   return count === 0 ? 'unknown' : { count, total: safes.length }
 }
 
-/**
- * The rows of the reports table, with the breakdown of the opened period.
- *
- * Args:
- *   spaceId: The Workspace.
- *   reports: The summaries of Now and every month end, undefined while they load.
- *   openRowId: The period whose breakdown is open, if any.
- *
- * Returns:
- *   The rows, the period whose breakdown is loading, whether that breakdown failed, and the
- *   Safe accounts Now could not read with a way to read them again.
- */
+/** The rows of the reports table, with the breakdown of the opened period and what Now could not read. */
 export const useReportRows = (
   spaceId: string,
   reports: ReportsDto | undefined,

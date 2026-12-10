@@ -6,14 +6,14 @@ import { NOW, periodLabel, periodShortLabel } from './reportRows'
 
 export const EMPTY_CHART: ReportChart = toReportChart([])
 
-/** The month ends, oldest first, then Now. A period without a total yet has no point. */
+/** The month ends, oldest first, then Now; no point for a period without a total or in another currency than Now. */
 export const toChart = (now: ReportSummaryDto, periods: ReportSummaryDto[]): ReportChart =>
   toReportChart(
     [...periods]
       .reverse()
       .concat(now)
       .flatMap((summary) =>
-        summary.total === null
+        summary.total === null || summary.fiatCode !== now.fiatCode
           ? []
           : [
               {

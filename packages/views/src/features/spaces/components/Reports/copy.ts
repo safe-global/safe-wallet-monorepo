@@ -1,9 +1,18 @@
-import type { ReportsError, UnreadSafeAccounts } from './types'
+import type {
+  BreakdownView,
+  ReportsError,
+  UnreadSafeAccounts,
+} from '@safe-global/views/features/spaces/components/Reports/types'
 
 export const PAST_MONTH_ENDS_NOTE = 'Past month ends keep the currency they were captured in.'
 
 export const lockedCurrencyHint = (currency: string): string =>
   `Locked. This month end was captured in ${currency} and does not change.`
+
+export const EMPTY_BREAKDOWN: Record<BreakdownView, string> = {
+  safeAccount: 'No Safe accounts in this report.',
+  asset: 'No assets in this report.',
+}
 
 export const NOW_LABEL = 'Now'
 
