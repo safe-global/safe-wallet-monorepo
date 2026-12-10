@@ -3,11 +3,13 @@
 #
 #   release-slack.sh post LINE...   posts the non-empty LINEs as one message
 #   release-slack.sh ci-result      posts the result of Web release 2
+#   release-slack.sh run-failure    posts which jobs of a release workflow run failed
 #
 # post reads SLACK_WEBHOOK_URL, and SLACK_CHANNEL when the message goes to another channel.
 # Without SLACK_WEBHOOK_URL it posts nothing and succeeds.
 # ci-result also reads NEEDS (the needs context as JSON), GITHUB_REF_NAME, GITHUB_SHA,
 # COMMIT_URL, RUN_URL and PREVIEW_URL.
+# run-failure also reads NEEDS, GITHUB_WORKFLOW, GITHUB_REF_NAME and RUN_URL.
 set -euo pipefail
 
 fail() {
@@ -62,8 +64,17 @@ all_jobs_passed() {
   jq -e 'all(.[]; .result == "success")' > /dev/null <<< "$NEEDS"
 }
 
+jobs_where() {
+  local condition=$1
+  jq -r "[to_entries[] | select($condition) | .key] | join(\", \")" <<< "$NEEDS"
+}
+
+unsuccessful_jobs() {
+  jobs_where '.value.result != "success"'
+}
+
 failed_jobs() {
-  jq -r '[to_entries[] | select(.value.result != "success") | .key] | join(", ")' <<< "$NEEDS"
+  jobs_where '.value.result == "failure"'
 }
 
 preview_is_live() {
@@ -79,7 +90,7 @@ ci_result_lines() {
     echo "✅ $release · ready for QA at $commit"
     echo "$preview_link"
   else
-    failed=$(failed_jobs)
+    failed=$(unsuccessful_jobs)
     echo "❌ $release · failed: $failed at $commit"
     if preview_is_live; then
       echo "The preview is live, so QA can start: $preview_link"
@@ -102,12 +113,23 @@ post_ci_result() {
   send "$message"
 }
 
+post_run_failure() {
+  local failed
+  require_env NEEDS GITHUB_WORKFLOW GITHUB_REF_NAME RUN_URL
+  require_job_results
+  failed=$(failed_jobs)
+  [ -n "$failed" ] || fail "NEEDS has no failed job, so there is no failure to post: $NEEDS"
+  post "❌ $GITHUB_WORKFLOW failed on \`$GITHUB_REF_NAME\`: $failed" \
+    "<$RUN_URL|Open the run> to re-run the failed jobs or read the logs"
+}
+
 usage() {
-  fail 'Usage: release-slack.sh post LINE... | ci-result'
+  fail 'Usage: release-slack.sh post LINE... | ci-result | run-failure'
 }
 
 case "${1:-}" in
   post) post "${@:2}" ;;
   ci-result) post_ci_result ;;
+  run-failure) post_run_failure ;;
   *) usage ;;
 esac

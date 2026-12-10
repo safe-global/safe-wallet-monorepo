@@ -185,11 +185,57 @@ describe('release-slack.sh ci-result', () => {
   })
 })
 
+const WORKFLOW = 'Web release 3: Publish'
+const FAILURE_ENV = { GITHUB_WORKFLOW: WORKFLOW, GITHUB_REF_NAME: BRANCH, RUN_URL }
+const OPEN_RUN = `<${RUN_URL}|Open the run> to re-run the failed jobs or read the logs`
+
+const postRunFailure = (results: Record<string, string>, env: Record<string, string> = {}) => {
+  const slack = stubSlack()
+  const result = run(['run-failure'], { ...slack.env, ...FAILURE_ENV, NEEDS: jobs(results), ...env })
+  return { result, posts: slack.posts() }
+}
+
+describe('release-slack.sh run-failure', () => {
+  it('posts the workflow, the branch and the failed job, without the skipped jobs', () => {
+    const { result, posts } = postRunFailure({ check: 'success', build: 'failure', attest: 'skipped' })
+
+    expect(result.status).toBe(0)
+    expect(posts).toEqual([
+      {
+        url: WEBHOOK,
+        payload: { text: [`❌ ${WORKFLOW} failed on \`${BRANCH}\`: build`, OPEN_RUN].join('\n') },
+      },
+    ])
+  })
+
+  it('lists every failed job', () => {
+    const { posts } = postRunFailure({ build: 'failure', publish: 'failure' })
+
+    expect(posts[0].payload).toEqual({ text: expect.stringContaining(': build, publish\n') })
+  })
+
+  it('fails without posting when no job failed', () => {
+    const { result, posts } = postRunFailure({ build: 'success', publish: 'cancelled' })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('NEEDS has no failed job')
+    expect(posts).toEqual([])
+  })
+
+  it('fails without posting when a required variable is missing', () => {
+    const { result, posts } = postRunFailure({ build: 'failure' }, { GITHUB_WORKFLOW: '' })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Set GITHUB_WORKFLOW for release-slack.sh.')
+    expect(posts).toEqual([])
+  })
+})
+
 describe('release-slack.sh', () => {
   it('fails with the usage for an unknown command', () => {
     const result = run(['announce'], stubSlack().env)
 
     expect(result.status).toBe(1)
-    expect(result.stderr).toContain('Usage: release-slack.sh post LINE... | ci-result')
+    expect(result.stderr).toContain('Usage: release-slack.sh post LINE... | ci-result | run-failure')
   })
 })

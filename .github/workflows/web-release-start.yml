@@ -175,3 +175,25 @@ jobs:
             echo "3. QA signs off on a commit in the Linear release."
             echo "4. Run **Web release 3: Publish** on \`release/$VERSION-web\` with that commit."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Reports a failed job on Slack, so that a stopped release does not go unnoticed.
+  notify-failure:
+    needs: [version, start-release]
+    if: ${{ failure() }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
+
+      - name: Notify on Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash apps/web/scripts/release/release-slack.sh run-failure
