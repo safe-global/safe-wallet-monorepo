@@ -1,10 +1,10 @@
 # AI Contributor Guidelines
 
-This repository is the Safe{Wallet} monorepo, containing both web and mobile applications for Safe (formerly Gnosis Safe), a multi-signature smart contract wallet on Ethereum and other EVM chains. It is a Yarn 4 workspace monorepo. Follow these rules when proposing changes via an AI agent.
+The Safe{Wallet} monorepo (Yarn 4 workspaces): the web and mobile apps for Safe, a multi-signature smart contract wallet on Ethereum and other EVM chains, which needs M-of-N owner signatures (the **threshold**) to execute a transaction.
 
 ## Nested guidance
 
-This monorepo uses nested AGENTS.md files. Agents working in a subtree automatically load the nearest one — for Claude Code this works via a one-line pointer `CLAUDE.md` next to each AGENTS.md, so every new AGENTS.md needs one. Start at root for cross-cutting rules, then drop into the relevant subtree (`expo-plugins/*` are tooling workspaces without one):
+Agents load the nearest AGENTS.md of the subtree they work in. Every new AGENTS.md needs a one-line pointer `CLAUDE.md` next to it, or Claude Code does not load it. `expo-plugins/*` have none.
 
 | Subtree                | File                                                           | Covers                                                                                                                         |
 | ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -23,13 +23,13 @@ When adding new guidance, place it in the most-specific subtree it applies to. W
 
 ## Quick Start
 
-`yarn install` (Yarn 4 via corepack) — also runs `after-install` for web, which generates TypeScript types from contract ABIs. Per-workspace `dev`/`start`/`test` scripts follow the usual names in each workspace's package.json.
+`yarn install` (Yarn 4 via corepack) also generates the contract types for web (`after-install`).
 
-Workspace-scoped scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) must be run via `yarn workspace @safe-global/<name> …`; the root package.json only adds `verify:*`, `knip`, `prettier:fix`, and the Turborepo-backed `lint`/`type-check`/`test`.
+Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) with `yarn workspace @safe-global/<name> …`; the root package.json only has `verify:*`, `knip`, `prettier:fix`, and the Turborepo-backed `lint`/`type-check`/`test`.
 
 ## Turborepo
 
-Root `lint`, `type-check` and `test` run through Turborepo, cached by input hash in `.turbo/` (tasks in `turbo.json`; remote cache: [docs/turbo-remote-cache.md](docs/turbo-remote-cache.md)).
+Root `lint`, `type-check` and `test` run through Turborepo and are cached (remote cache setup: [docs/turbo-remote-cache.md](docs/turbo-remote-cache.md)).
 
 ```bash
 yarn type-check                                        # all workspaces (cached)
@@ -39,11 +39,12 @@ yarn turbo run test --filter=...@safe-global/utils     # package + dependents
 
 ### Two TypeScript compilers
 
-`tsc` and every `type-check` script run the native TypeScript 7 compiler, installed at the root as `@typescript/native`. Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), because typescript-eslint, ts-jest, ts-node and Next need the classic compiler API, which TS 7 doesn't export. This is the setup the [ts-jest TypeScript 7 guide](https://github.com/kulshekhar/ts-jest/blob/HEAD/website/docs/guides/typescript-7.md) recommends.
+`tsc` and every `type-check` script run TypeScript 7 (`@typescript/native`, root). Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), which typescript-eslint, ts-jest, ts-node and Next use.
 
-- Never declare the real `typescript` package: its `tsc` binary would replace TS 7 in every `type-check`. `yarn.config.cjs` enforces the `typescript6` alias and the exact `type-check` script.
-- tsconfigs must satisfy both: no `baseUrl`, `moduleResolution: node` or `downlevelIteration`; list `types` explicitly (TS 7 doesn't auto-include `node_modules/@types`).
-- The editor uses TS 6 unless repointed, so a TS 7-only error shows green until `type-check` runs. The `typescript6` shim ships no `tsserver.js`, so `.vscode/settings.json` points `typescript.tsdk` at the real TS 6 package it wraps, `node_modules/@typescript/old/lib`.
+- Never declare the real `typescript` package: its `tsc` binary would replace TS 7 in every `type-check`. `yarn.config.cjs` enforces the alias and the exact `type-check` script.
+- tsconfigs must satisfy both compilers: no `baseUrl`, `moduleResolution: node` or `downlevelIteration`; list `types` explicitly (TS 7 doesn't auto-include `node_modules/@types`).
+- The editor uses TS 6, so a TS 7-only error shows green until `type-check` runs.
+- Keep `typescript.tsdk` in `.vscode/settings.json` at `node_modules/@typescript/old/lib`: the `typescript6` shim ships no `tsserver.js`.
 
 ## Code search
 
@@ -102,8 +103,6 @@ Before committing, pushing, opening a PR, or reviewing one, read [docs/ai/git-co
 
 ## Security & Safe Wallet Patterns
 
-Safe is a smart contract wallet requiring M-of-N owner signatures (the **threshold**) to execute transactions.
-
 - **Chain-Specific Safes** – Safe addresses are unique per chain; always include chainId when referencing a Safe
 - **Transaction Building** – Use the Safe SDK (`@safe-global/protocol-kit`, `@safe-global/api-kit`) for transaction creation; validate addresses with ethers.js `isAddress`
 - **Never hardcode private keys or sensitive data** – Use environment variables and secure key management
@@ -113,5 +112,4 @@ Safe is a smart contract wallet requiring M-of-N owner signatures (the **thresho
 Cross-cutting mistakes to avoid. Web-specific pitfalls live in [apps/web/AGENTS.md](apps/web/AGENTS.md#web-specific-common-pitfalls); mobile-specific ones in [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md#mobile-specific-common-pitfalls).
 
 1. **Breaking mobile when changing shared code** – `packages/**` affects both web and mobile, and app verify scripts don't cover it — see [packages/AGENTS.md](packages/AGENTS.md).
-2. **Not handling chain-specific logic** – Always consider multi-chain scenarios.
-3. **Incomplete error handling** – Always handle loading, error, and empty states in UI components.
+2. **Incomplete error handling** – Always handle loading, error, and empty states in UI components.
