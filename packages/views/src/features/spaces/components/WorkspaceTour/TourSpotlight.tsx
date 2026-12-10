@@ -22,7 +22,7 @@ const TourSpotlight = ({ hole, uncoveredLeft, highlights }: TourSpotlightProps) 
       <div
         key={index}
         data-testid="workspace-tour-highlight"
-        className="pointer-events-none fixed z-[var(--z-overlay)] border-2 border-mint transition-all duration-300"
+        className="pointer-events-none fixed z-[var(--z-overlay)] border-2 border-mint"
         style={{ top, left, width, height, borderRadius: radius }}
       />
     ))}

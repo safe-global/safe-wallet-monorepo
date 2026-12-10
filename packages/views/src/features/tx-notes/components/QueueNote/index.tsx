@@ -12,6 +12,7 @@ export type QueueNoteViewProps = {
   createdAt?: number
   /** Where the lock icon of a hidden note goes */
   plansHref: LinkProps['href']
+  onUpgradeClick?: () => void
   nonce?: number
   /** The transaction's page, where the note is shown in full */
   href?: LinkProps['href']
@@ -26,6 +27,7 @@ const QueueNoteView = ({
   author,
   createdAt,
   plansHref,
+  onUpgradeClick,
   nonce,
   href,
   showText = false,
@@ -41,6 +43,7 @@ const QueueNoteView = ({
           aria-label={`Hidden note for ${subject}. Upgrade to Pro to read.`}
           className="flex w-fit shrink-0 items-center rounded-sm text-muted-foreground hover:text-foreground"
           render={<Link href={plansHref} />}
+          onClick={onUpgradeClick}
         >
           <LockKeyhole className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
         </TooltipTrigger>

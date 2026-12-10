@@ -2,7 +2,9 @@ import type { ReactElement } from 'react'
 import type { LinkProps } from 'next/link'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import QueueNoteView from '@safe-global/views/features/tx-notes/components/QueueNote'
-import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
+import { UpgradeLocation } from '@/services/analytics/mixpanel-events'
+import { getNoteAuthor, getNoteCreatedAt, getPlansHref, notesUpgradePrompt } from '../../utils'
+import { trackNotesUpgradeClick } from '../../services/noteTracking'
 
 type QueueNoteProps = {
   /** The note CGW returns with the queue item */
@@ -26,6 +28,9 @@ const QueueNote = ({ note, spaceId, nonce, href, showText = false }: QueueNotePr
       author={getNoteAuthor(note)}
       createdAt={getNoteCreatedAt(note)}
       plansHref={getPlansHref(spaceId)}
+      onUpgradeClick={() =>
+        trackNotesUpgradeClick(notesUpgradePrompt(UpgradeLocation.WORKSPACE_QUEUE_NOTE, note.chainId, false))
+      }
       nonce={nonce}
       href={href}
       showText={showText}

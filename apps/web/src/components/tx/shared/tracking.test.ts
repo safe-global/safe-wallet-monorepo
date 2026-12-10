@@ -367,6 +367,39 @@ describe('trackTxEvents', () => {
     })
   })
 
+  describe('Workspace Pro property', () => {
+    it.each([true, false])('attaches Workspace Pro %s to the creation event', (isWorkspacePro) => {
+      trackTxEvents(
+        baseDetails,
+        true,
+        false,
+        false,
+        false,
+        false,
+        undefined,
+        false,
+        2,
+        undefined,
+        undefined,
+        isWorkspacePro,
+      )
+
+      expect(mockTrackEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ action: TX_EVENTS.CREATE.action }),
+        expect.objectContaining({ [MixpanelEventParams.WORKSPACE_PRO]: isWorkspacePro }),
+      )
+    })
+
+    it('omits Workspace Pro when it is unknown', () => {
+      trackTxEvents(baseDetails, true, false, false, false, false, undefined, false, 2)
+
+      expect(mockTrackEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ action: TX_EVENTS.CREATE.action }),
+        expect.not.objectContaining({ [MixpanelEventParams.WORKSPACE_PRO]: expect.anything() }),
+      )
+    })
+  })
+
   describe('execution variants (Transaction Executed)', () => {
     it('should track EXECUTE_VIA_PARENT with Mixpanel properties when isParentSigner is true', () => {
       trackTxEvents(

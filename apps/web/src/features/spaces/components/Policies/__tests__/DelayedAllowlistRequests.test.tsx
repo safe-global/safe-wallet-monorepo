@@ -103,7 +103,36 @@ describe('Policies page with delayed allowlist requests', () => {
     expect(within(drawer).getByText('Apply window')).toBeInTheDocument()
     const review = await within(drawer).findByRole('button', { name: 'Review transaction' })
     await waitFor(() => expect(review).toBeEnabled())
-    expect(within(drawer).getByText('Any signer can start this transaction.')).toBeInTheDocument()
+    expect(within(drawer).getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
+    await view.user.click(review)
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Allowlist')
+    await waitFor(() => expect(screen.queryByText('Your allowlist is ready to apply')).not.toBeInTheDocument())
+  })
+
+  it('should, when the wallet is a proposer and no signer of the Safe, let it open the apply flow once the delay is over', async () => {
+    const owner = fakerChecksummedAddress()
+    const proposerWorkspace = { ...workspace, safe: { ...workspace.safe, owners: [{ value: owner }] } }
+    serveAllowlistWorkspace(proposerWorkspace, {
+      pending: [
+        delayedGuardRequest(proposerWorkspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY }),
+      ],
+    })
+    const requestedProposersOf = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/chains/:chainId/delegates`, ({ request }) => {
+        requestedProposersOf(new URL(request.url).searchParams.get('safe'))
+        return HttpResponse.json({
+          results: [{ delegate: workspace.wallet.address, delegator: owner, label: faker.word.noun() }],
+        })
+      }),
+    )
+    const view = renderPage(proposerWorkspace)
+
+    const drawer = await openOnlyRow(view)
+    await waitFor(() => expect(requestedProposersOf).toHaveBeenCalledWith(proposerWorkspace.safe.address.value))
+    const review = within(drawer).getByRole('button', { name: 'Review transaction' })
+    await waitFor(() => expect(review).toBeEnabled())
     await view.user.click(review)
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('Allowlist')
