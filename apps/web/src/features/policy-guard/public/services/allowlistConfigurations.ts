@@ -114,7 +114,10 @@ export const buildAllowlistConfigurations = (chainId: string, rules: AllowlistRu
     throw new Error(ZERO_ADDRESS_RECIPIENT_ERROR)
   }
 
-  const configurations = rules.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] => {
+  const isNative = ({ tokenAddress }: AllowlistRule) => sameAddress(tokenAddress, ZERO_ADDRESS)
+  const tokensFirst = [...rules.filter((rule) => !isNative(rule)), ...rules.filter(isNative)]
+
+  const configurations = tokensFirst.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] => {
     if (sameAddress(tokenAddress, ZERO_ADDRESS)) {
       const policy = requirePolicy(chainId, 'NativeTransferPolicy')
 

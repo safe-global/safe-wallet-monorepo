@@ -35,7 +35,6 @@ import { GUARD_STORAGE_SLOT, MODULE_GUARD_STORAGE_SLOT } from '@/features/policy
 import {
   buildAllowlistConfigurations,
   buildAllowlistRemovalConfigurations,
-  clearGuardExitConfigurations,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
@@ -403,7 +402,7 @@ export const Create: Story = {
   play: ({ canvasElement }) => createAllowlist(canvasElement),
 }
 
-/** No guard yet: the review lists configureImmediately, with the MultiSend bindings and fallbacks, then both setters. */
+/** No guard yet: the review lists configureImmediately, with the three setter deletes, the MultiSend bindings and fallbacks, then both setters. */
 export const Review: Story = {
   play: async ({ canvasElement }) => {
     await createAllowlist(canvasElement)
@@ -753,7 +752,7 @@ const firstSetup = createAllowlistSetupTxs({
   safeAddress: EF_SAFE,
   guardAddress: POLICY_GUARD,
   guardState: { status: 'none' },
-  configurations: [...clearGuardExitConfigurations(EF_SAFE), ...allowlistConfigurations],
+  configurations: allowlistConfigurations,
 })
 const firstSetupTx = new EthSafeTransaction({
   to: MULTI_SEND_CALL_ONLY,
@@ -770,7 +769,7 @@ const firstSetupTx = new EthSafeTransaction({
   nonce: 12,
 })
 
-/** The calls of a first setup, each expanded: the rules configureImmediately sets, then the setters. */
+/** The calls of a first setup, each expanded: the three setter deletes and the rules configureImmediately sets, then the setters. */
 export const TransactionCallsFirstSetup: Story = {
   render: () => (
     <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>
