@@ -6,11 +6,20 @@ import {
   mockPendingAllowlist,
   mockProcessingAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { buildAllowlistWorkspace, delayedGuardRequest } from '../../mocks/allowlistWorkspace'
 import { getCancelAllowlistRequest, isCancelAwaitingServe } from '../cancelAllowlistRequest'
 import type { GuardRemovalCleanup } from '../mapDelayedGuardRequests'
 
 const makeRoot = (): string => faker.string.hexadecimal({ length: 64, casing: 'lower' })
+
+const makeConfiguration = (): PolicyConfiguration => ({
+  target: faker.finance.ethereumAddress(),
+  selector: '0xa9059cbb',
+  operation: 0,
+  policy: faker.finance.ethereumAddress(),
+  data: '0x',
+})
 
 const makeCleanup = (): GuardRemovalCleanup => ({
   root: makeRoot(),
@@ -51,10 +60,23 @@ describe('getCancelAllowlistRequest', () => {
       change: 'removal',
       roots: [
         { root, of: 'removal' },
-        { root: cleanup.root, of: 'cleanup' },
+        { root: cleanup.root, of: 'cleanup', configurations: cleanup.configurations },
       ],
       nonce: undefined,
     })
+  })
+
+  it('should carry what the server stored for each root, when a removal with a clean-up waits to be applied', () => {
+    const configurations = [makeConfiguration()]
+    const cleanup = { ...makeCleanup(), configurations: [makeConfiguration()] }
+
+    const request = getCancelAllowlistRequest(
+      withRoot(mockAllowlistRemovalScheduled(), makeRoot()),
+      cleanup,
+      configurations,
+    )
+
+    expect(request?.roots.map((root) => root.configurations)).toEqual([configurations, cleanup.configurations])
   })
 
   it('should invalidate the root of the removal alone, when its clean-up is not known', () => {
@@ -85,7 +107,7 @@ describe('getCancelAllowlistRequest', () => {
       change: 'removal',
       roots: [
         { root, of: 'removal' },
-        { root: cleanup.root, of: 'cleanup' },
+        { root: cleanup.root, of: 'cleanup', configurations: cleanup.configurations },
       ],
       nonce: 12,
     })

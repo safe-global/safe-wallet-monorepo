@@ -5,6 +5,7 @@ import {
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
 import CancelAllowlistFlow from '../CancelAllowlistFlow'
@@ -24,6 +25,8 @@ export type AllowlistDetailsProps = {
   justActivated?: boolean
   /** Set once the guard's delay is over: opens the apply flow. */
   onApply?: () => void
+  /** What CGW stored for the requested change, so the review of its cancel can list the rules of its root. */
+  requestedConfigurations?: PolicyConfiguration[]
   /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
   isLocked?: boolean
 }
@@ -35,6 +38,7 @@ const AllowlistDetails = ({
   onClose,
   justActivated,
   onApply,
+  requestedConfigurations,
   isLocked,
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
@@ -63,7 +67,7 @@ const AllowlistDetails = ({
           )
       : undefined
 
-  const cancelRequest = getCancelAllowlistRequest(policy)
+  const cancelRequest = getCancelAllowlistRequest(policy, undefined, requestedConfigurations)
   // A signed or proposed cancel has no row of its own yet, so the panel closes rather than offer it again.
   const onCancel =
     cancelRequest && enforcement.via === 'guard'

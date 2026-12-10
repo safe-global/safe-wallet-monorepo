@@ -6,7 +6,11 @@ import { GATEWAY_URL } from '@/config/gateway'
 import useWallet from '@/hooks/wallets/useWallet'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
-import { createInvalidateRootTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { buildAllowlistConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import {
+  createInvalidateRootTx,
+  getConfigurationRoot,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import {
   buildAllowlistWorkspace,
   serveAllowlistRpc,
@@ -176,6 +180,36 @@ describe('CancelAllowlistFlow', () => {
     expect(first).toHaveTextContent(removalRoot)
     expect(second).toHaveTextContent('Root of the clean-up')
     expect(second).toHaveTextContent(cleanupRoot)
+  })
+
+  it('should list the rules the server stored for the edit under its invalidateRoot call, when they hash to its root', async () => {
+    servePreview()
+    const recipient = fakerChecksummedAddress()
+    const configurations = buildAllowlistConfigurations(workspace.safe.chainId, [
+      { tokenAddress: fakerChecksummedAddress(), recipients: [recipient] },
+    ])
+    const request: CancelAllowlistRequest = {
+      change: 'edit',
+      roots: [{ root: getConfigurationRoot(configurations), of: 'edit', configurations }],
+    }
+    const { user } = renderWithUserEvent(flow(request), { initialReduxState: signedInState() })
+    const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
+
+    await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
+
+    expect(within(calls).getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
+    expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
+  })
+
+  it('should list no rules for the edit, when the server stored none for its root', async () => {
+    servePreview()
+    const { user } = renderWithUserEvent(flow(editCancel(makeRoot())), { initialReduxState: signedInState() })
+    const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
+
+    await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
+
+    expect(within(calls).getByTestId('invalidated-root')).toBeInTheDocument()
+    expect(within(calls).queryByTestId('allowlist-rule')).not.toBeInTheDocument()
   })
 
   it('should offer to propose the cancel and not to sign or execute it, when the wallet is a proposer and no signer of the Safe', async () => {

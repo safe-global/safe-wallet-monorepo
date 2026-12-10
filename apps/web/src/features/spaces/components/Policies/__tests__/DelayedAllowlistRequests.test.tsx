@@ -6,13 +6,17 @@ import { decodeMultiSendData } from '@safe-global/protocol-kit'
 import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
 import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
-import { createInvalidateRootTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import {
+  createInvalidateRootTx,
+  getConfigurationRoot,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { mockErc20TransferDto } from '../mocks/activePolicies'
 import {
   buildAllowlistWorkspace,
   delayedGuardRequest,
+  erc20TransferConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -413,6 +417,34 @@ describe('Policies page with delayed allowlist requests', () => {
       expect(await screen.findByTestId('cancel-allowlist-summary')).toHaveTextContent(
         'Cancel the requested edit of the allowlist.',
       )
+    })
+
+    it('should, when a signer cancels an edit whose stored rules hash to its root, list those rules in the review', async () => {
+      const recipient = fakerChecksummedAddress()
+      const configurations = [erc20TransferConfiguration(fakerChecksummedAddress(), [recipient])]
+      serveAllowlistWorkspace(workspace, {
+        active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+        pending: [
+          delayedGuardRequest(workspace, {
+            root: getConfigurationRoot(configurations),
+            configurations,
+            readyAt: nowSeconds() + TEN_MINUTES,
+            expiresAt: nowSeconds() + 7 * DAY,
+          }),
+        ],
+      })
+      recordPreviews()
+      const view = renderPage(workspace)
+
+      const drawer = await openRowWithStatus(view, 'Edit', 'In delay')
+      const cancel = within(drawer).getByRole('button', { name: 'Cancel edit' })
+      await waitFor(() => expect(cancel).toBeEnabled())
+      await view.user.click(cancel)
+      const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
+      await view.user.click(within(calls).getByRole('button', { name: 'Expand all' }))
+
+      expect(within(calls).getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
+      expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
     })
 
     it('should, when a signer cancels a removal in delay, open one batch that invalidates the root of the removal and then the root of its clean-up', async () => {

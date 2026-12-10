@@ -349,6 +349,7 @@ const Policies = ({
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
           onApply={applyAllowlist(openedPolicy.id)}
+          requestedConfigurations={allowlistApplyRequests?.get(openedPolicy.id)?.configurations}
           isLocked={isAllowlistLocked}
         />
       )}

@@ -6,6 +6,8 @@ import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/compo
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
   getCallConfigurations,
+  getConfigurationRoot,
+  getInvalidatedRoot,
   isRequestedRootMismatch,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useHasFeature } from '@/hooks/useChains'
@@ -17,6 +19,8 @@ type AllowlistTransactionCallsProps = {
   safeTx?: SafeTransaction
   /** What CGW stored for the request, whose calldata carries only its root; a set that does not match is warned about. */
   requestedConfigurations?: PolicyConfiguration[]
+  /** What CGW stored for each root a cancel withdraws; a set is listed only under the root it hashes to. */
+  invalidatedConfigurations?: PolicyConfiguration[][]
   /** Names the request that a root belongs to; with it, each `invalidateRoot` call shows its root. */
   describeRoot?: (root: string) => string | undefined
 }
@@ -25,6 +29,7 @@ type AllowlistTransactionCallsProps = {
 const AllowlistTransactionCalls = ({
   safeTx,
   requestedConfigurations,
+  invalidatedConfigurations,
   describeRoot,
 }: AllowlistTransactionCallsProps): ReactElement | null => {
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
@@ -39,8 +44,14 @@ const AllowlistTransactionCalls = ({
     return toTransactionCalls(chainId, { to, value, data, operation })
   }, [safeTx, chainId])
   const getConfigurations = useCallback(
-    (call: MetaTransactionData) => getCallConfigurations(call, requestedConfigurations),
-    [requestedConfigurations],
+    (call: MetaTransactionData) => {
+      const invalidatedRoot = invalidatedConfigurations && getInvalidatedRoot(call)
+
+      return invalidatedRoot
+        ? invalidatedConfigurations.find((stored) => getConfigurationRoot(stored) === invalidatedRoot)
+        : getCallConfigurations(call, requestedConfigurations)
+    },
+    [requestedConfigurations, invalidatedConfigurations],
   )
 
   if (!chainId || !safeAddress || !calls || !isAllowlistEnabled) return null

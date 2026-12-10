@@ -296,6 +296,52 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 
+  it('should, when a cancel withdraws a root and the stored rules hash to it, list the rules it withdraws', () => {
+    const configurations = [configurationFor([RECIPIENT])]
+    const cancel = encoders.createInvalidateRootTx(GUARD, encoders.getConfigurationRoot(configurations))
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(cancel)} invalidatedConfigurations={[configurations]} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    const rule = screen.getByTestId('allowlist-rule')
+    expect(rule).toHaveTextContent('Rule 1 of 1')
+    expect(within(rule).getByText('Alice')).toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
+  })
+
+  it('should, when the stored rules do not hash to the root a cancel withdraws, list no rules and not warn', () => {
+    const cancel = encoders.createInvalidateRootTx(
+      GUARD,
+      encoders.getConfigurationRoot([configurationFor([RECIPIENT])]),
+    )
+    render(
+      <AllowlistTransactionCalls safeTx={safeTxOf(cancel)} invalidatedConfigurations={[[configurationFor([OTHER])]]} />,
+    )
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
+  })
+
+  it('should, when a cancel withdraws the two roots of a removal, list the rules of each under its own call', () => {
+    const deletion = [configurationFor([RECIPIENT])]
+    const cleanup = buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE)
+    const safeTx = multiSendOf(
+      [deletion, cleanup].map((stored) =>
+        encoders.createInvalidateRootTx(GUARD, encoders.getConfigurationRoot(stored)),
+      ),
+    )
+    render(<AllowlistTransactionCalls safeTx={safeTx} invalidatedConfigurations={[cleanup, deletion]} />)
+
+    const [deletionCall, cleanupCall] = screen.getAllByTestId('action-accordion')
+    fireEvent.click(within(deletionCall).getByTestId('action-item'))
+    fireEvent.click(within(cleanupCall).getByTestId('action-item'))
+
+    expect(within(deletionCall).getAllByTestId('allowlist-rule')).toHaveLength(deletion.length)
+    expect(within(cleanupCall).getAllByTestId('allowlist-rule')).toHaveLength(cleanup.length)
+  })
+
   it('should, when the batch takes the guard off, not name the zero address the guard', () => {
     const handler = checksumAddress(faker.finance.ethereumAddress())
     render(<AllowlistTransactionCalls safeTx={multiSendOf(encoders.createRemoveGuardTxs(SAFE, handler))} />)
