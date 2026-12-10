@@ -4,8 +4,8 @@ import type { BalanceStatement, ReportsError } from '@safe-global/views/features
 import useChains from '@/hooks/useChains'
 import { Errors, logError } from '@/services/exceptions'
 import { useLazyReportsGetStatementV1Query } from '@/store/api/gateway/workspaceReports'
-import { downloadCsv } from '@/utils/downloadCsv'
-import { toReportsError } from '../reportErrors'
+import { downloadCsv } from '../../../utils/downloadCsv'
+import { isNoSubscriptionError, toReportsError } from '../reportErrors'
 import { toCsv } from './reportCsv'
 import { toBalanceStatement, toCsvRows } from './statement'
 
@@ -22,16 +22,7 @@ export type ReportExport = {
   onDownload: () => void
 }
 
-/**
- * Fetches the statement of a period, shows it, and downloads it as CSV.
- *
- * Args:
- *   spaceId: The Workspace whose statements to export.
- *
- * Returns:
- *   The period being exported, why the last export failed, the open statement, and the handlers
- *   of the export. The page is keyed by Workspace, so none of this carries over to another one.
- */
+/** Fetches a period's statement, shows it and downloads it as CSV; the page is keyed by Workspace, so nothing carries over. */
 export const useReportExport = (spaceId: string): ReportExport => {
   const [fetchStatement] = useLazyReportsGetStatementV1Query()
   const { currentData: space } = useSpacesGetOneV1Query({ id: spaceId })
@@ -51,8 +42,10 @@ export const useReportExport = (spaceId: string): ReportExport => {
           csv: toCsv(toCsvRows(statement, configs)),
         })
       } catch (error) {
-        logError(Errors._663, error)
-        setExportError(toReportsError(error))
+        const reason = toReportsError(error)
+        // The rate limit and a lapsed subscription are expected answers, not faults
+        if (reason !== 'rateLimited' && !isNoSubscriptionError(error)) logError(Errors._663, error)
+        setExportError(reason)
       } finally {
         setExportingRowId(undefined)
       }
