@@ -11,7 +11,6 @@ const confirmation = (overrides: Partial<CurrencyConfirmation> = {}): CurrencyCo
   currentLabel: 'USD · US dollar',
   next: 'EUR',
   nextLabel: 'EUR · Euro',
-  saveFailed: false,
   isSaving: false,
   ...overrides,
 })
