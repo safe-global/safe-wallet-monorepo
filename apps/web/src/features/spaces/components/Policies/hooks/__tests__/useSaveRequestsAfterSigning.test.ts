@@ -3,8 +3,10 @@ import { renderHook } from '@/tests/test-utils'
 import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
 import { useSaveAllowlistConfiguration } from '../useSaveAllowlistConfiguration'
 import { useSaveRequestsAfterSigning } from '../useSaveRequestsAfterSigning'
+import { focusRequestedRow } from '../useRequestedRowFocus'
 
 jest.mock('../useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
+jest.mock('../useRequestedRowFocus', () => ({ focusRequestedRow: jest.fn() }))
 
 const save = jest.fn()
 const fail = jest.fn()
@@ -41,6 +43,15 @@ describe('useSaveRequestsAfterSigning', () => {
     expect(save).toHaveBeenNthCalledWith(2, requests[1].configurations, safeTxHash)
   })
 
+  it('should, once the request is stored, mark its row to open when the flow closes', () => {
+    const safeTxHash = hash()
+    const { result } = renderHook(() => useSaveRequestsAfterSigning())
+
+    result.current({ txId: txIdOf(safeTxHash), isExecuted: false, data: { configurationRequests: [request()] } })
+
+    expect(focusRequestedRow).toHaveBeenCalledWith(safeTxHash)
+  })
+
   it('should store the request of an executed transaction too', () => {
     const safeTxHash = hash()
     const only = request()
@@ -61,6 +72,7 @@ describe('useSaveRequestsAfterSigning', () => {
 
     expect(save).not.toHaveBeenCalled()
     expect(fail).toHaveBeenCalledTimes(1)
+    expect(focusRequestedRow).not.toHaveBeenCalled()
   })
 
   it('stores nothing when the flow requested no configurations', () => {

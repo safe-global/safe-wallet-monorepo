@@ -20,6 +20,14 @@ import { findEditableAllowlist, getExistingAllowlistReason, markExistingAllowlis
 const CHAIN_ID = '11155111'
 const SAFE: PolicySafe = { chainId: CHAIN_ID, address: fakerChecksummedAddress() }
 
+const closedChange = (
+  operation: 'create' | 'update',
+  closedAs: 'applied' | 'cancelled',
+): ReturnType<typeof mockExpiredRequestAllowlist> => {
+  const row = mockExpiredRequestAllowlist(operation)
+  return { ...row, scheduledChange: { ...row.scheduledChange!, expiresAt: undefined, closedAs } }
+}
+
 const onSafe = <T extends Policy>(policy: T, safe: PolicySafe = SAFE): T => ({ ...policy, safe })
 
 const option = (address: string, extra: Partial<SafeAccountOption> = {}): SafeAccountOption => ({
@@ -69,6 +77,17 @@ describe('existingAllowlists', () => {
         expect(findEditableAllowlist([onSafe(mockActiveAllowlist()), onSafe(build())], SAFE)).toBeUndefined()
       },
     )
+
+    it.each([
+      ['an applied edit', () => closedChange('update', 'applied')],
+      ['a cancelled edit', () => closedChange('update', 'cancelled')],
+      ['an edit whose apply window closed', () => mockExpiredRequestAllowlist('update')],
+      ['a failed edit', mockFailedAllowlist],
+    ])('should, when the rules in force have the row of %s beside them, return the rules in force', (_, build) => {
+      const live = onSafe(mockActiveAllowlist())
+
+      expect(findEditableAllowlist([live, onSafe(build())], SAFE)).toBe(live)
+    })
   })
 
   describe('getExistingAllowlistReason', () => {
@@ -84,7 +103,6 @@ describe('existingAllowlists', () => {
       ['its first setup is waiting for signatures', () => mockPendingAllowlist()],
       ['its first setup is executed and not served yet', () => mockProcessingAllowlist({ operation: 'create' })],
       ['its first setup waits out the guard delay', mockActivatingAllowlist],
-      ['the apply window of its first setup closed', () => mockExpiredRequestAllowlist('create')],
     ])('should, when %s, say an allowlist is waiting to be set up', (_, build) => {
       expect(getExistingAllowlistReason([onSafe(build())], SAFE)).toBe('allowlist-setup-pending')
     })
@@ -103,10 +121,23 @@ describe('existingAllowlists', () => {
       ).toBe('allowlist-change-pending')
     })
 
-    it('should, when its first setup failed, give no reason', () => {
-      expect(
-        getExistingAllowlistReason([onSafe({ ...mockFailedAllowlist(), operation: 'create' })], SAFE),
-      ).toBeUndefined()
+    it.each([
+      ['failed', () => ({ ...mockFailedAllowlist(), operation: 'create' as const })],
+      ['ran out of its apply window', () => mockExpiredRequestAllowlist('create')],
+      ['was cancelled', () => closedChange('create', 'cancelled')],
+    ])('should, when its first setup %s, give no reason', (_, build) => {
+      expect(getExistingAllowlistReason([onSafe(build())], SAFE)).toBeUndefined()
+    })
+
+    it('should, when the live allowlist has only ended requests beside it, give no reason', () => {
+      const policies = [
+        onSafe(mockActiveAllowlist()),
+        onSafe(closedChange('update', 'applied')),
+        onSafe(mockExpiredRequestAllowlist('update')),
+        onSafe({ ...mockFailedAllowlist(), closedAs: 'rejected' as const }),
+      ]
+
+      expect(getExistingAllowlistReason(policies, SAFE)).toBeUndefined()
     })
 
     it('should, when its allowlist is not enforced, leave the Safe to the setup', () => {

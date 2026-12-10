@@ -31,6 +31,8 @@ import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlis
 import { toAllowlistId } from './utils/mapAllowlists'
 import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
 import { toQueuedRowKey } from './hooks/useActivatingPolicies'
+import { useOpenRequestedRow } from './hooks/useRequestedRowFocus'
+import { useRequestAllowlistAgain } from './hooks/useRequestAllowlistAgain'
 import ProposerDetails from './ProposerDetails'
 import ProposerRoleFlow from './ProposerRoleFlow'
 import SpendingLimitDetails from './SpendingLimitDetails'
@@ -136,7 +138,7 @@ const Policies = ({
   onSelectPolicy,
   locked,
 }: PoliciesProps): ReactElement => {
-  const { setTxFlow } = useContext(TxModalContext)
+  const { txFlow, setTxFlow } = useContext(TxModalContext)
   const allowlistSafes = useRecipientAllowlistSafeAccounts()
   const hasNoAllowlistSafe =
     allowlistSafes.hasWallet &&
@@ -157,6 +159,8 @@ const Policies = ({
     }
   }, [])
   const openRow = onSelectPolicy ?? selectPolicy
+  useOpenRequestedRow(policies, !!txFlow, openRow)
+  const requestAllowlistAgain = useRequestAllowlistAgain(policies)
 
   const openAllowlist = (allowlistId: string | undefined): (() => void) | undefined => {
     const allowlist = allowlistId ? policies.find((policy) => policy.id === allowlistId) : undefined
@@ -350,6 +354,7 @@ const Policies = ({
           justActivated={newAllowlistIds.has(openedPolicy.id)}
           onApply={applyAllowlist(openedPolicy.id)}
           isLocked={isAllowlistLocked}
+          onRequestAgain={requestAllowlistAgain(openedPolicy)}
         />
       )}
 
@@ -359,6 +364,7 @@ const Policies = ({
           isUnlisted={!listedPolicy}
           requestedConfigurations={allowlistApplyRequests?.get(openedPolicy.id)?.configurations}
           onClose={closeDetails}
+          onRequestAgain={isAllowlistLocked ? undefined : requestAllowlistAgain(openedPolicy)}
         />
       )}
 

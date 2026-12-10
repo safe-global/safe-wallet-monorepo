@@ -1,13 +1,15 @@
 import { faker } from '@faker-js/faker'
 import { AbiCoder, getAddress } from 'ethers'
-import type {
-  PendingDelayedGuardPoliciesDto,
-  PolicyConfigurationDto,
-} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
+import type { ConfigurationRequestDto } from '@/store/api/gateway/spacePolicies'
 import { mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
-import { toAllowlistChangeId } from '../mapAllowlists'
+import {
+  mockConfigurationRequest,
+  mockExecutedTransaction,
+  mockLinkedTransaction,
+} from '../../mocks/configurationRequests'
 
 const encodeErc20TransferPolicyData = (recipients: string[]): string =>
   AbiCoder.defaultAbiCoder().encode(
@@ -24,27 +26,29 @@ const resolveToken = (_: string, address: string): PolicyTokenInfo => ({
 
 const makeRequest = (
   safe: { chainId: string; address: string },
-  overrides: Partial<PendingDelayedGuardPoliciesDto> = {},
-): PendingDelayedGuardPoliciesDto => ({
-  kind: 'delayed-guard-policies',
-  status: 'pending-application',
-  safe,
-  guard: faker.finance.ethereumAddress(),
-  root: faker.string.hexadecimal({ length: 64 }),
-  configurations: [
-    {
-      target: faker.finance.ethereumAddress(),
-      selector: '0xa9059cbb',
-      operation: 0,
-      policy: faker.finance.ethereumAddress(),
-      data: encodeErc20TransferPolicyData([faker.finance.ethereumAddress()]),
-    },
-  ],
-  readyAt: 1_800_000_000,
-  expiresAt: 1_800_604_800,
-  transaction: null,
-  createdAt: null,
-  ...overrides,
+  overrides: Partial<ConfigurationRequestDto> = {},
+): ConfigurationRequestDto =>
+  mockConfigurationRequest({
+    safe,
+    configurations: [
+      {
+        target: faker.finance.ethereumAddress(),
+        selector: '0xa9059cbb',
+        operation: 0,
+        policy: faker.finance.ethereumAddress(),
+        data: encodeErc20TransferPolicyData([faker.finance.ethereumAddress()]),
+      },
+    ],
+    requestedAt: null,
+    ...overrides,
+  })
+
+/** Still in signing: not requested on chain yet. */
+const queued = (): Partial<ConfigurationRequestDto> => ({
+  status: 'queued',
+  readyAt: null,
+  expiresAt: null,
+  transactions: { request: mockLinkedTransaction(), apply: [], cancel: [] },
 })
 
 const removalConfiguration = (safeAddress: string, policy: string): PolicyConfigurationDto => ({
@@ -53,15 +57,6 @@ const removalConfiguration = (safeAddress: string, policy: string): PolicyConfig
   operation: 0,
   policy,
   data: '0x',
-})
-
-const queuedTransaction = () => ({
-  safeTxHash: faker.string.hexadecimal({ length: 64 }),
-  nonce: 3,
-  confirmations: 1,
-  confirmationsRequired: 2,
-  proposedAt: 1_800_100_000,
-  proposer: null,
 })
 
 describe('mergeDelayedGuardRequests', () => {
@@ -86,7 +81,7 @@ describe('mergeDelayedGuardRequests', () => {
     expect(policies).toEqual([
       live,
       expect.objectContaining({
-        id: toAllowlistChangeId(live.safe),
+        id: request.safeTxHash,
         status: 'active',
         data: {
           entries: [
@@ -103,7 +98,7 @@ describe('mergeDelayedGuardRequests', () => {
         },
       }),
     ])
-    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ guardAddress: request.guard })
+    expect(applyRequests.get(request.safeTxHash)).toMatchObject({ guardAddress: request.guard })
   })
 
   it("should, when a waiting request binds the Safe's setGuard, show the removal on a row of its own that leaves no entry of the live ones", () => {
@@ -117,7 +112,7 @@ describe('mergeDelayedGuardRequests', () => {
     expect(policies).toEqual([
       live,
       expect.objectContaining({
-        id: toAllowlistChangeId(live.safe),
+        id: request.safeTxHash,
         status: 'active',
         data: { entries: [], baseline: live.data.entries },
         scheduledChange: {
@@ -128,14 +123,13 @@ describe('mergeDelayedGuardRequests', () => {
         },
       }),
     ])
-    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ guardAddress: request.guard })
+    expect(applyRequests.get(request.safeTxHash)).toMatchObject({ guardAddress: request.guard })
   })
 
   it('should, when a removal is still in signing, show it as a queued request on a row of its own that leaves no entry of the live ones', () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
-      status: 'configuration-in-signing',
-      transaction: queuedTransaction(),
+      ...queued(),
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
     })
 
@@ -144,7 +138,7 @@ describe('mergeDelayedGuardRequests', () => {
     expect(policies).toEqual([
       live,
       expect.objectContaining({
-        id: toAllowlistChangeId(live.safe),
+        id: request.safeTxHash,
         status: 'pending',
         operation: 'remove',
         step: 'request',
@@ -162,7 +156,7 @@ describe('mergeDelayedGuardRequests', () => {
 
     expect(policies).toEqual([
       expect.objectContaining({
-        id: `${safe.chainId}:${safe.address}:${request.root}`,
+        id: request.safeTxHash,
         status: 'active',
         scheduledChange: expect.objectContaining({ operation: 'create' }),
       }),
@@ -171,22 +165,18 @@ describe('mergeDelayedGuardRequests', () => {
     expect(applyRequests.get(policies[0].id)).toBeDefined()
   })
 
-  it('should, when an expired request and a new one in signing wait on the same Safe, show the new one on the change row', () => {
+  it('should, when an expired request and a new one in signing wait on the same Safe, list each on a row of its own', () => {
     const live = mockActiveAllowlist()
     const expired = makeRequest(live.safe, { status: 'expired', readyAt: 1_700_000_000, expiresAt: 1_700_604_800 })
-    const requestedAgain = makeRequest(live.safe, {
-      status: 'configuration-in-signing',
-      readyAt: null,
-      expiresAt: null,
-      transaction: queuedTransaction(),
-    })
+    const requestedAgain = makeRequest(live.safe, queued())
 
     const { policies } = mergeDelayedGuardRequests([expired, requestedAgain], [live], resolveToken)
 
     expect(policies).toEqual([
       live,
+      expect.objectContaining({ id: expired.safeTxHash, status: 'active' }),
       expect.objectContaining({
-        id: toAllowlistChangeId(live.safe),
+        id: requestedAgain.safeTxHash,
         status: 'pending',
         step: 'request',
         root: requestedAgain.root,
@@ -198,8 +188,7 @@ describe('mergeDelayedGuardRequests', () => {
     const live = mockActiveAllowlist()
     const [usdc, usdt] = live.data.entries
     const request = makeRequest(live.safe, {
-      status: 'configuration-in-signing',
-      transaction: queuedTransaction(),
+      ...queued(),
       configurations: [
         {
           target: usdc.token.address,
@@ -226,7 +215,7 @@ describe('mergeDelayedGuardRequests', () => {
     expect(policies).toEqual([
       live,
       expect.objectContaining({
-        id: toAllowlistChangeId(live.safe),
+        id: request.safeTxHash,
         status: 'pending',
         operation: 'update',
         data: { entries: [usdt], baseline: live.data.entries },
@@ -234,19 +223,19 @@ describe('mergeDelayedGuardRequests', () => {
     ])
   })
 
-  it('should, when the Safe has a live allowlist, show a queued apply as a pending update on the change row', () => {
+  it('should, when the Safe has a live allowlist, show a queued apply as a pending update on the row of its request', () => {
     const live = mockActiveAllowlist()
+    const request = makeRequest(live.safe, {
+      status: 'ready',
+      transactions: { request: mockExecutedTransaction(), apply: [mockLinkedTransaction()], cancel: [] },
+    })
 
-    const { policies } = mergeDelayedGuardRequests(
-      [makeRequest(live.safe, { status: 'application-in-signing', transaction: queuedTransaction() })],
-      [live],
-      resolveToken,
-    )
+    const { policies } = mergeDelayedGuardRequests([request], [live], resolveToken)
 
     expect(policies).toEqual([
       live,
       expect.objectContaining({
-        id: toAllowlistChangeId(live.safe),
+        id: request.safeTxHash,
         status: 'pending',
         operation: 'update',
         step: 'apply',

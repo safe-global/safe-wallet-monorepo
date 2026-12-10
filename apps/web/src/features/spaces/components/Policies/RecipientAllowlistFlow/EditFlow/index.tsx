@@ -17,6 +17,7 @@ import {
   TOKENS_LOAD_ERROR_TEXT,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import RecipientAllowlistIcon from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecipientAllowlistIcon'
+import type { AllowlistEntry } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import CreateRecipientAllowlistPolicy from '../CreateStep'
 import ReviewRecipientAllowlist from '../ReviewStep'
@@ -71,8 +72,14 @@ const EditTxFlow = ({ initialData }: { initialData: RecipientAllowlistFlowData }
   )
 }
 
+type EditFlowProps = {
+  policy: ActiveAllowlistPolicy
+  /** The rules an ended request asked for, to request them again; the form starts from the rules in force otherwise. */
+  requested?: AllowlistEntry[]
+}
+
 /** The form is seeded once, since `TxFlow` reads `initialData` only at mount; it waits for the tokens the form lists. */
-const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => {
+const EditFlowBody = ({ policy, requested }: EditFlowProps): ReactElement => {
   const scope = useSafeScope()
   const heldTokens = useHeldTokenAddresses()
   // Shares the scope's own query, so a retry reloads the Safe the scope reads.
@@ -88,7 +95,7 @@ const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactEleme
     const { entries } = policy.data
     const baselineGuard = policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : undefined
     setInitialData({
-      ...toAllowlistEditValues(entries),
+      ...toAllowlistEditValues(requested ?? entries),
       rules: [],
       baseline: entries,
       baselineGuard,
@@ -111,15 +118,15 @@ const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactEleme
 }
 
 /** The edit inside a scope already on the policy's Safe, as the setup has once it picks a Safe with an allowlist. */
-export const EditRecipientAllowlistInScope = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => (
+export const EditRecipientAllowlistInScope = (props: EditFlowProps): ReactElement => (
   <EditModeProvider>
-    <EditFlowBody policy={policy} />
+    <EditFlowBody {...props} />
   </EditModeProvider>
 )
 
-const EditRecipientAllowlistFlow = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => (
-  <SafeScopeProvider initial={{ chainId: policy.safe.chainId, safeAddress: policy.safe.address }}>
-    <EditRecipientAllowlistInScope policy={policy} />
+const EditRecipientAllowlistFlow = (props: EditFlowProps): ReactElement => (
+  <SafeScopeProvider initial={{ chainId: props.policy.safe.chainId, safeAddress: props.policy.safe.address }}>
+    <EditRecipientAllowlistInScope {...props} />
   </SafeScopeProvider>
 )
 

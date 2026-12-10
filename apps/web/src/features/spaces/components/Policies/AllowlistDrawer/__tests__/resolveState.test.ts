@@ -393,17 +393,7 @@ describe('resolveAllowlistDrawerState', () => {
       'The transaction was executed.',
       'After 1 minute, a second transaction needs to be executed to activate the allowlist.',
     ],
-    [
-      'failed',
-      'The transaction failed and can no longer be executed.',
-      'Close this panel to see the current policies.',
-    ],
     ['deleted', 'The transaction was deleted.', 'Close this panel to see the current policies.'],
-    [
-      'replaced',
-      'Another transaction used this nonce, so this one can no longer be executed.',
-      'Close this panel to see the current policies.',
-    ],
     ['expired', 'Transaction expired', 'It can no longer be signed. Set up the allowlist again to retry.'],
   ] as const)('should, once the transaction was %s, report it with no action', (outcome, bannerTitle, bannerLine2) => {
     expect(resolveAllowlistDrawerState(mockPendingAllowlist(), MOCK_VIEWERS.signer, 'Payroll', outcome)).toEqual({
@@ -412,6 +402,21 @@ describe('resolveAllowlistDrawerState', () => {
       action: 'none',
       bannerTitle,
       bannerLine2,
+    })
+  })
+
+  it.each([
+    ['failed', 'The transaction failed and can no longer be executed.'],
+    ['replaced', 'Another transaction used this nonce, so this one can no longer be executed.'],
+    ['rejected', 'The signers rejected the transaction, so it can no longer be executed.'],
+  ] as const)('should, once the transaction was %s, offer to request it again', (outcome, bannerTitle) => {
+    expect(resolveAllowlistDrawerState(mockPendingAllowlist(), MOCK_VIEWERS.signer, 'Payroll', outcome)).toEqual({
+      kind: 'closed',
+      operation: 'create',
+      action: 'request-again',
+      bannerTitle,
+      bannerLine2: 'Close this panel to see the current policies.',
+      helper: 'To use this allowlist, request it again.',
     })
   })
 
@@ -498,12 +503,57 @@ describe('resolveAllowlistDrawerState', () => {
   })
 
   it.each([
-    ['create', 'To use an allowlist, set it up again.'],
-    ['update', 'To make these changes, edit the allowlist again.'],
-  ] as const)('should offer to discard a %s request whose apply window closed', (operation, helper) => {
+    ['create', 'To use this allowlist, request it again.'],
+    ['update', 'To make these changes, request them again.'],
+    ['remove', 'To remove the allowlist, request the removal again.'],
+  ] as const)('should offer to request again a %s request whose apply window closed', (operation, helper) => {
     expect(
       resolveAllowlistDrawerState(mockExpiredRequestAllowlist(operation), MOCK_VIEWERS.signer, 'Treasury'),
-    ).toEqual({ kind: 'expired-request', operation, action: 'discard', helper })
+    ).toEqual({ kind: 'expired-request', operation, action: 'request-again', helper })
+  })
+
+  it('should report an applied request as settled, with nothing left to do', () => {
+    const policy = mockExpiredRequestAllowlist('update')
+    const applied = { ...policy, scheduledChange: { ...policy.scheduledChange!, closedAs: 'applied' as const } }
+
+    expect(resolveAllowlistDrawerState(applied, MOCK_VIEWERS.signer, 'Treasury')).toEqual({
+      kind: 'settled-request',
+      operation: 'update',
+      action: 'none',
+      bannerTitle: 'The change was applied.',
+    })
+  })
+
+  it('should report a cancelled request as settled, and offer to request it again', () => {
+    const policy = mockExpiredRequestAllowlist('remove')
+    const cancelled = { ...policy, scheduledChange: { ...policy.scheduledChange!, closedAs: 'cancelled' as const } }
+
+    expect(resolveAllowlistDrawerState(cancelled, MOCK_VIEWERS.signer, 'Treasury')).toEqual({
+      kind: 'settled-request',
+      operation: 'remove',
+      action: 'request-again',
+      bannerTitle: 'The change was cancelled. The current rules stay in force.',
+      helper: 'To remove the allowlist, request the removal again.',
+    })
+  })
+
+  it.each(['replaced', 'rejected'] as const)('should offer to request again a request that was %s', (closedAs) => {
+    const policy = { ...mockFailedAllowlist(), step: 'request' as const, operation: 'update' as const, closedAs }
+
+    expect(resolveAllowlistDrawerState(policy, MOCK_VIEWERS.signer, 'Payroll')).toMatchObject({
+      kind: 'closed',
+      action: 'request-again',
+      helper: 'To make these changes, request them again.',
+    })
+  })
+
+  it('should not offer to request again an apply that failed', () => {
+    const policy = { ...mockFailedAllowlist(), step: 'apply' as const }
+
+    expect(resolveAllowlistDrawerState(policy, MOCK_VIEWERS.signer, 'Payroll')).toMatchObject({
+      kind: 'closed',
+      action: 'none',
+    })
   })
 
   it('should resolve the waiting state against the time passed in', () => {
@@ -515,10 +565,10 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
-  it('should report a failed policy as failed without an outcome passed in', () => {
+  it('should report a failed policy as failed without an outcome passed in, and offer to request it again', () => {
     expect(resolveAllowlistDrawerState(mockFailedAllowlist(), MOCK_VIEWERS.signer, 'Payroll')).toMatchObject({
       kind: 'closed',
-      action: 'none',
+      action: 'request-again',
       bannerTitle: 'The transaction failed and can no longer be executed.',
     })
   })

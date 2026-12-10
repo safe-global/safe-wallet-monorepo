@@ -28,7 +28,8 @@ import {
   APPLY_NOT_A_SIGNER_HELPER,
   APPLY_EXECUTED_LINE,
   APPLY_SIGNER_HELPER,
-  EXPIRED_HELPER,
+  REQUEST_AGAIN_HELPER,
+  SETTLED_REQUEST_TITLE,
   GUARD_REMOVAL_BANNER_LINE,
   GUARD_REMOVAL_BANNER_TITLE,
   GUARD_REMOVAL_PENDING_BANNER_TITLE,
@@ -61,12 +62,27 @@ export type ReadyToApplyDrawerState = {
   helper?: string
 }
 
-/** The apply window closed: the requested root can no longer be applied, only discarded. */
+/** The apply window closed: the requested root can no longer be applied, only requested again. */
 export type ExpiredRequestDrawerState = {
   kind: 'expired-request'
   operation: AllowlistScheduledChange['operation']
-  action: 'discard'
+  action: 'request-again'
   helper: string
+}
+
+/** The request executed and its change was then applied or cancelled; the row stays as its record. */
+export type SettledRequestDrawerState = {
+  kind: 'settled-request'
+  operation: AllowlistScheduledChange['operation']
+  action: 'none' | 'request-again'
+  bannerTitle: string
+  helper?: string
+}
+
+/** A queued transaction that can no longer execute; a request that never ran can be requested again. */
+export type AllowlistClosedDrawerState = Omit<ClosedDrawerState, 'action'> & {
+  action: 'none' | 'request-again'
+  helper?: string
 }
 
 /** An applied removal left no rule: the guard only lets the transaction through that takes it off. */
@@ -100,10 +116,11 @@ export type AllowlistPendingDrawerState = PendingDrawerState & {
 export type AllowlistDrawerState =
   | ActiveDrawerState
   | AllowlistPendingDrawerState
-  | ClosedDrawerState
+  | AllowlistClosedDrawerState
   | ScheduledDrawerState
   | ReadyToApplyDrawerState
   | ExpiredRequestDrawerState
+  | SettledRequestDrawerState
   | RemoveGuardDrawerState
   | UnenforcedAllowlistDrawerState
 
@@ -175,11 +192,23 @@ const resolveScheduled = (
   change: AllowlistScheduledChange,
   viewer: Viewer,
   nowMs: number,
-): ScheduledDrawerState | ReadyToApplyDrawerState | ExpiredRequestDrawerState => {
+): ScheduledDrawerState | ReadyToApplyDrawerState | ExpiredRequestDrawerState | SettledRequestDrawerState => {
   const { operation } = change
+  if (change.closedAs === 'applied') {
+    return { kind: 'settled-request', operation, action: 'none', bannerTitle: SETTLED_REQUEST_TITLE.applied }
+  }
+  if (change.closedAs === 'cancelled') {
+    return {
+      kind: 'settled-request',
+      operation,
+      action: 'request-again',
+      bannerTitle: SETTLED_REQUEST_TITLE.cancelled,
+      helper: REQUEST_AGAIN_HELPER[operation],
+    }
+  }
   const stage = getApplyStage(change, nowMs)
   if (stage === 'expired') {
-    return { kind: 'expired-request', operation, action: 'discard', helper: EXPIRED_HELPER[operation] }
+    return { kind: 'expired-request', operation, action: 'request-again', helper: REQUEST_AGAIN_HELPER[operation] }
   }
   if (stage === 'ready') return resolveReadyToApply(operation, viewer)
 
@@ -248,18 +277,28 @@ const executedLine = (policy: PendingAllowlistPolicy, changeDelay: string): stri
   return outcomeLine('executed', policy.operation, changeDelay)
 }
 
+// A deleted request is gone with its row, and an apply or a guard removal belongs to a request that is still open.
+const canRequestAgain = (policy: PendingAllowlistPolicy, outcome: AllowlistTxOutcome): boolean =>
+  (outcome === 'failed' || outcome === 'replaced' || outcome === 'rejected') &&
+  (policy.step === undefined || policy.step === 'request')
+
 const resolveClosed = (
   policy: PendingAllowlistPolicy,
   outcome: AllowlistTxOutcome,
   changeDelay: string,
-): ClosedDrawerState => ({
-  kind: 'closed',
-  operation: policy.operation,
-  action: 'none',
-  bannerTitle: OUTCOME_TITLE[outcome],
-  bannerLine2:
-    outcome === 'executed' ? executedLine(policy, changeDelay) : outcomeLine(outcome, policy.operation, changeDelay),
-})
+): AllowlistClosedDrawerState => {
+  const base = {
+    kind: 'closed',
+    operation: policy.operation,
+    bannerTitle: OUTCOME_TITLE[outcome],
+    bannerLine2:
+      outcome === 'executed' ? executedLine(policy, changeDelay) : outcomeLine(outcome, policy.operation, changeDelay),
+  } as const
+
+  return canRequestAgain(policy, outcome)
+    ? { ...base, action: 'request-again', helper: REQUEST_AGAIN_HELPER[policy.operation] }
+    : { ...base, action: 'none' }
+}
 
 export const resolveAllowlistDrawerState = (
   policy: AllowlistDrawerPolicy,

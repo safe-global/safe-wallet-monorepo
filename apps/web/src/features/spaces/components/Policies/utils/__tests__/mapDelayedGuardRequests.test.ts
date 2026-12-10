@@ -1,12 +1,16 @@
 import { faker } from '@faker-js/faker'
 import { AbiCoder, getAddress } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import type {
-  PendingDelayedGuardPoliciesDto,
-  PolicyConfigurationDto,
-} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { ConfigurationRequestDto } from '@/store/api/gateway/spacePolicies'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getApplyAllowlistRequest, mapDelayedGuardRequest } from '../mapDelayedGuardRequests'
+import {
+  mockConfigurationRequest,
+  mockExecutedTransaction,
+  mockLinkedTransaction,
+} from '../../mocks/configurationRequests'
 
 const encodePolicyData = (entries: Array<[string, number]>): string =>
   AbiCoder.defaultAbiCoder().encode(['tuple(address recipient, uint8 permission)[]'], [entries])
@@ -20,37 +24,37 @@ const token = faker.finance.ethereumAddress()
 const recipients = [faker.finance.ethereumAddress(), faker.finance.ethereumAddress()]
 const nativeRecipient = faker.finance.ethereumAddress()
 
-type PendingDelayedGuardRequestDto = Parameters<typeof mapDelayedGuardRequest>[0]
+const makeRequest = (overrides: Partial<ConfigurationRequestDto> = {}): ConfigurationRequestDto =>
+  mockConfigurationRequest({
+    configurations: [
+      {
+        target: token,
+        selector: '0xa9059cbb',
+        operation: 0,
+        policy: faker.finance.ethereumAddress(),
+        data: encodeErc20TransferPolicyData(recipients),
+      },
+      {
+        target: nativeRecipient,
+        selector: '0x00000000',
+        operation: 0,
+        policy: faker.finance.ethereumAddress(),
+        data: '0x',
+      },
+    ],
+    ...overrides,
+  })
 
-const makeRequest = (overrides: Partial<PendingDelayedGuardRequestDto> = {}): PendingDelayedGuardRequestDto => ({
-  kind: 'delayed-guard-policies',
-  status: 'pending-application',
-  safe: { chainId: '11155111', address: faker.finance.ethereumAddress() },
-  guard: faker.finance.ethereumAddress(),
-  root: faker.string.hexadecimal({ length: 64 }),
-  configurations: [
-    {
-      target: token,
-      selector: '0xa9059cbb',
-      operation: 0,
-      policy: faker.finance.ethereumAddress(),
-      data: encodeErc20TransferPolicyData(recipients),
-    },
-    {
-      target: nativeRecipient,
-      selector: '0x00000000',
-      operation: 0,
-      policy: faker.finance.ethereumAddress(),
-      data: '0x',
-    },
-  ],
-  readyAt: 1_800_000_000,
-  expiresAt: 1_800_604_800,
-  transaction: null,
-  createdAt: 1_799_900_000,
-  requestedAt: 1_799_913_600,
-  ...overrides,
-})
+const queuedRequest = (overrides: Partial<ConfigurationRequestDto> = {}): ConfigurationRequestDto =>
+  makeRequest({
+    status: 'queued',
+    guard: null,
+    requestedAt: null,
+    readyAt: null,
+    expiresAt: null,
+    transactions: { request: mockLinkedTransaction(), apply: [], cancel: [] },
+    ...overrides,
+  })
 
 describe('mapDelayedGuardRequest removals', () => {
   it("should skip the unbound token and native rules, the guard's catch-all and the exit rules, when the request removes the allowlist", () => {
@@ -121,7 +125,7 @@ describe('mapDelayedGuardRequest edits', () => {
     policy: faker.finance.ethereumAddress(),
     data: encodePolicyData(entries),
   })
-  const entriesOf = (configurations: PendingDelayedGuardPoliciesDto['configurations']) =>
+  const entriesOf = (configurations: ConfigurationRequestDto['configurations']) =>
     mapDelayedGuardRequest(makeRequest({ configurations }), { operation: 'update', resolveToken })?.data.entries
 
   it('should list no entry for a token that is only revoked', () => {
@@ -190,14 +194,8 @@ describe('mapDelayedGuardRequest', () => {
     })
   })
 
-  it.each([
-    ['null', { requestedAt: null }],
-    ['missing', { requestedAt: undefined }],
-  ])('shows no request time when requestedAt is %s, even with a createdAt', (_, overrides) => {
-    const policy = mapDelayedGuardRequest(makeRequest({ createdAt: 1_799_900_000, ...overrides }), {
-      operation: 'create',
-      resolveToken,
-    })
+  it('shows no request time when CGW has not indexed the request, even with a createdAt', () => {
+    const policy = mapDelayedGuardRequest(makeRequest({ requestedAt: null }), { operation: 'create', resolveToken })
 
     expect(policy).toMatchObject({ status: 'active', scheduledChange: { requestedAt: undefined } })
   })
@@ -223,65 +221,91 @@ describe('mapDelayedGuardRequest', () => {
     ).toMatchObject({ status: 'active', scheduledChange: { operation: 'update' } })
   })
 
-  it('maps a queued apply to a pending allowlist with its signatures, reusing the pending panel', () => {
-    const transaction = {
-      safeTxHash: faker.string.hexadecimal({ length: 64 }),
-      nonce: 7,
-      confirmations: 1,
-      confirmationsRequired: 2,
-      proposedAt: 1_800_100_000,
-      proposer: null,
-    }
+  it.each(['delay', 'ready'] as const)(
+    'maps a %s request with an apply queued to a pending apply with its signatures, on the row of the request',
+    (status) => {
+      const apply = mockLinkedTransaction({ nonce: 7 })
+      const request = makeRequest({
+        status,
+        transactions: { request: mockExecutedTransaction(), apply: [apply], cancel: [] },
+      })
 
-    expect(
-      mapDelayedGuardRequest(makeRequest({ status: 'application-in-signing', transaction }), {
+      expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toMatchObject({
+        id: request.safeTxHash,
+        status: 'pending',
+        step: 'apply',
         operation: 'create',
-        resolveToken,
-      }),
-    ).toMatchObject({
-      status: 'pending',
-      operation: 'create',
-      safeTxHash: transaction.safeTxHash,
-      confirmationsSubmitted: 1,
-      confirmationsRequired: 2,
+        safeTxHash: apply.safeTxHash,
+        nonce: 7,
+        confirmationsSubmitted: 1,
+        confirmationsRequired: 2,
+      })
+    },
+  )
+
+  it('maps a request whose apply executed but is not indexed yet to a processing apply', () => {
+    const apply = mockExecutedTransaction()
+    const request = makeRequest({
+      status: 'ready',
+      transactions: { request: mockExecutedTransaction(), apply: [apply], cancel: [] },
+    })
+
+    expect(mapDelayedGuardRequest(request, { operation: 'update', resolveToken })).toMatchObject({
+      id: request.safeTxHash,
+      status: 'activating',
+      step: 'apply',
+      safeTxHash: apply.safeTxHash,
     })
   })
 
-  it('maps a queued request to a pending change, so the next owner can sign it from the panel', () => {
-    const transaction = {
-      safeTxHash: faker.string.hexadecimal({ length: 64 }),
-      nonce: 3,
-      confirmations: 1,
-      confirmationsRequired: 2,
-      proposedAt: 1_800_100_000,
-      proposer: null,
-    }
+  it('maps a queued request to a pending change keyed on its safeTxHash, so the next owner can sign it from the panel', () => {
+    const request = queuedRequest()
 
-    expect(
-      mapDelayedGuardRequest(
-        makeRequest({ status: 'configuration-in-signing', readyAt: null, expiresAt: null, transaction }),
-        { operation: 'update', resolveToken },
-      ),
-    ).toMatchObject({
+    expect(mapDelayedGuardRequest(request, { operation: 'update', resolveToken })).toMatchObject({
+      id: request.safeTxHash,
       status: 'pending',
+      step: 'request',
       operation: 'update',
-      safeTxHash: transaction.safeTxHash,
+      safeTxHash: request.safeTxHash,
+      nonce: request.transactions.request.nonce,
       confirmationsSubmitted: 1,
       confirmationsRequired: 2,
+      proposedAt: request.createdAt,
       expiresAt: undefined,
     })
   })
 
-  it('skips a draft, which has no transaction to sign', () => {
-    expect(
-      mapDelayedGuardRequest(makeRequest({ status: 'draft' }), { operation: 'create', resolveToken }),
-    ).toBeUndefined()
+  it.each([
+    ['delay', { status: 'active', scheduledChange: { operation: 'update' } }],
+    ['ready', { status: 'active', scheduledChange: { operation: 'update' } }],
+    ['expired', { status: 'active', scheduledChange: { operation: 'update' } }],
+    ['applied', { status: 'active', scheduledChange: { closedAs: 'applied' } }],
+    ['cancelled', { status: 'active', scheduledChange: { closedAs: 'cancelled' } }],
+    ['processing', { status: 'activating', step: 'request' }],
+    ['failed', { status: 'failed', step: 'request' }],
+    ['replaced', { status: 'failed', step: 'request', closedAs: 'replaced' }],
+    ['rejected', { status: 'failed', step: 'request', closedAs: 'rejected' }],
+  ] as const)('maps a %s request to its row', (status, expected) => {
+    const request = makeRequest({ status })
+
+    expect(mapDelayedGuardRequest(request, { operation: 'update', resolveToken })).toMatchObject({
+      id: request.safeTxHash,
+      ...expected,
+    })
   })
 
-  it('skips a root requested outside the wallet, whose configurations CGW does not know', () => {
-    expect(
-      mapDelayedGuardRequest(makeRequest({ configurations: null }), { operation: 'create', resolveToken }),
-    ).toBeUndefined()
+  it("should, before a request executes on a guard, enforce it with the chain's guard", () => {
+    const request = queuedRequest()
+
+    expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toMatchObject({
+      enforcement: { via: 'guard', guardAddress: getPolicyGuardAddress(request.safe.chainId) },
+    })
+  })
+
+  it('skips a queued request on a chain with no guard deployed', () => {
+    const request = queuedRequest({ safe: { chainId: '999999999', address: faker.finance.ethereumAddress() } })
+
+    expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toBeUndefined()
   })
 })
 
@@ -297,7 +321,7 @@ describe('getApplyAllowlistRequest', () => {
     })
   })
 
-  it('returns nothing without the configurations', () => {
-    expect(getApplyAllowlistRequest(makeRequest({ configurations: null }))).toBeUndefined()
+  it('returns nothing before the request executes on a guard', () => {
+    expect(getApplyAllowlistRequest(queuedRequest())).toBeUndefined()
   })
 })

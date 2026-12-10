@@ -117,7 +117,10 @@ export type AllowlistPolicyData = {
   baseline?: AllowlistEntry[]
 }
 
-/** An executed change waiting out the guard's delay. `create`: the allowlist is not enforced until then. */
+/** How a requested change ended after its request executed. */
+export type AllowlistScheduledClosure = 'applied' | 'cancelled'
+
+/** An executed change: waiting out the guard's delay, or ended (see `closedAs`). `create`: not enforced until applied. */
 export type AllowlistScheduledChange = {
   operation: 'create' | 'update' | 'remove'
   /** Unix SECONDS `applyConfiguration` is valid from (CGW `readyAt`). */
@@ -126,8 +129,10 @@ export type AllowlistScheduledChange = {
   expiresAt?: number
   /** Unix SECONDS `requestConfiguration` executed on chain (CGW `requestedAt`); unset until it does. */
   requestedAt?: number
-  /** The configuration root the change commits to, which a discard deletes from CGW. */
+  /** The configuration root the change commits to. */
   root?: string
+  /** Set once the change was applied or cancelled; the row stays as a record of the request. */
+  closedAs?: AllowlistScheduledClosure
 }
 
 type PolicyBase = {
@@ -187,6 +192,9 @@ type PendingPolicyBase = PolicyBase & {
 
 export type AllowlistTransactionStep = 'request' | 'apply' | 'remove-guard'
 
+/** Why a queued transaction that did not fail on chain can no longer execute. */
+export type AllowlistQueuedClosure = 'replaced' | 'rejected' | 'deleted'
+
 /** A proposer grant is granted off chain and takes effect at once, so it is never pending. */
 export type PendingSpendingLimitPolicy = PendingPolicyBase & { type: 'spending-limit'; data: SpendingLimitPolicyData }
 export type PendingRecoveryPolicy = PendingPolicyBase & { type: 'recovery'; data: RecoveryPolicyData }
@@ -204,6 +212,8 @@ export type PendingAllowlistPolicy = Omit<PendingPolicyBase, 'status'> & {
   step?: AllowlistTransactionStep
   /** The configuration root a request or an apply commits to. */
   root?: string
+  /** With status `failed`: the transaction was not executed but lost its nonce, or was deleted from the queue. */
+  closedAs?: AllowlistQueuedClosure
 }
 export type PendingPolicy = PendingSpendingLimitPolicy | PendingRecoveryPolicy | PendingAllowlistPolicy
 

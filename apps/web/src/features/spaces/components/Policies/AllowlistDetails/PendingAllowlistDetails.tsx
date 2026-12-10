@@ -20,6 +20,8 @@ export type PendingAllowlistDetailsProps = {
   /** What CGW stored for the change, so the review of a queued request can list the rules its root commits to. */
   requestedConfigurations?: PolicyConfiguration[]
   onClose: () => void
+  /** Opens the flow that requests this row's ended change again. */
+  onRequestAgain?: () => void
 }
 
 /** A queued allowlist transaction, such as the `applyConfiguration` of a delayed change, in the recycled pending panel. */
@@ -28,6 +30,7 @@ const PendingAllowlistDetails = ({
   isUnlisted = false,
   requestedConfigurations,
   onClose,
+  onRequestAgain,
 }: PendingAllowlistDetailsProps): ReactElement => {
   // A change's removed recipients are listed too, so they need names as well.
   const recipients = useMemo(() => getAllowlistRowRecipients(policy.data), [policy.data])
@@ -80,6 +83,7 @@ const PendingAllowlistDetails = ({
       failureReason={outcome === 'replaced' || outcome === 'deleted' ? outcome : undefined}
       isBehindLowerNonce={isBehindLowerNonce}
       isConfigurationMismatch={isConfigurationMismatch}
+      onRequestAgain={onRequestAgain}
     />
   )
 }

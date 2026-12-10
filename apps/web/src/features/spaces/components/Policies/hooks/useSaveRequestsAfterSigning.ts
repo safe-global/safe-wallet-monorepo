@@ -3,6 +3,7 @@ import type { SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
 import type { WithConfigurationRequests } from './useContinueWithRequests'
 import { useSaveAllowlistConfiguration } from './useSaveAllowlistConfiguration'
+import { focusRequestedRow } from './useRequestedRowFocus'
 
 /** The flow's submit: once its transaction is proposed or executed, CGW stores the configurations it requests. */
 export const useSaveRequestsAfterSigning = <T extends WithConfigurationRequests>(): SubmitCallbackWithData<T> => {
@@ -19,6 +20,7 @@ export const useSaveRequestsAfterSigning = <T extends WithConfigurationRequests>
         return
       }
       for (const { configurations } of requests) void save(configurations, safeTxHash)
+      focusRequestedRow(safeTxHash)
     },
     [save, fail],
   )

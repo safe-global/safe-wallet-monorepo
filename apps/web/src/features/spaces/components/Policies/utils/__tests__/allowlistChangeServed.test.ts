@@ -37,6 +37,42 @@ describe('isAllowlistChangeServed', () => {
     expect(isAllowlistChangeServed(request, [inDelay])).toBe(true)
   })
 
+  it('should, when only an ended request under another id names the root of an executed request, say it is not served', () => {
+    const live = mockActiveAllowlist()
+    const request = mockPendingAllowlist({ safe: live.safe, step: 'request', root: ROOT })
+    const cancelled: Policy = {
+      ...live,
+      id: 'earlier-request',
+      scheduledChange: { operation: 'update', appliesAt: 1_700_000_000, root: ROOT, closedAs: 'cancelled' },
+    }
+
+    expect(isAllowlistChangeServed(request, [live, cancelled], 1_800_000_000_000)).toBe(false)
+  })
+
+  it('should, when the row of an executed request is listed in delay under its own id, say it is served', () => {
+    const live = mockActiveAllowlist()
+    const request = mockPendingAllowlist({ safe: live.safe, step: 'request', root: ROOT })
+    const inDelay: Policy = {
+      ...live,
+      id: request.id,
+      scheduledChange: { operation: 'update', appliesAt: 1_800_000_000 },
+    }
+
+    expect(isAllowlistChangeServed(request, [live, inDelay], 1_700_000_000_000)).toBe(true)
+  })
+
+  it('should, when only an ended change names the root of an executed apply, say it is served', () => {
+    const live = mockActiveAllowlist()
+    const apply = mockPendingAllowlist({ id: live.id, safe: live.safe, step: 'apply', root: ROOT })
+    const applied: Policy = {
+      ...live,
+      id: 'request',
+      scheduledChange: { operation: 'update', appliesAt: 1_700_000_000, root: ROOT, closedAs: 'applied' },
+    }
+
+    expect(isAllowlistChangeServed(apply, [live, applied], 1_800_000_000_000)).toBe(true)
+  })
+
   it('should, when the row of an executed apply still offers to apply its root, say it is not served', () => {
     const live = mockActiveAllowlist()
     const apply = mockPendingAllowlist({ id: live.id, safe: live.safe, step: 'apply', root: ROOT })
