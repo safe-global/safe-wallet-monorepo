@@ -1,5 +1,7 @@
 /** @type {import('@yarnpkg/types')} */
 const { defineConfig } = require('@yarnpkg/types')
+const fs = require('fs')
+const path = require('path')
 
 const DEPS_TO_CHECK = [
   'typescript',
@@ -131,9 +133,32 @@ function enforceNativeTypeCheck({ Yarn }) {
   }
 }
 
+const RESOLUTIONS_DOC = 'docs/resolutions.md'
+const DOCUMENTED_RESOLUTION = /^- \*\*`([^`]+)`\*\*/gm
+
+/**
+ * Require a reason in docs/resolutions.md for every root `resolutions` entry, and no reason without an entry.
+ *
+ * @param {Context} context
+ */
+function enforceResolutionReasons({ Yarn }) {
+  const root = Yarn.workspace({ cwd: '.' })
+  const pinned = Object.keys(root.manifest.resolutions ?? {})
+  const doc = fs.readFileSync(path.join(__dirname, RESOLUTIONS_DOC), 'utf8')
+  const documented = [...doc.matchAll(DOCUMENTED_RESOLUTION)].map((match) => match[1])
+
+  for (const key of pinned.filter((key) => !documented.includes(key))) {
+    root.error(`resolutions["${key}"] has no reason. Add a line for it to ${RESOLUTIONS_DOC}.`)
+  }
+  for (const key of documented.filter((key) => !pinned.includes(key))) {
+    root.error(`${RESOLUTIONS_DOC} explains "${key}", which is not in resolutions. Remove the line.`)
+  }
+}
+
 module.exports = defineConfig({
   constraints: async (ctx) => {
     detectInconsistentVersions(ctx)
     enforceNativeTypeCheck(ctx)
+    enforceResolutionReasons(ctx)
   },
 })
