@@ -87,6 +87,9 @@ export const getNextSignersText = (names: string): string =>
   `${names} will be asked to sign next. Nothing changes until it's executed.`
 export const CONFIGURATION_MISMATCH_TITLE = "The rules from the server don't match this transaction"
 export const CONFIGURATION_MISMATCH_DESCRIPTION = "Don't sign it, and contact support."
+export const CANCEL_CONFIGURATION_MISMATCH_TITLE = "The rules from the server don't match this cancel"
+export const CANCEL_CONFIGURATION_MISMATCH_DESCRIPTION =
+  "The rules of the change can't be shown. The cancel only withdraws the roots listed below, and the current rules stay in force."
 
 export const POLICY_GUARD_NAME = 'SafePolicyGuard'
 export const TOKEN_CALLBACK_HANDLER_NAME = 'TokenCallbackHandler'

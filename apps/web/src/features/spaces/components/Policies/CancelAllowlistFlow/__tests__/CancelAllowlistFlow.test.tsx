@@ -201,7 +201,27 @@ describe('CancelAllowlistFlow', () => {
     expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
   })
 
-  it('should list no rules for the edit, when the server stored none for its root', async () => {
+  it('should warn and list no rules, when the rules the server stored do not hash to the root of the edit', async () => {
+    servePreview()
+    const configurations = buildAllowlistConfigurations(workspace.safe.chainId, [
+      { tokenAddress: fakerChecksummedAddress(), recipients: [fakerChecksummedAddress()] },
+    ])
+    const request: CancelAllowlistRequest = {
+      change: 'edit',
+      roots: [{ root: makeRoot(), of: 'edit', configurations }],
+    }
+    const { user } = renderWithUserEvent(flow(request), { initialReduxState: signedInState() })
+    const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
+
+    await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
+
+    expect(screen.getByTestId('allowlist-configuration-mismatch')).toHaveTextContent(
+      "The rules from the server don't match this cancel",
+    )
+    expect(within(calls).queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  })
+
+  it('should list no rules for the edit and not warn, when the server stored none for its root', async () => {
     servePreview()
     const { user } = renderWithUserEvent(flow(editCancel(makeRoot())), { initialReduxState: signedInState() })
     const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
@@ -210,6 +230,7 @@ describe('CancelAllowlistFlow', () => {
 
     expect(within(calls).getByTestId('invalidated-root')).toBeInTheDocument()
     expect(within(calls).queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 
   it('should offer to propose the cancel and not to sign or execute it, when the wallet is a proposer and no signer of the Safe', async () => {

@@ -19,6 +19,7 @@ import {
   getConfigurationRoot,
   getInvalidatedRoot,
   getRequestedRoot,
+  isInvalidatedRootMismatch,
   isRequestedRootMismatch,
 } from '../policyGuardEncoders'
 import { getPolicyGuardAddress } from '../policyEngineDeployments'
@@ -340,6 +341,38 @@ describe('getInvalidatedRoot', () => {
     const { data } = createInvalidateRootTx(guardAddress, getConfigurationRoot(configurations))
 
     expect(getInvalidatedRoot({ data: data.slice(0, 20) })).toBeUndefined()
+  })
+})
+
+describe('isInvalidatedRootMismatch', () => {
+  const SEPOLIA = '11155111'
+  const policyGuard = getPolicyGuardAddress(SEPOLIA) ?? ''
+  const cleanup: PolicyConfiguration[] = [{ ...configurations[0], target: safeAddress, data: '0x' }]
+
+  it('should find no mismatch, when each configuration hashes to a root the cancel withdraws from our guard', () => {
+    const calls = [configurations, cleanup].map((stored) =>
+      createInvalidateRootTx(policyGuard, getConfigurationRoot(stored)),
+    )
+
+    expect(isInvalidatedRootMismatch(SEPOLIA, calls, [configurations, cleanup])).toBe(false)
+  })
+
+  it('should find a mismatch, when a configuration hashes to no root the cancel withdraws', () => {
+    const calls = [createInvalidateRootTx(policyGuard, getConfigurationRoot(configurations))]
+
+    expect(isInvalidatedRootMismatch(SEPOLIA, calls, [configurations, cleanup])).toBe(true)
+  })
+
+  it('should find a mismatch, when the root is requested and not withdrawn', () => {
+    const calls = [createRequestConfigurationTx(policyGuard, getConfigurationRoot(configurations))]
+
+    expect(isInvalidatedRootMismatch(SEPOLIA, calls, [configurations])).toBe(true)
+  })
+
+  it('should find a mismatch, when only a contract that is not our guard withdraws the root', () => {
+    const calls = [createInvalidateRootTx(guardAddress, getConfigurationRoot(configurations))]
+
+    expect(isInvalidatedRootMismatch(SEPOLIA, calls, [configurations])).toBe(true)
   })
 })
 

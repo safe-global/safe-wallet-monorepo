@@ -309,7 +309,7 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 
-  it('should, when the stored rules do not hash to the root a cancel withdraws, list no rules and not warn', () => {
+  it('should, when the stored rules do not hash to the root a cancel withdraws, list no rules and warn without telling the signer not to sign', () => {
     const cancel = encoders.createInvalidateRootTx(
       GUARD,
       encoders.getConfigurationRoot([configurationFor([RECIPIENT])]),
@@ -321,7 +321,10 @@ describe('AllowlistTransactionCalls', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
+    const warning = screen.getByTestId('allowlist-configuration-mismatch')
+    expect(warning).toHaveTextContent("The rules from the server don't match this cancel")
+    expect(warning).toHaveTextContent('The cancel only withdraws the roots listed below')
+    expect(warning).not.toHaveTextContent("Don't sign it")
   })
 
   it('should, when a cancel withdraws the two roots of a removal, list the rules of each under its own call', () => {
