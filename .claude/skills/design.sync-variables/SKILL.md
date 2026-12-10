@@ -62,19 +62,3 @@ Sync CSS variables from Figma plugin [variables2css](https://www.figma.com/commu
 | `--sidebar-sidebar-accent-foreground`  | `--sidebar-accent-foreground`  |
 | `--sidebar-sidebar-border`             | `--sidebar-border`             |
 | `--sidebar-sidebar-ring`               | `--sidebar-ring`               |
-
-## Example
-
-User provides export:
-
-```css
---general-background: #ffffff;
---general-primary: #12ff80;
-```
-
-Update in globals.css:
-
-```css
---background: #ffffff;
---primary: #12ff80;
-```
