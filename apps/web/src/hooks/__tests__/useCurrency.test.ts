@@ -81,12 +81,11 @@ describe('useCurrency', () => {
     expect(requests).toEqual([])
   })
 
-  it('uses the user currency and asks for no Workspace settings while the flag is off', async () => {
+  it('uses the user currency and puts no Workspace settings query in the cache while the flag is off', async () => {
     mockUseHasFeature.mockReturnValue(false)
     const { result } = renderCurrency({ spaceId: SPACE_ID })
 
     expect(result.current).toBe('gbp')
-    // A query that is not skipped is in the cache once the hook mounts, so none there asked for nothing
     const queries = Object.keys(getStoreInstance().getState().api.queries)
     expect(queries.filter((key) => key.startsWith('spaceSettingsGetV1'))).toEqual([])
   })
