@@ -6,7 +6,13 @@ import {
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
-import { applyTxOutcome, getAllowlistOutcome, getAllowlistStatus, getApplyStage } from '../allowlistStatus'
+import {
+  applyTxOutcome,
+  getAllowlistOutcome,
+  getAllowlistStatus,
+  getApplyStage,
+  isClosedAllowlistRow,
+} from '../allowlistStatus'
 
 const NOW_SECONDS = 1_800_000_000
 const NOW_MS = NOW_SECONDS * 1_000
@@ -398,12 +404,78 @@ describe('getAllowlistStatus', () => {
     })
   })
 
+  it.each([
+    ['applied', 'Applied', 'success', 'The change was applied.'],
+    ['cancelled', 'Cancelled', 'secondary', 'It was cancelled before it was applied. The current rules stay in force.'],
+  ] as const)('should, when an edit was %s, read edit and %s', (closedAs, label, variant, tooltip) => {
+    const edit = {
+      ...mockActiveAllowlist(),
+      scheduledChange: { operation: 'update', appliesAt: NOW_SECONDS - DAY, closedAs },
+    } as const
+
+    expect(getAllowlistStatus(edit, NOW_MS)).toEqual({ state: closedAs, change: 'edit', label, variant, tooltip })
+  })
+
+  it.each([
+    ['replaced', 'Replaced', 'Another transaction used its nonce. Nothing changed on this account.'],
+    ['rejected', 'Rejected', 'The signers rejected it. Nothing changed on this account.'],
+    ['deleted', 'Deleted', 'It was deleted from the queue. Nothing changed on this account.'],
+  ] as const)('should, when the request of a removal was %s, read removal and %s', (closedAs, label, tooltip) => {
+    const removal = {
+      ...mockPendingAllowlist({ operation: 'remove', step: 'request', closedAs }),
+      status: 'failed',
+    } as const
+
+    expect(getAllowlistStatus(removal, NOW_MS)).toEqual({
+      state: closedAs,
+      change: 'removal',
+      label,
+      variant: 'secondary',
+      tooltip,
+    })
+  })
+
   it('should, when the apply window of a queued removal closed, read removal and expired', () => {
     const removal = mockPendingAllowlist({ operation: 'remove', step: 'apply', expiresAt: NOW_SECONDS - HOUR })
 
     const status = getAllowlistStatus(removal, NOW_MS)
 
     expect(status).toMatchObject({ state: 'removal-expired', change: 'removal', label: 'Expired' })
+  })
+})
+
+describe('isClosedAllowlistRow', () => {
+  it.each([
+    [
+      'an applied change',
+      {
+        ...mockActiveAllowlist(),
+        scheduledChange: { operation: 'update', appliesAt: NOW_SECONDS - DAY, closedAs: 'applied' },
+      },
+    ],
+    [
+      'an expired change',
+      {
+        ...mockActiveAllowlist(),
+        scheduledChange: { operation: 'update', appliesAt: NOW_SECONDS - 8 * DAY, expiresAt: NOW_SECONDS - DAY },
+      },
+    ],
+    ['a failed request', mockFailedAllowlist()],
+    ['a rejected request', { ...mockFailedAllowlist(), closedAs: 'rejected' }],
+  ] as const)('should count %s as closed', (_, policy) => {
+    expect(isClosedAllowlistRow(policy, NOW_MS)).toBe(true)
+  })
+
+  it.each([
+    ['the rules in force', mockActiveAllowlist()],
+    ['a queued request', mockPendingAllowlist({ step: 'request', expiresAt: NOW_SECONDS + DAY })],
+    [
+      'a change in delay',
+      { ...mockActiveAllowlist(), scheduledChange: { operation: 'update', appliesAt: NOW_SECONDS + HOUR } },
+    ],
+    ['a processing request', mockProcessingAllowlist()],
+  ] as const)('should count %s as open', (_, policy) => {
+    expect(isClosedAllowlistRow(policy, NOW_MS)).toBe(false)
   })
 })
 
@@ -419,6 +491,13 @@ describe('getAllowlistOutcome', () => {
   it.each(['replaced', 'deleted'] as const)('should, when a failed row was %s, name that reason', (reason) => {
     expect(getAllowlistOutcome(mockFailedAllowlist(), NOW_MS, reason)).toBe(reason)
   })
+
+  it.each(['replaced', 'rejected', 'deleted'] as const)(
+    'should, when CGW served the row as %s, read that reason',
+    (closedAs) => {
+      expect(getAllowlistOutcome({ ...mockFailedAllowlist(), closedAs }, NOW_MS)).toBe(closedAs)
+    },
+  )
 
   it('should, when a reason is given for a row that has not failed, ignore it', () => {
     const queued = mockPendingAllowlist({ step: 'request', expiresAt: NOW_SECONDS + DAY })
@@ -444,10 +523,18 @@ describe('applyTxOutcome', () => {
     ['executed', 'activating'],
     ['failed', 'failed'],
     ['replaced', 'failed'],
+    ['rejected', 'failed'],
     ['deleted', 'failed'],
   ] as const)('should, when the transaction was %s, give the row the %s status', (outcome, status) => {
     expect(applyTxOutcome(mockPendingAllowlist(), outcome).status).toBe(status)
   })
+
+  it.each(['replaced', 'rejected', 'deleted'] as const)(
+    'should, when the transaction was %s, keep that reason on the row',
+    (outcome) => {
+      expect(applyTxOutcome(mockPendingAllowlist(), outcome)).toMatchObject({ closedAs: outcome })
+    },
+  )
 
   it('should, when the outcome is unknown or read from the row itself, keep the row as it is', () => {
     const queued = mockPendingAllowlist()

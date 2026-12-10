@@ -12,7 +12,8 @@ import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
-import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
+import { usePoliciesClock } from '../hooks/usePoliciesClock'
+import { isClosedAllowlistRow } from '../utils/allowlistStatus'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
@@ -24,6 +25,8 @@ export type AllowlistDetailsProps = {
   onApply?: () => void
   /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
   isLocked?: boolean
+  /** Opens the flow that requests this row's ended change again. */
+  onRequestAgain?: () => void
 }
 
 /** Active allowlists only: pending ones are not wired to CGW yet. */
@@ -34,16 +37,21 @@ const AllowlistDetails = ({
   justActivated,
   onApply,
   isLocked,
+  onRequestAgain,
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
+  const now = usePoliciesClock()
   const isChangeInProgress = useMemo(
     () =>
       policies.some(
-        (other) => isAllowlistPolicy(other) && other.id !== policy.id && isSamePolicySafe(other.safe, policy.safe),
+        (other) =>
+          isAllowlistPolicy(other) &&
+          other.id !== policy.id &&
+          isSamePolicySafe(other.safe, policy.safe) &&
+          !isClosedAllowlistRow(other, now),
       ),
-    [policies, policy.id, policy.safe],
+    [policies, policy.id, policy.safe, now],
   )
-  const onDiscard = useDiscardAllowlistRequest(policy)
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const { chainId, address: safeAddress } = policy.safe
   const { enforcement } = policy
@@ -73,7 +81,7 @@ const AllowlistDetails = ({
       onApply={onApply}
       onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} />)}
       onRemove={onRemove}
-      onDiscard={onDiscard}
+      onRequestAgain={onRequestAgain}
       onRemoveGuard={
         enforcement.via === 'guard'
           ? () => setTxFlow(<RemoveGuardFlow chainId={chainId} safeAddress={safeAddress} />)

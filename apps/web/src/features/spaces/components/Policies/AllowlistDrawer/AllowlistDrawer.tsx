@@ -62,6 +62,8 @@ type AllowlistDrawerBaseProps = {
   /** Address book names keyed by address, in any casing. */
   names?: Record<string, string>
   onConnectWallet: () => void
+  /** Opens the flow that requests an ended change again. */
+  onRequestAgain?: () => void
 }
 
 type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
@@ -72,8 +74,6 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   onRemove?: () => void
   /** Takes the guard off once the removal is applied. */
   onRemoveGuard?: () => void
-  /** Drops an expired request. */
-  onDiscard?: () => void
   /** The Safe's threshold and owner count, which the ready-to-apply banner names. */
   signatures?: ApplyBannerDetails['signatures']
   /** Opens the apply flow (`applyConfiguration`) once the guard's delay is over. */
@@ -143,7 +143,10 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const operation = policy.status === 'active' ? policy.scheduledChange?.operation : policy.operation
   // A removal that can no longer apply leaves the rules in force untouched, so none of them reads as removed.
   const isLapsedRemoval =
-    operation === 'remove' && (state.kind === 'expired-request' || (state.kind === 'closed' && outcome !== 'executed'))
+    operation === 'remove' &&
+    (state.kind === 'expired-request' ||
+      (state.kind === 'settled-request' && scheduledChange?.closedAs === 'cancelled') ||
+      (state.kind === 'closed' && outcome !== 'executed'))
   const islands = toAllowlistIslands(
     isLapsedRemoval ? { entries: policy.data.baseline ?? policy.data.entries } : policy.data,
     names,
@@ -155,11 +158,15 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onRemove: activeProps.onRemove,
         onRemoveGuard: activeProps.onRemoveGuard,
         onApply: activeProps.onApply,
-        onDiscard: activeProps.onDiscard,
+        onRequestAgain: props.onRequestAgain,
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
         isLocked: activeProps.isLocked,
       }
-    : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }
+    : {
+        transactionLink: pendingProps?.transactionLink,
+        onReviewTransaction: pendingProps?.onReviewTransaction,
+        onRequestAgain: props.onRequestAgain,
+      }
 
   return (
     <Drawer open={open} onClose={onClose} ariaLabel={getPolicyLabel(policy)}>
@@ -188,6 +195,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
           {(state.kind === 'unenforced' || state.kind === 'remove-guard') && (
             <PendingBanner title={state.bannerTitle} line2={state.bannerLine2} />
           )}
+          {state.kind === 'settled-request' && <PendingBanner title={state.bannerTitle} />}
           {state.kind === 'active' && activeProps?.justActivated && (
             <ActivatedBanner
               title={ACTIVATED_BANNER_TITLE}

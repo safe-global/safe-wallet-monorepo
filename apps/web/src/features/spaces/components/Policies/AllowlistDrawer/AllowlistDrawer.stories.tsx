@@ -50,7 +50,7 @@ const meta = {
     onRemove: fn(),
     onRemoveGuard: fn(),
     onApply: fn(),
-    onDiscard: fn(),
+    onRequestAgain: fn(),
     onConnectWallet: fn(),
     policy: mockCgwAllowlist(),
     viewer: MOCK_VIEWERS.signer,

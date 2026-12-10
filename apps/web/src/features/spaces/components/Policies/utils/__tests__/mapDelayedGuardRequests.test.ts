@@ -272,6 +272,51 @@ describe('mapDelayedGuardRequest', () => {
     })
   })
 
+  it.each([
+    ['delay', { status: 'active', scheduledChange: { operation: 'update' } }],
+    ['ready', { status: 'active', scheduledChange: { operation: 'update' } }],
+    ['expired', { status: 'active', scheduledChange: { operation: 'update' } }],
+    ['applied', { status: 'active', scheduledChange: { closedAs: 'applied' } }],
+    ['cancelled', { status: 'active', scheduledChange: { closedAs: 'cancelled' } }],
+    ['processing', { status: 'activating', step: 'apply' }],
+    ['failed', { status: 'failed', step: 'request' }],
+    ['replaced', { status: 'failed', step: 'request', closedAs: 'replaced' }],
+    ['rejected', { status: 'failed', step: 'request', closedAs: 'rejected' }],
+  ] as const)('maps a %s request to its row', (status, expected) => {
+    const safeTxHash = faker.string.hexadecimal({ length: 64 })
+
+    expect(
+      mapDelayedGuardRequest(makeRequest({ status, safeTxHash }), { operation: 'update', resolveToken }),
+    ).toMatchObject({ id: safeTxHash, ...expected })
+  })
+
+  it('maps a queued request to a pending row keyed on its safeTxHash', () => {
+    const transaction = {
+      safeTxHash: faker.string.hexadecimal({ length: 64 }),
+      nonce: 3,
+      confirmations: 0,
+      confirmationsRequired: 2,
+      proposedAt: 1_800_100_000,
+      proposer: null,
+    }
+
+    expect(
+      mapDelayedGuardRequest(makeRequest({ status: 'queued', readyAt: null, expiresAt: null, transaction }), {
+        operation: 'remove',
+        resolveToken,
+      }),
+    ).toMatchObject({ id: transaction.safeTxHash, status: 'pending', step: 'request', operation: 'remove' })
+  })
+
+  it('maps a request still processing before its delay is known to an executed request', () => {
+    expect(
+      mapDelayedGuardRequest(makeRequest({ status: 'processing', readyAt: null }), {
+        operation: 'create',
+        resolveToken,
+      }),
+    ).toMatchObject({ status: 'activating', step: 'request' })
+  })
+
   it('skips a draft, which has no transaction to sign', () => {
     expect(
       mapDelayedGuardRequest(makeRequest({ status: 'draft' }), { operation: 'create', resolveToken }),

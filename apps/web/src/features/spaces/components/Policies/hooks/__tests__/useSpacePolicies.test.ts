@@ -577,13 +577,14 @@ describe('useSpacePolicies', () => {
 
     it('should, when an edit of a live allowlist waits for signatures, show it on a row of its own after the rules in force', () => {
       mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
-      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
+      const request = mockQueuedEditRequest()
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [request] })
 
       const { result } = renderHook(() => useSpacePolicies())
 
       expect(result.current.policies).toEqual([
         expect.objectContaining({ id: ALLOWLIST_ID, status: 'active' }),
-        expect.objectContaining({ id: `${ALLOWLIST_ID}:change`, status: 'pending', operation: 'update' }),
+        expect.objectContaining({ id: request.transaction?.safeTxHash, status: 'pending', operation: 'update' }),
       ])
       expect(result.current.policies[0]).not.toHaveProperty('scheduledChange')
     })

@@ -5,11 +5,16 @@ import type {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   ALLOWLIST_STATUS,
+  APPLIED_TOOLTIP,
   AWAITING_EXECUTION_TOOLTIP,
+  CANCELLED_TOOLTIP,
+  DELETED_TOOLTIP,
   EXPIRED_TOOLTIP,
   FAILED_TOOLTIP,
   GUARD_REMOVAL_TOOLTIP,
   PROCESSING_TOOLTIP,
+  REJECTED_TOOLTIP,
+  REPLACED_TOOLTIP,
   SIGNING_EXPIRED_TOOLTIP,
   awaitingSignaturesTooltip,
   executeByTooltip,
@@ -94,7 +99,8 @@ export const getApplyStage = (
   return appliesAt * 1_000 <= nowMs ? 'ready' : 'waiting'
 }
 
-const resolveScheduled = (change: AllowlistScheduledChange, nowMs: number) => {
+const resolveScheduled = (change: AllowlistScheduledChange, nowMs: number): AllowlistState => {
+  if (change.closedAs) return change.closedAs
   const states = changeStatesOf(change.operation)
   const stage = getApplyStage(change, nowMs)
   if (stage === 'expired') return states.expired
@@ -105,7 +111,7 @@ const resolveScheduled = (change: AllowlistScheduledChange, nowMs: number) => {
 /** Which state the allowlist is in, as far as its row tells. */
 export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): AllowlistState => {
   if (policy.status === 'activating') return 'processing'
-  if (policy.status === 'failed') return 'failed'
+  if (policy.status === 'failed') return policy.closedAs ?? 'failed'
   if (policy.status !== 'active') return resolveQueued(policy, nowMs)
   if (policy.awaitingGuardRemoval) return 'guard-removal-pending'
   if (policy.scheduledChange) return resolveScheduled(policy.scheduledChange, nowMs)
@@ -125,11 +131,27 @@ export const resolveAllowlistChange = (policy: AllowlistRow): AllowlistChange | 
   return delayedChangeOf(policy.operation)
 }
 
-// Executed reads Processing until CGW serves it; replaced and deleted can never execute, so they read Failed.
+const CLOSED_STATES: ReadonlySet<AllowlistState> = new Set<AllowlistState>([
+  'applied',
+  'cancelled',
+  'edit-expired',
+  'removal-expired',
+  'failed',
+  'replaced',
+  'rejected',
+  'deleted',
+])
+
+/** A request row that ended: it stays as a record and waits for nothing, so it holds no change in progress. */
+export const isClosedAllowlistRow = (policy: AllowlistRow, nowMs: number): boolean =>
+  CLOSED_STATES.has(resolveAllowlistState(policy, nowMs))
+
+// Executed reads Processing until CGW serves it; the others can never execute, so they close the row.
 const OUTCOME_STATUS: Record<AllowlistTxOutcome, 'activating' | 'failed' | undefined> = {
   executed: 'activating',
   failed: 'failed',
   replaced: 'failed',
+  rejected: 'failed',
   deleted: 'failed',
   // The row's own expiresAt tells it.
   expired: undefined,
@@ -141,8 +163,10 @@ export const applyTxOutcome = (
   outcome: AllowlistTxOutcome | undefined,
 ): PendingAllowlistPolicy => {
   const status = outcome && OUTCOME_STATUS[outcome]
+  if (!status) return policy
+  const closedAs = outcome === 'replaced' || outcome === 'rejected' || outcome === 'deleted' ? outcome : policy.closedAs
 
-  return status && status !== policy.status ? { ...policy, status } : policy
+  return status === policy.status && closedAs === policy.closedAs ? policy : { ...policy, status, closedAs }
 }
 
 /** How the row's transaction closed. `failureReason`, read from the transaction, only says why a failed one failed. */
@@ -152,7 +176,7 @@ export const getAllowlistOutcome = (
   failureReason?: Extract<AllowlistTxOutcome, 'replaced' | 'deleted'>,
 ): AllowlistTxOutcome | undefined => {
   if (policy.status === 'activating') return 'executed'
-  if (policy.status === 'failed') return failureReason ?? 'failed'
+  if (policy.status === 'failed') return failureReason ?? policy.closedAs ?? 'failed'
 
   return isQueuedTxExpired(policy, nowMs) ? 'expired' : undefined
 }
@@ -170,9 +194,19 @@ const getQueuedTooltip = (policy: PendingAllowlistPolicy, state: AllowlistState)
   return waitingFor
 }
 
+const CLOSED_TOOLTIP: Partial<Record<AllowlistState, string>> = {
+  processing: PROCESSING_TOOLTIP,
+  failed: FAILED_TOOLTIP,
+  applied: APPLIED_TOOLTIP,
+  cancelled: CANCELLED_TOOLTIP,
+  replaced: REPLACED_TOOLTIP,
+  rejected: REJECTED_TOOLTIP,
+  deleted: DELETED_TOOLTIP,
+}
+
 const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number): string | undefined => {
-  if (state === 'processing') return PROCESSING_TOOLTIP
-  if (state === 'failed') return FAILED_TOOLTIP
+  const closedTooltip = CLOSED_TOOLTIP[state]
+  if (closedTooltip) return closedTooltip
   if (policy.status === 'pending') return getQueuedTooltip(policy, state)
   if (policy.status !== 'active') return undefined
   if (state === 'guard-removal-pending') return GUARD_REMOVAL_TOOLTIP

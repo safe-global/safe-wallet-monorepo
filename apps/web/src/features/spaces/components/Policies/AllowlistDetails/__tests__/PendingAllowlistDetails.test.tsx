@@ -195,12 +195,12 @@ describe('PendingAllowlistDetails', () => {
     expect(screen.getByText('The transaction was executed.')).toBeInTheDocument()
   })
 
-  it('should, when the row has left the list because its transaction was deleted, show it as failed and say why', () => {
+  it('should, when the row has left the list because its transaction was deleted, show it as deleted and say why', () => {
     mockLinks.mockReturnValue({ viewer: MOCK_VIEWERS.signer, outcome: 'deleted' })
 
     renderDetails(true)
 
-    expect(screen.getByTestId('policy-status-failed')).toHaveTextContent('Failed')
+    expect(screen.getByTestId('policy-status-deleted')).toHaveTextContent('Deleted')
     expect(screen.getByRole('alert')).toHaveTextContent('The transaction was deleted.')
   })
 

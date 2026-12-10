@@ -724,14 +724,14 @@ describe('AllowlistDrawer', () => {
       expect(screen.queryByText('Upgrade to Business to apply this change.')).not.toBeInTheDocument()
     })
 
-    it('reports an expired request in red with the edit and expired tags, and offers to discard it', async () => {
-      const onDiscard = jest.fn()
+    it('reports an expired request in red with the edit and expired tags, and offers to request it again', async () => {
+      const onRequestAgain = jest.fn()
       const { user } = renderWithUserEvent(
         <AllowlistDrawer
           {...SHARED}
           policy={change('update', -200, -24)}
           viewer={MOCK_VIEWERS.signer}
-          onDiscard={onDiscard}
+          onRequestAgain={onRequestAgain}
         />,
       )
 
@@ -745,19 +745,19 @@ describe('AllowlistDrawer', () => {
       expect(within(request).getByText('Expired')).toBeInTheDocument()
       expect(screen.getByTestId('policy-change-edit')).toHaveTextContent('Edit')
       expect(screen.getByTestId('policy-status-edit-expired')).toHaveTextContent('Expired')
-      expect(screen.getByText('To make these changes, edit the allowlist again.')).toBeInTheDocument()
+      expect(screen.getByText('To make these changes, request them again.')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /Apply|Review transaction/ })).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Discard' }))
+      await user.click(screen.getByRole('button', { name: 'Request again' }))
 
-      expect(onDiscard).toHaveBeenCalledTimes(1)
+      expect(onRequestAgain).toHaveBeenCalledTimes(1)
     })
 
-    it('disables Discard until a discard flow is passed in', () => {
+    it('disables Request again until a flow is passed in', () => {
       render(<AllowlistDrawer {...SHARED} policy={mockExpiredRequestAllowlist()} viewer={MOCK_VIEWERS.signer} />)
 
       expect(screen.getByRole('alert')).toHaveTextContent('Your allowlist expired')
-      expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Request again' })).toBeDisabled()
     })
 
     it('leaves the Requested row out when the request time is unknown', () => {

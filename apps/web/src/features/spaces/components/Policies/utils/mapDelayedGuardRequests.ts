@@ -10,9 +10,12 @@ import {
   isSamePolicySafe,
   type AllowlistEntry,
   type AllowlistPolicyData,
+  type AllowlistQueuedClosure,
+  type AllowlistScheduledChange,
+  type AllowlistTransactionStep,
+  type PendingAllowlistPolicy,
   type Policy,
   type PolicyTokenInfo,
-  type QueuedAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
 import {
@@ -22,12 +25,18 @@ import {
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
-import { toAllowlistChangeId } from './mapAllowlists'
 
-// Drop once CGW's `requestedAt` is in the generated types.
-type PendingDelayedGuardRequestDto = PendingDelayedGuardPoliciesDto & {
+/** The row statuses CGW serves per request (WA-4584). */
+export type AllowlistRequestStatus =
+  'queued' | 'processing' | 'delay' | 'ready' | 'applied' | 'cancelled' | 'expired' | 'failed' | 'replaced' | 'rejected'
+
+// Drop the extra fields once CGW's per-request rows are in the generated types.
+export type DelayedGuardRequestDto = Omit<PendingDelayedGuardPoliciesDto, 'status'> & {
+  status: PendingDelayedGuardPoliciesDto['status'] | AllowlistRequestStatus
   /** Unix seconds requestConfiguration executed on chain; null until it does. */
   requestedAt?: number | null
+  /** The request's own transaction, `requestConfiguration`, which identifies its row. */
+  safeTxHash?: string | null
 }
 
 type MapOptions = {
@@ -69,18 +78,32 @@ export const toAllowlistData = (
   return { entries }
 }
 
+/** A request's row is keyed on its own transaction; one CGW knows only by its root falls back to that. */
+export const toRequestRowId = (dto: DelayedGuardRequestDto): string => {
+  const isOwnTx = dto.status === 'configuration-in-signing' || dto.status === 'queued'
+  const safeTxHash = dto.safeTxHash ?? (isOwnTx ? dto.transaction?.safeTxHash : undefined)
+
+  return safeTxHash ?? `${dto.safe.chainId}:${dto.safe.address}:${dto.root}`
+}
+
+const QUEUED_CLOSURE: Partial<Record<DelayedGuardRequestDto['status'], AllowlistQueuedClosure>> = {
+  replaced: 'replaced',
+  rejected: 'rejected',
+}
+
 /**
- * A delayed allowlist change as the drawer shows it: its `requestConfiguration` or `applyConfiguration` queued, or
- * requested and waiting for, past or out of its apply window. Drafts have no transaction to show.
+ * One request as its row shows it: its `requestConfiguration` or `applyConfiguration` queued or processing, the
+ * request waiting out, in or past its apply window, or ended. Drafts have no transaction to show.
  */
 export const mapDelayedGuardRequest = (
-  dto: PendingDelayedGuardRequestDto,
+  dto: DelayedGuardRequestDto,
   { operation, resolveToken }: MapOptions,
-): ActiveAllowlistPolicy | QueuedAllowlistPolicy | undefined => {
+): ActiveAllowlistPolicy | PendingAllowlistPolicy | undefined => {
   if (!dto.guard || !dto.configurations) return undefined
 
+  const id = toRequestRowId(dto)
   const base = {
-    id: `${dto.safe.chainId}:${dto.safe.address}:${dto.root}`,
+    id,
     type: 'allowlist',
     safe: dto.safe,
     enforcement: { via: 'guard', guardAddress: dto.guard },
@@ -89,40 +112,66 @@ export const mapDelayedGuardRequest = (
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
     spendingLimitsCovered: true,
   } as const
+  const scheduled = (closedAs?: AllowlistScheduledChange['closedAs']): ActiveAllowlistPolicy | undefined =>
+    dto.readyAt === null
+      ? undefined
+      : {
+          ...base,
+          status: 'active',
+          scheduledChange: {
+            operation,
+            appliesAt: dto.readyAt,
+            expiresAt: dto.expiresAt ?? undefined,
+            requestedAt: dto.requestedAt ?? undefined,
+            root: dto.root,
+            ...(closedAs ? { closedAs } : {}),
+          },
+        }
+  const transaction = (
+    status: PendingAllowlistPolicy['status'],
+    step: AllowlistTransactionStep,
+  ): PendingAllowlistPolicy => ({
+    ...base,
+    status,
+    operation,
+    safeTxHash: dto.transaction?.safeTxHash ?? id,
+    nonce: dto.transaction?.nonce ?? 0,
+    confirmationsSubmitted: dto.transaction?.confirmations ?? 0,
+    confirmationsRequired: dto.transaction?.confirmationsRequired ?? 0,
+    proposedAt: dto.transaction?.proposedAt ?? 0,
+    expiresAt: dto.expiresAt ?? undefined,
+    step,
+    root: dto.root,
+  })
 
   switch (dto.status) {
     case 'pending-application':
+    case 'delay':
+    case 'ready':
     case 'expired':
-      if (dto.readyAt === null) return undefined
-      return {
-        ...base,
-        status: 'active',
-        scheduledChange: {
-          operation,
-          appliesAt: dto.readyAt,
-          expiresAt: dto.expiresAt ?? undefined,
-          requestedAt: dto.requestedAt ?? undefined,
-          root: dto.root,
-        },
-      }
+      return scheduled()
+
+    case 'applied':
+    case 'cancelled':
+      return scheduled(dto.status)
 
     case 'configuration-in-signing':
+    case 'queued':
+      return dto.transaction ? transaction('pending', 'request') : undefined
+
     case 'application-in-signing':
     case 'application-ready':
-      if (!dto.transaction) return undefined
-      return {
-        ...base,
-        status: 'pending',
-        operation,
-        safeTxHash: dto.transaction.safeTxHash,
-        nonce: dto.transaction.nonce,
-        confirmationsSubmitted: dto.transaction.confirmations,
-        confirmationsRequired: dto.transaction.confirmationsRequired,
-        proposedAt: dto.transaction.proposedAt,
-        expiresAt: dto.expiresAt ?? undefined,
-        step: dto.status === 'configuration-in-signing' ? 'request' : 'apply',
-        root: dto.root,
-      }
+      return dto.transaction ? transaction('pending', 'apply') : undefined
+
+    case 'processing':
+      return transaction('activating', dto.readyAt === null ? 'request' : 'apply')
+
+    case 'failed':
+    case 'replaced':
+    case 'rejected': {
+      const closedAs = QUEUED_CLOSURE[dto.status]
+      return { ...transaction('failed', 'request'), ...(closedAs ? { closedAs } : {}) }
+    }
 
     default:
       return undefined
@@ -130,7 +179,7 @@ export const mapDelayedGuardRequest = (
 }
 
 /** What the apply flow needs to replay the request, once CGW knows its configurations. */
-export const getApplyAllowlistRequest = (dto: PendingDelayedGuardPoliciesDto): ApplyAllowlistFlowData | undefined =>
+export const getApplyAllowlistRequest = (dto: DelayedGuardRequestDto): ApplyAllowlistFlowData | undefined =>
   dto.guard && dto.configurations
     ? {
         chainId: dto.safe.chainId,
@@ -141,39 +190,28 @@ export const getApplyAllowlistRequest = (dto: PendingDelayedGuardPoliciesDto): A
     : undefined
 
 export type MergedDelayedGuardRequests = {
-  /** The active rows, each live allowlist followed by the row of the change it waits for, then a first allowlist's rows. */
+  /** The active rows, each live allowlist followed by the rows of the requests to change it, then the other requests. */
   policies: Policy[]
   /** What the apply flow replays, keyed by the row id that offers it. */
   applyRequests: ReadonlyMap<string, ApplyAllowlistFlowData>
 }
 
-// When a Safe has several requests, its change row shows the one closest to running on chain.
-const STATUS_RANK: Record<PendingDelayedGuardPoliciesDto['status'], number> = {
-  'application-ready': 5,
-  'application-in-signing': 4,
-  'pending-application': 3,
-  'configuration-in-signing': 2,
-  expired: 1,
-  draft: 0,
-}
-
 export const mergeDelayedGuardRequests = (
-  dtos: readonly PendingDelayedGuardPoliciesDto[],
+  dtos: readonly DelayedGuardRequestDto[],
   active: readonly Policy[],
   resolveToken: (chainId: string, address: string) => PolicyTokenInfo,
 ): MergedDelayedGuardRequests => {
-  const changeRows = new Map<string, Policy>()
+  const requestRows = new Map<string, Policy[]>()
   const added: Policy[] = []
   const applyRequests = new Map<string, ApplyAllowlistFlowData>()
 
-  for (const dto of [...dtos].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status])) {
+  for (const dto of dtos) {
     const allowlist = active.find(
       (policy): policy is ActiveAllowlistPolicy =>
         isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
     )
     // An applied removal left no rule in force to change.
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
-    if (live && changeRows.has(live.id)) continue
 
     const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
     const resolveRequestToken = (address: string) => resolveToken(dto.safe.chainId, address)
@@ -189,27 +227,19 @@ export const mergeDelayedGuardRequests = (
         ? { entries: [], baseline: live.data.entries }
         : applyAllowlistRequest(live.data, dto.configurations, resolveRequestToken)
     }
-    let shown: Policy = { ...row, data }
-    if (live) {
-      const id = toAllowlistChangeId(live.safe)
-      shown =
-        row.status === 'active' ? { ...live, id, data, scheduledChange: row.scheduledChange } : { ...row, id, data }
-      changeRows.set(live.id, shown)
-    } else {
-      added.push(shown)
-    }
+    const shown: Policy =
+      live && row.status === 'active'
+        ? { ...live, id: row.id, data, scheduledChange: row.scheduledChange }
+        : { ...row, data }
+    if (live) requestRows.set(live.id, [...(requestRows.get(live.id) ?? []), shown])
+    else added.push(shown)
+
     const request = getApplyAllowlistRequest(dto)
     if (request) applyRequests.set(shown.id, request)
   }
 
   return {
-    policies: [
-      ...active.flatMap((policy) => {
-        const change = changeRows.get(policy.id)
-        return change ? [policy, change] : [policy]
-      }),
-      ...added,
-    ],
+    policies: [...active.flatMap((policy) => [policy, ...(requestRows.get(policy.id) ?? [])]), ...added],
     applyRequests,
   }
 }

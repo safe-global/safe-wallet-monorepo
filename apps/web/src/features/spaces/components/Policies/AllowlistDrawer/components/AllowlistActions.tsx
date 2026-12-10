@@ -5,11 +5,11 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { EDIT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
   APPLY_LOCKED_HELPER,
-  DISCARD_LABEL,
   MANAGE_LOCKED_HELPER,
   NONCE_CHECK_NOTE,
   REMOVE_GUARD_LABEL,
   REMOVE_GUARD_LOCKED_HELPER,
+  REQUEST_AGAIN_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import type { AllowlistDrawerState } from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
@@ -26,8 +26,8 @@ export type AllowlistActionsProps = {
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
   onApply?: () => void
-  /** Drops an expired request; without it the button stays disabled. */
-  onDiscard?: () => void
+  /** Opens the flow that requests an ended change again; without it the button stays disabled. */
+  onRequestAgain?: () => void
   /** The disabled apply button's label while the delay runs, e.g. `Apply in 23 hours 59 minutes`. */
   applyLaterLabel?: string
   transactionLink?: string
@@ -44,7 +44,7 @@ const AllowlistActions = ({
   onRemove,
   onRemoveGuard,
   onApply,
-  onDiscard,
+  onRequestAgain,
   applyLaterLabel,
   transactionLink,
   onReviewTransaction,
@@ -86,13 +86,13 @@ const AllowlistActions = ({
         />
       )
 
-    case 'discard':
+    case 'request-again':
       return (
         <PolicyDrawerActions
-          actionLabel={DISCARD_LABEL}
-          onClick={onDiscard}
-          hint={state.helper}
-          disabled={!onDiscard}
+          actionLabel={REQUEST_AGAIN_LABEL}
+          onClick={onRequestAgain}
+          hint={isLocked ? MANAGE_LOCKED_HELPER : state.helper}
+          disabled={isLocked || !onRequestAgain}
         />
       )
 

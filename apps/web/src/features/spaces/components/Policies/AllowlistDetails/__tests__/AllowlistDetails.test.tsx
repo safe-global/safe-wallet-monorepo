@@ -1,9 +1,6 @@
 import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
-import { http, HttpResponse } from 'msw'
-import { GATEWAY_URL } from '@/config/gateway'
-import { server } from '@/tests/server'
-import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderWithUserEvent, screen } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
 import {
   mockActiveAllowlist,
@@ -27,13 +24,13 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
     onEdit,
     onRemove,
     onRemoveGuard,
-    onDiscard,
+    onRequestAgain,
     isChangeInProgress,
   }: {
     onEdit?: () => void
     onRemove?: () => void
     onRemoveGuard?: () => void
-    onDiscard?: () => void
+    onRequestAgain?: () => void
     isChangeInProgress?: boolean
   }) => (
     <>
@@ -46,14 +43,13 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
       <button type="button" onClick={onRemoveGuard}>
         Remove guard
       </button>
-      <button type="button" onClick={onDiscard} disabled={!onDiscard}>
-        Discard
+      <button type="button" onClick={onRequestAgain} disabled={!onRequestAgain}>
+        Request again
       </button>
     </>
   ),
 }))
 
-const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 const DAY = 86_400
 
 describe('AllowlistDetails', () => {
@@ -129,39 +125,39 @@ describe('AllowlistDetails', () => {
     expect(flow.props).toEqual({ chainId: policy.safe.chainId, safeAddress: policy.safe.address })
   })
 
-  it('should, when Discard is clicked on an expired edit, delete its stored request in CGW', async () => {
-    const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+  it('should, when the change listed beside it has ended, let its rules be edited', () => {
     const nowSeconds = Math.floor(Date.now() / 1_000)
-    const policy = {
+    const policy = mockActiveAllowlist()
+    const expired = {
       ...mockActiveAllowlist(),
-      scheduledChange: { operation: 'update', appliesAt: nowSeconds - 8 * DAY, expiresAt: nowSeconds - DAY, root },
+      id: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+      safe: policy.safe,
+      scheduledChange: { operation: 'update', appliesAt: nowSeconds - 8 * DAY, expiresAt: nowSeconds - DAY },
     } as const
-    const deleted = jest.fn()
-    server.use(
-      http.delete(
-        `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests/:root`,
-        ({ params }) => {
-          deleted(params)
-          return new HttpResponse(null, { status: 204 })
-        },
-      ),
-    )
+    const applied = {
+      ...expired,
+      id: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+      scheduledChange: { ...expired.scheduledChange, closedAs: 'applied' },
+    } as const
+
+    renderWithUserEvent(<AllowlistDetails policy={policy} policies={[policy, expired, applied]} onClose={jest.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
+  })
+
+  it('should, when Request again is clicked, call the flow it was given', async () => {
+    const onRequestAgain = jest.fn()
     const { user } = renderWithUserEvent(
-      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
-        <AllowlistDetails policy={policy} policies={[]} onClose={jest.fn()} />
-      </TxModalContext.Provider>,
-      { routerProps: { query: { spaceId: SPACE_ID } } },
+      <AllowlistDetails
+        policy={mockActiveAllowlist()}
+        policies={[]}
+        onClose={jest.fn()}
+        onRequestAgain={onRequestAgain}
+      />,
     )
 
-    await user.click(screen.getByRole('button', { name: 'Discard' }))
+    await user.click(screen.getByRole('button', { name: 'Request again' }))
 
-    await waitFor(() =>
-      expect(deleted).toHaveBeenCalledWith({
-        spaceId: SPACE_ID,
-        chainId: policy.safe.chainId,
-        safeAddress: policy.safe.address,
-        root,
-      }),
-    )
+    expect(onRequestAgain).toHaveBeenCalledTimes(1)
   })
 })
