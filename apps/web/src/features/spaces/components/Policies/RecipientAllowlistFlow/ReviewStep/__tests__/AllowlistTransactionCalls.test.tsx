@@ -11,7 +11,6 @@ import {
   buildAllowlistRemovalConfigurations,
   encodeErc20TransferPolicyData,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
@@ -278,33 +277,31 @@ describe('AllowlistTransactionCalls', () => {
     expect(allowSetModuleGuard).toHaveTextContent('Always allowed')
   })
 
-  it('should, when a removal requests two roots, list the rules of each request with its own root', () => {
-    const deletion = [configurationFor([RECIPIENT])]
-    const cleanup = buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE)
+  it('should, when a batch requests two roots, list the rules of each request with its own root', () => {
+    const first = [configurationFor([RECIPIENT])]
+    const second = [configurationFor([OTHER]), configurationFor([RECIPIENT, OTHER])]
     const safeTx = multiSendOf(
-      [deletion, cleanup].map((requested) =>
+      [first, second].map((requested) =>
         encoders.createRequestConfigurationTx(GUARD, encoders.getConfigurationRoot(requested)),
       ),
     )
-    render(<AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={[deletion, cleanup]} />)
+    render(<AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={[first, second]} />)
 
-    const [deletionCall, cleanupCall] = screen.getAllByTestId('action-item')
-    fireEvent.click(deletionCall)
-    fireEvent.click(cleanupCall)
+    const [firstCall, secondCall] = screen.getAllByTestId('action-item')
+    fireEvent.click(firstCall)
+    fireEvent.click(secondCall)
 
     const rules = screen.getAllByTestId('allowlist-rule')
-    expect(rules).toHaveLength(deletion.length + cleanup.length)
+    expect(rules).toHaveLength(first.length + second.length)
     expect(rules[0]).toHaveTextContent('Rule 1 of 1')
-    expect(rules[1]).toHaveTextContent(`Rule 1 of ${cleanup.length}`)
+    expect(rules[1]).toHaveTextContent(`Rule 1 of ${second.length}`)
   })
 
   it('should, when the batch takes the guard off, not name the zero address the guard', () => {
     const handler = checksumAddress(faker.finance.ethereumAddress())
     render(
       <AllowlistTransactionCalls
-        safeTx={multiSendOf(
-          encoders.createRemoveGuardTxs({ safeAddress: SAFE, guardAddress: GUARD, fallbackHandler: handler }),
-        )}
+        safeTx={multiSendOf(encoders.createRemoveGuardTxs({ safeAddress: SAFE, fallbackHandler: handler }))}
       />,
     )
 

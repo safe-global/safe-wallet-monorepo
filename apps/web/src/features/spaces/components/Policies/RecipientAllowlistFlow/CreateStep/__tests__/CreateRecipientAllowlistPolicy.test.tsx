@@ -137,7 +137,6 @@ const spacePolicies = (policies: Policy[] = [], isLoading = false) =>
   jest.mocked(useSpacePolicies).mockReturnValue({
     policies,
     allowlistApplyRequests: new Map(),
-    guardRemovalCleanups: new Map(),
     isLoading,
     isError: false,
     refetch: jest.fn(),

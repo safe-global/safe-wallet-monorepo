@@ -38,7 +38,6 @@ import {
   clearGuardExitConfigurations,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
   createRequestConfigurationTx,
@@ -651,16 +650,9 @@ export const ApplyRemovalReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
-/** The last transaction of a removal: both guard slots emptied, the fallback handler set back and the clean-up applied. */
+/** The last transaction of a removal: both guard slots emptied and the fallback handler set back. */
 export const RemoveGuardReview: Story = {
-  render: () => (
-    <RemoveGuardFlow
-      chainId={CHAIN_ID}
-      safeAddress={EF_SAFE}
-      guardAddress={POLICY_GUARD}
-      cleanupConfigurations={buildGuardRemovalCleanupConfigurations(CHAIN_ID, EF_SAFE)}
-    />
-  ),
+  render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
   parameters: { msw: { handlers: guardInstalledHandlers } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }

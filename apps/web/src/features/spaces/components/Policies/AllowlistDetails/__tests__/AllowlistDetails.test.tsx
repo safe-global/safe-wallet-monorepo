@@ -5,7 +5,6 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
-import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
@@ -56,14 +55,6 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 const DAY = 86_400
-
-const cleanupConfiguration = (safeAddress: string): PolicyConfiguration => ({
-  target: safeAddress,
-  selector: '0xe19a9dd9',
-  operation: 0,
-  policy: '0x0000000000000000000000000000000000000000',
-  data: '0x',
-})
 
 describe('AllowlistDetails', () => {
   it('should open the edit flow for the allowlist, when Edit is clicked', async () => {
@@ -122,53 +113,20 @@ describe('AllowlistDetails', () => {
     })
   })
 
-  it("should, when the removal's cleanup root can be applied, hand its configurations to the guard removal", async () => {
+  it('should, when Remove guard is clicked, open the guard removal for the Safe', async () => {
     const setTxFlow = jest.fn()
     const policy = mockAllowlistAwaitingGuardRemoval()
-    const configurations = [cleanupConfiguration(policy.safe.address)]
-    const nowSeconds = Math.floor(Date.now() / 1_000)
     const { user } = renderWithUserEvent(
       <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
-        <AllowlistDetails
-          policy={policy}
-          policies={[]}
-          onClose={jest.fn()}
-          guardRemovalCleanup={{ configurations, readyAt: nowSeconds - 60, expiresAt: nowSeconds + 3_600 }}
-        />
+        <AllowlistDetails policy={policy} policies={[]} onClose={jest.fn()} />
       </TxModalContext.Provider>,
     )
 
     await user.click(screen.getByRole('button', { name: 'Remove guard' }))
 
-    const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ cleanupConfigurations?: PolicyConfiguration[] }>
+    const flow = setTxFlow.mock.calls[0][0] as ReactElement
     expect(flow.type).toBe(RemoveGuardFlow)
-    expect(flow.props.cleanupConfigurations).toBe(configurations)
-  })
-
-  it("should, when the removal's cleanup root has expired, start the guard removal without it", async () => {
-    const setTxFlow = jest.fn()
-    const policy = mockAllowlistAwaitingGuardRemoval()
-    const nowSeconds = Math.floor(Date.now() / 1_000)
-    const { user } = renderWithUserEvent(
-      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
-        <AllowlistDetails
-          policy={policy}
-          policies={[]}
-          onClose={jest.fn()}
-          guardRemovalCleanup={{
-            configurations: [cleanupConfiguration(policy.safe.address)],
-            readyAt: nowSeconds - 8 * DAY,
-            expiresAt: nowSeconds - 60,
-          }}
-        />
-      </TxModalContext.Provider>,
-    )
-
-    await user.click(screen.getByRole('button', { name: 'Remove guard' }))
-
-    const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ cleanupConfigurations?: PolicyConfiguration[] }>
-    expect(flow.type).toBe(RemoveGuardFlow)
-    expect(flow.props.cleanupConfigurations).toBeUndefined()
+    expect(flow.props).toEqual({ chainId: policy.safe.chainId, safeAddress: policy.safe.address })
   })
 
   it('should, when Discard is clicked on an expired edit, delete its stored request in CGW', async () => {
