@@ -27,6 +27,7 @@ import {
   TOKEN_CALLBACK_HANDLER_NAME,
   UNKNOWN_ROOT_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import EthHashInfo from '@/components/common/EthHashInfo'
 import { HexEncodedData } from '@/components/transactions/HexEncodedData'
 import { generateDataRowValue, TxDataRow } from '@/components/transactions/TxDetails/Summary/TxDataRow'
 import MethodCall from '@/components/transactions/TxDetails/TxData/DecodedData/MethodCall'
@@ -256,7 +257,16 @@ const AllowlistSetupActions = ({
                           datatestid="invalidated-root"
                           title={describeRoot?.(invalidatedRoot) ?? UNKNOWN_ROOT_LABEL}
                         >
-                          <HexEncodedData hexData={invalidatedRoot} highlightFirstBytes={false} limit={66} />
+                          <Typography variant="paragraph-small" as="div">
+                            <EthHashInfo
+                              address={invalidatedRoot}
+                              showAvatar={false}
+                              showPrefix={false}
+                              showName={false}
+                              showCopyButton
+                              showAddressTooltip
+                            />
+                          </Typography>
                         </TxDataRow>
                       )}
 
