@@ -80,6 +80,7 @@ const ReportBody = (props: ReportsPageProps): ReactElement => (
         rows={props.rows}
         openRowId={props.openRowId}
         loadingRowId={props.loadingRowId}
+        isBreakdownFailed={props.isBreakdownFailed}
         breakdownView={props.breakdownView}
         openSafeLineIds={props.openSafeLineIds}
         exportingRowId={props.exportingRowId}
