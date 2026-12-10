@@ -169,7 +169,7 @@ describe('SpaceAssets', () => {
       await user.click(screen.getByRole('button', { name: /ETH token/, expanded: false }))
 
       expect(screen.getByRole('button', { name: /ETH token/ })).toHaveAttribute('aria-expanded', 'true')
-      expect(screen.getByText('Held in 2 Safes')).toBeInTheDocument()
+      expect(holderRows()).toHaveLength(2)
       const [first, second] = holderRows()
       expect(first).toHaveTextContent('Treasury')
       expect(first).toHaveTextContent(shortenAddress(treasury))
@@ -194,15 +194,25 @@ describe('SpaceAssets', () => {
       expect(networks[1]).toHaveTextContent('$ 2,000')
     })
 
-    it('links each Safe to its page on one of its networks', async () => {
+    it('links each Safe name to its page on one of its networks', async () => {
       const { user } = renderWithUserEvent(<SpaceAssets />)
 
       await user.click(screen.getByRole('button', { name: /ETH token/ }))
 
-      expect(screen.getByRole('link', { name: 'Open Treasury' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Treasury' })).toHaveAttribute(
         'href',
         expect.stringContaining(`safe=${ETHEREUM.shortName}:${treasury}`),
       )
+    })
+
+    it('opens a Safe on a click anywhere on its row, as on the Safe accounts page', async () => {
+      const push = jest.fn()
+      const { user } = renderWithUserEvent(<SpaceAssets />, { routerProps: { push } })
+
+      await user.click(screen.getByRole('button', { name: /ETH token/ }))
+      await user.click(within(holderRows()[0]).getByText('2 ETH'))
+
+      expect(push).toHaveBeenCalledWith(expect.stringContaining(`safe=${ETHEREUM.shortName}:${treasury}`))
     })
 
     it('closes an open token when its row is clicked again', async () => {
@@ -232,7 +242,7 @@ describe('SpaceAssets', () => {
 
       await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), 'operations')
 
-      expect(await screen.findByText('Held in 1 Safe')).toBeInTheDocument()
+      expect(await screen.findAllByTestId('space-assets-holder')).toHaveLength(1)
       expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
       expect(holderRows()).toHaveLength(1)
       expect(holderRows()[0]).toHaveTextContent('Operations')
@@ -256,7 +266,7 @@ describe('SpaceAssets', () => {
 
       await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), treasury.slice(2, 14))
 
-      expect(await screen.findAllByText('Held in 1 Safe')).toHaveLength(2)
+      expect(await screen.findAllByTestId('space-assets-holder')).toHaveLength(2)
       expect(screen.getAllByTestId('space-assets-row')).toHaveLength(2)
     })
 

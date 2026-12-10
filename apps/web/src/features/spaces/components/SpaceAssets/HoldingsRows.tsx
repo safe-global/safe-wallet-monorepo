@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useRouter } from 'next/router'
 import { formatPercentage } from '@safe-global/utils/utils/formatters'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
 import { upgradeCoinGeckoThumbToQuality } from '@safe-global/utils/utils/image'
@@ -47,6 +48,7 @@ type HoldingsRowsProps = {
 const HoldingsRows = ({ rows, safeNames, expandedRowIds }: HoldingsRowsProps): ReactElement => {
   const { configs } = useChains()
   const spaceId = useUrlSpaceId()
+  const router = useRouter()
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const base = positiveTotal(rows.map(({ fiat }) => fiat))
 
@@ -94,6 +96,7 @@ const HoldingsRows = ({ rows, safeNames, expandedRowIds }: HoldingsRowsProps): R
           holders={holdersOf(row)}
           expanded={isExpanded(row)}
           onToggle={() => setToggled((current) => ({ ...current, [row.id]: !isExpanded(row) }))}
+          onOpenHolder={(holder) => holder.href && router.push(holder.href)}
         />
       ))}
     </>
