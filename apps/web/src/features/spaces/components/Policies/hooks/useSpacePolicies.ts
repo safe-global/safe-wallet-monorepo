@@ -267,10 +267,12 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     refetchPending()
   }, [refetchActive, refetchPending])
   const signals = useQueuedTxSignals(queuedRows, spaceId)
+  // The queued changes are optional, so their error counts as an answer.
+  const hasAnswered = !!active.currentData && (!!pending.currentData || pending.isError)
   const { activating: activatingRows, served: servedRows } = useActivatingPolicies(queuedRows, listed, {
     refetch: refetchHeld,
     resetKey: spaceId,
-    enabled: !skip,
+    enabled: !skip && hasAnswered,
     signals,
   })
 

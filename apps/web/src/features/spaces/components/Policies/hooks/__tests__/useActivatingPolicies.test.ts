@@ -41,6 +41,13 @@ const executedSignals = (row: QueuedPolicy): Signals => ({ ...NO_SIGNALS, execut
 
 const leftQueueSignals = (row: QueuedPolicy): Signals => ({ ...NO_SIGNALS, leftQueue: new Set([getPendingTxId(row)]) })
 
+const render = (initialProps: Props, refetch = jest.fn()) =>
+  renderHook(
+    ({ pending, active, resetKey, enabled, signals }: Props) =>
+      useActivatingPolicies(pending, active, { refetch, resetKey, enabled, signals }),
+    { initialProps },
+  )
+
 const setup = (refetch = jest.fn()) => {
   const initialProps: Props = {
     pending: [mockPendingPolicy({ safe: MOCK_SAFES.treasury })],
@@ -49,18 +56,22 @@ const setup = (refetch = jest.fn()) => {
     enabled: true,
     signals: NO_SIGNALS,
   }
-  const hook = renderHook(
-    ({ pending, active, resetKey, enabled, signals }: Props) =>
-      useActivatingPolicies(pending, active, { refetch, resetKey, enabled, signals }),
-    { initialProps },
-  )
+  const hook = render(initialProps, refetch)
   return { ...hook, refetch, initialProps, row: initialProps.pending[0] }
+}
+
+const executeAndLeavePage = () => {
+  const { rerender, unmount, initialProps, row } = setup()
+  rerender({ ...initialProps, signals: executedSignals(row) })
+  unmount()
+  return { row, afterIndexing: { ...initialProps, pending: [] } }
 }
 
 describe('useActivatingPolicies', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     jest.useFakeTimers({ advanceTimers: false })
+    window.localStorage.clear()
     mockGetTransaction.mockResolvedValue({ data: { txStatus: 'SUCCESS' } })
   })
 
@@ -405,6 +416,89 @@ describe('useActivatingPolicies', () => {
       rerender({ ...initialProps, signals: executedSignals(row) })
 
       expect(result.current.activating).toEqual([])
+    })
+  })
+
+  describe('when the page loads again after a row executed', () => {
+    it('should, while CGW does not serve its change, hold it as activating', async () => {
+      const { row, afterIndexing } = executeAndLeavePage()
+
+      const { result } = render(afterIndexing)
+      await act(async () => {})
+
+      expect(result.current.activating).toEqual([{ ...row, status: 'activating' }])
+    })
+
+    it.each([
+      ['is still queued', { data: { txStatus: 'AWAITING_EXECUTION' } }],
+      ['failed', { data: { txStatus: 'FAILED' } }],
+      ['was deleted', { error: { status: 404 } }],
+    ])('should, when its transaction %s, drop it', async (_, lookup) => {
+      const { afterIndexing } = executeAndLeavePage()
+      mockGetTransaction.mockResolvedValue(lookup)
+
+      const { result } = render(afterIndexing)
+      await act(async () => {})
+
+      expect(result.current.activating).toEqual([])
+    })
+
+    it('should, when a signal says its transaction still executes, hold it without a lookup', async () => {
+      const { row, afterIndexing } = executeAndLeavePage()
+
+      const { result } = render({ ...afterIndexing, pending: [row], signals: executedSignals(row) })
+      await act(async () => {})
+
+      expect(result.current.activating).toEqual([{ ...row, status: 'activating' }])
+      expect(mockGetTransaction).not.toHaveBeenCalled()
+    })
+
+    it('should, when the hold limit has passed since it executed, not hold it', async () => {
+      const { afterIndexing } = executeAndLeavePage()
+      jest.advanceTimersByTime(MAX_HOLD_MS)
+
+      const { result } = render(afterIndexing)
+      await act(async () => {})
+
+      expect(result.current.activating).toEqual([])
+    })
+
+    it('should, once an earlier load saw CGW serve its change, not hold it again', async () => {
+      const { afterIndexing } = executeAndLeavePage()
+      render({ ...afterIndexing, active: INDEXED }).unmount()
+
+      const { result } = render(afterIndexing)
+      await act(async () => {})
+
+      expect(result.current.activating).toEqual([])
+    })
+
+    it('should, while the policies have not answered, keep a removal that an empty list would read as served', async () => {
+      const removal = mockPendingPolicy({ safe: MOCK_SAFES.treasury, operation: 'remove' })
+      const executed: Props = {
+        pending: [removal],
+        active: INDEXED,
+        resetKey: 'space-1',
+        enabled: true,
+        signals: executedSignals(removal),
+      }
+      render(executed).unmount()
+      const { result, rerender } = render({ ...executed, pending: [], active: [], enabled: false, signals: NO_SIGNALS })
+
+      rerender({ ...executed, pending: [], signals: NO_SIGNALS })
+      await act(async () => {})
+
+      expect(result.current.activating).toEqual([{ ...removal, status: 'activating' }])
+    })
+
+    it('should, when the space changes to the one that held it, hold it as activating', async () => {
+      const { row, afterIndexing } = executeAndLeavePage()
+      const { result, rerender } = render({ ...afterIndexing, resetKey: 'space-2' })
+
+      rerender(afterIndexing)
+      await act(async () => {})
+
+      expect(result.current.activating).toEqual([{ ...row, status: 'activating' }])
     })
   })
 

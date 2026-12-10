@@ -163,6 +163,9 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
         .toEqual({ transactionGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD })
       expect(await permissionOf(journey, safe, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
+      await policies.goto(workspaceId)
+      await expect(allowlist.changeRows(safe.address)).toContainText('Processing')
+
       await registerAllowlist(safe, { allowlist: { token: SEPOLIA_USDC.address, recipients: [recipient.address] } })
       await reloadUntilCgwServes(policies, workspaceId, async () => {
         await expect(allowlist.row(safe.address)).toContainText('Active', { timeout: 5_000 })

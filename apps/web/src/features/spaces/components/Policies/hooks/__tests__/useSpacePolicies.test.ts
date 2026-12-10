@@ -401,6 +401,41 @@ describe('useSpacePolicies', () => {
     )
   })
 
+  it.each([
+    ['active', { ...idle, isFetching: true }, { ...idle, currentData: [] }],
+    ['pending', { ...idle, currentData: [] }, { ...idle, isFetching: true }],
+  ])('should, while the %s policies have not answered, tell the activating rows to wait', (_, active, pending) => {
+    mockPoliciesQuery.mockReturnValue(active)
+    mockPendingQuery.mockReturnValue(pending)
+
+    renderHook(() => useSpacePolicies())
+
+    expect(mockUseActivatingPolicies).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ enabled: false }),
+    )
+  })
+
+  it.each([
+    ['answered', { ...idle, currentData: [] }],
+    ['failed', { ...idle, isError: true }],
+  ])(
+    'should, once the active policies answered and the pending policies %s, let the activating rows run',
+    (_, pending) => {
+      mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [] })
+      mockPendingQuery.mockReturnValue(pending)
+
+      renderHook(() => useSpacePolicies())
+
+      expect(mockUseActivatingPolicies).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ enabled: true }),
+      )
+    },
+  )
+
   it("should, when CGW's details of a queued transaction count more signatures than the pending policies, show that count", () => {
     mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockPendingDto({ confirmations: 1 })] })
     const { result: before } = renderHook(() => useSpacePolicies())
