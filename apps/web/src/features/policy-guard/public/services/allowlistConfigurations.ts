@@ -34,6 +34,8 @@ export const requirePolicy = (chainId: string, contract: PolicyEngineContract): 
   return policy
 }
 
+const isNative = (tokenAddress: string): boolean => sameAddress(tokenAddress, ZERO_ADDRESS)
+
 export type Erc20TransferRecipients = { recipients: AllowlistRecipient[]; revoked: string[] }
 
 /** The recipients a token rule allows and the ones it revokes; none for data that is not a recipient list. */
@@ -85,7 +87,7 @@ export const buildAllowlistRemovalConfigurations = ({
   rules: AllowlistRule[]
 }): PolicyConfiguration[] => {
   const removals = rules.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] =>
-    sameAddress(tokenAddress, ZERO_ADDRESS)
+    isNative(tokenAddress)
       ? recipients.map((recipient) => unbind(recipient, NATIVE_TRANSFER_SELECTOR))
       : [
           {
@@ -114,11 +116,13 @@ export const buildAllowlistConfigurations = (chainId: string, rules: AllowlistRu
     throw new Error(ZERO_ADDRESS_RECIPIENT_ERROR)
   }
 
-  const isNative = ({ tokenAddress }: AllowlistRule) => sameAddress(tokenAddress, ZERO_ADDRESS)
-  const tokensFirst = [...rules.filter((rule) => !isNative(rule)), ...rules.filter(isNative)]
+  const tokensFirst = [
+    ...rules.filter(({ tokenAddress }) => !isNative(tokenAddress)),
+    ...rules.filter(({ tokenAddress }) => isNative(tokenAddress)),
+  ]
 
   const configurations = tokensFirst.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] => {
-    if (sameAddress(tokenAddress, ZERO_ADDRESS)) {
+    if (isNative(tokenAddress)) {
       const policy = requirePolicy(chainId, 'NativeTransferPolicy')
 
       return recipients.map((recipient) => ({
@@ -180,7 +184,6 @@ export const buildAllowlistChangeConfigurations = (
 
   const baselineKeys = getAllowlistPairKeys(baseline)
   const desiredKeys = getAllowlistPairKeys(desired)
-  const isNative = (tokenAddress: string) => sameAddress(tokenAddress, ZERO_ADDRESS)
   const tokens = (rules: AllowlistRule[]) =>
     uniqBy(
       rules.map(({ tokenAddress }) => tokenAddress),
