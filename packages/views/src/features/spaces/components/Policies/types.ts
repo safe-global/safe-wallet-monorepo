@@ -120,7 +120,7 @@ export type AllowlistPolicyData = {
 /** How a requested change ended after its request executed. */
 export type AllowlistScheduledClosure = 'applied' | 'cancelled'
 
-/** An executed change waiting out the guard's delay. `create`: the allowlist is not enforced until then. */
+/** An executed change: waiting out the guard's delay, or ended (see `closedAs`). `create`: not enforced until applied. */
 export type AllowlistScheduledChange = {
   operation: 'create' | 'update' | 'remove'
   /** Unix SECONDS `applyConfiguration` is valid from (CGW `readyAt`). */

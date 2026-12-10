@@ -1,7 +1,11 @@
 import type { ReactElement } from 'react'
 import { renderHook } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
-import { mockActiveAllowlist, mockFailedAllowlist } from '../../../../public/utils/allowlistPolicies'
+import {
+  mockActiveAllowlist,
+  mockAllowlistAwaitingGuardRemoval,
+  mockFailedAllowlist,
+} from '../../../../public/utils/allowlistPolicies'
 import RecipientAllowlistFlow from '../../RecipientAllowlistFlow'
 import EditRecipientAllowlistFlow from '../../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../../RecipientAllowlistFlow/utils/allowlistEdit'
@@ -70,6 +74,19 @@ describe('useRequestAllowlistAgain', () => {
     requestAgain(mockFailedAllowlist())?.()
 
     expect((setTxFlow.mock.calls[0][0] as ReactElement).type).toBe(RecipientAllowlistFlow)
+  })
+
+  it('should, when the rules in force wait for the guard to come off, offer no flow for an ended edit', () => {
+    const { requestAgain } = renderRequestAgain([{ ...mockAllowlistAwaitingGuardRemoval(), safe: live.safe }])
+
+    expect(requestAgain(expiredChange('update'))).toBeUndefined()
+  })
+
+  it('should, when no guard enforces the rules in force, offer no flow for an ended removal', () => {
+    const offchain = { ...live, enforcement: { via: 'offchain', source: 'delegates' } } as const
+    const { requestAgain } = renderRequestAgain([offchain])
+
+    expect(requestAgain(expiredChange('remove'))).toBeUndefined()
   })
 
   it('should, when the Safe has no rules in force left to change, offer no flow for an ended edit', () => {

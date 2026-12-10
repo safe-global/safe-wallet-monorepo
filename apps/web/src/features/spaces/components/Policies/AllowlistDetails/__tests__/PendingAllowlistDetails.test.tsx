@@ -58,7 +58,11 @@ const serveSafeNonce = (currentNonce: number) =>
     ),
   )
 
-const renderDetails = (isUnlisted = false, policy: PendingAllowlistPolicy = mockPendingAllowlist()) => {
+const renderDetails = (
+  isUnlisted = false,
+  policy: PendingAllowlistPolicy = mockPendingAllowlist(),
+  onRequestAgain?: () => void,
+) => {
   const setTxFlow = jest.fn()
   const view = renderWithUserEvent(
     <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
@@ -67,6 +71,7 @@ const renderDetails = (isUnlisted = false, policy: PendingAllowlistPolicy = mock
         isUnlisted={isUnlisted}
         requestedConfigurations={requestedConfigurations}
         onClose={jest.fn()}
+        onRequestAgain={onRequestAgain}
       />
     </TxModalContext.Provider>,
   )
@@ -212,5 +217,15 @@ describe('PendingAllowlistDetails', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Another transaction used this nonce, so this one can no longer be executed.',
     )
+  })
+
+  it('should, when the request of a failed row is asked again, start its flow', async () => {
+    mockLinks.mockReturnValue({ viewer: MOCK_VIEWERS.signer })
+    const onRequestAgain = jest.fn()
+
+    const { user } = renderDetails(false, mockFailedAllowlist(), onRequestAgain)
+    await user.click(screen.getByRole('button', { name: 'Request again' }))
+
+    expect(onRequestAgain).toHaveBeenCalledTimes(1)
   })
 })

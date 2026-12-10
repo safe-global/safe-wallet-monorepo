@@ -7,10 +7,9 @@ import {
 import { TxModalContext } from '@/components/tx-flow'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
-import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
+import { removeAllowlistFlowOf } from '../RemoveAllowlistFlow/removeAllowlistFlowOf'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
-import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import { isClosedAllowlistRow } from '../utils/allowlistStatus'
@@ -54,20 +53,8 @@ const AllowlistDetails = ({
   )
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const { chainId, address: safeAddress } = policy.safe
-  const { enforcement } = policy
-
-  const onRemove =
-    enforcement.via === 'guard'
-      ? () =>
-          setTxFlow(
-            <RemoveAllowlistFlow
-              chainId={chainId}
-              safeAddress={safeAddress}
-              guardAddress={enforcement.guardAddress}
-              rules={toAllowlistRules(policy.data.entries)}
-            />,
-          )
-      : undefined
+  const removeFlow = removeAllowlistFlowOf(policy)
+  const onRemove = removeFlow ? () => setTxFlow(removeFlow) : undefined
 
   return (
     <AllowlistDrawer
@@ -83,7 +70,7 @@ const AllowlistDetails = ({
       onRemove={onRemove}
       onRequestAgain={onRequestAgain}
       onRemoveGuard={
-        enforcement.via === 'guard'
+        policy.enforcement.via === 'guard'
           ? () => setTxFlow(<RemoveGuardFlow chainId={chainId} safeAddress={safeAddress} />)
           : undefined
       }

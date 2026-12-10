@@ -333,7 +333,7 @@ describe('Policies page with delayed allowlist requests', () => {
     const drawer = await openRowWithStatus(view, 'Edit', 'Expired')
     await view.user.click(within(drawer).getByRole('button', { name: 'Request again' }))
 
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Allowlist')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Edit policy')
     await waitFor(() => expect(screen.queryByText('Your changes expired')).not.toBeInTheDocument())
     expect(
       screen

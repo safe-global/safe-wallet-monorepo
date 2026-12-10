@@ -760,6 +760,55 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByRole('button', { name: 'Request again' })).toBeDisabled()
     })
 
+    it('should, when the plan of the Workspace does not include policies, disable Request again and ask for the upgrade', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={change('update', -200, -24)}
+          viewer={MOCK_VIEWERS.signer}
+          onRequestAgain={jest.fn()}
+          isLocked
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Request again' })).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to edit or remove the recipient allowlist.')).toBeInTheDocument()
+      expect(screen.queryByText('To make these changes, request them again.')).not.toBeInTheDocument()
+    })
+
+    it('should, when the change was applied, say so and offer no action', () => {
+      const policy = mockAllowlistPolicyWithChange({
+        operation: 'update',
+        appliesAt: at(-200),
+        requestedAt: at(-224),
+        closedAs: 'applied',
+      })
+
+      render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onRequestAgain={jest.fn()} />)
+
+      expect(screen.getByRole('alert')).toHaveTextContent('The change was applied.')
+      expect(screen.queryByRole('button', { name: /Request again|Review transaction/ })).not.toBeInTheDocument()
+    })
+
+    it('should, when the change was cancelled, say so and offer to request it again', async () => {
+      const onRequestAgain = jest.fn()
+      const policy = mockAllowlistPolicyWithChange({
+        operation: 'update',
+        appliesAt: at(-200),
+        requestedAt: at(-224),
+        closedAs: 'cancelled',
+      })
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onRequestAgain={onRequestAgain} />,
+      )
+
+      expect(screen.getByRole('alert')).toHaveTextContent('The change was cancelled. The current rules stay in force.')
+
+      await user.click(screen.getByRole('button', { name: 'Request again' }))
+
+      expect(onRequestAgain).toHaveBeenCalledTimes(1)
+    })
+
     it('leaves the Requested row out when the request time is unknown', () => {
       const policy = mockAllowlistPolicyWithChange({ operation: 'update', appliesAt: at(5), expiresAt: at(173) })
       render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)
@@ -792,6 +841,19 @@ describe('AllowlistDrawer', () => {
       expect(screen.getAllByTestId('allowlist-recipient')).toHaveLength(5)
       expect(screen.queryByText('Removed')).not.toBeInTheDocument()
       expect(document.querySelector('.line-through')).not.toBeInTheDocument()
+    })
+
+    it('should, when the removal was cancelled, list the rules in force without marking any as removed', () => {
+      const nowSeconds = Math.floor(Date.now() / 1_000)
+      const policy = removalOf(
+        mockAllowlistPolicyWithChange({ operation: 'remove', appliesAt: nowSeconds - 86_400, closedAs: 'cancelled' }),
+      )
+
+      render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)
+
+      expect(screen.getByRole('alert')).toHaveTextContent('The change was cancelled.')
+      expect(screen.getAllByTestId('allowlist-recipient')).toHaveLength(5)
+      expect(screen.queryByText('Removed')).not.toBeInTheDocument()
     })
 
     it('should, when the signing window of the removal closed, list the rules in force without marking any as removed', () => {

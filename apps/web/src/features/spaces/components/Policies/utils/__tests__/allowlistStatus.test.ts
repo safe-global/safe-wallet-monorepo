@@ -387,7 +387,7 @@ describe('getAllowlistStatus', () => {
 
     const status = getAllowlistStatus(failed, NOW_MS)
 
-    expect(status).toMatchObject({ state: 'failed', change: 'setup', label: 'Failed', variant: 'destructive' })
+    expect(status).toMatchObject({ state: 'failed', change: 'setup', label: 'Failed', variant: 'secondary' })
   })
 
   it('should, when the signing window of an edit request closed, read edit and expired and say it can no longer be signed', () => {
@@ -405,7 +405,7 @@ describe('getAllowlistStatus', () => {
   })
 
   it.each([
-    ['applied', 'Applied', 'success', 'The change was applied.'],
+    ['applied', 'Applied', 'secondary', 'The change was applied.'],
     ['cancelled', 'Cancelled', 'secondary', 'It was cancelled before it was applied. The current rules stay in force.'],
   ] as const)('should, when an edit was %s, read edit and %s', (closedAs, label, variant, tooltip) => {
     const edit = {

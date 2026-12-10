@@ -10,6 +10,7 @@ import type {
 } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import { flattenSafeAccounts, groupSafeAccounts } from '../../SafeAccountSelector/utils'
+import { isClosedAllowlistRow } from '../../utils/allowlistStatus'
 
 type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
 
@@ -31,14 +32,14 @@ const isWaitingSetup = (policy: AllowlistRow): boolean =>
 const isUnenforced = (policy: AllowlistRow): boolean =>
   policy.status === 'active' && !policy.enabled && !policy.scheduledChange && !policy.awaitingGuardRemoval
 
-/** A failed first setup left no allowlist behind. */
-const isLeftover = (policy: AllowlistRow): boolean => policy.status === 'failed' && policy.operation === 'create'
-
-const allowlistsOf = (policies: readonly Policy[], safe: PolicySafe): AllowlistRow[] =>
-  policies.filter(
+/** An ended request stays only as a record: it holds no allowlist and no change in progress. */
+const allowlistsOf = (policies: readonly Policy[], safe: PolicySafe): AllowlistRow[] => {
+  const nowMs = Date.now()
+  return policies.filter(
     (policy): policy is AllowlistRow =>
-      isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, safe) && !isLeftover(policy),
+      isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, safe) && !isClosedAllowlistRow(policy, nowMs),
   )
+}
 
 /** The Safe's allowlist when it can be edited now: a setup on that Safe becomes its edit. */
 export const findEditableAllowlist = (

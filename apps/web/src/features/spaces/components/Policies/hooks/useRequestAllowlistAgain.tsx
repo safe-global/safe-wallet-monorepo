@@ -9,8 +9,7 @@ import { TxModalContext } from '@/components/tx-flow'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import RecipientAllowlistFlow from '../RecipientAllowlistFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
-import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
-import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
+import { removeAllowlistFlowOf } from '../RemoveAllowlistFlow/removeAllowlistFlowOf'
 
 const findLiveAllowlist = (row: Policy, policies: readonly Policy[]): ActiveAllowlistPolicy | undefined =>
   policies.find(
@@ -36,17 +35,8 @@ export const useRequestAllowlistAgain = (policies: readonly Policy[]): ((row: Po
       if (operation === 'update') {
         return () => setTxFlow(<EditRecipientAllowlistFlow policy={live} requested={row.data.entries} />)
       }
-      const { enforcement } = live
-      if (operation !== 'remove' || enforcement.via !== 'guard') return undefined
-      return () =>
-        setTxFlow(
-          <RemoveAllowlistFlow
-            chainId={live.safe.chainId}
-            safeAddress={live.safe.address}
-            guardAddress={enforcement.guardAddress}
-            rules={toAllowlistRules(live.data.entries)}
-          />,
-        )
+      const removeFlow = operation === 'remove' ? removeAllowlistFlowOf(live) : undefined
+      return removeFlow && (() => setTxFlow(removeFlow))
     },
     [policies, setTxFlow],
   )
