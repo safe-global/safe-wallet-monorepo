@@ -51,16 +51,7 @@ const useSpaceNavigation = (spaceId: string) => {
 
 const noop = () => {}
 
-/**
- * The props of the Workspace reports page.
- *
- * Args:
- *   spaceId: The Workspace whose reports to show.
- *
- * Returns:
- *   The totals of Now and every month end, the breakdown of the opened period, the notices,
- *   and the handlers of the page.
- */
+/** The props of the Workspace reports page. */
 export const useWorkspaceReports = (spaceId: string): ReportsPageProps => {
   const { currentData: reports, error, refetch } = useReportsGetReportsV1Query({ spaceId })
   const openRow = useOpenRow()
