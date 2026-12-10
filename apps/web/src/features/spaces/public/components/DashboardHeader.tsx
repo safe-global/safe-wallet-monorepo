@@ -1,6 +1,6 @@
 import ActionsTray from '@/features/actions-tray/public/components/ActionsTray'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
-import { TotalValueElement } from '@safe-global/views/features/spaces/components/TotalValueElement'
+import { TotalValueElement } from '@safe-global/views/features/spaces/components/TotalValueElement/TotalValueElement'
 
 /**
  * DashboardHeader

@@ -1,15 +1,19 @@
 import type { MetaTransactionData } from '@safe-global/types-kit'
-import type {
-  CreatePolicyConfigurationRequestDto,
-  PolicyConfigurationDto,
-} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 
 export type PolicyConfiguration = PolicyConfigurationDto
 
 /** `tokenAddress` is `ZERO_ADDRESS` for the native currency. */
 export type AllowlistRule = { tokenAddress: string; recipients: string[] }
 
-export type AllowlistSetup = CreatePolicyConfigurationRequestDto & { txs: MetaTransactionData[] }
+/** The configurations a `requestConfiguration(root)` asks the guard for, with their root. */
+export type PolicyConfigurationRequest = { configurations: PolicyConfiguration[]; root: string }
+
+/** `requests` is what CGW must store: empty for a first setup, which configures immediately. */
+export type AllowlistSetup = PolicyConfigurationRequest & {
+  txs: MetaTransactionData[]
+  requests: PolicyConfigurationRequest[]
+}
 
 export type GuardSlot = 'transaction' | 'module'
 

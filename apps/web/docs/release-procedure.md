@@ -70,7 +70,7 @@ A first job, with no secrets, checks four things:
 - the tag `web-vX.Y.Z` does not exist, or it points to the same commit and its GitHub release is still a draft (a re-run);
 - step 2 passed for this commit on this branch.
 
-Then the workflow builds the commit for production and attests the archive in a separate job. Neither job has the release secrets. After that, the publish job waits for a member of the web team to approve it: open the run, then **Review deployments → Approve and deploy**. Only then does it create the signed tag and the GitHub release (generated notes), uploads the files of the attested archive to S3 and starts the Docker image build. A last job, again without the release secrets, completes the Linear release, hands the build to infra and posts in Slack.
+Then the workflow builds the commit for production and attests the archive in a separate job. Neither job has the release secrets. After that, the publish job waits for a member of the web team to approve it. The workflow posts the run link in Slack: open the run, then **Review deployments → Approve and deploy**. Only then does it create the signed tag and the GitHub release (generated notes), uploads the files of the attested archive to S3 and starts the Docker image build. A last job, again without the release secrets, completes the Linear release, hands the build to infra and posts in Slack.
 
 If someone merged into the branch after the sign-off, the check fails. The publish job checks this again after the approval, because the approval can come much later. QA then tests the new head and signs off again. A commit cannot be removed from a release branch: if it is not needed, revert it with a PR, and QA signs off on that new head.
 

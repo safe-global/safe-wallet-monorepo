@@ -39,11 +39,11 @@ yarn turbo run test --filter=...@safe-global/utils     # package + dependents
 
 ### Two TypeScript compilers
 
-`type-check` scripts run the native TypeScript 7 compiler, installed at the root as `@typescript/native` because the pinned Yarn can't install it under its real name; workspaces keep `typescript@5.9` because typescript-eslint, ts-jest, ts-node and Next need a compiler API that TS 7.0 lacks.
+`tsc` and every `type-check` script run the native TypeScript 7 compiler, installed at the root as `@typescript/native`. Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), because typescript-eslint, ts-jest, ts-node and Next need the classic compiler API, which TS 7 doesn't export. This is the setup the [ts-jest TypeScript 7 guide](https://github.com/kulshekhar/ts-jest/blob/HEAD/website/docs/guides/typescript-7.md) recommends.
 
-- `yarn workspace <name> tsc` is 5.9; `yarn workspace <name> type-check` is 7. Use the script.
+- Never declare the real `typescript` package: its `tsc` binary would replace TS 7 in every `type-check`. `yarn.config.cjs` enforces the `typescript6` alias and the exact `type-check` script.
 - tsconfigs must satisfy both: no `baseUrl`, `moduleResolution: node` or `downlevelIteration`; list `types` explicitly (TS 7 doesn't auto-include `node_modules/@types`).
-- The editor uses 5.9 unless repointed, so a TS 7-only error shows green until `type-check` runs.
+- The editor uses TS 6 unless repointed, so a TS 7-only error shows green until `type-check` runs. The `typescript6` shim ships no `tsserver.js`, so `.vscode/settings.json` points `typescript.tsdk` at the real TS 6 package it wraps, `node_modules/@typescript/old/lib`.
 
 ## Code search
 

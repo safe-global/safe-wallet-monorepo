@@ -37,6 +37,34 @@ automatically (see the `notifyutil` enrollment step in
 same enrollment command once per booted simulator. It resets when the simulator
 is erased or cold-booted, so re-run it after that.
 
+### Environment variables for local runs
+
+The `e2e:metro` and `e2e:metro-ios` scripts set `NODE_ENV=test`. In test mode,
+Expo loads `.env.test.local` and `.env`, but not `.env.local`, so the e2e bundle
+gets none of the `EXPO_PUBLIC_*` values from `.env.local`. To use the same values
+as a normal dev build, link the file once and restart Metro:
+
+```bash
+cd apps/mobile && ln -s .env.local .env.test.local
+```
+
+CI does not use these files: EAS sets the values as environment variables.
+
+### Running against a dev build
+
+For fast iteration, run the tests against a dev build. Metro serves the e2e
+bundle, so changes to JS or to test files need no new native build:
+
+```bash
+yarn workspace @safe-global/mobile e2e:metro
+cd apps/mobile && maestro test --env IS_DEV_MODE=true --env APP_ID=global.safe.mobileapp.ios.dev e2e
+```
+
+When the dev launcher shows, `utils/setup/app-start.yml` opens the Metro server
+through a dev-client link that skips the dev menu introduction. The e2e bundle
+hides the dev menu "Tools" button; it stays hidden for that app until you
+reinstall it or clear its data.
+
 ## Structure
 
 ```
