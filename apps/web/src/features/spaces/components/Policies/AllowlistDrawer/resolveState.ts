@@ -10,7 +10,6 @@ import type {
   Viewer,
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import {
-  ACTIVE_CONNECT_HELPER,
   CONNECT_TO_SIGN_LINE,
   connectHelper,
   executeLine,
@@ -20,6 +19,7 @@ import {
 import {
   APPLIED_ON_EXECUTION_LINE,
   CHANGE_IN_PROGRESS_HELPER,
+  EDIT_CONNECT_HELPER,
   LOWER_NONCE_HELPER,
   NOT_A_SIGNER_EDIT_HELPER,
   OUTCOME_TITLE,
@@ -58,7 +58,7 @@ export type ReadyToApplyDrawerState = {
   operation: AllowlistScheduledChange['operation']
   action: 'apply' | 'connect'
   disabled: boolean
-  helper: string
+  helper?: string
 }
 
 /** The apply window closed: the requested root can no longer be applied, only discarded. */
@@ -74,7 +74,7 @@ export type RemoveGuardDrawerState = {
   kind: 'remove-guard'
   action: 'remove-guard' | 'connect'
   disabled: boolean
-  helper: string
+  helper?: string
   bannerTitle: string
   bannerLine2: string
 }
@@ -111,10 +111,21 @@ export type ActiveAllowlistPolicy = AllowlistPolicy & { status: 'active' }
 
 export type AllowlistDrawerPolicy = ActiveAllowlistPolicy | PendingAllowlistPolicy
 
+/** A wallet that is not a signer gets no reason until it is known whether it is a proposer. */
+const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefined =>
+  viewer.isProposer === undefined ? undefined : reason
+
 const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawerState => {
   if (isChangeInProgress) return { kind: 'active', action: 'manage', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
-  if (!viewer.address) return { kind: 'active', action: 'connect', disabled: false, helper: ACTIVE_CONNECT_HELPER }
-  if (!viewer.isSigner) return { kind: 'active', action: 'manage', disabled: true, helper: NOT_A_SIGNER_EDIT_HELPER }
+  if (!viewer.address) return { kind: 'active', action: 'connect', disabled: false, helper: EDIT_CONNECT_HELPER }
+  if (!viewer.isSigner && !viewer.isProposer) {
+    return {
+      kind: 'active',
+      action: 'manage',
+      disabled: true,
+      helper: reasonOnceKnown(viewer, NOT_A_SIGNER_EDIT_HELPER),
+    }
+  }
 
   return { kind: 'active', action: 'manage', disabled: false }
 }
@@ -134,8 +145,13 @@ const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
   } as const
 
   if (!viewer.address) return { ...base, action: 'connect', disabled: false, helper: REMOVE_GUARD_CONNECT_HELPER }
-  if (!viewer.isSigner) {
-    return { ...base, action: 'remove-guard', disabled: true, helper: REMOVE_GUARD_NOT_A_SIGNER_HELPER }
+  if (!viewer.isSigner && !viewer.isProposer) {
+    return {
+      ...base,
+      action: 'remove-guard',
+      disabled: true,
+      helper: reasonOnceKnown(viewer, REMOVE_GUARD_NOT_A_SIGNER_HELPER),
+    }
   }
 
   return { ...base, action: 'remove-guard', disabled: false, helper: APPLY_SIGNER_HELPER }
@@ -148,7 +164,9 @@ const resolveReadyToApply = (
   const base = { kind: 'ready-to-apply', operation } as const
 
   if (!viewer.address) return { ...base, action: 'connect', disabled: false, helper: APPLY_CONNECT_HELPER }
-  if (!viewer.isSigner) return { ...base, action: 'apply', disabled: true, helper: APPLY_NOT_A_SIGNER_HELPER }
+  if (!viewer.isSigner && !viewer.isProposer) {
+    return { ...base, action: 'apply', disabled: true, helper: reasonOnceKnown(viewer, APPLY_NOT_A_SIGNER_HELPER) }
+  }
 
   return { ...base, action: 'apply', disabled: false, helper: APPLY_SIGNER_HELPER }
 }
