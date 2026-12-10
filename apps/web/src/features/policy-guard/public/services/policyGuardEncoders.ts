@@ -195,12 +195,19 @@ const isPolicyGuardCall = (chainId: string, call: MetaTransactionData): boolean 
 export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
   calls.some((call) => isPolicyGuardCall(chainId, call))
 
-/** The roots that the calls request from a known guard, lower-cased and in call order. */
-export const getRequestedRoots = (chainId: string, calls: MetaTransactionData[]): string[] =>
+const getGuardRoots = (
+  getRoot: (call: MetaTransactionData) => string | undefined,
+  chainId: string,
+  calls: MetaTransactionData[],
+): string[] =>
   calls.flatMap((call) => {
-    const root = isPolicyGuardCall(chainId, call) ? getRequestedRoot(call) : undefined
+    const root = isPolicyGuardCall(chainId, call) ? getRoot(call) : undefined
     return root ? [root] : []
   })
+
+/** The roots that the calls request from a known guard, lower-cased and in call order. */
+export const getRequestedRoots = (chainId: string, calls: MetaTransactionData[]): string[] =>
+  getGuardRoots(getRequestedRoot, chainId, calls)
 
 /**
  * Whether the configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules
@@ -211,3 +218,17 @@ export const isRequestedRootMismatch = (
   calls: MetaTransactionData[],
   configurations: PolicyConfiguration[],
 ): boolean => !getRequestedRoots(chainId, calls).includes(getConfigurationRoot(configurations))
+
+/**
+ * Whether a configuration from CGW hashes to none of the roots that the calls withdraw from our guard, so its rules
+ * are not the ones the cancel stops.
+ */
+export const isInvalidatedRootMismatch = (
+  chainId: string,
+  calls: MetaTransactionData[],
+  configurations: PolicyConfiguration[][],
+): boolean => {
+  const roots = getGuardRoots(getInvalidatedRoot, chainId, calls)
+
+  return configurations.some((configuration) => !roots.includes(getConfigurationRoot(configuration)))
+}

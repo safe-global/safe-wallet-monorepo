@@ -7,6 +7,7 @@ import {
   getCallConfigurations,
   getConfigurationRoot,
   getInvalidatedRoot,
+  isInvalidatedRootMismatch,
   isRequestedRootMismatch,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import useChainId from '@/hooks/useChainId'
@@ -20,7 +21,7 @@ export type AllowlistCallsProps = {
   /** What CGW stored for the request, whose calldata carries only its root; a set that does not match is warned about. */
   requestedConfigurations?: PolicyConfiguration[]
   requestLookup?: RequestLookup
-  /** What CGW stored for each root a cancel withdraws; a set is listed only under the root it hashes to. */
+  /** What CGW stored for each root a cancel withdraws: listed under the root it hashes to; a set that matches none is warned about. */
   invalidatedConfigurations?: PolicyConfiguration[][]
   /** Names the request that a root belongs to; with it, each `invalidateRoot` call shows its root. */
   describeRoot?: (root: string) => string | undefined
@@ -54,10 +55,13 @@ const AllowlistCalls = ({
   }
 
   const isRootMismatch = !!requestedConfigurations && isRequestedRootMismatch(chainId, calls, requestedConfigurations)
+  const isCancelMismatch =
+    !!invalidatedConfigurations && isInvalidatedRootMismatch(chainId, calls, invalidatedConfigurations)
 
   return (
     <>
       {isRootMismatch && <ConfigurationMismatchAlert />}
+      {isCancelMismatch && <ConfigurationMismatchAlert of="cancel" />}
       <AllowlistSetupActions
         chainId={chainId}
         safeAddress={safeAddress}
