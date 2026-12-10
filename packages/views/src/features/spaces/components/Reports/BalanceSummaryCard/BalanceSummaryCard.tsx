@@ -2,9 +2,9 @@ import type { ReactElement } from 'react'
 
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { BalanceLineChart } from '../BalanceLineChart/BalanceLineChart'
-import { CopyValueButton } from '../CopyValueButton/CopyValueButton'
-import type { ReportChart } from '../types'
+import { BalanceLineChart } from '@safe-global/views/features/spaces/components/Reports/BalanceLineChart/BalanceLineChart'
+import { CopyValueButton } from '@safe-global/views/features/spaces/components/Reports/CopyValueButton/CopyValueButton'
+import type { ReportChart } from '@safe-global/views/features/spaces/components/Reports/types'
 
 export const SUMMARY_CARD =
   'flex flex-wrap items-end justify-between gap-x-12 gap-y-6 rounded-xl bg-card px-6 pt-5 pb-2.5'

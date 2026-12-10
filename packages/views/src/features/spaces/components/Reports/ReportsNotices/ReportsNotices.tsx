@@ -3,8 +3,13 @@ import type { ReactElement } from 'react'
 import { Alert, AlertAction, AlertSeverityIcon, AlertTitle } from '@safe-global/views/components/ui/alert'
 import { Button } from '@safe-global/views/components/ui/button'
 
-import { BREAKDOWN_ERROR, EXPORT_ERRORS, REFRESH_ERRORS, unreadNoticeTitle } from '../copy'
-import type { ReportsError, UnreadSafeAccounts } from '../types'
+import {
+  BREAKDOWN_ERROR,
+  EXPORT_ERRORS,
+  REFRESH_ERRORS,
+  unreadNoticeTitle,
+} from '@safe-global/views/features/spaces/components/Reports/copy'
+import type { ReportsError, UnreadSafeAccounts } from '@safe-global/views/features/spaces/components/Reports/types'
 
 const ErrorNotice = ({ title }: { title: string }): ReactElement => (
   <Alert variant="destructive">
