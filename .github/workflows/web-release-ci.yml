@@ -88,6 +88,10 @@ jobs:
             names='[to_entries[] | select(.value.result != "success") | .key] | join(", ")'
             failed=$(jq -r "$names" <<< "$NEEDS")
             text="❌ *web-v$version* · failed: $failed at $commit"
+            if [ -n "$PREVIEW_URL" ] && jq -e '.preview.result == "success"' > /dev/null <<< "$NEEDS"; then
+              text+="${nl}The preview is live, so QA can start: <$PREVIEW_URL|Open the preview>"
+              text+="${nl}Step 3 publishes only after Web release 2 passes. Decide how to handle the failure."
+            fi
           fi
           text+="${nl}<$RUN_URL|Web release 2 run>"
           jq -n --arg text "$text" '{text: $text}' |
