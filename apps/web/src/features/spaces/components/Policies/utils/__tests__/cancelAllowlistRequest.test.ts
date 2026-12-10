@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker'
 import {
+  mockActivatingAllowlist,
   mockActiveAllowlist,
   mockAllowlistChangePending,
   mockAllowlistRemovalScheduled,
@@ -115,6 +116,13 @@ describe('getCancelAllowlistRequest', () => {
 
   it('should cancel nothing, when the root of the requested change is not known', () => {
     expect(getCancelAllowlistRequest(mockAllowlistChangePending())).toBeUndefined()
+  })
+
+  it.each([
+    ['waits to be applied', withRoot(mockActivatingAllowlist(), makeRoot())],
+    ['has its apply queued', mockPendingAllowlist({ operation: 'create', step: 'apply', root: makeRoot() })],
+  ])('should cancel nothing, when a new allowlist %s', (_, policy) => {
+    expect(getCancelAllowlistRequest(policy)).toBeUndefined()
   })
 
   it('should cancel nothing, when the allowlist waits for no change', () => {
