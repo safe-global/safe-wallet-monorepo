@@ -9,7 +9,6 @@ import * as useGasLimitModule from '@/hooks/useGasLimit'
 import * as useGasPriceModule from '@/hooks/useGasPrice'
 import * as useChainsModule from '@/hooks/useChains'
 import * as useSafeInfoModule from '@/hooks/useSafeInfo'
-import * as useBalancesModule from '@/hooks/useBalances'
 import * as useTrustedTokenBalancesModule from '@/hooks/loadables/useTrustedTokenBalances'
 import * as useGasTokenCandidatesModule from '../../../hooks/useGasTokenCandidates'
 import * as gatewayApi from '@/store/api/gateway'
@@ -72,12 +71,6 @@ const erc20SafeTx = buildSafeTx({
   to: WETH_ADDRESS,
   value: '0',
   data: WETH_TRANSFER_CALLDATA,
-})
-
-const buildBalances = (items: unknown[] = []): ReturnType<typeof useBalancesModule.default> => ({
-  balances: { fiatTotal: '1000', items: items as never },
-  loaded: true,
-  loading: false,
 })
 
 const mockTrustedBalances = (items: unknown[] | undefined, error?: Error) =>
@@ -786,20 +779,22 @@ describe('useFeesPreview', () => {
         expect(render().result.current.safeHasEnoughGas).toBe(false)
       })
 
-      it('can on Polygon, where the portfolio lists POL as an ERC-20 at 0x…1010 instead of the native token', () => {
-        jest.spyOn(useBalancesModule, 'default').mockReturnValue(
-          buildBalances([
-            {
-              ...nativeBalance,
-              tokenInfo: {
-                ...nativeBalance.tokenInfo,
-                address: '0x0000000000000000000000000000000000001010',
-                type: 'ERC20',
-                symbol: 'POL',
-              },
+      it('can on Polygon, reading the native token from the Transaction Service balances', () => {
+        // As the Transaction Service returns them on Polygon: the native token at the zero address, and POL
+        // again as an ERC-20 at 0x…1010. The portfolio has only the second, which is why the hook doesn't read it.
+        mockTrustedBalances([
+          { ...nativeBalance, tokenInfo: { ...nativeBalance.tokenInfo, symbol: 'MATIC', name: 'Matic' } },
+          {
+            ...nativeBalance,
+            tokenInfo: {
+              ...nativeBalance.tokenInfo,
+              address: '0x0000000000000000000000000000000000001010',
+              type: 'ERC20',
+              symbol: 'POL',
+              name: 'POL',
             },
-          ]),
-        )
+          },
+        ])
 
         expect(render().result.current.safeHasEnoughGas).toBe(true)
       })
