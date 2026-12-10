@@ -51,6 +51,7 @@ import MethodCall from '@/components/transactions/TxDetails/TxData/DecodedData/M
 import { MultisendActionsHeader } from '@/components/transactions/TxDetails/TxData/DecodedData/Multisend'
 import singleTxCss from '@/components/transactions/TxDetails/TxData/DecodedData/SingleTxDecoded/styles.module.css'
 import {
+  ArrowUpRight,
   CircleAlert,
   Building2,
   Check,
@@ -1620,50 +1621,41 @@ const getOpenApprovals = (account?: M2Account): OpenApproval[] =>
 const getRevokeUrl = ({ address, chainId }: M2Account): string =>
   `https://revoke.cash/address/${address}?chainId=${chainId}`
 
-/** The Safe's open approvals, before anything else can be set up: revoke them, then check again. */
-const OpenApprovals = ({ account, approvals }: { account: M2Account; approvals: OpenApproval[] }): ReactElement => (
+/** The warning that the Safe may have open approvals, before anything else can be set up. */
+const OpenApprovals = ({ account }: { account: M2Account }): ReactElement => (
   <div className="flex flex-col gap-4" data-m2-new="New · Open approvals">
     <M2Alert
       tone="warning"
-      title={`We recommend revoking ${approvals.length === 1 ? 'this approval' : `these ${approvals.length} approvals`}`}
-      description={`${approvals.length === 1 ? 'This contract' : 'These contracts'} can take tokens from ${account.name}, and the allowlist can't stop them.`}
+      title="Your Safe may have open approvals"
+      description={
+        <>
+          Make sure to revoke them all before proceeding
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label="About open approvals"
+                  className="ml-1 inline-flex cursor-pointer align-[-2px] text-muted-foreground hover:text-foreground"
+                />
+              }
+            >
+              <Info className="size-3.5" aria-hidden />
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">
+              The allowlist only works as expected for a token when all approvals for that token on this chain are
+              revoked.
+            </TooltipContent>
+          </Tooltip>
+        </>
+      }
+      action={
+        <ExternalLink href={getRevokeUrl(account)} mode="button" noIcon>
+          Revoke approvals
+          <ArrowUpRight aria-hidden />
+        </ExternalLink>
+      }
     />
-    <GroupSurface
-      title="Open approvals"
-      description="Contracts this Safe account has allowed to spend its tokens."
-      markNew="New · Open approvals list"
-    >
-      <div className="flex flex-col gap-2">
-        {approvals.map(({ token, spender, spenderAddress, allowance }) => {
-          const tokenInfo = POPULAR_TOKENS.find(({ symbol }) => symbol === token)
-          return (
-            <ItemSurface key={`${token}:${spenderAddress}`}>
-              <div className="flex items-center gap-3">
-                <img src={tokenInfo?.logoUri} alt="" className="size-8 shrink-0 rounded-full" />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <Typography variant="paragraph-small-medium">
-                    {token} · {spender}
-                  </Typography>
-                  <MutedLine>
-                    <span className="font-mono">
-                      {spenderAddress.slice(0, 6)}...{spenderAddress.slice(-4)}
-                    </span>
-                  </MutedLine>
-                </div>
-                <Badge variant="outline" size="status" shape="status">
-                  {allowance}
-                </Badge>
-              </div>
-            </ItemSurface>
-          )
-        })}
-      </div>
-    </GroupSurface>
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <ExternalLink href={getRevokeUrl(account)} mode="button">
-        Revoke on revoke.cash
-      </ExternalLink>
-    </div>
   </div>
 )
 
@@ -1698,7 +1690,6 @@ const CreateStep = ({
   const hasRecipient = getShownRecipients(choices, account).some((recipient) => recipient.selected)
   const hasToken = getAllowedTokens(choices, account).length > 0
   const tokensRef = useRef<HTMLElement>(null)
-  const approvals = getOpenApprovals(account)
   const heldTokens = getAccountTokens(account)
   const pickerTokens = [
     ...heldTokens,
@@ -1757,7 +1748,7 @@ const CreateStep = ({
         {!account && !isEditMode ? null : account && isBlockingPreflight(preflight) ? (
           <PreflightFailure preflight={preflight} />
         ) : account && showsApprovals ? (
-          <OpenApprovals account={account} approvals={approvals} />
+          <OpenApprovals account={account} />
         ) : !isEditMode ? (
           <div className="flex min-w-0 flex-col gap-4" data-m2-new="Prototype 3 · Token and recipient pickers">
             <TokensPicker
