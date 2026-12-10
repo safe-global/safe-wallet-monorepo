@@ -230,6 +230,20 @@ test('plans no shards when every selected spec needs extra flags', () => {
   ])
 })
 
+test('leaves out the specs that need a flag the mode has off when flag groups are off, as a release does', () => {
+  const registry = { 'e2e/send.spec.ts': {}, 'e2e/guard.spec.ts': { flags: ['ALLOWANCE_GUARD'] } }
+  const pending = { ...production, 11155111: [...production[11155111], 'ALLOWANCE_GUARD'] }
+  const env = flagEnv('production,production+pending', { production, 'production+pending': pending })
+  assert.deepEqual(planMatrix(1, { ...env, SAFE_E2E_FLAG_GROUPS: 'off' }, registry).include, [
+    { name: '1', shard: 1, total: 1, flagMode: 'production', specs: 'e2e/send\\.spec\\.ts' },
+    { name: 'next1', shard: 1, total: 1, flagMode: 'production+pending' },
+  ])
+  assert.deepEqual(
+    planMatrix(1, env, registry).include.map((entry) => entry.name),
+    ['1', 'flags1', 'next1'],
+  )
+})
+
 test('runs a release a second time with the pending flags only when they change the forks', () => {
   const registry = { 'e2e/send.spec.ts': {} }
   const modes = 'production,production+pending'

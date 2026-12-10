@@ -21,12 +21,13 @@ import SafenetLogo from '@/public/images/safenet/safenet-logo.svg'
 import accordionCss from '@/components/tx/ColorCodedTxAccordion/styles.module.css'
 import { STATUS_PRESENTATION, UNAVAILABLE_PRESENTATION } from '../statusPresentation'
 import { explainFailure, isWarningRisk, summariseRejection, type RejectionSummary } from '../summariseRejection'
-import { useSafenetDisplayStatus, type ShownUnavailableReason } from '../useSafenetDisplayStatus'
+import { useSafenetDisplayStatus, type ShownUnavailableReason } from '../public/hooks/useSafenetDisplayStatus'
 import { useSafenetLinks, type SafenetLinks } from '../useSafenetLinks'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
 import { detailsSignerRole } from '../safenetSignerRole'
 import { useTrackSafenetChecked } from '../useTrackSafenetChecked'
+import { SafenetCheckLocation } from '@/services/analytics/mixpanel-events'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { SAFENET_ATTESTATION_LINK_LABEL, SAFENET_EXPLORER_LINK_LABEL, SafenetOutboundLink } from './SafenetLinks'
 import { SafenetDetailsPanel, SafenetDetailsPanelStack } from './SafenetBlocks'
@@ -324,9 +325,11 @@ const SafenetDetailsCard = ({
     identity: { chainId, safeAddress, safeTxHash },
     publicStatus: display?.publicStatus,
     unavailableReason: display && 'unavailableReason' in display ? display.unavailableReason : undefined,
+    attestationStatus: snapshot?.attestation.status,
     events: snapshot?.events,
     snapshotTxHash: snapshot?.safeTxHash,
     signerRole: detailsSignerRole(executionInfo, wallet?.address, isQueued),
+    location: SafenetCheckLocation.TRANSACTION_DETAILS,
     isShown: !!display,
   })
 
