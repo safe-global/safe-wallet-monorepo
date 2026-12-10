@@ -36,6 +36,10 @@ Config Service diffs against when seeding/verifying `Feature` rows for a release
    `PORTFOLIO_ENDPOINT` and `POSITIONS`. The question of
    E2E coverage comes later, in the PR that releases the flag.
 
+## Removing a flag
+
+When the code stops reading a flag, remove its entry here and from `test-chain-features.json` in the same PR. The sync test fails on a declared flag that nothing reads.
+
 ## Releasing a flag
 
 A flag with `"enabled": false` is off everywhere: reconcile does not create its

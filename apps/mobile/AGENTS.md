@@ -9,7 +9,7 @@ Mobile-specific guidance for the Expo/React Native app under `apps/mobile/`. For
 - **Component Structure** – Follow container/presentation pattern. See [docs/code-style.md](docs/code-style.md) for detailed component organization.
 - **Font Management** – Use the configured DM Sans font family. Custom icons go through `SafeFontIcon` component.
 - **Expo Plugins** – Custom Expo config plugins are in the `expo-plugins/` directory.
-- **Feature flags** – Read a flag with `useHasFeature` from `src/hooks/useHasFeature.ts`, passing a key from `FEATURES` (`@safe-global/utils/utils/chains`). Declare every flag that mobile code reads in `config/remote-config.json`, and remove it there when the code stops reading it; `config/remote-config.test.ts` fails otherwise. A new mobile-only flag starts with `"enabled": false` until a separate PR releases it. A flag shared with web copies the web entry. A flag that mobile reads only inside `packages/utils` also goes in `KEYS_READ_IN_SHARED_MODULES` in that test ([config/README.md](config/README.md)).
+- **Feature flags** – Read a flag with `useHasFeature` from `src/hooks/useHasFeature.ts`, passing a key from `FEATURES` (`@safe-global/utils/utils/chains`). Declare every flag that mobile code reads in `config/remote-config.json`; `config/remote-config.test.ts` fails otherwise. Follow [config/README.md](config/README.md) to add or remove a flag: it has the rules for a mobile-only flag, a flag shared with web, and a flag read only inside `packages/utils`.
 
 ## Non-obvious commands
 
