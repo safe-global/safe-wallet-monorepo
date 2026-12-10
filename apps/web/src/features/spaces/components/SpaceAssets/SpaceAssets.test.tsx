@@ -227,6 +227,16 @@ describe('SpaceAssets', () => {
       expect(push).toHaveBeenCalledWith(expect.stringContaining(`safe=${ETHEREUM.shortName}:${treasury}`))
     })
 
+    it('opens a Safe once when its name link is clicked', async () => {
+      const push = jest.fn()
+      const { user } = renderWithUserEvent(<SpaceAssets />, { routerProps: { push } })
+
+      await user.click(screen.getByRole('button', { name: /ETH token/ }))
+      await user.click(screen.getByRole('link', { name: 'Treasury' }))
+
+      expect(push).toHaveBeenCalledTimes(1)
+    })
+
     it('closes an open token when its row is clicked again', async () => {
       const { user } = renderWithUserEvent(<SpaceAssets />)
 
@@ -614,8 +624,7 @@ describe('SpaceAssets', () => {
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 
-  it('lists a Safe whose portfolio failed in the alert, notes it under the totals and reloads it', async () => {
-    const refetch = jest.fn()
+  it('lists a Safe whose positions failed in the alert and notes it under the totals', async () => {
     givenSpaceSafes({ address: treasury, chainId: '1' }, { address: ops, chainId: '1' })
     givenAssets({
       [`1:${treasury}`]: loaded(token('ETH', '10')),
@@ -623,19 +632,16 @@ describe('SpaceAssets', () => {
         ...loaded(token('USDC', '5')),
         protocols: undefined,
         positionsError: new Error('Portfolio unreachable'),
-        refetch,
       },
     })
 
     const { user } = renderWithUserEvent(<SpaceAssets />)
     await user.click(screen.getByTestId('unavailable-safes-alert'))
     const listed = within(unavailableSafes()).getAllByRole('listitem')
-    await user.click(screen.getByRole('button', { name: 'Reload' }))
 
     expect(listed).toHaveLength(1)
     expect(listed[0]).toHaveTextContent(shortenAddress(ops))
     expect(totals().getByText(/couldn.t be loaded/)).toBeInTheDocument()
-    expect(refetch).toHaveBeenCalledTimes(1)
   })
 
   it('leaves a Safe that is loading or not deployed out of the alert', async () => {
