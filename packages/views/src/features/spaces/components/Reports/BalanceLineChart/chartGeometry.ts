@@ -1,4 +1,4 @@
-import type { ReportChart, ReportChartPoint } from '../types'
+import type { ReportChart, ReportChartPoint } from '@safe-global/views/features/spaces/components/Reports/types'
 
 const PLOT_HEIGHT = 84
 const PLOT_COLUMN = 100

@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/comp
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
 
-import type { ReportChart } from '../types'
+import type { ReportChart } from '@safe-global/views/features/spaces/components/Reports/types'
 
 /** Up to 6 month ends and Now, oldest on the left. Hover shows the date and total; click opens that row. */
 export const BalanceLineChart = ({
