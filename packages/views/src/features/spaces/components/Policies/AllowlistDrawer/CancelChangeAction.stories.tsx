@@ -32,6 +32,8 @@ export const PlanWithoutPolicies: Story = {
   args: { disabled: true, hint: 'Upgrade to Business to cancel the edit.' },
 }
 
+export const DisabledWithoutHint: Story = { args: { disabled: true } }
+
 export const NoWallet: Story = {
   args: { label: 'Connect wallet', hint: 'Connect a signer or proposer wallet to cancel the edit.' },
 }
