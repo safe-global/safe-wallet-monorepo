@@ -1,5 +1,5 @@
 import type { AddressInfo, TokenInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { QueueTxParty, QueueTxValue } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxParty, QueueTxValue } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
 import type { NativeCurrency } from '../types'
 

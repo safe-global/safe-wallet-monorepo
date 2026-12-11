@@ -2,8 +2,8 @@ import { memo, useCallback, type ReactElement } from 'react'
 import {
   QueueTxDrawerContent,
   type QueueTxDrawerContentProps,
-  type QueueTxParty,
-} from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/QueueTxDrawer'
+import type { QueueTxParty } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { useHnQueueAssessmentResult } from '@/features/hypernative/public/hooks/useHnQueueAssessmentResult'
 import { useHypernativeOAuth } from '@/features/hypernative/public/hooks/useHypernativeOAuth'
 import { useShowHypernativeAssessment } from '@/features/hypernative/public/hooks/useShowHypernativeAssessment'
@@ -16,10 +16,10 @@ import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
 import { getNonce, type SignerWallets } from '../../utils'
 import { useIsNonceExecutingElsewhere } from '../../PendingRowAction'
-import { getSimulationCheck, useDrawerSimulation } from '../hooks/useDrawerSimulation'
+import { getSimulationCheck, useDrawerSimulation, type DrawerSimulationState } from '../hooks/useDrawerSimulation'
 import { useQueueTxDrawerModel } from '../hooks/useQueueTxDrawerModel'
 import type { QueueTxEntry } from '../types'
-import { getActionHint, getDrawerAction } from '../utils/actions'
+import { getActionHint, getDrawerAction, type DrawerAction } from '../utils/actions'
 import { getDrawerLink } from '../utils/link'
 import { getNotify, withNotify } from '../utils/notify'
 import { getHypernativeCheck, getSecurityVerdict, type CheckState } from '../utils/security'
@@ -29,6 +29,26 @@ import DrawerPrimaryAction from './DrawerPrimaryAction'
 import DrawerSimulation from './DrawerSimulation'
 
 const renderHexData = (hex: string) => <HexEncodedData hexData={hex} />
+
+/** The checks that count toward the Security verdict. Safenet isn't counted: it has no result yet */
+const getSecurityChecks = ({
+  showHypernative,
+  isAuthenticated,
+  assessment,
+  simulation,
+}: {
+  showHypernative: boolean
+  isAuthenticated: boolean
+  assessment: Parameters<typeof getHypernativeCheck>[0]
+  simulation: DrawerSimulationState
+}): CheckState[] => [
+  ...(showHypernative ? [isAuthenticated ? getHypernativeCheck(assessment) : ('notRun' as const)] : []),
+  getSimulationCheck(simulation),
+]
+
+/** Whether the action has a button: expired and blocked have none, and go-to needs the transaction to open */
+const hasPrimaryAction = (action: DrawerAction, onGoTo?: () => void): boolean =>
+  action.kind !== 'expired' && action.kind !== 'blocked' && (action.kind !== 'goTo' || !!onGoTo)
 
 type ScopedQueueTxDrawerContentProps = Pick<
   QueueTxDrawerContentProps,
@@ -60,11 +80,7 @@ const ScopedQueueTxDrawerContent = ({
   const assessment = useHnQueueAssessmentResult(safeTxHash)
   const { isAuthenticated } = useHypernativeOAuth()
   const simulation = useDrawerSimulation(details)
-  // Safenet isn't counted: it has no result yet
-  const checks: CheckState[] = [
-    ...(showHypernative ? [isAuthenticated ? getHypernativeCheck(assessment) : ('notRun' as const)] : []),
-    getSimulationCheck(simulation),
-  ]
+  const checks = getSecurityChecks({ showHypernative, isAuthenticated, assessment, simulation })
 
   const action = getDrawerAction({
     tx,
@@ -77,7 +93,7 @@ const ScopedQueueTxDrawerContent = ({
     nonceTaken,
   })
   const onGoTo = model.conflicts.runsAfter?.onOpen
-  const hasPrimary = action.kind !== 'expired' && action.kind !== 'blocked' && (action.kind !== 'goTo' || !!onGoTo)
+  const hasPrimary = hasPrimaryAction(action, onGoTo)
 
   const renderParty = useCallback(
     (party: QueueTxParty, options?: { inline?: boolean; tag?: string }) => (

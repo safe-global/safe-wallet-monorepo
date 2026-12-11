@@ -21,6 +21,11 @@ const SetupLink = (): ReactElement => {
   )
 }
 
+const getResultLabel = (success: boolean): string => (success ? 'Simulation successful' : 'Simulation failed')
+
+const getErrorMessage = (ownTenderly: boolean): string =>
+  ownTenderly ? 'Simulation failed. Check your Tenderly API URL and access token.' : "The simulation couldn't run"
+
 /** The Simulation row of the Security section: a button, its outcome, or why it can't run */
 const DrawerSimulation = ({ state }: { state: DrawerSimulationState }): ReactElement => {
   switch (state.kind) {
@@ -44,17 +49,9 @@ const DrawerSimulation = ({ state }: { state: DrawerSimulationState }): ReactEle
         </Button>
       )
     case 'done':
-      return (
-        <ExternalLink href={state.link}>{state.success ? 'Simulation successful' : 'Simulation failed'}</ExternalLink>
-      )
+      return <ExternalLink href={state.link}>{getResultLabel(state.success)}</ExternalLink>
     case 'error':
-      return (
-        <Muted>
-          {state.ownTenderly
-            ? 'Simulation failed. Check your Tenderly API URL and access token.'
-            : "The simulation couldn't run"}
-        </Muted>
-      )
+      return <Muted>{getErrorMessage(state.ownTenderly)}</Muted>
   }
 }
 

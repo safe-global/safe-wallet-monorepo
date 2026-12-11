@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react'
 import type { SectionsState } from '../../types'
-import { PanelSection, useSectionOpen } from '../../components/Panel'
-import { renderRows, type RenderParty } from '../../components/RowValue'
+import { PanelSection } from '../../components/Panel/Panel'
+import { useSectionOpen } from '../../components/Panel/useSectionOpen'
+import { renderRows } from '../../components/RowValue/rows'
+import type { RenderParty } from '../../components/RowValue/RowValue'
 import type { SwapOrderSectionProps } from '../types'
 
 const SwapOrderSection = ({

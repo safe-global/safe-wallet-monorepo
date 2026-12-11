@@ -14,9 +14,12 @@ const hasOverlay = (): boolean =>
   !!document.querySelector('[role="menu"]') ||
   Array.from(document.querySelectorAll('[aria-modal="true"]')).some((dialog) => !dialog.querySelector(DRAWER))
 
+const isShortcutOrHandled = (event: KeyboardEvent): boolean =>
+  event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey
+
 /** A key for the drawer: typed with the focus in it, not into a field, and no browser or system shortcut */
 const isOwnKey = (event: KeyboardEvent): boolean => {
-  if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return false
+  if (isShortcutOrHandled(event)) return false
   const target = event.target
   if (!(target instanceof HTMLElement) || !isInDrawer(target)) return false
   return !(target.isContentEditable || target.closest(FIELDS)) && !hasOverlay()

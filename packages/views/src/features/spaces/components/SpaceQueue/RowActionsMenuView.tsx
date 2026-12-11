@@ -61,6 +61,20 @@ type RowActionsMenuViewProps = {
   labelled?: { variant: 'outline' | 'ghost' }
 }
 
+const MenuTrigger = ({ nonce, labelled }: Pick<RowActionsMenuViewProps, 'nonce' | 'labelled'>): ReactElement =>
+  labelled ? (
+    <DropdownMenuTrigger render={<Button variant={labelled.variant} />}>
+      More actions
+      <ChevronDown />
+    </DropdownMenuTrigger>
+  ) : (
+    <DropdownMenuTrigger
+      render={<Button variant="ghost" size="icon-xs" aria-label={`More actions for #${nonce ?? ''}`} />}
+    >
+      <MoreHorizontal />
+    </DropdownMenuTrigger>
+  )
+
 const RowActionsMenuView = ({
   nonce,
   canReplace,
@@ -76,18 +90,7 @@ const RowActionsMenuView = ({
   labelled,
 }: RowActionsMenuViewProps): ReactElement => (
   <DropdownMenu>
-    {labelled ? (
-      <DropdownMenuTrigger render={<Button variant={labelled.variant} />}>
-        More actions
-        <ChevronDown />
-      </DropdownMenuTrigger>
-    ) : (
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-xs" aria-label={`More actions for #${nonce ?? ''}`} />}
-      >
-        <MoreHorizontal />
-      </DropdownMenuTrigger>
-    )}
+    <MenuTrigger nonce={nonce} labelled={labelled} />
     <DropdownMenuContent
       align={labelled ? 'center' : 'end'}
       className={labelled ? 'w-auto min-w-56 whitespace-nowrap' : undefined}

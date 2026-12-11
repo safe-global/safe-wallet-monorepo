@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
 import type { QueueTxConflicts, QueueTxRow } from '../../types'
-import { LEADING_GRID, PanelLinkRow, PanelRow } from '../Panel'
+import { LEADING_GRID, PanelLinkRow, PanelRow } from '../Panel/Panel'
 import RowValue, { type RenderParty } from '../RowValue/RowValue'
 
 const RunsAfter = ({ runsAfter }: { runsAfter: NonNullable<QueueTxConflicts['runsAfter']> }): ReactElement => {

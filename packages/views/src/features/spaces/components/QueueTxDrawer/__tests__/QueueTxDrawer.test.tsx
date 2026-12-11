@@ -4,7 +4,7 @@ import QueueTxDrawer, {
   QueueTxDrawerLoadError,
   QueueTxDrawerLoading,
   type QueueTxDrawerContentProps,
-} from '..'
+} from '../QueueTxDrawer'
 import {
   baseModel,
   conflictsModel,

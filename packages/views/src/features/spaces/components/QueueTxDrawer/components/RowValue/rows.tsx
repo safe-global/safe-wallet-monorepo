@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import type { QueueTxRow, QueueTxSecurityIssue, QueueTxSeverity } from '../../types'
-import { PanelRow } from '../Panel'
+import { PanelRow } from '../Panel/Panel'
 import RowValue, { type RenderParty } from './RowValue'
 
 const TAG_VARIANTS: Record<QueueTxSeverity, 'destructive' | 'warning' | 'outline' | 'success'> = {

@@ -61,6 +61,35 @@ const toRows = (signatures: QueueTxSignatures): DrawerSignatureRow[] =>
         },
   )
 
+const ShareLinkButton = ({ linkCopied, onCopyLink }: { linkCopied: boolean; onCopyLink: () => void }): ReactElement => (
+  <Tooltip>
+    <TooltipTrigger
+      render={
+        <Button
+          variant="ghost-muted"
+          size="icon-sm"
+          aria-label={linkCopied ? 'Transaction link copied' : 'Share transaction link'}
+          onClick={onCopyLink}
+        />
+      }
+    >
+      {linkCopied ? <Check /> : <Share2 />}
+    </TooltipTrigger>
+    <TooltipContent>{linkCopied ? 'Link copied' : 'Copy link to share'}</TooltipContent>
+  </Tooltip>
+)
+
+const FooterActions = ({ primary, menu }: { primary?: ReactNode; menu?: ReactNode }): ReactElement | null => {
+  if (!primary && !menu) return null
+  return (
+    <DrawerActions
+      // The app's action buttons sit inside their own wrappers, so the cell stretches the button itself
+      primary={<div className="min-w-0 [&_button]:w-full">{primary ?? menu}</div>}
+      secondary={primary ? menu : undefined}
+    />
+  )
+}
+
 export type QueueTxDrawerFooterProps = {
   signatures: QueueTxSignatures
   hint?: string
@@ -100,34 +129,12 @@ const QueueTxDrawerFooter = ({
             signatures.note
           )
         }
-        actions={
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost-muted"
-                  size="icon-sm"
-                  aria-label={linkCopied ? 'Transaction link copied' : 'Share transaction link'}
-                  onClick={onCopyLink}
-                />
-              }
-            >
-              {linkCopied ? <Check /> : <Share2 />}
-            </TooltipTrigger>
-            <TooltipContent>{linkCopied ? 'Link copied' : 'Copy link to share'}</TooltipContent>
-          </Tooltip>
-        }
+        actions={<ShareLinkButton linkCopied={linkCopied} onCopyLink={onCopyLink} />}
       />
     }
     hint={hint}
   >
-    {(primary || menu) && (
-      <DrawerActions
-        // The app's action buttons sit inside their own wrappers, so the cell stretches the button itself
-        primary={<div className="min-w-0 [&_button]:w-full">{primary ?? menu}</div>}
-        secondary={primary ? menu : undefined}
-      />
-    )}
+    <FooterActions primary={primary} menu={menu} />
   </DrawerFooter>
 )
 

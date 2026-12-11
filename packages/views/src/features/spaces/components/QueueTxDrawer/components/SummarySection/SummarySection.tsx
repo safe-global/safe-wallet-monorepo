@@ -3,8 +3,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/componen
 import { Badge, BadgeDot } from '@safe-global/views/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import type { QueueTxConflicts, QueueTxSecurityIssue, QueueTxStatus, QueueTxSummary, SectionsState } from '../../types'
-import { PanelRow, PanelSection, useSectionOpen } from '../Panel'
-import { renderRows, type RenderParty } from '../RowValue'
+import { PanelRow, PanelSection } from '../Panel/Panel'
+import { useSectionOpen } from '../Panel/useSectionOpen'
+import { renderRows } from '../RowValue/rows'
+import type { RenderParty } from '../RowValue/RowValue'
 import { renderNonceRows } from './nonceConflicts'
 
 const StatusChip = ({ status }: { status: QueueTxStatus }): ReactElement => (

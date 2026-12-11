@@ -1,5 +1,8 @@
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { QueueTxNotify, QueueTxSignatures } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type {
+  QueueTxNotify,
+  QueueTxSignatures,
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { getMemberDisplayName } from '../../../../public/hooks/useSpaceMembers'
 

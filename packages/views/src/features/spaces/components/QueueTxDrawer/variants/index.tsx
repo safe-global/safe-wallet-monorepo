@@ -1,9 +1,9 @@
 import type { ReactElement } from 'react'
 import type { SectionsState } from '../types'
-import type { RenderParty } from '../components/RowValue'
-import BatchSection from './BatchSection'
-import ContractCallSection from './ContractCallSection'
-import SwapOrderSection from './SwapOrderSection'
+import type { RenderParty } from '../components/RowValue/RowValue'
+import BatchSection from './BatchSection/BatchSection'
+import ContractCallSection from './ContractCallSection/ContractCallSection'
+import SwapOrderSection from './SwapOrderSection/SwapOrderSection'
 import { TypeSectionKind, type TypeSectionProps } from './types'
 
 type Shared = { sections: SectionsState; renderParty: RenderParty }
