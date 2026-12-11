@@ -54,6 +54,7 @@ export const playwrightSpecs = {
   'e2e/workspace-safe-spending-limit.spec.ts': { flags: ['SPENDING_LIMIT'] },
   'e2e/workspace-pending-transactions.spec.ts': { chains: [1, 137], flags: ['SPACE_TRANSACTIONS'] },
   'e2e/workspace-assets.spec.ts': { chains: [1], flags: ['SPACE_ASSETS'] },
+  'e2e/workspace-reports.spec.ts': { chains: [1], flags: ['WORKSPACE_REPORTS'] },
   'e2e/workspace-notes.spec.ts': { flags: ['SPACE_TRANSACTIONS', 'TX_NOTES', 'WORKSPACE_NOTES'] },
   'e2e/tx-history-filter.spec.ts': { flags: ['OUTGOING_TRANSFERS_FILTER'] },
   'e2e/portfolio.spec.ts': {

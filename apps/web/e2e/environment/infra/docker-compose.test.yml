@@ -711,6 +711,7 @@ services:
       # Journeys register indexer state after the transaction executes, so a cached answer from before must not stay.
       POLICY_INDEXER_EXPIRE_TIME_SECONDS: '2'
       FF_GUARD_POLICIES: 'true'
+      FF_WORKSPACE_REPORTS: 'true'
       # The portfolio, the positions and the Safe overviews come from Zerion, as on staging. Testnets keep the
       # Transaction Service. Without a rate limit, a fast run does not push the overviews onto their fallback.
       FF_ZERION_ENABLED: 'true'

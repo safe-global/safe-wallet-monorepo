@@ -115,6 +115,8 @@ export const ROUTES = {
   spacesPolicies: '/spaces/policies',
   spacesTransactions: '/spaces/transactions',
   spacesAssets: '/spaces/assets',
+  spacesReports: '/spaces/reports',
+  spacesSettingsGeneral: '/spaces/settings/general',
   welcomeAccounts: '/welcome/accounts',
   balances: '/balances',
   balancesNfts: '/balances/nfts',
