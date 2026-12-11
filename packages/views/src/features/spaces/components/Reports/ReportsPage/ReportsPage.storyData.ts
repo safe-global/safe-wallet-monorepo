@@ -45,39 +45,41 @@ const OLD_TREASURY = '0xbeEF0000000000000000000000000000000071c3'
 
 const safeHref = (network: ChainInfo, address: string): string => `/home?safe=${network.shortName}:${address}`
 
+const treasuryLine = (rowId: string): ReportSafeLine => ({
+  id: `${rowId}|0x7443`,
+  name: 'Treasury main',
+  address: '0x7443...5289',
+  fullAddress: TREASURY,
+  networks: [ETHEREUM, ARBITRUM],
+  networkLabel: '2 networks',
+  change: up('$301,840.22', '2.6%'),
+  balance: '$11,904,220.18',
+  balanceCopyValue: '11904220.18',
+  isUnavailable: false,
+  isPartial: false,
+  isRemoved: false,
+  networkLines: [
+    {
+      id: `${rowId}|0x7443|1`,
+      network: ETHEREUM,
+      change: up('$288,012.40', '2.6%'),
+      balance: '$11,522,135.03',
+      balanceCopyValue: '11522135.03',
+      safeHref: safeHref(ETHEREUM, TREASURY),
+    },
+    {
+      id: `${rowId}|0x7443|42161`,
+      network: ARBITRUM,
+      change: up('$13,827.82', '3.8%'),
+      balance: '$382,085.15',
+      balanceCopyValue: '382085.15',
+      safeHref: safeHref(ARBITRUM, TREASURY),
+    },
+  ],
+})
+
 const safeLines = (rowId: string, unavailableName?: string): ReportSafeLine[] => [
-  {
-    id: `${rowId}|0x7443`,
-    name: 'Treasury main',
-    address: '0x7443...5289',
-    fullAddress: TREASURY,
-    networks: [ETHEREUM, ARBITRUM],
-    networkLabel: '2 networks',
-    change: up('$301,840.22', '2.6%'),
-    balance: '$11,904,220.18',
-    balanceCopyValue: '11904220.18',
-    isUnavailable: false,
-    isPartial: false,
-    isRemoved: false,
-    networkLines: [
-      {
-        id: `${rowId}|0x7443|1`,
-        network: ETHEREUM,
-        change: up('$288,012.40', '2.6%'),
-        balance: '$11,522,135.03',
-        balanceCopyValue: '11522135.03',
-        safeHref: safeHref(ETHEREUM, TREASURY),
-      },
-      {
-        id: `${rowId}|0x7443|42161`,
-        network: ARBITRUM,
-        change: up('$13,827.82', '3.8%'),
-        balance: '$382,085.15',
-        balanceCopyValue: '382085.15',
-        safeHref: safeHref(ARBITRUM, TREASURY),
-      },
-    ],
-  },
+  treasuryLine(rowId),
   {
     id: `${rowId}|0x9f1c`,
     name: 'Revenue inflows',
