@@ -57,6 +57,15 @@ export const DisabledWithHint: Story = {
   },
 }
 
+/** The action waits for a check that is still running, which the note under it names. */
+export const DisabledWithNote: Story = {
+  args: {
+    actionLabel: 'Review transaction',
+    disabled: true,
+    note: "Checking the Safe's queue…",
+  },
+}
+
 /** What the action offers is not known until the policy loads. */
 export const Loading: Story = {
   render: () => <PolicyDrawerActionsSkeleton />,

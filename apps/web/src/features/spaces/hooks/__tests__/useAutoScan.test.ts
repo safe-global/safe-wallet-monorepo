@@ -57,6 +57,7 @@ const mkContext = (): ScanContext => ({
   chainSupportsRecovery: false,
   chainSupportsHypernative: false,
   chainSupportsTransactionScanning: false,
+  chainSupportsRecipientAllowlist: false,
   isMultichain: false,
   multichainSignersConsistent: true,
   multichainDeviatingChains: [],

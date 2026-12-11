@@ -79,6 +79,23 @@ jest.mock('@/features/spending-limits/public/components/SpendingLimitRow', () =>
 
 const USDC_ADDRESS = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
 
+const mockSanctionsOracle = () => {
+  const sanctionsCheck = { done: false }
+  server.use(
+    http.post('https://ethereum.publicnode.com/', async ({ request }) => {
+      const body = (await request.json()) as { id: number } | Array<{ id: number }>
+      const answer = ({ id }: { id: number }) => ({
+        jsonrpc: '2.0',
+        id,
+        result: AbiCoder.defaultAbiCoder().encode(['bool'], [false]),
+      })
+      sanctionsCheck.done = true
+      return HttpResponse.json(Array.isArray(body) ? body.map(answer) : answer(body))
+    }),
+  )
+  return sanctionsCheck
+}
+
 describe('CreateTokenTransfer', () => {
   const mockParams = {
     recipients: [
@@ -243,19 +260,7 @@ describe('CreateTokenTransfer', () => {
       loading: false,
       error: undefined,
     })
-    const sanctionsCheck = { done: false }
-    server.use(
-      http.post('https://ethereum.publicnode.com/', async ({ request }) => {
-        const body = (await request.json()) as { id: number } | Array<{ id: number }>
-        const answer = ({ id }: { id: number }) => ({
-          jsonrpc: '2.0',
-          id,
-          result: AbiCoder.defaultAbiCoder().encode(['bool'], [false]),
-        })
-        sanctionsCheck.done = true
-        return HttpResponse.json(Array.isArray(body) ? body.map(answer) : answer(body))
-      }),
-    )
+    const sanctionsCheck = mockSanctionsOracle()
     const scope = safeScopeContextFor({
       chainId: faker.string.numeric(5),
       safeAddress: faker.finance.ethereumAddress(),

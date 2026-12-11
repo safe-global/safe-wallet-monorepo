@@ -4,12 +4,11 @@ Mobile-specific guidance for the Expo/React Native app under `apps/mobile/`. For
 
 ## Mobile Development (Expo + Tamagui)
 
-- **UI Components** – Use Tamagui components for styling and theming. Import from `tamagui` not React Native directly when possible.
-- **Theme System** – Follow the custom theme configuration in `src/theme/tamagui.config.ts`. Use theme tokens like `$background`, `$primary`, etc.
-- **Component Structure** – Follow container/presentation pattern. See [docs/code-style.md](docs/code-style.md) for detailed component organization.
-- **Font Management** – Use the configured DM Sans font family. Custom icons go through `SafeFontIcon` component.
-- **Expo Plugins** – Custom Expo config plugins are in the `expo-plugins/` directory.
-- **Feature flags** – Read a flag with `useHasFeature` from `src/hooks/useHasFeature.ts`, passing a key from `FEATURES` (`@safe-global/utils/utils/chains`). Declare every flag that mobile code reads in `config/remote-config.json` with `"enabled": false` until a separate PR releases it, and remove it there when the code stops reading it; `config/remote-config.test.ts` fails otherwise ([config/README.md](config/README.md)).
+- **UI Components** – Import components from `tamagui`, not from React Native, when Tamagui has one.
+- **Theme System** – Use the theme tokens of `src/theme/tamagui.config.ts` (`$background`, `$primary`, …), never hard-coded values.
+- **Component Structure** – Follow the container/presentation pattern in [docs/code-style.md](docs/code-style.md).
+- **Icons** – Render custom icons with the `SafeFontIcon` component.
+- **Feature flags** – Read a flag with `useHasFeature` from `src/hooks/useHasFeature.ts`, passing a key from `FEATURES` (`@safe-global/utils/utils/chains`). Declare every flag that mobile code reads in `config/remote-config.json`; `config/remote-config.test.ts` fails otherwise. Follow [config/README.md](config/README.md) to add or remove a flag: it has the rules for a mobile-only flag, a flag shared with web, and a flag read only inside `packages/utils`.
 
 ## Non-obvious commands
 
@@ -23,7 +22,7 @@ Standard scripts (`test`, `test:watch`, `lint`, `type-check`, …) follow the us
 
 ## Navigation (Expo Router)
 
-`src/app/` is file-based routing with route groups — `(tabs)`, `(send)`, `(import-accounts)` — and modal sheets named `*-sheet.tsx`. Add screens as route files following the nearest group's conventions.
+Add a screen as a route file in the nearest route group of `src/app/`. Name a modal sheet `*-sheet.tsx`.
 
 ## Mobile-specific testing
 
@@ -34,11 +33,10 @@ Standard scripts (`test`, `test:watch`, `lint`, `type-check`, …) follow the us
 
 ## Mobile-specific common pitfalls
 
-- **Hardcoding values** – Use Tamagui tokens, not hard-coded values.
 - **Shared code** – Edits to `packages/**` affect both platforms and aren't covered by app verify scripts — see [packages/AGENTS.md](../../packages/AGENTS.md).
 
 ## Code complexity
 
-The code complexity guidelines (lookup tables, early returns, switch for type discrimination, nesting limits) in [../web/docs/code-style.md](../web/docs/code-style.md) apply equally to mobile. See also [docs/code-style.md](docs/code-style.md) for mobile-specific organisation.
+The code complexity rules in [../web/docs/code-style.md](../web/docs/code-style.md#code-complexity) apply to mobile too.
 
-Other mobile docs: [docs/](docs/) covers analytics, push notifications, and the release procedure.
+Before you change analytics, push notifications or the release flow, read the matching file in [docs/](docs/).

@@ -5,7 +5,8 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { act, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
-import type { SpaceQueuedItemPage, TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { TransactionListItemType } from '@safe-global/store/gateway/types'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { safeTxSummaryBuilder } from '@/tests/builders/safeTx'
@@ -62,10 +63,11 @@ jest.mock('./QueueTxDrawer/QueueTxDrawerHost', () => ({
   default: ({ spaceId }: { spaceId: string }) => <div data-testid="queue-tx-drawer-host">{spaceId}</div>,
 }))
 
-const transactions = (count: number): TransactionQueuedItem[] =>
+const transactions = (count: number): SpaceTransactionQueuedItem[] =>
   Array.from({ length: count }, () => ({
     type: TransactionListItemType.TRANSACTION,
     conflictType: 'None',
+    note: null,
     transaction: safeTxSummaryBuilder().build(),
   }))
 

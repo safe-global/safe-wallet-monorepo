@@ -12,7 +12,9 @@ import { userEvent, within } from 'storybook/test'
 import { withMockProvider } from '@/storybook/decorators'
 import TokenIcon from '@/components/common/TokenIcon'
 import SponsoredTxsCounter from '@/components/tx/SponsoredTxsCounter'
-import GasPayerSelector, { CampaignQuota, ProUpsell, SponsoredQuota, type TokenIconRenderer } from './index'
+import GasPayerSelector, { ProUpsell } from './index'
+import { CampaignQuota, SponsoredQuota } from './SponsoredQuota'
+import type { TokenIconRenderer } from './GasTokenSelector'
 
 // Every screen of the fee payment design (Prototype/Fee payment), one story per cell of its case table.
 const ZERO = '0x0000000000000000000000000000000000000000'
@@ -50,7 +52,7 @@ const safeTokens: FeePayerView['gasToken'] = {
   tokens: [ETH, USDC_TOKEN],
   selected: ZERO,
   locked: false,
-  lockedReason: 'NATIVE_ONLY',
+  lockedReason: 'ONLY_TOKEN',
 }
 const nativeLocked = { tokens: [ETH], selected: ZERO, locked: true }
 const base = { executionFee: {}, sponsored: false, sponsorKind: 'plan' as const }

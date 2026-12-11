@@ -8,7 +8,6 @@ const mockSetContactTags = jest.fn()
 const mockCreateTag = jest.fn()
 const mockRenameTag = jest.fn()
 const mockDeleteTag = jest.fn()
-const elevationRequired = { status: 403, data: { code: 'elevation_required' } }
 
 jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
   useAddressBooksSetContactTagsV1Mutation: () => [mockSetContactTags, { isLoading: false }],
@@ -22,9 +21,6 @@ jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
 jest.mock('@/store', () => ({ useAppDispatch: () => mockDispatch }))
 jest.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
-}))
-jest.mock('@/features/oidc-auth/public/utils/elevation', () => ({
-  isElevationRequiredError: (error: unknown) => error === elevationRequired,
 }))
 jest.mock('@/utils/rtkQuery', () => ({
   getRtkQueryErrorMessage: (error: { data?: { message?: string } }) => error.data?.message ?? 'Something went wrong',
@@ -62,15 +58,6 @@ describe('useTagActions', () => {
         error: 'Too many tags',
       })
     })
-
-    it('shows no error while the request waits for step-up', async () => {
-      mockSetContactTags.mockResolvedValue({ error: elevationRequired })
-
-      expect(await setup().saveContactTags('0xabc', ['Vendor'])).toEqual({
-        saved: false,
-        error: undefined,
-      })
-    })
   })
 
   describe('onCreate', () => {
@@ -96,18 +83,12 @@ describe('useTagActions', () => {
 
       expect(await setup().tagActions.onCreate('Vendor')).toEqual({ error: 'A tag with this name already exists.' })
     })
-
-    it('shows no error while the request waits for step-up', async () => {
-      mockCreateTag.mockResolvedValue({ error: elevationRequired })
-
-      expect(await setup().tagActions.onCreate('Vendor')).toEqual({ error: undefined })
-    })
   })
 
   describe('onRename', () => {
     it('explains an invalid name without a request', async () => {
-      expect(await setup().tagActions.onRename(vendor, 'Signer')).toEqual({
-        error: "'Signer' is added automatically and can't be used as a tag name",
+      expect(await setup().tagActions.onRename(vendor, 'Vendor!')).toEqual({
+        error: 'Tags can only contain letters, numbers, spaces and the characters - _ & /',
       })
       expect(mockRenameTag).not.toHaveBeenCalled()
     })

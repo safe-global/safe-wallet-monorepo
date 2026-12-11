@@ -8,7 +8,6 @@ export const TAG_NAME_MAX_LENGTH = 32
 export const CONTACT_TAG_LIMIT_MESSAGE = `A contact can have at most ${MAX_TAGS_PER_CONTACT} tags`
 export const WORKSPACE_TAG_LIMIT_MESSAGE = `Your workspace has ${MAX_TAGS_PER_WORKSPACE} tags. Rename or delete one to add another.`
 
-const RESERVED_TAG_NAMES = new Set(['workspace safe', 'signer'])
 const ALLOWED_TAG_NAME = /^[\p{L}\p{M}\p{N} \-_&/]+$/u
 const FORBIDDEN_TAG_PREFIX = /^[=+\-@]/
 
@@ -22,8 +21,6 @@ export const validateTagName = (raw: string): string | undefined => {
   const name = normalizeTagName(raw)
   const length = [...name].length
   if (length === 0) return 'Tags cannot be empty'
-  if (RESERVED_TAG_NAMES.has(name.toLowerCase()))
-    return `'${name}' is added automatically and can't be used as a tag name`
   if (length > TAG_NAME_MAX_LENGTH) return `Tags must be at most ${TAG_NAME_MAX_LENGTH} characters long`
   if (FORBIDDEN_TAG_PREFIX.test(name)) return 'Tags cannot start with =, +, - or @'
   if (!ALLOWED_TAG_NAME.test(name)) return 'Tags can only contain letters, numbers, spaces and the characters - _ & /'

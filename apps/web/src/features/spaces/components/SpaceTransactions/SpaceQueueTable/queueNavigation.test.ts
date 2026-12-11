@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker'
 import { createElement, type ReactNode } from 'react'
 import { act, renderHook } from '@/tests/test-utils'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { getChainKey } from './queueGroups'
 import type { QueueListItem } from './queueList'
@@ -32,7 +32,7 @@ const row = (nonce: number, status: QueueStatus): QueueListItem => ({
     type: 'TRANSACTION',
     conflictType: 'None',
     transaction: { id: faker.string.uuid(), executionInfo: { type: 'MULTISIG', nonce } },
-  } as TransactionQueuedItem,
+  } as SpaceTransactionQueuedItem,
   status,
   canReject: true,
 })

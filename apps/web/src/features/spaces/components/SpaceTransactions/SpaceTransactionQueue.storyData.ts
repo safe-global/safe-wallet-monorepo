@@ -1,4 +1,5 @@
-import type { SpaceQueuedItemPage, TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   DetailedExecutionInfoType,
   TransactionInfoType,
@@ -32,10 +33,11 @@ const transfer = (
   nonce: number,
   confirmations: number,
   status = TransactionStatus.AWAITING_CONFIRMATIONS,
-  conflictType: TransactionQueuedItem['conflictType'] = 'None',
-): TransactionQueuedItem => ({
+  conflictType: SpaceTransactionQueuedItem['conflictType'] = 'None',
+): SpaceTransactionQueuedItem => ({
   type: TransactionListItemType.TRANSACTION,
   conflictType,
+  note: null,
   transaction: {
     id,
     timestamp: TIMESTAMP,
@@ -55,18 +57,35 @@ const transfer = (
       missingSigners: confirmations < 2 ? [{ value: RECIPIENT }, { value: STORY_WALLET.value }] : [],
     },
     txHash: null,
-  } as TransactionQueuedItem['transaction'],
+  } as SpaceTransactionQueuedItem['transaction'],
 })
 
 export const queuedItem = (
   id: string,
   nonce: number,
-  txInfo: TransactionQueuedItem['transaction']['txInfo'],
+  txInfo: SpaceTransactionQueuedItem['transaction']['txInfo'],
   confirmations = 1,
-): TransactionQueuedItem => {
+): SpaceTransactionQueuedItem => {
   const item = transfer(id, nonce, confirmations)
   return { ...item, transaction: { ...item.transaction, txInfo } }
 }
+
+/** `sections` with each Workspace note CGW returns on the queue item of that transaction id */
+export const withQueueNotes = (
+  sections: SpaceQueueSection[],
+  notes: Record<string, WorkspaceNoteDto>,
+): SpaceQueueSection[] =>
+  sections.map((section) => ({
+    ...section,
+    chains: section.chains.map((chain) => ({
+      ...chain,
+      items: chain.items.map((item) =>
+        item.type === TransactionListItemType.TRANSACTION && notes[item.transaction.id]
+          ? { ...item, note: notes[item.transaction.id] }
+          : item,
+      ),
+    })),
+  }))
 
 export const QUEUE_SECTIONS: SpaceQueueSection[] = [
   {
@@ -101,12 +120,12 @@ export const QUEUE_SECTIONS: SpaceQueueSection[] = [
 ]
 
 // Still missing a signature, but not the story wallet's
-const waitingOnOthers = (item: TransactionQueuedItem): TransactionQueuedItem => ({
+const waitingOnOthers = (item: SpaceTransactionQueuedItem): SpaceTransactionQueuedItem => ({
   ...item,
   transaction: {
     ...item.transaction,
     executionInfo: { ...item.transaction.executionInfo, missingSigners: [{ value: RECIPIENT }] },
-  } as TransactionQueuedItem['transaction'],
+  } as SpaceTransactionQueuedItem['transaction'],
 })
 
 /** Rows behind the next nonce the wallet can't act on: Safe A waits on a #1233 to execute, Safe B on a #16 the story wallet signs */
@@ -253,7 +272,7 @@ export type StoryDetailsOverrides = {
   txData?: Record<string, unknown>
 }
 
-const toTxDetails = (item: TransactionQueuedItem, overrides: StoryDetailsOverrides = {}) => {
+const toTxDetails = (item: SpaceTransactionQueuedItem, overrides: StoryDetailsOverrides = {}) => {
   const { executionInfo } = item.transaction
   if (executionInfo?.type !== DetailedExecutionInfoType.MULTISIG) return undefined
   return {
@@ -294,7 +313,7 @@ const toTxDetails = (item: TransactionQueuedItem, overrides: StoryDetailsOverrid
 const TX_DETAILS_URL = /\/v1\/chains\/[^/]+\/transactions\/([^/]+)$/
 
 export const txDetailsHandler = (
-  items: TransactionQueuedItem[],
+  items: SpaceTransactionQueuedItem[],
   overrides: Record<string, StoryDetailsOverrides> = {},
 ) =>
   http.get(TX_DETAILS_URL, ({ request }) => {
@@ -307,7 +326,7 @@ export const txDetailsHandler = (
 export const TX_DETAILS_HANDLER = txDetailsHandler(
   [...QUEUE_SECTIONS, ...BLOCKED_SECTIONS, ...PENDING_SECTIONS]
     .flatMap(({ chains }) => chains.flatMap(({ items }) => items))
-    .filter((entry): entry is TransactionQueuedItem => entry.type === TransactionListItemType.TRANSACTION),
+    .filter((entry): entry is SpaceTransactionQueuedItem => entry.type === TransactionListItemType.TRANSACTION),
 )
 
 export { OWNERS, SAFE_A }

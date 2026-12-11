@@ -1,5 +1,6 @@
 import { useCallback, useContext, useMemo, useState, type ReactElement } from 'react'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { TxModalContext } from '@/components/tx-flow'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -19,10 +20,18 @@ import type { PolicyLock } from '@safe-global/views/features/spaces/components/P
 import PolicyUpsellBanner from './PolicyUpsellBanner'
 import ProposerIntroDialog from './ProposerIntroDialog'
 import RecipientAllowlistFlow from './RecipientAllowlistFlow'
+import { useRecipientAllowlistSafeAccounts } from './RecipientAllowlistFlow/hooks/useRecipientAllowlistSafeAccounts'
+import { hasAllowlistCandidate } from './RecipientAllowlistFlow/utils/safeAccounts'
 import RecipientAllowlistIntroDialog from './RecipientAllowlistIntroDialog'
 import { RECIPIENT_ALLOWLIST_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistIntroDialog/constants'
 import { PROPOSER_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/components/Policies/ProposerIntroDialog/constants'
 import AllowlistDetails from './AllowlistDetails'
+import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
+import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
+import type { GuardRemovalCleanup } from './utils/mapDelayedGuardRequests'
+import { toAllowlistId } from './utils/mapAllowlists'
+import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
+import { toQueuedRowKey } from './hooks/useActivatingPolicies'
 import ProposerDetails from './ProposerDetails'
 import ProposerRoleFlow from './ProposerRoleFlow'
 import SpendingLimitDetails from './SpendingLimitDetails'
@@ -38,8 +47,10 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/constants'
 import {
   isActiveAllowlistPolicy,
+  isAllowlistPolicy,
   isPendingPolicy,
   isProposerPolicy,
+  isSamePolicySafe,
   isSpendingLimitPolicy,
   type Policy,
   type PolicySafe,
@@ -49,6 +60,12 @@ import {
 interface PoliciesProps {
   /** Supplied by the caller. The page does not fetch. */
   policies?: Policy[]
+  /** What the apply flow replays for an allowlist whose guard delay has passed, keyed by row id. */
+  allowlistApplyRequests?: ReadonlyMap<string, ApplyAllowlistFlowData>
+  /** A removal's second root, which the guard removal applies with it, keyed by row id. */
+  guardRemovalCleanups?: ReadonlyMap<string, GuardRemovalCleanup>
+  /** The queued rows whose executed change CGW now serves, by `toQueuedRowKey`. */
+  servedRows?: ReadonlySet<string>
   isLoading?: boolean
   isError?: boolean
   onRetry?: () => void
@@ -60,6 +77,40 @@ interface PoliciesProps {
    * policy dialog disables them.
    */
   locked?: PolicyLock
+}
+
+const NO_SERVED_ROWS: ReadonlySet<string> = new Set()
+
+/**
+ * What the panel of a row that left the list opens instead: `null` closes it, `undefined` keeps it to say why the row
+ * left. Once CGW serves an executed change, the panel shows what is in force on the row's Safe.
+ */
+const findReplacement = (
+  left: Policy,
+  policies: Policy[],
+  servedRows: ReadonlySet<string>,
+): Policy | null | undefined => {
+  const isServed = isPendingPolicy(left) && servedRows.has(toQueuedRowKey(left))
+
+  if (isAllowlistPolicy(left)) {
+    const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))
+    // A request's row comes back in delay or says why it left, unless CGW served it.
+    if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) return inForce
+    if (!isServed) return undefined
+    return policies.find((policy) => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, left.safe)) ?? null
+  }
+
+  if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') return undefined
+  const { moduleAddress } = left.enforcement
+  return (
+    policies.find(
+      (policy) =>
+        isActiveSpendingLimit(policy) &&
+        isSamePolicySafe(policy.safe, left.safe) &&
+        policy.enforcement.via === 'module' &&
+        sameAddress(policy.enforcement.moduleAddress, moduleAddress),
+    ) ?? null
+  )
 }
 
 const openRequestPolicyForm = () => {
@@ -79,6 +130,9 @@ const openRequestPolicyForm = () => {
  */
 const Policies = ({
   policies = [],
+  allowlistApplyRequests,
+  guardRemovalCleanups,
+  servedRows,
   isLoading = false,
   isError = false,
   onRetry,
@@ -87,8 +141,14 @@ const Policies = ({
   locked,
 }: PoliciesProps): ReactElement => {
   const { setTxFlow } = useContext(TxModalContext)
+  const allowlistSafes = useRecipientAllowlistSafeAccounts()
+  const hasNoAllowlistSafe =
+    allowlistSafes.hasWallet &&
+    !allowlistSafes.isLoading &&
+    !allowlistSafes.isError &&
+    !hasAllowlistCandidate(allowlistSafes.accounts)
   // Existing allowlists stay listed either way; only creating one needs a chain that enables it.
-  const canCreateAllowlist = useIsAllowlistAvailableInSpace()
+  const canCreateAllowlist = useIsAllowlistAvailableInSpace() && !hasNoAllowlistSafe
   const [isAddPolicyOpen, setIsAddPolicyOpen] = useState(false)
   const [openPolicy, setOpenPolicy] = useState<Policy | null>(null)
 
@@ -96,11 +156,16 @@ const Policies = ({
   const { newIds: newAllowlistIds, dismiss: dismissNewAllowlist } = useNewAllowlistIds(policies, isSettled)
 
   const selectPolicy = useCallback((policy: Policy) => {
-    // Pending allowlists are not wired to CGW yet, so only an active one has a panel.
-    if (isProposerPolicy(policy) || isSpendingLimitPolicy(policy) || isActiveAllowlistPolicy(policy)) {
+    if (isProposerPolicy(policy) || isSpendingLimitPolicy(policy) || isAllowlistPolicy(policy)) {
       setOpenPolicy(policy)
     }
   }, [])
+  const openRow = onSelectPolicy ?? selectPolicy
+
+  const openAllowlist = (allowlistId: string | undefined): (() => void) | undefined => {
+    const allowlist = allowlistId ? policies.find((policy) => policy.id === allowlistId) : undefined
+    return allowlist ? () => openRow(allowlist) : undefined
+  }
 
   const closeDetails = useCallback(() => {
     if (openPolicy) dismissNewAllowlist(openPolicy.id)
@@ -113,8 +178,12 @@ const Policies = ({
     () => (openPolicy ? policies.find((policy) => policy.id === openPolicy.id) : undefined),
     [policies, openPolicy],
   )
+  const replacement =
+    openPolicy && !listedPolicy ? findReplacement(openPolicy, policies, servedRows ?? NO_SERVED_ROWS) : undefined
+  if (replacement !== undefined) setOpenPolicy(replacement)
   const openedPolicy = listedPolicy ?? (openPolicy && isPendingPolicy(openPolicy) ? openPolicy : null)
   const isSpendingLimitLocked = locked?.lockedPolicies.includes('spending-limit')
+  const isAllowlistLocked = locked?.lockedPolicies.includes('recipient-allowlist')
 
   const startSpendingLimitFlow = useCallback(() => setTxFlow(<SpendingLimitFlow />), [setTxFlow])
 
@@ -144,9 +213,15 @@ const Policies = ({
 
   const startAllowlistFlow = useCallback(() => setTxFlow(<RecipientAllowlistFlow />), [setTxFlow])
 
+  const applyAllowlist = (policyId: string): (() => void) | undefined => {
+    const request = allowlistApplyRequests?.get(policyId)
+    return request ? () => setTxFlow(<ApplyAllowlistFlow {...request} />) : undefined
+  }
+
   const spendingLimitIntro = usePolicyIntro(SPENDING_LIMIT_INTRO_SEEN_KEY, startSpendingLimitFlow)
   const proposerIntro = usePolicyIntro(PROPOSER_INTRO_SEEN_KEY, startProposerFlow)
-  const allowlistIntro = usePolicyIntro(RECIPIENT_ALLOWLIST_INTRO_SEEN_KEY, startAllowlistFlow)
+  // The owner confirms there that every other action will be blocked, so it opens before every setup
+  const allowlistIntro = usePolicyIntro(RECIPIENT_ALLOWLIST_INTRO_SEEN_KEY, startAllowlistFlow, { everyTime: true })
 
   const handleSelect = useCallback(
     (id: AddPolicyId) => {
@@ -234,7 +309,7 @@ const Policies = ({
             <PoliciesList
               policies={policies}
               onAddPolicy={onAddPolicy ?? (() => setIsAddPolicyOpen(true))}
-              onSelectPolicy={onSelectPolicy ?? selectPolicy}
+              onSelectPolicy={openRow}
             />
           ) : (
             <PolicyCatalogue onSelect={handleSelect} locked={locked} isAllowlistAvailable={canCreateAllowlist} />
@@ -277,6 +352,18 @@ const Policies = ({
           policies={policies}
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
+          onApply={applyAllowlist(openedPolicy.id)}
+          guardRemovalCleanup={guardRemovalCleanups?.get(openedPolicy.id)}
+          isLocked={isAllowlistLocked}
+        />
+      )}
+
+      {openedPolicy && isAllowlistPolicy(openedPolicy) && isPendingPolicy(openedPolicy) && (
+        <PendingAllowlistDetails
+          policy={openedPolicy}
+          isUnlisted={!listedPolicy}
+          requestedConfigurations={allowlistApplyRequests?.get(openedPolicy.id)?.configurations}
+          onClose={closeDetails}
         />
       )}
 
@@ -287,6 +374,9 @@ const Policies = ({
           onClose={closeDetails}
           onEdit={isSpendingLimitLocked ? undefined : () => editSpendingLimit(openedPolicy.safe)}
           onEnableModule={isSpendingLimitLocked ? undefined : () => enableSpendingLimitModule(openedPolicy)}
+          onOpenAllowlist={
+            openedPolicy.status === 'active' ? openAllowlist(openedPolicy.allowlistBlock?.allowlistId) : undefined
+          }
         />
       )}
     </div>

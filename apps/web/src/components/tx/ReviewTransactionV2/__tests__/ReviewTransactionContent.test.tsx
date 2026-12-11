@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -39,12 +39,24 @@ jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => ({ hasProFeatures: true, isSafePro: true, isLoading: false }),
 }))
 
+jest.mock('@/components/tx/confirmation-views', () => ({
+  __esModule: true,
+  default: ({ withMultisend, children }: { withMultisend?: boolean; children?: ReactNode }) => (
+    <div data-testid="confirmation-view" data-with-multisend={String(withMultisend)}>
+      {children}
+    </div>
+  ),
+}))
+
 jest.mock('@/components/common/CheckWallet', () => ({
   __esModule: true,
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
 
-const renderReview = (feePayer: Partial<GasPayerSelection> | null = null) => {
+const renderReview = (
+  feePayer: Partial<GasPayerSelection> | null = null,
+  { withMultisend }: { withMultisend?: boolean } = {},
+) => {
   const onSubmit = jest.fn()
   const view = renderWithUserEvent(
     <FeePayerContext.Provider value={feePayer as GasPayerSelection | null}>
@@ -52,7 +64,7 @@ const renderReview = (feePayer: Partial<GasPayerSelection> | null = null) => {
         <SafeTxContext.Provider value={{ safeTx: createSafeTx() } as SafeTxContextParams}>
           <SafeShieldProvider>
             <RiskConfirmationSlot />
-            <ReviewTransactionContent onSubmit={onSubmit} />
+            <ReviewTransactionContent onSubmit={onSubmit} withMultisend={withMultisend} />
           </SafeShieldProvider>
         </SafeTxContext.Provider>
       </SlotProvider>
@@ -110,5 +122,23 @@ describe('ReviewTransactionContent risk gate', () => {
     renderReview({ isQuoteLoading: false, hasQuoteError: false })
 
     expect(await screen.findByTestId('continue-sign-btn')).toBeEnabled()
+  })
+})
+
+describe('ReviewTransactionContent confirmation view', () => {
+  beforeEach(() => {
+    mockUseThreatAnalysis.mockReturnValue(ThreatAnalysisBuilder.noThreat())
+  })
+
+  it('should, when the flow turns the batch calls off, render the confirmation view without them', async () => {
+    renderReview(null, { withMultisend: false })
+
+    expect(await screen.findByTestId('confirmation-view')).toHaveAttribute('data-with-multisend', 'false')
+  })
+
+  it('should, when the flow leaves the batch calls unset, render the confirmation view with them', async () => {
+    renderReview()
+
+    expect(await screen.findByTestId('confirmation-view')).toHaveAttribute('data-with-multisend', 'true')
   })
 })

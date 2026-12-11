@@ -30,11 +30,17 @@ tags:
     when:
       true: ${!output.useTapId}
     commands:
-      - extendedWaitUntil:
-          visible:
+      # Scroll, not wait: in a long queue the card can be off-screen or not rendered yet
+      - scrollUntilVisible:
+          element:
             text: '${WAIT_FOR}'
-          timeout: 10000
+          centerElement: true
       - evalScript: '${output.tapIndex = (typeof TAP_INDEX !== "undefined") ? parseInt(TAP_INDEX) : 0}'
+      - scrollUntilVisible:
+          element:
+            text: '${TAP_TEXT}'
+            index: ${output.tapIndex}
+          centerElement: true
       - tapOn:
           text: '${TAP_TEXT}'
           index: ${output.tapIndex}

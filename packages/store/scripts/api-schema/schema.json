@@ -97,7 +97,7 @@
             "description": "Invalid SiWE message format or signature verification failed"
           },
           "401": {
-            "description": "Authentication failed - invalid or expired nonce"
+            "description": "Authentication failed - invalid or expired nonce, invalid signature, or \"Invalid message\" when the message has expired, expires too soon to issue a token, or expires at or before its notBefore"
           }
         },
         "summary": "Verify authentication",
@@ -153,7 +153,7 @@
     },
     "/v1/auth/oidc/authorize": {
       "get": {
-        "description": "Redirects the browser to OIDC provider login page with a generated state value stored in an HTTP-only cookie.",
+        "description": "Redirects the browser to OIDC provider login page with a generated state value and PKCE code verifier stored in an HTTP-only cookie.",
         "operationId": "oidcAuthAuthorizeV1",
         "parameters": [
           {
@@ -207,7 +207,7 @@
     },
     "/v1/auth/oidc/callback": {
       "get": {
-        "description": "Exchanges the OIDC authorization code for user information, mints the internal JWT cookie, and redirects to the provided post-login URL or a configured default one.",
+        "description": "Exchanges the OIDC authorization code (with the PKCE code verifier from the state cookie) for user information, mints the internal JWT cookie, and redirects to the provided post-login URL or a configured default one.",
         "operationId": "oidcAuthCallbackV1",
         "parameters": [
           {
@@ -851,6 +851,9 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limit reached"
           }
         },
         "tags": [
@@ -860,7 +863,7 @@
     },
     "/v1/portfolio/{address}": {
       "get": {
-        "description": "Retrieves the complete portfolio for an address including token balances and app positions across all supported chains.",
+        "description": "Retrieves the portfolio of a Safe, including token balances and app positions, on the given chains. Only Safes are served, so the paid data behind it cannot be read for any address.",
         "operationId": "portfolioGetPortfolioV1",
         "parameters": [
           {
@@ -904,9 +907,9 @@
           },
           {
             "name": "chainIds",
-            "required": false,
+            "required": true,
             "in": "query",
-            "description": "Comma-separated list of chain IDs to filter by. If omitted, returns data for all chains.",
+            "description": "Comma-separated list of chain IDs. The address must be a Safe on at least one of the first 5.",
             "schema": {
               "example": "1,137,42161",
               "type": "string"
@@ -933,6 +936,15 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "The address is not a Safe on any of chainIds"
+          },
+          "422": {
+            "description": "Invalid address, or chainIds missing or invalid"
+          },
+          "429": {
+            "description": "Rate limit reached"
           }
         },
         "summary": "Get portfolio",
@@ -1013,7 +1025,7 @@
             "name": "trusted",
             "required": false,
             "in": "query",
-            "description": "If true, only trusted tokens count. Defaults to true, like GET /v1/portfolio, so the totals match the Assets page.",
+            "description": "If true, only trusted tokens count. Defaults to true, like GET /v1/portfolio, so the totals match the Assets page. Chains without a default token list always include all tokens.",
             "schema": {
               "example": true,
               "type": "boolean"
@@ -1446,187 +1458,6 @@
         ]
       }
     },
-    "/v1/community/campaigns": {
-      "get": {
-        "operationId": "communityGetCampaignsV1",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CampaignPage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid cursor"
-          }
-        },
-        "tags": [
-          "community"
-        ]
-      }
-    },
-    "/v1/community/campaigns/{resourceId}": {
-      "get": {
-        "operationId": "communityGetCampaignByIdV1",
-        "parameters": [
-          {
-            "name": "resourceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Campaign"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "community"
-        ]
-      }
-    },
-    "/v1/community/campaigns/{resourceId}/activities": {
-      "get": {
-        "operationId": "communityGetCampaignActivitiesV1",
-        "parameters": [
-          {
-            "name": "resourceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "holder",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "422": {
-            "description": "Invalid cursor"
-          }
-        },
-        "tags": [
-          "community"
-        ]
-      }
-    },
-    "/v1/community/campaigns/{resourceId}/leaderboard": {
-      "get": {
-        "operationId": "communityGetCampaignLeaderboardV1",
-        "parameters": [
-          {
-            "name": "resourceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CampaignRankPage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid cursor"
-          }
-        },
-        "tags": [
-          "community"
-        ]
-      }
-    },
-    "/v1/community/campaigns/{resourceId}/leaderboard/{safeAddress}": {
-      "get": {
-        "operationId": "communityGetCampaignRankV1",
-        "parameters": [
-          {
-            "name": "resourceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "safeAddress",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CampaignRank"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "community"
-        ]
-      }
-    },
     "/v1/community/eligibility": {
       "post": {
         "operationId": "communityCheckEligibilityV1",
@@ -1651,110 +1482,6 @@
                 }
               }
             }
-          }
-        },
-        "tags": [
-          "community"
-        ]
-      }
-    },
-    "/v1/community/locking/leaderboard": {
-      "get": {
-        "operationId": "communityGetLeaderboardV1",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LockingRankPage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid cursor"
-          }
-        },
-        "tags": [
-          "community"
-        ]
-      }
-    },
-    "/v1/community/locking/{safeAddress}/rank": {
-      "get": {
-        "operationId": "communityGetLockingRankV1",
-        "parameters": [
-          {
-            "name": "safeAddress",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LockingRank"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "community"
-        ]
-      }
-    },
-    "/v1/community/locking/{safeAddress}/history": {
-      "get": {
-        "operationId": "communityGetLockingHistoryV1",
-        "parameters": [
-          {
-            "name": "safeAddress",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LockingEventPage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid cursor"
           }
         },
         "tags": [
@@ -2233,13 +1960,13 @@
         },
         "responses": {
           "202": {
-            "description": "Message accepted. The Transaction Service indexes messages asynchronously, so the message may not be immediately retrievable — poll GET /v1/chains/{chainId}/messages/{messageHash}."
+            "description": "Message accepted. The message may not be immediately retrievable — poll GET /v1/chains/{chainId}/messages/{messageHash}."
           },
           "400": {
-            "description": "Invalid message format or signature"
+            "description": "Invalid message format"
           },
           "422": {
-            "description": "Invalid chainId, safeAddress or request body"
+            "description": "Invalid chainId, safeAddress, request body or signature"
           }
         },
         "summary": "Create message",
@@ -2289,13 +2016,13 @@
             "description": "Signature added successfully"
           },
           "400": {
-            "description": "Invalid signature or signer not authorized"
+            "description": "Rejected by the upstream service"
           },
           "404": {
             "description": "Message not found"
           },
           "422": {
-            "description": "Invalid chainId, messageHash or request body"
+            "description": "Invalid chainId, messageHash, request body or signature"
           }
         },
         "summary": "Add message signature",
@@ -3743,6 +3470,109 @@
         ]
       }
     },
+    "/v1/spaces/{spaceId}/settings": {
+      "get": {
+        "description": "Returns the settings of the space, with defaults for unset keys. Requires ACTIVE membership.",
+        "operationId": "spaceSettingsGetV1",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required - valid JWT token must be provided"
+          },
+          "403": {
+            "description": "User is not a member of this space"
+          },
+          "404": {
+            "description": "Space not found"
+          }
+        },
+        "summary": "Get space settings",
+        "tags": [
+          "spaces"
+        ]
+      },
+      "patch": {
+        "description": "Merges the sent keys into the settings of the space and returns the result. Keys that are not sent keep their value. Admins only.",
+        "operationId": "spaceSettingsUpdateV1",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSpaceSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required - valid JWT token must be provided"
+          },
+          "403": {
+            "description": "Elevation required, or user is not an admin of this space"
+          },
+          "404": {
+            "description": "Space not found"
+          },
+          "422": {
+            "description": "Invalid body or unsupported currency"
+          }
+        },
+        "summary": "Update space settings",
+        "tags": [
+          "spaces"
+        ]
+      }
+    },
     "/v1/spaces/{spaceId}/members/invite": {
       "post": {
         "description": "Invites one or more users to join a space. Only space admins can send invitations.",
@@ -4641,9 +4471,221 @@
         ]
       }
     },
+    "/v1/spaces/{spaceId}/transactions/{chainId}/{safeAddress}/propose": {
+      "post": {
+        "description": "Proposes a transaction of a Safe in the Space, as `POST /v1/chains/:chainId/transactions/:safeAddress/propose` does, and saves `workspaceNote` on it: a note only the members of the Space can read. For a nested proposal the note goes on the child transaction only, the one the parent approves with `approveHash`. Every check runs before the proposal. Once the transaction is proposed, a note that cannot be saved is returned as a null `workspaceNote`, not as an error.",
+        "operationId": "spaceTransactionsProposeTransactionV1",
+        "parameters": [
+          {
+            "name": "chainId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "safeAddress",
+            "required": true,
+            "in": "path",
+            "description": "The Safe proposing the transaction",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpaceProposeTransactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The proposed transaction, with the outcome of its note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceProposedTransaction"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "402": {
+            "description": "A note was sent and the Space has no workspace_notes entitlement. The body carries `{ code: \"FEATURE_NOT_GRANTED\", feature }`"
+          },
+          "403": {
+            "description": "Not a member of this Space, the Safe (the child Safe of a nested proposal) is not in it, or a note was sent and Workspace notes are not available on this chain"
+          },
+          "404": {
+            "description": "Space not found"
+          },
+          "409": {
+            "description": "The transaction already has a Workspace note"
+          },
+          "422": {
+            "description": "Invalid proposal, note or address, or a nested proposal not approved with `approveHash`"
+          },
+          "429": {
+            "description": "Rate limit reached. Every Workspace proposal counts, with or without a note, per client IP"
+          }
+        },
+        "summary": "Propose a transaction with a Workspace note",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/v1/spaces/{spaceId}/transactions/notes": {
+      "get": {
+        "description": "Returns the Workspace notes on these transactions of Safes in the Space. A transaction without a note is left out. When the Space has no workspace_notes entitlement, each note comes back hidden: it shows that a note exists, with no text, author or time.",
+        "operationId": "spaceTransactionsGetNotesV1",
+        "parameters": [
+          {
+            "name": "chainId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "safeTxHashes",
+            "required": true,
+            "in": "query",
+            "description": "The safeTxHashes, comma-separated, at most 100",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceNotesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not a member of this Space, or Workspace notes are not available on this chain"
+          },
+          "404": {
+            "description": "Space not found"
+          },
+          "422": {
+            "description": "Invalid chain ID or safeTxHash, or more than 100 safeTxHashes"
+          }
+        },
+        "summary": "Get the Workspace notes of transactions",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/v1/spaces/{spaceId}/transactions/notes/{chainId}/{safeTxHash}": {
+      "delete": {
+        "description": "Deletes the Workspace note on this transaction. For a nested proposal, that is the note on the child transaction. Only its author may, and only within the delete window after writing it. The transaction cannot get a new note afterwards.",
+        "operationId": "spaceTransactionsDeleteNoteV1",
+        "parameters": [
+          {
+            "name": "chainId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "safeTxHash",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Note deleted"
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "402": {
+            "description": "The Space has no workspace_notes entitlement. The body carries `{ code: \"FEATURE_NOT_GRANTED\", feature }`"
+          },
+          "403": {
+            "description": "Not a member of this Space, the Safe is no longer in it, not the author of the note, the delete window has passed, the transaction is executed, or Workspace notes are not available on this chain"
+          },
+          "404": {
+            "description": "Space not found, or the transaction has no Workspace note"
+          },
+          "422": {
+            "description": "Invalid chain ID or safeTxHash"
+          },
+          "429": {
+            "description": "Rate limit reached. Note deletions are counted per client IP, apart from proposals"
+          }
+        },
+        "summary": "Delete a Workspace note",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
     "/v1/spaces/{spaceId}/chains/{chainId}/safes/{safeAddress}/policies/requests": {
       "post": {
-        "description": "Stores the `Configuration[]` behind a `requestConfiguration(root)`, which publishes only the hash on-chain, so that the configurations a later `applyConfiguration` needs survive the delay. Call it before requesting the configuration on-chain: the root is recomputed from the configurations and has to match, but it is not required to exist on-chain yet. Idempotent: storing the same root again is a no-op.",
+        "description": "Stores the `Configuration[]` behind a `requestConfiguration(root)`, which publishes only the hash on-chain, so that the configurations a later `applyConfiguration` needs survive the delay. Call it after proposing the Safe transaction. The transaction must be this Safe's and call `requestConfiguration(root)` on the Safe's policy guard, directly or one level inside an official MultiSend batch, with the root recomputed from the configurations. It is either queued, and confirmed by a current owner or proposed by a proposer whose delegator is one, or executed, confirmed by a current owner, with the root still requested on-chain and neither applied, invalidated nor expired. Idempotent: storing the same root again is a no-op.",
         "operationId": "policiesCreateConfigurationRequestV1",
         "parameters": [
           {
@@ -4707,7 +4749,14 @@
             "description": "Access forbidden - user is not a member of this space, or the Safe is not in it"
           },
           "422": {
-            "description": "Invalid chain ID, Safe address or body, the configurations do not hash to the given root, the chain has no policy engine, or a policy is neither a known policy contract on the chain nor the zero address"
+            "description": "Invalid chain ID, Safe address or body, the chain has no policy engine, a policy is neither a known policy contract on the chain nor the zero address, the Safe transaction is unknown for this Safe, can no longer be executed, or does not call `requestConfiguration(root)` on the Safe's policy guard, an executed request's root is not pending on the policy guard, or it is neither confirmed by a current owner nor, while queued, proposed by a proposer of one. A rejected Safe transaction carries a `code`; `TRANSACTION_UNKNOWN` and `ROOT_NOT_PENDING` can clear once the indexers see the transaction, so clients may retry them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyConfigurationRequestErrorResponse"
+                }
+              }
+            }
           }
         },
         "summary": "Store the configurations of a delayed configuration request",
@@ -5122,6 +5171,245 @@
         "summary": "Submit a survey response for a space",
         "tags": [
           "surveys"
+        ]
+      }
+    },
+    "/v1/spaces/{spaceId}/reports": {
+      "get": {
+        "description": "Returns the live total and the newest month ends, newest first, each with its change against the period before. Requires ACTIVE membership and an active or trialing subscription.",
+        "operationId": "reportsGetReportsV1",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "User is not a member of this workspace, or the workspace has no active or trialing subscription. Only the latter carries `code: \"NO_ACTIVE_SUBSCRIPTION\"`; clients branch on `code`, not on `message`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": {
+                    "noActiveSubscription": {
+                      "summary": "NO_ACTIVE_SUBSCRIPTION",
+                      "value": {
+                        "code": "NO_ACTIVE_SUBSCRIPTION",
+                        "message": "Workspace has no active subscription",
+                        "statusCode": 403
+                      }
+                    },
+                    "notMember": {
+                      "summary": "Not a member (no `code`)",
+                      "value": {
+                        "message": "User is not a member of this workspace",
+                        "statusCode": 403
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached for this workspace and user"
+          }
+        },
+        "summary": "Get the reports of a workspace",
+        "tags": [
+          "spaces"
+        ]
+      }
+    },
+    "/v1/spaces/{spaceId}/reports/{period}": {
+      "get": {
+        "description": "Returns the totals of the period by Safe, by network and by asset, with the changes against the period before: the month before, or the newest complete month end for `now`. The changes are null unless both periods are complete and in the same currency. A Safe of the period before that left the workspace is listed as `removed`, at 0.",
+        "operationId": "reportsGetReportV1",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "path",
+            "description": "A month that ended, as YYYY-MM, or `now` for the live balances",
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          },
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "User is not a member of this workspace, or the workspace has no active or trialing subscription. Only the latter carries `code: \"NO_ACTIVE_SUBSCRIPTION\"`; clients branch on `code`, not on `message`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": {
+                    "noActiveSubscription": {
+                      "summary": "NO_ACTIVE_SUBSCRIPTION",
+                      "value": {
+                        "code": "NO_ACTIVE_SUBSCRIPTION",
+                        "message": "Workspace has no active subscription",
+                        "statusCode": 403
+                      }
+                    },
+                    "notMember": {
+                      "summary": "Not a member (no `code`)",
+                      "value": {
+                        "message": "User is not a member of this workspace",
+                        "statusCode": 403
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No report for this period"
+          },
+          "422": {
+            "description": "Malformed period"
+          },
+          "429": {
+            "description": "Rate limit reached for this workspace and user"
+          }
+        },
+        "summary": "Get a report of a workspace",
+        "tags": [
+          "spaces"
+        ]
+      }
+    },
+    "/v1/spaces/{spaceId}/reports/{period}/statement": {
+      "get": {
+        "description": "Returns every holding of the period, grouped by Safe, with quantity, price and value. A Safe that was not fetched has no holdings.",
+        "operationId": "reportsGetStatementV1",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "path",
+            "description": "A month that ended, as YYYY-MM, or `now` for the live balances",
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          },
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportStatementDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "User is not a member of this workspace, or the workspace has no active or trialing subscription. Only the latter carries `code: \"NO_ACTIVE_SUBSCRIPTION\"`; clients branch on `code`, not on `message`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "examples": {
+                    "noActiveSubscription": {
+                      "summary": "NO_ACTIVE_SUBSCRIPTION",
+                      "value": {
+                        "code": "NO_ACTIVE_SUBSCRIPTION",
+                        "message": "Workspace has no active subscription",
+                        "statusCode": 403
+                      }
+                    },
+                    "notMember": {
+                      "summary": "Not a member (no `code`)",
+                      "value": {
+                        "message": "User is not a member of this workspace",
+                        "statusCode": 403
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No report for this period"
+          },
+          "422": {
+            "description": "Malformed period"
+          },
+          "429": {
+            "description": "Rate limit reached for this workspace and user"
+          }
+        },
+        "summary": "Get the balance statement of a workspace",
+        "tags": [
+          "spaces"
         ]
       }
     },
@@ -5953,22 +6241,22 @@
             }
           },
           {
-            "name": "trusted",
-            "required": false,
-            "in": "query",
-            "description": "If true, only includes trusted tokens in balance calculations.",
-            "schema": {
-              "example": false,
-              "type": "boolean"
-            }
-          },
-          {
             "name": "wallet_address",
             "required": false,
             "in": "query",
             "description": "Optional wallet address to filter Safes where this address is an owner",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "trusted",
+            "required": false,
+            "in": "query",
+            "description": "If true, only includes trusted tokens in balance calculations. Defaults to true, like GET /v1/portfolio. Chains without a default token list always include all tokens.",
+            "schema": {
+              "example": true,
+              "type": "boolean"
             }
           }
         ],
@@ -6423,7 +6711,7 @@
     },
     "/v1/chains/{chainId}/safes/{safeAddress}/multisig-transactions": {
       "get": {
-        "description": "Retrieves a paginated list of multisig transactions for a Safe with optional filtering by execution date, recipient, value, nonce, and execution status.",
+        "description": "Retrieves a paginated list of executed multisig transactions for a Safe with optional filtering by execution date, recipient, value and nonce. Pending transactions are served by /transactions/queued.",
         "operationId": "transactionsGetMultisigTransactionsV1",
         "parameters": [
           {
@@ -6503,7 +6791,8 @@
             "name": "executed",
             "required": false,
             "in": "query",
-            "description": "Filter by execution status (true for executed, false for pending)",
+            "deprecated": true,
+            "description": "Deprecated: accepted for compatibility and has no effect. Only executed transactions are returned; pending ones are served by /transactions/queued.",
             "schema": {
               "type": "boolean"
             }
@@ -6713,10 +7002,13 @@
             }
           },
           "400": {
-            "description": "Invalid signature or confirmation already exists for this owner"
+            "description": "Confirmation already exists for this owner"
           },
           "404": {
             "description": "Transaction not found"
+          },
+          "422": {
+            "description": "Invalid chainId, safeTxHash, request body or signature"
           }
         },
         "summary": "Add transaction confirmation",
@@ -7034,7 +7326,8 @@
             "name": "trusted",
             "required": false,
             "in": "query",
-            "description": "Filter by trust status (true for trusted transactions, false for untrusted)",
+            "deprecated": true,
+            "description": "Deprecated: accepted for compatibility and has no effect. The queue is served by the Safe Queue Service, which has no trust filter.",
             "schema": {
               "type": "boolean"
             }
@@ -7201,7 +7494,10 @@
             }
           },
           "400": {
-            "description": "Invalid transaction data or signature"
+            "description": "Invalid transaction data"
+          },
+          "422": {
+            "description": "Invalid chainId, safeAddress, request body or signature"
           }
         },
         "summary": "Propose transaction",
@@ -7874,7 +8170,7 @@
         ]
       },
       "patch": {
-        "description": "Updates an existing delegate relationship (e.g. the delegate label). Requires proper authorization signature. Depending on the backing service, a relationship that does not exist yet is either created or rejected.",
+        "description": "Updates an existing delegate relationship (e.g. the delegate label). Requires proper authorization signature.",
         "operationId": "delegatesUpdateDelegateV3",
         "parameters": [
           {
@@ -8433,7 +8729,7 @@
   "info": {
     "title": "Safe Client Gateway",
     "description": "",
-    "version": "main-1fd3a47",
+    "version": "main-ad571d4",
     "contact": {}
   },
   "tags": [],
@@ -10366,166 +10662,6 @@
           "results"
         ]
       },
-      "ActivityMetadata": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "maxPoints": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "maxPoints"
-        ]
-      },
-      "Campaign": {
-        "type": "object",
-        "properties": {
-          "resourceId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "startDate": {
-            "type": "string"
-          },
-          "endDate": {
-            "type": "string"
-          },
-          "lastUpdated": {
-            "type": "string",
-            "nullable": true
-          },
-          "activitiesMetadata": {
-            "nullable": true,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ActivityMetadata"
-            }
-          },
-          "rewardValue": {
-            "type": "string",
-            "nullable": true
-          },
-          "rewardText": {
-            "type": "string",
-            "nullable": true
-          },
-          "iconUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "safeAppUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "partnerUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "isPromoted": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "resourceId",
-          "name",
-          "description",
-          "startDate",
-          "endDate",
-          "isPromoted"
-        ]
-      },
-      "CampaignPage": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "number",
-            "nullable": true
-          },
-          "next": {
-            "type": "string",
-            "nullable": true
-          },
-          "previous": {
-            "type": "string",
-            "nullable": true
-          },
-          "results": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Campaign"
-            }
-          }
-        },
-        "required": [
-          "results"
-        ]
-      },
-      "CampaignRank": {
-        "type": "object",
-        "properties": {
-          "holder": {
-            "type": "string"
-          },
-          "position": {
-            "type": "number"
-          },
-          "boost": {
-            "type": "number"
-          },
-          "totalPoints": {
-            "type": "number"
-          },
-          "totalBoostedPoints": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "holder",
-          "position",
-          "boost",
-          "totalPoints",
-          "totalBoostedPoints"
-        ]
-      },
-      "CampaignRankPage": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "number",
-            "nullable": true
-          },
-          "next": {
-            "type": "string",
-            "nullable": true
-          },
-          "previous": {
-            "type": "string",
-            "nullable": true
-          },
-          "results": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CampaignRank"
-            }
-          }
-        },
-        "required": [
-          "results"
-        ]
-      },
       "EligibilityRequest": {
         "type": "object",
         "properties": {
@@ -10558,205 +10694,6 @@
           "requestId",
           "isAllowed",
           "isVpn"
-        ]
-      },
-      "LockingRank": {
-        "type": "object",
-        "properties": {
-          "holder": {
-            "type": "string"
-          },
-          "position": {
-            "type": "number"
-          },
-          "lockedAmount": {
-            "type": "string"
-          },
-          "unlockedAmount": {
-            "type": "string"
-          },
-          "withdrawnAmount": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "holder",
-          "position",
-          "lockedAmount",
-          "unlockedAmount",
-          "withdrawnAmount"
-        ]
-      },
-      "LockingRankPage": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "number",
-            "nullable": true
-          },
-          "next": {
-            "type": "string",
-            "nullable": true
-          },
-          "previous": {
-            "type": "string",
-            "nullable": true
-          },
-          "results": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LockingRank"
-            }
-          }
-        },
-        "required": [
-          "results"
-        ]
-      },
-      "LockEventItem": {
-        "type": "object",
-        "properties": {
-          "eventType": {
-            "type": "string",
-            "enum": [
-              "LOCKED"
-            ]
-          },
-          "executionDate": {
-            "type": "string"
-          },
-          "transactionHash": {
-            "type": "string"
-          },
-          "holder": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "string"
-          },
-          "logIndex": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "eventType",
-          "executionDate",
-          "transactionHash",
-          "holder",
-          "amount",
-          "logIndex"
-        ]
-      },
-      "UnlockEventItem": {
-        "type": "object",
-        "properties": {
-          "eventType": {
-            "type": "string",
-            "enum": [
-              "UNLOCKED"
-            ]
-          },
-          "executionDate": {
-            "type": "string"
-          },
-          "transactionHash": {
-            "type": "string"
-          },
-          "holder": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "string"
-          },
-          "logIndex": {
-            "type": "string"
-          },
-          "unlockIndex": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "eventType",
-          "executionDate",
-          "transactionHash",
-          "holder",
-          "amount",
-          "logIndex",
-          "unlockIndex"
-        ]
-      },
-      "WithdrawEventItem": {
-        "type": "object",
-        "properties": {
-          "eventType": {
-            "type": "string",
-            "enum": [
-              "WITHDRAWN"
-            ]
-          },
-          "executionDate": {
-            "type": "string"
-          },
-          "transactionHash": {
-            "type": "string"
-          },
-          "holder": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "string"
-          },
-          "logIndex": {
-            "type": "string"
-          },
-          "unlockIndex": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "eventType",
-          "executionDate",
-          "transactionHash",
-          "holder",
-          "amount",
-          "logIndex",
-          "unlockIndex"
-        ]
-      },
-      "LockingEventPage": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "number",
-            "nullable": true
-          },
-          "next": {
-            "type": "string",
-            "nullable": true
-          },
-          "previous": {
-            "type": "string",
-            "nullable": true
-          },
-          "results": {
-            "type": "array",
-            "items": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/LockEventItem"
-                },
-                {
-                  "$ref": "#/components/schemas/UnlockEventItem"
-                },
-                {
-                  "$ref": "#/components/schemas/WithdrawEventItem"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "results"
         ]
       },
       "Contract": {
@@ -12003,7 +11940,7 @@
           },
           "tags": {
             "maxItems": 3,
-            "description": "The full set of tag names for the contact. 'Workspace Safe' and 'Signer' aren't allowed, in any case",
+            "description": "The full set of tag names for the contact",
             "type": "array",
             "items": {
               "type": "string"
@@ -12036,8 +11973,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "maxLength": 32,
-            "description": "'Workspace Safe' and 'Signer' aren't allowed, in any case"
+            "maxLength": 32
           }
         },
         "required": [
@@ -12049,8 +11985,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "maxLength": 32,
-            "description": "'Workspace Safe' and 'Signer' aren't allowed, in any case"
+            "maxLength": 32
           }
         },
         "required": [
@@ -12368,7 +12303,7 @@
           },
           "returnUrl": {
             "type": "string",
-            "description": "Where the checkout returns to. Must be on an allowed redirect domain."
+            "description": "Where the checkout returns to. Must be on an allowed redirect domain. A `{SPACE_ID}` in its query is replaced with the id of the Workspace, which a first setup does not know before the request."
           }
         },
         "required": [
@@ -12637,7 +12572,9 @@
               "ADDRESS_BOOK_TAGS_UPDATED",
               "ADDRESS_BOOK_TAG_CREATED",
               "ADDRESS_BOOK_TAG_RENAMED",
-              "ADDRESS_BOOK_TAG_DELETED"
+              "ADDRESS_BOOK_TAG_DELETED",
+              "TRANSACTION_NOTE_CREATED",
+              "TRANSACTION_NOTE_DELETED"
             ]
           },
           "actorUserId": {
@@ -12796,6 +12733,29 @@
         "required": [
           "safes"
         ]
+      },
+      "SpaceSettingsDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Currency of all values of the Workspace. USD when not set",
+            "example": "USD"
+          }
+        },
+        "required": [
+          "currency"
+        ]
+      },
+      "UpdateSpaceSettingsDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Currency of all values of the Workspace. One of GET /v1/balances/supported-fiat-codes",
+            "example": "EUR"
+          }
+        }
       },
       "InviteUsersDto": {
         "type": "object",
@@ -14034,10 +13994,21 @@
             "enum": [
               "DELETE_GUARD"
             ]
+          },
+          "guard": {
+            "nullable": true,
+            "description": "The current guard of the Safe while the transaction is queued, otherwise null",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInfo"
+              }
+            ]
           }
         },
         "required": [
-          "type"
+          "type",
+          "guard"
         ]
       },
       "DeleteModuleGuard": {
@@ -14048,10 +14019,21 @@
             "enum": [
               "DELETE_MODULE_GUARD"
             ]
+          },
+          "moduleGuard": {
+            "nullable": true,
+            "description": "The current module guard of the Safe while the transaction is queued, otherwise null",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInfo"
+              }
+            ]
           }
         },
         "required": [
-          "type"
+          "type",
+          "moduleGuard"
         ]
       },
       "DisableModule": {
@@ -15689,7 +15671,49 @@
           "txStatus"
         ]
       },
-      "TransactionQueuedItem": {
+      "WorkspaceNoteDto": {
+        "type": "object",
+        "properties": {
+          "chainId": {
+            "type": "string"
+          },
+          "safeTxHash": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when the Workspace plan does not include notes: text, author and createdAt are then null"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "author": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null when the author is no longer an active member"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "True when the caller wrote the note"
+          }
+        },
+        "required": [
+          "chainId",
+          "safeTxHash",
+          "hidden",
+          "text",
+          "author",
+          "createdAt",
+          "isMine"
+        ]
+      },
+      "SpaceTransactionQueuedItem": {
         "type": "object",
         "properties": {
           "type": {
@@ -15708,12 +15732,23 @@
               "HasNext",
               "End"
             ]
+          },
+          "note": {
+            "nullable": true,
+            "description": "The Workspace note on this transaction, which only members of the Space can read. Not the public `transaction.note`.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceNoteDto"
+              }
+            ]
           }
         },
         "required": [
           "type",
           "transaction",
-          "conflictType"
+          "conflictType",
+          "note"
         ]
       },
       "SpaceQueueSafe": {
@@ -15882,7 +15917,7 @@
                       "$ref": "#/components/schemas/LabelQueuedItem"
                     },
                     {
-                      "$ref": "#/components/schemas/TransactionQueuedItem"
+                      "$ref": "#/components/schemas/SpaceTransactionQueuedItem"
                     }
                   ]
                 }
@@ -15918,6 +15953,535 @@
           "results",
           "unavailableSafes",
           "counts"
+        ]
+      },
+      "NestedTransactionDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "nullable": true
+          },
+          "value": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "nullable": true
+          },
+          "operation": {
+            "description": "Operation type: 0 for CALL, 1 for DELEGATE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Operation"
+              }
+            ]
+          },
+          "safeTxGas": {
+            "type": "string"
+          },
+          "baseGas": {
+            "type": "string"
+          },
+          "gasPrice": {
+            "type": "string"
+          },
+          "gasToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "refundReceiver": {
+            "type": "string",
+            "nullable": true
+          },
+          "nonce": {
+            "type": "string",
+            "description": "The nested Safe's nonce"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "deprecated": true,
+            "description": "A public note. Rejected with text on a chain with Workspace notes, where public notes are read-only."
+          }
+        },
+        "required": [
+          "value",
+          "operation",
+          "safeTxGas",
+          "baseGas",
+          "gasPrice",
+          "nonce"
+        ]
+      },
+      "SpaceProposeTransactionDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "nullable": true
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "operation": {
+            "description": "Operation type: 0 for CALL, 1 for DELEGATE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Operation"
+              }
+            ]
+          },
+          "safeTxGas": {
+            "type": "string"
+          },
+          "baseGas": {
+            "type": "string"
+          },
+          "gasPrice": {
+            "type": "string"
+          },
+          "gasToken": {
+            "type": "string"
+          },
+          "refundReceiver": {
+            "type": "string",
+            "nullable": true
+          },
+          "safeTxHash": {
+            "type": "string"
+          },
+          "sender": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string",
+            "nullable": true
+          },
+          "origin": {
+            "type": "string",
+            "nullable": true,
+            "description": "JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only."
+          },
+          "nestedTransaction": {
+            "nullable": true,
+            "description": "A child transaction for a second Safe, authorised by the parent transaction being an `approveHash` call committing to its hash. Unknown keys are rejected.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NestedTransactionDto"
+              }
+            ]
+          },
+          "declared": {
+            "nullable": true,
+            "description": "Where the request came from, as reported by the client.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeclaredAttributionDto"
+              }
+            ]
+          },
+          "workspaceNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "description": "A note readable by Workspace members only, saved on the transaction (on the child transaction of a nested proposal). Markup is stripped."
+          }
+        },
+        "required": [
+          "to",
+          "value",
+          "nonce",
+          "operation",
+          "safeTxGas",
+          "baseGas",
+          "gasPrice",
+          "gasToken",
+          "safeTxHash",
+          "sender"
+        ]
+      },
+      "TransactionData": {
+        "type": "object",
+        "properties": {
+          "hexData": {
+            "type": "string",
+            "nullable": true
+          },
+          "dataDecoded": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataDecoded"
+              }
+            ]
+          },
+          "to": {
+            "$ref": "#/components/schemas/AddressInfo"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "operation": {
+            "description": "Operation type: 0 for CALL, 1 for DELEGATE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Operation"
+              }
+            ]
+          },
+          "trustedDelegateCallTarget": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "addressInfoIndex": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AddressInfo"
+            },
+            "nullable": true
+          },
+          "tokenInfoIndex": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/NativeToken"
+                },
+                {
+                  "$ref": "#/components/schemas/Erc20Token"
+                },
+                {
+                  "$ref": "#/components/schemas/Erc721Token"
+                }
+              ]
+            },
+            "nullable": true
+          }
+        },
+        "required": [
+          "to",
+          "operation"
+        ]
+      },
+      "MultisigConfirmationDetails": {
+        "type": "object",
+        "properties": {
+          "signer": {
+            "$ref": "#/components/schemas/AddressInfo"
+          },
+          "signature": {
+            "type": "string",
+            "nullable": true
+          },
+          "submittedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "signer",
+          "submittedAt"
+        ]
+      },
+      "MultisigExecutionDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "MULTISIG"
+            ]
+          },
+          "submittedAt": {
+            "type": "number"
+          },
+          "nonce": {
+            "type": "number"
+          },
+          "safeTxGas": {
+            "type": "string"
+          },
+          "baseGas": {
+            "type": "string"
+          },
+          "gasPrice": {
+            "type": "string"
+          },
+          "gasToken": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "string"
+          },
+          "payment": {
+            "type": "string"
+          },
+          "refundReceiver": {
+            "$ref": "#/components/schemas/AddressInfo"
+          },
+          "safeTxHash": {
+            "type": "string"
+          },
+          "executor": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInfo"
+              }
+            ]
+          },
+          "signers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddressInfo"
+            }
+          },
+          "confirmationsRequired": {
+            "type": "number"
+          },
+          "confirmations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MultisigConfirmationDetails"
+            }
+          },
+          "rejectors": {
+            "deprecated": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddressInfo"
+            }
+          },
+          "gasTokenInfo": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeToken"
+              },
+              {
+                "$ref": "#/components/schemas/Erc20Token"
+              },
+              {
+                "$ref": "#/components/schemas/Erc721Token"
+              }
+            ],
+            "nullable": true
+          },
+          "trusted": {
+            "type": "boolean"
+          },
+          "proposer": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInfo"
+              }
+            ]
+          },
+          "proposedByDelegate": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInfo"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "submittedAt",
+          "nonce",
+          "safeTxGas",
+          "baseGas",
+          "gasPrice",
+          "gasToken",
+          "fee",
+          "payment",
+          "refundReceiver",
+          "safeTxHash",
+          "signers",
+          "confirmationsRequired",
+          "confirmations",
+          "rejectors",
+          "trusted"
+        ]
+      },
+      "ModuleExecutionDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "MODULE"
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressInfo"
+          }
+        },
+        "required": [
+          "type",
+          "address"
+        ]
+      },
+      "SpaceProposedTransaction": {
+        "type": "object",
+        "properties": {
+          "txInfo": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CreationTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/CustomTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/MultiSendTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/SettingsChangeTransaction"
+              },
+              {
+                "$ref": "#/components/schemas/TransferTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/SwapOrderTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/BridgeAndSwapTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/SwapTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/SwapTransferTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/TwapOrderTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/NativeStakingDepositTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/NativeStakingValidatorsExitTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/NativeStakingWithdrawTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/VaultDepositTransactionInfo"
+              },
+              {
+                "$ref": "#/components/schemas/VaultRedeemTransactionInfo"
+              }
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionInfo"
+              }
+            ]
+          },
+          "safeAddress": {
+            "type": "string"
+          },
+          "txId": {
+            "type": "string"
+          },
+          "executedAt": {
+            "type": "number",
+            "nullable": true
+          },
+          "txStatus": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "FAILED",
+              "CANCELLED",
+              "AWAITING_CONFIRMATIONS",
+              "AWAITING_EXECUTION"
+            ]
+          },
+          "txData": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionData"
+              }
+            ]
+          },
+          "detailedExecutionInfo": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MultisigExecutionDetails"
+              },
+              {
+                "$ref": "#/components/schemas/ModuleExecutionDetails"
+              }
+            ],
+            "nullable": true
+          },
+          "txHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "safeAppInfo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SafeAppInfo"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "workspaceNote": {
+            "nullable": true,
+            "description": "The note saved with the proposal: null when none was sent, or when the transaction was proposed but its note could not be saved",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceNoteDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "txInfo",
+          "safeAddress",
+          "txId",
+          "txStatus",
+          "workspaceNote"
+        ]
+      },
+      "WorkspaceNotesDto": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceNoteDto"
+            }
+          }
+        },
+        "required": [
+          "notes"
         ]
       },
       "PolicyConfigurationDto": {
@@ -15960,22 +16524,23 @@
       "CreatePolicyConfigurationRequestDto": {
         "type": "object",
         "properties": {
-          "root": {
-            "type": "string",
-            "description": "keccak256(abi.encode(Configuration[])), as requested on-chain"
-          },
           "configurations": {
             "minItems": 1,
             "maxItems": 100,
+            "description": "The configurations whose root, keccak256(abi.encode(Configuration[])), the Safe transaction requests",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PolicyConfigurationDto"
             }
+          },
+          "safeTxHash": {
+            "type": "string",
+            "description": "Hash of the Safe transaction calling requestConfiguration(root) on the Safe's policy guard, directly or in a MultiSend batch. Queued, and confirmed by a current owner or proposed by a proposer of one, or executed and confirmed by a current owner."
           }
         },
         "required": [
-          "root",
-          "configurations"
+          "configurations",
+          "safeTxHash"
         ]
       },
       "CreatePolicyConfigurationRequestResponse": {
@@ -15988,6 +16553,36 @@
         },
         "required": [
           "root"
+        ]
+      },
+      "PolicyConfigurationRequestErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "TRANSACTION_UNKNOWN",
+              "TRANSACTION_SUPERSEDED",
+              "SAFE_TX_HASH_MISMATCH",
+              "NOT_REQUEST_CONFIGURATION",
+              "NOT_SAFE_GUARD",
+              "ROOT_NOT_PENDING",
+              "NOT_SIGNED"
+            ],
+            "description": "Stable identifier of why the Safe transaction does not prove the request. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract)."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable description of the error. Informational only; do not parse."
+          },
+          "statusCode": {
+            "type": "number",
+            "example": 422
+          }
+        },
+        "required": [
+          "message",
+          "statusCode"
         ]
       },
       "ModuleEnforcementDto": {
@@ -17341,6 +17936,558 @@
           "answeredByUserId"
         ]
       },
+      "ReportSummaryDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-MM, or `now`",
+            "example": "2026-11"
+          },
+          "periodEnd": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last day of the month; null for `now`",
+            "example": "2026-11-30"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "complete",
+              "incomplete"
+            ]
+          },
+          "fiatCode": {
+            "type": "string",
+            "description": "Currency of every value of the period",
+            "example": "EUR"
+          },
+          "total": {
+            "type": "string",
+            "description": "Sum of the fetched Safes; null while in progress",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "safeCount": {
+            "type": "number",
+            "description": "Number of Safes in the period"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the capture, or the time of the live fetch"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "previousPeriod": {
+            "type": "string",
+            "nullable": true,
+            "description": "The period the change is against",
+            "example": "2026-10"
+          },
+          "change": {
+            "type": "string",
+            "description": "Change against the period before. Null unless both periods are complete and in the same currency",
+            "example": "1234.56",
+            "nullable": true
+          }
+        },
+        "required": [
+          "period",
+          "periodEnd",
+          "state",
+          "fiatCode",
+          "total",
+          "safeCount",
+          "capturedAt",
+          "closedAt",
+          "previousPeriod",
+          "change"
+        ]
+      },
+      "ReportsDto": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "description": "The live balances",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportSummaryDto"
+              }
+            ]
+          },
+          "periods": {
+            "description": "The newest month ends, newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "now",
+          "periods"
+        ]
+      },
+      "SafeBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "chainId": {
+            "type": "string",
+            "example": "1"
+          },
+          "address": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name in the Workspace address book"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ok",
+              "unavailable",
+              "removed"
+            ],
+            "description": "`removed` for a Safe of the period before that is not in this one"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "zerion",
+              "tx_service"
+            ],
+            "nullable": true,
+            "description": "`tx_service` values tokens only, without positions"
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "total": {
+            "type": "string",
+            "description": "A decimal string",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "change": {
+            "type": "string",
+            "description": "Change against the period before. Null unless both periods are complete and in the same currency",
+            "example": "1234.56",
+            "nullable": true
+          }
+        },
+        "required": [
+          "chainId",
+          "address",
+          "name",
+          "status",
+          "source",
+          "fetchedAt",
+          "total",
+          "change"
+        ]
+      },
+      "NetworkBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "chainId": {
+            "type": "string",
+            "example": "1"
+          },
+          "total": {
+            "type": "string",
+            "description": "A decimal string",
+            "example": "1234.56"
+          },
+          "change": {
+            "type": "string",
+            "description": "Change against the period before. Null unless both periods are complete and in the same currency",
+            "example": "1234.56",
+            "nullable": true
+          }
+        },
+        "required": [
+          "chainId",
+          "total",
+          "change"
+        ]
+      },
+      "AssetBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "description": "The ID of the asset on every network, such as `eth` for ether, else `{chainId}:{tokenAddress}` or `{chainId}:native`",
+            "example": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "USDC"
+          },
+          "name": {
+            "type": "string",
+            "example": "USD Coin"
+          },
+          "type": {
+            "type": "string",
+            "description": "`wallet` for a token, else the position type",
+            "example": "wallet"
+          },
+          "protocol": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "chainIds": {
+            "example": [
+              "1",
+              "8453"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Negative for debt",
+            "example": "1234.56"
+          },
+          "value": {
+            "type": "string",
+            "description": "Negative for debt; null when no holding has a price",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "quantityChange": {
+            "type": "string",
+            "description": "Change against the period before. Null unless both periods are complete and in the same currency",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "valueChange": {
+            "type": "string",
+            "description": "Change against the period before. Null unless both periods are complete and in the same currency",
+            "example": "1234.56",
+            "nullable": true
+          }
+        },
+        "required": [
+          "assetId",
+          "symbol",
+          "name",
+          "type",
+          "protocol",
+          "chainIds",
+          "quantity",
+          "value",
+          "quantityChange",
+          "valueChange"
+        ]
+      },
+      "ReportDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-MM, or `now`",
+            "example": "2026-11"
+          },
+          "periodEnd": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last day of the month; null for `now`",
+            "example": "2026-11-30"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "complete",
+              "incomplete"
+            ]
+          },
+          "fiatCode": {
+            "type": "string",
+            "description": "Currency of every value of the period",
+            "example": "EUR"
+          },
+          "total": {
+            "type": "string",
+            "description": "Sum of the fetched Safes; null while in progress",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "safeCount": {
+            "type": "number",
+            "description": "Number of Safes in the period"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the capture, or the time of the live fetch"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "previousPeriod": {
+            "type": "string",
+            "nullable": true,
+            "description": "The period the change is against",
+            "example": "2026-10"
+          },
+          "change": {
+            "type": "string",
+            "description": "Change against the period before. Null unless both periods are complete and in the same currency",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "comparable": {
+            "type": "boolean",
+            "description": "Whether both periods are complete and in the same currency; the changes are null otherwise"
+          },
+          "bySafe": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafeBreakdownDto"
+            }
+          },
+          "byNetwork": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkBreakdownDto"
+            }
+          },
+          "byAsset": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetBreakdownDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "periodEnd",
+          "state",
+          "fiatCode",
+          "total",
+          "safeCount",
+          "capturedAt",
+          "closedAt",
+          "previousPeriod",
+          "change",
+          "comparable",
+          "bySafe",
+          "byNetwork",
+          "byAsset"
+        ]
+      },
+      "HoldingDto": {
+        "type": "object",
+        "properties": {
+          "chainId": {
+            "type": "string",
+            "example": "1"
+          },
+          "tokenAddress": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null for the native token"
+          },
+          "fungibleId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The ID of the asset on every network; null when the Transaction Service valued the Safe",
+            "example": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+          },
+          "type": {
+            "type": "string",
+            "example": "wallet"
+          },
+          "protocol": {
+            "type": "string",
+            "nullable": true
+          },
+          "symbol": {
+            "type": "string",
+            "example": "USDC"
+          },
+          "name": {
+            "type": "string",
+            "example": "USD Coin"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Negative for debt",
+            "example": "1234.56"
+          },
+          "price": {
+            "type": "string",
+            "description": "Unit price; null when the source gives none, as for every DeFi position, whose value is still set",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "description": "Negative for debt",
+            "example": "1234.56",
+            "nullable": true
+          }
+        },
+        "required": [
+          "chainId",
+          "tokenAddress",
+          "fungibleId",
+          "type",
+          "protocol",
+          "symbol",
+          "name",
+          "quantity",
+          "price",
+          "value"
+        ]
+      },
+      "StatementSafeDto": {
+        "type": "object",
+        "properties": {
+          "chainId": {
+            "type": "string",
+            "example": "1"
+          },
+          "address": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name in the Workspace address book"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ok",
+              "unavailable",
+              "removed"
+            ],
+            "description": "`removed` for a Safe of the period before that is not in this one"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "zerion",
+              "tx_service"
+            ],
+            "nullable": true,
+            "description": "`tx_service` values tokens only, without positions"
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "total": {
+            "type": "string",
+            "description": "A decimal string",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "holdings": {
+            "description": "Empty when the Safe was not fetched",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoldingDto"
+            }
+          }
+        },
+        "required": [
+          "chainId",
+          "address",
+          "name",
+          "status",
+          "source",
+          "fetchedAt",
+          "total",
+          "holdings"
+        ]
+      },
+      "ReportStatementDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-MM, or `now`",
+            "example": "2026-11"
+          },
+          "periodEnd": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last day of the month; null for `now`",
+            "example": "2026-11-30"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "complete",
+              "incomplete"
+            ]
+          },
+          "fiatCode": {
+            "type": "string",
+            "description": "Currency of every value of the period",
+            "example": "EUR"
+          },
+          "total": {
+            "type": "string",
+            "description": "Sum of the fetched Safes; null while in progress",
+            "example": "1234.56",
+            "nullable": true
+          },
+          "safeCount": {
+            "type": "number",
+            "description": "Number of Safes in the period"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the capture, or the time of the live fetch"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "safes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementSafeDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "periodEnd",
+          "state",
+          "fiatCode",
+          "total",
+          "safeCount",
+          "capturedAt",
+          "closedAt",
+          "safes"
+        ]
+      },
       "FeatureKey": {
         "type": "string",
         "enum": [
@@ -17348,7 +18495,8 @@
           "copilot_scans",
           "sponsored_transactions",
           "policies",
-          "safenet_checks"
+          "safenet_checks",
+          "workspace_notes"
         ],
         "description": "Feature key from the entitlements catalog."
       },
@@ -18585,233 +19733,6 @@
           "completed"
         ]
       },
-      "TransactionData": {
-        "type": "object",
-        "properties": {
-          "hexData": {
-            "type": "string",
-            "nullable": true
-          },
-          "dataDecoded": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DataDecoded"
-              }
-            ]
-          },
-          "to": {
-            "$ref": "#/components/schemas/AddressInfo"
-          },
-          "value": {
-            "type": "string",
-            "nullable": true
-          },
-          "operation": {
-            "description": "Operation type: 0 for CALL, 1 for DELEGATE",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Operation"
-              }
-            ]
-          },
-          "trustedDelegateCallTarget": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "addressInfoIndex": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/AddressInfo"
-            },
-            "nullable": true
-          },
-          "tokenInfoIndex": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/NativeToken"
-                },
-                {
-                  "$ref": "#/components/schemas/Erc20Token"
-                },
-                {
-                  "$ref": "#/components/schemas/Erc721Token"
-                }
-              ]
-            },
-            "nullable": true
-          }
-        },
-        "required": [
-          "to",
-          "operation"
-        ]
-      },
-      "MultisigConfirmationDetails": {
-        "type": "object",
-        "properties": {
-          "signer": {
-            "$ref": "#/components/schemas/AddressInfo"
-          },
-          "signature": {
-            "type": "string",
-            "nullable": true
-          },
-          "submittedAt": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "signer",
-          "submittedAt"
-        ]
-      },
-      "MultisigExecutionDetails": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "MULTISIG"
-            ]
-          },
-          "submittedAt": {
-            "type": "number"
-          },
-          "nonce": {
-            "type": "number"
-          },
-          "safeTxGas": {
-            "type": "string"
-          },
-          "baseGas": {
-            "type": "string"
-          },
-          "gasPrice": {
-            "type": "string"
-          },
-          "gasToken": {
-            "type": "string"
-          },
-          "fee": {
-            "type": "string"
-          },
-          "payment": {
-            "type": "string"
-          },
-          "refundReceiver": {
-            "$ref": "#/components/schemas/AddressInfo"
-          },
-          "safeTxHash": {
-            "type": "string"
-          },
-          "executor": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AddressInfo"
-              }
-            ]
-          },
-          "signers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AddressInfo"
-            }
-          },
-          "confirmationsRequired": {
-            "type": "number"
-          },
-          "confirmations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MultisigConfirmationDetails"
-            }
-          },
-          "rejectors": {
-            "deprecated": true,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AddressInfo"
-            }
-          },
-          "gasTokenInfo": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/NativeToken"
-              },
-              {
-                "$ref": "#/components/schemas/Erc20Token"
-              },
-              {
-                "$ref": "#/components/schemas/Erc721Token"
-              }
-            ],
-            "nullable": true
-          },
-          "trusted": {
-            "type": "boolean"
-          },
-          "proposer": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AddressInfo"
-              }
-            ]
-          },
-          "proposedByDelegate": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AddressInfo"
-              }
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "submittedAt",
-          "nonce",
-          "safeTxGas",
-          "baseGas",
-          "gasPrice",
-          "gasToken",
-          "fee",
-          "payment",
-          "refundReceiver",
-          "safeTxHash",
-          "signers",
-          "confirmationsRequired",
-          "confirmations",
-          "rejectors",
-          "trusted"
-        ]
-      },
-      "ModuleExecutionDetails": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "MODULE"
-            ]
-          },
-          "address": {
-            "$ref": "#/components/schemas/AddressInfo"
-          }
-        },
-        "required": [
-          "type",
-          "address"
-        ]
-      },
       "TransactionDetails": {
         "type": "object",
         "properties": {
@@ -19256,6 +20177,33 @@
           "txData"
         ]
       },
+      "TransactionQueuedItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "TRANSACTION"
+            ]
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/Transaction"
+          },
+          "conflictType": {
+            "type": "string",
+            "enum": [
+              "None",
+              "HasNext",
+              "End"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "transaction",
+          "conflictType"
+        ]
+      },
       "QueuedItemPage": {
         "type": "object",
         "properties": {
@@ -19325,64 +20273,6 @@
           "results"
         ]
       },
-      "NestedTransactionDto": {
-        "type": "object",
-        "properties": {
-          "to": {
-            "type": "string",
-            "nullable": true
-          },
-          "value": {
-            "type": "string"
-          },
-          "data": {
-            "type": "string",
-            "nullable": true
-          },
-          "operation": {
-            "description": "Operation type: 0 for CALL, 1 for DELEGATE",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Operation"
-              }
-            ]
-          },
-          "safeTxGas": {
-            "type": "string"
-          },
-          "baseGas": {
-            "type": "string"
-          },
-          "gasPrice": {
-            "type": "string"
-          },
-          "gasToken": {
-            "type": "string",
-            "nullable": true
-          },
-          "refundReceiver": {
-            "type": "string",
-            "nullable": true
-          },
-          "nonce": {
-            "type": "string",
-            "description": "The nested Safe's nonce"
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "value",
-          "operation",
-          "safeTxGas",
-          "baseGas",
-          "gasPrice",
-          "nonce"
-        ]
-      },
       "ProposeTransactionDto": {
         "type": "object",
         "properties": {
@@ -19435,7 +20325,8 @@
           },
           "origin": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only."
           },
           "nestedTransaction": {
             "nullable": true,

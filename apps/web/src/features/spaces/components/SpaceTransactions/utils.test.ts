@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import type { ConflictHeaderQueuedItem, TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { ConflictHeaderQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { getSafeToL2MigrationDeployment } from '@safe-global/safe-deployments'
@@ -33,8 +34,8 @@ const SAFE_TO_L2_MIGRATION = checksumAddress(getSafeToL2MigrationDeployment()!.d
 
 const transactionItem = (
   nonce = faker.number.int({ max: 1000 }),
-  conflictType: TransactionQueuedItem['conflictType'] = 'None',
-): TransactionQueuedItem =>
+  conflictType: SpaceTransactionQueuedItem['conflictType'] = 'None',
+): SpaceTransactionQueuedItem =>
   ({
     type: 'TRANSACTION',
     conflictType,
@@ -43,7 +44,7 @@ const transactionItem = (
       timestamp: faker.date.past().getTime(),
       executionInfo: { type: 'MULTISIG', nonce },
     },
-  }) as TransactionQueuedItem
+  }) as SpaceTransactionQueuedItem
 
 const conflictHeader = (nonce: number): ConflictHeaderQueuedItem => ({ type: 'CONFLICT_HEADER', nonce })
 
@@ -441,7 +442,7 @@ describe('getQueueStatus', () => {
 })
 
 describe('getRejectedNonces', () => {
-  const withTxInfo = (nonce: number, txInfo: Partial<Transaction['txInfo']>): TransactionQueuedItem => {
+  const withTxInfo = (nonce: number, txInfo: Partial<Transaction['txInfo']>): SpaceTransactionQueuedItem => {
     const item = transactionItem(nonce)
     return { ...item, transaction: { ...item.transaction, txInfo: txInfo as Transaction['txInfo'] } }
   }
@@ -584,7 +585,7 @@ describe('getQueueWarnings', () => {
 describe('getSignedOtherOptions', () => {
   const ME = checksumAddress(faker.finance.ethereumAddress())
   const OTHER = checksumAddress(faker.finance.ethereumAddress())
-  const option = (missing: string[], conflictType: TransactionQueuedItem['conflictType']) => {
+  const option = (missing: string[], conflictType: SpaceTransactionQueuedItem['conflictType']) => {
     const item = transactionItem(4, conflictType)
     item.transaction.executionInfo = {
       type: 'MULTISIG',

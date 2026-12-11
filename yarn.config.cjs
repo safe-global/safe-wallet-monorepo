@@ -96,8 +96,44 @@ function detectInconsistentVersions({ Yarn }, depsToCheck = DEPS_TO_CHECK) {
   }
 }
 
+const TYPE_CHECK_SCRIPT = 'yarn run -T -B tsc --noEmit'
+const TYPESCRIPT_API_RANGE = 'npm:@typescript/typescript6@^6.0.2'
+const BARE_TSC = /(^|[\s;&|(])(?<!-B )tsc(\s|$)/
+
+/**
+ * Keep every `type-check` script on the native TypeScript 7 compiler (`@typescript/native`).
+ *
+ * `yarn run -T -B tsc` runs the root workspace's `tsc` binary. `typescript` must stay the
+ * TypeScript 6 API package, whose binary is `tsc6`: a real `typescript` package also provides
+ * `tsc` and wins, which silently moves every type-check off TypeScript 7.
+ *
+ * @param {Context} context
+ */
+function enforceNativeTypeCheck({ Yarn }) {
+  const root = Yarn.workspace({ cwd: '.' })
+
+  for (const dependency of Yarn.dependencies({ ident: 'typescript' })) {
+    if (dependency.type === 'peerDependencies') continue
+    dependency.update(TYPESCRIPT_API_RANGE)
+  }
+
+  for (const workspace of Yarn.workspaces()) {
+    const scripts = workspace.manifest.scripts ?? {}
+    for (const [name, script] of Object.entries(scripts)) {
+      if (!BARE_TSC.test(script)) continue
+      workspace.error(
+        `Script "${name}" runs a bare tsc, which no workspace provides (typescript6 ships tsc6). ` +
+          'Use "yarn run -T -B tsc" to run the TypeScript 7 compiler.',
+      )
+    }
+    if (workspace === root || scripts['type-check'] === undefined) continue
+    workspace.set('scripts.type-check', TYPE_CHECK_SCRIPT)
+  }
+}
+
 module.exports = defineConfig({
   constraints: async (ctx) => {
     detectInconsistentVersions(ctx)
+    enforceNativeTypeCheck(ctx)
   },
 })

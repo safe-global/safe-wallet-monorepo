@@ -1,0 +1,353 @@
+import { faker } from '@faker-js/faker'
+import { TxModalProvider } from '@/components/tx-flow'
+import useWallet from '@/hooks/wallets/useWallet'
+import { http, HttpResponse } from 'msw'
+import { GATEWAY_URL } from '@/config/gateway'
+import { server } from '@/tests/server'
+import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
+import { mockErc20TransferDto } from '../mocks/activePolicies'
+import {
+  buildAllowlistWorkspace,
+  delayedGuardRequest,
+  serveAllowlistRpc,
+  serveAllowlistWorkspace,
+  signedInState,
+  type AllowlistWorkspace,
+} from '../mocks/allowlistWorkspace'
+import SpacePoliciesPage from '../Page'
+
+// The connected wallet comes from web3-onboard, which has no network equivalent.
+jest.mock('@/hooks/wallets/useWallet', () => ({
+  __esModule: true,
+  default: jest.fn(),
+  useSigner: () => null,
+  useWalletContext: () => null,
+}))
+
+const TEN_MINUTES = 600
+const HOUR = 3_600
+const DAY = 24 * HOUR
+const nowSeconds = () => Math.floor(Date.now() / 1000)
+
+const renderPage = (workspace: AllowlistWorkspace) => {
+  window.history.replaceState(null, '', `/spaces/policies?spaceId=${workspace.spaceId}`)
+  return renderWithUserEvent(
+    <TxModalProvider>
+      <SpacePoliciesPage spaceId={workspace.spaceId} />
+    </TxModalProvider>,
+    { initialReduxState: signedInState(), routerProps: { query: { spaceId: workspace.spaceId } } },
+  )
+}
+
+const openOnlyRow = async ({ user }: ReturnType<typeof renderPage>) => {
+  const [openButton, ...others] = await screen.findAllByTestId('policy-open-button')
+  expect(others).toHaveLength(0)
+  await user.click(openButton)
+  return screen.findByRole('dialog')
+}
+
+/** `change` unset finds the row of the rules in force, which is in no change. */
+const openRowWithStatus = async (
+  { user }: ReturnType<typeof renderPage>,
+  change: string | undefined,
+  status: string,
+) => {
+  const row = (await screen.findAllByTestId('table-row')).find(
+    (candidate) =>
+      within(candidate).queryByTestId(/^policy-change-/)?.textContent === change &&
+      within(candidate).getByTestId('policy-cell-status').textContent === status,
+  )
+  if (!row) throw new Error(`No row with change ${change} and status ${status}`)
+  await user.click(within(row).getByTestId('policy-open-button'))
+  return screen.findByRole('dialog')
+}
+
+const liveAllowlistDto = (workspace: AllowlistWorkspace, recipient: string) =>
+  mockErc20TransferDto({
+    safe: { chainId: workspace.safe.chainId, address: workspace.safe.address.value },
+    data: { tokenAddress: fakerChecksummedAddress(), recipients: [{ account: recipient, permission: 'ALWAYS' }] },
+  })
+
+describe('Policies page with delayed allowlist requests', () => {
+  let workspace: AllowlistWorkspace
+
+  beforeEach(() => {
+    workspace = buildAllowlistWorkspace()
+    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    serveAllowlistRpc(workspace)
+  })
+
+  it('says a first allowlist can be applied once the waiting period is over, with apply disabled', async () => {
+    serveAllowlistWorkspace(workspace, {
+      pending: [
+        delayedGuardRequest(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openOnlyRow(view)
+
+    expect(within(drawer).getByText(/^Your allowlist can be applied in (9|10) minutes$/)).toBeInTheDocument()
+    expect(within(drawer).getByText('Waiting period')).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: /^Apply in (9|10) minutes$/ })).toBeDisabled()
+  })
+
+  it('lets a signer open the apply flow once the delay is over', async () => {
+    serveAllowlistWorkspace(workspace, {
+      pending: [delayedGuardRequest(workspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY })],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openOnlyRow(view)
+    expect(within(drawer).getByText('Your allowlist is ready to apply')).toBeInTheDocument()
+    expect(within(drawer).getByText('Apply window')).toBeInTheDocument()
+    const review = await within(drawer).findByRole('button', { name: 'Review transaction' })
+    await waitFor(() => expect(review).toBeEnabled())
+    expect(within(drawer).getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
+    await view.user.click(review)
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Allowlist')
+    await waitFor(() => expect(screen.queryByText('Your allowlist is ready to apply')).not.toBeInTheDocument())
+  })
+
+  it('should, when the wallet is a proposer and no signer of the Safe, let it open the apply flow once the delay is over', async () => {
+    const owner = fakerChecksummedAddress()
+    const proposerWorkspace = { ...workspace, safe: { ...workspace.safe, owners: [{ value: owner }] } }
+    serveAllowlistWorkspace(proposerWorkspace, {
+      pending: [
+        delayedGuardRequest(proposerWorkspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY }),
+      ],
+    })
+    const requestedProposersOf = jest.fn()
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/chains/:chainId/delegates`, ({ request }) => {
+        requestedProposersOf(new URL(request.url).searchParams.get('safe'))
+        return HttpResponse.json({
+          results: [{ delegate: workspace.wallet.address, delegator: owner, label: faker.word.noun() }],
+        })
+      }),
+    )
+    const view = renderPage(proposerWorkspace)
+
+    const drawer = await openOnlyRow(view)
+    await waitFor(() => expect(requestedProposersOf).toHaveBeenCalledWith(proposerWorkspace.safe.address.value))
+    const review = within(drawer).getByRole('button', { name: 'Review transaction' })
+    await waitFor(() => expect(review).toBeEnabled())
+    await view.user.click(review)
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Allowlist')
+    await waitFor(() => expect(screen.queryByText('Your allowlist is ready to apply')).not.toBeInTheDocument())
+  })
+
+  it('reports a request that was never applied in time as expired, offering only to discard it', async () => {
+    serveAllowlistWorkspace(workspace, {
+      pending: [
+        delayedGuardRequest(workspace, {
+          status: 'expired',
+          readyAt: nowSeconds() - 8 * DAY,
+          expiresAt: nowSeconds() - DAY,
+        }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openOnlyRow(view)
+
+    expect(within(drawer).getByText('Your allowlist expired')).toBeInTheDocument()
+    expect(within(drawer).getByText('Request')).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: 'Discard' })).toBeInTheDocument()
+    expect(within(drawer).queryByRole('button', { name: /Apply|Review transaction/ })).not.toBeInTheDocument()
+  })
+
+  it('should, when the apply of an edit waits for signatures, show edit and apply pending with its signatures, and its panel counts them', async () => {
+    serveAllowlistWorkspace(workspace, {
+      pending: [
+        delayedGuardRequest(workspace, {
+          status: 'application-in-signing',
+          readyAt: nowSeconds() - HOUR,
+          expiresAt: nowSeconds() + 6 * DAY,
+          transaction: {
+            safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+            nonce: 3,
+            confirmations: 1,
+            confirmationsRequired: 2,
+            proposedAt: nowSeconds() - HOUR,
+            proposer: workspace.wallet.address,
+          },
+        }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    expect(await screen.findByTestId('policy-cell-status')).toHaveTextContent('Apply pending · 1/2')
+    expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Edit')
+    const drawer = await openOnlyRow(view)
+
+    expect(within(drawer).getByText('Pending signatures')).toBeInTheDocument()
+    expect(within(drawer).getByText('1 of 2 signatures')).toBeInTheDocument()
+  })
+
+  it('should, when the fully signed apply waits for a lower nonce, keep it ready to execute and send the user to the queue first', async () => {
+    serveAllowlistWorkspace(workspace, {
+      pending: [
+        delayedGuardRequest(workspace, {
+          status: 'application-ready',
+          readyAt: nowSeconds() - HOUR,
+          expiresAt: nowSeconds() + 6 * DAY,
+          transaction: {
+            safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+            nonce: workspace.safe.nonce + faker.number.int({ min: 1, max: 5 }),
+            confirmations: 2,
+            confirmationsRequired: 2,
+            proposedAt: nowSeconds() - HOUR,
+            proposer: workspace.wallet.address,
+          },
+        }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    expect(await screen.findByTestId('policy-cell-status')).toHaveTextContent('Apply ready to execute')
+    const drawer = await openOnlyRow(view)
+
+    expect(
+      await within(drawer).findByText(
+        'First execute the transactions with a lower nonce in the queue of this Safe account.',
+      ),
+    ).toBeInTheDocument()
+    expect(within(drawer).getByRole('link', { name: 'Open queue' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/transactions\/queue\?safe=sep(%3A|:)0x/),
+    )
+    expect(within(drawer).getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+  })
+
+  it('should, when the Safe already has an allowlist, show the request as an edit in delay on a row of its own', async () => {
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+      pending: [
+        delayedGuardRequest(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Edit', 'In delay')
+
+    expect(within(drawer).getByText(/^Your changes can be applied in (9|10) minutes$/)).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: /^Apply in (9|10) minutes$/ })).toBeDisabled()
+  })
+
+  it('should, while an edit of the allowlist is in delay, keep the row of the rules in force active, with Edit held', async () => {
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+      pending: [
+        delayedGuardRequest(workspace, { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+
+    expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent(/^Active$/)
+    expect(within(drawer).getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(
+      within(drawer).getByText("A change to this allowlist is in progress. Wait until it's done to make another."),
+    ).toBeInTheDocument()
+  })
+
+  it('should, when the request removes the allowlist, strike through the live recipients in the panel of the removal', async () => {
+    const recipient = fakerChecksummedAddress()
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, recipient)],
+      pending: [
+        delayedGuardRequest(workspace, {
+          readyAt: nowSeconds() + TEN_MINUTES,
+          expiresAt: nowSeconds() + 7 * DAY,
+          configurations: [
+            {
+              target: workspace.safe.address.value,
+              selector: '0xe19a9dd9',
+              operation: 0,
+              policy: fakerChecksummedAddress(),
+              data: '0x',
+            },
+          ],
+        }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Removal', 'In delay')
+    const [listed, ...others] = within(drawer).getAllByTestId('allowlist-recipient')
+
+    expect(others).toHaveLength(0)
+    expect(listed).toHaveTextContent(recipient.slice(0, 6))
+    expect(within(listed).getByText('Removed')).toBeInTheDocument()
+  })
+
+  it('should, when the removal expired, list the live recipients in its panel without marking them removed', async () => {
+    const recipient = fakerChecksummedAddress()
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, recipient)],
+      pending: [
+        delayedGuardRequest(workspace, {
+          status: 'expired',
+          readyAt: nowSeconds() - 8 * DAY,
+          expiresAt: nowSeconds() - DAY,
+          configurations: [
+            {
+              target: workspace.safe.address.value,
+              selector: '0xe19a9dd9',
+              operation: 0,
+              policy: fakerChecksummedAddress(),
+              data: '0x',
+            },
+          ],
+        }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Removal', 'Expired')
+    const [listed, ...others] = within(drawer).getAllByTestId('allowlist-recipient')
+
+    expect(within(drawer).getByRole('alert')).toHaveTextContent('Your removal expired')
+    expect(others).toHaveLength(0)
+    expect(listed).toHaveTextContent(recipient.slice(0, 6))
+    expect(within(drawer).queryByText('Removed')).not.toBeInTheDocument()
+  })
+
+  it('should, when an expired edit is discarded, delete its stored request and show the allowlist as active again', async () => {
+    const expired = delayedGuardRequest(workspace, {
+      status: 'expired',
+      readyAt: nowSeconds() - 8 * DAY,
+      expiresAt: nowSeconds() - DAY,
+    })
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+      pending: [expired],
+    })
+    const deletedRoots: string[] = []
+    server.use(
+      http.delete(
+        `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests/:root`,
+        ({ params }) => {
+          deletedRoots.push(String(params.root))
+          server.use(
+            http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/pending`, () =>
+              HttpResponse.json([{ ...expired, configurations: null }]),
+            ),
+          )
+          return new HttpResponse(null, { status: 204 })
+        },
+      ),
+    )
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Edit', 'Expired')
+    await view.user.click(within(drawer).getByRole('button', { name: 'Discard' }))
+
+    await waitFor(() => expect(screen.getByTestId('policy-cell-status')).toHaveTextContent('Active'))
+    expect(deletedRoots).toEqual([expired.root])
+  })
+})

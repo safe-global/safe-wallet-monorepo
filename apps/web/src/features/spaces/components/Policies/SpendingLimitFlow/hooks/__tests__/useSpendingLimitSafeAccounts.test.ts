@@ -5,11 +5,13 @@ import {
   type SafeAccountOption,
 } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { useEligibleSafeAccounts } from '../../../SafeAccountSelector/hooks/useEligibleSafeAccounts'
+import { useActiveAllowlistSafes } from '../useActiveAllowlistSafes'
 import { useSpendingLimitSafeAccounts } from '../useSpendingLimitSafeAccounts'
 
 jest.mock('../../../SafeAccountSelector/hooks/useEligibleSafeAccounts', () => ({
   useEligibleSafeAccounts: jest.fn(),
 }))
+jest.mock('../useActiveAllowlistSafes', () => ({ useActiveAllowlistSafes: jest.fn() }))
 
 const mockConfigs = jest.fn()
 const mockChainsLoading = jest.fn<boolean, []>()
@@ -73,6 +75,33 @@ describe('useSpendingLimitSafeAccounts', () => {
   beforeEach(() => {
     mockConfigs.mockReturnValue(CHAINS)
     mockChainsLoading.mockReturnValue(false)
+    jest.mocked(useActiveAllowlistSafes).mockReturnValue({ safes: [], isLoading: false })
+  })
+
+  it('should, when a Safe has an active recipient allowlist, disable it on that chain only', () => {
+    eligible([option(SEPOLIA), option(POLYGON), option(SEPOLIA, SAFE_B)])
+    jest.mocked(useActiveAllowlistSafes).mockReturnValue({
+      safes: [{ chainId: SEPOLIA, address: SAFE_A.toLowerCase() }],
+      isLoading: false,
+    })
+
+    const { result } = renderHook(() => useSpendingLimitSafeAccounts())
+
+    expect(reasons(result.current.accounts)).toEqual([
+      [SEPOLIA, 'allowlist-active'],
+      [POLYGON, 'unsupported-chain'],
+      [SEPOLIA, undefined],
+    ])
+  })
+
+  it('should, while the recipient allowlists load, report loading with no accounts', () => {
+    eligible([option(SEPOLIA)])
+    jest.mocked(useActiveAllowlistSafes).mockReturnValue({ safes: [], isLoading: true })
+
+    const { result } = renderHook(() => useSpendingLimitSafeAccounts())
+
+    expect(result.current.accounts).toEqual([])
+    expect(result.current.isLoading).toBe(true)
   })
 
   it('disables Safes on chains without the spending-limit feature or a module deployment', () => {

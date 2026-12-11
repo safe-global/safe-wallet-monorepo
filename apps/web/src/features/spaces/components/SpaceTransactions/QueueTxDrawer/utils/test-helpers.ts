@@ -195,7 +195,7 @@ export const queueTxEntry = (tx: Transaction, overrides: Partial<QueueTxEntry> =
   scopeKey: 'scope',
   safeAddress: randomAddress(),
   chainId: '1',
-  item: { type: 'TRANSACTION', transaction: tx, conflictType: 'None' },
+  item: { type: 'TRANSACTION', transaction: tx, conflictType: 'None', note: null },
   status: 'waiting',
   canReject: true,
   ...overrides,

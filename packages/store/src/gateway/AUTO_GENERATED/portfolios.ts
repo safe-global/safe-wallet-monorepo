@@ -57,8 +57,8 @@ export type PortfolioGetPortfolioV1ApiArg = {
   excludeDust?: boolean
   /** If true, only returns trusted tokens */
   trusted?: boolean
-  /** Comma-separated list of chain IDs to filter by. If omitted, returns data for all chains. */
-  chainIds?: string
+  /** Comma-separated list of chain IDs. The address must be a Safe on at least one of the first 5. */
+  chainIds: string
   /** Fiat currency code for balance conversion (e.g., USD, EUR) */
   fiatCode?: string
 }
@@ -75,7 +75,7 @@ export type PortfolioSummariesGetSummariesV2ApiArg = {
   safes: string
   /** Fiat currency code, any case (e.g. USD, eur) */
   currency: string
-  /** If true, only trusted tokens count. Defaults to true, like GET /v1/portfolio, so the totals match the Assets page. */
+  /** If true, only trusted tokens count. Defaults to true, like GET /v1/portfolio, so the totals match the Assets page. Chains without a default token list always include all tokens. */
   trusted?: boolean
 }
 export type PortfolioNativeToken = {

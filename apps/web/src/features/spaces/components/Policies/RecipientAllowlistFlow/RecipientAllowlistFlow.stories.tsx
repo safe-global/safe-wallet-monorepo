@@ -1,33 +1,73 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { AbiCoder, id, Interface } from 'ethers'
 import { http, HttpResponse } from 'msw'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
+import { encodeMultiSendData, EthSafeTransaction } from '@safe-global/protocol-kit'
+import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
+import { OperationType } from '@safe-global/types-kit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import type { Erc20TokenMetadata } from '@safe-global/store/gateway/AUTO_GENERATED/tokens'
+import type {
+  CounterpartyAnalysisDto,
+  ThreatAnalysisResponseDto,
+} from '@safe-global/store/gateway/AUTO_GENERATED/safe-shield'
+import type {
+  CustomTransactionInfo,
+  Transaction,
+  TransactionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  ActivePolicyDto,
+  SpacePoliciesGetPendingPoliciesV1ApiResponse,
+} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import { safeFixtures } from '@safe-global/test/msw/fixtures'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import { SAFE_ADDRESSES, safeFixtures } from '@safe-global/test/msw/fixtures'
 import { MOCK_SPACE_ID } from '@/stories/mocks/ids'
 import { createChainData, createChainsPageData } from '@/stories/mocks/chains'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { createChainsPageDataV2 } from '@/stories/mocks/chains'
+import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { MODULE_GUARD_STORAGE_SLOT } from '@/features/policy-guard/public/constants'
 import {
-  ADDRESS_BOOK_TRIGGER_LABEL,
-  RECIPIENT_NAME_LABEL,
-  RECIPIENT_REMOVE_LABEL,
+  buildAllowlistConfigurations,
+  buildAllowlistRemovalConfigurations,
+  clearGuardExitConfigurations,
+} from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
+import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import {
+  createRequestConfigurationTx,
+  getConfigurationRoot,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
+import {
+  RECIPIENTS_SEARCH_PLACEHOLDER,
+  TOKENS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { mockAllowlistPolicy } from '../../../public/utils/allowlistPolicies'
+import { asActivePolicy } from '../../../public/utils/policies'
+import ApplyAllowlistFlow from '../ApplyAllowlistFlow'
+import ConfirmAllowlistFlow from '../ConfirmAllowlistFlow'
+import RemoveGuardFlow from '../RemoveGuardFlow'
 import RecipientAllowlistFlow from '.'
+import EditRecipientAllowlistFlow from './EditFlow'
+import AllowlistTransactionCalls from './ReviewStep/AllowlistTransactionCalls'
 
 /** The policy guard is only deployed on Sepolia. */
 const CHAIN_ID = '11155111'
-/** `SAFE_ADDRESSES.efSafe` in config/test/msw/fixtures. */
-const EF_SAFE = '0x9fC3dc011b461664c835F2527fffb1169b3C213e'
-/** efSafe fixture's `owners[0].value` — what `wallet: 'owner'` resolves to. */
-const WALLET = '0x5eD8Cee6b63b1c6AFce3AD7c92f4fD7E1B8fAd9F'
+const EF_SAFE = SAFE_ADDRESSES.efSafe.address
+const OWNERS = safeFixtures.efSafe.owners.slice(0, 3).map(({ value }) => value)
+/** What `wallet: 'owner'` resolves to. */
+const WALLET = OWNERS[0]
 const RPC_URL = 'https://rpc.recipient-allowlist.story'
+/** The Safe load, the guard RPC read and the setup build run one after another before the form enables. */
+const LOAD = { timeout: 30000 }
 const FOREIGN_GUARD = '0x1a4F7b8C9d0E1f2a3B4c5D6e7F8091A2b3C4c802'
+const POLICY_GUARD = getPolicyGuardAddress(CHAIN_ID)!
 
 const SEPOLIA_USDC = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'
 const SEPOLIA_USDT = '0xaA8E23Fb1079EA71e0a56F48a2aA51851D8433D0'
@@ -59,8 +99,14 @@ const spaceSafesHandler = http.get(/\/v1\/spaces\/[^/]+\/safes$/, () =>
   HttpResponse.json({ safes: { [CHAIN_ID]: [EF_SAFE] } }),
 )
 
+type SpacePolicies = { active?: ActivePolicyDto[]; pending?: SpacePoliciesGetPendingPoliciesV1ApiResponse }
+
+const spacePoliciesHandlers = ({ active = [], pending = [] }: SpacePolicies) => [
+  http.get(/\/v1\/spaces\/[^/]+\/policies\/active$/, () => HttpResponse.json(active)),
+  http.get(/\/v1\/spaces\/[^/]+\/policies\/pending$/, () => HttpResponse.json(pending)),
+]
+
 const owner = (value: string) => ({ value, name: null, logoUri: null })
-const OWNERS = [WALLET, '0x1De7F5cc55653C581d1c842AD155f88cE389E0B2', '0x24BBC568dC89E4e57bAF23b759989F3D6113BBaA']
 
 const safeOverviewHandler = http.get(/\/v2\/safes$/, () =>
   HttpResponse.json([
@@ -76,13 +122,13 @@ const safeOverviewHandler = http.get(/\/v2\/safes$/, () =>
   ]),
 )
 
-const safeInfoHandler = (version: string) =>
+const safeInfoHandler = (version: string, txGuard?: string) =>
   http.get(/\/v1\/chains\/\d+\/safes\/0x[a-fA-F0-9]+$/, () =>
     HttpResponse.json({
       ...safeFixtures.efSafe,
       chainId: CHAIN_ID,
       version,
-      guard: null,
+      guard: txGuard ? { value: txGuard, name: null, logoUri: null } : null,
       threshold: 2,
       owners: OWNERS.map(owner),
     }),
@@ -170,9 +216,34 @@ const LOCAL_CONTACTS = Object.fromEntries(
   ].map(([address, name]) => [checksumAddress(address), name]),
 )
 
+type PreviewRequest = { to: string; data: string; value: string; operation: number }
+
+/** CGW's preview of the setup multisend; without decoded actions, as the review lists them itself. */
+const txPreviewHandler = http.post(/\/v1\/chains\/\d+\/transactions\/0x[a-fA-F0-9]+\/preview$/, async ({ request }) => {
+  const { to, data, value, operation } = (await request.json()) as PreviewRequest
+  const target = { value: to, name: 'Safe: MultiSendCallOnly 1.4.1', logoUri: null }
+  return HttpResponse.json({
+    txInfo: {
+      type: 'Custom',
+      to: target,
+      dataSize: String((data.length - 2) / 2),
+      value,
+      isCancellation: false,
+      methodName: 'multiSend',
+    },
+    txData: { hexData: data, dataDecoded: null, to: target, value, operation, trustedDelegateCallTarget: true },
+  })
+})
+
 type RpcRequest = { id: number; method: string; params?: unknown[] }
 
-/** The module guard slot: empty, or a guard the app does not know. */
+const abiCoder = AbiCoder.defaultAbiCoder()
+const SAFE_CALL_RESULTS: Record<string, string> = {
+  [id('nonce()').slice(0, 10)]: abiCoder.encode(['uint256'], [12]),
+  [id('VERSION()').slice(0, 10)]: abiCoder.encode(['string'], ['1.5.0']),
+}
+
+/** The module guard slot: empty, our policy guard, or a guard the app does not know. */
 const rpcHandler = (moduleGuard: string) =>
   http.post(RPC_URL, async ({ request }) => {
     const body = (await request.json()) as RpcRequest | RpcRequest[]
@@ -187,10 +258,18 @@ const rpcHandler = (moduleGuard: string) =>
         }
       }
       if (method === 'eth_blockNumber') return { jsonrpc: '2.0', id, result: '0x1' }
+      if (method === 'eth_getCode') return { jsonrpc: '2.0', id, result: '0x6080' }
+      if (method === 'eth_call') {
+        const selector = String((params?.[0] as { data?: string })?.data).slice(0, 10)
+        const result = SAFE_CALL_RESULTS[selector]
+        if (result) return { jsonrpc: '2.0', id, result }
+      }
       return { jsonrpc: '2.0', id, result: null }
     }
     return HttpResponse.json(Array.isArray(body) ? body.map(respond) : respond(body))
   })
+
+type HandlerOptions = { version?: string; moduleGuard?: string; txGuard?: string; policies?: SpacePolicies }
 
 const setup = createMockStory({
   scenario: 'efSafe',
@@ -203,24 +282,26 @@ const setup = createMockStory({
   store: { addressBook: { [CHAIN_ID]: LOCAL_CONTACTS } },
 })
 
-const handlers = ({ version = '1.5.0', moduleGuard = ZERO_ADDRESS } = {}) => [
+const handlers = ({ version = '1.5.0', moduleGuard = ZERO_ADDRESS, txGuard, policies = {} }: HandlerOptions = {}) => [
   ...chainHandlers,
   spaceSafesHandler,
+  ...spacePoliciesHandlers(policies),
   safeOverviewHandler,
-  safeInfoHandler(version),
+  safeInfoHandler(version, txGuard),
   balancesHandler,
   popularTokensHandler,
   spaceAddressBookHandler,
   rpcHandler(moduleGuard),
+  txPreviewHandler,
   ...setup.handlers,
 ]
 
 const pickSafe = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
-  const trigger = await canvas.findByRole('combobox', {}, { timeout: 30000 })
-  await waitFor(() => expectEnabled(trigger), { timeout: 30000 })
+  const trigger = await canvas.findByTestId('safe-account-selector', {}, LOAD)
+  await waitFor(() => expectEnabled(trigger), LOAD)
   await userEvent.click(trigger)
-  await userEvent.click(await screen.findByRole('option', { name: /Payments/ }, { timeout: 30000 }))
+  await userEvent.click(await screen.findByRole('option', { name: /Payments/ }, LOAD))
 }
 
 const expectEnabled = (element: HTMLElement) => {
@@ -246,37 +327,108 @@ type Story = StoryObj<typeof meta>
 /** The real TxFlow chrome at Space level with no Safe picked yet. */
 export const CreateNoAccount: Story = {
   play: async ({ canvasElement }) => {
-    const trigger = await within(canvasElement).findByRole('combobox', {}, { timeout: 30000 })
+    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, LOAD)
     await expect(trigger).toBeVisible()
   },
 }
 
-/** A Safe picked, its held tokens listed and no recipients yet: the entry row starts open. */
+/** Waits for a search field of the card that the picked Safe, or the card's token, enables. */
+const enabledSearch = async (canvasElement: HTMLElement, name: string, cardIndex = 0) => {
+  const canvas = within(canvasElement)
+  return waitFor(() => {
+    const card = canvas.getAllByTestId('allowlist-token-card')[cardIndex]
+    const field = within(card).getByRole('combobox', { name })
+    expectEnabled(field)
+    return field
+  }, LOAD)
+}
+
+/** A Safe picked and nothing chosen yet: the focused token search lists its tokens and the popular ones. */
 export const CreateNoRecipients: Story = {
   play: async ({ canvasElement }) => {
     await pickSafe(canvasElement)
-    await expect(
-      await within(canvasElement).findByRole('textbox', { name: RECIPIENT_NAME_LABEL }, { timeout: 30000 }),
-    ).toBeVisible()
+    await userEvent.click(await enabledSearch(canvasElement, TOKENS_SEARCH_PLACEHOLDER))
+    await expect(await screen.findByRole('option', { name: /USDT/ }, LOAD)).toBeVisible()
   },
 }
 
-/** USDC left out and four recipients picked from the address book. */
+const pickToken = async (canvasElement: HTMLElement, cardIndex: number, symbol: string) => {
+  await userEvent.click(await enabledSearch(canvasElement, TOKENS_SEARCH_PLACEHOLDER, cardIndex))
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(`\\b${symbol}\\b`) }, LOAD))
+}
+
+const pickRecipients = async (canvasElement: HTMLElement, cardIndex: number, names: string[]) => {
+  await userEvent.click(await enabledSearch(canvasElement, RECIPIENTS_SEARCH_PLACEHOLDER, cardIndex))
+  for (const name of names) {
+    await userEvent.click(await screen.findByRole('option', { name: new RegExp(name) }, LOAD))
+  }
+  await userEvent.keyboard('{Escape}')
+  const card = within(within(canvasElement).getAllByTestId('allowlist-token-card')[cardIndex])
+  for (const name of names) {
+    await expect(await card.findByRole('button', { name: `Allow ${name}` })).toHaveAttribute('aria-pressed', 'true')
+  }
+}
+
+/** Adds a card, then picks its token and its recipients. */
+const addTokenCard = async (canvasElement: HTMLElement, cardIndex: number, symbol: string, names: string[]) => {
+  if (cardIndex > 0) await userEvent.click(within(canvasElement).getByRole('button', { name: 'Add token' }))
+  await pickToken(canvasElement, cardIndex, symbol)
+  await pickRecipients(canvasElement, cardIndex, names)
+}
+
+const goToReview = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement)
+  const next = await canvas.findByTestId('next-btn')
+  await waitFor(() => expectEnabled(next), LOAD)
+  await userEvent.click(next)
+  await expect(await canvas.findByTestId('allowlist-setup-actions', {}, LOAD)).toBeVisible()
+}
+
+const createAllowlist = async (canvasElement: HTMLElement) => {
+  await pickSafe(canvasElement)
+  await addTokenCard(canvasElement, 0, 'USDT', ['Payroll — Deel', 'Contractor — M. Ito', 'Coinbase Prime'])
+  await addTokenCard(canvasElement, 1, 'ETH', ['Ops wallet', 'Coinbase Prime'])
+}
+
+/** A USDT card with three recipients from the address book, and an ETH card with two. */
 export const Create: Story = {
+  play: ({ canvasElement }) => createAllowlist(canvasElement),
+}
+
+/** No guard yet: the review lists configureImmediately, with the MultiSend bindings and fallbacks, then both setters. */
+export const Review: Story = {
+  play: async ({ canvasElement }) => {
+    await createAllowlist(canvasElement)
+    await goToReview(canvasElement)
+  },
+}
+
+/** The policy guard is already in both slots: one requestConfiguration call. */
+export const ReviewGuardEnabled: Story = {
+  parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }) } },
+  play: Review.play,
+}
+
+/** Only the module guard is set: a request plus setGuard. */
+export const ReviewMissingTransactionGuard: Story = {
+  parameters: { msw: { handlers: handlers({ moduleGuard: POLICY_GUARD }) } },
+  play: Review.play,
+}
+
+/** Only the transaction guard is set: a request plus setModuleGuard. */
+export const ReviewMissingModuleGuard: Story = {
+  parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD }) } },
+  play: Review.play,
+}
+
+/** USDC, USDT and ETH, each with its own recipients: two ERC-20 rules and one native rule per recipient. */
+export const ReviewMixedTokens: Story = {
   play: async ({ canvasElement }) => {
     await pickSafe(canvasElement)
-    const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Allow USDC' }, { timeout: 30000 }))
-    await userEvent.click(await canvas.findByRole('button', { name: RECIPIENT_REMOVE_LABEL }))
-    // Two passes, since one pass lists Workspace contacts before local ones
-    for (const names of [['Payroll — Deel', 'Contractor — M. Ito', 'Ops wallet'], ['Coinbase Prime']]) {
-      await userEvent.click(await canvas.findByRole('button', { name: ADDRESS_BOOK_TRIGGER_LABEL }))
-      for (const name of names) {
-        await userEvent.click(await screen.findByRole('checkbox', { name: `Add ${name}` }))
-      }
-      await userEvent.click(await screen.findByRole('button', { name: /^Add$/ }))
-    }
-    await expect(await canvas.findByText(/to 4 recipients/)).toBeVisible()
+    await addTokenCard(canvasElement, 0, 'USDC', ['Payroll — Deel', 'Coinbase Prime'])
+    await addTokenCard(canvasElement, 1, 'USDT', ['Contractor — M. Ito'])
+    await addTokenCard(canvasElement, 2, 'ETH', ['Ops wallet', 'Coinbase Prime'])
+    await goToReview(canvasElement)
   },
 }
 
@@ -285,9 +437,7 @@ export const CreateAnotherGuard: Story = {
   parameters: { msw: { handlers: handlers({ moduleGuard: FOREIGN_GUARD }) } },
   play: async ({ canvasElement }) => {
     await pickSafe(canvasElement)
-    await expect(
-      await within(canvasElement).findByTestId('guard-status-destructive', {}, { timeout: 30000 }),
-    ).toBeVisible()
+    await expect(await within(canvasElement).findByTestId('guard-status-destructive', {}, LOAD)).toBeVisible()
   },
 }
 
@@ -295,9 +445,333 @@ export const CreateAnotherGuard: Story = {
 export const CreateOldVersion: Story = {
   parameters: { msw: { handlers: handlers({ version: '1.3.0' }) } },
   play: async ({ canvasElement }) => {
-    const trigger = await within(canvasElement).findByRole('combobox', {}, { timeout: 30000 })
-    await waitFor(() => expectEnabled(trigger), { timeout: 30000 })
+    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, LOAD)
+    await waitFor(() => expectEnabled(trigger), LOAD)
     await userEvent.click(trigger)
     await expect(await screen.findByRole('option', { name: /Payments/ })).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+/** The live allowlist of the Payments Safe, as CGW serves it: USDC to the payroll and the contractor. */
+const liveAllowlistDto: ActivePolicyDto = {
+  type: 'erc20-transfer',
+  enforcement: {
+    via: 'guard',
+    guards: {
+      transactionGuard: { policyContract: POLICY_GUARD, safePolicyGuard: POLICY_GUARD },
+      moduleGuard: { policyContract: POLICY_GUARD, safePolicyGuard: POLICY_GUARD },
+    },
+    access: { target: SEPOLIA_USDC, selector: '0xa9059cbb', operation: 'CALL' },
+  },
+  enabled: true,
+  safe: { chainId: CHAIN_ID, address: EF_SAFE },
+  data: {
+    tokenAddress: SEPOLIA_USDC,
+    tokenMetadata: { ...token(SEPOLIA_USDC, 'USDC', 'USD Coin', USDC_LOGO), type: 'ERC20', trusted: true },
+    recipients: [PAYROLL, CONTRACTOR].map((account) => ({ account, permission: 'ALWAYS' as const })),
+  },
+}
+
+/** A first setup of the Payments Safe, queued and waiting for a second signature. */
+const queuedSetup: SpacePoliciesGetPendingPoliciesV1ApiResponse = [
+  {
+    kind: 'immediate-guard-policies',
+    status: 'in-signing',
+    safe: { chainId: CHAIN_ID, address: EF_SAFE },
+    guard: POLICY_GUARD,
+    configurations: [
+      {
+        target: SEPOLIA_USDC,
+        selector: '0xa9059cbb',
+        operation: 0,
+        policy: POLICY_GUARD,
+        data: AbiCoder.defaultAbiCoder().encode(['tuple(address recipient, uint8 permission)[]'], [[[PAYROLL, 2]]]),
+      },
+    ],
+    transaction: {
+      safeTxHash: id('queued-setup'),
+      nonce: 12,
+      confirmations: 1,
+      confirmationsRequired: 2,
+      proposedAt: 1_781_300_000,
+      proposer: WALLET,
+    },
+  },
+]
+
+/** The Payments Safe has a live allowlist: picking it turns the setup into its edit, filled with USDC and its recipients. */
+export const CreateSafeWithAllowlist: Story = {
+  parameters: {
+    msw: {
+      handlers: handlers({
+        txGuard: POLICY_GUARD,
+        moduleGuard: POLICY_GUARD,
+        policies: { active: [liveAllowlistDto] },
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await pickSafe(canvasElement)
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: 'Allow USDC' }, LOAD)).toBeVisible()
+    await expect(await canvas.findByTestId('safe-account-readonly', {}, LOAD)).toBeVisible()
+  },
+}
+
+/** The Payments Safe has a first setup waiting for signatures: the selector lists it as not selectable. */
+export const CreateSafeWithAllowlistWaiting: Story = {
+  parameters: { msw: { handlers: handlers({ policies: { pending: queuedSetup } }) } },
+  play: async ({ canvasElement }) => {
+    const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, LOAD)
+    await waitFor(() => expectEnabled(trigger), LOAD)
+    await userEvent.click(trigger)
+    await waitFor(
+      async () =>
+        expect(await screen.findByRole('option', { name: /Payments/ })).toHaveAttribute('aria-disabled', 'true'),
+      LOAD,
+    )
+  },
+}
+
+const live = (...accounts: string[]) => accounts.map((account) => ({ account, permission: 'ALWAYS' as const }))
+
+/** Each live token has its own recipients. */
+const editPolicy = asActivePolicy(
+  mockAllowlistPolicy({
+    safe: { address: EF_SAFE, chainId: CHAIN_ID },
+    enforcement: { via: 'guard', guardAddress: POLICY_GUARD },
+    data: {
+      entries: [
+        {
+          token: { address: SEPOLIA_USDC, symbol: 'USDC', decimals: 6, logoUri: USDC_LOGO },
+          recipients: live(PAYROLL, CONTRACTOR, OPS_WALLET, COINBASE),
+        },
+        {
+          token: { address: SEPOLIA_USDT, symbol: 'USDT', decimals: 6, logoUri: USDT_LOGO },
+          recipients: live(PAYROLL, CONTRACTOR),
+        },
+        {
+          token: { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: chain.nativeCurrency.logoUri },
+          recipients: live(OPS_WALLET),
+        },
+      ],
+    },
+  }),
+)
+
+const renderEdit = () => <EditRecipientAllowlistFlow policy={editPolicy} />
+
+/** The live Payments allowlist, opened from its side panel: a card per live token with its own recipients. */
+export const EditCreate: Story = {
+  render: renderEdit,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: 'Allow USDT' }, LOAD)).toBeVisible()
+  },
+}
+
+const COINBASE_CHIP = new RegExp(`^Allow (Coinbase Prime|${shortenAddress(checksumAddress(COINBASE))})$`)
+
+/** The USDT card removed and Coinbase Prime taken off USDC: the review marks both removed beside the rest. */
+export const EditReviewTwoChanges: Story = {
+  render: renderEdit,
+  parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }) } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Allow USDT' }, LOAD)
+    const [usdcCard, usdtCard] = canvas.getAllByTestId('allowlist-token-card')
+    await userEvent.click(within(usdtCard).getByRole('button', { name: 'Remove token' }))
+    await userEvent.click(within(usdcCard).getByRole('button', { name: COINBASE_CHIP }))
+    await goToReview(canvasElement)
+    await expect(canvas.getAllByText('Removed').length).toBeGreaterThan(0)
+  },
+}
+
+const safeShieldHandlers = [
+  http.post(/\/v1\/chains\/\d+\/security\/0x[a-fA-F0-9]+\/counterparty-analysis$/, () =>
+    HttpResponse.json<CounterpartyAnalysisDto>({ recipient: {}, contract: {}, deadlock: {} }),
+  ),
+  http.post(/\/v1\/chains\/\d+\/security\/0x[a-fA-F0-9]+\/threat-analysis$/, () =>
+    HttpResponse.json<ThreatAnalysisResponseDto>({
+      THREAT: [
+        {
+          severity: 'OK',
+          type: 'NO_THREAT',
+          title: 'No threat detected',
+          description: 'Threat analysis found no issues',
+        },
+      ],
+      BALANCE_CHANGE: [],
+    }),
+  ),
+]
+
+const guardInstalledHandlers = [
+  ...safeShieldHandlers,
+  ...handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }),
+]
+
+/** USDC to the payroll and the contractor. */
+const allowlistRules = [{ tokenAddress: SEPOLIA_USDC, recipients: [PAYROLL, CONTRACTOR].map(checksumAddress) }]
+const allowlistConfigurations = buildAllowlistConfigurations(CHAIN_ID, allowlistRules)
+
+const expectSetupActions = async (canvasElement: HTMLElement) => {
+  await expect(await within(canvasElement).findByTestId('allowlist-setup-actions', {}, LOAD)).toBeVisible()
+}
+
+/** The guard's delay is over: the second transaction replays the requested rules on the guard. */
+export const ApplyReview: Story = {
+  render: () => (
+    <ApplyAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      configurations={allowlistConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+/** A removal's delay is over: applying it revokes every recipient and lets the guard be taken off. */
+export const ApplyRemovalReview: Story = {
+  render: () => (
+    <ApplyAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      configurations={buildAllowlistRemovalConfigurations({
+        chainId: CHAIN_ID,
+        safeAddress: EF_SAFE,
+        rules: allowlistRules,
+      })}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+/** The last transaction of a removal: both guard slots emptied, the fallback handler set back and the clean-up applied. */
+export const RemoveGuardReview: Story = {
+  render: () => (
+    <RemoveGuardFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      cleanupConfigurations={buildGuardRemovalCleanupConfigurations(CHAIN_ID, EF_SAFE)}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+const QUEUED_SAFE_TX_HASH = id('queued-request')
+const QUEUED_TX_ID = `multisig_${EF_SAFE}_${QUEUED_SAFE_TX_HASH}`
+const QUEUED_AT = 1_781_300_000_000
+const queuedRequest = createRequestConfigurationTx(POLICY_GUARD, getConfigurationRoot(allowlistConfigurations))
+const queuedTxInfo: CustomTransactionInfo = {
+  type: 'Custom',
+  to: owner(POLICY_GUARD),
+  dataSize: String((queuedRequest.data.length - 2) / 2),
+  value: '0',
+  isCancellation: false,
+  methodName: 'requestConfiguration',
+}
+
+/** An edit of the Payments allowlist, queued with one of two signatures. */
+const queuedTxSummary: Transaction = {
+  id: QUEUED_TX_ID,
+  timestamp: QUEUED_AT,
+  txStatus: 'AWAITING_CONFIRMATIONS',
+  txInfo: queuedTxInfo,
+  executionInfo: {
+    type: 'MULTISIG',
+    nonce: 12,
+    confirmationsRequired: 2,
+    confirmationsSubmitted: 1,
+    missingSigners: [owner(WALLET), owner(OWNERS[2])],
+  },
+}
+
+const queuedTxDetails: TransactionDetails = {
+  safeAddress: EF_SAFE,
+  txId: QUEUED_TX_ID,
+  txStatus: 'AWAITING_CONFIRMATIONS',
+  txInfo: queuedTxInfo,
+  txData: { hexData: queuedRequest.data, dataDecoded: null, to: owner(POLICY_GUARD), value: '0', operation: 0 },
+  detailedExecutionInfo: {
+    type: 'MULTISIG',
+    submittedAt: QUEUED_AT,
+    nonce: 12,
+    safeTxGas: '0',
+    baseGas: '0',
+    gasPrice: '0',
+    gasToken: ZERO_ADDRESS,
+    fee: '0',
+    payment: '0',
+    refundReceiver: owner(ZERO_ADDRESS),
+    safeTxHash: QUEUED_SAFE_TX_HASH,
+    signers: OWNERS.map(owner),
+    confirmationsRequired: 2,
+    confirmations: [{ signer: owner(OWNERS[1]), signature: `0x${'1b'.repeat(65)}`, submittedAt: QUEUED_AT }],
+    rejectors: [],
+    trusted: true,
+    proposer: owner(OWNERS[1]),
+  },
+}
+
+const queuedTxDetailsHandler = http.get(/\/v1\/chains\/\d+\/transactions\/[^/]+$/, () =>
+  HttpResponse.json(queuedTxDetails),
+)
+
+/** A queued edit opened from the allowlist panel: the requested rules from the server, beside the request they hash to. */
+export const ConfirmQueuedReview: Story = {
+  render: () => (
+    <ConfirmAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      txSummary={queuedTxSummary}
+      requestedConfigurations={allowlistConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: [queuedTxDetailsHandler, ...guardInstalledHandlers] } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+const MULTI_SEND_CALL_ONLY =
+  getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ZERO_ADDRESS
+const firstSetup = createAllowlistSetupTxs({
+  chainId: CHAIN_ID,
+  safeAddress: EF_SAFE,
+  guardAddress: POLICY_GUARD,
+  guardState: { status: 'none' },
+  configurations: [...clearGuardExitConfigurations(EF_SAFE), ...allowlistConfigurations],
+})
+const firstSetupTx = new EthSafeTransaction({
+  to: MULTI_SEND_CALL_ONLY,
+  value: '0',
+  data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
+    encodeMultiSendData(firstSetup.txs.map((call) => ({ ...call, operation: OperationType.Call }))),
+  ]),
+  operation: OperationType.DelegateCall,
+  safeTxGas: '0',
+  baseGas: '0',
+  gasPrice: '0',
+  gasToken: ZERO_ADDRESS,
+  refundReceiver: ZERO_ADDRESS,
+  nonce: 12,
+})
+
+/** The calls of a first setup, each expanded: the rules configureImmediately sets, then the setters. */
+export const TransactionCallsFirstSetup: Story = {
+  render: () => (
+    <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>
+      <AllowlistTransactionCalls safeTx={firstSetupTx} />
+    </SafeScopeProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByTestId('expande-all-btn'))
+    await expect((await within(canvasElement).findAllByTestId('allowlist-rule')).length).toBeGreaterThan(0)
   },
 }

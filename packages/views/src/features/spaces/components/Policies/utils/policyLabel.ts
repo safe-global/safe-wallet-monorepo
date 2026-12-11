@@ -1,5 +1,4 @@
 import { formatVisualAmount, maybePlural, shortenAddress } from '@safe-global/utils/utils/formatters'
-import { getAllowlistRecipients } from './allowlistRecipients'
 import {
   hasRecoveryData,
   isAllowlistPolicy,
@@ -74,10 +73,10 @@ const describeSpendingLimit = (policy: Extract<Policy, { type: 'spending-limit' 
 }
 
 /**
- * The line shown under the policy type. A spending limit with several spenders and tokens has no
- * single allowance that represents it, so the summary counts them instead.
+ * The line shown under the policy type; an allowlist has none. A spending limit with several spenders and tokens has
+ * no single allowance that represents it, so the summary counts them instead.
  */
-export const getPolicySummary = (policy: Policy): string => {
+export const getPolicySummary = (policy: Policy): string | undefined => {
   if (isSpendingLimitPolicy(policy)) {
     if (!isPendingPolicy(policy) || policy.operation !== 'remove') return describeSpendingLimit(policy)
 
@@ -88,10 +87,7 @@ export const getPolicySummary = (policy: Policy): string => {
     return `Removing ${spenders.length} spender${maybePlural(spenders)}`
   }
 
-  if (isAllowlistPolicy(policy)) {
-    const count = getAllowlistRecipients(policy.data).length
-    return `${count} recipient${maybePlural(count)}`
-  }
+  if (isAllowlistPolicy(policy)) return undefined
 
   if (hasRecoveryData(policy)) {
     return `${formatDays(policy.data.reviewWindowSeconds)} review window`

@@ -10,6 +10,7 @@ import PendingRemovalsCard from '@safe-global/views/features/spaces/components/P
 import { useEditState } from '../EditFlow/useEditState'
 import SafeAccountField from './SafeAccountField'
 import SpenderCallout from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/CreateStep/SpenderCallout'
+import AllowlistNotice from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/CreateStep/AllowlistNotice'
 import SpenderCard from './SpenderCard'
 import {
   createDefaultFormValues,
@@ -84,6 +85,8 @@ const SpendingLimitPolicyForm = ({
   // The selector shows a placeholder for a Safe the resolved list lacks (prefilled, or a wallet switch after picking).
   const selectedSafe = findSafeAccount(accounts, watch('safe'))
   const isSafeBlocked = !isEditMode && (!selectedSafe || Boolean(selectedSafe.ineligibleReason))
+  // The selector hides the reason of the Safe an edit is locked to, so the notice says it there too.
+  const hasActiveAllowlist = selectedSafe?.ineligibleReason === 'allowlist-active'
 
   return (
     <TxCard>
@@ -104,6 +107,8 @@ const SpendingLimitPolicyForm = ({
             onSafeChange={onSafeChange}
             readOnly={isEditMode}
           />
+
+          {hasActiveAllowlist && <AllowlistNotice />}
 
           {removalCopy && <PendingRemovalsCard copy={removalCopy} onDiscard={discardChanges} />}
 

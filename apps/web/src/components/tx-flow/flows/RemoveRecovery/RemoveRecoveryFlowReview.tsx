@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect } from 'react'
 import type { PropsWithChildren, ReactElement } from 'react'
 
 import { createRemoveModuleTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { OwnerList } from '../../common/OwnerList'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import type { RecoveryFlowProps } from '.'
@@ -16,10 +17,13 @@ export function RemoveRecoveryFlowReview({
   children,
 }: PropsWithChildren<RecoveryFlowProps & { onSubmit: () => void }>): ReactElement {
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
 
   useEffect(() => {
+    if (!safeSDK) return
+
     createRemoveModuleTx(delayModifier.address).then(setSafeTx).catch(setSafeTxError)
-  }, [delayModifier.address, setSafeTx, setSafeTxError])
+  }, [delayModifier.address, safeSDK, setSafeTx, setSafeTxError])
 
   const onFormSubmit = useCallback(() => {
     trackEvent({ ...RECOVERY_EVENTS.SUBMIT_RECOVERY_REMOVE })

@@ -337,7 +337,7 @@ describe('getTypeRows', () => {
     })
 
     it('has no rows for a change the title already says in full', () => {
-      expect(settingsRows({ type: 'DELETE_GUARD' })).toEqual([])
+      expect(settingsRows({ type: 'DELETE_GUARD', guard: null })).toEqual([])
     })
   })
 
@@ -496,7 +496,7 @@ describe('hasOwnSection', () => {
     ['migration', migrateTxInfo()],
     ['transfer', transferTxInfo({ type: 'NATIVE_COIN', value: '1' })],
     ['LI.FI swap', lifiSwapTxInfo()],
-    ['settings change', settingsChangeTxInfo({ type: 'DELETE_GUARD' })],
+    ['settings change', settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null })],
   ])('is false for a %s', (_, txInfo) => {
     expect(hasOwnSection(queuedTx(txInfo))).toBe(false)
   })

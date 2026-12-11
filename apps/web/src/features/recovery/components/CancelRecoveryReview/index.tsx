@@ -8,6 +8,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 import { getRecoverySkipTransaction } from '../../public/services/transaction'
 import { createTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import ErrorMessage from '@/components/tx/ErrorMessage'
 import type { RecoveryQueueItem } from '../../public/types'
 import useAsync from '@safe-global/utils/hooks/useAsync'
@@ -23,14 +24,15 @@ function CancelRecoveryReview({
 }>): ReactElement {
   const web3ReadOnly = useWeb3ReadOnly()
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
 
   useAsync(async () => {
-    if (!web3ReadOnly) {
+    if (!web3ReadOnly || !safeSDK) {
       return
     }
     const transaction = await getRecoverySkipTransaction(recovery, web3ReadOnly)
     createTx(transaction).then(setSafeTx).catch(setSafeTxError)
-  }, [setSafeTx, setSafeTxError, recovery, web3ReadOnly])
+  }, [setSafeTx, setSafeTxError, recovery, web3ReadOnly, safeSDK])
 
   const handleSubmit = () => {
     trackEvent({ ...RECOVERY_EVENTS.SUBMIT_RECOVERY_CANCEL })

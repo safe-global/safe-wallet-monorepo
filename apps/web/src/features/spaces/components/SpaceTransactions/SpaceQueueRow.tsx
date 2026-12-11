@@ -8,7 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { TableCell, TableRow } from '@safe-global/views/components/ui/table'
 import {
@@ -32,12 +32,19 @@ import { useAddressBookItem } from '@/hooks/useAllAddressBooks'
 import PartyCard from './QueueParty/PartyCard'
 import QueueRowSafeTag from './QueueRowSafeTag'
 import QueueTxDetails from './QueueTxDetails'
+import QueueNote from '@/features/tx-notes/public/components/QueueNote'
 import BlockedByButton from '@safe-global/views/features/spaces/components/SpaceQueue/BlockedByButton'
 import ConflictBracket from '@safe-global/views/features/spaces/components/SpaceQueue/ConflictBracket'
 import QueueNonce from '@safe-global/views/features/spaces/components/SpaceQueue/QueueNonce'
 import { QueueTriggerHint } from '@safe-global/views/features/spaces/components/SpaceQueue/QueueHint'
 import type { ConflictOption, QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
-import { QUEUE_COLUMNS, QUEUE_PINNED_COLUMNS } from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
+import {
+  QUEUE_COLUMNS,
+  QUEUE_PINNED_COLUMNS,
+  type QueueNoteDisplay,
+} from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
+import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
+import { getTxLink } from '@/utils/tx-link'
 import RowActionsMenu from './RowActionsMenu'
 import SignersTooltip from './SignersTooltip'
 import { cn } from '@safe-global/views/utils/cn'
@@ -160,7 +167,7 @@ const isRowClick = (event: MouseEvent<HTMLElement>): boolean => {
 }
 
 type SpaceQueueRowProps = {
-  item: TransactionQueuedItem
+  item: SpaceTransactionQueuedItem
   chainId: string
   status: QueueStatus
   nextNonce?: number
@@ -175,6 +182,8 @@ type SpaceQueueRowProps = {
   rowProps?: ComponentProps<'tr'>
   /** Phones: one cell beside the nonce */
   compact?: boolean
+  /** Where the note shows: nowhere, in Details, in the Note column, or there with its text */
+  noteDisplay?: QueueNoteDisplay
 }
 
 const SpaceQueueRow = ({
@@ -189,7 +198,9 @@ const SpaceQueueRow = ({
   safeAddress,
   rowProps,
   compact = false,
+  noteDisplay = 'inline',
 }: SpaceQueueRowProps): ReactElement => {
+  const spaceId = useUrlSpaceId()
   const hasDefaultTokenlist = useHasFeature(FEATURES.DEFAULT_TOKENLIST)
   const tx = item.transaction
   const pendingTx = useAppSelector((state) => selectPendingTxById(state, tx.id))
@@ -200,6 +211,8 @@ const SpaceQueueRow = ({
   const executionInfo = isMultisigExecutionInfo(tx.executionInfo) ? tx.executionInfo : undefined
   const { configs } = useChains()
   const bridgeTo = isBridgeOrderTxInfo(tx.txInfo) ? tx.txInfo.toChain : undefined
+  const chain = configs.find((config) => config.chainId === chainId)
+  const txLink = chain ? getTxLink(tx.id, chain, safeAddress, spaceId).href : undefined
   const warnings = getQueueWarnings({
     tx,
     safeAddress,
@@ -313,6 +326,7 @@ const SpaceQueueRow = ({
                 <QueueTxDetails.Summary tx={tx} />
               </span>
               {warnings.length > 0 && <QueueWarningMarker warnings={warnings} />}
+              {noteDisplay !== 'none' && <QueueNote note={item.note} spaceId={spaceId} nonce={nonce} href={txLink} />}
             </span>
             {/* Wraps under the gauge sooner than overflow: the action has to stay in view */}
             <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -351,9 +365,26 @@ const SpaceQueueRow = ({
                   <QueueProposedTime timestamp={tx.timestamp} />
                 </span>
                 {proposedOnly && executionInfo && <QueueProposerMark threshold={executionInfo.confirmationsRequired} />}
+                {noteDisplay === 'inline' && (
+                  <QueueNote note={item.note} spaceId={spaceId} nonce={nonce} href={txLink} />
+                )}
               </DetailsSlot>
             </span>
           </TableCell>
+
+          {noteDisplay === 'none' || noteDisplay === 'inline' ? (
+            <TableCell className="p-0!" aria-hidden={noteDisplay === 'none' || undefined} />
+          ) : (
+            <TableCell className={noteDisplay === 'text' ? 'py-2 whitespace-normal' : 'py-2'}>
+              <QueueNote
+                note={item.note}
+                spaceId={spaceId}
+                nonce={nonce}
+                href={txLink}
+                showText={noteDisplay === 'text'}
+              />
+            </TableCell>
+          )}
 
           <TableCell className="py-1">
             <span className="flex min-w-0 items-center">{gauge}</span>

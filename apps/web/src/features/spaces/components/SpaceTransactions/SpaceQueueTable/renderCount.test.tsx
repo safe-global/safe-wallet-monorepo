@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker'
 import { memo, useContext, useState, type ReactNode } from 'react'
 import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime'
 import type { NextRouter } from 'next/router'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ScopedTxFlowOpenerContext as mockScopedTxFlowOpenerContext } from '@/components/tx-flow/safe-scope/ScopedTxFlowOpener'
 import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/safeTx'
@@ -35,7 +35,7 @@ jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => '' })
 jest.mock('../QueueTxDrawer', () => ({ __esModule: true, default: () => null }))
 jest.mock('../SpaceQueueRow', () => ({
   __esModule: true,
-  default: function CountingRow({ item }: { item: TransactionQueuedItem }) {
+  default: function CountingRow({ item }: { item: SpaceTransactionQueuedItem }) {
     mockUseQueueGoTo()
     mockUseRowHighlight(item.transaction.id)
     const openTx = mockUseQueueOpenTx()
@@ -52,12 +52,13 @@ jest.mock('../SpaceQueueRow', () => ({
   },
 }))
 
-const tx = (nonce: number): TransactionQueuedItem => ({
+const tx = (nonce: number): SpaceTransactionQueuedItem => ({
   type: 'TRANSACTION',
   conflictType: 'None',
   transaction: safeTxSummaryBuilder()
     .with({ txStatus: 'AWAITING_CONFIRMATIONS', executionInfo: executionInfoBuilder().with({ nonce }).build() })
     .build(),
+  note: null,
 })
 
 const routerStub = (overrides: Pick<NextRouter, 'query' | 'push' | 'replace'>): NextRouter => ({

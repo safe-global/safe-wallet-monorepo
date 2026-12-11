@@ -1,4 +1,4 @@
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type {
   AddressInfo,
   SettingsChangeTransaction,
@@ -35,12 +35,11 @@ import {
   isTwapOrderTxInfo,
   isLabelListItem,
   isMultisigExecutionInfo,
-  isTransactionQueuedItem,
   isVaultDepositTxInfo,
   isVaultRedeemTxInfo,
 } from '@/utils/transaction-guards'
 import type { ConflictOption, QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
-import type { SpaceQueueItems } from '../../hooks/useSpaceQueue'
+import { isSpaceQueuedTransaction, type SpaceQueueItems } from '../../hooks/useSpaceQueue'
 
 export const getSafeKey = (safeAddress: string): string => safeAddress.toLowerCase()
 
@@ -59,14 +58,14 @@ export const getQueueStatus = (tx: Transaction, isNext: boolean, signers: Signer
 
 export type QueueRowData =
   | { kind: 'conflict'; nonce: number | undefined; size: number }
-  | { kind: 'transaction'; item: TransactionQueuedItem; isNext: boolean; conflict?: ConflictOption }
+  | { kind: 'transaction'; item: SpaceTransactionQueuedItem; isNext: boolean; conflict?: ConflictOption }
 
 /** The table rows of one Safe on one chain: its transactions, with a header row before each group sharing a nonce. */
 export const getSectionRows = (items: SpaceQueueItems): QueueRowData[] => {
   let label: string | undefined
   return groupConflictingTxs(items).flatMap<QueueRowData>((entry) => {
     if (Array.isArray(entry)) {
-      const transactions = entry.filter(isTransactionQueuedItem)
+      const transactions = entry.filter(isSpaceQueuedTransaction)
       if (transactions.length === 0) return []
       return [
         { kind: 'conflict', nonce: getNonce(transactions[0].transaction), size: transactions.length },
@@ -82,7 +81,7 @@ export const getSectionRows = (items: SpaceQueueItems): QueueRowData[] => {
       label = entry.label
       return []
     }
-    if (isTransactionQueuedItem(entry)) {
+    if (isSpaceQueuedTransaction(entry)) {
       return [{ kind: 'transaction', item: entry, isNext: label === 'Next' }]
     }
     return []

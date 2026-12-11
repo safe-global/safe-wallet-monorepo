@@ -67,7 +67,9 @@ describe('getSecurityIssues', () => {
   })
 
   it('does not warn about a settings change that keeps the confirmation policy', () => {
-    expect(issues({ entry: queueTxEntry(queuedTx(settingsChangeTxInfo({ type: 'DELETE_GUARD' }))) })).toEqual([])
+    expect(
+      issues({ entry: queueTxEntry(queuedTx(settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null }))) }),
+    ).toEqual([])
   })
 
   it.each([

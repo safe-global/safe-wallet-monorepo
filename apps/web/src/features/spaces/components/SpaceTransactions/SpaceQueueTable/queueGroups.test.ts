@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { SpaceQueueChain, SpaceQueueSection } from '../../../hooks/useSpaceQueue'
 import { getQueueGroups, getQueueUnits, type QueueGroup } from './queueGroups'
 
@@ -11,11 +11,11 @@ const PROPOSED_AT = faker.date.past().getTime()
 const HOUR = 60 * 60 * 1000
 
 type TxOptions = {
-  status?: TransactionQueuedItem['transaction']['txStatus']
+  status?: SpaceTransactionQueuedItem['transaction']['txStatus']
   submitted?: number
   missing?: string[]
   proposedAt?: number
-  conflictType?: TransactionQueuedItem['conflictType']
+  conflictType?: SpaceTransactionQueuedItem['conflictType']
 }
 
 const tx = (
@@ -27,7 +27,7 @@ const tx = (
     proposedAt = PROPOSED_AT,
     conflictType = 'None',
   }: TxOptions = {},
-): TransactionQueuedItem =>
+): SpaceTransactionQueuedItem =>
   ({
     type: 'TRANSACTION',
     conflictType,
@@ -44,7 +44,7 @@ const tx = (
         missingSigners: missing.map((value) => ({ value })),
       },
     },
-  }) as TransactionQueuedItem
+  }) as SpaceTransactionQueuedItem
 
 const toExecute = (nonce: number, options?: TxOptions) =>
   tx(nonce, { ...options, status: 'AWAITING_EXECUTION', submitted: 2 })
@@ -54,8 +54,8 @@ const forOthers = (nonce: number, options?: TxOptions) => tx(nonce, { ...options
 
 const chain = (
   chainId: string,
-  next: TransactionQueuedItem[],
-  queued: TransactionQueuedItem[] = [],
+  next: SpaceTransactionQueuedItem[],
+  queued: SpaceTransactionQueuedItem[] = [],
 ): SpaceQueueChain => ({
   chainId,
   items: [
@@ -73,7 +73,7 @@ const safe = (...chains: SpaceQueueChain[]): SpaceQueueSection => ({
 const ids = (groups: QueueGroup[]) =>
   groups.map((group) => group.units.flatMap((unit) => unit.transactions.map(({ item }) => item.transaction.id)))
 
-const idsOf = (...items: TransactionQueuedItem[]) => items.map((item) => item.transaction.id)
+const idsOf = (...items: SpaceTransactionQueuedItem[]) => items.map((item) => item.transaction.id)
 
 const group = (sections: SpaceQueueSection[], groupBy: 'status' | 'next' | 'network') =>
   getQueueGroups(getQueueUnits(sections, SIGNERS), groupBy)

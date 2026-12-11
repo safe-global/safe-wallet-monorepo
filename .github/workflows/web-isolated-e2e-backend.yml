@@ -16,6 +16,11 @@ on:
         type: choice
         options: [staging, production]
         default: staging
+      flag-mode:
+        description: Fork flags - production, production plus the flags remote-config.json releases, both (as a release), or the fixed list
+        type: choice
+        options: [production, production+pending, 'production,production+pending', all]
+        default: production
   # No paths filter: the required result check must report on every pull request, so the plan job detects changes.
   pull_request:
     types: [opened, synchronize, reopened]
@@ -49,6 +54,7 @@ jobs:
     outputs:
       run: ${{ steps.changes.outputs.relevant }}
       matrix: ${{ steps.plan.outputs.matrix }}
+      fork-flags: ${{ steps.fork-flags.outputs.fork-flags }}
       images: ${{ steps.images.outputs.images }}
       release-comment: ${{ steps.release.outputs.comment }}
     steps:
@@ -103,6 +109,41 @@ jobs:
             SAFE_E2E_BASE_DECLARATION="$RUNNER_TEMP/base-remote-config.json" \
               node apps/web/e2e/environment/run.mjs release >> "$GITHUB_OUTPUT"
           fi
+      # Pull requests test what production runs now; merges to dev test every flag on, for the flags released later.
+      # A release, and a pull request that releases a flag, run again with the flags that remote-config.json releases.
+      - name: Choose the flag modes
+        id: modes
+        if: steps.changes.outputs.relevant == 'true'
+        env:
+          REQUESTED: ${{ inputs.flag-mode }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE_REF: ${{ github.base_ref }}
+          RELEASES_FLAGS: ${{ steps.release.outputs.comment != '' }}
+        run: |
+          if [ -n "$REQUESTED" ]; then
+            modes="$REQUESTED"
+          elif [[ "$REF" == refs/heads/release/*-web || "$BASE_REF" == release/*-web ]]; then
+            modes=production,production+pending
+            # A flag that stays off after the release ships nothing, and production may lack its backend yet.
+            echo "flag-groups=off" >> "$GITHUB_OUTPUT"
+            echo "### Flag groups: off, so specs of flags that stay off after this release do not run" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$EVENT" = push ]; then
+            modes=all
+          elif [ "$RELEASES_FLAGS" = true ]; then
+            modes=production,production+pending
+          else
+            modes=production
+          fi
+          echo "modes=$modes" >> "$GITHUB_OUTPUT"
+          echo "### Flag modes: $modes" >> "$GITHUB_STEP_SUMMARY"
+      # Read once, so that every shard tests the same flags even when production changes during the run.
+      - name: Read the production flags
+        id: fork-flags
+        if: steps.changes.outputs.relevant == 'true' && steps.modes.outputs.modes != 'all'
+        run: |
+          flags=$(python3 apps/web/e2e/environment/infra/scripts/production_flags.py --summary "$GITHUB_STEP_SUMMARY")
+          echo "fork-flags=$flags" >> "$GITHUB_OUTPUT"
       - name: Plan shards
         id: plan
         if: steps.changes.outputs.relevant == 'true'
@@ -110,6 +151,9 @@ jobs:
           SAFE_E2E_SPECS: ${{ inputs.specs }}
           SAFE_E2E_SHARDS: ${{ inputs.shards || '3' }}
           SAFE_E2E_BURN_IN_SPECS: ${{ steps.release.outputs.specs }}
+          SAFE_E2E_FLAG_MODES: ${{ steps.modes.outputs.modes }}
+          SAFE_E2E_FLAG_GROUPS: ${{ steps.modes.outputs.flag-groups }}
+          SAFE_E2E_FORK_FLAGS: ${{ steps.fork-flags.outputs.fork-flags }}
         run: echo "matrix=$(node apps/web/e2e/environment/run.mjs plan)" >> "$GITHUB_OUTPUT"
 
       # The Queue Service image is a private package.
@@ -161,6 +205,8 @@ jobs:
           NODE_ENV: cypress
           NEXT_PUBLIC_IS_TEST_E2E: 'true'
           NEXT_PUBLIC_POLLING_INTERVAL: '2000'
+          # The fork holds the code of the 3-minute policy guard only, as in run.mjs
+          NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS: '180'
           NEXT_PUBLIC_CONFIG_SERVICE_KEY: WALLET_WEB
           NEXT_PUBLIC_GATEWAY_URL_STAGING: http://localhost:8000/cgw
           NEXT_PUBLIC_GATEWAY_URL_PRODUCTION: http://localhost:8000/cgw
@@ -194,7 +240,7 @@ jobs:
     # Starts next to the build job: setting up the backend takes about as long as the build.
     needs: plan
     if: needs.plan.outputs.run == 'true'
-    name: playwright ${{ matrix.shard }}
+    name: playwright ${{ matrix.name }}
     runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
@@ -205,7 +251,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
-      SAFE_E2E_PROJECT: safe-e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+      SAFE_E2E_PROJECT: safe-e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.name }}
       SAFE_E2E_WEB_PORT: '8080'
       SAFE_E2E_WEB_URL: http://localhost:8080
       # Pull requests have no inputs, so every shard runs its part of all registered specs.
@@ -213,6 +259,10 @@ jobs:
       SAFE_E2E_SPECS: ${{ matrix.specs || inputs.specs }}
       SAFE_E2E_SHARD: ${{ matrix.total && format('{0}/{1}', matrix.shard, matrix.total) || '' }}
       SAFE_E2E_REPEAT: ${{ matrix.repeat || '' }}
+      # test_env.py up seeds the forks with the planned flags of this entry's mode, plus its extra flags.
+      SAFE_E2E_FLAG_MODE: ${{ matrix.flagMode }}
+      SAFE_E2E_EXTRA_FLAGS: ${{ matrix.extraFlags || '' }}
+      SAFE_E2E_FORK_FLAGS: ${{ needs.plan.outputs.fork-flags }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -339,7 +389,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: isolated-e2e-results-${{ matrix.shard }}
+          name: isolated-e2e-results-${{ matrix.name }}
           # The fork cache lives in .anvil-cache, which the action skips as hidden by default.
           include-hidden-files: true
           path: |
@@ -384,7 +434,10 @@ jobs:
         run: |
           blobs="$RUNNER_TEMP/blob"
           mkdir -p "$blobs" "$REPORT"
-          find "$RESULTS" -path '*/artifacts/playwright/blob/*.zip' -exec cp {} "$blobs/" \;
+          # Jobs of two flag modes can write the same blob file name, so each blob takes the name of its job.
+          for shard in "$RESULTS"/isolated-e2e-results-*; do
+            find "$shard" -path '*/artifacts/playwright/blob/*.zip' -exec cp {} "$blobs/${shard##*-}.zip" \;
+          done
           if ls "$blobs"/*.zip > /dev/null 2>&1; then
             yarn workspace @safe-global/web exec playwright merge-reports --reporter html "$blobs"
           else
@@ -435,7 +488,7 @@ jobs:
           path: report
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_E2E_REPORTS_ROLE }}
           aws-region: eu-central-1

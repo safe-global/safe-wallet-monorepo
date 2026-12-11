@@ -1,10 +1,13 @@
 import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
+import { act, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import { safeSDKCreating } from '@/tests/mocks/safeSDK'
+import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { mockCurrentChain, mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { dispatchRecoveryProposal } from '../../../public/services/recovery-sender'
 import RecoverAccountReview from '../index'
 
@@ -21,11 +24,8 @@ jest.mock('../../../hooks/useIsValidRecoveryExecution', () => ({
   useIsValidRecoveryExecTransactionFromModule: () => [undefined, undefined],
 }))
 jest.mock('../../../public/services/recovery-sender', () => ({ dispatchRecoveryProposal: jest.fn() }))
-jest.mock('../../../public/services/transaction', () => ({ getRecoveryProposalTransactions: () => [] }))
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createTx: jest.fn(() => new Promise(() => {})),
-  createMultiSendCallOnlyTx: jest.fn(() => new Promise(() => {})),
+jest.mock('../../../public/services/transaction', () => ({
+  getRecoveryProposalTransactions: () => [{ to: faker.finance.ethereumAddress(), value: '0', data: '0x' }],
 }))
 
 jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({ __esModule: true, default: () => [undefined] }))
@@ -46,9 +46,9 @@ jest.mock('@/hooks/useChains')
 const mockDispatchRecoveryProposal = dispatchRecoveryProposal as jest.MockedFunction<typeof dispatchRecoveryProposal>
 const GAS_PRICE: GasPrice = { maxFeePerGas: BigInt(2), maxPriorityFeePerGas: BigInt(1) }
 
-const renderReview = () => {
-  const safeTx = { data: { to: faker.finance.ethereumAddress() } } as unknown as SafeTransaction
-  const context = { safeTx, setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams
+const buildContext = (safeTx?: SafeTransaction) => safeTxContextBuilder().with({ safeTx }).build()
+
+const renderReview = (context = buildContext(safeTxBuilder().build())) => {
   render(
     <SafeTxContext.Provider value={context}>
       <RecoverAccountReview threshold="1" owners={[{ value: faker.finance.ethereumAddress() }]} />
@@ -65,6 +65,8 @@ describe('RecoverAccountReview', () => {
     ;(jest.requireMock('@/hooks/useChains').default as jest.Mock).mockReturnValue({ configs: [chain] })
     mockWallet()
   })
+
+  afterEach(() => act(() => setSafeSDK(undefined)))
 
   it('keeps Execute disabled while the gas price has not loaded', () => {
     mockUseGasPrice.mockReturnValue([undefined, undefined, true])
@@ -94,5 +96,18 @@ describe('RecoverAccountReview', () => {
 
     await waitFor(() => expect(mockDispatchRecoveryProposal).toHaveBeenCalledTimes(1))
     expect(mockDispatchRecoveryProposal.mock.calls[0][0]).toMatchObject({ delayModifierAddress: DELAY_MODIFIER })
+  })
+
+  it('builds the recovery proposal once the Safe SDK is ready when the review opens before it', async () => {
+    mockUseGasPrice.mockReturnValue([GAS_PRICE, undefined, false])
+    const proposal = safeTxBuilder().build()
+    const context = buildContext()
+
+    renderReview(context)
+    expect(context.setSafeTxError).not.toHaveBeenCalled()
+    act(() => setSafeSDK(safeSDKCreating(proposal)))
+
+    await waitFor(() => expect(context.setSafeTx).toHaveBeenCalledWith(proposal))
+    expect(context.setSafeTxError).not.toHaveBeenCalled()
   })
 })

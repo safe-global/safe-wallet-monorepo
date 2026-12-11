@@ -1,22 +1,69 @@
-import { useContext, type ReactElement } from 'react'
-import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { useContext, useMemo, type ReactElement } from 'react'
+import {
+  isAllowlistPolicy,
+  isSamePolicySafe,
+  type Policy,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
+import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
+import RemoveGuardFlow from '../RemoveGuardFlow'
+import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
+import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
+import { getApplicableCleanup, type GuardRemovalCleanup } from '../utils/mapDelayedGuardRequests'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
+import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
-  /** The Space's policies, to find the Safe's spending limits. */
+  /** The Space's policies, to find the Safe's spending limits and the row of a change to this allowlist. */
   policies: Policy[]
   onClose: () => void
   justActivated?: boolean
+  /** Set once the guard's delay is over: opens the apply flow. */
+  onApply?: () => void
+  /** The removal's second root, which the guard removal applies with it while its window is open. */
+  guardRemovalCleanup?: GuardRemovalCleanup
+  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
+  isLocked?: boolean
 }
 
 /** Active allowlists only: pending ones are not wired to CGW yet. */
-const AllowlistDetails = ({ policy, policies, onClose, justActivated }: AllowlistDetailsProps): ReactElement => {
+const AllowlistDetails = ({
+  policy,
+  policies,
+  onClose,
+  justActivated,
+  onApply,
+  guardRemovalCleanup,
+  isLocked,
+}: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
-  const { txFlow } = useContext(TxModalContext)
+  const isChangeInProgress = useMemo(
+    () =>
+      policies.some(
+        (other) => isAllowlistPolicy(other) && other.id !== policy.id && isSamePolicySafe(other.safe, policy.safe),
+      ),
+    [policies, policy.id, policy.safe],
+  )
+  const onDiscard = useDiscardAllowlistRequest(policy)
+  const { txFlow, setTxFlow } = useContext(TxModalContext)
+  const { chainId, address: safeAddress } = policy.safe
+  const { enforcement } = policy
+
+  const onRemove =
+    enforcement.via === 'guard'
+      ? () =>
+          setTxFlow(
+            <RemoveAllowlistFlow
+              chainId={chainId}
+              safeAddress={safeAddress}
+              guardAddress={enforcement.guardAddress}
+              rules={toAllowlistRules(policy.data.entries)}
+            />,
+          )
+      : undefined
 
   return (
     <AllowlistDrawer
@@ -25,9 +72,25 @@ const AllowlistDetails = ({ policy, policies, onClose, justActivated }: Allowlis
       policy={policy}
       {...content}
       justActivated={justActivated}
-      // TODO: placeholder handlers so the buttons look live; replace with the edit and remove flows
-      onEdit={() => console.log('Edit allowlist', policy)}
-      onRemove={() => console.log('Remove allowlist', policy)}
+      isChangeInProgress={isChangeInProgress}
+      isLocked={isLocked}
+      onApply={onApply}
+      onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} />)}
+      onRemove={onRemove}
+      onDiscard={onDiscard}
+      onRemoveGuard={
+        enforcement.via === 'guard'
+          ? () =>
+              setTxFlow(
+                <RemoveGuardFlow
+                  chainId={chainId}
+                  safeAddress={safeAddress}
+                  guardAddress={enforcement.guardAddress}
+                  cleanupConfigurations={getApplicableCleanup(guardRemovalCleanup, Date.now())}
+                />,
+              )
+          : undefined
+      }
     />
   )
 }

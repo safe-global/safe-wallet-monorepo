@@ -7,6 +7,8 @@ export class TxReviewPage {
   /** "I understand the risks": Safe Shield asks for it on a critical finding, e.g. a Safe not in the user's accounts */
   readonly riskConfirmation: Locator
   readonly continueButton: Locator
+  /** Goes back from the review to the step that composes the transaction */
+  readonly backButton: Locator
   /** Shown to an owner of a parent Safe, which can sign for the child Safe */
   readonly signerSelect: Locator
   readonly signButton: Locator
@@ -22,6 +24,8 @@ export class TxReviewPage {
   readonly safeAccountOption: Locator
   /** The payer that the fee card shows without a choice, e.g. "Safe account" once the signed payload carries the fees */
   readonly lockedFeePayer: Locator
+  /** The token the fees are paid in: a menu while the Safe account pays and holds more than one gas token */
+  readonly feesTokenSelector: Locator
   readonly gasFeeRow: Locator
   /** Opens the gas settings in the fee card: editable while the connected wallet pays, read-only otherwise */
   readonly gasSettingsToggle: Locator
@@ -59,13 +63,13 @@ export class TxReviewPage {
   readonly batchedTransactions: Locator
   /** The accordion that shows the transaction's method, e.g. `multiSend` */
   readonly transactionDetails: Locator
-  readonly noteInput: Locator
   /** In the toast after a proposal, which hides itself after 5 s */
   readonly viewTransactionLink: Locator
 
   constructor(private readonly page: Page) {
     this.riskConfirmation = page.getByTestId('risk-confirmation-checkbox')
     this.continueButton = page.getByTestId('continue-sign-btn')
+    this.backButton = page.getByTestId('modal-back-btn')
     this.signerSelect = page.getByRole('combobox', { name: 'Signer account' })
     this.signButton = page.getByTestId('combo-submit-sign')
     this.proposeButton = page.getByRole('button', { name: 'Propose transaction' })
@@ -76,6 +80,7 @@ export class TxReviewPage {
     this.sponsoredOption = page.getByTestId('fee-payer-sponsored')
     this.safeAccountOption = page.getByTestId('fee-payer-safe')
     this.lockedFeePayer = page.getByTestId('fee-payer-locked')
+    this.feesTokenSelector = page.getByTestId('gas-token-selector')
     this.gasFeeRow = page.getByTestId('gas-fee-row')
     this.gasSettingsToggle = page.getByTestId('gas-fee-details-toggle')
     this.maxPriorityFeeInput = page.getByTestId('gas-param-maxPriorityFeePerGas')
@@ -100,15 +105,10 @@ export class TxReviewPage {
     this.hashComparisonDialog = page.getByRole('dialog', { name: 'Compare transaction hash' })
     this.batchedTransactions = page.getByRole('listitem').getByTestId('action-item')
     this.transactionDetails = page.getByRole('button', { name: /^Transaction details/ })
-    this.noteInput = page.getByLabel('Note')
     this.viewTransactionLink = page
       .getByRole('alert')
       .filter({ hasText: 'Successfully added to queue' })
       .getByRole('link', { name: 'View transaction' })
-  }
-
-  async addNote(note: string): Promise<void> {
-    await this.noteInput.fill(note)
   }
 
   /** The decoded call at `position` (from 1) in the "All actions" list of a multiSend review */
@@ -122,15 +122,21 @@ export class TxReviewPage {
     await this.signButton.click()
   }
 
+  /** Pick the token that the Safe pays the fees in, by its symbol, in the fee card of the review */
+  async payFeesIn(symbol: string): Promise<void> {
+    await this.feesTokenSelector.click()
+    await this.page.getByRole('menuitem', { name: new RegExp(`^${symbol}\\b`) }).click()
+  }
+
   /** Pick the Safe account as the payer of the fees in the fee card of the review */
   async payFeesFromSafe(): Promise<void> {
     await this.feePayerSelector.click()
     await this.safeAccountOption.click()
   }
 
-  /** Wait until the signer select shows `address`; it fills in once CGW returns the wallet's Safes */
-  async waitForSigner(address: string): Promise<void> {
-    await this.signerSelect.filter({ hasText: short(address) }).waitFor()
+  /** Wait until the signer select shows `name`, else `address`; it fills in once CGW returns the wallet's Safes */
+  async waitForSigner(address: string, name?: string): Promise<void> {
+    await this.signerSelect.filter({ hasText: name ?? short(address) }).waitFor()
   }
 
   /** The option for `address` in the open signer select, with an "Already signed" pill when it has signed */
@@ -268,6 +274,11 @@ export class TxReviewPage {
   /** Wait until the success screen reports the transaction as indexed; the app has then reloaded the Safe nonce */
   async waitForIndexing(): Promise<void> {
     await this.status.filter({ hasText: 'Transaction was successful' }).waitFor()
+  }
+
+  /** Wait until a flow that closes itself after a submit is gone; the chain can mine the transaction before that */
+  async waitForFlowToClose(): Promise<void> {
+    await this.closeButton.waitFor({ state: 'hidden' })
   }
 
   /** Tick the risk confirmation, which a Safe that is not in the user's accounts needs before it can continue */

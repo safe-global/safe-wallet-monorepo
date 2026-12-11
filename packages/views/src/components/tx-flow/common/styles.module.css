@@ -11,7 +11,7 @@
   padding-bottom: var(--space-2) !important;
 }
 
-.cardContent :global .errorMessage {
+.cardContent :global(.errorMessage) {
   margin: 0;
 }
 

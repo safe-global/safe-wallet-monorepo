@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { useState, type ReactNode } from 'react'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { act, fireEvent, renderWithUserEvent, screen } from '@/tests/test-utils'
 import type { SpaceQueueSection } from '../../../../hooks/useSpaceQueue'
@@ -41,6 +41,7 @@ jest.mock('@/features/hypernative/public/components/HnQueueAssessmentProvider', 
 
 const mockUseSpaceQueue = jest.fn()
 jest.mock('../../../../hooks/useSpaceQueue', () => ({
+  ...jest.requireActual('../../../../hooks/useSpaceQueue'),
   useSpaceQueue: (...args: unknown[]) => mockUseSpaceQueue(...args),
 }))
 
@@ -55,7 +56,7 @@ const transactionItem = (nonce: number) =>
       txInfo: { type: 'Custom', isCancellation: false },
       executionInfo: { type: 'MULTISIG', nonce, confirmationsRequired: 2, confirmationsSubmitted: 1 },
     },
-  }) as TransactionQueuedItem
+  }) as SpaceTransactionQueuedItem
 
 const safeAddress = checksumAddress(faker.finance.ethereumAddress())
 const rows = [transactionItem(1), transactionItem(2), transactionItem(3)]
@@ -70,22 +71,23 @@ const toRows = (from: SpaceQueueSection[]) =>
     isTxEntry,
   )
 
-const renderDrawer = (
-  txId?: string,
-  {
-    visible = [first, second, third],
-    visibleRows = toRows(sections),
-    isComplete = true,
-    loading = false,
-    isError = false,
-  }: {
-    visible?: string[]
-    visibleRows?: ReturnType<typeof toRows>
-    isComplete?: boolean
-    loading?: boolean
-    isError?: boolean
-  } = {},
-) => {
+type DrawerOptions = {
+  visible?: string[]
+  visibleRows?: ReturnType<typeof toRows>
+  isComplete?: boolean
+  loading?: boolean
+  isError?: boolean
+}
+
+const renderDrawer = (txId?: string, options: DrawerOptions = {}) => {
+  const { visible, visibleRows, isComplete, loading, isError } = {
+    visible: [first, second, third],
+    visibleRows: toRows(sections),
+    isComplete: true,
+    loading: false,
+    isError: false,
+    ...options,
+  }
   const refetch = jest.fn()
   mockUseSpaceQueue.mockReturnValue({
     queue: loading || isError ? undefined : { sections, isComplete },

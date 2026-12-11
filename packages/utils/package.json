@@ -29,11 +29,12 @@
     "prettier": "^3.9.10",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "typescript": "~5.9.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.72.1"
   },
   "dependencies": {
     "@cowprotocol/sdk-app-data": "5.3.2",
+    "@date-fns/tz": "^1.4.1",
     "@noble/curves": "1.9.7",
     "@noble/hashes": "1.8.0",
     "date-fns": "^4.1.0",

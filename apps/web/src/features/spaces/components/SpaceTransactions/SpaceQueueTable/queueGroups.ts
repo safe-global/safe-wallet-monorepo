@@ -1,5 +1,5 @@
 import { weakMapMemoize } from '@reduxjs/toolkit'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { isMultisigExecutionInfo, isOneSignatureShort } from '@/utils/transaction-guards'
 import type {
   ConflictOption,
@@ -20,7 +20,7 @@ import {
 } from '../utils'
 
 export type QueueTransaction = {
-  item: TransactionQueuedItem
+  item: SpaceTransactionQueuedItem
   status: QueueStatus
   conflict?: ConflictOption
   /** False when a rejection already holds this nonce */
@@ -61,7 +61,7 @@ export const getChainKey = (safeAddress: string, chainId: string): string => `${
 export const getGroupId = (group: QueueGroup): string =>
   group.kind === 'network' ? `network-${group.chainId}` : group.kind
 
-const isLastSignature = (tx: TransactionQueuedItem['transaction']): boolean =>
+const isLastSignature = (tx: SpaceTransactionQueuedItem['transaction']): boolean =>
   isMultisigExecutionInfo(tx.executionInfo) &&
   isOneSignatureShort(tx.executionInfo.confirmationsSubmitted, tx.executionInfo.confirmationsRequired)
 

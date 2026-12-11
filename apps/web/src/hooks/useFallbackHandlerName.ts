@@ -3,6 +3,8 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { useTWAPFallbackHandlerAddress } from '@/features/swap/public/hooks/useIsTWAPFallbackHandler'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { identifyOfficialFallbackHandler } from '@safe-global/utils/services/contracts/deployments'
+import { FEATURES } from '@safe-global/utils/utils/chains'
+import { useHasFeature } from '@/hooks/useChains'
 
 /**
  * Hook to get the official deployment name of the current Safe's fallback handler,
@@ -15,13 +17,18 @@ export const useFallbackHandlerName = (): string | undefined => {
   const twapFallbackHandler = useTWAPFallbackHandlerAddress()
   const address = safe.fallbackHandler?.value
   const chainId = safe.chainId
+  const isRecipientAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
 
   return useMemo(() => {
     if (!address) return undefined
 
-    const officialHandler = identifyOfficialFallbackHandler(address, chainId)
+    const officialHandler = identifyOfficialFallbackHandler(address, chainId, isRecipientAllowlistEnabled)
     if (officialHandler === 'compatibility') {
       return 'CompatibilityFallbackHandler'
+    }
+
+    if (officialHandler === 'token-callback') {
+      return 'TokenCallbackHandler'
     }
 
     // CoW's TWAP handler is CoW's own instance of the ExtensibleFallbackHandler
@@ -30,5 +37,5 @@ export const useFallbackHandlerName = (): string | undefined => {
     }
 
     return undefined
-  }, [address, chainId, twapFallbackHandler])
+  }, [address, chainId, twapFallbackHandler, isRecipientAllowlistEnabled])
 }

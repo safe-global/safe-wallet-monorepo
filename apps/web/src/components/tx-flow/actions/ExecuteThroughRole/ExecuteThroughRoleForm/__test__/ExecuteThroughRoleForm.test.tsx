@@ -21,10 +21,18 @@ import { useHasFeature } from '@/hooks/useChains'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { TxModalContext } from '@/components/tx-flow'
 import { SuccessScreenFlow } from '@/components/tx-flow/flows/SuccessScreenFlow'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { getStoreInstance } from '@/store'
+import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
+import { workspaceNoteProposalBuilder } from '@/tests/builders/workspaceNote'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
+jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', () => ({
+  ...jest.requireActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'),
+  useGetWorkspaceNoteProposal: jest.fn(() => () => undefined),
+}))
+
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 const mockUseSafeScope = useSafeScope as jest.MockedFunction<typeof useSafeScope>
@@ -267,6 +275,51 @@ describe('ExecuteThroughRoleForm', () => {
     expect(element.props).toEqual({
       txHash: '0xabababababababababababababababababababababababababababababababab',
       scope: { chainId: '11155111', safeAddress: '0x0000000000000000000000000000000000000001' },
+    })
+  })
+  describe.each([
+    ['warns that a written Workspace note is not saved', true],
+    ['does not warn when no Workspace note is written', false],
+  ])('when executing through a role, it %s', (_name, hasNote) => {
+    it('shows the warning only for a written note', async () => {
+      mockConnectedWalletAddress(MEMBER_ADDRESS)
+      jest
+        .mocked(useGetWorkspaceNoteProposal)
+        .mockReturnValue(() => (hasNote ? workspaceNoteProposalBuilder().build() : undefined))
+      const safeTx = createMockSafeTransaction({
+        to: WETH_ADDRESS,
+        data: '0xd0e30db0', // deposit()
+        value: AbiCoder.defaultAbiCoder().encode(['uint256'], [123]),
+        operation: OperationType.Call,
+      })
+      const onSubmitSuccess = jest.fn()
+
+      const { findByTestId } = renderWithSafeShield(
+        <ExecuteThroughRoleForm
+          safeTx={safeTx}
+          role={TEST_ROLE_OK}
+          onSubmitSuccess={onSubmitSuccess}
+          options={SLOT_OPTIONS}
+          onChange={jest.fn()}
+          slotId="executeThroughRole"
+        />,
+      )
+      fireEvent.click(await findByTestId('combo-submit-executeThroughRole'))
+      await waitFor(() => expect(onSubmitSuccess).toHaveBeenCalled())
+
+      const warnings = getStoreInstance()
+        .getState()
+        .notifications.filter(({ groupKey }) => groupKey === 'workspace-note-not-saved-role')
+      expect(warnings).toEqual(
+        hasNote
+          ? [
+              expect.objectContaining({
+                variant: 'warning',
+                message: 'The Workspace note was not saved: a transaction executed through a role is not proposed.',
+              }),
+            ]
+          : [],
+      )
     })
   })
 })

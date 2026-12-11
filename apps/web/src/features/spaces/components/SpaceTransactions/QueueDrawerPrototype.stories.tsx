@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { TransactionListItemType } from '@safe-global/store/gateway/types'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { mockUser } from '@/stories/mocks/handlers'
@@ -89,7 +89,7 @@ const MEMBERS_HANDLER = http.get(/\/v1\/spaces\/[^/]+\/members$/, () =>
 )
 
 type Variant = {
-  txInfo: TransactionQueuedItem['transaction']['txInfo']
+  txInfo: SpaceTransactionQueuedItem['transaction']['txInfo']
   details?: StoryDetailsOverrides
   /** Waits on a signed #56 and competes with another #57 */
   conflicts?: boolean

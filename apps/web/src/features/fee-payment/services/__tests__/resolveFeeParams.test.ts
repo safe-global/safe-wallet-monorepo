@@ -105,8 +105,27 @@ describe('resolveFeeParams', () => {
         refundReceiver: FEE_COLLECTORS[0],
       }),
       safeTx.data.nonce,
+      undefined,
     )
     expect(result).toBe(mergedTx)
+  })
+
+  it("builds the merged tx with the scope's Safe in a Space-level flow", async () => {
+    mockCreateTx.mockResolvedValue(createSafeTx('0xmerged'))
+    mockInitiate.mockReturnValue({ kind: 'thunk' })
+    const scope = { chainId: '1', safeAddress: '0xsafe', sdk: undefined, web3ReadOnly: undefined }
+
+    await resolveFeeParams({
+      chainId: '1',
+      safeAddress: '0xsafe',
+      safeTx,
+      gasToken: '0xa0b86991000000000000000000000000000000aa',
+      numberSignatures: 3,
+      dispatch: buildDispatch(buildThunk(Promise.resolve(previewResponse))),
+      scope,
+    })
+
+    expect(mockCreateTx).toHaveBeenCalledWith(expect.anything(), safeTx.data.nonce, scope)
   })
 
   it('passes the user currency through as fiatCode (falling back to USD when unsupported)', async () => {

@@ -20,6 +20,9 @@ import { isMultiSendCalldata } from '@/utils/transaction-calldata'
 import { SafeAppsName } from '@/config/constants'
 import { useHasFeature } from '@/hooks/useChains'
 import { FEATURES } from '@safe-global/utils/utils/chains'
+import { useAppDispatch } from '@/store'
+import { showNotification } from '@/store/notificationsSlice'
+import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 
 export const Batching = ({
   onSubmit,
@@ -32,6 +35,8 @@ export const Batching = ({
 }: SlotComponentProps<SlotName.ComboSubmit>) => {
   const { setTxFlow } = useContext(TxModalContext)
   const [addToBatch] = useUpdateBatch()
+  const dispatch = useAppDispatch()
+  const getWorkspaceNote = useGetWorkspaceNoteProposal()
   const { safeTx } = useContext(SafeTxContext)
   const { isSubmitDisabled, setIsSubmitLoading, isSubmitLoading, setSubmitError, setIsRejectedByUser } =
     useContext(TxFlowContext)
@@ -61,6 +66,17 @@ export const Batching = ({
     }
 
     onSubmitSuccess?.({ isExecuted: false })
+
+    // A batch item is never proposed, so the note is dropped; the batch gets its own note when confirmed
+    if (getWorkspaceNote()) {
+      dispatch(
+        showNotification({
+          message: 'The Workspace note was not added to the batch. Write it when you confirm the batch.',
+          variant: 'warning',
+          groupKey: 'workspace-note-not-batched',
+        }),
+      )
+    }
 
     setIsSubmitLoading(false)
 

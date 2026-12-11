@@ -53,11 +53,6 @@ export const getPolicyEngineAddress = (chainId: string, contract: PolicyEngineCo
 export const getPolicyGuardAddress = (chainId: string): string | undefined =>
   getPolicyEngineAddress(chainId, 'SafePolicyGuard')
 
-export const isPolicyGuard = (address?: string | null): boolean =>
-  Object.values(POLICY_GUARD_BY_DELAY).some(({ networkAddresses }) =>
-    Object.values(networkAddresses).some((guard) => sameAddress(guard, address ?? undefined)),
-  )
-
 export const isPolicyGuardOnChain = (chainId: string, address?: string | null): boolean =>
   Object.values(POLICY_GUARD_BY_DELAY).some(({ networkAddresses }) =>
     sameAddress(networkAddresses[chainId], address ?? undefined),

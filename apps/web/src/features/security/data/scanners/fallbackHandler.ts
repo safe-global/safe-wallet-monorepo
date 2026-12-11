@@ -5,10 +5,14 @@ import type { SecurityScanner } from './types'
 import { getSeverityFromScore } from '../../public/constants'
 import { TWAP_FALLBACK_HANDLER, TWAP_FALLBACK_HANDLER_NETWORKS } from '@/features/swap/public/utils'
 
-type HandlerMatch = 'compatibility' | 'extensible' | 'twap' | null
+type HandlerMatch = 'compatibility' | 'extensible' | 'token-callback' | 'twap' | null
 
-const identifyFallbackHandler = (address: string, chainId: string): HandlerMatch => {
-  const officialHandler = identifyOfficialFallbackHandler(address, chainId)
+const identifyFallbackHandler = (
+  address: string,
+  chainId: string,
+  chainSupportsRecipientAllowlist: boolean,
+): HandlerMatch => {
+  const officialHandler = identifyOfficialFallbackHandler(address, chainId, chainSupportsRecipientAllowlist)
   if (officialHandler) return officialHandler
   if (TWAP_FALLBACK_HANDLER_NETWORKS.includes(chainId) && sameAddress(address, TWAP_FALLBACK_HANDLER)) return 'twap'
   return null
@@ -17,13 +21,14 @@ const identifyFallbackHandler = (address: string, chainId: string): HandlerMatch
 const HANDLER_LABELS: Record<Exclude<HandlerMatch, null>, string> = {
   compatibility: 'Official Safe fallback handler',
   extensible: 'Official Safe extensible fallback handler',
+  'token-callback': 'Official Safe token callback handler',
   twap: 'CoW Protocol TWAP handler',
 }
 
 export const fallbackHandlerScanner: SecurityScanner = {
   id: 'fallback_handler',
   scan: async (ctx) => {
-    const { fallbackHandler, chainId } = ctx
+    const { fallbackHandler, chainId, chainSupportsRecipientAllowlist } = ctx
     const now = new Date().toISOString()
 
     const hasHandler = fallbackHandler !== null && fallbackHandler.value !== ZERO_ADDRESS
@@ -41,7 +46,7 @@ export const fallbackHandlerScanner: SecurityScanner = {
     }
 
     const handlerLabel = fallbackHandler.name ?? fallbackHandler.value
-    const match = identifyFallbackHandler(fallbackHandler.value, chainId)
+    const match = identifyFallbackHandler(fallbackHandler.value, chainId, chainSupportsRecipientAllowlist)
 
     if (match) {
       const score = 100
