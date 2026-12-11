@@ -73,4 +73,24 @@ describe('getGasTokens', () => {
     expect(result.current.data).toBeUndefined()
     expect(logError).toHaveBeenCalledWith(Errors._660, expect.any(Error))
   })
+
+  it('treats a non-ok status as an error even when the body has the right shape', async () => {
+    server.use(http.get(GAS_TOKENS_URL, () => HttpResponse.json({ results: [] }, { status: 503 })))
+
+    const { result } = renderHook(() => useGetGasTokensQuery({ chainId: '11155111' }))
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.data).toBeUndefined()
+    expect(logError).toHaveBeenCalledWith(Errors._660, expect.any(Error))
+  })
+
+  it('reports a network failure as an error', async () => {
+    server.use(http.get(GAS_TOKENS_URL, () => HttpResponse.error()))
+
+    const { result } = renderHook(() => useGetGasTokensQuery({ chainId: '11155111' }))
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.data).toBeUndefined()
+    expect(logError).toHaveBeenCalledWith(Errors._660, expect.anything())
+  })
 })
