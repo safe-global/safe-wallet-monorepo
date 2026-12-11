@@ -181,6 +181,33 @@ jobs:
           echo "Dry run: built and attested ${GITHUB_SHA:0:7} as $ARCHIVE. Nothing was published." |
             tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Starts with the publish job, which then waits for the approval.
+  request-approval:
+    needs: [check, attest]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
+
+      - name: Ask for the approval on Slack
+        continue-on-error: true
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_CHANNEL: '#topic-wallet-releases'
+          TAG: ${{ needs.check.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash apps/web/scripts/release/release-slack.sh post \
+            "⏳ *$TAG* · built and attested, waiting for approval to publish" \
+            "<$RUN_URL|Review deployments → Approve and deploy>"
+
   publish:
     needs: [check, attest]
     if: ${{ !inputs.dry_run }}
@@ -259,7 +286,7 @@ jobs:
           gh release upload "$TAG" "apps/web/$ARCHIVE" "apps/web/$CHECKSUM_FILE" --clobber
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
@@ -306,7 +333,7 @@ jobs:
       - name: Complete Linear release
         id: linear_complete
         continue-on-error: true
-        uses: linear/linear-release-action@v0.18.2
+        uses: linear/linear-release-action@v0.18.3
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY_WEB }}
           command: complete
@@ -346,18 +373,34 @@ jobs:
         continue-on-error: true
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_CHANNEL: '#topic-wallet-releases'
           RELEASE_URL: >-
             ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.check.outputs.tag }}
           LINEAR_URL: ${{ steps.linear_complete.outputs['release-url'] }}
         run: |
-          if [ -z "$SLACK_WEBHOOK_URL" ]; then
-            echo "No Slack webhook configured, skipping notification"
-            exit 0
-          fi
-          nl=$'\n'
-          text="✅ *$TAG* · published, ready to go live"
-          text+="${nl}<$RELEASE_URL|View release on GitHub>"
-          [ -z "$LINEAR_URL" ] || text+="${nl}<$LINEAR_URL|View release in Linear>"
-          jq -n --arg text "$text" '{channel: "#topic-wallet-releases", text: $text}' |
-            curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
-              -H 'Content-Type: application/json' -d @-
+          bash apps/web/scripts/release/release-slack.sh post \
+            "✅ *$TAG* · published, ready to go live" \
+            "<$RELEASE_URL|View release on GitHub>" \
+            "${LINEAR_URL:+<$LINEAR_URL|View release in Linear>}"
+
+  # Reports a failed job on Slack, so that a stopped release does not go unnoticed.
+  notify-failure:
+    needs: [check, build, attest, request-approval, publish, announce]
+    if: ${{ failure() }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
+
+      - name: Notify on Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash apps/web/scripts/release/release-slack.sh run-failure

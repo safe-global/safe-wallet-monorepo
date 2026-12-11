@@ -1036,7 +1036,7 @@ export type NestedTransactionDto = {
   refundReceiver?: string | null
   /** The nested Safe's nonce */
   nonce: string
-  /** Must be null or blank: public notes are read-only, and a note with text is rejected. */
+  /** A public note. Rejected with text on a chain with Workspace notes, where public notes are read-only. */
   notes?: string | null
 }
 export type DeclaredAttributionDto = {
@@ -1064,7 +1064,7 @@ export type ProposeTransactionDto = {
   safeTxHash: string
   sender: string
   signature?: string | null
-  /** JSON origin metadata, such as `name` and `url`. A `note` with text is rejected: public notes are read-only. */
+  /** JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only. */
   origin?: string | null
   /** A child transaction for a second Safe, authorised by the parent transaction being an `approveHash` call committing to its hash. Unknown keys are rejected. */
   nestedTransaction?: NestedTransactionDto | null

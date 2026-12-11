@@ -53,15 +53,17 @@ export const createAllowlistSetupTxs = ({
     return {
       ...setup,
       txs: createFirstSetupTxs({ safeAddress, guardAddress, configurations: installed, fallbackHandler }),
+      requests: [],
     }
   }
 
-  const requests = createRequestConfigurationTxs(guardAddress, [setup.root], heldRoots)
-  if (guardState.status === 'known') return { ...setup, txs: requests }
+  const requestTxs = createRequestConfigurationTxs(guardAddress, [setup.root], heldRoots)
+  const requests = [setup]
+  if (guardState.status === 'known') return { ...setup, txs: requestTxs, requests }
 
   const setMissingGuard =
     guardState.missingSlot === 'transaction'
       ? createSetGuardTx(safeAddress, guardAddress)
       : createSetModuleGuardTx(safeAddress, guardAddress)
-  return { ...setup, txs: [...requests, setMissingGuard] }
+  return { ...setup, txs: [...requestTxs, setMissingGuard], requests }
 }

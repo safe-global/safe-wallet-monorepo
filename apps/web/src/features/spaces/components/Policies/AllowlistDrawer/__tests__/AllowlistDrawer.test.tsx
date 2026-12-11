@@ -185,6 +185,23 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
   })
 
+  it('should, when the plan of the Workspace does not include policies, disable Edit and Remove and ask for the upgrade once', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+        onEdit={jest.fn()}
+        onRemove={jest.fn()}
+        isLocked
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.getByText('Upgrade to Business to edit or remove the recipient allowlist.')).toBeInTheDocument()
+  })
+
   it.each([
     ['scheduled', mockAllowlistChangePending()],
     ['activating', mockActivatingAllowlist()],
@@ -330,15 +347,51 @@ describe('AllowlistDrawer', () => {
     await user.click(screen.getByRole('button', { name: 'Connect wallet' }))
 
     expect(onConnectWallet).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('Connect a signer wallet to edit.')).toBeInTheDocument()
+    expect(screen.getByText('Connect a signer or proposer wallet to edit.')).toBeInTheDocument()
   })
 
-  it('should offer only a disabled Edit and say why, when the wallet is not a signer', () => {
+  it('should offer only a disabled Edit and say why, when the wallet is neither a signer nor a proposer', () => {
     setup(mockActiveAllowlist(), MOCK_VIEWERS.nonSigner)
 
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
-    expect(screen.getByText('Only signers of this Safe account can edit this allowlist.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Only signers and proposers of this Safe account can edit this allowlist.'),
+    ).toBeInTheDocument()
+  })
+
+  it('should, when the wallet is a proposer, offer Edit and Remove and start the edit', async () => {
+    const onEdit = jest.fn()
+    const { user } = renderWithUserEvent(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.proposer}
+        onEdit={onEdit}
+        onRemove={jest.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+
+    expect(onEdit).toHaveBeenCalledTimes(1)
+  })
+
+  it('should, when it is not known yet whether the wallet is a proposer, disable Edit without saying why', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={{ ...MOCK_VIEWERS.nonSigner, isProposer: undefined }}
+        onEdit={jest.fn()}
+        onRemove={jest.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(screen.queryByText(/Only signers/)).not.toBeInTheDocument()
   })
 
   it('disables Review transaction until the transaction link has loaded', () => {
@@ -603,7 +656,7 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByText('Apply window')).toBeInTheDocument()
       expect(screen.getByText('6 days left')).toBeInTheDocument()
       expect(screen.getByText('Ready since')).toBeInTheDocument()
-      expect(screen.getByText('Any signer can start this transaction.')).toBeInTheDocument()
+      expect(screen.getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Review transaction' }))
 
@@ -621,7 +674,7 @@ describe('AllowlistDrawer', () => {
       ).toBeInTheDocument()
     })
 
-    it('keeps apply disabled for a wallet that is not a signer', () => {
+    it('keeps apply disabled for a wallet that is neither a signer nor a proposer', () => {
       render(
         <AllowlistDrawer
           {...SHARED}
@@ -632,7 +685,43 @@ describe('AllowlistDrawer', () => {
       )
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
-      expect(screen.getByText('Only signers of this Safe account can apply this allowlist.')).toBeInTheDocument()
+      expect(
+        screen.getByText('Only signers and proposers of this Safe account can apply this allowlist.'),
+      ).toBeInTheDocument()
+    })
+
+    it('should, when the plan of the Workspace does not include policies and a change is ready to apply, disable Review transaction and ask a signer for the upgrade', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={change('update', -1, 167)}
+          viewer={MOCK_VIEWERS.signer}
+          onApply={jest.fn()}
+          isLocked
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to apply this change.')).toBeInTheDocument()
+      expect(screen.queryByText('Any signer or proposer can start this transaction.')).not.toBeInTheDocument()
+    })
+
+    it('should, when the plan of the Workspace does not include policies and the wallet is neither a signer nor a proposer, keep saying that only signers and proposers can apply', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={change('update', -1, 167)}
+          viewer={MOCK_VIEWERS.nonSigner}
+          onApply={jest.fn()}
+          isLocked
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+      expect(
+        screen.getByText('Only signers and proposers of this Safe account can apply this allowlist.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Upgrade to Business to apply this change.')).not.toBeInTheDocument()
     })
 
     it('reports an expired request in red with the edit and expired tags, and offers to discard it', async () => {
@@ -801,14 +890,50 @@ describe('AllowlistDrawer', () => {
     )
   })
 
-  it('should disable Remove guard and say why, when the wallet is not a signer', () => {
+  it('should disable Remove guard and say why, when the wallet is neither a signer nor a proposer', () => {
     setup(
       asActivePolicy(mockAllowlistPolicy({ data: { entries: [] }, awaitingGuardRemoval: true })),
       MOCK_VIEWERS.nonSigner,
     )
 
     expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
-    expect(screen.getByText('Only signers of this Safe account can remove the guard.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Only signers and proposers of this Safe account can remove the guard.'),
+    ).toBeInTheDocument()
+  })
+
+  it('should, when the plan of the Workspace does not include policies and an applied removal waits for the guard removal, disable Remove guard and ask a signer for the upgrade', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockAllowlistAwaitingGuardRemoval()}
+        viewer={MOCK_VIEWERS.signer}
+        onRemoveGuard={jest.fn()}
+        isLocked
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
+    expect(screen.getByText('Upgrade to Business to remove the guard.')).toBeInTheDocument()
+    expect(screen.queryByText('Any signer or proposer can start this transaction.')).not.toBeInTheDocument()
+  })
+
+  it('should, when the plan of the Workspace does not include policies and the wallet is neither a signer nor a proposer, keep saying that only signers and proposers can remove the guard', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockAllowlistAwaitingGuardRemoval()}
+        viewer={MOCK_VIEWERS.nonSigner}
+        onRemoveGuard={jest.fn()}
+        isLocked
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
+    expect(
+      screen.getByText('Only signers and proposers of this Safe account can remove the guard.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Upgrade to Business to remove the guard.')).not.toBeInTheDocument()
   })
 
   it('says the guard is removed on an unenforced allowlist, hides who enforces it and offers no action', () => {

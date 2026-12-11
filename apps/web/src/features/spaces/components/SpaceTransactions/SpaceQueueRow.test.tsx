@@ -7,6 +7,7 @@ import { render, renderWithUserEvent, screen, waitFor, within } from '@/tests/te
 import { Table, TableBody } from '@safe-global/views/components/ui/table'
 import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { QueueNoteDisplay } from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
+import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/safeTx'
 import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import * as useChains from '@/hooks/useChains'
@@ -120,7 +121,7 @@ describe('SpaceQueueRow', () => {
 
   const renderRow = (props: {
     compact?: boolean
-    status?: 'sign' | 'blocked'
+    status?: QueueStatus
     nextNonce?: number
     note?: WorkspaceNoteDto
     noteDisplay?: QueueNoteDisplay
@@ -208,6 +209,16 @@ describe('SpaceQueueRow', () => {
 
     it('sits in the compact row', async () => {
       renderRow({ note, noteDisplay: 'inline', compact: true })
+
+      expect(await screen.findByTestId('queue-note')).toBeInTheDocument()
+    })
+
+    it.each<[QueueStatus, number | undefined]>([
+      ['waiting', undefined],
+      ['blocked', 5],
+      ['execute', undefined],
+    ])('shows on a row the member cannot sign (%s)', async (status, nextNonce) => {
+      renderRow({ note, noteDisplay: 'inline', status, nextNonce })
 
       expect(await screen.findByTestId('queue-note')).toBeInTheDocument()
     })

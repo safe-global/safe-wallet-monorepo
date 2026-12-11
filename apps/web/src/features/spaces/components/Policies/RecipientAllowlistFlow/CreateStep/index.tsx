@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useState, type ReactElement } from 'react'
 import { useRouter } from 'next/router'
-import { parseSafeScopeKey, useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope'
+import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
+import { useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { TxModalContext } from '@/components/tx-flow'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/hooks/useSafeShield'
@@ -34,6 +35,7 @@ import GuardStatusBanner, {
   type GuardStatus,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
+import OpenApprovalsWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/OpenApprovalsWarning'
 import {
   NESTED_SAFES_NOTICE_TITLE,
   getNestedSafesNoticeText,
@@ -48,6 +50,8 @@ const renderGuardAddress = (address: string, name: string) => <SafeIdentity addr
 
 /** The guard states an allowlist can be set up on. */
 const READY_GUARD_STATES: GuardStatus['status'][] = ['none', 'known', 'partial']
+
+const REVOKE_CASH_APP_URL = 'https://revoke.cash'
 
 export type CreateRecipientAllowlistPolicyProps = {
   /** In a setup, called with the live allowlist of the Safe picked, which the flow then edits instead. */
@@ -122,6 +126,12 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
         spaceId,
       )
     : undefined
+  const revokeAppHref = selectedSafe?.chain
+    ? withSpaceIdInUrl(
+        `${AppRoutes.apps.open}?safe=${selectedSafe.chain.shortName}:${selectedSafe.address}&appUrl=${encodeURIComponent(REVOKE_CASH_APP_URL)}`,
+        spaceId,
+      )
+    : undefined
   const safeName = selectedSafe && spenderDisplayName(selectedSafe)
   const account =
     selectedSafe && target
@@ -189,6 +199,19 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
               }
               renderAddress={renderGuardAddress}
               onRetry={retry}
+            />
+          )}
+
+          {account && canContinue && (
+            <OpenApprovalsWarning
+              onRevoke={
+                revokeAppHref
+                  ? () => {
+                      setTxFlow(undefined)
+                      router.push(revokeAppHref)
+                    }
+                  : undefined
+              }
             />
           )}
         </RecipientAllowlistForm>

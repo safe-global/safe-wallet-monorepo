@@ -1,7 +1,7 @@
 import { useContext, useMemo, type ReactElement } from 'react'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
@@ -38,14 +38,14 @@ import { joinNames, spenderDisplayName } from '../../SpendingLimitFlow/Summary/d
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
-import { useSaveBeforeSubmit } from '../hooks/useSaveBeforeSubmit'
+import { useContinueWithRequests } from '../../hooks/useContinueWithRequests'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
 import { getInstalledFallback } from './ruleKind'
 import { useBuildAllowlistTransaction } from './useBuildAllowlistTransaction'
 
 /** Step 2, "Confirm policy": the allowlist as the prototype's summary, then the setup calls rule by rule. */
-const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransactionProps): ReactElement => {
+const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps): ReactElement => {
   const { data } = useContext<TxFlowContextType<RecipientAllowlistFlowData>>(TxFlowContext)
   const { safeTxError } = useContext(SafeTxContext)
   const scope = useSafeScope()
@@ -59,21 +59,17 @@ const ReviewRecipientAllowlist = ({ onSubmit, children, ...props }: ReviewTransa
   const rules = data?.rules
   const baseline = data?.baseline
   const baselineRules = useMemo(() => (baseline ? toAllowlistRules(baseline) : undefined), [baseline])
-  const { guardState, configurations, root, txs } = useBuildAllowlistTransaction(
+  const { guardState, configurations, txs, requests } = useBuildAllowlistTransaction(
     rules ?? [],
     baselineRules,
     data?.baselineGuard,
   )
 
-  const installedGuard =
-    guardState?.status === 'known' || guardState?.status === 'partial' ? guardState.guardAddress : undefined
+  const hasInstalledGuard = guardState?.status === 'known' || guardState?.status === 'partial'
+  const installedGuard = hasInstalledGuard ? guardState.guardAddress : undefined
   const delaySeconds = usePolicyGuardDelay(chainId ?? '', installedGuard)
 
-  const requests = useMemo(
-    () => (configurations && root ? [{ configurations, root }] : undefined),
-    [configurations, root],
-  )
-  const handleSubmit = useSaveBeforeSubmit(requests, onSubmit)
+  const handleSubmit = useContinueWithRequests(requests)
 
   const selected = findSafeAccount(accounts, scope?.scopeKey)
 

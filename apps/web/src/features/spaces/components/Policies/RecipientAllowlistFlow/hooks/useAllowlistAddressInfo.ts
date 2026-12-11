@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { findTokenOption, tokenOptionLabel } from '@/utils/tokenOptions'

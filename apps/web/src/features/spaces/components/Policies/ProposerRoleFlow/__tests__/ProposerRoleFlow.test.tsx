@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import type * as ReactModule from 'react'
-import type * as SafeScopeModule from '@safe-global/views/components/tx-flow/safe-scope'
+import type * as SafeScopeModule from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { TxModalContext } from '@/components/tx-flow'
 import { SMART_CONTRACT_PROPOSER_ERROR } from '@/features/proposers/public/constants'
 import { render, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
@@ -38,7 +38,7 @@ jest.mock('@/components/common/ChainIndicator', () => {
 jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
   const React = jest.requireActual<typeof ReactModule>('react')
   const { SafeScopeContext } = jest.requireActual<typeof SafeScopeModule>(
-    '@safe-global/views/components/tx-flow/safe-scope',
+    '@safe-global/views/components/tx-flow/safe-scope/context',
   )
   const Provider = ({ children }: { children: ReactNode }) => {
     const [target, setTarget] = React.useState<{ chainId: string; safeAddress: string }>()

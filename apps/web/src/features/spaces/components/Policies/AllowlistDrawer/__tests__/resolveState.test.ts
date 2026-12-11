@@ -27,15 +27,34 @@ describe('resolveAllowlistDrawerState', () => {
   it('should ask a viewer without a wallet to connect one', () => {
     expect(resolveAllowlistDrawerState(mockActiveAllowlist(), MOCK_VIEWERS.disconnected, 'Treasury')).toMatchObject({
       action: 'connect',
-      helper: 'Connect a signer wallet to edit.',
+      helper: 'Connect a signer or proposer wallet to edit.',
     })
   })
 
-  it('should disable editing, when the wallet is not a signer', () => {
+  it('should disable editing, when the wallet is neither a signer nor a proposer', () => {
     expect(resolveAllowlistDrawerState(mockActiveAllowlist(), MOCK_VIEWERS.nonSigner, 'Treasury')).toMatchObject({
       action: 'manage',
       disabled: true,
-      helper: 'Only signers of this Safe account can edit this allowlist.',
+      helper: 'Only signers and proposers of this Safe account can edit this allowlist.',
+    })
+  })
+
+  it('should, when the wallet is a proposer, let it manage an active allowlist', () => {
+    expect(resolveAllowlistDrawerState(mockActiveAllowlist(), MOCK_VIEWERS.proposer, 'Treasury')).toEqual({
+      kind: 'active',
+      action: 'manage',
+      disabled: false,
+    })
+  })
+
+  it('should, when it is not known yet whether the wallet is a proposer, disable editing without a reason', () => {
+    const viewer = { ...MOCK_VIEWERS.nonSigner, isProposer: undefined }
+
+    expect(resolveAllowlistDrawerState(mockActiveAllowlist(), viewer, 'Treasury')).toEqual({
+      kind: 'active',
+      action: 'manage',
+      disabled: true,
+      helper: undefined,
     })
   })
 
@@ -44,26 +63,56 @@ describe('resolveAllowlistDrawerState', () => {
       kind: 'remove-guard',
       action: 'remove-guard',
       disabled: false,
-      helper: 'Any signer can start this transaction.',
+      helper: 'Any signer or proposer can start this transaction.',
       bannerTitle: 'Your allowlist is removed',
       bannerLine2: "Remove the guard to finish. Until then, this Safe account can't send anything.",
     })
   })
 
-  it('should ask to connect a signer wallet, when the guard waits to be removed and no wallet is connected', () => {
+  it('should ask to connect a signer or proposer wallet, when the guard waits to be removed and no wallet is connected', () => {
     expect(
       resolveAllowlistDrawerState(mockAllowlistAwaitingGuardRemoval(), MOCK_VIEWERS.disconnected, 'Treasury'),
-    ).toMatchObject({ kind: 'remove-guard', action: 'connect', helper: 'Connect a signer wallet to remove the guard.' })
+    ).toMatchObject({
+      kind: 'remove-guard',
+      action: 'connect',
+      helper: 'Connect a signer or proposer wallet to remove the guard.',
+    })
   })
 
-  it('should disable removing the guard, when the wallet is not a signer', () => {
+  it('should disable removing the guard, when the wallet is neither a signer nor a proposer', () => {
     expect(
       resolveAllowlistDrawerState(mockAllowlistAwaitingGuardRemoval(), MOCK_VIEWERS.nonSigner, 'Treasury'),
     ).toMatchObject({
       kind: 'remove-guard',
       action: 'remove-guard',
       disabled: true,
-      helper: 'Only signers of this Safe account can remove the guard.',
+      helper: 'Only signers and proposers of this Safe account can remove the guard.',
+    })
+  })
+
+  it('should, when the wallet is a proposer, let it remove the guard', () => {
+    expect(resolveAllowlistDrawerState(mockAllowlistAwaitingGuardRemoval(), MOCK_VIEWERS.proposer, 'Treasury')).toEqual(
+      {
+        kind: 'remove-guard',
+        action: 'remove-guard',
+        disabled: false,
+        helper: 'Any signer or proposer can start this transaction.',
+        bannerTitle: 'Your allowlist is removed',
+        bannerLine2: "Remove the guard to finish. Until then, this Safe account can't send anything.",
+      },
+    )
+  })
+
+  it('should, when it is not known yet whether the wallet is a proposer, disable removing the guard without a reason', () => {
+    const viewer = { ...MOCK_VIEWERS.nonSigner, isProposer: undefined }
+
+    expect(resolveAllowlistDrawerState(mockAllowlistAwaitingGuardRemoval(), viewer, 'Treasury')).toEqual({
+      kind: 'remove-guard',
+      action: 'remove-guard',
+      disabled: true,
+      helper: undefined,
+      bannerTitle: 'Your allowlist is removed',
+      bannerLine2: "Remove the guard to finish. Until then, this Safe account can't send anything.",
     })
   })
 
@@ -116,6 +165,17 @@ describe('resolveAllowlistDrawerState', () => {
   it('should offer the transaction link to a wallet that is not a signer', () => {
     expect(resolveAllowlistDrawerState(mockPendingAllowlist(), MOCK_VIEWERS.nonSigner, 'Payroll')).toMatchObject({
       action: 'copy-link',
+    })
+  })
+
+  it('should, when the wallet is a proposer, offer the link of a transaction that still waits for signatures', () => {
+    expect(resolveAllowlistDrawerState(mockPendingAllowlist(), MOCK_VIEWERS.proposer, 'Payroll')).toEqual({
+      kind: 'pending',
+      operation: 'create',
+      action: 'copy-link',
+      bannerTitle: 'The allowlist is not active as the transaction is not yet executed.',
+      signed: 1,
+      required: 2,
     })
   })
 
@@ -381,23 +441,49 @@ describe('resolveAllowlistDrawerState', () => {
     [
       'signer',
       MOCK_VIEWERS.signer,
-      { action: 'apply', disabled: false, helper: 'Any signer can start this transaction.' },
+      { action: 'apply', disabled: false, helper: 'Any signer or proposer can start this transaction.' },
     ],
     [
       'viewer without a wallet',
       MOCK_VIEWERS.disconnected,
-      { action: 'connect', disabled: false, helper: 'Connect a signer wallet to apply the allowlist.' },
+      { action: 'connect', disabled: false, helper: 'Connect a signer or proposer wallet to apply the allowlist.' },
     ],
     [
-      'wallet that is not a signer',
+      'wallet that is neither a signer nor a proposer',
       MOCK_VIEWERS.nonSigner,
-      { action: 'apply', disabled: true, helper: 'Only signers of this Safe account can apply this allowlist.' },
+      {
+        action: 'apply',
+        disabled: true,
+        helper: 'Only signers and proposers of this Safe account can apply this allowlist.',
+      },
     ],
   ] as const)('should, for a %s, resolve a request whose delay is over', (_, viewer, expected) => {
     expect(resolveAllowlistDrawerState(mockReadyToApplyAllowlist(), viewer, 'Treasury')).toEqual({
       kind: 'ready-to-apply',
       operation: 'create',
       ...expected,
+    })
+  })
+
+  it('should, when the wallet is a proposer, let it apply a request whose delay is over', () => {
+    expect(resolveAllowlistDrawerState(mockReadyToApplyAllowlist(), MOCK_VIEWERS.proposer, 'Treasury')).toEqual({
+      kind: 'ready-to-apply',
+      operation: 'create',
+      action: 'apply',
+      disabled: false,
+      helper: 'Any signer or proposer can start this transaction.',
+    })
+  })
+
+  it('should, when it is not known yet whether the wallet is a proposer, disable applying without a reason', () => {
+    const viewer = { ...MOCK_VIEWERS.nonSigner, isProposer: undefined }
+
+    expect(resolveAllowlistDrawerState(mockReadyToApplyAllowlist(), viewer, 'Treasury')).toEqual({
+      kind: 'ready-to-apply',
+      operation: 'create',
+      action: 'apply',
+      disabled: true,
+      helper: undefined,
     })
   })
 

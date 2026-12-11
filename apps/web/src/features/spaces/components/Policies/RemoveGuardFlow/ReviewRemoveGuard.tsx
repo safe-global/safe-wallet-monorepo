@@ -1,6 +1,6 @@
 import { useContext, type ReactElement } from 'react'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import {
   REMOVE_GUARD_REVIEW_STEP_TITLE,

@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { fireEvent, render, screen, waitFor, within } from '@/tests/test-utils'
+import { fireEvent, render, screen, within } from '@/tests/test-utils'
 import { chainBuilder } from '@/tests/builders/chains'
 import * as useChainsModule from '@/hooks/useChains'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
@@ -34,7 +34,6 @@ import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
-import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfiguration'
 import { toAllowlistRules } from '../../utils/allowlistEdit'
 import { pasteRecipient, pickToken } from '../../CreateStep/allowlistForm.testData'
 import ReviewRecipientAllowlist from '..'
@@ -71,7 +70,6 @@ jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({
   ...jest.requireActual('@/features/policy-guard/public/hooks/usePolicyGuardDelay'),
   usePolicyGuardDelay: (...args: unknown[]) => mockPolicyGuardDelay(...args),
 }))
-jest.mock('../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
 jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
 jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
 jest.mock('../../hooks/useHeldTokenAddresses')
@@ -133,8 +131,6 @@ jest.mock('@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton', () =>
 }))
 
 const mockBuild = useBuildAllowlistTransaction as jest.MockedFunction<typeof useBuildAllowlistTransaction>
-const mockSave = jest.fn()
-const mockUseSave = useSaveAllowlistConfiguration as jest.MockedFunction<typeof useSaveAllowlistConfiguration>
 const mockUseAccounts = useRecipientAllowlistSafeAccounts as jest.MockedFunction<
   typeof useRecipientAllowlistSafeAccounts
 >
@@ -173,7 +169,7 @@ const safeTxContext = (overrides: Partial<SafeTxContextParams> = {}): SafeTxCont
 
 const onSubmit = jest.fn()
 
-const setIsSubmitLoading = jest.fn()
+const onNext = jest.fn()
 const setIsSubmitDisabled = jest.fn()
 
 const renderReview = (
@@ -189,7 +185,7 @@ const renderReview = (
           {
             ...initialContext,
             data: { entries: [createAllowlistEntry(undefined, flowRecipients)], ...flowData },
-            setIsSubmitLoading,
+            onNext,
             setIsSubmitDisabled,
           } as unknown as TxFlowContextType
         }
@@ -217,6 +213,7 @@ const built = (guardState?: PolicyGuardState) => {
     configurations: setup.configurations,
     root: setup.root,
     txs: setup.txs,
+    requests: setup.requests,
   })
 }
 
@@ -230,10 +227,8 @@ const actionLabels = () => screen.getAllByTestId('action-item').map((item) => it
 beforeEach(() => {
   jest.clearAllMocks()
   mockGuardDelay()
-  mockSave.mockResolvedValue(true)
   mockOwners([WALLET, TOM, PRIYA])
   mockWallet({ address: WALLET })
-  mockUseSave.mockReturnValue({ save: mockSave, isSaving: false })
   jest.spyOn(useChainsModule, 'useChain').mockReturnValue(chainBuilder().with({ chainId: SEPOLIA }).build())
   mockUseAccounts.mockReturnValue({
     accounts: groupSafeAccounts([option]),
@@ -615,70 +610,31 @@ describe('ReviewRecipientAllowlist', () => {
     expect(screen.getByText('moduleGuard')).toBeInTheDocument()
   })
 
-  it.each<[PolicyGuardState]>([[{ status: 'none' }], [{ status: 'known', guardAddress }]])(
-    'review submit saves before continuing to sign (%o)',
-    async (guardState) => {
+  it.each<PolicyGuardState>([
+    { status: 'known', guardAddress },
+    { status: 'partial', missingSlot: 'module', guardAddress },
+  ])(
+    'should, on continue with the guard $status, hand the request over for storing once it is signed',
+    (guardState) => {
       built(guardState)
       renderReview()
 
       fireEvent.click(screen.getByRole('button', { name: 'continue' }))
 
-      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
-      const { configurations: installed, root } = setupFor(guardState)
-      expect(mockSave).toHaveBeenCalledWith({ configurations: installed, root })
-      expect(mockSave.mock.invocationCallOrder[0]).toBeLessThan(onSubmit.mock.invocationCallOrder[0])
+      const { configurations: requested, root } = setupFor(guardState)
+      expect(onNext).toHaveBeenCalledWith(
+        expect.objectContaining({ rules, configurationRequests: [{ configurations: requested, root }] }),
+      )
     },
   )
 
-  it('stays on the review and does not sign when the save fails', async () => {
+  it('should, on continue with a first setup, hand over no request to store', () => {
     built({ status: 'none' })
-    mockSave.mockResolvedValue(false)
     renderReview()
 
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
 
-    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1))
-    expect(onSubmit).not.toHaveBeenCalled()
-  })
-
-  it('should, when the save is running, mark the submit as loading', () => {
-    built({ status: 'none' })
-    mockUseSave.mockReturnValue({ save: mockSave, isSaving: true })
-
-    renderReview()
-
-    expect(setIsSubmitLoading).toHaveBeenLastCalledWith(true)
-  })
-
-  it('should, when no save runs, not mark the submit as loading', () => {
-    built({ status: 'none' })
-    mockUseSave.mockReturnValue({ save: mockSave, isSaving: false })
-
-    renderReview()
-
-    expect(setIsSubmitLoading).toHaveBeenLastCalledWith(false)
-  })
-
-  it('saves once when Continue is clicked again while the save runs', async () => {
-    built({ status: 'none' })
-    let finishSave: (saved: boolean) => void = () => {}
-    mockSave.mockReturnValue(new Promise<boolean>((resolve) => (finishSave = resolve)))
-    renderReview()
-
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
-    finishSave(true)
-
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
-    expect(mockSave).toHaveBeenCalledTimes(1)
-  })
-
-  it('disables the submit while the save runs', () => {
-    built({ status: 'none' })
-    mockUseSave.mockReturnValue({ save: mockSave, isSaving: true })
-    renderReview()
-
-    expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(true)
+    expect(onNext).toHaveBeenCalledWith(expect.objectContaining({ configurationRequests: [] }))
   })
 
   it('should, when the setup has no configurations yet, disable the submit', () => {
@@ -697,16 +653,13 @@ describe('ReviewRecipientAllowlist', () => {
     expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(false)
   })
 
-  it('resets the submit loading and disabled state on unmount', () => {
-    built({ status: 'none' })
-    mockUseSave.mockReturnValue({ save: mockSave, isSaving: true })
+  it('resets the disabled submit on unmount', () => {
+    built()
     const { unmount } = renderReview()
-    setIsSubmitLoading.mockClear()
     setIsSubmitDisabled.mockClear()
 
     unmount()
 
-    expect(setIsSubmitLoading).toHaveBeenCalledWith(false)
     expect(setIsSubmitDisabled).toHaveBeenCalledWith(false)
   })
 })
@@ -861,13 +814,16 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     expect(rows.filter((row) => within(row).queryByText(POLICY_LABELS.removal))).toHaveLength(1)
   })
 
-  it('saves only the change set before continuing to sign', async () => {
+  it('hands over only the change set for storing', () => {
     renderEdit()
 
     fireEvent.click(screen.getByRole('button', { name: 'continue' }))
 
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
-    expect(mockSave).toHaveBeenCalledWith({ configurations: changeSet, root: getConfigurationRoot(changeSet) })
+    expect(onNext).toHaveBeenCalledWith(
+      expect.objectContaining({
+        configurationRequests: [{ configurations: changeSet, root: getConfigurationRoot(changeSet) }],
+      }),
+    )
   })
 })
 

@@ -8,6 +8,9 @@ Mobile declares only the `FEATURES` keys that mobile code reads. The sync test
 `remote-config.test.ts` fails if `apps/mobile/src` reads a flag that is not declared,
 if a declared flag is not read anywhere, or if the file is schema-invalid.
 
+A new mobile-only flag starts with `"enabled": false` until a separate PR releases it. When
+the code stops reading a flag, remove its entry in the same PR.
+
 A flag that mobile reads only inside `packages/utils`, such as `QUEUE_SERVICE` in
 `useDelegateMutations`, goes in `KEYS_READ_IN_SHARED_MODULES` in the sync test, with
 the module and the export that reads it. The test fails if that module no longer reads

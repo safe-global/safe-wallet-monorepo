@@ -5,17 +5,37 @@ import WorkspaceNoteInput from '..'
 import * as analytics from '@/services/analytics'
 import type { WorkspaceNoteAccessState } from '../../../types'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MINUTES } from '../../../constants'
+import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
+import {
+  MixpanelEventParams,
+  PlanSelectionEntryPoint,
+  UpgradeFeature,
+  UpgradeLocation,
+} from '@/services/analytics/mixpanel-events'
 
 // Mock analytics
 jest.mock('@/services/analytics', () => ({
   trackEvent: jest.fn(),
 }))
+jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: jest.fn() }))
+jest.mock('../../../public/hooks/useIsWorkspacePro', () => ({ useIsWorkspacePro: jest.fn() }))
 jest.mock('@/services/analytics/events/modals', () => ({
   ...jest.requireActual('@/services/analytics/events/modals'),
   MODALS_EVENTS: {
     SUBMIT_WORKSPACE_NOTE: { category: 'modals', action: 'submit_workspace_note' },
   },
 }))
+
+const mockUseChainId = jest.requireMock('@/hooks/useChainId').default as jest.Mock
+const mockUseIsWorkspacePro = jest.requireMock('../../../public/hooks/useIsWorkspacePro').useIsWorkspacePro as jest.Mock
+const CHAIN_ID = faker.string.numeric(3)
+
+const promptWithoutPro = {
+  [MixpanelEventParams.FEATURE]: UpgradeFeature.WORKSPACE_NOTES,
+  [MixpanelEventParams.LOCATION]: UpgradeLocation.TX_FLOW_NOTE,
+  [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
+}
+const lockedPlanPrompt = { ...promptWithoutPro, [MixpanelEventParams.WORKSPACE_PRO]: false }
 
 const accessStateBuilder = (overrides: Partial<WorkspaceNoteAccessState> = {}): WorkspaceNoteAccessState => ({
   access: 'ready',
@@ -49,6 +69,8 @@ describe('WorkspaceNoteInput', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUseChainId.mockReturnValue(CHAIN_ID)
+    mockUseIsWorkspacePro.mockReturnValue(undefined)
     accessState = accessStateBuilder()
   })
 
@@ -269,5 +291,55 @@ describe('WorkspaceNoteInput', () => {
         expect(screen.getByTestId('tx-note-alert')).toHaveTextContent('Public notes already written stay readable.')
       },
     )
+  })
+
+  describe('upgrade prompt analytics', () => {
+    it.each([
+      ['lockedPlan', false, lockedPlanPrompt],
+      ['noWorkspace', undefined, promptWithoutPro],
+    ] as const)(
+      'tracks the locked field once as a Workspace notes upgrade prompt when access is %s and Workspace Pro is %s',
+      (access, isWorkspacePro, prompt) => {
+        mockUseIsWorkspacePro.mockReturnValue(isWorkspacePro)
+        const { rerender } = render(
+          <WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access })} />,
+        )
+        rerender(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access })} />)
+
+        expect(analytics.trackEvent).toHaveBeenCalledTimes(1)
+        expect(analytics.trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt)
+      },
+    )
+
+    it('tracks no upgrade prompt for a locked field whose plan is unknown, as with Safe Pro off', () => {
+      mockUseIsWorkspacePro.mockReturnValue(undefined)
+
+      render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access: 'lockedPlan' })} />)
+
+      expect(analytics.trackEvent).not.toHaveBeenCalled()
+    })
+
+    it.each(['ready', 'signedOut'] as const)('tracks no upgrade prompt when access is %s', (access) => {
+      render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessStateBuilder({ access })} />)
+
+      expect(analytics.trackEvent).not.toHaveBeenCalled()
+    })
+
+    it('tracks the start of plan selection from Explore Safe Pro', () => {
+      mockUseIsWorkspacePro.mockReturnValue(undefined)
+      render(
+        <WorkspaceNoteInput
+          onChange={mockOnChange}
+          accessState={accessStateBuilder({ access: 'noWorkspace', spaceId: null })}
+        />,
+      )
+
+      fireEvent.click(screen.getByRole('link', { name: 'Explore Safe Pro' }))
+
+      expect(analytics.trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, {
+        [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
+        ...promptWithoutPro,
+      })
+    })
   })
 })

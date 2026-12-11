@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactElement } from 'react'
 import type { MetaTransactionData, SafeTransaction } from '@safe-global/types-kit'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationMismatchAlert'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
