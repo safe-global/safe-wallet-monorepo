@@ -1,16 +1,7 @@
 import { createContext, type ReactElement, type ReactNode, useState, useCallback, useRef } from 'react'
 import { PlainExternalLinkIcons } from '@safe-global/views/components/common/ExternalLink/ExternalLinkIcon'
 import TxModalDialog from '@safe-global/views/components/common/TxModalDialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@safe-global/views/components/ui/alert-dialog'
+import DiscardTxDialog from '@safe-global/views/components/tx-flow/common/DiscardTxDialog'
 import { SuccessScreenFlow } from '@/components/tx-flow/flows/SuccessScreenFlow'
 import { NestedTxSuccessScreenFlow } from '@/components/tx-flow/flows/NestedTxSuccessScreenFlow'
 import { useWalletContext } from '@/hooks/wallets/useWallet'
@@ -32,42 +23,6 @@ export const TxModalContext = createContext<TxModalContextType>({
   setTxFlow: noop,
   setFullWidth: noop,
 })
-
-type DiscardTxDialogProps = {
-  pendingDiscard: (() => void) | null
-  setPendingDiscard: (pendingDiscard: null) => void
-}
-
-const DiscardTxDialog = ({ pendingDiscard, setPendingDiscard }: DiscardTxDialogProps): ReactElement => (
-  <AlertDialog
-    open={!!pendingDiscard}
-    onOpenChange={(nextOpen) => {
-      if (!nextOpen) setPendingDiscard(null)
-    }}
-  >
-    {/* The tx dialog is z-index 1300 below 900px, which would paint over AlertDialogContent's
-        own z-50 — this is exactly the nested-overlay case that token exists for. */}
-    <AlertDialogContent size="sm" className="z-[var(--z-nested-overlay)]">
-      <AlertDialogHeader>
-        <AlertDialogTitle>Discard this transaction?</AlertDialogTitle>
-        <AlertDialogDescription>Closing this window will discard your current progress.</AlertDialogDescription>
-      </AlertDialogHeader>
-
-      <AlertDialogFooter>
-        <AlertDialogCancel>Keep editing</AlertDialogCancel>
-        <AlertDialogAction
-          variant="destructive"
-          onClick={() => {
-            setPendingDiscard(null)
-            pendingDiscard?.()
-          }}
-        >
-          Discard
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
-)
 
 export const TxModalProvider = ({ children }: { children: ReactNode }): ReactElement => {
   const [txFlow, setFlow] = useState<TxModalContextType['txFlow']>(undefined)
@@ -177,7 +132,14 @@ export const TxModalProvider = ({ children }: { children: ReactNode }): ReactEle
         </TxFlowSafeReporterContext.Provider>
       </TxModalDialog>
 
-      <DiscardTxDialog pendingDiscard={pendingDiscard} setPendingDiscard={setPendingDiscard} />
+      <DiscardTxDialog
+        open={!!pendingDiscard}
+        onDismiss={() => setPendingDiscard(null)}
+        onDiscard={() => {
+          setPendingDiscard(null)
+          pendingDiscard?.()
+        }}
+      />
     </TxModalContext.Provider>
   )
 }
