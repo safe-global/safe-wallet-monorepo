@@ -1,31 +1,46 @@
 # E2E Tests
 
-The E2E tests are written for [Maestro](https://docs.maestro.dev)
-
-## Recommended setup for writing tests
-
-Use Cursor together with Meastro Studio.
-In Cursor attach the maestro docs, screenshots, any source file or test file that would be of
-help for the model to write the tests. Guide the AI - tell it what test you want to write,
-how it should be structured, point it to a similar test, give it the screenshots, tell it
-which steps follows after which, tell it if it needs to do something like scroll in the test.
-With this the test should be 99% correct. You run it in Maestro and make small modifications.
+The E2E tests are written for [Maestro](https://docs.maestro.dev). Naming and selector rules: [../docs/e2e-tests-guidelines.md](../docs/e2e-tests-guidelines.md).
 
 ## Quick Start
 
+Build the app with the e2e bundle, which includes the `.e2e.ts|.e2e.tsx` files that mock services:
+
 ```bash
-# Run all tests
+yarn workspace @safe-global/mobile e2e:metro-ios      # or e2e:metro-android
+```
+
+Then, in a second terminal, from `apps/mobile/e2e`:
+
+```bash
+# Run all tests (same as `yarn workspace @safe-global/mobile e2e:run`)
 maestro test .
 
 # Run smoke tests (fast validation)
 maestro test --include-tags smoke tests/
 
-# Run pending transaction suite
+# Run one suite, or one feature tag
 maestro test tests/transactions/pending/__suite__.yml
+maestro test --include-tags cow-protocol tests/
 
 # Run single test
 maestro test tests/transactions/pending/send-transaction.yml
 ```
+
+Tag a critical-path test `smoke`. To write a test interactively, run `maestro studio` and export the YAML to `tests/`.
+
+In CI the tests run nightly, and on a pull request that has the `mobile-e2e-test` label.
+
+### Environment variables for Maestro
+
+| Variable           | Description                                                          | iOS (production)            | iOS (dev)                       | Android (production)    | Android (dev)               |
+| ------------------ | -------------------------------------------------------------------- | --------------------------- | ------------------------------- | ----------------------- | --------------------------- |
+| `APP_ID`           | Bundle / package identifier of the installed app                     | `global.safe.mobileapp.ios` | `global.safe.mobileapp.ios.dev` | `global.safe.mobileapp` | `global.safe.mobileapp.dev` |
+| `IS_DEV_MODE`      | Set to `"true"` to dismiss dev-only dialogs on start                 | `false` (default)           | `true`                          | `false` (default)       | `true`                      |
+| `SKIP_CLEAN_START` | Set to `"true"` to preserve app state between tests (used in suites) | `false` (default)           |
+
+- When `APP_ID` is not set, `utils/setup/app-start.yml` uses the production bundle ID of the platform. For an app built with `APP_VARIANT=development`, pass the dev bundle ID, or Maestro hangs at the "Launch app" step.
+- Maestro Studio does not read the defaults in `app-start.yml`: pass every variable explicitly.
 
 ### Biometric enrollment (required for signer-import tests)
 
@@ -60,60 +75,5 @@ yarn workspace @safe-global/mobile e2e:metro
 cd apps/mobile && maestro test --env IS_DEV_MODE=true --env APP_ID=global.safe.mobileapp.ios.dev e2e
 ```
 
-When the dev launcher shows, `utils/setup/app-start.yml` opens the Metro server
-through a dev-client link that skips the dev menu introduction. The e2e bundle
-hides the dev menu "Tools" button; it stays hidden for that app until you
-reinstall it or clear its data.
-
-## Structure
-
-```
-e2e/
-├── tests/                          # All runnable tests
-│   ├── onboarding/
-│   ├── assets/
-│   ├── transactions/
-│   │   ├── pending/__suite__.yml   # Suite for fast execution
-│   │   └── history/__suite__.yml
-│   └── settings/
-└── utils/                          # Reusable utilities (not run standalone)
-    ├── setup/
-    ├── assertions/
-    └── components/
-```
-
-## Tags
-
-- `smoke` - Critical path tests (run on every PR)
-- `onboarding`, `assets`, `transactions`, `settings` - Feature categories
-- `pending`, `history` - Transaction subcategories
-
-## Test Modes
-
-### Development (Fast Iteration)
-
-```bash
-maestro test tests/transactions/pending/send-transaction.yml
-```
-
-### PR Validation (Smoke Tests)
-
-```bash
-maestro test --include-tags smoke tests/
-```
-
-### Feature Testing
-
-```bash
-maestro test --include-tags pending tests/
-maestro test --include-tags cow-protocol tests/
-```
-
-### Full Run (Nightly)
-
-```bash
-maestro test tests/transactions/pending/__suite__.yml
-maestro test tests/transactions/history/__suite__.yml
-maestro test tests/onboarding/__suite__.yml
-maestro test tests/assets/__suite__.yml
-```
+The e2e bundle hides the dev menu "Tools" button; it stays hidden for that app
+until you reinstall it or clear its data.
