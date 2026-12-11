@@ -49,6 +49,17 @@ const EMPTY_LABELS: Record<AssetsTab, string> = { assets: 'No assets', positions
 const isSameReport = (a: ChainAssetsReport | undefined, b: ChainAssetsReport) =>
   a?.state === b.state && a.isPartial === b.isPartial && a.holdings === b.holdings
 
+// Shows the totals as loading until the currency is known
+const totalsOf = (summary: { tokens: number; positions: number }, currency: string | undefined, isLoading: boolean) =>
+  currency
+    ? {
+        total: formatCurrency(summary.tokens + summary.positions, currency),
+        tokens: formatCurrency(summary.tokens, currency),
+        positions: formatCurrency(summary.positions, currency),
+        isLoading,
+      }
+    : { total: '', tokens: '', positions: '', isLoading: true }
+
 const SpaceAssets = (): ReactElement => {
   const { allSafes, isLoading, isError, refetch } = useSpaceSafes()
   const currency = useCurrency()
@@ -158,10 +169,7 @@ const SpaceAssets = (): ReactElement => {
       ))}
 
       <SpaceAssetsTotals
-        total={currency ? formatCurrency(summary.tokens + summary.positions, currency) : ''}
-        tokens={currency ? formatCurrency(summary.tokens, currency) : ''}
-        positions={currency ? formatCurrency(summary.positions, currency) : ''}
-        isLoading={!currency || (isLoadingAssets && holdings.length === 0)}
+        {...totalsOf(summary, currency, isLoadingAssets && holdings.length === 0)}
         isPartial={isPartial}
       />
 
