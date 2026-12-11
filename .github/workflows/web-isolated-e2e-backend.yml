@@ -488,7 +488,7 @@ jobs:
           path: report
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_E2E_REPORTS_ROLE }}
           aws-region: eu-central-1
