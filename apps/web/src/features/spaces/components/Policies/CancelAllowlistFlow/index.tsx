@@ -18,7 +18,6 @@ type CancelAllowlistFlowProps = CancelAllowlistFlowData & {
 /** Opened from the panel of a requested change. The Safe is fixed, so the flow starts at review. */
 const CancelAllowlistFlow = ({ onSubmit, ...data }: CancelAllowlistFlowProps): ReactElement => {
   const safe = { chainId: data.chainId, address: data.safeAddress }
-  const roots = data.roots.map(({ root }) => root)
 
   return (
     <SafeScopeProvider initial={{ chainId: data.chainId, safeAddress: data.safeAddress }}>
@@ -31,7 +30,7 @@ const CancelAllowlistFlow = ({ onSubmit, ...data }: CancelAllowlistFlowProps): R
         fixedNonce={data.nonce !== undefined}
         onSubmit={onSubmit}
         renderFinish={(finish) => (
-          <CancelServedFinish safe={safe} roots={roots}>
+          <CancelServedFinish safe={safe} root={data.root}>
             {finish}
           </CancelServedFinish>
         )}

@@ -89,7 +89,7 @@ export const CONFIGURATION_MISMATCH_TITLE = "The rules from the server don't mat
 export const CONFIGURATION_MISMATCH_DESCRIPTION = "Don't sign it, and contact support."
 export const CANCEL_CONFIGURATION_MISMATCH_TITLE = "The rules from the server don't match this cancel"
 export const CANCEL_CONFIGURATION_MISMATCH_DESCRIPTION =
-  "The rules of the change can't be shown. The cancel only withdraws the roots listed below, and the current rules stay in force."
+  "The rules of the change can't be shown. The cancel only withdraws the root listed below, and the current rules stay in force."
 
 export const POLICY_GUARD_NAME = 'SafePolicyGuard'
 export const TOKEN_CALLBACK_HANDLER_NAME = 'TokenCallbackHandler'
@@ -155,7 +155,6 @@ export const CANCEL_SAME_NONCE_NOTE = 'Only one of the apply and the cancel can 
 export const INVALIDATED_ROOT_LABEL = {
   edit: 'Root of the edit',
   removal: 'Root of the removal',
-  cleanup: 'Root of the clean-up',
 } as const
 export const UNKNOWN_ROOT_LABEL = 'Root'
 

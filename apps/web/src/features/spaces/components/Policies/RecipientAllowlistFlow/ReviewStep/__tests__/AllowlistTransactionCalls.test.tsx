@@ -299,7 +299,7 @@ describe('AllowlistTransactionCalls', () => {
   it('should, when a cancel withdraws a root and the stored rules hash to it, list the rules it withdraws', () => {
     const configurations = [configurationFor([RECIPIENT])]
     const cancel = encoders.createInvalidateRootTx(GUARD, encoders.getConfigurationRoot(configurations))
-    render(<AllowlistTransactionCalls safeTx={safeTxOf(cancel)} invalidatedConfigurations={[configurations]} />)
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(cancel)} invalidatedConfigurations={configurations} />)
 
     fireEvent.click(screen.getByTestId('action-item'))
 
@@ -315,7 +315,7 @@ describe('AllowlistTransactionCalls', () => {
       encoders.getConfigurationRoot([configurationFor([RECIPIENT])]),
     )
     render(
-      <AllowlistTransactionCalls safeTx={safeTxOf(cancel)} invalidatedConfigurations={[[configurationFor([OTHER])]]} />,
+      <AllowlistTransactionCalls safeTx={safeTxOf(cancel)} invalidatedConfigurations={[configurationFor([OTHER])]} />,
     )
 
     fireEvent.click(screen.getByTestId('action-item'))
@@ -323,26 +323,8 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
     const warning = screen.getByTestId('allowlist-configuration-mismatch')
     expect(warning).toHaveTextContent("The rules from the server don't match this cancel")
-    expect(warning).toHaveTextContent('The cancel only withdraws the roots listed below')
+    expect(warning).toHaveTextContent('The cancel only withdraws the root listed below')
     expect(warning).not.toHaveTextContent("Don't sign it")
-  })
-
-  it('should, when a cancel withdraws the two roots of a removal, list the rules of each under its own call', () => {
-    const deletion = [configurationFor([RECIPIENT])]
-    const cleanup = buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE)
-    const safeTx = multiSendOf(
-      [deletion, cleanup].map((stored) =>
-        encoders.createInvalidateRootTx(GUARD, encoders.getConfigurationRoot(stored)),
-      ),
-    )
-    render(<AllowlistTransactionCalls safeTx={safeTx} invalidatedConfigurations={[cleanup, deletion]} />)
-
-    const [deletionCall, cleanupCall] = screen.getAllByTestId('action-accordion')
-    fireEvent.click(within(deletionCall).getByTestId('action-item'))
-    fireEvent.click(within(cleanupCall).getByTestId('action-item'))
-
-    expect(within(deletionCall).getAllByTestId('allowlist-rule')).toHaveLength(deletion.length)
-    expect(within(cleanupCall).getAllByTestId('allowlist-rule')).toHaveLength(cleanup.length)
   })
 
   it('should, when the batch takes the guard off, not name the zero address the guard', () => {

@@ -680,7 +680,6 @@ const removalConfigurations = buildAllowlistRemovalConfigurations({
   safeAddress: EF_SAFE,
   rules: allowlistRules,
 })
-const cleanupConfigurations = buildGuardRemovalCleanupConfigurations(CHAIN_ID, EF_SAFE)
 
 /** An edit is cancelled before it applies: one `invalidateRoot` with the root of the edit. */
 export const CancelEditReview: Story = {
@@ -690,9 +689,8 @@ export const CancelEditReview: Story = {
       safeAddress={EF_SAFE}
       guardAddress={POLICY_GUARD}
       change="edit"
-      roots={[
-        { root: getConfigurationRoot(allowlistConfigurations), of: 'edit', configurations: allowlistConfigurations },
-      ]}
+      root={getConfigurationRoot(allowlistConfigurations)}
+      configurations={allowlistConfigurations}
     />
   ),
   parameters: { msw: { handlers: guardInstalledHandlers } },
@@ -703,7 +701,7 @@ export const CancelEditReview: Story = {
   },
 }
 
-/** A removal is cancelled: one batch invalidates the root of the removal, then the root of its clean-up. */
+/** A removal is cancelled: one `invalidateRoot` with the root of the removal. */
 export const CancelRemovalReview: Story = {
   render: () => (
     <CancelAllowlistFlow
@@ -711,20 +709,16 @@ export const CancelRemovalReview: Story = {
       safeAddress={EF_SAFE}
       guardAddress={POLICY_GUARD}
       change="removal"
-      roots={[
-        { root: getConfigurationRoot(removalConfigurations), of: 'removal', configurations: removalConfigurations },
-        { root: getConfigurationRoot(cleanupConfigurations), of: 'cleanup', configurations: cleanupConfigurations },
-      ]}
+      root={getConfigurationRoot(removalConfigurations)}
+      configurations={removalConfigurations}
     />
   ),
   parameters: { msw: { handlers: guardInstalledHandlers } },
   play: async ({ canvasElement }) => {
     await expectSetupActions(canvasElement)
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
-    await expect(within(canvasElement).getAllByTestId('invalidated-root')).toHaveLength(2)
-    await expect(within(canvasElement).getAllByTestId('allowlist-rule')).toHaveLength(
-      removalConfigurations.length + cleanupConfigurations.length,
-    )
+    await expect(within(canvasElement).getAllByTestId('invalidated-root')).toHaveLength(1)
+    await expect(within(canvasElement).getAllByTestId('allowlist-rule')).toHaveLength(removalConfigurations.length)
   },
 }
 
@@ -736,9 +730,8 @@ export const CancelEditMismatchReview: Story = {
       safeAddress={EF_SAFE}
       guardAddress={POLICY_GUARD}
       change="edit"
-      roots={[
-        { root: getConfigurationRoot(removalConfigurations), of: 'edit', configurations: allowlistConfigurations },
-      ]}
+      root={getConfigurationRoot(removalConfigurations)}
+      configurations={allowlistConfigurations}
     />
   ),
   parameters: { msw: { handlers: guardInstalledHandlers } },
@@ -758,9 +751,8 @@ export const CancelQueuedApplyReview: Story = {
       safeAddress={EF_SAFE}
       guardAddress={POLICY_GUARD}
       change="edit"
-      roots={[
-        { root: getConfigurationRoot(allowlistConfigurations), of: 'edit', configurations: allowlistConfigurations },
-      ]}
+      root={getConfigurationRoot(allowlistConfigurations)}
+      configurations={allowlistConfigurations}
       nonce={42}
     />
   ),

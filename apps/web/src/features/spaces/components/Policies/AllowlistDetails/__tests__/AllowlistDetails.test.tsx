@@ -137,12 +137,12 @@ describe('AllowlistDetails', () => {
       </TxModalContext.Provider>,
     )
     await user.click(screen.getByRole('button', { name: 'Cancel edit' }))
-    const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ roots: { root: string }[]; onSubmit: () => void }>
+    const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ root: string; onSubmit: () => void }>
 
     flow.props.onSubmit()
 
     expect(flow.type).toBe(CancelAllowlistFlow)
-    expect(flow.props.roots.map((entry) => entry.root)).toEqual([root])
+    expect(flow.props.root).toBe(root)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

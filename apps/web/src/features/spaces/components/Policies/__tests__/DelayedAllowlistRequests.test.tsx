@@ -2,10 +2,8 @@ import { faker } from '@faker-js/faker'
 import { TxModalProvider } from '@/components/tx-flow'
 import useWallet from '@/hooks/wallets/useWallet'
 import { http, HttpResponse } from 'msw'
-import { decodeMultiSendData } from '@safe-global/protocol-kit'
 import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import {
   createInvalidateRootTx,
   getConfigurationRoot,
@@ -448,16 +446,15 @@ describe('Policies page with delayed allowlist requests', () => {
       expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
     })
 
-    it('should, when a signer cancels a removal in delay, open one batch that invalidates the root of the removal and then the root of its clean-up', async () => {
-      const window = { readyAt: nowSeconds() + TEN_MINUTES, expiresAt: nowSeconds() + 7 * DAY }
-      const removal = delayedGuardRequest(workspace, { ...window, configurations: removalOf(workspace) })
-      const cleanup = delayedGuardRequest(workspace, {
-        ...window,
-        configurations: buildGuardRemovalCleanupConfigurations(workspace.safe.chainId, workspace.safe.address.value),
+    it('should, when a signer cancels a removal in delay, open one transaction that invalidates the one root of the removal', async () => {
+      const removal = delayedGuardRequest(workspace, {
+        readyAt: nowSeconds() + TEN_MINUTES,
+        expiresAt: nowSeconds() + 7 * DAY,
+        configurations: removalOf(workspace),
       })
       serveAllowlistWorkspace(workspace, {
         active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
-        pending: [removal, cleanup],
+        pending: [removal],
       })
       const previews = recordPreviews()
       const view = renderPage(workspace)
@@ -468,13 +465,10 @@ describe('Policies page with delayed allowlist requests', () => {
       await view.user.click(cancel)
 
       await waitFor(() => expect(previews).toHaveLength(1), { timeout: 5_000 })
-      expect(previews[0].operation).toBe(1)
-      expect(decodeMultiSendData(previews[0].data as `0x${string}`).map(({ to, data }) => ({ to, data }))).toEqual(
-        [
-          createInvalidateRootTx(workspace.guardAddress, removal.root),
-          createInvalidateRootTx(workspace.guardAddress, cleanup.root),
-        ].map(({ to, data }) => ({ to, data })),
-      )
+      expect(previews[0]).toMatchObject({
+        ...createInvalidateRootTx(workspace.guardAddress, removal.root),
+        operation: 0,
+      })
     })
 
     it('should, when the apply of an edit is in the queue, offer the cancel and say that only one of the two can be executed', async () => {

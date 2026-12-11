@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo, type ReactElement } from 'react'
+import { useCallback, useContext, type ReactElement } from 'react'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { CANCEL_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
@@ -18,20 +18,19 @@ import { useBuildCancelAllowlistTransaction } from './useBuildCancelAllowlistTra
 const ReviewCancelAllowlist = ({ children, ...props }: ReviewTransactionProps): ReactElement => {
   const { data } = useContext<TxFlowContextType<CancelAllowlistFlowData>>(TxFlowContext)
   const { safeTx } = useContext(SafeTxContext)
-  const { change = 'edit', roots: cancelled, guardAddress = '', nonce }: Partial<CancelAllowlistFlowData> = data ?? {}
-  const roots = useMemo(() => cancelled?.map(({ root }) => root) ?? [], [cancelled])
-  const configurations = useMemo(
-    () => cancelled?.flatMap((entry) => (entry.configurations ? [entry.configurations] : [])),
-    [cancelled],
-  )
-  useBuildCancelAllowlistTransaction(guardAddress, roots, nonce)
+  const {
+    change = 'edit',
+    root = '',
+    configurations,
+    guardAddress = '',
+    nonce,
+  }: Partial<CancelAllowlistFlowData> = data ?? {}
+  useBuildCancelAllowlistTransaction(guardAddress, root, nonce)
 
   const describeRoot = useCallback(
-    (root: string) => {
-      const match = cancelled?.find((entry) => entry.root.toLowerCase() === root.toLowerCase())
-      return match && INVALIDATED_ROOT_LABEL[match.of]
-    },
-    [cancelled],
+    (invalidated: string) =>
+      invalidated.toLowerCase() === root.toLowerCase() ? INVALIDATED_ROOT_LABEL[change] : undefined,
+    [root, change],
   )
   const description =
     nonce === undefined

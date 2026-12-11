@@ -20,8 +20,8 @@ type AllowlistTransactionCallsProps = {
   safeTx?: SafeTransaction
   /** What CGW stored for the request, whose calldata carries only its root; a set that does not match is warned about. */
   requestedConfigurations?: PolicyConfiguration[]
-  /** What CGW stored for each root a cancel withdraws: listed under the root it hashes to; a set that matches none is warned about. */
-  invalidatedConfigurations?: PolicyConfiguration[][]
+  /** What CGW stored for the root a cancel withdraws: listed only if it hashes to that root, else warned about. */
+  invalidatedConfigurations?: PolicyConfiguration[]
   /** Names the request that a root belongs to; with it, each `invalidateRoot` call shows its root. */
   describeRoot?: (root: string) => string | undefined
 }
@@ -48,9 +48,8 @@ const AllowlistTransactionCalls = ({
     (call: MetaTransactionData) => {
       const invalidatedRoot = invalidatedConfigurations && getInvalidatedRoot(call)
 
-      return invalidatedRoot
-        ? invalidatedConfigurations.find((stored) => getConfigurationRoot(stored) === invalidatedRoot)
-        : getCallConfigurations(call, requestedConfigurations)
+      if (!invalidatedRoot) return getCallConfigurations(call, requestedConfigurations)
+      return getConfigurationRoot(invalidatedConfigurations) === invalidatedRoot ? invalidatedConfigurations : undefined
     },
     [requestedConfigurations, invalidatedConfigurations],
   )

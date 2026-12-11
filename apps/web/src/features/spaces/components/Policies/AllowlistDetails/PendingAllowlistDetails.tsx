@@ -13,7 +13,6 @@ import { useIsRequestRootMismatch } from './hooks/useIsRequestRootMismatch'
 import { applyTxOutcome } from '../utils/allowlistStatus'
 import { getAllowlistRowRecipients } from '../utils/allowlistIslands'
 import { getCancelAllowlistRequest } from '../utils/cancelAllowlistRequest'
-import type { GuardRemovalCleanup } from '../utils/mapDelayedGuardRequests'
 
 const ENFORCED_BY = 'Safe policy contract'
 
@@ -23,8 +22,6 @@ export type PendingAllowlistDetailsProps = {
   isUnlisted?: boolean
   /** What CGW stored for the change, so the review of a queued request, or of a cancel, can list the rules of its root. */
   requestedConfigurations?: PolicyConfiguration[]
-  /** A removal's second root, which a cancel of the removal withdraws with it. */
-  guardRemovalCleanup?: GuardRemovalCleanup
   /** The Workspace's plan does not include policies, so the cancel of a queued apply can't be started. */
   isLocked?: boolean
   onClose: () => void
@@ -35,7 +32,6 @@ const PendingAllowlistDetails = ({
   policy,
   isUnlisted = false,
   requestedConfigurations,
-  guardRemovalCleanup,
   isLocked,
   onClose,
 }: PendingAllowlistDetailsProps): ReactElement => {
@@ -78,9 +74,7 @@ const PendingAllowlistDetails = ({
   // Only the cancel of a queued apply reads the proposers: any other queued transaction is signed, not started.
   const isCancellable = policy.step === 'apply' && !isUnlisted
   const isProposer = useIsWalletProposerOfSafe(policy.safe, { skip: !isCancellable || base.viewer.isSigner })
-  const cancelRequest = isCancellable
-    ? getCancelAllowlistRequest(policy, guardRemovalCleanup, requestedConfigurations)
-    : undefined
+  const cancelRequest = isCancellable ? getCancelAllowlistRequest(policy, requestedConfigurations) : undefined
   const { enforcement } = policy
   // A signed or proposed cancel has no row of its own yet, so the panel closes rather than offer it again.
   const onCancel =
