@@ -77,8 +77,8 @@ const firstSetup = (overrides: Partial<AllowlistSetupInput> = {}) =>
     input({
       guardState: { status: 'none' },
       rules: [
-        { tokenAddress: ZERO_ADDRESS, recipients: [TREASURY] },
         { tokenAddress: USDC, recipients: [ALICE, BOB] },
+        { tokenAddress: ZERO_ADDRESS, recipients: [TREASURY] },
       ],
       ...overrides,
     }),

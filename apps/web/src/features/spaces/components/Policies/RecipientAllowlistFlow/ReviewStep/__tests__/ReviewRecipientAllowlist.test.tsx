@@ -403,7 +403,7 @@ describe('ReviewRecipientAllowlist', () => {
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const tokenRule = screen.getAllByTestId('allowlist-rule')[SETTER_DELETES]
+    const tokenRule = screen.getAllByTestId('allowlist-rule')[SETTER_DELETES + 1]
     expect(within(tokenRule).getByText('Payroll')).toBeInTheDocument()
   })
 
@@ -431,7 +431,7 @@ describe('ReviewRecipientAllowlist', () => {
     fireEvent.click(screen.getAllByTestId('action-item')[0])
     const rules = screen.getAllByTestId('allowlist-rule')
     const setterDeletes = rules.slice(0, SETTER_DELETES)
-    const [token, native, ...defaults] = rules.slice(SETTER_DELETES)
+    const [native, token, ...defaults] = rules.slice(SETTER_DELETES)
     const [reject, callFallback, delegateCallFallback] = defaults.slice(-3)
     return {
       rules,
@@ -525,7 +525,7 @@ describe('ReviewRecipientAllowlist', () => {
   it('names only the catch-all access "Any address", whatever policy a rule binds', () => {
     const installed = setupFor({ status: 'none' }).configurations
     const fallback = installed[installed.length - 1]
-    const [erc20] = configurations
+    const [, erc20] = configurations
     const allowOnToken = { ...erc20, policy: fallback.policy, data: '0x' }
     const setup = setupFor({ status: 'none' }, [allowOnToken, fallback])
     mockBuild.mockReturnValue({ guardState: { status: 'none' }, configurations: setup.configurations, txs: setup.txs })
@@ -556,7 +556,7 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('lists the recipients encoded in the configuration, not the form rules', () => {
-    const [erc20, native] = configurations
+    const [native, erc20] = configurations
     const encodedOnlyOther = { ...erc20, data: encodeErc20TransferPolicyData([OTHER]) }
     mockBuild.mockReturnValue({
       guardState: { status: 'none' },
@@ -573,7 +573,7 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('should, when the configurations in memory differ from the signed first setup, list the rules its calldata configures', () => {
-    const [erc20, native] = configurations
+    const [native, erc20] = configurations
     const signed = [{ ...erc20, data: encodeErc20TransferPolicyData([OTHER]) }, native]
     mockBuild.mockReturnValue({
       guardState: { status: 'none' },
