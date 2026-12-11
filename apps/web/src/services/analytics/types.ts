@@ -53,6 +53,7 @@ export enum TxFlowType {
   REJECT_TX = 'reject-tx',
   REMOVE_GUARD = 'remove-guard',
   REMOVE_MODULE = 'remove-module',
+  REMOVE_MODULE_GUARD = 'remove-module-guard',
   REMOVE_OWNER = 'remove-owner',
   REMOVE_RECOVERY = 'remove-recovery',
   REMOVE_SPENDING_LIMIT = 'remove-spending-limit',
