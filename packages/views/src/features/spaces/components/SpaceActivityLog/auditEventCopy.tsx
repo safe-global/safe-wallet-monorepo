@@ -45,21 +45,24 @@ const TagList = ({ tags }: { tags: unknown }) => {
   return names.length > 0 ? <Em>{names.join(', ')}</Em> : <>no tags</>
 }
 
+/** The old and new value of a Workspace field, when the update carries both. */
+const changeOf = (payload: Payload, field: string): { from: string; to: string } | undefined => {
+  const from = asString(asPayload(payload.old as object)[field])
+  const to = asString(asPayload(payload.new as object)[field])
+  return from && to ? { from, to } : undefined
+}
+
 const describeSpaceUpdate = (payload: Payload): ReactNode => {
-  const before = asPayload(payload.old as object)
-  const after = asPayload(payload.new as object)
-  const oldName = asString(before.name)
-  const newName = asString(after.name)
-  const oldCurrency = asString(before.currency)
-  const newCurrency = asString(after.currency)
-  const rename = oldName && newName && (
+  const name = changeOf(payload, 'name')
+  const currency = changeOf(payload, 'currency')
+  const rename = name && (
     <>
-      renamed the Workspace from <Em>{oldName}</Em> to <Em>{newName}</Em>
+      renamed the Workspace from <Em>{name.from}</Em> to <Em>{name.to}</Em>
     </>
   )
-  const currencyChange = oldCurrency && newCurrency && (
+  const currencyChange = currency && (
     <>
-      changed the currency from <Em>{oldCurrency}</Em> to <Em>{newCurrency}</Em>
+      changed the currency from <Em>{currency.from}</Em> to <Em>{currency.to}</Em>
     </>
   )
   if (rename && currencyChange) {
