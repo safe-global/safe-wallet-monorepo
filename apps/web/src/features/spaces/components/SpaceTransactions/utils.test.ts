@@ -14,6 +14,8 @@ import {
   getCounterparty,
   getNextNonce,
   getNonceHint,
+  getOrderClassLabel,
+  getOrderLabel,
   getNextStatus,
   getQueueStatus,
   getQueueWarnings,
@@ -26,6 +28,7 @@ import {
   getSignedOtherOptions,
   getTypeHint,
 } from './utils'
+import { swapOrderTxInfo, twapOrderTxInfo } from './QueueTxDrawer/utils/test-helpers'
 
 const SAFE_TO_L2_MIGRATION = checksumAddress(getSafeToL2MigrationDeployment()!.defaultAddress)
 
@@ -730,5 +733,20 @@ describe('getQueueAmount and formatQueueAmount', () => {
     expect(
       getQueueAmount({ type: 'Custom', methodName: 'approve', to: { value: '0x1' } } as TransactionInfo),
     ).toBeUndefined()
+  })
+})
+
+describe('order labels', () => {
+  it.each([
+    [swapOrderTxInfo({ orderClass: 'market', kind: 'sell' }), 'Market sell order', 'Market order'],
+    [swapOrderTxInfo({ orderClass: 'limit', kind: 'buy' }), 'Limit buy order', 'Limit order'],
+    [swapOrderTxInfo({ orderClass: 'liquidity', kind: 'sell' }), 'Liquidity sell order', 'Liquidity order'],
+    [twapOrderTxInfo({ kind: 'sell' }), 'TWAP sell order', 'TWAP order'],
+    [swapOrderTxInfo({ orderClass: 'market', kind: 'unknown' }), 'Market order', 'Market order'],
+    [swapOrderTxInfo({ orderClass: 'unknown', kind: 'buy' }), 'Buy order', undefined],
+    [swapOrderTxInfo({ orderClass: 'unknown', kind: 'unknown' }), 'Order', undefined],
+  ])('names the order and its class', (info, label, classLabel) => {
+    expect(getOrderLabel(info)).toBe(label)
+    expect(getOrderClassLabel(info)).toBe(classLabel)
   })
 })

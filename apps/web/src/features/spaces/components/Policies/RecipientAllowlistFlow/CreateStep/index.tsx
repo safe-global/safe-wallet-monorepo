@@ -36,11 +36,9 @@ import GuardStatusBanner, {
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import OpenApprovalsWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/OpenApprovalsWarning'
-import {
-  NESTED_SAFES_NOTICE_TITLE,
-  getNestedSafesNoticeText,
-} from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/constants'
+import { NESTED_SAFES_NOTICE_TITLE } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/constants'
 import { NEXT_LABEL } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
+import NestedSafesNoticeDescription from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/NestedSafesNoticeDescription'
 import {
   NO_ELIGIBLE_SAFES_DESCRIPTION,
   NO_ELIGIBLE_SAFES_TITLE,
@@ -162,7 +160,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             hasWallet={hasWallet}
             notice={{
               title: NESTED_SAFES_NOTICE_TITLE,
-              description: getNestedSafesNoticeText('recipient allowlists'),
+              description: <NestedSafesNoticeDescription />,
             }}
             readOnly={isEditMode}
             // The read-only field needs the Safe in `accounts`; a wallet switch can drop it, and the edit must keep it

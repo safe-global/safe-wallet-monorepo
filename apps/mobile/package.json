@@ -1,7 +1,7 @@
 {
   "name": "@safe-global/mobile",
   "main": "index.js",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "doctor": {
     "reactNativeDirectoryCheck": {
       "enabled": true
@@ -74,7 +74,7 @@
     "@reduxjs/toolkit": "^2.11.0",
     "@reown/appkit-ethers-react-native": "^2.0.3",
     "@reown/appkit-react-native": "^2.0.3",
-    "@reown/walletkit": "^1.2.7",
+    "@reown/walletkit": "1.2.8",
     "@safe-global/protocol-kit": "^8.0.13",
     "@safe-global/store": "workspace:^",
     "@safe-global/theme": "workspace:^",

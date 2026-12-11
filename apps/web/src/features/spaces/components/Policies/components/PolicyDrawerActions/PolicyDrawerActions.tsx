@@ -26,30 +26,22 @@ const PolicyDrawerActions = ({
   variant = 'default',
   disabled = false,
 }: PolicyDrawerActionsProps): ReactElement => (
-  <DrawerFooter>
-    <div className="flex flex-col gap-2">
-      {hint && (
-        <Typography variant="paragraph-mini" color="muted" align="center">
-          {hint}
-        </Typography>
-      )}
+  <DrawerFooter hint={hint}>
+    <Button
+      variant={variant}
+      className="w-full"
+      onClick={onClick}
+      disabled={disabled}
+      render={href && !disabled ? <Link href={href} /> : undefined}
+    >
+      {actionLabel}
+    </Button>
 
-      <Button
-        variant={variant}
-        className="w-full"
-        onClick={onClick}
-        disabled={disabled}
-        render={href && !disabled ? <Link href={href} /> : undefined}
-      >
-        {actionLabel}
-      </Button>
-
-      {note && (
-        <Typography variant="paragraph-mini" color="muted" align="center" role="status">
-          {note}
-        </Typography>
-      )}
-    </div>
+    {note && (
+      <Typography variant="paragraph-mini" color="muted" align="center" role="status">
+        {note}
+      </Typography>
+    )}
   </DrawerFooter>
 )
 

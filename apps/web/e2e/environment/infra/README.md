@@ -50,7 +50,7 @@ Default endpoints:
 
 Check the mocks with `yarn workspace @safe-global/web e2e:env:test`, which type-checks `mocks/` and runs its tests.
 
-The CoW API mock answers unrecorded requests with 404 (`COW_API_OFFLINE: 'true'` in Compose). Set it to `false` to forward them to the real `api.cow.fi` while capturing new recordings.
+The CoW API mock answers as `partners.cow.fi` and `api.cow.fi`. It answers unrecorded requests with 404 (`COW_API_OFFLINE: 'true'` in Compose). Set it to `false` to forward them to the real `api.cow.fi` while capturing new recordings.
 
 ## Configuration
 
@@ -78,7 +78,7 @@ The CoW API mock answers unrecorded requests with 404 (`COW_API_OFFLINE: 'true'`
 | `AUTH0_MOCK_PORT`      | Local port of the Auth0 mock; defaults to `8443`                                      |
 | `LEDGER_EMULATOR_PORT` | Local port of the Ledger emulator's API; defaults to `9555`                           |
 | `TREZOR_EMULATOR_PORT` | Local port of the Trezor emulator's screen and button API; defaults to `9556`         |
-| `TREZOR_BRIDGE_PORT`   | Local port of Trezor Bridge; defaults to `21328`, the only port Trezor Connect uses   |
+| `TREZOR_BRIDGE_PORT`   | Local port of Trezor Bridge; defaults to `21328`, the only port Trezor Suite uses     |
 | `FORK_RPC_URL_MAINNET` | Archive RPC URL for the optional mainnet profile                                      |
 | `FORK_RPC_URL_POLYGON` | Archive RPC URL for the optional Polygon profile                                      |
 

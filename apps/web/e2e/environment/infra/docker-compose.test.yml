@@ -188,8 +188,11 @@ services:
       - |
         set -e
         cd /keys
-        [ -f tls-cert.pem ] || openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=safe-e2e-mocks \
-          -addext subjectAltName=DNS:api.cow.fi,DNS:auth.safe-e2e.test -keyout tls-key.pem -out tls-cert.pem
+        # Makes the certificate again when a volume from before keeps one without partners.cow.fi.
+        openssl x509 -in tls-cert.pem -noout -text 2>/dev/null | grep -q DNS:partners.cow.fi || \
+          openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=safe-e2e-mocks \
+          -addext subjectAltName=DNS:api.cow.fi,DNS:partners.cow.fi,DNS:auth.safe-e2e.test \
+          -keyout tls-key.pem -out tls-cert.pem
         [ -f auth0-signing-key.pem ] || openssl genrsa -out auth0-signing-key.pem 2048
         chmod 644 tls-key.pem auth0-signing-key.pem
     volumes:
@@ -211,15 +214,17 @@ services:
         condition: service_completed_successfully
     networks:
       default:
+        # CGW calls the CoW Partner API (partners.cow.fi); older CGW images call the public api.cow.fi.
         aliases:
           - api.cow.fi
+          - partners.cow.fi
     healthcheck:
       test:
         - CMD
         - node
         - /mocks/healthcheck.ts
         - '443'
-        - api.cow.fi
+        - partners.cow.fi
       interval: 5s
       timeout: 5s
       retries: 5
@@ -376,7 +381,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-  # An emulated Trezor Safe 5 behind Trezor Bridge, for the Trezor specs; the wallet reaches it through Trezor Connect.
+  # An emulated Trezor Safe 5 behind Trezor Bridge, for the Trezor specs, which reach it through Trezor Suite Web.
   trezor-emulator:
     profiles:
       - trezor
@@ -395,7 +400,7 @@ services:
       - ./scripts/trezor_emulator.py:/e2e/trezor_emulator.py:ro
     ports:
       - 127.0.0.1:${TREZOR_EMULATOR_PORT:-9556}:9001
-      # Trezor Connect looks for the Bridge on 21328 only; a stack on another port cannot run the Trezor specs.
+      # Trezor Suite Web looks for the Bridge on 21328 only; a stack on another port cannot run the Trezor specs.
       - 127.0.0.1:${TREZOR_BRIDGE_PORT:-21328}:21328
     healthcheck:
       test:

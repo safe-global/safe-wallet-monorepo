@@ -101,7 +101,8 @@ The rules of `.github/workflows/web-isolated-e2e-backend.yml` are in [e2e/AGENTS
   - The browser reaches the mock at `127.0.0.1:${AUTH0_MOCK_PORT:-8443}`. It needs a host mapping for `auth.safe-e2e.test` with that port.
 - `ledger-emulator` and `trezor-emulator`: one device serves the stack. Run the specs of a device serially and keep them in one spec file.
 - `trezor-emulator`:
-  - Trezor Connect finds the Bridge only on `127.0.0.1:21328`. A second stack on one host cannot run the Trezor specs, and a running Trezor Suite holds that port.
+  - Trezor Suite Web, which Trezor Connect 10 opens in a popup, finds the Bridge only on `127.0.0.1:21328`. A second stack on one host cannot run the Trezor specs, and a running Trezor Suite holds that port.
+  - Suite checks that a Safe 5 is genuine, and an emulator always fails that check. `WalletPage.connectTrezor` turns the check off in Suite Web's device settings (`TrezorSuiteSettingsPage`) for the test's browser context only; real users keep the check.
   - Do not go back to the controller of the `trezor-user-env` image; `infra/scripts/trezor_emulator.py` replaces it. With that controller the review stops with "Communication with your connected device failed".
   - The image is about 2 GB to pull.
 - A spec whose `chains` name chain 1 or 137, or whose `devices` name `ledger` or `trezor`, needs that fork or emulator. Start it with `scripts/test_env.py up --chain mainnet|polygon` or `up --device ledger|trezor`; `e2e:env playwright` prints the commands for what is missing.

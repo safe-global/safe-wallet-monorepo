@@ -1,4 +1,14 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { useRouter } from 'next/router'
 import type { SafeScopeTarget } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
@@ -19,7 +29,7 @@ export const LOAD_TIMEOUT_MS = 15_000
  * Opens a Workspace flow on the URL Safe, like the Space dashboard does, so the header shows the Safe
  * being transacted on. Each flow waits until the URL Safe's info and SDK belong to its target Safe.
  */
-export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
+export const useUrlSafeTxFlow = (onFlowOpen?: () => void): ScopedTxFlowOpener => {
   const router = useRouter()
   const dispatch = useAppDispatch()
   const { txFlow: openTxFlow, setTxFlow } = useContext(TxModalContext)
@@ -27,19 +37,25 @@ export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
   const sdk = useSafeSDK()
   const [pending, setPending] = useState<PendingFlow>()
   const ownsUrlSafe = useRef(false)
+  const flowOpening = useEffectEvent(() => onFlowOpen?.())
 
-  const setUrlSafe = useCallback(
-    (shortName: string | undefined, safeAddress?: string) =>
-      router.replace({
-        pathname: router.pathname,
-        query: {
-          ...router.query,
-          safe: shortName && safeAddress ? `${shortName}:${safeAddress}` : undefined,
-          chain: shortName,
-        },
-      }),
-    [router],
-  )
+  // Next hands out a new router on every route change: a ref keeps the opener, and the rows reading it, the same
+  const routerRef = useRef(router)
+  useLayoutEffect(() => {
+    routerRef.current = router
+  }, [router])
+
+  const setUrlSafe = useCallback((shortName: string | undefined, safeAddress?: string) => {
+    const current = routerRef.current
+    return current.replace({
+      pathname: current.pathname,
+      query: {
+        ...current.query,
+        safe: shortName && safeAddress ? `${shortName}:${safeAddress}` : undefined,
+        chain: shortName,
+      },
+    })
+  }, [])
 
   const openFlow = useCallback<ScopedTxFlowOpener>(
     (target, ...args) => {
@@ -91,6 +107,7 @@ export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
 
         setPending(undefined)
         ownsUrlSafe.current = true
+        flowOpening()
         setTxFlow(...pending.args)
       })
       .catch((error) => {
@@ -113,8 +130,15 @@ export const useUrlSafeTxFlow = (): ScopedTxFlowOpener => {
 }
 
 /** Opens the queue rows' scoped flows on the URL Safe instead of in a SafeScope */
-const UrlSafeTxFlowOpener = ({ children }: { children: ReactNode }): ReactElement => {
-  const openFlow = useUrlSafeTxFlow()
+const UrlSafeTxFlowOpener = ({
+  children,
+  onFlowOpen,
+}: {
+  children: ReactNode
+  /** Runs just before a flow opens */
+  onFlowOpen?: () => void
+}): ReactElement => {
+  const openFlow = useUrlSafeTxFlow(onFlowOpen)
   return <ScopedTxFlowOpenerContext.Provider value={openFlow}>{children}</ScopedTxFlowOpenerContext.Provider>
 }
 
