@@ -60,7 +60,7 @@ const tx = (nonce: number): TransactionQueuedItem => ({
     .build(),
 })
 
-const routerStub = (overrides: Pick<NextRouter, 'query' | 'replace'>): NextRouter => ({
+const routerStub = (overrides: Pick<NextRouter, 'query' | 'push' | 'replace'>): NextRouter => ({
   route: '/spaces/transactions',
   pathname: '/spaces/transactions',
   asPath: '/',
@@ -69,7 +69,6 @@ const routerStub = (overrides: Pick<NextRouter, 'query' | 'replace'>): NextRoute
   isFallback: false,
   isPreview: false,
   isLocaleDomain: false,
-  push: () => Promise.resolve(true),
   reload: () => {},
   back: () => {},
   forward: () => {},
@@ -82,14 +81,12 @@ const routerStub = (overrides: Pick<NextRouter, 'query' | 'replace'>): NextRoute
 /** Like Next's AppContainer: a new router object on every route change */
 const NextLikeRouter = ({ children }: { children: ReactNode }) => {
   const [query, setQuery] = useState<NextRouter['query']>({ spaceId: '1' })
-  const router = routerStub({
-    query,
-    replace: (url) => {
-      if (typeof url === 'object' && url.query && typeof url.query === 'object')
-        setQuery(url.query as NextRouter['query'])
-      return Promise.resolve(true)
-    },
-  })
+  const navigate: NextRouter['push'] = (url) => {
+    if (typeof url === 'object' && url.query && typeof url.query === 'object')
+      setQuery(url.query as NextRouter['query'])
+    return Promise.resolve(true)
+  }
+  const router = routerStub({ query, push: navigate, replace: navigate })
   return <RouterContext.Provider value={router}>{children}</RouterContext.Provider>
 }
 
