@@ -762,7 +762,7 @@
 .crumbChips [data-testid='chain-logo'],
 .crumbChips [data-testid='chain-indicator-network-logo-img'] {
   width: 16px !important;
-  min-width: 16px;
+  min-width: 16px !important;
   max-width: 16px;
   height: 16px !important;
 }

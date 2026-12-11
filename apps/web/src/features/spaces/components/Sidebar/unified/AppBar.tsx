@@ -34,7 +34,6 @@ import { BarTooltips } from './BarTooltips'
 import { NewMenu } from './NewMenu'
 import { ShellBrand } from './ShellBrand'
 import { StatusBar } from './StatusBar'
-import { isSafeInPage } from './scenario'
 import { SHELL_PAGES } from './shellPages'
 import { SafeList } from './SafeList'
 import { SafeRequestDialog } from './SafeRequestDialog'
@@ -48,14 +47,12 @@ const CRUMB_LINK_CLASS =
 
 const Separator = (): ReactElement => <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
 
-/** Where you are: Home (the Workspace's overview), the open Safe with its address, then the page. */
+/** Where you are: Home, then the open Safe with its address, or the Workspace page. A Safe's tabs name its page. */
 const Breadcrumbs = ({ shell }: { shell: Shell }): ReactElement => {
   const { workspace, pickedSafe, pageKey } = shell
   const page = pageKey ? SHELL_PAGES[pageKey] : undefined
   const isWorkspaceHome = pageKey === 'overview' && !pickedSafe
-  const pageLabel = isWorkspaceHome
-    ? undefined
-    : page && ((!pickedSafe && page.workspaceLabel) || (isSafeInPage(shell.scenario) && page.inPageLabel) || page.label)
+  const pageLabel = pickedSafe || pageKey === 'overview' ? undefined : page && (page.workspaceLabel || page.label)
 
   return (
     <nav
