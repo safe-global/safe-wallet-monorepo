@@ -24,6 +24,8 @@ import {
 export type Viewer = {
   address?: string
   isSigner: boolean
+  /** Undefined until the proposers of the Safe have loaded. */
+  isProposer?: boolean
   /** Undefined until the queued transaction has loaded. */
   hasSigned?: boolean
 }

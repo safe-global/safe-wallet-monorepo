@@ -79,6 +79,8 @@ export const ActiveWithChangeInProgress: Story = { args: { isChangeInProgress: t
 
 export const ActiveNotASigner: Story = { args: { viewer: MOCK_VIEWERS.nonSigner } }
 
+export const ActiveLocked: Story = { args: { isLocked: true } }
+
 export const PendingNotSigned: Story = {
   args: { ...PENDING_ARGS, policy: mockPendingAllowlist(), viewer: MOCK_VIEWERS.signer },
 }
@@ -184,6 +186,10 @@ export const AwaitingGuardRemovalNotASigner: Story = {
   args: { policy: mockAllowlistAwaitingGuardRemoval(), viewer: MOCK_VIEWERS.nonSigner },
 }
 
+export const AwaitingGuardRemovalLocked: Story = {
+  args: { policy: mockAllowlistAwaitingGuardRemoval(), isLocked: true },
+}
+
 export const FailedSetup: Story = { args: { ...PENDING_ARGS, policy: mockFailedAllowlist() } }
 
 export const UnnamedRecipients: Story = { args: { names: undefined, safe: { address: MOCK_SAFES.treasury.address } } }
@@ -201,6 +207,10 @@ export const ReadyToApplyNoWallet: Story = {
 
 export const ReadyToApplyChange: Story = {
   args: { policy: mockReadyToApplyAllowlist('update'), signatures: SIGNATURES },
+}
+
+export const ReadyToApplyChangeLocked: Story = {
+  args: { policy: mockReadyToApplyAllowlist('update'), signatures: SIGNATURES, isLocked: true },
 }
 
 /** The Safe's setup has not loaded, so the banner cannot count the signatures yet. */

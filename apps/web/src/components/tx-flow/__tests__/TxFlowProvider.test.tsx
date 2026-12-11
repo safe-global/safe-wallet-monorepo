@@ -14,6 +14,7 @@ import * as walletUtils from '@/utils/wallets'
 import { trackTxEvents } from '@/components/tx/shared/tracking'
 import type { DeclaredAttribution } from '@safe-global/utils/utils/declaredAttribution'
 import { declaredAttributionBuilder } from '@/tests/builders/declaredAttribution'
+import { useIsWorkspacePro } from '@/features/tx-notes/public/hooks/useIsWorkspacePro'
 
 jest.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', () => ({
   ...jest.requireActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks'),
@@ -44,6 +45,8 @@ jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
 }))
 
 jest.mock('@/hooks/useTxDetails', () => ({ __esModule: true, default: jest.fn(() => [undefined, undefined, false]) }))
+
+jest.mock('@/features/tx-notes/public/hooks/useIsWorkspacePro', () => ({ useIsWorkspacePro: jest.fn() }))
 
 jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: jest.fn(() => true) }))
 
@@ -251,6 +254,20 @@ describe('TxFlowProvider', () => {
       })
 
       await waitFor(() => expect(gasPaymentSourceArg()).toBe('sponsored'))
+    })
+
+    it.each([true, false, undefined])('reports whether the Workspace is on Pro as %s', async (isWorkspacePro) => {
+      const IS_WORKSPACE_PRO_ARG = 11
+      const isWorkspaceProArg = () => jest.mocked(trackTxEvents).mock.calls[0][IS_WORKSPACE_PRO_ARG]
+      jest.mocked(useIsWorkspacePro).mockReturnValue(isWorkspacePro)
+      const { result } = renderContext({})
+
+      act(() => {
+        result.current.trackTxEvent(buildTxId(), true)
+      })
+
+      await waitFor(() => expect(trackTxEvents).toHaveBeenCalled())
+      expect(isWorkspaceProArg()).toBe(isWorkspacePro)
     })
   })
 

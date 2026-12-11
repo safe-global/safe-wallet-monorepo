@@ -1,13 +1,12 @@
 # Remote-config declaration (web)
 
 `remote-config.json` declares the runtime feature flags the **web** app expects in
-the Safe Config Service, scoped to the `WALLET_WEB` service. It is the
-self-documenting, reviewed record of "which flags this release needs", validated
-against `remote-config.schema.json`.
+the Safe Config Service, scoped to the `WALLET_WEB` service, validated against
+`remote-config.schema.json`.
 
 It does **not** change runtime behaviour — `hasFeature(chain, FEATURES.X)` still
-reads the chain's `features` array from the gateway. This file is the source the
-Config Service diffs against when seeding/verifying `Feature` rows for a release.
+reads the chain's `features` array from the gateway. The Config Service diffs
+against this file when it seeds or verifies `Feature` rows for a release.
 
 ## Fields
 
@@ -35,6 +34,10 @@ Config Service diffs against when seeding/verifying `Feature` rows for a release
    on more flags through `TEST_CHAIN_EXTRA_FEATURES`, as the Ethereum fork does for
    `PORTFOLIO_ENDPOINT` and `POSITIONS`. The question of
    E2E coverage comes later, in the PR that releases the flag.
+
+## Removing a flag
+
+When the code stops reading a flag, remove its entry here and from `test-chain-features.json` in the same PR. The sync test fails on a declared flag that nothing reads.
 
 ## Releasing a flag
 

@@ -30,6 +30,7 @@ export type NoteBlockViewProps = {
   onDelete?: () => void
   /** Where "Upgrade to Pro" goes on a hidden note */
   upgradeHref?: LinkProps['href']
+  onUpgradeClick?: () => void
   className?: string
   /** The current time in ms, for the delete countdown */
   now: number
@@ -100,6 +101,7 @@ const NoteBlockView = ({
   deleteUntil,
   onDelete,
   upgradeHref,
+  onUpgradeClick,
   className,
   now,
 }: NoteBlockViewProps): ReactElement => {
@@ -136,7 +138,11 @@ const NoteBlockView = ({
         <p data-testid="tx-note-hidden" className="text-sm leading-relaxed text-muted-foreground">
           Note hidden.{' '}
           {upgradeHref ? (
-            <Link href={upgradeHref} className="font-medium text-foreground underline underline-offset-2">
+            <Link
+              href={upgradeHref}
+              onClick={onUpgradeClick}
+              className="font-medium text-foreground underline underline-offset-2"
+            >
               Upgrade to Pro
             </Link>
           ) : (

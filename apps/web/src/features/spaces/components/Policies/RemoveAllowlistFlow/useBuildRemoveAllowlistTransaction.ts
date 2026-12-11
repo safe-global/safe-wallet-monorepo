@@ -1,8 +1,8 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
-import type { CreatePolicyConfigurationRequestDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { GUARD_READ_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
@@ -18,7 +18,7 @@ import { useHeldRequests } from '../hooks/useHeldRequests'
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
 
 /** The two requests of the removal, or the error to show. Neither while an input is still loading. */
-type PlannedRemoval = { requests?: CreatePolicyConfigurationRequestDto[]; heldRoots?: string[]; error?: Error }
+type PlannedRemoval = { requests?: PolicyConfigurationRequest[]; heldRoots?: string[]; error?: Error }
 
 /**
  * Sets the batch that requests both roots of the removal: the deletion of the rules, then the clean-up that the guard
@@ -28,11 +28,11 @@ type PlannedRemoval = { requests?: CreatePolicyConfigurationRequestDto[]; heldRo
 export const useBuildRemoveAllowlistTransaction = (
   guardAddress: string,
   rules: AllowlistRule[],
-): CreatePolicyConfigurationRequestDto[] | undefined => {
+): PolicyConfigurationRequest[] | undefined => {
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
   const scope = useSafeScope()
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
-  const [requests, setRequests] = useState<CreatePolicyConfigurationRequestDto[]>()
+  const [requests, setRequests] = useState<PolicyConfigurationRequest[]>()
   const sdk = scope?.sdk
   const chainId = scope?.chainId
   const safeAddress = scope?.safeAddress
@@ -44,7 +44,7 @@ export const useBuildRemoveAllowlistTransaction = (
     if (heldRequestsError) return { error: new Error(GUARD_READ_ERROR, { cause: heldRequestsError }) }
     if (!isAllowlistEnabled || !sdk || !chainId || !safeAddress || !heldRoots) return {}
 
-    let configurationsPerRequest: CreatePolicyConfigurationRequestDto['configurations'][]
+    let configurationsPerRequest: PolicyConfigurationRequest['configurations'][]
     try {
       configurationsPerRequest = [
         buildAllowlistRemovalConfigurations({ chainId, safeAddress, rules: JSON.parse(rulesKey) }),

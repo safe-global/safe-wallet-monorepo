@@ -16,6 +16,10 @@ export class WorkspaceTransactionsPage {
   readonly safePicker: Locator
   readonly sendTokensButton: Locator
   readonly confirmDeleteButton: Locator
+  /** The Workspace notes of every row, each a link to its transaction; a hidden note links to the plans instead */
+  readonly notes: Locator
+  /** The tooltip of a row's Workspace note, which holds the note's text, its author and when it was written */
+  readonly noteTooltip: Locator
 
   constructor(private readonly page: Page) {
     this.queueTable = page.getByRole('table', { name: 'Pending transactions' })
@@ -25,6 +29,8 @@ export class WorkspaceTransactionsPage {
     this.safePicker = page.getByRole('dialog', { name: 'New transaction from' })
     this.sendTokensButton = page.getByTestId('send-tokens-btn')
     this.confirmDeleteButton = page.getByTestId('delete-tx-btn')
+    this.notes = this.queueTable.getByRole('link', { name: /note for transaction \d+/i })
+    this.noteTooltip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: 'Workspace note · off-chain' })
   }
 
   async goto(workspaceId: string): Promise<void> {
@@ -51,6 +57,16 @@ export class WorkspaceTransactionsPage {
   /** The signature gauge of `row`, named by the row's status and count, e.g. "Ready to sign. 1 of 3 signatures" */
   signatures(row: Locator): Locator {
     return row.getByRole('button', { name: / of \d+ signatures?$/ })
+  }
+
+  /** The Workspace note of `row`, named "Note for transaction <nonce>", or "Hidden note for …" without the plan */
+  note(row: Locator): Locator {
+    return row.getByRole('link', { name: /note for transaction \d+/i })
+  }
+
+  /** Hover the Workspace note of `row`, which opens its tooltip */
+  async showNote(row: Locator): Promise<void> {
+    await this.note(row).hover()
   }
 
   /** Each row's nonce, Safe and summary, signatures and status, without the relative time, which changes on its own */

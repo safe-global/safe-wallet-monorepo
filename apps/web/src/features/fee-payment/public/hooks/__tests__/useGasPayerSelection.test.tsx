@@ -240,6 +240,25 @@ describe('useGasPayerSelection', () => {
     )
   })
 
+  it.each(['sign', 'execute'] as const)(
+    "shows the chain's native token for the signer wallet when the Safe holds only an ERC-20 (%s)",
+    (step) => {
+      const USDC = { address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', symbol: 'USDC', logoUri: '' }
+      mockUseFeesPreview.mockReturnValue(buildFees({ availableGasTokens: [USDC], selectedGasToken: USDC.address }))
+
+      const { result } = renderHook(() => useGasPayerSelection({ safeTx: unsignedTx, offer: null, step }))
+
+      expect(result.current.choice).toBe('WALLET')
+      expect(result.current.view?.gasToken).toEqual(
+        expect.objectContaining({
+          tokens: [{ address: ZERO_ADDRESS, symbol: 'ETH', logoUri: 'eth.svg' }],
+          selected: ZERO_ADDRESS,
+          locked: true,
+        }),
+      )
+    },
+  )
+
   it('ignores a remembered Safe account pick for a Pro Workspace with sponsored transactions left', () => {
     mockUseSafeSponsoredTxs.mockReturnValue({ isPro: true, left: 10, meter: { quota: 50, resetsAt: null } })
 

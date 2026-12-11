@@ -38,9 +38,13 @@ jest.mock('../../../public/hooks/useSpaceMembers', () => ({
 jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
   useSpacesGetOneV1Query: () => ({ currentData: { name: 'Acme Inc' } }),
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals', () => ({
-  SafeProPendingModal: ({ title }: { title: string }) => <div data-testid="lock-pending-modal">{title}</div>,
-  SafeProNoticeModal: ({
+jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProPendingModal', () => ({
+  __esModule: true,
+  default: ({ title }: { title: string }) => <div data-testid="lock-pending-modal">{title}</div>,
+}))
+jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNoticeModal', () => ({
+  __esModule: true,
+  default: ({
     title,
     body,
     onAction,

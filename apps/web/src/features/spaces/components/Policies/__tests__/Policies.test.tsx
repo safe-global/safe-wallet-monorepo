@@ -1,6 +1,9 @@
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import useLocalStorage from '@/services/local-storage/useLocalStorage'
-import { fireEvent, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
+import { http, HttpResponse } from 'msw'
+import { GATEWAY_URL } from '@/config/gateway'
+import { server } from '@/tests/server'
+import { advanceClock, fireEvent, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import {
   REQUEST_POLICY_FORM_HEIGHT,
   REQUEST_POLICY_FORM_URL,
@@ -648,6 +651,27 @@ describe('Policies', () => {
       expect(screen.getByRole('dialog', { name: 'Allowlist' })).toBeInTheDocument()
     })
 
+    it('should, when the request for the proposers of the Safe fails, disable Edit in the panel of an active allowlist without saying why', async () => {
+      mockWallet()
+      const requestedProposers = jest.fn()
+      server.use(
+        http.get(`${GATEWAY_URL}/v2/chains/1/delegates`, () => {
+          requestedProposers()
+          return new HttpResponse(null, { status: 500 })
+        }),
+      )
+      const { user } = renderWithUserEvent(<Policies policies={[mockActiveAllowlist()]} />)
+
+      await user.click(screen.getByTestId('policy-open-button'))
+      await waitFor(() => expect(requestedProposers).toHaveBeenCalledTimes(1))
+      await advanceClock(1_000)
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+      expect(
+        screen.queryByText('Only signers and proposers of this Safe account can edit this allowlist.'),
+      ).not.toBeInTheDocument()
+    })
+
     it('should confirm an allowlist that turns up while the page is open, the first time its panel opens', async () => {
       const { rerender, user } = renderWithUserEvent(<Policies policies={[]} />)
       rerender(<Policies policies={[mockActiveAllowlist()]} />)
@@ -919,6 +943,60 @@ describe('Policies', () => {
 
       expect(onUpgrade).toHaveBeenCalledTimes(1)
       expect(screen.queryByTestId('recipient-allowlist-intro-dialog')).not.toBeInTheDocument()
+    })
+
+    it('should, when the plan does not include the recipient allowlist, disable Edit and Remove in the panel of an active allowlist and ask a signer for the upgrade', async () => {
+      const policy = mockActiveAllowlist()
+      mockWallet()
+      mockUseSpaceSafes.mockReturnValue({
+        allSafes: [
+          safeItemBuilder()
+            .with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false })
+            .build(),
+        ],
+        isLoading: false,
+        isError: false,
+        error: undefined,
+        refetch: jest.fn(),
+        isUninitialized: false,
+      })
+      const { user } = renderWithUserEvent(
+        <Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />,
+      )
+
+      await user.click(screen.getByTestId('policy-open-button'))
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to edit or remove the recipient allowlist.')).toBeInTheDocument()
+    })
+
+    it('should, when the plan locks only spending limits, keep Edit and Remove enabled for a signer in the panel of an active allowlist', async () => {
+      const policy = mockActiveAllowlist()
+      mockWallet()
+      mockUseSpaceSafes.mockReturnValue({
+        allSafes: [
+          safeItemBuilder()
+            .with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false })
+            .build(),
+        ],
+        isLoading: false,
+        isError: false,
+        error: undefined,
+        refetch: jest.fn(),
+        isUninitialized: false,
+      })
+      const { user } = renderWithUserEvent(
+        <Policies
+          policies={[policy]}
+          locked={{ ...mockStarterPlan, lockedPolicies: ['spending-limit'], onUpgrade: jest.fn() }}
+        />,
+      )
+
+      await user.click(screen.getByTestId('policy-open-button'))
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
     })
 
     it('should, when a policy the plan includes is picked in the add policy dialog, open its intro dialog', async () => {

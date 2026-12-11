@@ -735,7 +735,7 @@ export type UpsertAddressBookItemsDto = {
 }
 export type SetContactTagsItem = {
   address: string
-  /** The full set of tag names for the contact. 'Workspace Safe' and 'Signer' aren't allowed, in any case */
+  /** The full set of tag names for the contact */
   tags: string[]
 }
 export type SetContactTagsDto = {
@@ -743,11 +743,9 @@ export type SetContactTagsDto = {
   items: SetContactTagsItem[]
 }
 export type CreateTagDto = {
-  /** 'Workspace Safe' and 'Signer' aren't allowed, in any case */
   name: string
 }
 export type RenameTagDto = {
-  /** 'Workspace Safe' and 'Signer' aren't allowed, in any case */
   name: string
 }
 export type AddressBookRequestItemDto = {
@@ -1697,7 +1695,7 @@ export type NestedTransactionDto = {
   refundReceiver?: string | null
   /** The nested Safe's nonce */
   nonce: string
-  /** Must be null or blank: public notes are read-only, and a note with text is rejected. */
+  /** A public note. Rejected with text on a chain with Workspace notes, where public notes are read-only. */
   notes?: string | null
 }
 export type DeclaredAttributionDto = {
@@ -1725,7 +1723,7 @@ export type SpaceProposeTransactionDto = {
   safeTxHash: string
   sender: string
   signature?: string | null
-  /** JSON origin metadata, such as `name` and `url`. A `note` with text is rejected: public notes are read-only. */
+  /** JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only. */
   origin?: string | null
   /** A child transaction for a second Safe, authorised by the parent transaction being an `approveHash` call committing to its hash. Unknown keys are rejected. */
   nestedTransaction?: NestedTransactionDto | null
@@ -1741,6 +1739,20 @@ export type CreatePolicyConfigurationRequestResponse = {
   /** The stored configuration root */
   root: string
 }
+export type PolicyConfigurationRequestErrorResponse = {
+  /** Stable identifier of why the Safe transaction does not prove the request. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract). */
+  code?:
+    | 'TRANSACTION_UNKNOWN'
+    | 'TRANSACTION_SUPERSEDED'
+    | 'SAFE_TX_HASH_MISMATCH'
+    | 'NOT_REQUEST_CONFIGURATION'
+    | 'NOT_SAFE_GUARD'
+    | 'ROOT_NOT_PENDING'
+    | 'NOT_SIGNED'
+  /** Human-readable description of the error. Informational only; do not parse. */
+  message: string
+  statusCode: number
+}
 export type PolicyConfigurationDto = {
   /** Contract the guarded call targets */
   target: string
@@ -1754,9 +1766,10 @@ export type PolicyConfigurationDto = {
   data: string
 }
 export type CreatePolicyConfigurationRequestDto = {
-  /** keccak256(abi.encode(Configuration[])), as requested on-chain */
-  root: string
+  /** The configurations whose root, keccak256(abi.encode(Configuration[])), the Safe transaction requests */
   configurations: PolicyConfigurationDto[]
+  /** Hash of the Safe transaction calling requestConfiguration(root) on the Safe's policy guard, directly or in a MultiSend batch. Queued, and confirmed by a current owner or proposed by a proposer of one, or executed and confirmed by a current owner. */
+  safeTxHash: string
 }
 export type ModuleEnforcementDto = {
   via: 'module'

@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import { fakerChecksummedAddress, render, screen, fireEvent, within } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import { TxModalContext } from '@/components/tx-flow'
@@ -13,7 +15,11 @@ import type {
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
+  NESTED_SAFES_LINK_TEXT,
+  NESTED_SAFES_NOT_SUPPORTED_TEXT,
+  OPEN_APPROVALS_TITLE,
   RECIPIENTS_SEARCH_PLACEHOLDER,
+  REVOKE_APPROVALS_LABEL,
   TOKENS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { mockActiveAllowlist, mockPendingAllowlist } from '../../../../../public/utils/allowlistPolicies'
@@ -61,12 +67,14 @@ jest.mock('../../../SafeAccountSelector', () => ({
     onChange,
     autoFocus,
     isLoading,
+    notice,
   }: {
     accounts: SafeAccountEntry[]
     value?: string
     onChange: (id: string) => void
     autoFocus?: boolean
     isLoading?: boolean
+    notice?: { title: ReactNode; description: ReactNode }
   }) => (
     <div
       data-testid="selector"
@@ -74,6 +82,7 @@ jest.mock('../../../SafeAccountSelector', () => ({
       data-autofocus={autoFocus || undefined}
       data-loading={isLoading || undefined}
     >
+      {notice && <div data-testid="selector-notice">{notice.description}</div>}
       {flattenSafeAccounts(accounts).map(({ id, ineligibleReason }) => (
         <span key={id} data-testid="selector-account" data-id={id} data-reason={ineligibleReason ?? ''} />
       ))}
@@ -504,13 +513,13 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toHaveValue('')
   })
 
-  it('should, when a token and a recipient are selected, show the card and no status', () => {
+  it('should, when a token and a recipient are selected, show the card and no status but the open approvals warning', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
     expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('status')).toEqual([screen.getByTestId('open-approvals-warning')])
   })
 
   it.each<GuardStatus>([{ status: 'none' }, { status: 'known' }])(
@@ -539,6 +548,16 @@ describe('CreateRecipientAllowlistPolicy', () => {
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
     expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent('This Safe account needs an update')
+  })
+
+  it("should say Nested Safe accounts don't support policies and link to the help article in a new tab", () => {
+    accounts([option(SAFE_A)])
+    renderStep()
+
+    expect(screen.getByTestId('selector-notice')).toHaveTextContent(NESTED_SAFES_NOT_SUPPORTED_TEXT)
+    const link = within(screen.getByTestId('selector-notice')).getByRole('link', { name: NESTED_SAFES_LINK_TEXT })
+    expect(link).toHaveAttribute('href', HelpCenterArticle.NESTED_SAFES)
+    expect(link).toHaveAttribute('target', '_blank')
   })
 
   it('should, before a Safe is picked, show the token card', () => {
@@ -576,6 +595,43 @@ describe('CreateRecipientAllowlistPolicy', () => {
 
     expect(mockSetTxFlow).toHaveBeenCalledWith(undefined)
     expect(mockPush).toHaveBeenCalledWith(expect.stringContaining(`/settings/modules?safe=sep:${SAFE_A}`))
+  })
+
+  it('should, when a Safe that can take an allowlist is picked, warn that it may have open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByTestId('open-approvals-warning')).toHaveTextContent(OPEN_APPROVALS_TITLE)
+  })
+
+  it('should, when Revoke approvals is clicked, close the setup and open the Revoke.cash Safe App in the picked Safe', async () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    await userEvent.click(screen.getByRole('button', { name: REVOKE_APPROVALS_LABEL }))
+
+    expect(mockSetTxFlow).toHaveBeenCalledWith(undefined)
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.stringContaining(`/apps/open?safe=sep:${SAFE_A}&appUrl=${encodeURIComponent('https://revoke.cash')}`),
+    )
+  })
+
+  it('should, when editing, warn that the Safe may have open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'known' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues(), { isEditMode: true })
+
+    expect(screen.getByTestId('open-approvals-warning')).toHaveTextContent(OPEN_APPROVALS_TITLE)
+  })
+
+  it('should, when the guard blocks an allowlist, not warn about open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'unsupported' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
   })
 
   it('retries a failed guard check', () => {

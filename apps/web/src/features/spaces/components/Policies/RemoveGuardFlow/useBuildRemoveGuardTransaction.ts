@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { FEATURES } from '@safe-global/utils/utils/chains'

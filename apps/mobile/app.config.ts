@@ -31,7 +31,7 @@ const config: ExpoConfig = {
   name: name,
   slug: 'safe-mobileapp',
   owner: 'safeglobal',
-  version: '1.0.16',
+  version: '1.0.17',
   extra: {
     storybookEnabled: process.env.STORYBOOK_ENABLED,
     eas: {
@@ -214,6 +214,7 @@ const config: ExpoConfig = {
       },
     ],
     './queries.js',
+    './expo-plugins/withPodsDeploymentTarget.js',
   ],
   experiments: {
     typedRoutes: true,

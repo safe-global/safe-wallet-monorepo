@@ -1,11 +1,15 @@
 import type { ReactElement } from 'react'
 import { DrawerFooter } from '@safe-global/views/components/common/Drawer/components/DrawerFooter'
 import { Button } from '@safe-global/views/components/ui/button'
+import { Typography } from '@safe-global/views/components/ui/typography'
 import { EDIT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
+  APPLY_LOCKED_HELPER,
   DISCARD_LABEL,
+  MANAGE_LOCKED_HELPER,
   NONCE_CHECK_NOTE,
   REMOVE_GUARD_LABEL,
+  REMOVE_GUARD_LOCKED_HELPER,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import type { AllowlistDrawerState } from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
@@ -29,6 +33,8 @@ export type AllowlistActionsProps = {
   transactionLink?: string
   /** Opens the queued transaction's review; absent until the transaction has loaded. */
   onReviewTransaction?: () => void
+  /** The Workspace's plan does not include policies: no button starts a transaction, and a line asks for the upgrade. */
+  isLocked?: boolean
 }
 
 const AllowlistActions = ({
@@ -42,6 +48,7 @@ const AllowlistActions = ({
   applyLaterLabel,
   transactionLink,
   onReviewTransaction,
+  isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
   switch (state.action) {
     case 'connect':
@@ -54,10 +61,15 @@ const AllowlistActions = ({
       return (
         <DrawerFooter>
           <div className="flex flex-col gap-2">
-            <Button className="w-full" onClick={onEdit} disabled={!onEdit}>
+            {isLocked && (
+              <Typography variant="paragraph-mini" color="muted" align="center">
+                {MANAGE_LOCKED_HELPER}
+              </Typography>
+            )}
+            <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
               {EDIT_LABEL}
             </Button>
-            <Button variant="secondary" className="w-full" onClick={onRemove} disabled={!onRemove}>
+            <Button variant="secondary" className="w-full" onClick={onRemove} disabled={isLocked || !onRemove}>
               Remove
             </Button>
           </div>
@@ -69,8 +81,8 @@ const AllowlistActions = ({
         <PolicyDrawerActions
           actionLabel={REMOVE_GUARD_LABEL}
           onClick={onRemoveGuard}
-          hint={state.helper}
-          disabled={state.disabled || !onRemoveGuard}
+          hint={isLocked && !state.disabled ? REMOVE_GUARD_LOCKED_HELPER : state.helper}
+          disabled={state.disabled || isLocked || !onRemoveGuard}
         />
       )
 
@@ -89,8 +101,8 @@ const AllowlistActions = ({
         <PolicyDrawerActions
           actionLabel="Review transaction"
           onClick={onApply}
-          hint={state.helper}
-          disabled={state.disabled || !onApply}
+          hint={isLocked && !state.disabled ? APPLY_LOCKED_HELPER : state.helper}
+          disabled={state.disabled || isLocked || !onApply}
         />
       )
 

@@ -1,6 +1,6 @@
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useContext, useEffect, useMemo } from 'react'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import type { DesiredAllowance } from '@/features/spending-limits/public/services/spendingLimitExecution'
 import type { SpendingLimitState } from '@safe-global/views/features/spending-limits/types'

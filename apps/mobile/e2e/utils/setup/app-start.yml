@@ -56,12 +56,21 @@ env:
     when:
       true: '${IS_DEV_MODE == "true"}'
     commands:
+      # Only dev builds show the dev launcher; the link needs no discovered server
       - runFlow:
           when:
-            visible:
-              text: 'http.*'
+            visible: 'DEVELOPMENT SERVERS'
           commands:
-            - tapOn: 'http.*'
+            # disableOnboarding=1 skips the dev menu intro that clearState brings back
+            - openLink: 'exp+safe-mobileapp://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081%2F%3FdisableOnboarding%3D1'
+            # TestCtrls render once the bundle has loaded; retry survives kAXErrorInvalidUIElement
+            - retry:
+                maxRetries: 3
+                commands:
+                  - extendedWaitUntil:
+                      visible:
+                        id: 'e2eOnboardedAccount'
+                      timeout: 60000
 
       - runFlow:
           when:

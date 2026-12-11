@@ -37,12 +37,12 @@ const TxModal = ({ setTxFlow, children }: { setTxFlow: jest.Mock; children: Reac
   )
 }
 
-const renderOpener = () => {
+const renderOpener = (onFlowOpen?: () => void) => {
   const setTxFlow = mockSetTxFlow()
   const replace = jest.fn().mockResolvedValue(true)
   const wrapper = ({ children }: { children: ReactNode }) => (
     <TxModal setTxFlow={setTxFlow}>
-      <UrlSafeTxFlowOpener>{children}</UrlSafeTxFlowOpener>
+      <UrlSafeTxFlowOpener onFlowOpen={onFlowOpen}>{children}</UrlSafeTxFlowOpener>
     </TxModal>
   )
   const hook = renderHook(() => useContext(ScopedTxFlowOpenerContext), {
@@ -111,6 +111,25 @@ describe('UrlSafeTxFlowOpener', () => {
     await act(async () => {})
 
     expect(setTxFlow).not.toHaveBeenCalled()
+  })
+
+  it('calls onFlowOpen right before the flow opens, not while it waits for the Safe', async () => {
+    let flowOpenBefore: boolean | undefined
+    const onFlowOpen = jest.fn()
+    const { result, rerender, setTxFlow } = renderOpener(() => {
+      flowOpenBefore = setTxFlow.mock.calls.length > 0
+      onFlowOpen()
+    })
+
+    act(() => result.current?.(target, <Flow />))
+    expect(onFlowOpen).not.toHaveBeenCalled()
+
+    setUrlSafe(sepoliaSafe)
+    rerender()
+
+    await waitFor(() => expect(setTxFlow).toHaveBeenCalledTimes(1))
+    expect(onFlowOpen).toHaveBeenCalledTimes(1)
+    expect(flowOpenBefore).toBe(false)
   })
 
   it('passes the caller onClose to the flow', async () => {
