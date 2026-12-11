@@ -177,3 +177,20 @@
   border-start-end-radius: var(--radius-lg);
   border-end-end-radius: var(--radius-lg);
 }
+
+/* `data-flush`: a nested row filling edge to edge without the inset borders; `data-flush="line"` adds a top rule. */
+.table tbody tr[data-flush] td {
+  border: 0;
+  background-clip: border-box;
+}
+.table tbody tr[data-flush='line'] td {
+  border-top: 1px solid var(--border);
+}
+.table tbody tr[data-flush] td:first-of-type {
+  padding-left: 52px;
+}
+@media (width < 768px) {
+  .table tbody tr[data-flush] td:first-of-type {
+    padding-left: 12px;
+  }
+}
