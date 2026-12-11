@@ -4,6 +4,8 @@ const IS_DEV = process.env.APP_VARIANT === 'development'
 
 const appleDevTeamId = '86487MHG6V'
 
+const androidMinSdkVersion = 34
+
 // SPKI (public key) pins, matched against any cert in the validated chain. Per AWS guidance for
 // ACM-managed certs, pin all Amazon Trust Services roots — leaf and intermediate certs rotate
 // (ACM re-keys the leaf ~every 6 months and picks one of several intermediates at random):
@@ -137,6 +139,10 @@ const config: ExpoConfig = {
         domains: sslPinningDomains,
       },
     ],
+    // Adds the Talsec Maven repository to the root build.gradle. Without it, Gradle resolves
+    // freeRASP's native dependency only when it happens to configure that project first.
+    // The plugin also writes android.minSdkVersion, so it gets the same value.
+    ['freerasp-react-native', { android: { minSdkVersion: androidMinSdkVersion } }],
     'expo-router',
     [
       'expo-font',
@@ -172,7 +178,7 @@ const config: ExpoConfig = {
           useFrameworks: 'dynamic',
         },
         android: {
-          minSdkVersion: 34,
+          minSdkVersion: androidMinSdkVersion,
           extraMavenRepos: ['../../../../node_modules/@notifee/react-native/android/libs'],
           // R8 shrinks and obfuscates release code (Google Play DEX optimization check). Resource
           // shrinking stays off: Notifee loads notification drawables by name at runtime.
