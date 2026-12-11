@@ -6,6 +6,16 @@ const appleDevTeamId = '86487MHG6V'
 
 const androidMinSdkVersion = 34
 
+// @walletconnect/react-native-compat bundles Yttrium (WalletConnect Pay uniffi bindings) and JNA
+// without consumer keep rules. JNA reads uniffi Structure fields by reflection and native code
+// calls back into Java, so R8 must not rename or remove either. java.awt is desktop-only JNA API.
+const androidExtraProguardRules = `
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-keep class uniffi.** { *; }
+-dontwarn java.awt.**
+`
+
 // SPKI (public key) pins, matched against any cert in the validated chain. Per AWS guidance for
 // ACM-managed certs, pin all Amazon Trust Services roots — leaf and intermediate certs rotate
 // (ACM re-keys the leaf ~every 6 months and picks one of several intermediates at random):
@@ -183,6 +193,7 @@ const config: ExpoConfig = {
           // R8 shrinks and obfuscates release code (Google Play DEX optimization check). Resource
           // shrinking stays off: Notifee loads notification drawables by name at runtime.
           enableMinifyInReleaseBuilds: true,
+          extraProguardRules: androidExtraProguardRules,
         },
       },
     ],
