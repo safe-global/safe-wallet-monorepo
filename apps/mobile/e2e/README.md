@@ -54,14 +54,9 @@ is erased or cold-booted, so re-run it after that.
 
 ### Environment variables for local runs
 
-The `e2e:metro` and `e2e:metro-ios` scripts set `NODE_ENV=test`. In test mode,
-Expo loads `.env.test.local` and `.env`, but not `.env.local`, so the e2e bundle
-gets none of the `EXPO_PUBLIC_*` values from `.env.local`. To use the same values
-as a normal dev build, link the file once and restart Metro:
-
-```bash
-cd apps/mobile && ln -s .env.local .env.test.local
-```
+Expo CLI sets `NODE_ENV` from the command: `development` for `expo start` and
+Debug builds, `production` for Release builds. Both modes load `.env.local`, so the
+e2e bundle gets the same `EXPO_PUBLIC_*` values as a normal dev build.
 
 CI does not use these files: EAS sets the values as environment variables.
 

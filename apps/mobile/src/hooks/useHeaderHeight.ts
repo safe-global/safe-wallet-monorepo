@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Platform } from 'react-native'
-import { useHeaderHeight as useHeaderHeightElements } from '@react-navigation/elements'
+import { useHeaderHeight as useHeaderHeightElements } from 'expo-router/react-navigation'
 
 /**
  * Workaround for useHeaderHeight() returning incorrect values on Android

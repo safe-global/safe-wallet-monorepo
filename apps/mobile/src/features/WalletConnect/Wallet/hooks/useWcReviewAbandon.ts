@@ -1,5 +1,5 @@
 import { useNavigation } from 'expo-router'
-import { usePreventRemove } from '@react-navigation/native'
+import { usePreventRemove } from 'expo-router/react-navigation'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'
 import { markReviewAbandoned, selectOutstandingRequestByHash } from '../store/walletKitSlice'
 

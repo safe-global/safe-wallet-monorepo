@@ -5,7 +5,7 @@
  * opens the confirm screen — queued gateway txs never show the editors.
  */
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import { cgwApi as safesApi } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { store } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
@@ -46,7 +46,7 @@ const waitFor = async <T>(label: string, read: () => T | undefined | null): Prom
 }
 
 /** Onboard the primary Safe with an owner signer and land on home (send flow entry). */
-export const setupSendFlow = (dispatch: Dispatch, router: Router) => {
+export const setupSendFlow = (dispatch: Dispatch, router: ImperativeRouter) => {
   resetReduxForE2E(dispatch)
   const signer = setupSigner(dispatch, E2E_OWNER_ADDRESS)
   dispatch(setActiveSigner({ safeAddress: mockedActiveAccount.address, signer }))
@@ -58,7 +58,7 @@ export const setupSendFlow = (dispatch: Dispatch, router: Router) => {
  * Waits for the chain config and Safe SDK (initialized asynchronously after the
  * active Safe is set) before composing; the outcome is surfaced as a marker.
  */
-export const setupApprovalDraft = async (dispatch: Dispatch, router: Router) => {
+export const setupApprovalDraft = async (dispatch: Dispatch, router: ImperativeRouter) => {
   setupSendFlow(dispatch, router)
   const { address: safeAddress, chainId } = mockedActiveAccount
   try {

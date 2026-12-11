@@ -1,5 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import { addSigner, Signer } from '@/src/store/signersSlice'
 import { setExecutionMethod } from '@/src/store/executionMethodSlice'
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
@@ -43,14 +43,14 @@ const setWcState = (address: string, isOwner: boolean) => {
 export const switchToOwnerState = () => setWcState(OWNER_ADDRESS, true)
 
 /** Setup happy path: onboard + configure WC mock to return an owner address. */
-export const setupConnectSignerOwner = (dispatch: Dispatch, router: Router) => {
+export const setupConnectSignerOwner = (dispatch: Dispatch, router: ImperativeRouter) => {
   resetReduxForE2E(dispatch)
   setWcState(OWNER_ADDRESS, true)
   onboardAndNavigate(dispatch, router)
 }
 
 /** Setup error path: onboard + configure WC mock to return a non-owner address. */
-export const setupConnectSignerNonOwner = (dispatch: Dispatch, router: Router) => {
+export const setupConnectSignerNonOwner = (dispatch: Dispatch, router: ImperativeRouter) => {
   resetReduxForE2E(dispatch)
   setWcState(NON_OWNER_ADDRESS, false)
   onboardAndNavigate(dispatch, router)
@@ -64,7 +64,7 @@ export const setupConnectSignerNonOwner = (dispatch: Dispatch, router: Router) =
  * Shared setup for WalletConnectGate tests.
  * Creates a pending-tx safe with a WC signer and configures the gate state.
  */
-const setupWcGateBase = (dispatch: Dispatch, router: Router, wcOverrides: Partial<WalletConnectE2eState>) => {
+const setupWcGateBase = (dispatch: Dispatch, router: ImperativeRouter, wcOverrides: Partial<WalletConnectE2eState>) => {
   resetReduxForE2E(dispatch)
 
   const wcSigner: Signer = {
@@ -90,14 +90,14 @@ const setupWcGateBase = (dispatch: Dispatch, router: Router, wcOverrides: Partia
 }
 
 /** Setup: WC signer with expired session → gate shows "Reconnect wallet to continue". */
-export const setupWcGateReconnect = (dispatch: Dispatch, router: Router) => {
+export const setupWcGateReconnect = (dispatch: Dispatch, router: ImperativeRouter) => {
   // Post-reset defaults already model an expired WC session
   // (isConnected=false, address=undefined). No overrides needed.
   setupWcGateBase(dispatch, router, {})
 }
 
 /** Setup: WC signer connected on wrong network → gate shows "Switch network to continue". */
-export const setupWcGateWrongNetwork = (dispatch: Dispatch, router: Router) => {
+export const setupWcGateWrongNetwork = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupWcGateBase(dispatch, router, {
     isConnected: true,
     address: mockedPendingTxSignerAddress,
@@ -110,7 +110,7 @@ export const setupWcGateWrongNetwork = (dispatch: Dispatch, router: Router) => {
  * to ReconnectError. Single-shot — the retry from ReconnectError clears the
  * flag and succeeds.
  */
-export const setupWcGateReconnectWrongWallet = (dispatch: Dispatch, router: Router) => {
+export const setupWcGateReconnectWrongWallet = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupWcGateBase(dispatch, router, { reconnectMismatch: true })
 }
 
@@ -124,7 +124,7 @@ export const setupWcGateReconnectWrongWallet = (dispatch: Dispatch, router: Rout
  * Same-type re-imports are intentionally NOT covered — findCollidingSigner
  * returns null for them (silent overwrite per production).
  */
-export const setupConnectSignerCollision = (dispatch: Dispatch, router: Router) => {
+export const setupConnectSignerCollision = (dispatch: Dispatch, router: ImperativeRouter) => {
   resetReduxForE2E(dispatch)
   setWcState(OWNER_ADDRESS, true)
   dispatch(

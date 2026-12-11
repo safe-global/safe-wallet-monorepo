@@ -23,8 +23,8 @@
     "@safe-global/safe-apps-react-sdk": "^4.7.2",
     "@safe-global/safe-apps-sdk": "^9.1.0",
     "@safe-global/theme": "workspace:^",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "viem": "^2.21.55"
   },
   "devDependencies": {
@@ -36,8 +36,8 @@
     "@testing-library/user-event": "^14.6.8",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.10.7",
-    "@types/react": "~19.2.10",
-    "@types/react-dom": "~19.2.0",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
     "@vitejs/plugin-react": "^6.2.0",

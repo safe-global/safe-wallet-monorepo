@@ -1,5 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { cgwClient } from '@safe-global/store/gateway/cgwClient'
 import { apiSliceWithChainsConfig } from '@safe-global/store/gateway/chains'
@@ -63,7 +63,7 @@ export const setupBaseConfig = (dispatch: Dispatch) => {
 }
 
 /** Onboard with the primary test Safe and navigate to the home tab. */
-export const onboardAndNavigate = (dispatch: Dispatch, router: Router) => {
+export const onboardAndNavigate = (dispatch: Dispatch, router: ImperativeRouter) => {
   dispatch(
     addSafe({
       address: mockedActiveSafeInfo.address.value as Address,

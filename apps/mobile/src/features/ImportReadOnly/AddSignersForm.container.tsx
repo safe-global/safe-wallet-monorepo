@@ -1,5 +1,4 @@
 import { useLocalSearchParams, useNavigation } from 'expo-router'
-import { CommonActions } from '@react-navigation/native'
 import React, { useMemo } from 'react'
 import { makeSafeId } from '@/src/utils/formatters'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'
@@ -17,6 +16,7 @@ import { AddSignersFormView } from '@/src/features/ImportReadOnly/components/Add
 import { upsertContact } from '@/src/store/addressBookSlice'
 import { selectCurrency } from '@/src/store/settingsSlice'
 import { clearPendingSafe } from '@/src/store/signerImportFlowSlice'
+import { resetNavigation } from '@/src/navigation/resetNavigation'
 
 export const AddSignersFormContainer = () => {
   const params = useLocalSearchParams<{ safeAddress: string; safeName: string }>()
@@ -60,11 +60,7 @@ export const AddSignersFormContainer = () => {
     )
     dispatch(clearPendingSafe())
 
-    navigation.dispatch(
-      CommonActions.reset({
-        routes: [{ key: '(tabs)', name: '(tabs)' }],
-      }),
-    )
+    resetNavigation(navigation, [{ name: '(tabs)' }])
   }
 
   return (

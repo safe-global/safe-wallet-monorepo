@@ -101,7 +101,7 @@ export function PendingTxListContainer({
         </View>
       )
     }
-    return null
+    return undefined
   }, [isLoading, hasTransactions])
 
   const LargeHeader = (

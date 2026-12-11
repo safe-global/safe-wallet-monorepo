@@ -1,5 +1,5 @@
-import { HeaderBackButton } from '@react-navigation/elements'
-import { type NativeStackHeaderLeftProps } from '@react-navigation/native-stack'
+import { HeaderBackButton } from 'expo-router/react-navigation'
+import { type NativeStackHeaderLeftProps } from 'expo-router'
 import { View } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { IconName } from '@/src/types/iconTypes'

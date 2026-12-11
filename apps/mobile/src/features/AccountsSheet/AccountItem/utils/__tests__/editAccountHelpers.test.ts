@@ -625,7 +625,11 @@ describe('editAccountHelpers', () => {
           allSafesInfo: mockSafesInfo,
           allSigners: mockSigners,
           removeAllDelegatesForOwner: jest.fn(),
-          deletionContext: { navigation: { dispatch: jest.fn() }, activeSafe: null, safes: mockSafesInfo },
+          deletionContext: {
+            navigation: { dispatch: jest.fn(), getState: jest.fn(), getParent: jest.fn() },
+            activeSafe: null,
+            safes: mockSafesInfo,
+          },
           reduxDispatch: store.dispatch,
         })
         alert.mock.calls[0][2]?.[1].onPress?.()

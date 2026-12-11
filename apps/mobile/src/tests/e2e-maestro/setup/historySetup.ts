@@ -1,5 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
 import {
   mockedActiveAccount1,
@@ -17,7 +17,7 @@ import { setupBaseConfig, setupSafe } from './setupHelpers'
  * Setup for e2eHistory button
  * Creates a simple history account and navigates to home
  */
-export const setupHistory = (dispatch: Dispatch, router: Router) => {
+export const setupHistory = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupBaseConfig(dispatch)
   setupSafe(dispatch, mockedActiveAccount1, mockedActiveSafeInfo1, 'History Account')
   dispatch(setActiveSafe(mockedActiveAccount1))
@@ -32,7 +32,7 @@ export const setupHistory = (dispatch: Dispatch, router: Router) => {
  * - Stake deposit test safe
  * Navigates to home tabs
  */
-export const setupTransactionHistory = (dispatch: Dispatch, router: Router) => {
+export const setupTransactionHistory = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupBaseConfig(dispatch)
 
   setupSafe(dispatch, mockedTxHistoryAccount, mockedTxHistorySafeInfo, 'History Safe')
@@ -48,7 +48,7 @@ export const setupTransactionHistory = (dispatch: Dispatch, router: Router) => {
  * Same as setupTransactionHistory but navigates directly to transactions tab
  * Used for faster navigation in tests
  */
-export const setupTransactionHistoryDirect = (dispatch: Dispatch, router: Router) => {
+export const setupTransactionHistoryDirect = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupBaseConfig(dispatch)
 
   setupSafe(dispatch, mockedTxHistoryAccount, mockedTxHistorySafeInfo, 'History Safe')

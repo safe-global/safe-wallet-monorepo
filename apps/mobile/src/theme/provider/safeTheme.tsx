@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
 import { Appearance } from 'react-native'
-import { ThemeProvider } from '@react-navigation/native'
+import { ThemeProvider } from 'expo-router/react-navigation'
 import { TamaguiProvider } from '@tamagui/core'
 
 import { config } from '@/src/theme/tamagui.config'
@@ -19,8 +19,8 @@ export const SafeThemeProvider = ({ children }: SafeThemeProviderProps) => {
 
   // Sync native iOS appearance so native components (RefreshControl, context
   // menus, etc.) match the app theme. In auto mode, pass 'unspecified' to
-  // follow the OS. Fixed by .yarn/patches/react-native-npm-0.83.4-* which
-  // resolves the actual OS scheme instead of storing 'unspecified' as-is.
+  // follow the OS. React Native 0.88+ then resolves the actual OS scheme
+  // instead of storing 'unspecified' as-is.
   useEffect(() => {
     Appearance.setColorScheme(themePreference === 'auto' ? 'unspecified' : themePreference)
   }, [themePreference])

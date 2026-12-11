@@ -47,7 +47,7 @@ export function SignError({ description }: { description?: string }) {
         </View>
 
         <View paddingHorizontal="$4" gap="$4">
-          <SafeButton onPress={router.back}>Close</SafeButton>
+          <SafeButton onPress={() => router.back()}>Close</SafeButton>
         </View>
       </View>
     </View>
