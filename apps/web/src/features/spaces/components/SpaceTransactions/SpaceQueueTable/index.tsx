@@ -220,6 +220,21 @@ const VirtualRow = memo(function VirtualRow({
   }
 })
 
+/** How the notes column shows: not at all without the features, inline on compact screens, else as the panel fits */
+const useNoteDisplay = (compact: boolean, panelNoteDisplay: QueueNoteDisplay): QueueNoteDisplay => {
+  const hasTxNotes = useHasFeature(FEATURES.TX_NOTES) === true
+  const hasNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true && hasTxNotes
+  return !hasNotes ? 'none' : compact ? 'inline' : panelNoteDisplay
+}
+
+/** The row to go to: the transaction asked for by id when it is listed, else the target's row */
+const findGoToIndex = (items: QueueListItem[], target: QueueTarget, options?: GoToOptions): number => {
+  const byId = options?.txId
+    ? items.findIndex((item) => item.kind === 'transaction' && item.item.transaction.id === options.txId)
+    : -1
+  return byId >= 0 ? byId : findTargetIndex(items, target)
+}
+
 const prefersReducedMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 const SpaceQueueTable = ({
@@ -295,9 +310,7 @@ const SpaceQueueTable = ({
   const panelRef = useRef<HTMLDivElement>(null)
   const [scrollsX, setScrollsX] = useState(false)
   const [panelNoteDisplay, setPanelNoteDisplay] = useState<QueueNoteDisplay>('inline')
-  const hasTxNotes = useHasFeature(FEATURES.TX_NOTES) === true
-  const hasNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true && hasTxNotes
-  const noteDisplay = !hasNotes ? 'none' : compact ? 'inline' : panelNoteDisplay
+  const noteDisplay = useNoteDisplay(compact, panelNoteDisplay)
   useLayoutEffect(() => {
     const panel = panelRef.current
     const table = panel?.querySelector('table')
@@ -363,10 +376,7 @@ const SpaceQueueTable = ({
     if (!goToTarget) return
     setGoToTarget(undefined)
     const { target, options } = goToTarget
-    const byId = options?.txId
-      ? items.findIndex((item) => item.kind === 'transaction' && item.item.transaction.id === options.txId)
-      : -1
-    const index = byId >= 0 ? byId : findTargetIndex(items, target)
+    const index = findGoToIndex(items, target, options)
     const item = items[index]
     if (item?.kind !== 'transaction') return
     if (options?.quiet) {

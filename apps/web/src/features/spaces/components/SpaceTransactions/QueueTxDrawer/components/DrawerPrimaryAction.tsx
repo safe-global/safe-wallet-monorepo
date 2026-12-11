@@ -22,9 +22,6 @@ const DrawerPrimaryAction = ({ entry, action, pendingTx, onGoTo }: DrawerPrimary
   switch (action.kind) {
     case 'pending':
       return pendingTx ? <PendingRowAction txId={tx.id} pendingTx={pendingTx} /> : null
-    case 'expired':
-    case 'blocked':
-      return null
     case 'nonceTaken':
       return <NonceTakenAction tx={tx} nonce={action.nonce} />
     case 'goTo':
@@ -38,6 +35,11 @@ const DrawerPrimaryAction = ({ entry, action, pendingTx, onGoTo }: DrawerPrimary
       return <ExecuteTxButton txSummary={tx} />
     case 'sign':
       return <SignTxButton txSummary={tx} label="Sign" hint={action.hint} />
+    default: {
+      const noAction: 'expired' | 'blocked' = action.kind
+      void noAction
+      return null
+    }
   }
 }
 

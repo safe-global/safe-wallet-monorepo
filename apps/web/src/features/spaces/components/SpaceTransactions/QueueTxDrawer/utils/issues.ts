@@ -63,6 +63,46 @@ const getDelegateFinding = (txData: TransactionDetails['txData']): Finding | und
       }
 }
 
+const UNTRUSTED_FINDING: Finding = {
+  id: 'untrusted',
+  severity: 'critical',
+  title: 'Untrusted transaction',
+  description:
+    'This transaction is unsigned and could have been created by anyone. To avoid phishing, only sign it if you trust the source of the link.',
+}
+
+const POLICY_FINDING: Finding = {
+  id: 'policy',
+  severity: 'warning',
+  title: 'Confirmation policy change',
+  description:
+    'This transaction potentially alters the number of confirmations required to execute a transaction. Please verify before signing.',
+}
+
+const UNTRUSTED_FALLBACK_HANDLER_FINDING: Finding = {
+  id: 'untrusted-fallback-handler',
+  severity: 'warning',
+  title: 'Unofficial fallback handler',
+  description:
+    'This transaction sets an unofficial fallback handler. Proceed with caution: ensure the fallback handler address is trusted and secure. If unsure, do not proceed.',
+}
+
+const getWarningFindings = (warnings: string[]): Finding[] =>
+  warnings.flatMap((warning) => {
+    const finding = WARNING_FINDINGS[warning]
+    return finding ? [{ id: warning, title: warning, ...finding }] : []
+  })
+
+const isUntrusted = (details: TransactionDetails | undefined, isPending?: boolean): boolean => {
+  const execution = isMultisigDetailedExecutionInfo(details?.detailedExecutionInfo)
+    ? details.detailedExecutionInfo
+    : undefined
+  return !!execution && !execution.trusted && !isPending
+}
+
+const isConfirmationPolicyChange = (txInfo: QueueTxEntry['item']['transaction']['txInfo']): boolean =>
+  isSettingsChangeTxInfo(txInfo) && CONFIRMATION_POLICY_CHANGES.includes(txInfo.settingsInfo?.type ?? '')
+
 export const getSecurityIssues = (args: {
   entry: QueueTxEntry
   warnings: string[]
@@ -71,48 +111,17 @@ export const getSecurityIssues = (args: {
   /** The transaction details hide "untrusted" while this browser signs or executes it */
   isPending?: boolean
 }): QueueTxSecurityIssue[] => {
-  const { txInfo } = args.entry.item.transaction
-  const { details } = args
-  const execution = isMultisigDetailedExecutionInfo(details?.detailedExecutionInfo)
-    ? details.detailedExecutionInfo
-    : undefined
-  const isPolicyChange =
-    isSettingsChangeTxInfo(txInfo) && CONFIRMATION_POLICY_CHANGES.includes(txInfo.settingsInfo?.type ?? '')
-
+  const flagged: Array<[boolean | undefined, Finding]> = [
+    [isUntrusted(args.details, args.isPending), UNTRUSTED_FINDING],
+    [isConfirmationPolicyChange(args.entry.item.transaction.txInfo), POLICY_FINDING],
+    [args.untrustedFallbackHandler, UNTRUSTED_FALLBACK_HANDLER_FINDING],
+  ]
+  const delegate = getDelegateFinding(args.details?.txData)
   const findings: Finding[] = [
-    ...args.warnings.flatMap((warning) => {
-      const finding = WARNING_FINDINGS[warning]
-      return finding ? [{ id: warning, title: warning, ...finding }] : []
-    }),
-    getDelegateFinding(details?.txData),
-    execution && !execution.trusted && !args.isPending
-      ? {
-          id: 'untrusted',
-          severity: 'critical',
-          title: 'Untrusted transaction',
-          description:
-            'This transaction is unsigned and could have been created by anyone. To avoid phishing, only sign it if you trust the source of the link.',
-        }
-      : undefined,
-    isPolicyChange
-      ? {
-          id: 'policy',
-          severity: 'warning',
-          title: 'Confirmation policy change',
-          description:
-            'This transaction potentially alters the number of confirmations required to execute a transaction. Please verify before signing.',
-        }
-      : undefined,
-    args.untrustedFallbackHandler
-      ? {
-          id: 'untrusted-fallback-handler',
-          severity: 'warning',
-          title: 'Unofficial fallback handler',
-          description:
-            'This transaction sets an unofficial fallback handler. Proceed with caution: ensure the fallback handler address is trusted and secure. If unsure, do not proceed.',
-        }
-      : undefined,
-  ].filter((finding): finding is Finding => !!finding)
+    ...getWarningFindings(args.warnings),
+    ...(delegate ? [delegate] : []),
+    ...flagged.flatMap(([isFlagged, finding]) => (isFlagged ? [finding] : [])),
+  ]
 
   return findings
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])

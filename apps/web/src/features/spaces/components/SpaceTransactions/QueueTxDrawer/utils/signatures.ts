@@ -1,4 +1,9 @@
-import type { Transaction, TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  AddressInfo,
+  MultisigExecutionDetails,
+  Transaction,
+  TransactionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type {
   QueueTxSignatureRow,
   QueueTxSignatures,
@@ -25,6 +30,62 @@ export const getKnownNestedOwner = (
   return undefined
 }
 
+type ResolveName = (address: string) => string | undefined
+
+const getCreator = (execution: MultisigExecutionDetails, resolveName: ResolveName): string => {
+  const proposer = execution.proposedByDelegate ?? execution.proposer
+  return proposer ? resolveName(proposer.value) || proposer.name || shortenAddress(proposer.value) : 'Unknown'
+}
+
+const getRows = (args: {
+  execution: MultisigExecutionDetails
+  unsigned: AddressInfo[]
+  missing: number
+  isYou: (address: string) => boolean
+  resolveName: ResolveName
+}): QueueTxSignatureRow[] => {
+  const { execution, isYou, resolveName } = args
+  const party = (address: string, name?: string | null) => ({
+    address,
+    name: resolveName(address) || name || undefined,
+  })
+  const confirmations = [...execution.confirmations].sort((a, b) => a.submittedAt - b.submittedAt)
+  return [
+    { id: 'created', status: 'created', name: getCreator(execution, resolveName) },
+    ...confirmations.map(({ signer, submittedAt }): QueueTxSignatureRow => ({
+      id: signer.value,
+      status: 'signed',
+      signer: party(signer.value, signer.name),
+      time: formatDateTime(submittedAt),
+      you: isYou(signer.value),
+    })),
+    ...args.unsigned.map((signer): QueueTxSignatureRow => ({
+      id: signer.value,
+      status: args.missing > 0 ? 'needed' : 'not-needed',
+      signer: party(signer.value, signer.name),
+      you: isYou(signer.value),
+    })),
+  ]
+}
+
+const getProgress = (tx: Transaction, execution?: MultisigExecutionDetails) => {
+  if (execution) return { count: execution.confirmations.length, threshold: execution.confirmationsRequired }
+  const summary = isMultisigExecutionInfo(tx.executionInfo) ? tx.executionInfo : undefined
+  return { count: summary?.confirmationsSubmitted ?? 0, threshold: summary?.confirmationsRequired ?? 0 }
+}
+
+// Only said once the user's wallets and nested Safes are known: without one, they may simply not have connected it
+const getNotSignerNote = (args: {
+  execution: MultisigExecutionDetails
+  wallets: SignerWallets
+  isYou: (address: string) => boolean
+  isNestedOwner?: boolean
+  safeName: string
+}): string | undefined => {
+  const isSigner = args.execution.signers.some(({ value }) => args.isYou(value)) || args.isNestedOwner !== false
+  return args.wallets.size > 0 && !isSigner ? `You aren't a signer of ${args.safeName}.` : undefined
+}
+
 /** Who created and signed the transaction, in order, then who hasn't: needed until the threshold is met */
 export const getSignatures = (args: {
   tx: Transaction
@@ -34,18 +95,16 @@ export const getSignatures = (args: {
   /** The user's wallets, lowercased */
   wallets: SignerWallets
   /** An address book or Safe name for an address */
-  resolveName: (address: string) => string | undefined
+  resolveName: ResolveName
   safeName: string
   /** The user signs through a nested Safe that owns this one; undefined while that is still checked */
   isNestedOwner?: boolean
 }): QueueTxSignatures => {
-  const { tx, details, wallets, resolveName } = args
-  const summary = isMultisigExecutionInfo(tx.executionInfo) ? tx.executionInfo : undefined
+  const { details, wallets } = args
   const execution = isMultisigDetailedExecutionInfo(details?.detailedExecutionInfo)
     ? details.detailedExecutionInfo
     : undefined
-  const count = execution?.confirmations.length ?? summary?.confirmationsSubmitted ?? 0
-  const threshold = execution?.confirmationsRequired ?? summary?.confirmationsRequired ?? 0
+  const { count, threshold } = getProgress(args.tx, execution)
   const missing = Math.max(0, threshold - count)
   const tone = getGaugeTone(args.status)
 
@@ -61,44 +120,18 @@ export const getSignatures = (args: {
   }
 
   const isYou = (address: string) => wallets.has(address.toLowerCase())
-  const party = (address: string, name?: string | null) => ({
-    address,
-    name: resolveName(address) || name || undefined,
-  })
-  const confirmations = [...execution.confirmations].sort((a, b) => a.submittedAt - b.submittedAt)
   const unsigned = execution.signers.filter(
-    (signer) => !confirmations.some((confirmation) => sameAddress(confirmation.signer.value, signer.value)),
+    (signer) => !execution.confirmations.some((confirmation) => sameAddress(confirmation.signer.value, signer.value)),
   )
-  const proposer = execution.proposedByDelegate ?? execution.proposer
-  const creator = proposer ? resolveName(proposer.value) || proposer.name || shortenAddress(proposer.value) : 'Unknown'
-
-  const rows: QueueTxSignatureRow[] = [
-    { id: 'created', status: 'created', name: creator },
-    ...confirmations.map(({ signer, submittedAt }): QueueTxSignatureRow => ({
-      id: signer.value,
-      status: 'signed',
-      signer: party(signer.value, signer.name),
-      time: formatDateTime(submittedAt),
-      you: isYou(signer.value),
-    })),
-    ...unsigned.map((signer): QueueTxSignatureRow => ({
-      id: signer.value,
-      status: missing > 0 ? 'needed' : 'not-needed',
-      signer: party(signer.value, signer.name),
-      you: isYou(signer.value),
-    })),
-  ]
-  // Only said once the user's wallets and nested Safes are known: without one, they may simply not have connected it
-  const isSigner = execution.signers.some(({ value }) => isYou(value)) || args.isNestedOwner !== false
 
   return {
     count,
     threshold,
     tone,
-    rows,
+    rows: getRows({ execution, unsigned, missing, isYou, resolveName: args.resolveName }),
     loading: false,
     meta: missing > 0 ? getMissingSummary(missing, unsigned.length) : undefined,
-    note: wallets.size > 0 && !isSigner ? `You aren't a signer of ${args.safeName}.` : undefined,
+    note: getNotSignerNote({ ...args, execution, isYou }),
   }
 }
 

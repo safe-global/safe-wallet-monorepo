@@ -19,11 +19,11 @@ import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProv
 import { HnQueueAssessmentProvider } from '@/features/hypernative/public/components/HnQueueAssessmentProvider'
 import useCopyToClipboard from '@/hooks/useCopyToClipboard'
 import { useSignerWallets } from '../../../hooks/useSignerWallets'
-import { useSpaceQueue } from '../../../hooks/useSpaceQueue'
+import { useSpaceQueue, type SpaceQueue } from '../../../hooks/useSpaceQueue'
 import { AddToAddressBookProvider } from '../QueueParty/AddToAddressBook'
 import { DeleteTxDialogProvider } from '../RowActionsMenu/DeleteTxDialog'
 import { buildQueueList } from '../SpaceQueueTable/queueList'
-import { useQueueDrawerRows } from '../SpaceQueueTable/queueNavigation'
+import { useQueueDrawerRows, type QueueDrawerBridge } from '../SpaceQueueTable/queueNavigation'
 import UrlSafeTxFlowOpener from '../UrlSafeTxFlowOpener'
 import { getNonce } from '../utils'
 import ScopedQueueTxDrawerContent from './components/ScopedQueueTxDrawerContent'
@@ -50,14 +50,8 @@ type SpaceQueueTxDrawerProps = {
   closeTx: () => void
 }
 
-/** The open transaction of the Workspace queue, from the `tx` query param */
-const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDrawerProps): ReactElement => {
-  const open = !!txId
-  // Kept while the drawer slides out, so it doesn't empty as it closes
-  const [shownId, setShownId] = useState(txId)
-  if (txId && txId !== shownId) setShownId(txId)
-
-  // Each opening starts from the default sections; stepping keeps the choice
+/** Each opening starts from the default sections; stepping keeps the choice */
+const useDrawerSections = (open: boolean) => {
   const [sectionsState, setSectionsState] = useState(DEFAULT_SECTIONS)
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
@@ -75,12 +69,20 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
       ),
     [],
   )
+  return { sectionsState, onToggleSections }
+}
 
+/** The whole queue, kept while closed so the drawer doesn't rebuild the list on every poll */
+const useDrawerQueue = (spaceId: string, open: boolean) => {
   // Unfiltered and the same cache entry the page polls: conflicts need the whole queue
   const { queue: liveQueue, isError, refetch } = useSpaceQueue(spaceId)
-  // Kept while closed, so the drawer doesn't rebuild the list on every poll
   const [queue, setQueue] = useState(liveQueue)
   if (open && liveQueue !== queue) setQueue(liveQueue)
+  return { queue, isError, refetch }
+}
+
+/** The shown transaction's entry, and the entries it is read against */
+const useDrawerEntry = (queue: SpaceQueue | undefined, shownId: string | undefined) => {
   const signers = useSignerWallets()
   const sections = queue?.sections
   const queueList = useMemo(
@@ -102,6 +104,11 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
   const entry = queueEntry ?? fallback
   const all = useMemo(() => (queueEntry || !fallback ? queueList : [fallback]), [queueEntry, fallback, queueList])
 
+  return { signers, entry, all, visibleIds, revealRow }
+}
+
+/** Stepping through the transactions the table shows */
+const useDrawerNavigation = (visibleIds: string[], shownId: string | undefined, openTx: (txId: string) => void) => {
   const { index, count, previousId, nextId } = getNavigation(visibleIds, shownId)
   const onPrevious = useCallback(() => previousId && openTx(previousId), [previousId, openTx])
   const onNext = useCallback(() => nextId && openTx(nextId), [nextId, openTx])
@@ -115,12 +122,11 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
     }),
     [onPrevious, onNext, previousId, nextId, index, count],
   )
-  useQueueTxDrawerKeys(open, { onPrevious, onNext, onToggleSections })
+  return { navigation, onPrevious, onNext }
+}
 
-  const { copied, copy } = useCopyToClipboard(COPIED_TOOLTIP_MS)
-  const onCopyLink = useCallback(() => shownId && copy(getDrawerLink(window.location.href, shownId)), [copy, shownId])
-
-  // Once per transaction opened, not on every poll of the queue
+/** Reveals the open transaction's row in the table, once per transaction opened, not on every poll of the queue */
+const useRevealEntry = (open: boolean, entry: QueueTxEntry | undefined, revealRow: QueueDrawerBridge['reveal']) => {
   const reveal = useEffectEvent(() => {
     const nonce = entry && getNonce(entry.item.transaction)
     if (!entry || nonce === undefined) return
@@ -131,6 +137,40 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
   useEffect(() => {
     if (entryId) reveal()
   }, [entryId])
+}
+
+/** What the drawer shows when there's no transaction to show */
+const QueueTxDrawerFallback = ({
+  hasQueue,
+  isError,
+  onRetry,
+}: {
+  hasQueue: boolean
+  isError: boolean
+  onRetry: () => void
+}): ReactElement => {
+  if (hasQueue) return <QueueTxDrawerNotFound />
+  if (isError) return <QueueTxDrawerLoadError onRetry={onRetry} />
+  return <QueueTxDrawerLoading />
+}
+
+/** The open transaction of the Workspace queue, from the `tx` query param */
+const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDrawerProps): ReactElement => {
+  const open = !!txId
+  // Kept while the drawer slides out, so it doesn't empty as it closes
+  const [shownId, setShownId] = useState(txId)
+  if (txId && txId !== shownId) setShownId(txId)
+
+  const { sectionsState, onToggleSections } = useDrawerSections(open)
+  const { queue, isError, refetch } = useDrawerQueue(spaceId, open)
+  const { signers, entry, all, visibleIds, revealRow } = useDrawerEntry(queue, shownId)
+  const { navigation, onPrevious, onNext } = useDrawerNavigation(visibleIds, shownId, openTx)
+  useQueueTxDrawerKeys(open, { onPrevious, onNext, onToggleSections })
+
+  const { copied, copy } = useCopyToClipboard(COPIED_TOOLTIP_MS)
+  const onCopyLink = useCallback(() => shownId && copy(getDrawerLink(window.location.href, shownId)), [copy, shownId])
+
+  useRevealEntry(open, entry, revealRow)
 
   const nonce = entry && getNonce(entry.item.transaction)
   return (
@@ -163,12 +203,8 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
             />
           </HnQueueAssessmentProvider>
         </SafeScopeProvider>
-      ) : queue ? (
-        <QueueTxDrawerNotFound />
-      ) : isError ? (
-        <QueueTxDrawerLoadError onRetry={refetch} />
       ) : (
-        <QueueTxDrawerLoading />
+        <QueueTxDrawerFallback hasQueue={!!queue} isError={isError} onRetry={refetch} />
       )}
     </QueueTxDrawer>
   )

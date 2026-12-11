@@ -1,6 +1,8 @@
 import type {
+  CustomTransactionInfo,
   DataDecodedParameter,
   MultiSend,
+  MultiSendTransactionInfo,
   TransactionData,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Operation, type OrderTransactionInfo } from '@safe-global/store/gateway/types'
@@ -43,18 +45,24 @@ const toParameterRows = (parameters?: DataDecodedParameter[] | null): QueueTxRow
     value: { kind: 'mono', text: formatParameter(parameter.value) },
   }))
 
+const getCallMethod = (call: MultiSend): string => {
+  const isTransfer = !call.data || call.data === '0x'
+  return call.dataDecoded?.method ?? (isTransfer ? 'Native transfer' : 'Unknown method')
+}
+
+const getCallTarget = (call: MultiSend, txData: TransactionData): BatchAction['to'] => {
+  const known = txData.addressInfoIndex?.[call.to]
+  return { address: call.to, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
+}
+
 const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
-  calls.map((call, index) => {
-    const known = txData.addressInfoIndex?.[call.to]
-    const isTransfer = !call.data || call.data === '0x'
-    return {
-      id: String(index),
-      method: call.dataDecoded?.method ?? (isTransfer ? 'Native transfer' : 'Unknown method'),
-      to: { address: call.to, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined },
-      value: nativeValue(call.value, native),
-      parameters: toParameterRows(call.dataDecoded?.parameters),
-    }
-  })
+  calls.map((call, index) => ({
+    id: String(index),
+    method: getCallMethod(call),
+    to: getCallTarget(call, txData),
+    value: nativeValue(call.value, native),
+    parameters: toParameterRows(call.dataDecoded?.parameters),
+  }))
 
 const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefined, failed: boolean): BatchActions => {
   if (source.detailsLoading) return { state: 'loading' }
@@ -148,38 +156,45 @@ export const getTypeSection = (
   { native, expired, detailsError }: { native?: NativeCurrency; expired: boolean; detailsError: boolean },
 ): TypeSectionProps => {
   const { txInfo } = source.tx
-  const txData = source.details?.txData
   if (!hasOwnSection(source.tx)) return { kind: TypeSectionKind.NONE }
-
   if (isOrderTxInfo(txInfo)) {
     return { kind: TypeSectionKind.SWAP_ORDER, expired, rows: getSwapRows(txInfo, expired) }
   }
-
-  if (isMultiSendTxInfo(txInfo)) {
-    return {
-      kind: TypeSectionKind.BATCH,
-      summary: getActionCount(txInfo.actionCount),
-      rows: [
-        ...getOperationRow(txData),
-        { label: 'Call', value: { kind: 'code', method: 'multiSend', target: txInfo.to.name ?? undefined } },
-        { label: 'Total value', value: nativeValue(txInfo.value, native) },
-      ],
-      actions: getBatchActions(source, native, detailsError),
-    }
-  }
-
+  if (isMultiSendTxInfo(txInfo)) return getBatchSection(source, txInfo, native, detailsError)
   if (!isCustomTxInfo(txInfo)) return { kind: TypeSectionKind.NONE }
-  return {
-    kind: TypeSectionKind.CONTRACT_CALL,
-    rows: [
-      ...getOperationRow(txData),
-      { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
-      { label: 'Value', value: nativeValue(txInfo.value, native) },
-      // The gateway says nothing that tells a verified contract apart; a name can be anyone's
-      { label: 'Contract verification', value: UNAVAILABLE },
-      ...(source.detailsLoading
-        ? [{ label: 'Arguments', value: LOADING }]
-        : toParameterRows(source.details?.txData?.dataDecoded?.parameters)),
-    ],
-  }
+  return getContractCallSection(source, txInfo, native)
 }
+
+const getBatchSection = (
+  source: DrawerTxSource,
+  txInfo: MultiSendTransactionInfo,
+  native: NativeCurrency | undefined,
+  detailsError: boolean,
+): TypeSectionProps => ({
+  kind: TypeSectionKind.BATCH,
+  summary: getActionCount(txInfo.actionCount),
+  rows: [
+    ...getOperationRow(source.details?.txData),
+    { label: 'Call', value: { kind: 'code', method: 'multiSend', target: txInfo.to.name ?? undefined } },
+    { label: 'Total value', value: nativeValue(txInfo.value, native) },
+  ],
+  actions: getBatchActions(source, native, detailsError),
+})
+
+const getContractCallSection = (
+  source: DrawerTxSource,
+  txInfo: CustomTransactionInfo,
+  native?: NativeCurrency,
+): TypeSectionProps => ({
+  kind: TypeSectionKind.CONTRACT_CALL,
+  rows: [
+    ...getOperationRow(source.details?.txData),
+    { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
+    { label: 'Value', value: nativeValue(txInfo.value, native) },
+    // The gateway says nothing that tells a verified contract apart; a name can be anyone's
+    { label: 'Contract verification', value: UNAVAILABLE },
+    ...(source.detailsLoading
+      ? [{ label: 'Arguments', value: LOADING }]
+      : toParameterRows(source.details?.txData?.dataDecoded?.parameters)),
+  ],
+})
