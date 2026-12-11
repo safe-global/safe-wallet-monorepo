@@ -681,7 +681,7 @@ describe('useFeesPreview', () => {
     }
 
     beforeEach(() => {
-      jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([nativeBalance, usdcBalance]))
+      mockTrustedBalances([nativeBalance, usdcBalance])
       jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
         candidates: [candidateEth, candidateUsdc],
         defaultAddress: ETH_ADDRESS,
@@ -772,9 +772,7 @@ describe('useFeesPreview', () => {
       })
 
       it('can when it holds the amount sent plus the fee', () => {
-        jest
-          .spyOn(useBalancesModule, 'default')
-          .mockReturnValue(buildBalances([nativeBalance, { ...usdcBalance, balance: '2000000' }]))
+        mockTrustedBalances([nativeBalance, { ...usdcBalance, balance: '2000000' }])
 
         expect(renderPayingInUsdc().result.current.safeHasEnoughGas).toBe(true)
       })
@@ -929,7 +927,7 @@ describe('useFeesPreview', () => {
 
       beforeEach(() => {
         // The Safe's USDC went to 0, so the balances no longer list it
-        jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([nativeBalance]))
+        mockTrustedBalances([nativeBalance])
       })
 
       it('keeps the symbol and decimals from the transaction details', () => {
