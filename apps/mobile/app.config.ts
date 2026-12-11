@@ -168,8 +168,8 @@ const config: ExpoConfig = {
       'expo-build-properties',
       {
         ios: {
-          useFrameworks: 'static',
-          forceStaticLinking: ['RNFBApp'],
+          // @react-native-firebase 27+ gets the Firebase iOS SDK through SPM, which needs dynamic linkage.
+          useFrameworks: 'dynamic',
         },
         android: {
           minSdkVersion: 34,

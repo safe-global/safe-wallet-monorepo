@@ -7,10 +7,10 @@
     "base": {
       "node": "24.22.3",
       "android": {
-        "image": "sdk-55"
+        "image": "sdk-58"
       },
       "ios": {
-        "image": "sdk-55"
+        "image": "sdk-58"
       }
     },
     "development": {
@@ -21,7 +21,7 @@
         "APP_VARIANT": "development"
       },
       "android": {
-        "image": "sdk-55"
+        "image": "sdk-58"
       }
     },
     "preview-ios-simulator": {

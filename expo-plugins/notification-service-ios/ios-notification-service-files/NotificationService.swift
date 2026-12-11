@@ -1,6 +1,6 @@
 import UserNotifications
 import RNNotifeeCore
-import MMKV
+import MMKVAppExtension
 import SwiftCryptoTokenFormatter
 import BigInt
 
