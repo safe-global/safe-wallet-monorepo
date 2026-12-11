@@ -140,6 +140,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       if (setup.threshold === 1) {
         await review.signAndExecute()
         await review.finishButton.click()
+        await allowlist.openPanel(safe.address, 'setup')
       } else {
         await review.sign()
         await expect(
@@ -157,11 +158,11 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
         await review.continueAndExecute()
         await review.waitForExecution()
         await review.finishButton.click()
-        await expect(allowlist.panelStatus, 'The panel does not show the executed setup as processing').toContainText(
-          'Processing',
-        )
-        await allowlist.closePanel()
       }
+      await expect(allowlist.panelStatus, 'The panel does not show the executed setup as processing').toContainText(
+        'Processing',
+      )
+      await allowlist.closePanel()
       await expect(
         allowlist.changeRows(safe.address),
         'The Policies page does not show the executed setup as processing',
