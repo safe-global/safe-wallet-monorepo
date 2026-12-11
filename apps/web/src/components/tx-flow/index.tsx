@@ -45,6 +45,8 @@ export const TxModalProvider = ({ children }: { children: ReactNode }): ReactEle
   /* What to run if the user confirms the discard. Non-null is also what opens the dialog, so there
      is no separate `open` flag to keep in step. */
   const [pendingDiscard, setPendingDiscard] = useState<(() => void) | null>(null)
+  const pendingDiscardRef = useRef(pendingDiscard)
+  pendingDiscardRef.current = pendingDiscard
 
   /* Mirrors `txFlow` so `setTxFlow` can read the current flow without depending on it — the context
      hands `setTxFlow` to every consumer, so a changing identity would re-render all of them. */
@@ -81,6 +83,14 @@ export const TxModalProvider = ({ children }: { children: ReactNode }): ReactEle
       setFlow(newTxFlow)
       // A parent Safe nonce is chosen for one flow, and a flow can end without creating the parent tx
       clearParentSafeNonce?.()
+
+      // A flow that closes itself leaves nothing to discard, so the action parked behind the question goes ahead
+      if (!newTxFlow) {
+        const parked = pendingDiscardRef.current
+        pendingDiscardRef.current = null
+        setPendingDiscard(null)
+        parked?.()
+      }
     },
     [clearParentSafeNonce],
   )
