@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { TextInput, StyleSheet, Platform } from 'react-native'
+import { TextInput, StyleSheet, Platform, type TextInputInstance } from 'react-native'
 import { Text, useTheme } from 'tamagui'
 import { DialogModal } from './DialogModal'
 
@@ -40,7 +40,7 @@ function validateNonce(value: string, currentNonce: number): string | undefined 
 export function CustomNonceModal({ visible, defaultNonce, currentNonce, onSave, onCancel }: CustomNonceModalProps) {
   const theme = useTheme()
   const [value, setValue] = useState(defaultNonce)
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInputInstance>(null)
 
   useEffect(() => {
     if (visible) {

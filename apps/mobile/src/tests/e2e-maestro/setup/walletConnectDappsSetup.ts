@@ -1,5 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import type { WalletKitTypes } from '@reown/walletkit'
 import { getEip155ChainId } from '@safe-global/utils/features/walletconnect/utils'
 import { store } from '@/src/store'
@@ -120,7 +120,7 @@ const buildProposal = (verified: VerifiedFixture): WalletKitTypes.SessionProposa
  * Base setup for every WalletConnect dApp flow: reset, force-enable the feature,
  * and land on the home tab. (The fake approveSession() returns APPROVED_SESSION.)
  */
-export const setupWcDappsBase = (dispatch: Dispatch, router: Router) => {
+export const setupWcDappsBase = (dispatch: Dispatch, router: ImperativeRouter) => {
   resetReduxForE2E(dispatch)
   proposalSeq = PROPOSAL_SEQ_START
   requestSeq = REQUEST_SEQ_START
@@ -133,7 +133,7 @@ export const setupWcDappsBase = (dispatch: Dispatch, router: Router) => {
  * simulator keychain (un-gated, so no biometric prompt), biometrics-enabled so
  * the confirm flow signs without the opt-in detour.
  */
-export const setupWcDappsTx = async (dispatch: Dispatch, router: Router) => {
+export const setupWcDappsTx = async (dispatch: Dispatch, router: ImperativeRouter) => {
   setupWcDappsBase(dispatch, router)
   seedWcSession()
   const signer = setupSigner(dispatch, E2E_TX_OWNER_ADDRESS)

@@ -1,5 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import { addSafe } from '@/src/store/safesSlice'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
 import { updatePromptAttempts } from '@/src/store/notificationsSlice'
@@ -15,7 +15,7 @@ import {
  * Setup for e2eOnboardedAccount button
  * Creates a basic onboarded account and navigates to home
  */
-export const setupOnboardedAccount = (dispatch: Dispatch, router: Router) => {
+export const setupOnboardedAccount = (dispatch: Dispatch, router: ImperativeRouter) => {
   dispatch(
     addSafe({
       address: mockedActiveSafeInfo.address.value as Address,
@@ -31,7 +31,7 @@ export const setupOnboardedAccount = (dispatch: Dispatch, router: Router) => {
  * Setup for e2eTestOnboarding button
  * Navigates directly to onboarding screen (fresh start)
  */
-export const setupTestOnboarding = (router: Router) => {
+export const setupTestOnboarding = (router: ImperativeRouter) => {
   router.replace('/onboarding')
 }
 
@@ -41,7 +41,7 @@ export const setupTestOnboarding = (router: Router) => {
  * Safe: 0x4c425AceFf91aa4398183FE82e210C96dD9E92F8
  * Owner: 0xaE03f216A54857b995d79468882AfB07251B1154 (default address from seed phrase)
  */
-export const setupSeedPhraseImportAccount = (dispatch: Dispatch, router: Router) => {
+export const setupSeedPhraseImportAccount = (dispatch: Dispatch, router: ImperativeRouter) => {
   dispatch(
     addSafe({
       address: mockedSeedPhraseImportSafeInfo.address.value as Address,
