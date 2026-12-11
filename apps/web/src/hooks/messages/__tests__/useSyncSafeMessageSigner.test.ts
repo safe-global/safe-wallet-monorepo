@@ -97,10 +97,6 @@ describe('useSyncSafeMessageSigner', () => {
       safeError: undefined,
     })
 
-  beforeAll(() => jest.useFakeTimers())
-
-  afterAll(() => jest.useRealTimers())
-
   beforeEach(() => {
     jest.mocked(logError).mockClear()
     jest.spyOn(useWalletHook, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
