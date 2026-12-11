@@ -14,7 +14,7 @@ import {
   type PolicyTokenInfo,
   type QueuedAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
-import { isAllowlistRemoval, isGuardRemovalCleanup } from '@/features/policy-guard/public/services/guardExit'
+import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
 import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
@@ -165,8 +165,6 @@ export const mergeDelayedGuardRequests = (
       (policy): policy is ActiveAllowlistPolicy =>
         isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
     )
-    // A removal requested before it had a single root left a second request, which is no change of its own.
-    if (dto.configurations && isGuardRemovalCleanup(dto.configurations, dto.safe.address)) continue
     // An applied removal left no rule in force to change.
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
     if (live && changeRows.has(live.id)) continue

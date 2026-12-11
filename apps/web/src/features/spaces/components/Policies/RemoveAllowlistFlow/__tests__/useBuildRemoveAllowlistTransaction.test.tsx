@@ -80,7 +80,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
     )
   })
 
-  it('should, when the guard holds another root, such as the second one of an earlier removal, leave it alone', async () => {
+  it('should, when the guard holds another root, leave it alone', async () => {
     const removal = buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules })
     jest.mocked(useHeldRequests).mockReturnValue({ roots: [id(faker.string.uuid())] })
     renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
