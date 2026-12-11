@@ -111,4 +111,14 @@ describe('mergePayFromSafeFeeParams', () => {
       dispatch,
     })
   })
+
+  it('passes the scope on to resolveFeeParams', async () => {
+    const safeTx = createSafeTx()
+    mockResolveFeeParams.mockResolvedValue(createSafeTx())
+    const scope = { chainId: '1', safeAddress: '0xsafe', sdk: undefined, web3ReadOnly: undefined }
+
+    await mergePayFromSafeFeeParams({ ...baseArgs(safeTx), scope })
+
+    expect(mockResolveFeeParams).toHaveBeenCalledWith(expect.objectContaining({ scope }))
+  })
 })

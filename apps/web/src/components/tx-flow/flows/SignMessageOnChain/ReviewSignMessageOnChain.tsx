@@ -15,6 +15,7 @@ import { DecodedMsg } from '@/components/safe-messages/DecodedMsg'
 import CopyButton from '@/components/common/CopyButton'
 import { getDecodedMessage } from '@/components/safe-apps/utils'
 import { createTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useHighlightHiddenTab from '@/hooks/useHighlightHiddenTab'
 import type { SafeApp as SafeAppData } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
@@ -36,14 +37,15 @@ export type SignMessageOnChainProps = {
 const ReviewSignMessageOnChain = ({ message, method, children, ...props }: SignMessageOnChainProps): ReactElement => {
   const { safe } = useSafeInfo()
   const { safeTx, setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
   useHighlightHiddenTab()
 
   const isTextMessage = method === Methods.signMessage && typeof message === 'string'
   const isTypedMessage = method === Methods.signTypedMessage && isEIP712TypedData(message)
 
   const [readOnlySignMessageLibContract] = useAsync(
-    async () => getReadOnlySignMessageLibContract(safe.version),
-    [safe.version],
+    async () => (safeSDK ? getReadOnlySignMessageLibContract(safe.version) : undefined),
+    [safe.version, safeSDK],
   )
 
   const [signMessageAddress, setSignMessageAddress] = useState<string>('')
@@ -66,7 +68,7 @@ const ReviewSignMessageOnChain = ({ message, method, children, ...props }: SignM
   useEffect(() => {
     let txData
 
-    if (!readOnlySignMessageLibContract || !signMessageAddress) return
+    if (!readOnlySignMessageLibContract || !signMessageAddress || !safeSDK) return
 
     if (isTextMessage) {
       txData = readOnlySignMessageLibContract.encode('signMessage', [
@@ -98,6 +100,7 @@ const ReviewSignMessageOnChain = ({ message, method, children, ...props }: SignM
     isTypedMessage,
     message,
     readOnlySignMessageLibContract,
+    safeSDK,
     setSafeTx,
     setSafeTxError,
     signMessageAddress,

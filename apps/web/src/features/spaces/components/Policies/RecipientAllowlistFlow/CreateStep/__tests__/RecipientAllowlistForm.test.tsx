@@ -1,159 +1,239 @@
 import { useState, type ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
-import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { render, screen } from '@/tests/test-utils'
-import userEvent from '@testing-library/user-event'
-import { createDefaultAllowlistValues, type RecipientAllowlistFormValues } from '../../types'
+import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
+import { fakerChecksummedAddress, renderWithUserEvent, screen, within } from '@/tests/test-utils'
+import {
+  createAllowlistEntry,
+  createDefaultAllowlistValues,
+  type AllowlistToken,
+  type RecipientAllowlistFormValues,
+} from '../../types'
 import type { HeldTokenAddresses } from '../../hooks/useHeldTokenAddresses'
+import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
+import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
+import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import RecipientAllowlistForm from '../RecipientAllowlistForm'
 
-jest.mock('../TokensSection', () => ({
+jest.mock('../TokenField', () => ({
   __esModule: true,
   default: ({
-    isCalloutDismissed,
-    onDismissCallout,
-  }: {
-    isCalloutDismissed: boolean
-    onDismissCallout: () => void
-  }) => (
-    <div data-testid="tokens-section">
-      <span>{`tokens callout dismissed: ${isCalloutDismissed}`}</span>
-      <button onClick={onDismissCallout}>dismiss tokens</button>
-    </div>
-  ),
-}))
-jest.mock('../RecipientsSection', () => ({
-  __esModule: true,
-  default: ({
-    values,
+    token,
+    excluded,
+    disabled,
     onChange,
-    isCalloutDismissed,
-    onDismissCallout,
   }: {
-    values: RecipientAllowlistFormValues
-    onChange: (next: RecipientAllowlistFormValues) => void
-    isCalloutDismissed: boolean
-    onDismissCallout: () => void
+    token?: AllowlistToken
+    excluded: string[]
+    disabled: boolean
+    onChange: (token?: AllowlistToken) => void
   }) => (
-    <div data-testid="recipients-section">
-      <span>{`recipients callout dismissed: ${isCalloutDismissed}`}</span>
-      <button onClick={onDismissCallout}>dismiss recipients</button>
-      <button
-        onClick={() => onChange({ ...values, recipients: [{ address: RECIPIENT, name: 'Carol', selected: true }] })}
-      >
-        select recipient
+    <div
+      data-testid="token-field"
+      data-token={token?.address ?? ''}
+      data-excluded={excluded.join(',')}
+      data-disabled={String(disabled)}
+    >
+      <button type="button" onClick={() => onChange({ address: fakerChecksummedAddress(), symbol: 'DAI' })}>
+        pick token
       </button>
     </div>
   ),
 }))
+jest.mock('../RecipientsField', () => ({
+  __esModule: true,
+  default: ({ recipients, disabled }: { recipients: unknown[]; disabled: boolean }) => (
+    <div data-testid="recipients-field" data-count={recipients.length} data-disabled={String(disabled)} />
+  ),
+}))
 
-const RECIPIENT = checksumAddress(faker.finance.ethereumAddress())
-const SAFE = checksumAddress(faker.finance.ethereumAddress())
-const UNKNOWN_TOKEN = checksumAddress(faker.finance.ethereumAddress())
-const ACCOUNT = { chainId: '1', address: SAFE, label: 'Treasury' }
-const HELD_TOKENS: HeldTokenAddresses = {
-  addresses: [ZERO_ADDRESS, UNKNOWN_TOKEN],
-  options: [{ address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', decimals: 18, group: 'held' }],
-  isLoading: false,
-  isError: false,
-  refetch: jest.fn(),
-  isPopularLoading: false,
-  isPopularError: false,
-  refetchPopular: jest.fn(),
-  identityKey: '1:0x1',
-}
+const ACCOUNT = { chainId: '1', address: fakerChecksummedAddress(), label: 'Treasury' }
+const USDC: AllowlistToken = { address: fakerChecksummedAddress(), symbol: 'USDC' }
+const ETH: AllowlistToken = { address: ZERO_ADDRESS, symbol: 'ETH' }
 
-const Harness = ({
-  initial = createDefaultAllowlistValues(),
+const heldTokens = (overrides: Partial<HeldTokenAddresses> = {}): HeldTokenAddresses => ({
+  ...tokenOptionsResult([{ address: ZERO_ADDRESS, symbol: 'ETH', name: 'Ether', decimals: 18, group: 'held' }]),
+  addresses: [ZERO_ADDRESS],
+  ...overrides,
+})
+
+const Form = ({
+  initialValues = createDefaultAllowlistValues(),
   showSections = true,
   hasAccount = true,
-  onDismissCallout = jest.fn(),
+  held = heldTokens(),
+  limits = spendingLimitTokensResult(),
   children,
 }: {
-  initial?: RecipientAllowlistFormValues
+  initialValues?: RecipientAllowlistFormValues
   showSections?: boolean
   hasAccount?: boolean
-  onDismissCallout?: (section: 'tokens' | 'recipients') => void
+  held?: HeldTokenAddresses
+  limits?: SpendingLimitTokensResult
   children?: ReactNode
 }) => {
-  const [values, setValues] = useState(initial)
+  const [values, setValues] = useState(initialValues)
   return (
     <RecipientAllowlistForm
       values={values}
       onChange={setValues}
-      heldTokens={HELD_TOKENS}
+      heldTokens={held}
+      spendingLimits={limits}
       account={hasAccount ? ACCOUNT : undefined}
       showSections={showSections}
-      dismissedCallouts={{ tokens: true, recipients: false }}
-      onDismissCallout={onDismissCallout}
     >
       {children}
     </RecipientAllowlistForm>
   )
 }
 
+const cards = () => screen.queryAllByTestId('allowlist-token-card')
+const recipient = () => ({ address: fakerChecksummedAddress(), name: faker.person.firstName() })
+
 describe('RecipientAllowlistForm', () => {
-  it('asks for a selection until a recipient is picked, then names tokens and recipient', async () => {
-    render(<Harness />)
+  it('should, when creating, show one empty card and no summary', () => {
+    renderWithUserEvent(<Form />)
 
-    expect(screen.getByText(/select at least one token and one recipient/)).toBeInTheDocument()
-
-    await userEvent.click(screen.getByText('select recipient'))
-
-    expect(
-      screen.getByText(`Treasury will only be able to send ETH and ${shortenAddress(UNKNOWN_TOKEN)} to Carol.`),
-    ).toBeInTheDocument()
+    expect(cards()).toHaveLength(1)
+    expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-token', '')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('renders both sections when showSections is true', () => {
-    render(<Harness />)
+  it('should, when a card has no token yet, disable its recipients field', () => {
+    renderWithUserEvent(<Form />)
 
-    expect(screen.getByTestId('tokens-section')).toBeInTheDocument()
-    expect(screen.getByTestId('recipients-section')).toBeInTheDocument()
+    expect(screen.getByTestId('recipients-field')).toHaveAttribute('data-disabled', 'true')
   })
 
-  it('hides the summary and sections when blocked with an account', () => {
-    render(<Harness showSections={false} />)
+  it('should, when a card has its token, enable its recipients field', () => {
+    renderWithUserEvent(<Form initialValues={{ entries: [createAllowlistEntry(USDC)] }} />)
 
-    expect(screen.queryByTestId('tokens-section')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('recipients-section')).not.toBeInTheDocument()
-    expect(screen.queryByText(/select at least one token/)).not.toBeInTheDocument()
+    expect(screen.getByTestId('recipients-field')).toHaveAttribute('data-disabled', 'false')
   })
 
-  it('shows the no-account summary with both sections before a Safe is picked', () => {
-    render(<Harness hasAccount={false} />)
+  it('should, before a Safe is picked, disable the token field and Add token', () => {
+    renderWithUserEvent(<Form hasAccount={false} />)
 
-    expect(screen.getByText('Pick a Safe account to start.')).toBeInTheDocument()
-    expect(screen.getByTestId('tokens-section')).toBeInTheDocument()
-    expect(screen.getByTestId('recipients-section')).toBeInTheDocument()
+    expect(screen.getByTestId('token-field')).toHaveAttribute('data-disabled', 'true')
+    expect(screen.getByRole('button', { name: 'Add token' })).toBeDisabled()
   })
 
-  it('renders its children between the summary and the sections', () => {
-    render(
-      <Harness>
-        <div data-testid="account-field" />
-      </Harness>,
+  it('should, when Add token is clicked, add an empty card at the bottom', async () => {
+    const { user } = renderWithUserEvent(<Form initialValues={{ entries: [createAllowlistEntry(USDC)] }} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add token' }))
+
+    expect(cards()).toHaveLength(2)
+    expect(within(cards()[1]).getByTestId('token-field')).toHaveAttribute('data-token', '')
+  })
+
+  it("should, when there are several cards, not offer a card the other cards' tokens", () => {
+    renderWithUserEvent(
+      <Form
+        initialValues={{ entries: [createAllowlistEntry(USDC), createAllowlistEntry(ETH), createAllowlistEntry()] }}
+      />,
     )
 
-    const summary = screen.getByText(/select at least one token/)
-    const field = screen.getByTestId('account-field')
-    const sections = screen.getByTestId('tokens-section')
-    expect(summary.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(field.compareDocumentPosition(sections) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-excluded', ETH.address)
+    expect(within(cards()[2]).getByTestId('token-field')).toHaveAttribute(
+      'data-excluded',
+      `${USDC.address},${ETH.address}`,
+    )
   })
 
-  it('passes each callout its own dismissed state and reports which one was dismissed', async () => {
-    const onDismissCallout = jest.fn()
-    render(<Harness onDismissCallout={onDismissCallout} />)
+  it('should, when a token is picked in a card, keep it in that card only', async () => {
+    const { user } = renderWithUserEvent(
+      <Form initialValues={{ entries: [createAllowlistEntry(USDC), createAllowlistEntry()] }} />,
+    )
 
-    expect(screen.getByText('tokens callout dismissed: true')).toBeInTheDocument()
-    expect(screen.getByText('recipients callout dismissed: false')).toBeInTheDocument()
+    await user.click(within(cards()[1]).getByRole('button', { name: 'pick token' }))
 
-    await userEvent.click(screen.getByText('dismiss recipients'))
-    await userEvent.click(screen.getByText('dismiss tokens'))
+    expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-token', USDC.address)
+    expect(within(cards()[1]).getByTestId('token-field')).not.toHaveAttribute('data-token', '')
+  })
 
-    expect(onDismissCallout.mock.calls).toEqual([['recipients'], ['tokens']])
+  it('should, when there is a single card, offer no way to remove it', () => {
+    renderWithUserEvent(<Form />)
+
+    expect(screen.queryByRole('button', { name: 'Remove token' })).not.toBeInTheDocument()
+  })
+
+  it('should, when a card is removed, keep the other cards with their recipients', async () => {
+    const kept = createAllowlistEntry(ETH, [recipient(), recipient()])
+    const { user } = renderWithUserEvent(
+      <Form initialValues={{ entries: [createAllowlistEntry(USDC, [recipient()]), kept] }} />,
+    )
+
+    await user.click(within(cards()[0]).getByRole('button', { name: 'Remove token' }))
+
+    expect(cards()).toHaveLength(1)
+    expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-token', ETH.address)
+    expect(within(cards()[0]).getByTestId('recipients-field')).toHaveAttribute('data-count', '2')
+  })
+
+  it.each<[string, (refetch: () => void) => { held?: HeldTokenAddresses; limits?: SpendingLimitTokensResult }, string]>(
+    [
+      ['tokens', (refetch) => ({ held: heldTokens({ isError: true, refetch }) }), 'Could not load the tokens'],
+      [
+        'popular tokens',
+        (refetch) => ({ held: heldTokens({ isPopularError: true, refetchPopular: refetch }) }),
+        "Couldn't load popular tokens",
+      ],
+      [
+        'spending limits',
+        (refetch) => ({ limits: spendingLimitTokensResult([], { isError: true, refetch }) }),
+        'Could not load the spending limits',
+      ],
+    ],
+  )('should, when the %s fail to load, say so once above the cards and offer a retry', async (_, failing, text) => {
+    const refetch = jest.fn()
+    const { user } = renderWithUserEvent(
+      <Form initialValues={{ entries: [createAllowlistEntry(USDC), createAllowlistEntry()] }} {...failing(refetch)} />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(screen.getAllByText(new RegExp(text))).toHaveLength(1)
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('should, when editing, show the edit summary', () => {
+    renderWithUserEvent(
+      <EditModeProvider>
+        <Form />
+      </EditModeProvider>,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent("You're editing the allowlist on Treasury.")
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Anything you deselect will be blocked once the change applies.',
+    )
+  })
+
+  it('should, when the Safe cannot take an allowlist, hide the edit summary and the cards', () => {
+    renderWithUserEvent(
+      <EditModeProvider>
+        <Form showSections={false} />
+      </EditModeProvider>,
+    )
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(cards()).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Add token' })).not.toBeInTheDocument()
+  })
+
+  it('should, when given children, render them between the edit summary and the cards', () => {
+    renderWithUserEvent(
+      <EditModeProvider>
+        <Form>
+          <div data-testid="account-field" />
+        </Form>
+      </EditModeProvider>,
+    )
+
+    const summary = screen.getByRole('status')
+    const field = screen.getByTestId('account-field')
+    expect(summary.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(field.compareDocumentPosition(cards()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

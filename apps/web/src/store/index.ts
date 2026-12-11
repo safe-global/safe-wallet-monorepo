@@ -24,6 +24,7 @@ import { addressBookListener } from '@/store/addressBookSlice'
 import { spaceSafesEntitlementsListener } from '@/features/spaces/public/store/spaceSafesEntitlementsListener'
 import { planChangeSyncListener } from '@/features/spaces/public/store/planChangeSyncListener'
 import { checkoutTrackingListener } from '@/features/spaces/public/store/checkoutTrackingListener'
+import { workspaceNotesListener } from '@/features/tx-notes/public/store/workspaceNotesListener'
 import { workspaceTrackingListener } from '@/features/spaces/public/store/workspaceTrackingListener'
 import { spaceSafesCacheListener } from '@/features/spaces/public/store/spaceSafesCacheListener'
 import { addressBookTagsCacheListener } from '@/features/spaces/public/store/addressBookTagsCacheListener'
@@ -156,6 +157,7 @@ const listeners = [
   planChangeSyncListener,
   checkoutTrackingListener,
   workspaceTrackingListener,
+  workspaceNotesListener,
   spaceSafesCacheListener,
   addressBookTagsCacheListener,
   trialReminderListener,

@@ -9,7 +9,7 @@ import * as useGasLimitModule from '@/hooks/useGasLimit'
 import * as useGasPriceModule from '@/hooks/useGasPrice'
 import * as useChainsModule from '@/hooks/useChains'
 import * as useSafeInfoModule from '@/hooks/useSafeInfo'
-import * as useBalancesModule from '@/hooks/useBalances'
+import * as useTrustedTokenBalancesModule from '@/hooks/loadables/useTrustedTokenBalances'
 import * as useGasTokenCandidatesModule from '../../../hooks/useGasTokenCandidates'
 import * as gatewayApi from '@/store/api/gateway'
 import { chainBuilder } from '@/tests/builders/chains'
@@ -73,11 +73,10 @@ const erc20SafeTx = buildSafeTx({
   data: WETH_TRANSFER_CALLDATA,
 })
 
-const buildBalances = (items: unknown[] = []): ReturnType<typeof useBalancesModule.default> => ({
-  balances: { fiatTotal: '1000', items: items as never },
-  loaded: true,
-  loading: false,
-})
+const mockTrustedBalances = (items: unknown[] | undefined, error?: Error) =>
+  jest
+    .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
+    .mockReturnValue([items ? { fiatTotal: '1000', items: items as never } : undefined, error, !items && !error])
 
 const nativeBalance = {
   balance: '1000000000000000000',
@@ -210,10 +209,11 @@ describe('useFeesPreview', () => {
       safeLoaded: true,
       safeLoading: false,
     })
-    jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([nativeBalance, wethBalance]))
+    mockTrustedBalances([nativeBalance, wethBalance])
     jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
+      hasGasTokenList: true,
     })
     jest.spyOn(useGasLimitModule, 'default').mockReturnValue({ gasLimit: BigInt(21000), gasLimitLoading: false })
     jest
@@ -356,6 +356,7 @@ describe('useFeesPreview', () => {
     const spy = jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
+      hasGasTokenList: true,
     })
     jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
@@ -372,6 +373,7 @@ describe('useFeesPreview', () => {
     spy.mockReturnValue({
       candidates: [candidateEth],
       defaultAddress: ETH_ADDRESS,
+      hasGasTokenList: true,
     })
     rerender()
 
@@ -385,6 +387,7 @@ describe('useFeesPreview', () => {
     const spy = jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
+      hasGasTokenList: true,
     })
     jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
@@ -398,7 +401,7 @@ describe('useFeesPreview', () => {
     expect(result.current.selectedGasToken).toBe(WETH_ADDRESS)
 
     // Empty candidates window — user navigated Back, balances not yet repopulated
-    spy.mockReturnValue({ candidates: [], defaultAddress: undefined })
+    spy.mockReturnValue({ candidates: [], defaultAddress: undefined, hasGasTokenList: true })
     rerender()
     expect(result.current.selectedGasToken).toBe(WETH_ADDRESS)
 
@@ -406,8 +409,32 @@ describe('useFeesPreview', () => {
     spy.mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
+      hasGasTokenList: true,
     })
     rerender()
+    expect(result.current.selectedGasToken).toBe(WETH_ADDRESS)
+  })
+
+  it('keeps the user selection while the gas tokens list is missing', () => {
+    const spy = jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+      candidates: [candidateEth, candidateWeth],
+      defaultAddress: ETH_ADDRESS,
+      hasGasTokenList: true,
+    })
+    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+
+    const { result, rerender } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+      wrapper: withSafeTx(nativeSafeTx),
+    })
+
+    act(() => {
+      result.current.onGasTokenChange?.(WETH_ADDRESS)
+    })
+
+    // The gas tokens request failed on a refetch: WETH is gone from candidates, but not because it can't pay
+    spy.mockReturnValue({ candidates: [candidateEth], defaultAddress: ETH_ADDRESS, hasGasTokenList: false })
+    rerender()
+
     expect(result.current.selectedGasToken).toBe(WETH_ADDRESS)
   })
 
@@ -415,6 +442,7 @@ describe('useFeesPreview', () => {
     jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [],
       defaultAddress: undefined,
+      hasGasTokenList: true,
     })
     jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
 
@@ -467,6 +495,7 @@ describe('useFeesPreview', () => {
     jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [],
       defaultAddress: undefined,
+      hasGasTokenList: true,
     })
     const previewSpy = jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
 
@@ -605,6 +634,158 @@ describe('useFeesPreview', () => {
     expect(result.current.gasFee.currency).toBe('ETH')
   })
 
+  describe('a gas token with 6 decimals (USDC)', () => {
+    const USDC_ADDRESS = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
+    // 117,154 gas at 1 base unit per gas: 0.117154 USDC. Priced with 18 decimals it would read as dust.
+    const USDC_FEE = { safeTxGas: '43644', baseGas: '73510', gasPrice: '1' }
+
+    const usdcBalance = {
+      balance: '1000000',
+      fiatBalance: '1',
+      fiatConversion: '1',
+      tokenInfo: {
+        address: USDC_ADDRESS,
+        decimals: 6,
+        logoUri: 'https://usdc.logo',
+        name: 'USD Coin',
+        symbol: 'USDC',
+        type: 'ERC20',
+      },
+    }
+    const candidateUsdc = {
+      address: USDC_ADDRESS,
+      symbol: 'USDC',
+      logoUri: 'https://usdc.logo',
+      decimals: 6,
+      fiatBalance: '1',
+    }
+
+    beforeEach(() => {
+      mockTrustedBalances([nativeBalance, usdcBalance])
+      jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+        candidates: [candidateEth, candidateUsdc],
+        defaultAddress: ETH_ADDRESS,
+        hasGasTokenList: true,
+      })
+    })
+
+    it('prices the quoted fee in the token decimals on a new transaction', () => {
+      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
+        ...mockSuccessfulPreview,
+        data: {
+          txData: { ...mockSuccessfulPreview.data!.txData, ...USDC_FEE, gasToken: USDC_ADDRESS },
+          relayCost: { fiatCode: 'USD', fiatValue: '0.117154' },
+        },
+      } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>)
+
+      const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+        wrapper: withSafeTx(nativeSafeTx),
+      })
+
+      act(() => {
+        result.current.onGasTokenChange?.(USDC_ADDRESS)
+      })
+
+      expect(result.current.gasFee.currency).toBe('USDC')
+      expect(result.current.gasFee.amount).toMatch(/^0\.117/)
+      expect(result.current.gasFee.fiatAmount).toBeDefined()
+    })
+
+    it('prices the quoted fee of an 8-decimal token in its own decimals', () => {
+      const WBTC_ADDRESS = '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599'
+      jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+        candidates: [candidateEth, { ...candidateUsdc, address: WBTC_ADDRESS, symbol: 'WBTC', decimals: 8 }],
+        defaultAddress: ETH_ADDRESS,
+        hasGasTokenList: true,
+      })
+      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
+        ...mockSuccessfulPreview,
+        data: {
+          txData: { ...mockSuccessfulPreview.data!.txData, ...USDC_FEE, gasToken: WBTC_ADDRESS },
+          relayCost: { fiatCode: 'USD', fiatValue: '110' },
+        },
+      } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>)
+
+      const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+        wrapper: withSafeTx(nativeSafeTx),
+      })
+      act(() => {
+        result.current.onGasTokenChange?.(WBTC_ADDRESS)
+      })
+
+      // 117,154 base units with 8 decimals: 0.00117154 WBTC
+      expect(result.current.gasFee.currency).toBe('WBTC')
+      expect(result.current.gasFee.amount).toMatch(/^0\.00117/)
+    })
+
+    // Fails until PLA-2559: the symbol and decimals of a locked fee token come only from the balances.
+    it.todo('keeps the symbol and decimals of a locked USDC fee when USDC is missing from the balances')
+
+    describe('when the Safe sends USDC and pays the fee in USDC', () => {
+      // transfer(0x38D4…b766, 0.95 USDC)
+      const sendUsdcSafeTx = buildSafeTx({
+        to: USDC_ADDRESS,
+        value: '0',
+        data: '0xa9059cbb00000000000000000000000038d48fada993b749691e93e4e62259c488bcb76600000000000000000000000000000000000000000000000000000000000e7ef0',
+      })
+
+      const renderPayingInUsdc = () => {
+        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
+          ...mockSuccessfulPreview,
+          data: {
+            txData: { ...mockSuccessfulPreview.data!.txData, ...USDC_FEE, gasToken: USDC_ADDRESS },
+            relayCost: { fiatCode: 'USD', fiatValue: '0.117154' },
+          },
+        } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>)
+        const view = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+          wrapper: withSafeTx(sendUsdcSafeTx),
+        })
+        act(() => {
+          view.result.current.onGasTokenChange?.(USDC_ADDRESS)
+        })
+        return view
+      }
+
+      it('cannot when it holds the amount sent but not the fee too', () => {
+        // 1 USDC < 0.95 sent + 0.117 fee
+        expect(renderPayingInUsdc().result.current.safeHasEnoughGas).toBe(false)
+      })
+
+      it('can when it holds the amount sent plus the fee', () => {
+        mockTrustedBalances([nativeBalance, { ...usdcBalance, balance: '2000000' }])
+
+        expect(renderPayingInUsdc().result.current.safeHasEnoughGas).toBe(true)
+      })
+    })
+
+    it('prices the signed fee in the token decimals on a locked transaction', () => {
+      const previewSpy = jest
+        .spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery')
+        .mockReturnValue(mockSuccessfulPreview)
+      const signedUsdcSafeTx = buildSafeTx(
+        {
+          to: mockSafe.address.value,
+          value: '100000000000000',
+          data: '0x',
+          ...USDC_FEE,
+          gasToken: USDC_ADDRESS,
+          refundReceiver: '0xc918e75504D1B0c741Eb4236B72Dae7A52401E95',
+        },
+        new Map([['0xSigner', {}]]),
+      )
+
+      const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+        wrapper: withSafeTx(signedUsdcSafeTx),
+      })
+
+      expect(result.current.gasFee.currency).toBe('USDC')
+      expect(result.current.gasFee.amount).toMatch(/^0\.117/)
+      // 0.117154 USDC at $1
+      expect(result.current.gasFee.fiatAmount).toMatch(/0\.12/)
+      expect(previewSpy.mock.calls.at(-1)?.[0]).toBe(skipToken)
+    })
+  })
+
   describe('confirmation flow (second signer)', () => {
     // Pay from Safe fingerprint: baseGas/gasPrice non-zero AND refundReceiver != ZERO_ADDRESS.
     const SAFE_PAYS = {
@@ -624,14 +805,14 @@ describe('useFeesPreview', () => {
       new Map([['0xSigner', {}]]),
     )
 
-    it('marks isConfirmation and locks the gas token from safeTx.data.gasToken', () => {
+    it('marks the fee params as locked and locks the gas token from safeTx.data.gasToken', () => {
       jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
       const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
         wrapper: withSafeTx(signedWethGasSafeTx),
       })
 
-      expect(result.current.isConfirmation).toBe(true)
+      expect(result.current.hasLockedFeeParams).toBe(true)
       expect(result.current.selectedGasToken).toBe(WETH_ADDRESS)
       expect(result.current.onGasTokenChange).toBeUndefined()
     })
@@ -660,6 +841,28 @@ describe('useFeesPreview', () => {
       ])
     })
 
+    it('locks the fee params of a proposal the Safe pays for, even without signatures', () => {
+      const previewSpy = jest
+        .spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery')
+        .mockReturnValue(mockSuccessfulPreview)
+      const proposedWethGasSafeTx = buildSafeTx({
+        to: mockSafe.address.value,
+        value: '100000000000000',
+        data: '0x',
+        gasToken: WETH_ADDRESS,
+        ...SAFE_PAYS,
+      })
+
+      const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+        wrapper: withSafeTx(proposedWethGasSafeTx),
+      })
+
+      expect(result.current.hasLockedFeeParams).toBe(true)
+      expect(result.current.selectedGasToken).toBe(WETH_ADDRESS)
+      expect(result.current.gasFee.currency).toBe('WETH')
+      expect(previewSpy.mock.calls.at(-1)?.[0]).toBe(skipToken)
+    })
+
     it('skips the CGW preview query — confirmers derive fees from the signed payload', () => {
       const previewSpy = jest
         .spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery')
@@ -668,6 +871,88 @@ describe('useFeesPreview', () => {
       renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(signedWethGasSafeTx) })
 
       expect(previewSpy.mock.calls.at(-1)?.[0]).toBe(skipToken)
+    })
+
+    describe('a locked ERC-20 fee token the Safe no longer holds', () => {
+      const USDC_ADDRESS = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
+      // 123,830 base units: 0.12383 USDC. Read with 18 decimals it would be dust.
+      const signedUsdcSafeTx = buildSafeTx(
+        {
+          to: mockSafe.address.value,
+          value: '100000000000000',
+          data: '0x',
+          safeTxGas: '43644',
+          baseGas: '80186',
+          gasPrice: '1',
+          gasToken: USDC_ADDRESS,
+          refundReceiver: '0xc918e75504D1B0c741Eb4236B72Dae7A52401E95',
+        },
+        new Map([['0xSigner', {}]]),
+      )
+
+      const withTxDetails = (gasTokenInfo: unknown) => {
+        const SafeTxWrapper = withSafeTx(signedUsdcSafeTx)
+        const TxDetailsWrapper = ({ children }: { children: ReactNode }) => (
+          <TxFlowContext.Provider
+            value={{
+              ...initialContext,
+              txDetails: { detailedExecutionInfo: { type: 'MULTISIG', gasTokenInfo } } as never,
+            }}
+          >
+            <SafeTxWrapper>{children}</SafeTxWrapper>
+          </TxFlowContext.Provider>
+        )
+        return TxDetailsWrapper
+      }
+
+      beforeEach(() => {
+        // The Safe's USDC went to 0, so the balances no longer list it
+        mockTrustedBalances([nativeBalance])
+      })
+
+      it('keeps the symbol and decimals from the transaction details', () => {
+        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+        const usdcInfo = {
+          address: USDC_ADDRESS,
+          decimals: 6,
+          logoUri: 'https://usdc.logo',
+          name: 'USD Coin',
+          symbol: 'USDC',
+          type: 'ERC20',
+        }
+
+        const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+          wrapper: withTxDetails(usdcInfo),
+        })
+
+        expect(result.current.availableGasTokens).toEqual([expect.objectContaining({ symbol: 'USDC', decimals: 6 })])
+        expect(result.current.gasFee.currency).toBe('USDC')
+        expect(result.current.gasFee.amount).toBe('0.12383')
+        // No balance, so no price: no fiat rather than $0.00
+        expect(result.current.gasFee.fiatAmount).toBeUndefined()
+        expect(result.current.safeHasEnoughGas).toBe(false)
+        expect(result.current.totalOutgoing?.fees).toEqual(
+          expect.objectContaining({ currency: 'USDC', amount: '0.12383' }),
+        )
+      })
+
+      it('ignores token info for another token', () => {
+        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+        const otherInfo = {
+          address: WETH_ADDRESS,
+          decimals: 18,
+          logoUri: '',
+          name: 'Wrapped Ether',
+          symbol: 'WETH',
+          type: 'ERC20',
+        }
+
+        const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+          wrapper: withTxDetails(otherInfo),
+        })
+
+        expect(result.current.gasFee.currency).toBe('')
+      })
     })
 
     it('derives gasFee amount + fiat from the signed safeTx.data (not CGW)', () => {
@@ -717,29 +1002,45 @@ describe('useFeesPreview', () => {
       })
 
       it('cannot when it holds the amount sent but not the fee', () => {
-        jest
-          .spyOn(useBalancesModule, 'default')
-          .mockReturnValue(buildBalances([{ ...nativeBalance, balance: '100000000000000' }]))
+        mockTrustedBalances([{ ...nativeBalance, balance: '100000000000000' }])
 
         expect(render().result.current.safeHasEnoughGas).toBe(false)
       })
 
       it('cannot when it holds none of the gas token', () => {
-        jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([]))
+        mockTrustedBalances([])
 
         expect(render().result.current.safeHasEnoughGas).toBe(false)
       })
 
+      it('can on Polygon, reading the native token from the Transaction Service balances', () => {
+        // As the Transaction Service returns them on Polygon: the native token at the zero address, and POL
+        // again as an ERC-20 at 0x…1010. The portfolio has only the second, which is why the hook doesn't read it.
+        mockTrustedBalances([
+          { ...nativeBalance, tokenInfo: { ...nativeBalance.tokenInfo, symbol: 'MATIC', name: 'Matic' } },
+          {
+            ...nativeBalance,
+            tokenInfo: {
+              ...nativeBalance.tokenInfo,
+              address: '0x0000000000000000000000000000000000001010',
+              type: 'ERC20',
+              symbol: 'POL',
+              name: 'POL',
+            },
+          },
+        ])
+
+        expect(render().result.current.safeHasEnoughGas).toBe(true)
+      })
+
       it('is unknown while the balances load', () => {
-        jest.spyOn(useBalancesModule, 'default').mockReturnValue({ ...buildBalances([]), loaded: false, loading: true })
+        mockTrustedBalances(undefined)
 
         expect(render().result.current.safeHasEnoughGas).toBeUndefined()
       })
 
       it('is unknown when the balances fail to load', () => {
-        jest
-          .spyOn(useBalancesModule, 'default')
-          .mockReturnValue({ ...buildBalances([]), loaded: false, loading: false, error: 'Failed to fetch' })
+        mockTrustedBalances(undefined, new Error('Failed to fetch'))
 
         expect(render().result.current.safeHasEnoughGas).toBeUndefined()
       })
@@ -783,7 +1084,7 @@ describe('useFeesPreview', () => {
       })
 
       expect(result.current.isLegacySigned).toBe(true)
-      expect(result.current.isConfirmation).toBe(true)
+      expect(result.current.hasLockedFeeParams).toBe(true)
       expect(result.current.gasFee.note).toBe('Calculated at execution')
       expect(result.current.gasFee.amount).toBeUndefined()
     })

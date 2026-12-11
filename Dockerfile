@@ -18,6 +18,10 @@ RUN yarn config set httpTimeout 300000
 RUN yarn install --immutable
 RUN yarn after-install
 
+# Release images get the version from their tag, because package.json does not hold it
+ARG APP_VERSION
+RUN if [ -n "$APP_VERSION" ]; then npm pkg set version="$APP_VERSION"; fi
+
 # Set environment variables
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED 1

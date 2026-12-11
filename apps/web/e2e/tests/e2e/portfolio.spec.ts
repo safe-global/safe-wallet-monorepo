@@ -1,9 +1,10 @@
 /**
- * The default token list and the positions of a mainnet Safe come from Zerion, through the gateway's portfolio.
+ * The default token list, the positions and the total of a mainnet Safe come from Zerion, through the gateway's portfolio.
  *
  * Runs only on the isolated stack, where the gateway calls a local Zerion (infra/mocks/zerion-api.ts). The scenario
  * makes Zerion list tokens and a position that the chain does not hold, so only the portfolio can show them.
  */
+import type { PortfolioSummary } from '@safe-global/store/gateway/AUTO_GENERATED/portfolios'
 import { test, expect } from '../../src/fixtures/test.fixture'
 import { SafeApiClient } from '../../src/api/safe-api-client'
 import { AssetsPage } from '../../src/pages/assets.page'
@@ -50,5 +51,35 @@ test.describe('Zerion portfolio', { tag: '@e2e' }, () => {
     await home.goto(safes.portfolio)
 
     for (const app of apps) await expect(home.positionsWidget).toContainText(app)
+  })
+
+  test('should show the Zerion portfolio summary on Home and the Zerion token total on Assets', async ({
+    safePage,
+    safes,
+  }) => {
+    const address = safeAddress(safes.portfolio).toLowerCase()
+    const summaries = safePage.waitForResponse(
+      (response) =>
+        response.url().includes('/v2/portfolio/summaries') && response.url().toLowerCase().includes(address),
+    )
+
+    const home = new HomePage(safePage)
+    await home.goto(safes.portfolio)
+
+    const summary = ((await (await summaries).json()) as PortfolioSummary[]).find(
+      (item) => item.address.toLowerCase() === address,
+    )
+    expect(summary?.source).toBe('zerion')
+    expect(Number(summary?.fiatTotal)).toBeGreaterThan(0)
+
+    const toFiat = (value: string | undefined) =>
+      Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+    await expect(home.overviewWidget).toContainText(toFiat(summary?.fiatTotal))
+
+    const portfolio = await new SafeApiClient(CHAIN_IDS.ethereum).getPortfolio(safeAddress(safes.portfolio))
+    const assets = new AssetsPage(safePage)
+    await assets.goto(safes.portfolio)
+    await expect(assets.totalValue).toContainText(toFiat(portfolio.totalTokenBalanceFiat))
   })
 })

@@ -3,8 +3,8 @@
  *
  * Stories and `config/test` fixtures must reference images as `mock-assets/...` files, served from
  * `apps/web/.storybook/mock-assets`. Remote images made stories depend on live CDNs, which broke
- * the visual sweep. Only raster images are allowed: Storybook is deployed on the dev/staging
- * app's origin, where an opened SVG could run script.
+ * the visual sweep. Only raster images are allowed: Storybook is deployed on the origin of the dev
+ * and preview apps, where an opened SVG could run script.
  */
 import * as fs from 'fs'
 import * as path from 'path'

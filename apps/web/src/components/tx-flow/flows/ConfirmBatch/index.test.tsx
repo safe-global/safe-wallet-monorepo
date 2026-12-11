@@ -1,7 +1,12 @@
 import type { ComponentType } from 'react'
 import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
-import { fakerChecksummedAddress, render } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, render, waitFor } from '@/tests/test-utils'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import { safeSDKCreating } from '@/tests/mocks/safeSDK'
+import { safeTxBuilder } from '@/tests/builders/safeTx'
+import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { TxModalContext } from '@/components/tx-flow'
 import { useDraftBatch } from '@/features/batching/public/hooks/useDraftBatch'
 import type { DraftBatchItem } from '@/features/batching/public/store/batchSlice'
@@ -11,10 +16,6 @@ import ConfirmBatchFlow from '.'
 jest.mock('@/features/batching/public/hooks/useDraftBatch', () => ({
   ...jest.requireActual('@/features/batching/public/hooks/useDraftBatch'),
   useDraftBatch: jest.fn(),
-}))
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createMultiSendCallOnlyTx: jest.fn(() => new Promise(() => {})),
 }))
 jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
 jest.mock('../../TxFlow', () => ({
@@ -38,16 +39,21 @@ const draftBatchItem = (): DraftBatchItem => ({
 
 describe('ConfirmBatchFlow', () => {
   const setTxFlow = jest.fn()
+  const safeTxContext = safeTxContextBuilder().build()
 
   const flow = () => (
     <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
-      <ConfirmBatchFlow onSubmit={jest.fn()} />
+      <SafeTxContext.Provider value={safeTxContext}>
+        <ConfirmBatchFlow onSubmit={jest.fn()} />
+      </SafeTxContext.Provider>
     </TxModalContext.Provider>
   )
 
   beforeEach(() => {
     jest.clearAllMocks()
   })
+
+  afterEach(() => act(() => setSafeSDK(undefined)))
 
   it('keeps the flow open while the batch has transactions', () => {
     mockUseDraftBatch.mockReturnValue([draftBatchItem(), draftBatchItem()])
@@ -65,5 +71,16 @@ describe('ConfirmBatchFlow', () => {
     rerender(flow())
 
     expect(setTxFlow).toHaveBeenCalledWith(undefined)
+  })
+
+  it('builds the batch once the Safe SDK is ready when the review opens before it', async () => {
+    mockUseDraftBatch.mockReturnValue([draftBatchItem(), draftBatchItem()])
+    const batch = safeTxBuilder().build()
+
+    render(flow())
+    act(() => setSafeSDK(safeSDKCreating(batch)))
+
+    await waitFor(() => expect(safeTxContext.setSafeTx).toHaveBeenCalledWith(batch))
+    expect(safeTxContext.setSafeTxError).not.toHaveBeenCalled()
   })
 })

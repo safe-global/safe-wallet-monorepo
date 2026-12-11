@@ -24,8 +24,9 @@ import { setQueueCollapseAll, spaceQueueViewSlice } from '../../../public/store/
 import { PendingStatus, PendingTxType } from '@/store/pendingTxsSlice'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { QUEUE_TOOLTIP_DELAY } from '@safe-global/views/features/spaces/components/SpaceQueue/tooltip'
@@ -40,6 +41,7 @@ import type SpaceQueueRowType from '../SpaceQueueRow'
 import {
   QUEUE_COLUMN_WIDTHS,
   QUEUE_COLUMNS,
+  QUEUE_NOTE_WIDTHS,
   QUEUE_TABLE_MIN_WIDTH,
 } from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
 
@@ -56,6 +58,7 @@ jest.mock('./queueList', () => {
 })
 
 const mockChainNames: Record<string, string> = {}
+const mockHasFeature = jest.fn<boolean, [FEATURES]>(() => false)
 const mockScopeProps = jest.fn()
 const mockScopeMounts = jest.fn()
 jest.mock('@/hooks/useChains', () => ({
@@ -65,7 +68,7 @@ jest.mock('@/hooks/useChains', () => ({
     loading: false,
   }),
   useCurrentChain: () => undefined,
-  useHasFeature: () => false,
+  useHasFeature: (feature: FEATURES) => mockHasFeature(feature),
   useChain: () => undefined,
 }))
 jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
@@ -99,7 +102,7 @@ jest.mock('../SpaceQueueRow', () => ({
     nextStatus,
     compact,
   }: {
-    item: TransactionQueuedItem
+    item: SpaceTransactionQueuedItem
     status: string
     chainId: string
     safeAddress: string
@@ -142,11 +145,12 @@ const signedIn: RootState['auth'] = {
 const transactionItem = (
   txStatus: Transaction['txStatus'],
   nonce: number,
-  conflictType: TransactionQueuedItem['conflictType'] = 'None',
+  conflictType: SpaceTransactionQueuedItem['conflictType'] = 'None',
   missingSigners: string[] = [],
-): TransactionQueuedItem => ({
+): SpaceTransactionQueuedItem => ({
   type: 'TRANSACTION',
   conflictType,
+  note: null,
   transaction: safeTxSummaryBuilder()
     .with({
       txStatus,
@@ -195,6 +199,7 @@ describe('SpaceQueueTable', () => {
     mockChainNames[otherChainId] = otherChainName
     mockScopeMounts.mockClear()
     mockIsMobile.mockReturnValue(false)
+    mockHasFeature.mockImplementation(() => false)
   })
 
   afterEach(() => {
@@ -267,11 +272,10 @@ describe('SpaceQueueTable', () => {
     (groupBy) => {
       render(<SpaceQueueTable sections={sections} groupBy={groupBy} />)
 
-      const headers = screen.getAllByRole('columnheader').slice(0, 5)
-      expect(headers.map((header) => header.textContent)).toEqual(['Nonce', 'Safe', 'Transaction', 'Details', 'Status'])
-      headers.forEach((header) => expect(header.querySelector('.sr-only')).toBeNull())
-      expect(screen.getAllByRole('columnheader')).toHaveLength(6)
-      expect(screen.queryByRole('columnheader', { name: 'Note' })).not.toBeInTheDocument()
+      const headers = screen.getAllByRole('columnheader')
+      expect(headers).toHaveLength(6)
+      const titled = headers.filter((header) => !header.querySelector('.sr-only'))
+      expect(titled.map((header) => header.textContent)).toEqual(['Nonce', 'Safe', 'Transaction', 'Details', 'Status'])
     },
   )
 
@@ -283,7 +287,7 @@ describe('SpaceQueueTable', () => {
       expect(container.querySelector('table')).toHaveClass(QUEUE_TABLE_MIN_WIDTH)
       expect([...container.querySelectorAll('col')].map((col) => col.style.width)).toEqual(
         QUEUE_COLUMNS.map((column) => {
-          const width = QUEUE_COLUMN_WIDTHS[column]
+          const width = column === 'Note' ? QUEUE_NOTE_WIDTHS.none : QUEUE_COLUMN_WIDTHS[column]
           return width === undefined ? '' : `${width}px`
         }),
       )
@@ -295,7 +299,7 @@ describe('SpaceQueueTable', () => {
 
     const headers = screen.getAllByRole('columnheader')
     expect(headers[0]).toHaveAttribute('data-pin', 'start')
-    expect(headers[5]).toHaveAttribute('data-pin', 'end')
+    expect(headers.at(-1)).toHaveAttribute('data-pin', 'end')
     expect(container.querySelector('table')?.parentElement).toHaveClass('overflow-x-auto', '@container')
     renderedRows().forEach((row) => expect(row).toHaveAttribute('data-compact', 'false'))
   })
@@ -313,6 +317,45 @@ describe('SpaceQueueTable', () => {
     expect(narrow.container.querySelector('table')?.parentElement).toHaveAttribute('data-scrolls-x')
   })
 
+  describe('the Note column', () => {
+    const panelOf = (width: number) => jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+    const noteWidth = (container: HTMLElement) =>
+      container.querySelectorAll('col')[QUEUE_COLUMNS.indexOf('Note')].style.width
+
+    it('is left out while Workspace notes are off, however wide the panel', () => {
+      mockHasFeature.mockImplementation((feature) => feature === FEATURES.TX_NOTES)
+      panelOf(1880)
+      const { container } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
+
+      expect(screen.queryByText('Note')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('columnheader')).toHaveLength(QUEUE_COLUMNS.length - 1)
+      expect(noteWidth(container)).toBe('0px')
+    })
+
+    it('is left out while tx notes are off, even with Workspace notes on', () => {
+      mockHasFeature.mockImplementation((feature) => feature === FEATURES.WORKSPACE_NOTES)
+      panelOf(1880)
+      const { container } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
+
+      expect(screen.queryByText('Note')).not.toBeInTheDocument()
+      expect(noteWidth(container)).toBe('0px')
+    })
+
+    it.each([
+      [1002, 'inline'],
+      [1050, 'icon'],
+      [1880, 'text'],
+    ] as const)('follows a %ipx panel (%s) while Workspace notes are on', (width, display) => {
+      mockHasFeature.mockImplementation((feature) => [FEATURES.TX_NOTES, FEATURES.WORKSPACE_NOTES].includes(feature))
+      panelOf(width)
+      const { container } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
+
+      expect(screen.getByRole('columnheader', { name: 'Note' })).toBeInTheDocument()
+      expect(screen.getAllByRole('columnheader')).toHaveLength(QUEUE_COLUMNS.length)
+      expect(noteWidth(container)).toBe(`${QUEUE_NOTE_WIDTHS[display]}px`)
+    })
+  })
+
   describe('below the mobile breakpoint', () => {
     beforeEach(() => mockIsMobile.mockReturnValue(true))
 
@@ -324,6 +367,7 @@ describe('SpaceQueueTable', () => {
         expect(container.querySelector('table')).not.toHaveClass(QUEUE_TABLE_MIN_WIDTH)
         expect([...container.querySelectorAll('col')].map((col) => col.style.width)).toEqual([
           `${QUEUE_COLUMN_WIDTHS.Nonce}px`,
+          '',
           '',
           '',
           '',
@@ -575,7 +619,7 @@ describe('SpaceQueueTable', () => {
 
   it('renders only the rows near the viewport of a long queue', () => {
     stubRowHeights()
-    const items: TransactionQueuedItem[] = Array.from({ length: 300 }, (_, nonce) =>
+    const items: SpaceTransactionQueuedItem[] = Array.from({ length: 300 }, (_, nonce) =>
       transactionItem('AWAITING_CONFIRMATIONS', nonce),
     )
 
@@ -630,7 +674,7 @@ describe('SpaceQueueTable', () => {
     describe('to sign', () => {
       const awaitingSignature = (signer: string) =>
         transactionItem('AWAITING_CONFIRMATIONS', faker.number.int({ max: 100 }), 'None', [signer])
-      const queueOf = (waiting: TransactionQueuedItem, toSign: TransactionQueuedItem) => [
+      const queueOf = (waiting: SpaceTransactionQueuedItem, toSign: SpaceTransactionQueuedItem) => [
         section(safeB, [{ chainId, items: [{ type: 'LABEL', label: 'Next' }, waiting] }]),
         section(safeA, [{ chainId, items: [{ type: 'LABEL', label: 'Next' }, toSign] }]),
       ]
@@ -736,7 +780,7 @@ describe('SpaceQueueTable', () => {
         { chainId, items: [{ type: 'LABEL', label: 'Next' }, blocker, { type: 'LABEL', label: 'Queued' }, blocked] },
       ]),
     ]
-    const rowOf = (item: TransactionQueuedItem) =>
+    const rowOf = (item: SpaceTransactionQueuedItem) =>
       renderedRows().find((row) => row.textContent?.startsWith(item.transaction.id))
     const goFromBlocked = () =>
       fireEvent.click(screen.getByRole('button', { name: `Go from ${blocked.transaction.id}` }))
@@ -855,7 +899,7 @@ describe('SpaceQueueTable', () => {
       expect(screen.queryByTestId('space-queue-row-details')).not.toBeInTheDocument()
     })
 
-    const renderRow = (item: TransactionQueuedItem) =>
+    const renderRow = (item: SpaceTransactionQueuedItem) =>
       render(
         <DeleteTxDialogProvider>
           <Table>
@@ -1063,13 +1107,13 @@ describe('SpaceQueueTable', () => {
 
       const executing = cellsOf(0)
       expect(
-        within(within(executing[5]).getByTestId('queue-row-pending-chip')).getByText('Processing 1:22'),
+        within(within(executing[6]).getByTestId('queue-row-pending-chip')).getByText('Processing 1:22'),
       ).toBeVisible()
-      expect(executing[4]).not.toHaveTextContent(/Processing/)
+      expect(executing[5]).not.toHaveTextContent(/Processing/)
 
       const other = cellsOf(1)
-      expect(within(other[5]).getByRole('button', { name: 'Execute' })).toBeDisabled()
-      expect(within(other[5]).getByTestId('queue-row-nonce-taken')).toBeInTheDocument()
+      expect(within(other[6]).getByRole('button', { name: 'Execute' })).toBeDisabled()
+      expect(within(other[6]).getByTestId('queue-row-nonce-taken')).toBeInTheDocument()
       expect(screen.queryByText(/Locked/)).not.toBeInTheDocument()
     })
 
@@ -1084,8 +1128,8 @@ describe('SpaceQueueTable', () => {
         },
       })
 
-      expect(within(within(cellsOf(0)[5]).getByTestId('queue-row-pending-chip')).getByText('Signing')).toBeVisible()
-      expect(cellsOf(0)[4]).not.toHaveTextContent(/Signing/)
+      expect(within(within(cellsOf(0)[6]).getByTestId('queue-row-pending-chip')).getByText('Signing')).toBeVisible()
+      expect(cellsOf(0)[5]).not.toHaveTextContent(/Signing/)
       expect(screen.queryByTestId('queue-row-nonce-taken')).not.toBeInTheDocument()
     })
 
@@ -1097,7 +1141,7 @@ describe('SpaceQueueTable', () => {
       renderRow(next)
 
       const cells = screen.getByTestId('space-queue-row').querySelectorAll('td')
-      expect(cells).toHaveLength(6)
+      expect(cells).toHaveLength(7)
       expect(cells[1]).toHaveTextContent(shortenAddress(safeA, 3))
     })
   })

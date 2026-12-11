@@ -48,10 +48,12 @@ jest.mock('../useFeesPreview', () => ({
 }))
 
 // The Safe's gas token candidates follow the tokens the fees mock offers.
+let mockHasGasTokenList = true
 jest.mock('../../../hooks/useGasTokenCandidates', () => ({
   useGasTokenCandidates: (tx: unknown) => ({
     candidates: tx ? (mockUseFeesPreview().availableGasTokens ?? []) : [],
     defaultAddress: undefined,
+    hasGasTokenList: mockHasGasTokenList,
   }),
 }))
 
@@ -95,6 +97,7 @@ const persisted = () => getStoreInstance().getState()[feePaymentSourcePreference
 describe('useGasPayerSelection', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockHasGasTokenList = true
     // The preference slice is persisted to localStorage, which would carry picks across tests
     localStorage.clear()
     gasPaymentOptions = ['PAY_FROM_SAFE', 'SUBSCRIPTION', 'FREE_DAILY_LIMIT']
@@ -192,6 +195,21 @@ describe('useGasPayerSelection', () => {
     expect(result.current.view?.gasFee).toEqual({ amount: '1.5', currency: 'USDC', fiatAmount: '$1.50' })
   })
 
+  it('says the token is the only one that can pay fees once the gas tokens list is known', () => {
+    const { result } = renderSelection(preference('PAY_FROM_SAFE'))
+
+    expect(result.current.view?.gasToken.lockedReason).toBe('ONLY_TOKEN')
+  })
+
+  it("says the other gas tokens couldn't be loaded, not that the token is the only one, without the list", () => {
+    mockHasGasTokenList = false
+
+    const { result } = renderSelection(preference('PAY_FROM_SAFE'))
+
+    expect(result.current.isPayFromSafe).toBe(true)
+    expect(result.current.view?.gasToken.lockedReason).toBe('GAS_TOKENS_UNAVAILABLE')
+  })
+
   it('falls back to Signer wallet without forgetting Safe account while the Safe cannot pay', () => {
     mockUseFeesPreview.mockReturnValue(buildFees({ availableGasTokens: [] }))
 
@@ -221,6 +239,25 @@ describe('useGasPayerSelection', () => {
       }),
     )
   })
+
+  it.each(['sign', 'execute'] as const)(
+    "shows the chain's native token for the signer wallet when the Safe holds only an ERC-20 (%s)",
+    (step) => {
+      const USDC = { address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', symbol: 'USDC', logoUri: '' }
+      mockUseFeesPreview.mockReturnValue(buildFees({ availableGasTokens: [USDC], selectedGasToken: USDC.address }))
+
+      const { result } = renderHook(() => useGasPayerSelection({ safeTx: unsignedTx, offer: null, step }))
+
+      expect(result.current.choice).toBe('WALLET')
+      expect(result.current.view?.gasToken).toEqual(
+        expect.objectContaining({
+          tokens: [{ address: ZERO_ADDRESS, symbol: 'ETH', logoUri: 'eth.svg' }],
+          selected: ZERO_ADDRESS,
+          locked: true,
+        }),
+      )
+    },
+  )
 
   it('ignores a remembered Safe account pick for a Pro Workspace with sponsored transactions left', () => {
     mockUseSafeSponsoredTxs.mockReturnValue({ isPro: true, left: 10, meter: { quota: 50, resetsAt: null } })
@@ -471,7 +508,7 @@ describe('useGasPayerSelection', () => {
       renderHook(() => useGasPayerSelection({ safeTx: safePaidTx, offer: null, step: 'execute' }))
 
     it('warns and flags it when the Safe cannot cover the fee', () => {
-      mockUseFeesPreview.mockReturnValue(buildFees({ isConfirmation: true, safeHasEnoughGas: false }))
+      mockUseFeesPreview.mockReturnValue(buildFees({ hasLockedFeeParams: true, safeHasEnoughGas: false }))
 
       const { result } = renderExecution()
 
@@ -481,13 +518,13 @@ describe('useGasPayerSelection', () => {
     })
 
     it('does not flag it when the Safe covers the fee', () => {
-      mockUseFeesPreview.mockReturnValue(buildFees({ isConfirmation: true, safeHasEnoughGas: true }))
+      mockUseFeesPreview.mockReturnValue(buildFees({ hasLockedFeeParams: true, safeHasEnoughGas: true }))
 
       expect(renderExecution().result.current.safeCannotCoverFee).toBe(false)
     })
 
     it('does not flag it while the balance is unknown', () => {
-      mockUseFeesPreview.mockReturnValue(buildFees({ isConfirmation: true, safeHasEnoughGas: undefined }))
+      mockUseFeesPreview.mockReturnValue(buildFees({ hasLockedFeeParams: true, safeHasEnoughGas: undefined }))
 
       expect(renderExecution().result.current.safeCannotCoverFee).toBe(false)
     })

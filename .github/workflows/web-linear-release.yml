@@ -15,8 +15,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.92.0) - defaults to apps/web/package.json'
-        required: false
+        description: 'Release version (e.g. 1.92.0)'
+        required: true
         type: string
       command:
         description: 'Linear release command'
@@ -40,7 +40,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: linear-release-web-${{ inputs.version || github.ref }}
+  group: linear-release-web-${{ inputs.version }}
   cancel-in-progress: false
 
 jobs:
@@ -60,16 +60,15 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "$INPUT_VERSION" ]; then
-            VERSION="$INPUT_VERSION"
-          else
-            VERSION=$(node -p "require('./apps/web/package.json').version")
+          if ! [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$INPUT_VERSION' is not a version. Use the form X.Y.Z."
+            exit 1
           fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Linear release version: $VERSION"
+          echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Linear release version: $INPUT_VERSION"
 
       - name: Run Linear release (${{ inputs.command }})
-        uses: linear/linear-release-action@v0.18.2
+        uses: linear/linear-release-action@v0.18.3
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY_WEB }}
           command: ${{ inputs.command }}

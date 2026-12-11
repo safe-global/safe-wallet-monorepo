@@ -1,4 +1,5 @@
-import type { SpaceQueuedItemPage, TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   DetailedExecutionInfoType,
   TransactionInfoType,
@@ -31,10 +32,11 @@ const transfer = (
   nonce: number,
   confirmations: number,
   status = TransactionStatus.AWAITING_CONFIRMATIONS,
-  conflictType: TransactionQueuedItem['conflictType'] = 'None',
-): TransactionQueuedItem => ({
+  conflictType: SpaceTransactionQueuedItem['conflictType'] = 'None',
+): SpaceTransactionQueuedItem => ({
   type: TransactionListItemType.TRANSACTION,
   conflictType,
+  note: null,
   transaction: {
     id,
     timestamp: TIMESTAMP,
@@ -54,8 +56,25 @@ const transfer = (
       missingSigners: confirmations < 2 ? [{ value: RECIPIENT }, { value: STORY_WALLET.value }] : [],
     },
     txHash: null,
-  } as TransactionQueuedItem['transaction'],
+  } as SpaceTransactionQueuedItem['transaction'],
 })
+
+/** `sections` with each Workspace note CGW returns on the queue item of that transaction id */
+export const withQueueNotes = (
+  sections: SpaceQueueSection[],
+  notes: Record<string, WorkspaceNoteDto>,
+): SpaceQueueSection[] =>
+  sections.map((section) => ({
+    ...section,
+    chains: section.chains.map((chain) => ({
+      ...chain,
+      items: chain.items.map((item) =>
+        item.type === TransactionListItemType.TRANSACTION && notes[item.transaction.id]
+          ? { ...item, note: notes[item.transaction.id] }
+          : item,
+      ),
+    })),
+  }))
 
 export const QUEUE_SECTIONS: SpaceQueueSection[] = [
   {
@@ -90,12 +109,12 @@ export const QUEUE_SECTIONS: SpaceQueueSection[] = [
 ]
 
 // Still missing a signature, but not the story wallet's
-const waitingOnOthers = (item: TransactionQueuedItem): TransactionQueuedItem => ({
+const waitingOnOthers = (item: SpaceTransactionQueuedItem): SpaceTransactionQueuedItem => ({
   ...item,
   transaction: {
     ...item.transaction,
     executionInfo: { ...item.transaction.executionInfo, missingSigners: [{ value: RECIPIENT }] },
-  } as TransactionQueuedItem['transaction'],
+  } as SpaceTransactionQueuedItem['transaction'],
 })
 
 /** Rows behind the next nonce the wallet can't act on: Safe A waits on a #1233 to execute, Safe B on a #16 the story wallet signs */
@@ -240,7 +259,7 @@ export const TX_DETAILS_HANDLER = http.get(/\/v1\/chains\/[^/]+\/transactions\/(
   const item = [...QUEUE_SECTIONS, ...BLOCKED_SECTIONS, ...PENDING_SECTIONS]
     .flatMap(({ chains }) => chains.flatMap(({ items }) => items))
     .find(
-      (entry): entry is TransactionQueuedItem =>
+      (entry): entry is SpaceTransactionQueuedItem =>
         entry.type === TransactionListItemType.TRANSACTION && entry.transaction.id === id,
     )
   const executionInfo = item?.transaction.executionInfo

@@ -5,17 +5,20 @@ import SafeShieldLogoFullDark from '@/public/images/safe-shield/safe-shield-logo
 import { useDarkMode } from '@/hooks/useDarkMode'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
-import type {
-  ContractAnalysisResults,
-  RecipientAnalysisResults,
-  ThreatAnalysisResults,
-  DeadlockAnalysisResults,
-  SafeAnalysisResult,
+import {
+  Severity,
+  type ContractAnalysisResults,
+  type RecipientAnalysisResults,
+  type ThreatAnalysisResults,
+  type DeadlockAnalysisResults,
+  type SafeAnalysisResult,
 } from '@safe-global/utils/features/safe-shield/types'
+import { POLICY_GUARD_BLOCKED_TITLE } from '@safe-global/views/features/safe-shield/constants'
 import { SafeShieldHeader } from './SafeShieldHeader'
 import { SafeShieldContent } from './SafeShieldContent'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import type { SafeTransaction } from '@safe-global/types-kit'
+import type { GuardPolicyCheck } from '../hooks/useGuardPolicyChecks'
 import { getOverallStatus, getPrimaryResult } from '@safe-global/utils/features/safe-shield/utils'
 import { useCheckSimulation } from '../hooks/useCheckSimulation'
 import type { HypernativeAuthStatus } from '@/features/hypernative/public/hooks/useHypernativeOAuth'
@@ -35,12 +38,15 @@ const shieldLogoOnHover = [
   'hover:[&_.shield-text]:fill-[var(--color-text-primary)]',
 ].join(' ')
 
+const POLICY_REFUSAL = { severity: Severity.CRITICAL, title: POLICY_GUARD_BLOCKED_TITLE }
+
 export const SafeShieldDisplay = ({
   recipient,
   contract,
   threat,
   deadlock,
   safeTx,
+  guardCheck,
   hypernativeAuth,
   showHypernativeInfo = true,
   showHypernativeActiveStatus = true,
@@ -55,6 +61,7 @@ export const SafeShieldDisplay = ({
   threat: AsyncResult<ThreatAnalysisResults>
   deadlock: AsyncResult<DeadlockAnalysisResults>
   safeTx?: SafeTransaction
+  guardCheck?: GuardPolicyCheck
   hypernativeAuth?: HypernativeAuthStatus
   showHypernativeInfo?: boolean
   showHypernativeActiveStatus?: boolean
@@ -98,8 +105,13 @@ export const SafeShieldDisplay = ({
     hasProFeatures,
   })
 
-  // A Safenet risk outranks a calmer overall result, so the header never reads "all passed" beside it.
-  const headerStatus = getPrimaryResult(compact([overallStatus, safenet.risk])) ?? undefined
+  const isGuardRefusal = !!guardCheck?.blocked
+  // Without Safe Pro the widget shows a refusal, but no row for a pass.
+  const isGuardPassShown = isSafePro && hasProFeatures && !!guardCheck?.isAllowed
+
+  // A Safenet risk or a policy refusal outranks a calmer result; the refusal goes first so its title wins a tie.
+  const headerStatus =
+    getPrimaryResult(compact([isGuardRefusal && POLICY_REFUSAL, overallStatus, safenet.risk])) ?? undefined
 
   const checks = useMemo(
     () =>
@@ -114,6 +126,7 @@ export const SafeShieldDisplay = ({
         isContractCall: isContractCall(safeTx),
         isOffchainMessage,
         safenet: safenet.check,
+        guard: { shown: isGuardRefusal || isGuardPassShown, passed: isGuardPassShown },
       }),
     [
       threatResults,
@@ -126,6 +139,8 @@ export const SafeShieldDisplay = ({
       safeTx,
       isOffchainMessage,
       safenet.check,
+      isGuardRefusal,
+      isGuardPassShown,
     ],
   )
 
@@ -151,6 +166,7 @@ export const SafeShieldDisplay = ({
           contract={contract}
           deadlock={deadlock}
           safeTx={safeTx}
+          guardCheck={guardCheck}
           overallStatus={overallStatus}
           hypernativeAuth={hypernativeAuth}
           showHypernativeInfo={showHypernativeInfo}

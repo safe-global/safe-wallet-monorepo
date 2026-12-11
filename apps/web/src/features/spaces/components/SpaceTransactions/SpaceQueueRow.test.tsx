@@ -1,11 +1,16 @@
 import { faker } from '@faker-js/faker'
 import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { Table, TableBody } from '@safe-global/views/components/ui/table'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { QueueNoteDisplay } from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
+import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/safeTx'
+import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
+import * as useChains from '@/hooks/useChains'
 import SpaceQueueRow, { Counterparty } from './SpaceQueueRow'
 
 jest.mock('@/components/transactions/TxSummary/QueueActions', () => ({
@@ -99,9 +104,10 @@ describe('Counterparty', () => {
 
 describe('SpaceQueueRow', () => {
   const safeAddress = checksumAddress(faker.finance.ethereumAddress())
-  const item = (nonce: number): TransactionQueuedItem => ({
+  const item = (nonce: number, note: WorkspaceNoteDto | null = null): SpaceTransactionQueuedItem => ({
     type: 'TRANSACTION',
     conflictType: 'None',
+    note,
     transaction: safeTxSummaryBuilder()
       .with({
         txStatus: 'AWAITING_CONFIRMATIONS',
@@ -113,12 +119,19 @@ describe('SpaceQueueRow', () => {
       .build(),
   })
 
-  const renderRow = (props: { compact?: boolean; status?: 'sign' | 'blocked'; nextNonce?: number }) =>
+  const renderRow = (props: {
+    compact?: boolean
+    status?: QueueStatus
+    nextNonce?: number
+    note?: WorkspaceNoteDto
+    noteDisplay?: QueueNoteDisplay
+  }) =>
     render(
       <Table>
         <TableBody>
           <SpaceQueueRow
-            item={item(7)}
+            item={item(7, props.note)}
+            noteDisplay={props.noteDisplay}
             chainId="1"
             status={props.status ?? 'sign'}
             nextNonce={props.nextNonce}
@@ -145,10 +158,10 @@ describe('SpaceQueueRow', () => {
     renderRow({})
 
     const cells = within(screen.getByTestId('space-queue-row')).getAllByRole('cell')
-    expect(cells).toHaveLength(6)
+    expect(cells).toHaveLength(7)
     expect(cells[0]).toHaveAttribute('data-pin', 'start')
-    expect(cells[5]).toHaveAttribute('data-pin', 'end')
-    cells.slice(1, 5).forEach((cell) => expect(cell).not.toHaveAttribute('data-pin'))
+    expect(cells[6]).toHaveAttribute('data-pin', 'end')
+    cells.slice(1, 6).forEach((cell) => expect(cell).not.toHaveAttribute('data-pin'))
   })
 
   it('puts everything but the nonce in one cell when compact, with no type column or proposed time', () => {
@@ -157,7 +170,7 @@ describe('SpaceQueueRow', () => {
     const row = screen.getByTestId('space-queue-row')
     const cells = within(row).getAllByRole('cell')
     expect(cells).toHaveLength(2)
-    expect(cells[1]).toHaveAttribute('colspan', '5')
+    expect(cells[1]).toHaveAttribute('colspan', '6')
     expect(row).not.toHaveClass('h-14')
   })
 
@@ -167,5 +180,64 @@ describe('SpaceQueueRow', () => {
     const row = screen.getByTestId('space-queue-row')
     expect(within(row).getByRole('button', { name: /Blocked by #5/ })).toBeInTheDocument()
     expect(within(row).queryByRole('button', { name: 'Sign' })).not.toBeInTheDocument()
+  })
+  describe('the Workspace note', () => {
+    const note = workspaceNoteBuilder().build()
+    const cellsOf = () => within(screen.getByTestId('space-queue-row')).getAllByRole('cell')
+
+    beforeEach(() => {
+      jest
+        .spyOn(useChains, 'useHasFeature')
+        .mockImplementation((feature) => [FEATURES.TX_NOTES, FEATURES.WORKSPACE_NOTES].includes(feature))
+    })
+
+    afterEach(() => jest.restoreAllMocks())
+
+    it('sits in Details when there is no Note column', async () => {
+      renderRow({ note, noteDisplay: 'inline' })
+
+      expect(await within(cellsOf()[3]).findByTestId('queue-note')).toBeInTheDocument()
+      expect(cellsOf()[4]).toBeEmptyDOMElement()
+    })
+
+    it.each(['icon', 'text'] as const)('sits in the Note column (%s)', async (noteDisplay) => {
+      renderRow({ note, noteDisplay })
+
+      expect(await within(cellsOf()[4]).findByTestId('queue-note')).toBeInTheDocument()
+      expect(within(cellsOf()[3]).queryByTestId('queue-note')).not.toBeInTheDocument()
+    })
+
+    it('sits in the compact row', async () => {
+      renderRow({ note, noteDisplay: 'inline', compact: true })
+
+      expect(await screen.findByTestId('queue-note')).toBeInTheDocument()
+    })
+
+    it.each<[QueueStatus, number | undefined]>([
+      ['waiting', undefined],
+      ['blocked', 5],
+      ['execute', undefined],
+    ])('shows on a row the member cannot sign (%s)', async (status, nextNonce) => {
+      renderRow({ note, noteDisplay: 'inline', status, nextNonce })
+
+      expect(await screen.findByTestId('queue-note')).toBeInTheDocument()
+    })
+
+    it('shows its text only in the wide Note column', async () => {
+      renderRow({ note, noteDisplay: 'text' })
+
+      expect(await screen.findByText(note.text ?? '')).toBeInTheDocument()
+    })
+
+    it.each([false, true])('is not shown when the table leaves notes out (compact: %s)', async (compact) => {
+      const shown = renderRow({ note, noteDisplay: 'inline', compact })
+      await screen.findByTestId('queue-note')
+      shown.unmount()
+
+      renderRow({ note, noteDisplay: 'none', compact })
+
+      expect(screen.queryByTestId('queue-note')).not.toBeInTheDocument()
+      expect(cellsOf()).toHaveLength(compact ? 2 : 6)
+    })
   })
 })

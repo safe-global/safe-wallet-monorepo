@@ -7,6 +7,9 @@ import { proposeToQueue } from './gateway.mjs'
 import { waitUntil } from './indexing.mjs'
 import { localProvider, sendAndConfirm } from './provider.mjs'
 
+/** The ETH each seeded Safe is funded with */
+export const SAFE_FUNDING_ETH = '1'
+
 /** Fresh wallets for the four test owners. Alice proposes and deploys, and the wallet starts connected as her. */
 export function createOwners() {
   const [alice, bob, carol, dave] = Array.from({ length: 4 }, () => Wallet.createRandom())
@@ -69,7 +72,7 @@ async function deploySafe(
   const safeAddress = await predicted.getAddress()
   const deployer = new NonceManager(signer)
   await sendAndConfirm(deployer, await predicted.createSafeDeploymentTransaction())
-  await sendAndConfirm(deployer, { to: safeAddress, value: parseEther('1') })
+  await sendAndConfirm(deployer, { to: safeAddress, value: parseEther(SAFE_FUNDING_ETH) })
   return safeAddress
 }
 

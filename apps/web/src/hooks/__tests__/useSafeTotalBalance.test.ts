@@ -48,7 +48,7 @@ describe('useSafeTotalBalance', () => {
   it('keeps the balances when the flag is off', () => {
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal: VISIBLE_TOTAL, noAssets: false, isSummaryEnabled: false })
+    expect(result.current).toEqual({ fiatTotal: VISIBLE_TOTAL, noAssets: false })
   })
 
   it('reports no assets from the token balances when the flag is off', () => {
@@ -65,7 +65,7 @@ describe('useSafeTotalBalance', () => {
 
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal, noAssets: false, isSummaryEnabled: true })
+    expect(result.current).toEqual({ fiatTotal, noAssets: false })
   })
 
   it('does not report no assets for a Safe holding only DeFi positions', () => {
@@ -100,7 +100,7 @@ describe('useSafeTotalBalance', () => {
 
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal: undefined, noAssets: false, isSummaryEnabled: true })
+    expect(result.current).toEqual({ fiatTotal: undefined, noAssets: false })
   })
 
   it('falls back to the balances when the Safe is missing from the summaries', () => {
@@ -108,7 +108,7 @@ describe('useSafeTotalBalance', () => {
 
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal: VISIBLE_TOTAL, noAssets: false, isSummaryEnabled: true })
+    expect(result.current).toEqual({ fiatTotal: VISIBLE_TOTAL, noAssets: false })
   })
 
   it('shows no total, not $0, while it falls back to balances that are still loading', () => {
@@ -117,6 +117,6 @@ describe('useSafeTotalBalance', () => {
 
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal: undefined, noAssets: false, isSummaryEnabled: true })
+    expect(result.current).toEqual({ fiatTotal: undefined, noAssets: false })
   })
 })

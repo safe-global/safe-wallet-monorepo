@@ -4,6 +4,7 @@ import type { ReactElement } from 'react'
 
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { createMultiSendCallOnlyTx, createTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { getRecoveryProposalTransactions } from '@/features/recovery/public/services/transaction'
 import ReviewTransaction from '@/components/tx/ReviewTransactionV2'
@@ -17,11 +18,12 @@ import { useAppDispatch } from '@/store'
 export function ReviewSigners({ onSubmit, ...props }: ReviewTransactionContentProps): ReactElement {
   const { data } = useContext<TxFlowContextType<ManageSignersForm>>(TxFlowContext)
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
   const { safe } = useSafeInfo()
   const dispatch = useAppDispatch()
 
   useEffect(() => {
-    if (!data) {
+    if (!data || !safeSDK) {
       return
     }
 
@@ -39,7 +41,7 @@ export function ReviewSigners({ onSubmit, ...props }: ReviewTransactionContentPr
     }
 
     createSafeTx().then(setSafeTx).catch(setSafeTxError)
-  }, [data, safe, setSafeTx, setSafeTxError])
+  }, [data, safe, safeSDK, setSafeTx, setSafeTxError])
 
   const addAddressBookEntry = () => {
     if (!data) return

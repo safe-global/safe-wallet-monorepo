@@ -85,6 +85,7 @@
         "16661",
         "20994",
         "25363",
+        "33002",
         "42220",
         "42431",
         "43111",
@@ -117,6 +118,7 @@
         "137",
         "143",
         "146",
+        "196",
         "324",
         "988",
         "2818",
@@ -309,7 +311,7 @@
       "description": "Use the CoW protocol for native swaps.",
       "scope": "PER_CHAIN",
       "enabled": true,
-      "defaultChains": ["1", "56", "100", "137", "8453", "9745", "42161", "43114", "57073", "59144", "11155111"]
+      "defaultChains": ["1", "56", "100", "137", "8453", "9745", "42161", "43114", "57073", "11155111"]
     },
     {
       "key": "ZODIAC_ROLES",
@@ -373,6 +375,7 @@
         "16661",
         "20994",
         "25363",
+        "33002",
         "36900",
         "42161",
         "42220",
@@ -436,6 +439,7 @@
         "16661",
         "20994",
         "25363",
+        "33002",
         "36900",
         "42161",
         "42220",
@@ -519,6 +523,13 @@
       "description": "Free-text notes on transactions.",
       "scope": "GLOBAL",
       "enabled": true,
+      "defaultChains": []
+    },
+    {
+      "key": "WORKSPACE_NOTES",
+      "description": "Transaction notes that only members of the Workspace can read, saved through the gateway.",
+      "scope": "GLOBAL",
+      "enabled": false,
       "defaultChains": []
     },
     {
@@ -646,8 +657,8 @@
     {
       "key": "PORTFOLIO_SUMMARIES",
       "description": "Portfolio summary of each Safe, shown as its total balance on every screen.",
-      "scope": "PER_CHAIN",
-      "enabled": false,
+      "scope": "GLOBAL",
+      "enabled": true,
       "defaultChains": []
     },
     {
@@ -796,6 +807,13 @@
       "defaultChains": []
     },
     {
+      "key": "SPACE_ASSETS",
+      "description": "Token balances and positions across all Safes in a Workspace.",
+      "scope": "GLOBAL",
+      "enabled": false,
+      "defaultChains": []
+    },
+    {
       "key": "WORKSPACES_ADDRESS_BOOK_V2",
       "description": "Version 2 of the Workspace address book.",
       "scope": "GLOBAL",
@@ -889,13 +907,20 @@
     {
       "key": "WORKSPACE_TOUR",
       "description": "First-visit tour of the workspace for active members.",
-      "scope": "PER_CHAIN",
-      "enabled": false,
+      "scope": "GLOBAL",
+      "enabled": true,
       "defaultChains": []
     },
     {
       "key": "WORKSPACE_ONBOARDING_V2",
       "description": "New workspace setup wizard in the onboarding.",
+      "scope": "GLOBAL",
+      "enabled": true,
+      "defaultChains": []
+    },
+    {
+      "key": "OUTGOING_TRANSFERS_FILTER",
+      "description": "\"Who was paid\" recipient search in the outgoing history filter.",
       "scope": "GLOBAL",
       "enabled": true,
       "defaultChains": []

@@ -1,30 +1,32 @@
 import type { ReactElement } from 'react'
-import { useCallback, useContext } from 'react'
-import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { useContext } from 'react'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { TxFlowContext } from '@/components/tx-flow/TxFlowProvider'
+import { useHasFeature } from '@/hooks/useChains'
 import TxNoteForm from '@/features/tx-notes/public/components/TxNoteForm'
-import { encodeTxNote } from '@/features/tx-notes/public/utils/encodeTxNote'
+import { useWorkspaceNote } from '@/features/tx-notes/public/hooks/useWorkspaceNote'
+import { useWorkspaceNoteDraft } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 import { SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
 import { withSlot } from '@/components/tx-flow/slots/withSlot'
+import useIsCounterfactualSafe from '@/features/counterfactual/public/hooks/useIsCounterfactualSafe'
 
 const TxNote = (): ReactElement => {
-  const { txOrigin, setTxOrigin } = useContext(SafeTxContext)
   const { txDetails, isCreation } = useContext(TxFlowContext)
+  const { setDraft } = useWorkspaceNoteDraft()
 
-  const onNoteChange = useCallback(
-    (note: string) => {
-      setTxOrigin(encodeTxNote(note, txOrigin))
-    },
-    [setTxOrigin, txOrigin],
-  )
-
-  return <TxNoteForm isCreation={isCreation} onChange={onNoteChange} txDetails={txDetails} />
+  return <TxNoteForm isCreation={isCreation} onChange={setDraft} txDetails={txDetails} />
 }
 
 const useShouldRegisterSlot = () => {
   const { txDetails, isCreation } = useContext(TxFlowContext)
+  const { note: workspaceNote } = useWorkspaceNote(txDetails)
+  const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
+  const isCounterfactualSafe = useIsCounterfactualSafe()
 
-  return isCreation || !!txDetails?.note
+  // CGW rejects public notes, and an undeployed Safe deploys and executes without a proposal for a Workspace note
+  const canWriteNote = isCreation && isWorkspaceNotes && !isCounterfactualSafe
+
+  return canWriteNote || !!txDetails?.note || !!workspaceNote
 }
 
 const TxNoteSlot = withSlot({
@@ -33,5 +35,7 @@ const TxNoteSlot = withSlot({
   id: 'txNote',
   useSlotCondition: useShouldRegisterSlot,
 })
+
+export { TxNote as _TxNote }
 
 export default TxNoteSlot

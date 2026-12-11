@@ -1,10 +1,20 @@
 import { Typography } from '@safe-global/views/components/ui/typography'
+import AllowlistChangeChip, {
+  type AllowlistChangeChipProps,
+} from '@safe-global/views/features/spaces/components/Policies/components/AllowlistChangeChip'
 import { getPolicyLabel, getPolicySummary } from '../../utils/policyLabel'
 import { getPolicyIcon } from '../../utils/policyIcon'
 import type { Policy } from '../../types'
 
-const PolicyRule = ({ policy }: { policy: Policy }) => {
+export type PolicyRuleProps = {
+  policy: Policy
+  /** The change an allowlist is in, tagged beside its name; unset while it is in none. */
+  change?: AllowlistChangeChipProps
+}
+
+const PolicyRule = ({ policy, change }: PolicyRuleProps) => {
   const Icon = getPolicyIcon(policy.type)
+  const summary = getPolicySummary(policy)
 
   return (
     <div className="flex items-center gap-3">
@@ -16,10 +26,14 @@ const PolicyRule = ({ policy }: { policy: Policy }) => {
         <Typography variant="paragraph-bold" className="truncate">
           {getPolicyLabel(policy)}
         </Typography>
-        <Typography variant="paragraph-small" className="truncate text-muted-foreground">
-          {getPolicySummary(policy)}
-        </Typography>
+        {summary && (
+          <Typography variant="paragraph-small" className="truncate text-muted-foreground">
+            {summary}
+          </Typography>
+        )}
       </div>
+
+      {change && <AllowlistChangeChip {...change} />}
     </div>
   )
 }

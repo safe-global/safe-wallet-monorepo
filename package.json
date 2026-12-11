@@ -30,8 +30,9 @@
     "toml@^3.0.0": "^5.0.1",
     "nanoid@^4.0.0": "^5.1.16",
     "joi@17.9.1": "^17.13.9",
-    "ws@7.4.6": "^7.5.13",
-    "ws@8.20.1": "^8.22.1",
+    "ws@7.4.6": "^7.5.14",
+    "ws@8.20.1": "^8.23.0",
+    "ws@8.21.0": "^8.23.0",
     "uuid@11.0.3": "^11.1.1",
     "tmp@^0.0.33": "^0.2.7",
     "serialize-javascript@^6.0.1": "^7.1.4",
@@ -55,29 +56,26 @@
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
-    "@storybook/builder-webpack5": "^10.6.6",
-    "@storybook/react": "^10.6.6",
     "@types/node": "^22.13.1",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.1-rc",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "husky": "^9.1.6",
-    "knip": "^5.0.0",
+    "knip": "^6.50.0",
     "lint-staged": "^16.2.7",
     "msw": "^2.7.3",
     "prettier": "^3.9.10",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "storybook": "^10.6.6",
-    "turbo": "^2.11.10",
-    "typescript": "~5.9.2"
+    "turbo": "^2.11.10"
   },
   "dependenciesMeta": {
     "next": {
       "built": true
     }
   },
-  "packageManager": "yarn@4.14.1+sha512.64df448055b2d37ba269d7db535a469b8da93f8ef1140c25fd7a83c00a8fbaacb214ca0e02553b92a2c54cef78bb67d0b4817fab02001df0e24fac0faccc3b42",
+  "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba",
   "dependencies": {
     "@yarnpkg/types": "^4.0.1"
   },

@@ -2,7 +2,7 @@ import { selectUndeployedSafe } from '@/features/counterfactual/public/store/und
 import { useEffect } from 'react'
 import { useRouter } from 'next/router'
 import useSafeInfo from '@/hooks/useSafeInfo'
-import { initSafeSDK, setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import { initSafeSDK, SafeSDKUnavailableError, setSafeSDK, setSafeSDKInitError } from '@/hooks/coreSDK/safeCoreSDK'
 import { trackError } from '@/services/exceptions'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import { useAppDispatch, useAppSelector } from '@/store'
@@ -12,6 +12,8 @@ import { getRpcErrorContext } from '@/hooks/wallets/rpcEndpointInfo'
 import { parsePrefixedAddress, sameAddress } from '@safe-global/utils/utils/addresses'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { useChain } from '@/hooks/useChains'
+
+const CONNECTION_ERROR_MESSAGE = 'Error connecting to the blockchain. Please try reloading the page.'
 
 export const useInitSafeCoreSDK = () => {
   const { safe, safeLoaded } = useSafeInfo()
@@ -25,6 +27,8 @@ export const useInitSafeCoreSDK = () => {
   const undeployedSafe = useAppSelector((state) => selectUndeployedSafe(state, safe.chainId, address))
 
   useEffect(() => {
+    setSafeSDKInitError(undefined)
+
     if (!safeLoaded || !web3ReadOnly || !sameAddress(address, safe.address.value)) {
       // If we don't reset the SDK, a previous Safe could remain in the store
       setSafeSDK(undefined)
@@ -50,6 +54,8 @@ export const useInitSafeCoreSDK = () => {
       .then((safeSDK) => {
         if (cancelled) return
         setSafeSDK(safeSDK)
+        // Reviews wait for the SDK, so without this they wait forever (e.g. an unrecognized master copy)
+        if (!safeSDK) setSafeSDKInitError(new SafeSDKUnavailableError())
       })
       .catch((_e) => {
         if (cancelled) return
@@ -59,9 +65,10 @@ export const useInitSafeCoreSDK = () => {
         setSafeSDK(undefined)
 
         const e = asError(_e)
+        setSafeSDKInitError(new SafeSDKUnavailableError(CONNECTION_ERROR_MESSAGE))
         dispatch(
           showNotification({
-            message: 'Error connecting to the blockchain. Please try reloading the page.',
+            message: CONNECTION_ERROR_MESSAGE,
             groupKey: 'core-sdk-init-error',
             variant: 'error',
             detailedMessage: e.message,

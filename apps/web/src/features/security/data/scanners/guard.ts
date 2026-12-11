@@ -1,6 +1,7 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { ContractVersions, KnownContracts, type SupportedNetworks } from '@gnosis.pm/zodiac'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import type { SecurityScanner } from './types'
 import { HIGH_VALUE_THRESHOLD_USD, getSeverityFromScore } from '../../public/constants'
 
@@ -41,29 +42,36 @@ const nameSuggestsHypernativeGuard = (name?: string | null): boolean => {
 /**
  * Two-layer trust detection:
  * Layer 1: Name-based matching from CGW API enrichment
- * Layer 2: Address-based matching against Zodiac guard deployments
+ * Layer 2: Address-based matching against Zodiac and SafePolicyGuard deployments
  */
-const isTrustedGuard = (name: string | null | undefined, chainId: string, address: string): boolean => {
+const isTrustedGuard = (
+  name: string | null | undefined,
+  chainId: string,
+  address: string,
+  chainSupportsRecipientAllowlist: boolean,
+): boolean => {
   // Layer 1: API-provided name
   if (name) {
     const lower = name.toLowerCase()
     if (TRUSTED_GUARD_NAMES.some((trusted) => lower.includes(trusted))) return true
   }
 
-  // Layer 2: Known Zodiac guard deployment addresses
-  return isKnownZodiacGuard(chainId, address)
+  // Layer 2: Known Zodiac and SafePolicyGuard deployment addresses
+  return (
+    isKnownZodiacGuard(chainId, address) || (chainSupportsRecipientAllowlist && isPolicyGuardOnChain(chainId, address))
+  )
 }
 
 export const guardScanner: SecurityScanner = {
   id: 'guard',
   scan: async (ctx) => {
-    const { guard, chainId, chainSupportsHypernative } = ctx
+    const { guard, chainId, chainSupportsHypernative, chainSupportsRecipientAllowlist } = ctx
     const now = new Date().toISOString()
 
     const hasGuard = guard !== null && guard.value !== ZERO_ADDRESS
 
     // Tier 1: Untrusted guard detected
-    if (hasGuard && !isTrustedGuard(guard.name, chainId, guard.value)) {
+    if (hasGuard && !isTrustedGuard(guard.name, chainId, guard.value, chainSupportsRecipientAllowlist)) {
       const score = 30
       const guardLabel = guard.name || guard.value
       return {
@@ -82,7 +90,7 @@ export const guardScanner: SecurityScanner = {
     }
 
     // Tier 2: Known trusted guard
-    if (hasGuard && isTrustedGuard(guard.name, chainId, guard.value)) {
+    if (hasGuard && isTrustedGuard(guard.name, chainId, guard.value, chainSupportsRecipientAllowlist)) {
       const score = 100
       const isHypernative = nameSuggestsHypernativeGuard(guard.name)
       return {

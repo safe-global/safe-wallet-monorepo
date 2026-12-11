@@ -16,6 +16,8 @@ export class AssetsPage {
   readonly tokenRows: Locator
   /** "N tokens selected" counter in the hide-tokens bar. */
   readonly selectedTokensCount: Locator
+  /** The "Total tokens value" heading and the figure under it. */
+  readonly totalValue: Locator
   readonly saveHiddenTokensButton: Locator
   readonly cancelHiddenTokensButton: Locator
   readonly deselectAllButton: Locator
@@ -38,6 +40,7 @@ export class AssetsPage {
       .getByRole('table')
       .getByRole('row')
       .filter({ has: page.getByTestId('token-symbol') })
+    this.totalValue = page.getByText('Total tokens value').locator('..')
     this.selectedTokensCount = page.getByTestId('hidden-token-count')
     this.saveHiddenTokensButton = page.getByRole('button', { name: 'Save', exact: true })
     this.cancelHiddenTokensButton = page.getByRole('button', { name: 'Cancel', exact: true })

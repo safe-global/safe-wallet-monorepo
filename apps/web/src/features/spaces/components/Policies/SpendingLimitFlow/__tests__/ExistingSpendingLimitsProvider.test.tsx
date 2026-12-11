@@ -9,8 +9,8 @@ import { listenerMiddlewareInstance, makeStore } from '@/store'
 import { chainBuilder } from '@/tests/builders/chains'
 import { useHasFeature } from '@/hooks/useChains'
 import { getReadOnlyProvider } from '@/hooks/wallets/getReadOnlyProvider'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
-import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { Errors, logError } from '@/services/exceptions'
 import { addressExBuilder, extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { spendingLimitStateBuilder } from '@/tests/builders/spendingLimits'
@@ -18,8 +18,8 @@ import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { ExistingSpendingLimitsProvider, useExistingSpendingLimits } from '../ExistingSpendingLimitsProvider'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 jest.mock('@/features/spending-limits/services/spendingLimitLoader', () => ({

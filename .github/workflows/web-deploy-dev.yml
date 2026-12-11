@@ -1,4 +1,4 @@
-name: Web Deploy to dev/staging
+name: Web Deploy to dev and previews
 
 on:
   pull_request:
@@ -6,13 +6,20 @@ on:
   push:
     branches:
       - dev
-      - main
     paths:
       - apps/web/**
       - packages/**
 
+  # Web release 2 calls it for every push to a release branch, which gets a preview like a PR.
+  workflow_call:
+    outputs:
+      preview-url:
+        description: The preview URL of the release branch
+        value: ${{ jobs.deploy.outputs.preview-url }}
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A fixed name, because in a called workflow github.workflow is the name of the caller.
+  group: web-deploy-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
@@ -42,7 +49,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
 
       - uses: $/.github/actions/yarn
-        # Pushes build what goes to dev/staging, so only pull request previews use the caches.
+        # Pushes build dev and release previews, so only pull request previews use the caches.
         with:
           cache: ${{ github.event_name == 'pull_request' }}
 
@@ -122,7 +129,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
 
       - uses: $/.github/actions/yarn
-        # Pushes build what goes to dev/staging, so only pull request previews use the caches.
+        # Pushes build dev and release previews, so only pull request previews use the caches.
         with:
           cache: ${{ github.event_name == 'pull_request' }}
 
@@ -147,7 +154,12 @@ jobs:
       pull-requests: write
       id-token: write
 
-    name: Deploy to dev/staging
+    name: Deploy
+
+    outputs:
+      preview-url: >-
+        ${{ steps.extract_branch.outputs.slug &&
+        format('https://{0}--walletweb.review.5afe.dev', steps.extract_branch.outputs.slug) || '' }}
 
     steps:
       # This job also runs when a build failed, so that the PR comment below reports the failure
@@ -170,19 +182,13 @@ jobs:
           path: apps/web/out/storybook
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
-          # Pull request previews use their own role, which can only write previews.
-          role-to-assume: ${{ github.event_name == 'pull_request' && secrets.AWS_PREVIEW_ROLE || secrets.AWS_ROLE }}
+          # PR and release branch previews use their own role, which can only write previews.
+          role-to-assume: >-
+            ${{ (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/release/'))
+            && secrets.AWS_PREVIEW_ROLE || secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
-
-      # Staging
-      - name: Deploy to the staging S3
-        if: startsWith(github.ref, 'refs/heads/main')
-        env:
-          BUCKET: s3://${{ secrets.AWS_STAGING_BUCKET_NAME }}/current
-        working-directory: apps/web
-        run: bash  ./scripts/github/s3_upload.sh
 
       # Dev
       - name: Deploy to the dev S3
@@ -199,9 +205,20 @@ jobs:
         id: extract_branch
         uses: $/.github/actions/branch-slug
 
-      # Deploy to S3
-      - name: Deploy PR branch
+      # A PR branch named like release-1.2.3-web would overwrite the preview that QA tests.
+      - name: Refuse the preview slug of a release branch
         if: github.event.number
+        env:
+          SLUG: ${{ steps.extract_branch.outputs.slug }}
+        run: |
+          if [[ "$SLUG" =~ ^release-[0-9]+-[0-9]+-[0-9]+-web$ ]]; then
+            echo "::error::The preview $SLUG belongs to a release branch. Rename the PR branch."
+            exit 1
+          fi
+
+      # Deploy to S3
+      - name: Deploy PR or release branch
+        if: github.event.number || startsWith(github.ref, 'refs/heads/release/')
         env:
           BUCKET: s3://${{ secrets.AWS_REVIEW_BUCKET_NAME }}/walletweb/${{ steps.extract_branch.outputs.slug }}
         working-directory: apps/web
@@ -226,13 +243,14 @@ jobs:
             ## Branch preview
             ❌  Deploy failed!
 
-  # Datadog DORA deployment event for the dev and staging deploys (not PR previews),
+  # Datadog DORA deployment event for the dev deploy (not PR or release previews),
   # with the run commit so Datadog can compute change lead time. Production is sent
   # from safe-production-promotions. Inline because this repo is public and cannot
   # call the private reusable workflows. Best-effort: a failure only warns.
   dora:
     needs: deploy
-    if: github.event_name == 'push' && needs.deploy.result == 'success'
+    if: >-
+      github.event_name == 'push' && github.ref_name == 'dev' && needs.deploy.result == 'success'
     runs-on: ubuntu-26.04-arm
     permissions:
       actions: read
@@ -241,8 +259,7 @@ jobs:
         env:
           DD_API_KEY: ${{ secrets.DD_API_KEY_DORA }}
           GH_TOKEN: ${{ github.token }}
-          # main deploys to staging, dev to dev (see the S3 steps in the deploy job).
-          DEPLOY_ENV: ${{ github.ref_name == 'main' && 'staging' || 'dev' }}
+          DEPLOY_ENV: dev
           JOBS_API: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
           REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}

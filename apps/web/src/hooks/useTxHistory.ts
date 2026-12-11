@@ -4,7 +4,7 @@ import { useAppSelector } from '@/store'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import { selectTxHistory } from '@/store/txHistorySlice'
 import useSafeInfo from './useSafeInfo'
-import { fetchFilteredTxHistory, useTxFilter } from '@/utils/tx-history-filter'
+import { fetchFilteredTxHistory, useSupportedTxFilter } from '@/utils/tx-history-filter'
 import { getTxHistory } from '@/services/transactions'
 import { selectSettings } from '@/store/settingsSlice'
 import { useHasFeature } from './useChains'
@@ -20,7 +20,7 @@ const useTxHistory = (
 } => {
   // The latest page of the history is always in the store
   const historyState = useAppSelector(selectTxHistory)
-  const [filter] = useTxFilter()
+  const [filter] = useSupportedTxFilter()
   const { hideSuspiciousTransactions } = useAppSelector(selectSettings)
   const hasDefaultTokenlist = useHasFeature(FEATURES.DEFAULT_TOKENLIST)
   const hideUntrustedTxs = (hasDefaultTokenlist && hideSuspiciousTransactions) ?? true

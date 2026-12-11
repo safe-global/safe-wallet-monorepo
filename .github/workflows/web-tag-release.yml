@@ -1,147 +1,76 @@
-name: Web Tag, Release & Deploy
+name: 'Web release 3: Publish'
+run-name: Publish ${{ github.ref_name }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
+# Ships the commit that QA signed off on a release/X.Y.Z-web branch. Run it from that branch
+# ("Use workflow from"). It builds and attests the production build, creates the signed tag and
+# the GitHub release, uploads the build and hands it over to infra.
 on:
-  pull_request_target:
-    branches:
-      - main
-    types: [closed]
-    paths:
-      - apps/web/**
-      - packages/**
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'The commit QA signed off: its hash (7+ characters) or its GitHub commit URL'
+        required: true
+        type: string
+      dry_run:
+        description: 'Build and attest only: stop before the tag, the GitHub release and the deploy'
+        required: false
+        type: boolean
+        default: false
 
 permissions: {}
 
+concurrency:
+  group: web-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  tag:
-    # Allow merged PRs (normal flow) and auto-closed release branch PRs (direct push to main)
-    if: >-
-      github.event.pull_request.merged == true ||
-      (github.event.action == 'closed' &&
-       startsWith(github.event.pull_request.head.ref, 'release') &&
-       github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      actions: write
-      contents: write
+  # Holds no secrets, so it refuses a wrong run before anything is built.
+  check:
     runs-on: ubuntu-26.04-arm
+    permissions:
+      actions: read
+      contents: read
     outputs:
-      version: ${{ steps.version.outputs.version }}
-      version_number: ${{ steps.version.outputs.version_number }}
-      changelog: ${{ steps.extract_changelog.outputs.changelog }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      previous_tag: ${{ steps.check.outputs.previous_tag }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
-          ref: main
-          fetch-depth: 0
-          token: ${{ secrets.RELEASE_BOT_TOKEN }}
+          persist-credentials: false
 
-      - name: Import GPG key
-        uses: crazy-max/ghaction-import-gpg@v7.0.0
-        with:
-          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
-          passphrase: ${{ secrets.GPG_PASSPHRASE }}
-          git_user_signingkey: true
-          git_tag_gpgsign: true
-          git_config_global: true
-          git_committer_name: 'GH Signer Bot'
-          git_committer_email: 'gh-signer-bot@safe.global'
-
-      - name: Verify PR commits are in main
-        if: github.event.pull_request.merged != true
+      - name: Check the branch, the commit, the tag and step 2
+        id: check
         env:
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if git merge-base --is-ancestor "$PR_HEAD_SHA" HEAD; then
-            echo "PR head commit is in main - proceeding"
-          else
-            echo "::error::PR head commit is NOT in main - aborting"
-            exit 1
-          fi
-
-      - name: Extract version
-        id: version
-        run: |
-          NEW_VERSION=$(node -p 'require("./apps/web/package.json").version')
-          echo "version=web-v$NEW_VERSION" >> $GITHUB_OUTPUT
-          echo "version_number=$NEW_VERSION" >> $GITHUB_OUTPUT
-
-      - name: Create a git tag
-        if: steps.version.outputs.version
-        run: git tag -s ${{ steps.version.outputs.version }} -m "${{ steps.version.outputs.version }}" && git push --tags
-
-      - name: Trigger Docker Hub release
-        if: steps.version.outputs.version
-        run: gh workflow run web-deploy-dockerhub.yml -f tag=${{ steps.version.outputs.version }}
-        env:
+          COMMIT: ${{ inputs.commit }}
           GH_TOKEN: ${{ github.token }}
-
-      - name: Extract changelog from PR body
-        id: extract_changelog
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          # Extract only the changelog section from the PR body
-          # Remove everything from "## 📋 QA Checklist" onwards
-          # Using environment variable to avoid code injection
+          result=$(bash apps/web/scripts/release/web-release.sh check \
+            "$GITHUB_REF_NAME" "$COMMIT" "$GITHUB_SHA")
+          echo "$result" >> "$GITHUB_OUTPUT"
+          echo "$result"
 
-          # Extract content between release header and QA checklist
-          CHANGELOG=$(echo "$PR_BODY" | sed -n '/^## 🚀 Release/,/^## 📋 QA Checklist/p' | sed '$d')
-
-          # Save to output
-          {
-            echo 'changelog<<CHANGELOG_EOF'
-            echo "$CHANGELOG"
-            echo 'CHANGELOG_EOF'
-          } >> $GITHUB_OUTPUT
-
-  release-deploy:
-    needs: tag
-    permissions:
-      attestations: write
-      contents: write
-      id-token: write
-      pull-requests: write
+  # Holds no release secrets and no OIDC token, because the build runs dependency code.
+  build:
+    needs: check
     runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+    env:
+      ARCHIVE: ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}.tar.gz
+      CHECKSUM_FILE: >-
+        ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}-sha256-checksum.txt
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
-          ref: main
-          fetch-depth: 0
-          token: ${{ secrets.RELEASE_BOT_TOKEN }}
-
-      - name: Import GPG key
-        uses: crazy-max/ghaction-import-gpg@v7.0.0
-        with:
-          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
-          passphrase: ${{ secrets.GPG_PASSPHRASE }}
-          git_user_signingkey: true
-          git_commit_gpgsign: true
-          git_config_global: true
-          git_committer_name: 'GH Signer Bot'
-          git_committer_email: 'gh-signer-bot@safe.global'
-
-      - name: Create GitHub release (draft)
-        if: needs.tag.outputs.version
-        uses: softprops/action-gh-release@v3.0.4
-        id: create_release
-        with:
-          draft: true
-          prerelease: false
-          name: ${{ needs.tag.outputs.version }}
-          tag_name: ${{ needs.tag.outputs.version }}
-          body: |
-            ${{ needs.tag.outputs.changelog }}
-
-            [🔗 IPFS release](
-            https://github.com/5afe/safe-wallet-ipfs/releases/tag/v${{ needs.tag.outputs.version_number }})
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+          persist-credentials: false
 
       - uses: $/.github/actions/yarn
-        # This job holds the OIDC deploy credentials, so it must not run files from a cache.
+        # This build goes to production, so it must not run files from a cache.
         with:
           cache: 'false'
 
@@ -203,51 +132,224 @@ jobs:
           prod: ${{ true }}
           cache: 'false'
 
-      - name: Add SRI to scripts
-        run: node ./scripts/integrity-hashes.cjs
+      - name: Create archive and checksum
         working-directory: apps/web
+        run: |
+          tar -czf "$ARCHIVE" out
+          sha256sum "$ARCHIVE" > "$CHECKSUM_FILE"
 
-      - name: Create archive
-        run: tar -czf "${{ github.event.repository.name }}-${{ needs.tag.outputs.version }}".tar.gz out
-        working-directory: apps/web
+      - name: Upload the release build
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-build
+          path: |
+            apps/web/${{ env.ARCHIVE }}
+            apps/web/${{ env.CHECKSUM_FILE }}
+          retention-days: 7
+          if-no-files-found: error
+
+  # Holds the OIDC token for the attestation, and runs no dependency code.
+  attest:
+    needs: [check, build]
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+    env:
+      ARCHIVE: ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}.tar.gz
+      CHECKSUM_FILE: >-
+        ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}-sha256-checksum.txt
+
+    steps:
+      - name: Download the release build
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-build
+
+      - name: Check the archive
+        run: sha256sum --check "$CHECKSUM_FILE"
 
       - name: Generate artifact attestation
         uses: actions/attest@v4.2.2
         with:
-          subject-path: apps/web/${{ github.event.repository.name }}-${{ needs.tag.outputs.version }}.tar.gz
+          subject-path: ${{ env.ARCHIVE }}
 
-      - name: Create checksum
-        run: sha256sum "${{ github.event.repository.name }}-${{ needs.tag.outputs.version }}".tar.gz > "${{ github.event.repository.name }}-${{ needs.tag.outputs.version }}-sha256-checksum.txt"
+      - name: Report the dry run
+        if: inputs.dry_run
+        run: |
+          echo "Dry run: built and attested ${GITHUB_SHA:0:7} as $ARCHIVE. Nothing was published." |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Starts with the publish job, which then waits for the approval.
+  request-approval:
+    needs: [check, attest]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
+
+      - name: Ask for the approval on Slack
+        continue-on-error: true
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_CHANNEL: '#topic-wallet-releases'
+          TAG: ${{ needs.check.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash apps/web/scripts/release/release-slack.sh post \
+            "⏳ *$TAG* · built and attested, waiting for approval to publish" \
+            "<$RUN_URL|Review deployments → Approve and deploy>"
+
+  publish:
+    needs: [check, attest]
+    if: ${{ !inputs.dry_run }}
+    environment: web-release
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      actions: write # starts the Docker image workflow
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      TAG: ${{ needs.check.outputs.tag }}
+      ARCHIVE: ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}.tar.gz
+      CHECKSUM_FILE: >-
+        ${{ github.event.repository.name }}-${{ needs.check.outputs.tag }}-sha256-checksum.txt
+
+    steps:
+      # Keeps the job's token for the tag push. This job runs no dependency code.
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      # The approval can come long after the start, and a push meanwhile means something is off.
+      - name: Check the release again after the approval
+        env:
+          COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash apps/web/scripts/release/web-release.sh check \
+            "$GITHUB_REF_NAME" "$COMMIT" "$GITHUB_SHA"
+
+      - name: Download the release build
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-build
+          path: apps/web
+
+      # S3 gets exactly the files of the attested archive.
+      - name: Unpack the release build
         working-directory: apps/web
+        run: |
+          sha256sum --check "$CHECKSUM_FILE"
+          tar -xzf "$ARCHIVE"
 
-      - name: Upload archive as release asset
-        uses: shogo82148/actions-upload-release-asset@v1.10.7
+      - name: Import GPG key
+        uses: crazy-max/ghaction-import-gpg@v7.0.0
         with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: apps/web/${{ github.event.repository.name }}-${{ needs.tag.outputs.version }}.tar.gz
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+          git_user_signingkey: true
+          git_tag_gpgsign: true
+          git_config_global: true
+          git_committer_name: 'GH Signer Bot'
+          git_committer_email: 'gh-signer-bot@safe.global'
 
-      - name: Upload checksum as release asset
-        uses: shogo82148/actions-upload-release-asset@v1.10.7
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: apps/web/${{ github.event.repository.name }}-${{ needs.tag.outputs.version }}-sha256-checksum.txt
+      - name: Create the signed tag
+        run: |
+          # The check job made sure that an existing tag points to this commit.
+          if git ls-remote --exit-code origin "refs/tags/$TAG" > /dev/null; then
+            echo "$TAG exists already on this commit, so this is a re-run."
+          else
+            git tag -s "$TAG" -m "$TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$TAG"
+          fi
+
+      - name: Create the draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            ipfs_release="https://github.com/5afe/safe-wallet-ipfs/releases/tag/v$VERSION"
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --generate-notes \
+              ${PREVIOUS_TAG:+--notes-start-tag "$PREVIOUS_TAG"} \
+              --notes "[🔗 IPFS release]($ipfs_release)"
+          fi
+          gh release upload "$TAG" "apps/web/$ARCHIVE" "apps/web/$CHECKSUM_FILE" --clobber
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
 
-      # Script to upload release files
       - name: Upload release build files for production
         env:
-          BUCKET: s3://${{ secrets.AWS_STAGING_BUCKET_NAME }}/releases/${{ needs.tag.outputs.version }}
-          CHECKSUM_FILE: ${{ github.event.repository.name }}-${{ needs.tag.outputs.version }}-sha256-checksum.txt
+          BUCKET: >-
+            s3://${{ secrets.AWS_STAGING_BUCKET_NAME }}/releases/${{ needs.check.outputs.tag }}
         run: bash ./scripts/github/s3_upload.sh
         working-directory: apps/web
 
-      # Fail-open like the hook it replaced: a promotion-dispatch problem must not block
-      # the release publish and back-merge steps below.
+      - name: Start the Docker image build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run web-deploy-dockerhub.yml -f tag="$TAG"
+
+      # Another release can publish while this one waits for its approval, so ask again now.
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          info=$(bash apps/web/scripts/release/web-release.sh tag-info "$TAG")
+          latest=$(sed -n 's/^latest=//p' <<< "$info")
+          gh release edit "$TAG" --draft=false --latest="$latest"
+
+  # Runs third-party actions, so it has no release secrets. Infra gets the build only after the
+  # publish job succeeded, so a failed publish can run again first.
+  announce:
+    needs: [check, publish]
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: write # adds the Linear link to the GitHub release
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Mark the Linear "Wallet" release as Released (auto-generates release
+      # notes). Guarded so a Linear outage never fails a shipped release.
+      - name: Complete Linear release
+        id: linear_complete
+        continue-on-error: true
+        uses: linear/linear-release-action@v0.18.3
+        with:
+          access_key: ${{ secrets.LINEAR_ACCESS_KEY_WEB }}
+          command: complete
+          version: ${{ needs.check.outputs.version }}
+
+      - name: Link the Linear release notes
+        if: steps.linear_complete.outputs['release-url'] != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINEAR_URL: ${{ steps.linear_complete.outputs['release-url'] }}
+        run: |
+          notes=$(gh release view "$TAG" --json body --jq '.body')
+          gh release edit "$TAG" --notes "$notes"$'\n\n'"[Release notes in Linear]($LINEAR_URL)"
+
+      # Fail-open: a promotion-dispatch problem must not fail a published release.
       - name: Generate production promotion token
         id: promotions_token
         continue-on-error: true
@@ -258,7 +360,6 @@ jobs:
           repositories: ${{ secrets.PROMOTIONS_REPO }}
           permission-actions: write
 
-      # Script to prepare production deployments
       - name: Prepare deployment
         continue-on-error: true
         run: bash ./scripts/github/prepare_production_deployment.sh
@@ -266,154 +367,40 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.promotions_token.outputs.token }}
           PROMOTIONS_REPO: ${{ github.repository_owner }}/${{ secrets.PROMOTIONS_REPO }}
-          VERSION_TAG: ${{ needs.tag.outputs.version }}
-
-      - name: Create back-merge PR
-        continue-on-error: true
-        id: backmerge
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.tag.outputs.version }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          git config user.name "GH Signer Bot"
-          git config user.email "gh-signer-bot@safe.global"
-
-          # Fetch latest changes
-          git fetch origin main dev
-
-          # Create a branch for the back-merge PR
-          BRANCH_NAME="backmerge/main-to-dev-${VERSION}"
-          git checkout -B "$BRANCH_NAME" origin/dev
-
-          # Attempt to merge main into the branch
-          if git merge -S origin/main -m "chore: back-merge main to dev after release ${VERSION}"; then
-            git push origin "$BRANCH_NAME"
-
-            # Create PR body file to avoid shell interpolation issues
-            cat > /tmp/pr-body.md << EOF
-          ## Back-merge from main
-
-          This PR syncs changes from \`main\` back to \`dev\` after release ${VERSION}.
-
-          ✅ Clean merge - no conflicts detected.
-
-          🤖 *Created automatically by [Tag Release workflow](https://github.com/${REPO}/actions/runs/${RUN_ID})*
-          EOF
-
-            PR_URL=$(gh pr create \
-              --base dev \
-              --head "$BRANCH_NAME" \
-              --title "🔄 Back-merge main to dev after ${VERSION}" \
-              --body-file /tmp/pr-body.md \
-              | tail -n 1)
-
-            echo "✅ Back-merge PR created: $PR_URL"
-            echo "pr_url=$PR_URL" >> $GITHUB_OUTPUT
-            echo "has_conflicts=false" >> $GITHUB_OUTPUT
-          else
-            # Merge failed due to conflicts - abort and create PR with conflict note
-            git merge --abort
-            git checkout -B "$BRANCH_NAME" origin/dev
-            git push origin "$BRANCH_NAME"
-
-            # Create PR body file to avoid shell interpolation issues
-            cat > /tmp/pr-body.md << EOF
-          ## ⚠️ Back-merge from main - CONFLICTS DETECTED
-
-          This PR syncs changes from \`main\` back to \`dev\` after release ${VERSION}.
-
-          **Action Required:** Please resolve merge conflicts manually by merging \`main\` into this branch.
-
-          \`\`\`bash
-          git fetch origin
-          git checkout ${BRANCH_NAME}
-          git merge origin/main
-          # Resolve conflicts
-          git push
-          \`\`\`
-
-          🤖 *Created automatically by [Tag Release workflow](https://github.com/${REPO}/actions/runs/${RUN_ID})*
-          EOF
-
-            PR_URL=$(gh pr create \
-              --base dev \
-              --head "$BRANCH_NAME" \
-              --title "🔄 Back-merge main to dev after ${VERSION} (CONFLICTS)" \
-              --body-file /tmp/pr-body.md \
-              | tail -n 1)
-
-            echo "Back-merge PR created with conflicts: $PR_URL"
-            echo "pr_url=$PR_URL" >> $GITHUB_OUTPUT
-            echo "has_conflicts=true" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Publish GitHub release
-        if: needs.tag.outputs.version && success()
-        run: gh release edit ${{ needs.tag.outputs.version }} --draft=false
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
-      # Mark the Linear "Wallet" release as Released (auto-generates release
-      # notes). Guarded so a Linear outage never fails a shipped release.
-      - name: Complete Linear release
-        if: needs.tag.outputs.version && success()
-        id: linear_complete
-        continue-on-error: true
-        uses: linear/linear-release-action@v0.18.2
-        with:
-          access_key: ${{ secrets.LINEAR_ACCESS_KEY_WEB }}
-          command: complete
-          version: ${{ needs.tag.outputs.version_number }}
+          VERSION_TAG: ${{ needs.check.outputs.tag }}
 
       - name: Notify on Slack
         continue-on-error: true
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_CHANNEL: '#topic-wallet-releases'
+          RELEASE_URL: >-
+            ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.check.outputs.tag }}
           LINEAR_URL: ${{ steps.linear_complete.outputs['release-url'] }}
         run: |
-          if [ -z "$SLACK_WEBHOOK_URL" ]; then
-            echo "No Slack webhook configured, skipping notification"
-            exit 0
-          fi
+          bash apps/web/scripts/release/release-slack.sh post \
+            "✅ *$TAG* · published, ready to go live" \
+            "<$RELEASE_URL|View release on GitHub>" \
+            "${LINEAR_URL:+<$LINEAR_URL|View release in Linear>}"
 
-          VERSION="${{ needs.tag.outputs.version }}"
-          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${{ needs.tag.outputs.version }}"
-          BACKMERGE_PR_URL="${{ steps.backmerge.outputs.pr_url }}"
-          HAS_CONFLICTS="${{ steps.backmerge.outputs.has_conflicts }}"
-          LINEAR_LINK=""
-          if [ -n "$LINEAR_URL" ]; then
-            LINEAR_LINK="<$LINEAR_URL|View release in Linear>"
-          fi
+  # Reports a failed job on Slack, so that a stopped release does not go unnoticed.
+  notify-failure:
+    needs: [check, build, attest, request-approval, publish, announce]
+    if: ${{ failure() }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
 
-          if [ -n "$BACKMERGE_PR_URL" ]; then
-            if [ "$HAS_CONFLICTS" = "true" ]; then
-              BACKMERGE_MSG="🔄 <$BACKMERGE_PR_URL|Back-merge PR> created (conflicts need resolution)"
-            else
-              BACKMERGE_MSG="🔄 <$BACKMERGE_PR_URL|Back-merge PR> created - please review and merge"
-            fi
-          else
-            BACKMERGE_MSG="_⚠️ Back-merge PR creation failed - manual action needed_"
-          fi
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
 
-          jq -n \
-            --arg version "$VERSION" \
-            --arg url "$RELEASE_URL" \
-            --arg backmerge "$BACKMERGE_MSG" \
-            --arg linear "$LINEAR_LINK" \
-            '{
-              channel: "#topic-wallet-releases",
-              text: ("✅ Safe Wallet " + $version + " ready for going live"),
-              blocks: [
-                {
-                  type: "section",
-                  text: {
-                    type: "mrkdwn",
-                    text: ("*Safe Wallet " + $version + " is ready for going live* ✅\n\n<" + $url + "|View Release on GitHub>" + (if $linear != "" then "\n" + $linear else "" end) + "\n\n" + $backmerge)
-                  }
-                }
-              ]
-            }' | curl -X POST "$SLACK_WEBHOOK_URL" \
-              -H 'Content-Type: application/json' \
-              -d @-
+      - name: Notify on Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash apps/web/scripts/release/release-slack.sh run-failure

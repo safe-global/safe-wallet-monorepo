@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/react'
 import { AppRoutes } from '@/config/routes'
 import { createMockContext } from '@/features/security/public/utils/test-helpers'
 import type { ScanResult } from '@/features/security/public/types'
+import { securityServices } from '@/features/security/public/services/securityServices'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import SecurityDrawerChecks from './SecurityDrawerChecks'
 
 jest.mock('next/link', () => {
@@ -112,6 +114,23 @@ describe('SecurityDrawerChecks', () => {
     it('shows no Update link when the contract version is current', () => {
       render(<SecurityDrawerChecks {...baseProps} />)
       expect(within(getSummaryCard()).queryByRole('link', { name: /update/i })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('transaction guard', () => {
+    it('should, when the Safe has the SafePolicyGuard that the setup installs, show the transaction guard as active', async () => {
+      const scanContext = createMockContext({
+        chainId: '1',
+        guard: { value: getPolicyGuardAddress('1') ?? '', name: null },
+        chainSupportsRecipientAllowlist: true,
+      })
+      const [guardScanner] = securityServices.scanners.filter(({ id }) => id === 'guard')
+      const results = { ...allClearResults, guard: await guardScanner.scan(scanContext) }
+
+      render(<SecurityDrawerChecks {...baseProps} scanContext={scanContext} results={results} />)
+
+      expect(screen.getByText('Transaction guard is active')).toBeInTheDocument()
+      expect(screen.queryByText('Transaction guard is unverified')).not.toBeInTheDocument()
     })
   })
 })

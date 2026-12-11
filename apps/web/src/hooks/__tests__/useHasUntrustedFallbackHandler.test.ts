@@ -2,10 +2,13 @@ import { renderHook } from '@/tests/test-utils'
 import { useHasUntrustedFallbackHandler } from '../useHasUntrustedFallbackHandler'
 import { useTWAPFallbackHandlerAddress } from '@/features/swap/public/hooks/useIsTWAPFallbackHandler'
 import useSafeInfo from '@/hooks/useSafeInfo'
+import * as chainHooks from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { faker } from '@faker-js/faker'
 import {
   getCompatibilityFallbackHandlerDeployment,
   getExtensibleFallbackHandlerDeployment,
+  getTokenCallbackHandlerDeployment,
 } from '@safe-global/safe-deployments'
 import { safeInfoBuilder } from '@/tests/builders/safe'
 // Imported directly from helpers to avoid circular deps in tests
@@ -30,6 +33,7 @@ describe('useHasUntrustedFallbackHandler', () => {
 
   afterEach(() => {
     jest.clearAllMocks()
+    jest.restoreAllMocks()
   })
 
   describe('should return `false`', () => {
@@ -70,6 +74,32 @@ describe('useHasUntrustedFallbackHandler', () => {
       const { result } = renderHook(() => useHasUntrustedFallbackHandler(extensibleFallbackHandlerAddress))
 
       expect(result.current).toBe(false)
+    })
+
+    it('if the provided fallback handler is the TokenCallbackHandler, which a recipient allowlist sets', () => {
+      const tokenCallbackHandlerAddress = getTokenCallbackHandlerDeployment({
+        network: '1',
+        version: '1.5.0',
+      })?.defaultAddress!
+      jest
+        .spyOn(chainHooks, 'useHasFeature')
+        .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+
+      const { result } = renderHook(() => useHasUntrustedFallbackHandler(tokenCallbackHandlerAddress))
+
+      expect(result.current).toBe(false)
+    })
+
+    it('should, when the chain has the recipient allowlist off, return true for the TokenCallbackHandler', () => {
+      const tokenCallbackHandlerAddress = getTokenCallbackHandlerDeployment({
+        network: '1',
+        version: '1.5.0',
+      })?.defaultAddress!
+      jest.spyOn(chainHooks, 'useHasFeature').mockReturnValue(false)
+
+      const { result } = renderHook(() => useHasUntrustedFallbackHandler(tokenCallbackHandlerAddress))
+
+      expect(result.current).toBe(true)
     })
 
     it('if the current Safe`s fallback handler is the official ExtensibleFallbackHandler', () => {

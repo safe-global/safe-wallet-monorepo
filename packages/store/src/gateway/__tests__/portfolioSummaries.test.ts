@@ -131,7 +131,9 @@ describe('portfolio summaries endpoints', () => {
           return new HttpResponse(null, { status: 204 })
         }),
       )
-      const portfolio = store.dispatch(portfoliosApi.endpoints.portfolioGetPortfolioV1.initiate({ address }))
+      const portfolio = store.dispatch(
+        portfoliosApi.endpoints.portfolioGetPortfolioV1.initiate({ address, chainIds: chainId }),
+      )
       const summaries = store.dispatch(
         portfolioSummariesRtkApi.endpoints.portfolioGetSummariesForMany.initiate({
           safes: [`${chainId}:${address}`],

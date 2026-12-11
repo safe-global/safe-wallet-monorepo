@@ -9,6 +9,7 @@ import ReviewTransaction, { type ReviewTransactionProps } from '../tx/ReviewTran
 import { ConfirmTxReceipt } from '../tx/ConfirmTxReceipt'
 import { ExecuteTxStep } from '../tx/ExecuteTxStep'
 import TxNote from '@/components/tx-flow/features/TxNote'
+import WorkspaceNoteDraftProvider from '@/features/tx-notes/public/components/WorkspaceNoteDraftProvider'
 import SignerSelect from '@/components/tx-flow/features/SignerSelect'
 import BalanceChanges from '@/components/tx-flow/features/BalanceChanges'
 import FeeCard from '@/components/tx-flow/features/FeeCard'
@@ -25,6 +26,8 @@ import { useTrackTimeSpent } from '@/components/tx/shared/tracking'
 import { SafeShieldProvider } from '@/features/safe-shield/public/components/SafeShieldProvider'
 import type { SubmitCallback, SubmitCallbackProps } from '@safe-global/views/components/tx-flow/types'
 import LedgerHashComparison from '@/features/ledger/public/components/LedgerHashComparison'
+import { useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 
 export type { SubmitCallback } from '@safe-global/views/components/tx-flow/types'
 export type SubmitCallbackWithData<T> = (args: SubmitCallbackProps & { data?: T }) => void
@@ -43,6 +46,8 @@ type TxFlowProps<T extends unknown> = {
   declared?: TxFlowProviderProps<T>['declared']
   ReviewTransactionComponent?: ComponentType<ReviewTransactionProps>
   eventCategory?: string
+  /** Prototype stories: opens the flow on a later step, with `initialData` filled */
+  initialStep?: number
 } & TxFlowContextType['txLayoutProps']
 
 /**
@@ -65,9 +70,11 @@ export const TxFlow = <T extends unknown>({
   declared,
   ReviewTransactionComponent = ReviewTransaction,
   eventCategory,
+  initialStep,
   ...txLayoutProps
 }: TxFlowProps<T>) => {
-  const { step, data, nextStep, prevStep } = useTxStepper(initialData, eventCategory)
+  const { step, data, nextStep, prevStep } = useTxStepper(initialData, eventCategory, initialStep)
+  const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
 
   const childrenArray = Array.isArray(children) ? children : [children]
   const [signedTxId, setSignedTxId] = useState<string>()
@@ -118,36 +125,39 @@ export const TxFlow = <T extends unknown>({
               onContinueToExecute={handleContinueToExecute}
             >
               <FeePayerProvider>
-                <TxFlowContent>
-                  {...childrenArray}
+                <WorkspaceNoteDraftProvider>
+                  <TxFlowContent>
+                    {...childrenArray}
 
-                  <ReviewTransactionComponent onSubmit={() => nextStep()}>
-                    <BalanceChanges />
-                    <FeeCard />
-                    <TxNote />
-                    <SignerSelect />
-                    <RiskConfirmation />
-                  </ReviewTransactionComponent>
+                    <ReviewTransactionComponent onSubmit={() => nextStep()}>
+                      {isWorkspaceNotes && <TxNote />}
+                      <BalanceChanges />
+                      <FeeCard />
+                      {!isWorkspaceNotes && <TxNote />}
+                      <SignerSelect />
+                      <RiskConfirmation />
+                    </ReviewTransactionComponent>
 
-                  {isReadyToExecute ? (
-                    <ExecuteTxStep />
-                  ) : (
-                    <ConfirmTxReceipt onSubmit={handleFlowSubmit}>
-                      <Counterfactual />
+                    {isReadyToExecute ? (
+                      <ExecuteTxStep />
+                    ) : (
+                      <ConfirmTxReceipt onSubmit={handleFlowSubmit}>
+                        <Counterfactual />
 
-                      <ComboSubmit>
-                        <Sign />
-                        <Execute />
-                        <ExecuteThroughRole />
-                        <Batching />
-                      </ComboSubmit>
+                        <ComboSubmit>
+                          <Sign />
+                          <Execute />
+                          <ExecuteThroughRole />
+                          <Batching />
+                        </ComboSubmit>
 
-                      <Propose />
-                    </ConfirmTxReceipt>
-                  )}
+                        <Propose />
+                      </ConfirmTxReceipt>
+                    )}
 
-                  {signedTxId && <ExecuteTxStep afterSigning />}
-                </TxFlowContent>
+                    {signedTxId && <ExecuteTxStep afterSigning />}
+                  </TxFlowContent>
+                </WorkspaceNoteDraftProvider>
               </FeePayerProvider>
               <LedgerHashComparison />
             </TxFlowProvider>

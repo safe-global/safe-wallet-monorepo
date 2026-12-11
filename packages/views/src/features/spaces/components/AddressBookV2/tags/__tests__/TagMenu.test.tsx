@@ -154,10 +154,10 @@ describe('TagMenu', () => {
       renderMenu({ actions })
 
       await open()
-      await typeAndCreate('Signer')
+      await typeAndCreate('Vendor!')
 
       expect(screen.getByTestId('tag-menu-error')).toHaveTextContent(
-        "'Signer' is added automatically and can't be used as a tag name",
+        'Tags can only contain letters, numbers, spaces and the characters - _ & /',
       )
       expect(actions.onCreate).not.toHaveBeenCalled()
     })
@@ -234,10 +234,10 @@ describe('TagMenu', () => {
       renderMenu({ actions })
 
       await open()
-      await rename('Vendor', 'Signer')
+      await rename('Vendor', 'Vendor!')
 
       expect(screen.getByRole('alert')).toHaveTextContent(
-        "'Signer' is added automatically and can't be used as a tag name",
+        'Tags can only contain letters, numbers, spaces and the characters - _ & /',
       )
       expect(actions.onRename).not.toHaveBeenCalled()
     })

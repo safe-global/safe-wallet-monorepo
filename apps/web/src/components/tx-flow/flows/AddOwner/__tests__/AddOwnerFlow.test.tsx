@@ -9,6 +9,8 @@ import { createMockSafeTransaction } from '@/tests/transactions'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { createAddOwnerTx } from '@/services/tx/tx-sender/create'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import type Safe from '@safe-global/protocol-kit'
 import AddOwnerFlow from '..'
 
 const SAFE_ADDRESS = fakerChecksummedAddress()
@@ -104,6 +106,7 @@ const getRecipientCard = () =>
 describe('AddOwnerFlow', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    setSafeSDK({} as Safe)
     jest.mocked(createAddOwnerTx).mockResolvedValue(createMockSafeTransaction({ to: SAFE_ADDRESS, data: '0x' }))
     server.use(
       http.post(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:safeAddress/preview`, () =>
@@ -120,6 +123,8 @@ describe('AddOwnerFlow', () => {
       ),
     )
   })
+
+  afterEach(() => setSafeSDK(undefined))
 
   it('keeps the address-poisoning warning and risk confirmation on the review step', async () => {
     const { user } = renderWithUserEvent(<AddOwnerFlow address={LOOKALIKE} />, { initialReduxState })

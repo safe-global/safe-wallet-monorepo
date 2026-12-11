@@ -272,6 +272,40 @@ const injectedRtkApi = api
         }),
         providesTags: ['transactions'],
       }),
+      spaceTransactionsProposeTransactionV1: build.mutation<
+        SpaceTransactionsProposeTransactionV1ApiResponse,
+        SpaceTransactionsProposeTransactionV1ApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/transactions/${queryArg.chainId}/${queryArg.safeAddress}/propose`,
+          method: 'POST',
+          body: queryArg.spaceProposeTransactionDto,
+        }),
+        invalidatesTags: ['transactions'],
+      }),
+      spaceTransactionsGetNotesV1: build.query<
+        SpaceTransactionsGetNotesV1ApiResponse,
+        SpaceTransactionsGetNotesV1ApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/transactions/notes`,
+          params: {
+            chainId: queryArg.chainId,
+            safeTxHashes: queryArg.safeTxHashes,
+          },
+        }),
+        providesTags: ['transactions'],
+      }),
+      spaceTransactionsDeleteNoteV1: build.mutation<
+        SpaceTransactionsDeleteNoteV1ApiResponse,
+        SpaceTransactionsDeleteNoteV1ApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/transactions/notes/${queryArg.chainId}/${queryArg.safeTxHash}`,
+          method: 'DELETE',
+        }),
+        invalidatesTags: ['transactions'],
+      }),
       policiesCreateConfigurationRequestV1: build.mutation<
         PoliciesCreateConfigurationRequestV1ApiResponse,
         PoliciesCreateConfigurationRequestV1ApiArg
@@ -578,6 +612,31 @@ export type SpaceTransactionsGetTransactionQueueV1ApiArg = {
   /** Space UUID */
   spaceId: string
 }
+export type SpaceTransactionsProposeTransactionV1ApiResponse =
+  /** status 200 The proposed transaction, with the outcome of its note */ SpaceProposedTransaction
+export type SpaceTransactionsProposeTransactionV1ApiArg = {
+  chainId: string
+  /** The Safe proposing the transaction */
+  safeAddress: string
+  /** Space UUID */
+  spaceId: string
+  spaceProposeTransactionDto: SpaceProposeTransactionDto
+}
+export type SpaceTransactionsGetNotesV1ApiResponse = /** status 200  */ WorkspaceNotesDto
+export type SpaceTransactionsGetNotesV1ApiArg = {
+  chainId: string
+  /** The safeTxHashes, comma-separated, at most 100 */
+  safeTxHashes: string
+  /** Space UUID */
+  spaceId: string
+}
+export type SpaceTransactionsDeleteNoteV1ApiResponse = unknown
+export type SpaceTransactionsDeleteNoteV1ApiArg = {
+  chainId: string
+  safeTxHash: string
+  /** Space UUID */
+  spaceId: string
+}
 export type PoliciesCreateConfigurationRequestV1ApiResponse =
   /** status 201  */ CreatePolicyConfigurationRequestResponse
 export type PoliciesCreateConfigurationRequestV1ApiArg = {
@@ -676,7 +735,7 @@ export type UpsertAddressBookItemsDto = {
 }
 export type SetContactTagsItem = {
   address: string
-  /** The full set of tag names for the contact. 'Workspace Safe' and 'Signer' aren't allowed, in any case */
+  /** The full set of tag names for the contact */
   tags: string[]
 }
 export type SetContactTagsDto = {
@@ -684,11 +743,9 @@ export type SetContactTagsDto = {
   items: SetContactTagsItem[]
 }
 export type CreateTagDto = {
-  /** 'Workspace Safe' and 'Signer' aren't allowed, in any case */
   name: string
 }
 export type RenameTagDto = {
-  /** 'Workspace Safe' and 'Signer' aren't allowed, in any case */
   name: string
 }
 export type AddressBookRequestItemDto = {
@@ -799,7 +856,7 @@ export type CreateSpaceSetupDto = {
   addressBookItems: AddressBookItem[]
   invites: (WalletInviteUserDto | EmailInviteUserDto)[]
   survey: SpaceSetupSurveyDto | null
-  /** Where the checkout returns to. Must be on an allowed redirect domain. */
+  /** Where the checkout returns to. Must be on an allowed redirect domain. A `{SPACE_ID}` in its query is replaced with the id of the Workspace, which a first setup does not know before the request. */
   returnUrl: string
 }
 export type SpaceSetupDto = {
@@ -845,6 +902,8 @@ export type SpaceAuditLogEntryDto = {
     | 'ADDRESS_BOOK_TAG_CREATED'
     | 'ADDRESS_BOOK_TAG_RENAMED'
     | 'ADDRESS_BOOK_TAG_DELETED'
+    | 'TRANSACTION_NOTE_CREATED'
+    | 'TRANSACTION_NOTE_DELETED'
   actorUserId: number
   /** Resolved (and masked) display string of the acting user. */
   actor: string
@@ -1030,9 +1089,13 @@ export type ChangeThreshold = {
 }
 export type DeleteGuard = {
   type: 'DELETE_GUARD'
+  /** The current guard of the Safe while the transaction is queued, otherwise null */
+  guard: AddressInfo | null
 }
 export type DeleteModuleGuard = {
   type: 'DELETE_MODULE_GUARD'
+  /** The current module guard of the Safe while the transaction is queued, otherwise null */
+  moduleGuard: AddressInfo | null
 }
 export type DisableModule = {
   type: 'DISABLE_MODULE'
@@ -1441,10 +1504,24 @@ export type Transaction = {
   safeAppInfo?: SafeAppInfo | null
   note?: string | null
 }
-export type TransactionQueuedItem = {
+export type WorkspaceNoteDto = {
+  chainId: string
+  safeTxHash: string
+  /** True when the Workspace plan does not include notes: text, author and createdAt are then null */
+  hidden: boolean
+  text: string | null
+  /** Null when the author is no longer an active member */
+  author: string | null
+  createdAt: string | null
+  /** True when the caller wrote the note */
+  isMine: boolean
+}
+export type SpaceTransactionQueuedItem = {
   type: 'TRANSACTION'
   transaction: Transaction
   conflictType: 'None' | 'HasNext' | 'End'
+  /** The Workspace note on this transaction, which only members of the Space can read. Not the public `transaction.note`. */
+  note: WorkspaceNoteDto | null
 }
 export type SpaceQueueSafe = {
   chainId: string
@@ -1498,7 +1575,7 @@ export type SpaceQueuedItemPage = {
   /** Queued items, keyed by Safe address and then by chain ID, each list in nonce order. */
   results: {
     [key: string]: {
-      [key: string]: (ConflictHeaderQueuedItem | LabelQueuedItem | TransactionQueuedItem)[]
+      [key: string]: (ConflictHeaderQueuedItem | LabelQueuedItem | SpaceTransactionQueuedItem)[]
     }
   }
   /** Space Safes whose queue is missing from this response because their Safe information could not be loaded or the Space exceeds the Safes one request can cover. */
@@ -1506,9 +1583,175 @@ export type SpaceQueuedItemPage = {
   /** Faceted counts of the queue read: each applies every filter but its own. The status counts skip the status filters (`status`, `conflicting`, `stale`); `safes`, `chains` and `signers` skip `safes`, `chainIds` and `signers`. The search narrows every count. */
   counts: SpaceQueueCounts
 }
+export type NativeToken = {
+  address: string
+  decimals: number
+  logoUri: string
+  name: string
+  symbol: string
+  type: 'NATIVE_TOKEN'
+}
+export type Erc20Token = {
+  address: string
+  decimals: number
+  logoUri: string
+  name: string
+  symbol: string
+  type: 'ERC20'
+}
+export type Erc721Token = {
+  address: string
+  decimals: number
+  logoUri: string
+  name: string
+  symbol: string
+  type: 'ERC721'
+}
+export type TransactionData = {
+  hexData?: string | null
+  dataDecoded?: DataDecoded | null
+  to: AddressInfo
+  value?: string | null
+  /** Operation type: 0 for CALL, 1 for DELEGATE */
+  operation: Operation
+  trustedDelegateCallTarget?: boolean | null
+  addressInfoIndex?: {
+    [key: string]: AddressInfo
+  } | null
+  tokenInfoIndex?: {
+    [key: string]: NativeToken | Erc20Token | Erc721Token
+  } | null
+}
+export type MultisigConfirmationDetails = {
+  signer: AddressInfo
+  signature?: string | null
+  submittedAt: number
+}
+export type MultisigExecutionDetails = {
+  type: 'MULTISIG'
+  submittedAt: number
+  nonce: number
+  safeTxGas: string
+  baseGas: string
+  gasPrice: string
+  gasToken: string
+  fee: string
+  payment: string
+  refundReceiver: AddressInfo
+  safeTxHash: string
+  executor?: AddressInfo | null
+  signers: AddressInfo[]
+  confirmationsRequired: number
+  confirmations: MultisigConfirmationDetails[]
+  rejectors: AddressInfo[]
+  gasTokenInfo?: (NativeToken | Erc20Token | Erc721Token) | null
+  trusted: boolean
+  proposer?: AddressInfo | null
+  proposedByDelegate?: AddressInfo | null
+}
+export type ModuleExecutionDetails = {
+  type: 'MODULE'
+  address: AddressInfo
+}
+export type SpaceProposedTransaction = {
+  txInfo:
+    | CreationTransactionInfo
+    | CustomTransactionInfo
+    | MultiSendTransactionInfo
+    | SettingsChangeTransaction
+    | TransferTransactionInfo
+    | SwapOrderTransactionInfo
+    | BridgeAndSwapTransactionInfo
+    | SwapTransactionInfo
+    | SwapTransferTransactionInfo
+    | TwapOrderTransactionInfo
+    | NativeStakingDepositTransactionInfo
+    | NativeStakingValidatorsExitTransactionInfo
+    | NativeStakingWithdrawTransactionInfo
+    | VaultDepositTransactionInfo
+    | VaultRedeemTransactionInfo
+  safeAddress: string
+  txId: string
+  executedAt?: number | null
+  txStatus: 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'AWAITING_CONFIRMATIONS' | 'AWAITING_EXECUTION'
+  txData?: TransactionData | null
+  detailedExecutionInfo?: (MultisigExecutionDetails | ModuleExecutionDetails) | null
+  txHash?: string | null
+  safeAppInfo?: SafeAppInfo | null
+  note?: string | null
+  /** The note saved with the proposal: null when none was sent, or when the transaction was proposed but its note could not be saved */
+  workspaceNote: WorkspaceNoteDto | null
+}
+export type NestedTransactionDto = {
+  to?: string | null
+  value: string
+  data?: string | null
+  /** Operation type: 0 for CALL, 1 for DELEGATE */
+  operation: Operation
+  safeTxGas: string
+  baseGas: string
+  gasPrice: string
+  gasToken?: string | null
+  refundReceiver?: string | null
+  /** The nested Safe's nonce */
+  nonce: string
+  /** A public note. Rejected with text on a chain with Workspace notes, where public notes are read-only. */
+  notes?: string | null
+}
+export type DeclaredAttributionDto = {
+  /** Where the user started the request. Known values: NATIVE_TRANSFER, NATIVE_BATCH, SAFE_APP, WALLET_CONNECT, WIDGET, DIRECT, MCP, CLI. Truncated to 64 characters. */
+  channel?: string | null
+  /** App name. Truncated to 256 characters. */
+  appName?: string | null
+  /** App origin and path. Truncated to 2048 characters. */
+  appUrl?: string | null
+  /** ID of a listed Safe App. */
+  appId?: number | null
+}
+export type SpaceProposeTransactionDto = {
+  to: string
+  value: string
+  data?: string | null
+  nonce: string
+  /** Operation type: 0 for CALL, 1 for DELEGATE */
+  operation: Operation
+  safeTxGas: string
+  baseGas: string
+  gasPrice: string
+  gasToken: string
+  refundReceiver?: string | null
+  safeTxHash: string
+  sender: string
+  signature?: string | null
+  /** JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only. */
+  origin?: string | null
+  /** A child transaction for a second Safe, authorised by the parent transaction being an `approveHash` call committing to its hash. Unknown keys are rejected. */
+  nestedTransaction?: NestedTransactionDto | null
+  /** Where the request came from, as reported by the client. */
+  declared?: DeclaredAttributionDto | null
+  /** A note readable by Workspace members only, saved on the transaction (on the child transaction of a nested proposal). Markup is stripped. */
+  workspaceNote?: string | null
+}
+export type WorkspaceNotesDto = {
+  notes: WorkspaceNoteDto[]
+}
 export type CreatePolicyConfigurationRequestResponse = {
   /** The stored configuration root */
   root: string
+}
+export type PolicyConfigurationRequestErrorResponse = {
+  /** Stable identifier of why the Safe transaction does not prove the request. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract). */
+  code?:
+    | 'TRANSACTION_UNKNOWN'
+    | 'TRANSACTION_SUPERSEDED'
+    | 'SAFE_TX_HASH_MISMATCH'
+    | 'NOT_REQUEST_CONFIGURATION'
+    | 'NOT_SAFE_GUARD'
+    | 'ROOT_NOT_PENDING'
+    | 'NOT_SIGNED'
+  /** Human-readable description of the error. Informational only; do not parse. */
+  message: string
+  statusCode: number
 }
 export type PolicyConfigurationDto = {
   /** Contract the guarded call targets */
@@ -1523,9 +1766,10 @@ export type PolicyConfigurationDto = {
   data: string
 }
 export type CreatePolicyConfigurationRequestDto = {
-  /** keccak256(abi.encode(Configuration[])), as requested on-chain */
-  root: string
+  /** The configurations whose root, keccak256(abi.encode(Configuration[])), the Safe transaction requests */
   configurations: PolicyConfigurationDto[]
+  /** Hash of the Safe transaction calling requestConfiguration(root) on the Safe's policy guard, directly or in a MultiSend batch. Queued, and confirmed by a current owner or proposed by a proposer of one, or executed and confirmed by a current owner. */
+  safeTxHash: string
 }
 export type ModuleEnforcementDto = {
   via: 'module'
@@ -1941,6 +2185,10 @@ export const {
   useLazySpaceCounterfactualSafesGetV1Query,
   useSpaceTransactionsGetTransactionQueueV1Query,
   useLazySpaceTransactionsGetTransactionQueueV1Query,
+  useSpaceTransactionsProposeTransactionV1Mutation,
+  useSpaceTransactionsGetNotesV1Query,
+  useLazySpaceTransactionsGetNotesV1Query,
+  useSpaceTransactionsDeleteNoteV1Mutation,
   usePoliciesCreateConfigurationRequestV1Mutation,
   usePoliciesDeleteConfigurationRequestV1Mutation,
   useSpacePoliciesGetActivePoliciesV1Query,

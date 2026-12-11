@@ -9,6 +9,7 @@ import type {
   IncomingTransferPage,
   MultisigTransactionPage,
   TransactionItemPage,
+  TransferTransactionItemPage,
   CreationTransaction,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
@@ -74,6 +75,10 @@ export const deleteTransaction = async (chainId: string, safeTxHash: string, sig
     .unwrap()
 }
 
+const getCursor = (pageUrl?: string): string | undefined => {
+  return pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+}
+
 /**
  * Fetch module transactions from the gateway using RTK Query.
  * This function can be used in non-React contexts (e.g., async functions, services).
@@ -98,8 +103,7 @@ export const getModuleTransactions = async (
 ): Promise<ModuleTransactionPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(
@@ -149,8 +153,7 @@ export const getIncomingTransfers = async (
 ): Promise<IncomingTransferPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(
@@ -174,6 +177,42 @@ export const getIncomingTransfers = async (
     .unwrap()
 
   return result
+}
+
+/** Unlike multisig transactions, `to` matches the recipient of each transfer */
+export const getOutgoingTransfers = async (
+  chainId: string,
+  safeAddress: string,
+  query?: {
+    trusted?: boolean
+    execution_date__gte?: string
+    execution_date__lte?: string
+    to?: string
+    token_address?: string
+  },
+  pageUrl?: string,
+): Promise<TransferTransactionItemPage> => {
+  const store = getStoreInstance()
+
+  const cursor = getCursor(pageUrl)
+
+  return store
+    .dispatch(
+      cgwApi.endpoints.transactionsGetOutgoingTransfersV1.initiate(
+        {
+          chainId,
+          safeAddress,
+          trusted: query?.trusted,
+          executionDateGte: query?.execution_date__gte,
+          executionDateLte: query?.execution_date__lte,
+          to: query?.to,
+          tokenAddress: query?.token_address,
+          cursor,
+        },
+        { forceRefetch: true },
+      ),
+    )
+    .unwrap()
 }
 
 /**
@@ -203,8 +242,7 @@ export const getMultisigTransactions = async (
 ): Promise<MultisigTransactionPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   // Convert executed string to boolean if needed (for backwards compatibility with old SDK)
   const executed =
@@ -262,8 +300,7 @@ export const getTransactionHistory = async (
 ): Promise<TransactionItemPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(

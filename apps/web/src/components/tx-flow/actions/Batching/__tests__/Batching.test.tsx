@@ -20,10 +20,16 @@ import { txDataBuilder, txInfoBuilder } from '@/tests/builders/safeTx'
 import { BATCH_EVENTS } from '@/services/analytics/events/batching'
 import { trackEvent } from '@/services/analytics'
 import type { TransactionPreview } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
+import { workspaceNoteProposalBuilder } from '@/tests/builders/workspaceNote'
 
 jest.mock('@/hooks/useSafeInfo')
 jest.mock('@/hooks/useIsSafeOwner')
 jest.mock('@/hooks/useChains')
+jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', () => ({
+  ...jest.requireActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'),
+  useGetWorkspaceNoteProposal: jest.fn(),
+}))
 jest.mock('@/services/analytics', () => ({
   ...jest.requireActual('@/services/analytics'),
   trackEvent: jest.fn(),
@@ -95,9 +101,17 @@ const renderSlot = (txFlowContext: Partial<TxFlowContextType> = {}) => {
 const selectAllBatchItems = () =>
   Object.values(getStoreInstance().getState().batch).flatMap((bySafe) => Object.values(bySafe).flat())
 
+const getWorkspaceNote = jest.fn()
+const selectNoteNotBatchedWarnings = () =>
+  getStoreInstance()
+    .getState()
+    .notifications.filter(({ groupKey }) => groupKey === 'workspace-note-not-batched')
+
 beforeEach(() => {
   jest.clearAllMocks()
   localStorage.clear()
+  getWorkspaceNote.mockReturnValue(undefined)
+  jest.mocked(useGetWorkspaceNoteProposal).mockReturnValue(getWorkspaceNote)
   mockUseChains.mockReturnValue({ configs: [] })
   mockUseSafeInfo.mockReturnValue({
     safe: safeInfo,
@@ -143,6 +157,36 @@ describe('Batching action', () => {
     ])
     expect(onSubmitSuccess).toHaveBeenCalledWith({ isExecuted: false })
     expect(setSubmitError).not.toHaveBeenCalledWith(expect.any(Error))
+  })
+
+  it('warns that a written Workspace note is not kept in the batch', async () => {
+    getWorkspaceNote.mockReturnValue(workspaceNoteProposalBuilder().build())
+    const safeTx = createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: '0x' })
+
+    const { getByTestId } = render(safeTx)
+    fireEvent.click(getByTestId('combo-submit-batching'))
+
+    await waitFor(() => {
+      expect(setTxFlow).toHaveBeenCalledWith(undefined)
+    })
+    expect(selectNoteNotBatchedWarnings()).toEqual([
+      expect.objectContaining({
+        variant: 'warning',
+        message: 'The Workspace note was not added to the batch. Write it when you confirm the batch.',
+      }),
+    ])
+  })
+
+  it('does not warn when no Workspace note is written', async () => {
+    const safeTx = createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: '0x' })
+
+    const { getByTestId } = render(safeTx)
+    fireEvent.click(getByTestId('combo-submit-batching'))
+
+    await waitFor(() => {
+      expect(setTxFlow).toHaveBeenCalledWith(undefined)
+    })
+    expect(selectNoteNotBatchedWarnings()).toEqual([])
   })
 
   it('labels the batch tracking event with the previewed transaction type', async () => {

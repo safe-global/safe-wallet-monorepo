@@ -1,4 +1,4 @@
-import { getSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import { getSafeSDK, SAFE_SDK_UNSUPPORTED_MESSAGE } from '@/hooks/coreSDK/safeCoreSDK'
 import type Safe from '@safe-global/protocol-kit'
 import { SafeProvider } from '@safe-global/protocol-kit'
 import {
@@ -51,9 +51,7 @@ export const getAndValidateSafeSDK = (scope?: TxSenderScope): Safe => {
 
   const safeSDK = getSafeSDK()
   if (!safeSDK) {
-    throw new Error(
-      'The Safe SDK could not be initialized. Please be aware that we only support v1.0.0 Safe accounts and up.',
-    )
+    throw new Error(SAFE_SDK_UNSUPPORTED_MESSAGE)
   }
   return safeSDK
 }

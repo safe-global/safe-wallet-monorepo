@@ -7,8 +7,20 @@ import useTxQueue from '@/hooks/useTxQueue'
 import PagePlaceholder from '@safe-global/views/components/common/PagePlaceholder'
 import InfiniteScroll from '../InfiniteScroll'
 import SkeletonTxList from '@safe-global/views/components/common/PaginatedTxns/SkeletonTxList'
-import { type TxFilter, useTxFilter } from '@/utils/tx-history-filter'
+import FilterSwitchHint from '@safe-global/views/components/common/PaginatedTxns/FilterSwitchHint'
+import Track from '@/components/common/Track'
+import { TX_LIST_EVENTS } from '@/services/analytics/events/txList'
+import {
+  type TxFilter,
+  TxFilterType,
+  isTransfersOnlyFilter,
+  toAddressCalledFilter,
+  toTransfersFilter,
+  useSupportedTxFilter,
+} from '@/utils/tx-history-filter'
 import { isTransactionListItem } from '@/utils/transaction-guards'
+import { useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import NoTransactionsIcon from '@safe-global/views/assets/images/transactions/no-transactions.svg'
 import { useHasPendingTxs } from '@/hooks/usePendingTxs'
 import useSafeInfo from '@/hooks/useSafeInfo'
@@ -25,21 +37,57 @@ const getFilterResultCount = (filter: TxFilter, page: TransactionItemPage | Queu
   return `${page.next ? '> ' : ''}${count} ${filter.type} transactions found`.toLowerCase()
 }
 
+const getTransfersResultCount = (pages: Array<QueuedItemPage | undefined>): string | undefined => {
+  const loadedPages = pages.filter((page) => !!page)
+  const count = loadedPages.reduce((sum, page) => sum + page.results.filter(isTransactionListItem).length, 0)
+  const hasMore = loadedPages.length < pages.length || !!loadedPages.at(-1)?.next
+
+  if (count === 0 && hasMore) return undefined
+
+  return `${hasMore ? '> ' : ''}${count} outgoing ${count === 1 ? 'payment' : 'payments'} found`
+}
+
+const isEmptyRecipientSearch = (filter: TxFilter, page: TransactionItemPage | QueuedItemPage): boolean => {
+  return (
+    filter.type === TxFilterType.MULTISIG &&
+    'to' in filter.filter &&
+    !!filter.filter.to &&
+    !page.next &&
+    page.results.filter(isTransactionListItem).length === 0
+  )
+}
+
+const getFirstTxId = (page: QueuedItemPage): string | undefined => {
+  return page.results.find(isTransactionListItem)?.transaction.id
+}
+
+// Transfer pages have no `count`, so two pages of different filters can share `count` and `next`
+const isSameLoadedPage = (pageA: QueuedItemPage, pageB: QueuedItemPage, isTransfersOnly: boolean): boolean => {
+  return (
+    isSamePage(pageA, pageB) &&
+    (!isTransfersOnly || (pageA.results.length === pageB.results.length && getFirstTxId(pageA) === getFirstTxId(pageB)))
+  )
+}
+
 const TxPage = ({
   pageUrl,
   useTxns,
   onNextPage,
   isFirstPage,
   onPageLoaded,
+  transfersResultCount,
 }: {
   pageUrl: string
   useTxns: typeof useTxHistory | typeof useTxQueue
   onNextPage?: (pageUrl: string) => void
   isFirstPage: boolean
   onPageLoaded: (page: QueuedItemPage) => void
+  transfersResultCount?: string
 }): ReactElement => {
   const { page, error, loading } = useTxns(pageUrl)
-  const [filter] = useTxFilter()
+  const [filter, setFilter] = useSupportedTxFilter()
+  const isTransfersOnly = !!filter && isTransfersOnlyFilter(filter)
+  const canSwitchSearch = !!useHasFeature(FEATURES.OUTGOING_TRANSFERS_FILTER) && !loading && !error
   const isQueue = useTxns === useTxQueue
   const recoveryQueue = useRecoveryQueue()
   const hasPending = useHasPendingTxs()
@@ -47,19 +95,42 @@ const TxPage = ({
   const lastPageRef = useRef<QueuedItemPage>(undefined)
 
   useEffect(() => {
-    if (page && (!lastPageRef.current || !isSamePage(page, lastPageRef.current))) {
-      lastPageRef.current = page as QueuedItemPage
-      onPageLoaded(page as QueuedItemPage)
+    const loadedPage = page as QueuedItemPage | undefined
+    if (loadedPage && (!lastPageRef.current || !isSameLoadedPage(loadedPage, lastPageRef.current, isTransfersOnly))) {
+      lastPageRef.current = loadedPage
+      onPageLoaded(loadedPage)
     }
-  }, [page, onPageLoaded])
+  }, [page, onPageLoaded, isTransfersOnly])
 
   return (
     <>
-      {isFirstPage && filter && page && (
+      {isFirstPage && filter && !isTransfersOnly && page && (
         <div className="flex flex-col items-end pt-4 pb-6 sm:pt-0">{getFilterResultCount(filter, page)}</div>
       )}
 
+      {transfersResultCount && !error && !loading && (
+        <div className="flex flex-col items-end pt-4 pb-6 sm:pt-0">{transfersResultCount}</div>
+      )}
+
       {page && page.results.length > 0 && <TxList items={page.results} />}
+
+      {isFirstPage && filter && page && canSwitchSearch && isEmptyRecipientSearch(filter, page) && (
+        <Track {...TX_LIST_EVENTS.FILTER} label={isTransfersOnly ? 'called_hint' : 'transfers_hint'} as="div">
+          {isTransfersOnly ? (
+            <FilterSwitchHint
+              title="Can't find a transaction?"
+              actionLabel="Search address called"
+              onAction={() => setFilter(toAddressCalledFilter(filter))}
+            />
+          ) : (
+            <FilterSwitchHint
+              title="Can't find a payment?"
+              actionLabel="Show payments"
+              onAction={() => setFilter(toTransfersFilter(filter))}
+            />
+          )}
+        </Track>
+      )}
 
       {isQueue && page?.results.length === 0 && recoveryQueue.length === 0 && !hasPending && <NoQueuedTxns />}
 
@@ -85,7 +156,8 @@ const PaginatedTxns = ({
   onPagesChange?: (pages: QueuedItemPage[]) => void
 }): ReactElement => {
   const [pages, setPages] = useState<string[]>([''])
-  const [filter] = useTxFilter()
+  const [filter] = useSupportedTxFilter()
+  const isTransfersOnly = !!filter && isTransfersOnlyFilter(filter)
   const { safeAddress, safe } = useSafeInfo()
   const [loadedPages, setLoadedPages] = useState<Map<string, QueuedItemPage>>(new Map())
   const lastPageItemsRef = useRef<QueuedItemPage[]>([])
@@ -106,7 +178,7 @@ const PaginatedTxns = ({
       setLoadedPages((prev) => {
         const currentPage = prev.get(pageUrl)
         // Only update if the page actually changed
-        if (currentPage && isSamePage(currentPage, page)) {
+        if (currentPage && isSameLoadedPage(currentPage, page, isTransfersOnly)) {
           return prev
         }
         const updated = new Map(prev)
@@ -114,8 +186,12 @@ const PaginatedTxns = ({
         return updated
       })
     },
-    [],
+    [isTransfersOnly],
   )
+
+  const transfersResultCount = isTransfersOnly
+    ? getTransfersResultCount(pages.map((url) => loadedPages.get(url)))
+    : undefined
 
   // Notify parent when pages change
   useEffect(() => {
@@ -123,12 +199,12 @@ const PaginatedTxns = ({
 
     if (
       pageItems.length !== lastPageItemsRef.current.length ||
-      pageItems.some((item, index) => !isSamePage(item, lastPageItemsRef.current[index]))
+      pageItems.some((item, index) => !isSameLoadedPage(item, lastPageItemsRef.current[index], isTransfersOnly))
     ) {
       onPagesChange?.(pageItems)
       lastPageItemsRef.current = pageItems
     }
-  }, [pages, loadedPages, onPagesChange])
+  }, [pages, loadedPages, onPagesChange, isTransfersOnly])
 
   return (
     <div className="relative">
@@ -138,6 +214,7 @@ const PaginatedTxns = ({
           pageUrl={pageUrl}
           useTxns={useTxns}
           isFirstPage={index === 0}
+          transfersResultCount={index === 0 ? transfersResultCount : undefined}
           onNextPage={index === pages.length - 1 ? onNextPage : undefined}
           onPageLoaded={handlePageLoaded(pageUrl)}
         />

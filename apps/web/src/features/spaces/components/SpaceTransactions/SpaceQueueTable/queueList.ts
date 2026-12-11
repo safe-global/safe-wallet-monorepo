@@ -1,4 +1,4 @@
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { SpaceQueueSection } from '../../../hooks/useSpaceQueue'
 import type { ConflictOption, QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import {
@@ -62,7 +62,7 @@ export type QueueListItem =
       scopeKey: string
       safeAddress: string
       chainId: string
-      item: TransactionQueuedItem
+      item: SpaceTransactionQueuedItem
       status: QueueStatus
       nextNonce?: number
       /** Where the Safe's next nonce stands for the user: what a blocked row waits on */

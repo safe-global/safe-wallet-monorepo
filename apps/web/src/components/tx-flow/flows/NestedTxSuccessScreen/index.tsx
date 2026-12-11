@@ -18,7 +18,7 @@ import { useUrlSpaceId, withSpaceId } from '@/hooks/useUrlSpaceId'
 import { useCurrentChain } from '@/hooks/useChains'
 import { getExplorerLink } from '@safe-global/utils/utils/gateway'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import type { SafeScopeTarget } from '@safe-global/views/components/tx-flow/safe-scope'
+import type { SafeScopeTarget } from '@safe-global/views/components/tx-flow/safe-scope/types'
 
 type ContentProps = {
   txId: string

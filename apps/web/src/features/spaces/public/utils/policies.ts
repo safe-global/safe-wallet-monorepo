@@ -278,6 +278,7 @@ export const mockMissingMetadataPolicy = (): SpendingLimitPolicy & { status: 'ac
 export const MOCK_VIEWERS = {
   signer: { address: MOCK_ADDRESSES.alice, isSigner: true, hasSigned: false },
   signerWhoSigned: { address: MOCK_ADDRESSES.alice, isSigner: true, hasSigned: true },
-  nonSigner: { address: MOCK_ADDRESSES.unresolved, isSigner: false, hasSigned: false },
+  nonSigner: { address: MOCK_ADDRESSES.unresolved, isSigner: false, isProposer: false, hasSigned: false },
+  proposer: { address: MOCK_ADDRESSES.bob, isSigner: false, isProposer: true, hasSigned: false },
   disconnected: { isSigner: false, hasSigned: false },
 } as const satisfies Record<string, Viewer>

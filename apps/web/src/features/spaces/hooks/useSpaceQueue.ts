@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSelector, useStore } from 'react-redux'
 import { cgwClient } from '@safe-global/store/gateway/cgwClient'
 import {
+  cgwApi as spacesApi,
   useSpaceTransactionsGetTransactionQueueV1Query,
   type SpaceQueueCounts,
   type SpaceQueuedItemPage,
   type SpaceQueueSafe,
   type SpaceTransactionsGetTransactionQueueV1ApiArg,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { TransactionListItemType } from '@safe-global/store/gateway/types'
 import { POLLING_INTERVAL } from '@/config/constants'
 import { TxEvent, txSubscribe } from '@/services/tx/txEvents'
 import type { RootState } from '@/store'
@@ -17,6 +20,10 @@ import { selectSpaceQueuePolling, toSpaceQueueKey } from '../public/store/spaceQ
 export type SpaceQueueItems = SpaceQueuedItemPage['results'][string][string]
 export type SpaceQueueChain = { chainId: string; items: SpaceQueueItems }
 export type SpaceQueueSection = { safeAddress: string; chains: SpaceQueueChain[] }
+
+/** A Workspace queue transaction, with the `note` CGW sends on each one */
+export const isSpaceQueuedTransaction = (item: { type: string }): item is SpaceTransactionQueuedItem =>
+  item.type === TransactionListItemType.TRANSACTION
 
 export const SPACE_QUEUE_STATUSES = ['execute', 'sign', 'blocked', 'waiting'] as const
 export const SPACE_QUEUE_FLAGS = ['conflicting', 'stale'] as const
@@ -101,6 +108,13 @@ const toQueryArgs = (spaceId: string, { filters = NO_SPACE_QUEUE_FILTERS, search
     signers: joinOrOmit(filters.signers),
     search: search || undefined,
   } satisfies SpaceTransactionsGetTransactionQueueV1ApiArg
+}
+
+/** The unfiltered Space queue as last loaded, which useSpaceQueuePolling keeps fresh; reading it sends no request */
+export const selectSpaceQueuePage = (state: RootState, spaceId: string): SpaceQueuedItemPage | undefined => {
+  const select = spacesApi.endpoints.spaceTransactionsGetTransactionQueueV1.select(toQueryArgs(spaceId, {}))
+  // RootState types the shared gateway reducer without the spaces tags; the cache entries are the same
+  return select(state as unknown as Parameters<typeof select>[0]).data
 }
 
 /** The Space queue grouped by Safe and chain, refetched after a tx event and, with `poll`, polled with backoff */

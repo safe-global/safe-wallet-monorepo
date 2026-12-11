@@ -15,9 +15,16 @@ import {
   mockUnenforcedPolicy,
 } from '../../../../public/utils/policies'
 import {
+  asAllowlistChangeRow,
   mockActiveAllowlist,
   mockAllowlistChangePending,
+  mockBlockedSpendingLimit,
+  mockExpiredPendingAllowlist,
   mockFailedAllowlist,
+  mockPendingAllowlist,
+  mockPartiallyBlockedSpendingLimit,
+  mockPendingAllowlistUpdate,
+  mockProcessingAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
 import PoliciesTable from '../index'
 
@@ -149,10 +156,50 @@ describe('PoliciesTable', () => {
     expect(screen.getByTestId('policy-status-detail')).toHaveTextContent('1 of 2 signatures')
   })
 
-  it('should, when an allowlist change waits out the delay, show it as pending', () => {
+  it('should, when the recipient allowlist blocks every token of a spending limit, show it as blocked and name them', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    render(<PoliciesTable policies={[mockBlockedSpendingLimit()]} />)
+
+    await user.hover(screen.getByTestId('policy-status-blocked'))
+    act(() => jest.runOnlyPendingTimers())
+
+    expect(screen.getByTestId('policy-status-blocked')).toHaveTextContent('Blocked')
+    expect(screen.getByTestId('policy-status-detail')).toHaveTextContent(
+      'The recipient allowlist blocks every token of this spending limit: UNKNOWN.',
+    )
+  })
+
+  it('should, when the recipient allowlist blocks some tokens of a spending limit, show it as partially blocked', () => {
+    render(<PoliciesTable policies={[mockPartiallyBlockedSpendingLimit()]} />)
+
+    expect(screen.getByTestId('policy-status-partially-blocked')).toHaveTextContent('Partially blocked')
+    expect(screen.queryByTestId('policy-status-active')).not.toBeInTheDocument()
+  })
+
+  it('should, when an allowlist edit waits out the delay, show edit and in delay and say from when it can be applied', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
     render(<PoliciesTable policies={[mockAllowlistChangePending()]} />)
 
-    expect(screen.getByTestId('policy-status-change-pending')).toHaveTextContent('Pending')
+    await user.hover(screen.getByTestId('policy-status-edit-in-delay'))
+    act(() => jest.runOnlyPendingTimers())
+
+    expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Edit')
+    expect(screen.getByTestId('policy-status-edit-in-delay')).toHaveTextContent('In delay')
+    expect(screen.getByTestId('policy-status-detail')).toHaveTextContent(
+      'Can be applied in 23 hours 58 minutes, from Jan 16, 10:29 UTC. Expires on Jan 23, 10:29 UTC.',
+    )
+  })
+
+  it('should, when an allowlist edit waits for signatures, show edit and pending with the signatures it has', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    render(<PoliciesTable policies={[mockPendingAllowlistUpdate()]} />)
+
+    await user.hover(screen.getByTestId('policy-status-edit-pending'))
+    act(() => jest.runOnlyPendingTimers())
+
+    expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Edit')
+    expect(screen.getByTestId('policy-status-edit-pending')).toHaveTextContent('Pending · 1/2')
+    expect(screen.getByTestId('policy-status-detail')).toHaveTextContent('Waiting for signatures: 1 of 2.')
   })
 
   it('should, when an allowlist setup failed, show it as failed', () => {
@@ -161,14 +208,60 @@ describe('PoliciesTable', () => {
     expect(screen.getByTestId('policy-status-failed')).toHaveTextContent('Failed')
   })
 
-  it('should, when the policy is an allowlist, show its label, recipient count and tokens', () => {
+  it('should, when an allowlist setup executed and CGW does not serve it yet, show setup and processing', () => {
+    render(<PoliciesTable policies={[mockProcessingAllowlist({ appliesOnExecution: true })]} />)
+
+    expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Setup')
+    expect(screen.getByTestId('policy-status-processing')).toHaveTextContent('Processing')
+  })
+
+  it('should, when the signing window of a queued allowlist edit closed, show edit and expired', () => {
+    render(<PoliciesTable policies={[mockExpiredPendingAllowlist()]} />)
+
+    expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Edit')
+    expect(screen.getByTestId('policy-status-edit-expired')).toHaveTextContent('Expired')
+  })
+
+  it('should, when the policy is an allowlist, show its name without a recipient count, and its tokens', () => {
     render(<PoliciesTable policies={[mockActiveAllowlist()]} />)
 
     const rule = screen.getByTestId('policy-cell-rule')
-    expect(within(rule).getByText('Allowlist')).toBeInTheDocument()
-    expect(within(rule).getByText('3 recipients')).toBeInTheDocument()
+    expect(rule).toHaveTextContent(/^Allowlist$/)
     expect(screen.getByTestId('policy-tokens')).toBeInTheDocument()
     expect(screen.getByTestId('policy-status-active')).toBeInTheDocument()
+  })
+
+  it('should, when an allowlist is in no change, show no change tag beside its name', () => {
+    render(<PoliciesTable policies={[mockActiveAllowlist()]} />)
+
+    expect(within(screen.getByTestId('policy-cell-rule')).queryByTestId(/^policy-change-/)).not.toBeInTheDocument()
+    expect(screen.getByTestId('policy-status-active')).toHaveTextContent('Active')
+  })
+
+  it('should, when the policy is not an allowlist, show no change tag beside its name', () => {
+    render(<PoliciesTable policies={[mockPendingPolicy()]} />)
+
+    expect(within(screen.getByTestId('policy-cell-rule')).queryByTestId(/^policy-change-/)).not.toBeInTheDocument()
+    expect(screen.getByTestId('policy-status-pending')).toHaveTextContent('Pending')
+  })
+
+  it('should, when an allowlist is in a change, tag the change beside its name', () => {
+    render(<PoliciesTable policies={[mockPendingAllowlistUpdate()]} />)
+
+    const rule = screen.getByTestId('policy-cell-rule')
+    expect(rule).toHaveTextContent(/^AllowlistEdit$/)
+    expect(within(rule).getByTestId('policy-change-edit')).toHaveTextContent('Edit')
+  })
+
+  it('should, when the apply of an allowlist removal has every signature, tag removal beside its name and show apply ready to execute as its status', () => {
+    render(
+      <PoliciesTable
+        policies={[mockPendingAllowlist({ operation: 'remove', step: 'apply', confirmationsSubmitted: 2 })]}
+      />,
+    )
+
+    expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Removal')
+    expect(screen.getByTestId('policy-cell-status')).toHaveTextContent('Apply ready to execute')
   })
 
   it('should, when an executed change is not yet indexed, show it as activating', () => {
@@ -228,6 +321,25 @@ describe('PoliciesTable', () => {
 
     expect(screen.getByRole('button', { name: 'Open Proposer for 0x8675...a19b' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open Spending limit for 0x8675...a19b' })).toBeInTheDocument()
+  })
+
+  it('should, when an edit changes an active allowlist, show the rules in force and the edit on two rows, each opened by its own button', () => {
+    const active = mockActiveAllowlist()
+    const edit = asAllowlistChangeRow(active, mockPendingAllowlistUpdate())
+    const onSelect = jest.fn()
+    render(<PoliciesTable policies={[active, edit]} onSelect={onSelect} />)
+
+    const [activeRule, editRule] = screen.getAllByTestId('policy-cell-rule')
+    const [activeStatus, editStatus] = screen.getAllByTestId('policy-cell-status')
+    expect(activeRule).toHaveTextContent(/^Allowlist$/)
+    expect(activeStatus).toHaveTextContent('Active')
+    expect(within(editRule).getByTestId('policy-change-edit')).toHaveTextContent('Edit')
+    expect(editStatus).toHaveTextContent('Pending · 1/2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Allowlist edit for 0x8675...a19b' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open Allowlist for 0x8675...a19b' }))
+
+    expect(onSelect.mock.calls).toEqual([[edit], [active]])
   })
 
   it('should, when rows are selectable, keep them table rows rather than buttons', () => {

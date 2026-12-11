@@ -158,6 +158,7 @@ const useSafeScanContext = (
       chainSupportsRecovery: chain ? hasFeature(chain, FEATURES.RECOVERY) : false,
       chainSupportsHypernative: chain ? hasFeature(chain, FEATURES.HYPERNATIVE) : false,
       chainSupportsTransactionScanning: chain ? hasFeature(chain, FEATURES.RISK_MITIGATION) : false,
+      chainSupportsRecipientAllowlist: chain ? hasFeature(chain, FEATURES.POLICY_RECIPIENT_ALLOWLIST) : false,
       isMultichain,
       multichainSignersConsistent,
       multichainDeviatingChains,
