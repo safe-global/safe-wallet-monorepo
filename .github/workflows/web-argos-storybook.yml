@@ -90,8 +90,12 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/yarn
+        with:
+          after-install: 'false'
       - name: Report a skipped Argos build
-        run: npx --yes @argos-ci/cli skip --build-name storybook
+        working-directory: apps/web
+        run: yarn argos skip --build-name storybook
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_E2E }}
 
@@ -276,7 +280,7 @@ jobs:
           (github.event_name != 'pull_request' && (github.event_name != 'push' || steps.diff.outputs.changed == 'true'))
           || (github.event_name == 'pull_request' && steps.diff.outputs.full == 'true')
         working-directory: apps/web
-        run: npx --yes @argos-ci/cli upload argos-screenshots --build-name storybook
+        run: yarn argos upload argos-screenshots --build-name storybook
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_E2E }}
           ARGOS_REFERENCE_BRANCH: ${{ inputs.reference_branch || 'dev' }}
@@ -289,7 +293,7 @@ jobs:
         run: |
           mkdir argos-upload
           while read -r sheet; do cp "argos-screenshots/$sheet" argos-upload/; done < upload-list.txt
-          npx --yes @argos-ci/cli upload argos-upload --build-name storybook --subset
+          yarn argos upload argos-upload --build-name storybook --subset
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_E2E }}
           ARGOS_REFERENCE_BRANCH: dev
@@ -297,7 +301,7 @@ jobs:
       - name: Report a skipped Argos build
         if: github.event_name == 'pull_request' && steps.diff.outputs.full != 'true' && steps.diff.outputs.to-upload == '0'
         working-directory: apps/web
-        run: npx --yes @argos-ci/cli skip --build-name storybook
+        run: yarn argos skip --build-name storybook
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_E2E }}
 
