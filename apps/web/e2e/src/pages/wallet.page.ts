@@ -4,7 +4,7 @@
  * Drives the app's always-registered web3-onboard "Private key" module (backed
  * by an ethers Wallet, no mocks), the Ledger module (on the isolated stack it
  * talks to the Speculos emulator), the Trezor module (on the isolated stack
- * Trezor Connect reaches an emulated Trezor), the WalletConnect module and the
+ * Trezor Suite Web reaches an emulated Trezor), the WalletConnect module and the
  * Spaces Sign-In With Ethereum flow.
  *
  * Rule: Page Objects hold locators and actions only. Assertions belong in the
@@ -13,8 +13,9 @@
 import { type Page, type Locator } from '@playwright/test'
 import { CHAIN_IDS } from '../data/constants'
 import { TrezorConnectPopup } from './trezor-connect-popup.page'
+import { TrezorSuiteSettingsPage } from './trezor-suite-settings.page'
 
-const TREZOR_CONNECT_ORIGIN = 'https://connect.trezor.io'
+const TREZOR_SUITE_WEB_ORIGIN = 'https://suite.trezor.io'
 
 export class WalletPage {
   // Locators
@@ -97,16 +98,17 @@ export class WalletPage {
   }
 
   /**
-   * Connect the Trezor on Sepolia with its first Trezor Live account, `address`, through Trezor Connect's popup.
-   * Deriving addresses needs no confirmation on the device.
+   * Connect the Trezor on Sepolia with its first Trezor Live account, `address`, through Trezor Suite Web in Trezor
+   * Connect's popup. Deriving addresses needs no confirmation on the device.
    */
-  async connectTrezor(address: string, deviceLabel: string): Promise<void> {
-    // The popup on a public origin reaches Trezor Bridge on 127.0.0.1 only with this permission.
-    await this.page.context().grantPermissions(['local-network-access'], { origin: TREZOR_CONNECT_ORIGIN })
+  async connectTrezor(address: string): Promise<void> {
+    // Suite Web on a public origin reaches Trezor Bridge on 127.0.0.1 only with this permission.
+    await this.page.context().grantPermissions(['local-network-access'], { origin: TREZOR_SUITE_WEB_ORIGIN })
+    await (await TrezorSuiteSettingsPage.open(this.page.context())).turnOffDeviceAuthenticityCheck()
     await this.openWalletOption(this.trezorOption)
     const popup = this.page.waitForEvent('popup')
     await this.scanSepoliaAccounts()
-    await new TrezorConnectPopup(await popup, deviceLabel).answer()
+    await new TrezorConnectPopup(await popup).answer()
     await this.selectHardwareAccount(address)
   }
 

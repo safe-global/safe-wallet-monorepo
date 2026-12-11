@@ -1,14 +1,14 @@
 /**
  * A Trezor owner signs and executes Safe transactions on the device.
  *
- * Runs only on the isolated stack, where Trezor Connect's popup reaches an emulated Trezor Safe 5 through Trezor
- * Bridge instead of a USB device, and the test presses the device buttons through the emulator's debug interface. The
- * scenario gives the Trezor two Safes, each with one queued transfer.
+ * Runs only on the isolated stack, where Trezor Suite Web in Trezor Connect's popup reaches an emulated Trezor Safe 5
+ * through Trezor Bridge instead of a USB device, and the test presses the device buttons through the emulator's debug
+ * interface. The scenario gives the Trezor two Safes, each with one queued transfer.
  */
 import type { Page, TestInfo } from '@playwright/test'
 import { test, expect } from '../../src/fixtures/test.fixture'
 import { addSafeToAccounts } from '../../src/fixtures/seed-added-safes'
-import { TREZOR_LABEL, TrezorEmulator, type TrezorScreen } from '../../src/api/trezor-emulator'
+import { TrezorEmulator, type TrezorScreen } from '../../src/api/trezor-emulator'
 import { safeAddress } from '../../src/data/constants'
 import { TrezorConnectPopup } from '../../src/pages/trezor-connect-popup.page'
 import { TxQueuePage } from '../../src/pages/tx-queue.page'
@@ -32,11 +32,19 @@ async function attachReview(testInfo: TestInfo, name: string, review: TrezorScre
   await testInfo.attach(name, { body, contentType: 'text/plain' })
 }
 
-/** Runs `action`, which makes the wallet call the device, and answers Trezor Connect's popup that it opens. */
-async function answerPopupOf(page: Page, action: () => Promise<void>): Promise<void> {
+/**
+ * Runs `action`, which makes the wallet call the device, answers Trezor Connect's popup that it opens and approves the
+ * review on the device. Returns every screen of the review.
+ */
+async function approveOnDevice(
+  page: Page,
+  device: TrezorEmulator,
+  action: () => Promise<void>,
+): Promise<TrezorScreen[]> {
   const popup = page.waitForEvent('popup')
   await action()
-  await new TrezorConnectPopup(await popup, TREZOR_LABEL).answer()
+  const [review] = await Promise.all([device.approve(), new TrezorConnectPopup(await popup).answer()])
+  return review
 }
 
 test.describe('Trezor signing', { tag: '@e2e' }, () => {
@@ -61,11 +69,10 @@ test.describe('Trezor signing', { tag: '@e2e' }, () => {
     await addSafeToAccounts(safePage, safes.trezorSign)
     await queue.goto(safes.trezorSign)
     await expect(queue.transactionWithNonce(0)).toContainText('1/3')
-    await walletPage.connectTrezor(trezorOwner.address, TREZOR_LABEL)
+    await walletPage.connectTrezor(trezorOwner.address)
 
     await queue.confirm(0)
-    await answerPopupOf(safePage, () => transactionReview.sign())
-    const review = await device.approve()
+    const review = await approveOnDevice(safePage, device, () => transactionReview.sign())
     await attachReview(testInfo, 'trezor-review-sign', review)
 
     expect(shownAddress(review, 'Signing address')).toBe(trezorOwner.address.toLowerCase())
@@ -82,11 +89,10 @@ test.describe('Trezor signing', { tag: '@e2e' }, () => {
     const transactionReview = new TxReviewPage(safePage)
     await addSafeToAccounts(safePage, safes.trezorExecute)
     await queue.goto(safes.trezorExecute)
-    await walletPage.connectTrezor(trezorOwner.address, TREZOR_LABEL)
+    await walletPage.connectTrezor(trezorOwner.address)
 
     await queue.execute(0)
-    await answerPopupOf(safePage, () => transactionReview.continueAndExecute())
-    const review = await device.approve()
+    const review = await approveOnDevice(safePage, device, () => transactionReview.continueAndExecute())
     await attachReview(testInfo, 'trezor-review-execute', review)
 
     expect(shownAddress(review, 'Contract address')).toBe(safeAddress(safes.trezorExecute).toLowerCase())
