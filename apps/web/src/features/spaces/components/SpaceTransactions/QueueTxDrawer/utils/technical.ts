@@ -2,7 +2,10 @@ import type {
   MultisigExecutionDetails,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { QueueTxDataField, QueueTxTechnical } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type {
+  QueueTxDataField,
+  QueueTxTechnical,
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import type { SafeVersion } from '@safe-global/types-kit'
 import { getDomainHash, getSafeTxMessageHash } from '@safe-global/utils/utils/safe-hashes'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'

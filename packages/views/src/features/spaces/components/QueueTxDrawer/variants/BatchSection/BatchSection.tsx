@@ -10,8 +10,10 @@ import { DrawerList } from '@safe-global/views/components/common/Drawer/componen
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { SectionsState } from '../../types'
-import { PanelSection, useSectionOpen } from '../../components/Panel'
-import RowValue, { renderRows, type RenderParty } from '../../components/RowValue'
+import { PanelSection } from '../../components/Panel/Panel'
+import { useSectionOpen } from '../../components/Panel/useSectionOpen'
+import RowValue, { type RenderParty } from '../../components/RowValue/RowValue'
+import { renderRows } from '../../components/RowValue/rows'
 import type { BatchAction, BatchSectionProps } from '../types'
 
 const INITIAL_ACTIONS = 10

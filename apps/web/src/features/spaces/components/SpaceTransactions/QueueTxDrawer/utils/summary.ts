@@ -7,7 +7,7 @@ import type {
   VaultRedeemTransactionInfo,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { OrderTransactionInfo, StakingTxInfo } from '@safe-global/store/gateway/types'
-import type { QueueTxRow, QueueTxValue } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxRow, QueueTxValue } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { formatDate, formatTime, formatTimeInWords } from '@safe-global/utils/utils/date'
 import { maybePlural } from '@safe-global/utils/utils/formatters'
 import {

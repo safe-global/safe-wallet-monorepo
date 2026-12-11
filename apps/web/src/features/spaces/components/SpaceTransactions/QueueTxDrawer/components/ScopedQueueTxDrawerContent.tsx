@@ -2,8 +2,8 @@ import { memo, useCallback, type ReactElement } from 'react'
 import {
   QueueTxDrawerContent,
   type QueueTxDrawerContentProps,
-  type QueueTxParty,
-} from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/QueueTxDrawer'
+import type { QueueTxParty } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { useHnQueueAssessmentResult } from '@/features/hypernative/public/hooks/useHnQueueAssessmentResult'
 import { useHypernativeOAuth } from '@/features/hypernative/public/hooks/useHypernativeOAuth'
 import { useShowHypernativeAssessment } from '@/features/hypernative/public/hooks/useShowHypernativeAssessment'

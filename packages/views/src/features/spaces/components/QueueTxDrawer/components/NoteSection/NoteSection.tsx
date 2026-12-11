@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react'
 import { LockKeyhole } from 'lucide-react'
 import type { QueueTxNote, SectionsState } from '../../types'
-import { PanelSection, useSectionOpen } from '../Panel'
+import { PanelSection } from '../Panel/Panel'
+import { useSectionOpen } from '../Panel/useSectionOpen'
 
 const NoteSection = ({ note, sections }: { note?: QueueTxNote; sections: SectionsState }): ReactElement | null => {
   const section = useSectionOpen(sections, true)

@@ -10,9 +10,9 @@ import {
   TypeSectionKind,
   type BatchAction,
   type BatchActions,
-  type QueueTxRow,
   type TypeSectionProps,
-} from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
+import type { QueueTxRow } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
 import { safeFormatUnits } from '@safe-global/utils/utils/formatters'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'

@@ -3,7 +3,7 @@ import type {
   MultisigExecutionDetails,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { QueueTxTechnical } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxTechnical } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { getDomainHash, getSafeTxMessageHash } from '@safe-global/utils/utils/safe-hashes'
 import {
   moduleExecutionDetailsBuilder,

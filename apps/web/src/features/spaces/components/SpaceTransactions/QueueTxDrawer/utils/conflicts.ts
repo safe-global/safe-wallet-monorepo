@@ -1,4 +1,4 @@
-import type { QueueTxAlert, QueueTxConflicts } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxAlert, QueueTxConflicts } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { isMultisigExecutionInfo } from '@/utils/transaction-guards'
 import { getSignedProgress } from '../../SignersTooltip/utils'
 import { getBlockedByHint, getNonce, WARNING_LABELS } from '../../utils'

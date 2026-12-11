@@ -1,4 +1,4 @@
-import type { QueueTxSignatures } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxSignatures } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
 import { getNotify, withNotify } from './notify'
 import { randomAddress } from './test-helpers'

@@ -5,7 +5,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import { cn } from '@safe-global/views/utils/cn'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import LazyTooltip from '../LazyTooltip'
+import LazyTooltip from '../LazyTooltip/LazyTooltip'
 
 type PartyInlineProps = {
   address: string

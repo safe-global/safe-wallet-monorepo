@@ -4,7 +4,7 @@ import {
   type Transaction,
   type TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { QueueTxDrawerModel } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxDrawerModel } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { useSetsUntrustedFallbackHandler } from '@/components/tx/confirmation-views/SettingsChange/UntrustedFallbackHandlerTxAlert'
 import useIsExpiredSwap from '@/features/swap/public/hooks/useIsExpiredSwap'

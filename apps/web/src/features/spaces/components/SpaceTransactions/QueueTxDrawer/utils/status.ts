@@ -1,4 +1,4 @@
-import type { QueueTxStatus } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxStatus } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { getGaugeTone, getStatusHint, getStatusTitle } from '../../SignersTooltip/utils'
 

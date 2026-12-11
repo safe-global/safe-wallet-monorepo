@@ -8,7 +8,8 @@ import { maybePlural } from '@safe-global/utils/utils/formatters'
 import { cn } from '@safe-global/views/utils/cn'
 import { NOT_AVAILABLE, SEVERITY_STYLES } from '../../utils'
 import type { QueueTxSecurity, QueueTxSecurityIssue, QueueTxSecurityVerdict, SectionsState } from '../../types'
-import { PanelRow, PanelSection, useSectionOpen } from '../Panel'
+import { PanelRow, PanelSection } from '../Panel/Panel'
+import { useSectionOpen } from '../Panel/useSectionOpen'
 
 // Same as SAFENET_DOCS_URL in apps/web features/safenet-checks/statusPresentation.ts, which public/ doesn't export
 const SAFENET_DOCS_URL = 'https://docs.safefoundation.org/safenet'

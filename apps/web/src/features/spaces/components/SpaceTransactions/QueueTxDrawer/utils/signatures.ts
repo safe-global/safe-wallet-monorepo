@@ -7,7 +7,7 @@ import type {
 import type {
   QueueTxSignatureRow,
   QueueTxSignatures,
-} from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { formatDateTime } from '@safe-global/utils/utils/date'

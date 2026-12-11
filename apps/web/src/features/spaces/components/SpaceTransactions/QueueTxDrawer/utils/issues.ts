@@ -1,7 +1,10 @@
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Operation } from '@safe-global/store/gateway/types'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
-import type { QueueTxSecurityIssue, QueueTxSeverity } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type {
+  QueueTxSecurityIssue,
+  QueueTxSeverity,
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { isMultisigDetailedExecutionInfo, isSettingsChangeTxInfo } from '@/utils/transaction-guards'
 import { WARNING_LABELS } from '../../utils'
 import type { QueueTxEntry } from '../types'

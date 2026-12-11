@@ -6,7 +6,8 @@ import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import type { QueueTxDataField, QueueTxTechnical, SectionsState } from '../../types'
 import { truncateHex } from '../../utils'
-import { PanelSection, useSectionOpen } from '../Panel'
+import { PanelSection } from '../Panel/Panel'
+import { useSectionOpen } from '../Panel/useSectionOpen'
 
 // The URLs components/transactions/TxDetails/Summary/DecoderLinks links to
 const SAFE_UTILS_URL = 'https://safeutils.openzeppelin.com'

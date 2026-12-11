@@ -12,8 +12,8 @@ import QueueTxDrawer, {
   QueueTxDrawerLoadError,
   QueueTxDrawerLoading,
   QueueTxDrawerNotFound,
-  type SectionsState,
-} from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/QueueTxDrawer'
+import type { SectionsState } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { COPIED_TOOLTIP_MS } from '@/components/common/AuditLog'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { HnQueueAssessmentProvider } from '@/features/hypernative/public/components/HnQueueAssessmentProvider'

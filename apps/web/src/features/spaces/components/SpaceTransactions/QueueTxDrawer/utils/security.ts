@@ -1,4 +1,4 @@
-import type { QueueTxSecurityVerdict } from '@safe-global/views/features/spaces/components/QueueTxDrawer'
+import type { QueueTxSecurityVerdict } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import type { ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
 import { Severity } from '@safe-global/utils/features/safe-shield/types'
 import { getPrimaryAnalysisResult } from '@safe-global/utils/features/safe-shield/utils/getPrimaryAnalysisResult'
