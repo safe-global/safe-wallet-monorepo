@@ -296,6 +296,37 @@ describe('AllowlistTransactionCalls', () => {
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 
+  it('should, when a cancel withdraws a root and the stored rules hash to it, list the rules it withdraws', () => {
+    const configurations = [configurationFor([RECIPIENT])]
+    const cancel = encoders.createInvalidateRootTx(GUARD, encoders.getConfigurationRoot(configurations))
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(cancel)} invalidatedConfigurations={configurations} />)
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    const rule = screen.getByTestId('allowlist-rule')
+    expect(rule).toHaveTextContent('Rule 1 of 1')
+    expect(within(rule).getByText('Alice')).toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
+  })
+
+  it('should, when the stored rules do not hash to the root a cancel withdraws, list no rules and warn without telling the signer not to sign', () => {
+    const cancel = encoders.createInvalidateRootTx(
+      GUARD,
+      encoders.getConfigurationRoot([configurationFor([RECIPIENT])]),
+    )
+    render(
+      <AllowlistTransactionCalls safeTx={safeTxOf(cancel)} invalidatedConfigurations={[configurationFor([OTHER])]} />,
+    )
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+    const warning = screen.getByTestId('allowlist-configuration-mismatch')
+    expect(warning).toHaveTextContent("The rules from the server don't match this cancel")
+    expect(warning).toHaveTextContent('The cancel only withdraws the root listed below')
+    expect(warning).not.toHaveTextContent("Don't sign it")
+  })
+
   it('should, when the batch takes the guard off, not name the zero address the guard', () => {
     const handler = checksumAddress(faker.finance.ethereumAddress())
     render(<AllowlistTransactionCalls safeTx={multiSendOf(encoders.createRemoveGuardTxs(SAFE, handler))} />)

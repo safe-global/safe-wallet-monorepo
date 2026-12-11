@@ -147,16 +147,42 @@ export const getCallConfigurations = (
   return requested && getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
 }
 
-/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
-export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): string | undefined => {
-  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') return undefined
+const getRootArgument = (
+  method: 'requestConfiguration' | 'invalidateRoot',
+  { data }: Pick<MetaTransactionData, 'data'>,
+): string | undefined => {
+  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== method) return undefined
 
   try {
-    const [root] = policyGuardInterface.decodeFunctionData('requestConfiguration', data)
+    const [root] = policyGuardInterface.decodeFunctionData(method, data)
     return String(root).toLowerCase()
   } catch {
     return undefined
   }
+}
+
+/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
+export const getRequestedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined =>
+  getRootArgument('requestConfiguration', call)
+
+/** The root an `invalidateRoot` call withdraws, lower-cased; undefined for any other call. */
+export const getInvalidatedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined =>
+  getRootArgument('invalidateRoot', call)
+
+const hashesToNoRoot = (
+  getRoot: (call: MetaTransactionData) => string | undefined,
+  chainId: string,
+  calls: MetaTransactionData[],
+  configurations: PolicyConfiguration[],
+): boolean => {
+  const roots = calls.flatMap((call) => {
+    const isGuardCall =
+      (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
+    const root = isGuardCall ? getRoot(call) : undefined
+    return root ? [root] : []
+  })
+
+  return !roots.includes(getConfigurationRoot(configurations))
 }
 
 /**
@@ -167,13 +193,14 @@ export const isRequestedRootMismatch = (
   chainId: string,
   calls: MetaTransactionData[],
   configurations: PolicyConfiguration[],
-): boolean => {
-  const roots = calls.flatMap((call) => {
-    const isGuardCall =
-      (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
-    const root = isGuardCall ? getRequestedRoot(call) : undefined
-    return root ? [root] : []
-  })
+): boolean => hashesToNoRoot(getRequestedRoot, chainId, calls, configurations)
 
-  return !roots.includes(getConfigurationRoot(configurations))
-}
+/**
+ * Whether the configuration from CGW hashes to none of the roots that the calls withdraw from our guard, so its rules
+ * are not the ones the cancel stops.
+ */
+export const isInvalidatedRootMismatch = (
+  chainId: string,
+  calls: MetaTransactionData[],
+  configurations: PolicyConfiguration[],
+): boolean => hashesToNoRoot(getInvalidatedRoot, chainId, calls, configurations)

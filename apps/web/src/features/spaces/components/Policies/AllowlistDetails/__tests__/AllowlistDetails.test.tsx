@@ -8,9 +8,11 @@ import { TxModalContext } from '@/components/tx-flow'
 import {
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
+  mockAllowlistChangePending,
   mockPendingAllowlistUpdate,
 } from '../../../../public/utils/allowlistPolicies'
 import { mockActiveSpendingLimit } from '../../../../public/utils/policies'
+import CancelAllowlistFlow from '../../CancelAllowlistFlow'
 import EditRecipientAllowlistFlow from '../../RecipientAllowlistFlow/EditFlow'
 import RemoveGuardFlow from '../../RemoveGuardFlow'
 import RemoveAllowlistFlow from '../../RemoveAllowlistFlow'
@@ -18,6 +20,7 @@ import { toAllowlistRules } from '../../RecipientAllowlistFlow/utils/allowlistEd
 import AllowlistDetails from '..'
 
 jest.mock('../hooks/useAllowlistDetails', () => ({ useAllowlistDetails: () => ({}) }))
+jest.mock('../../CancelAllowlistFlow', () => ({ __esModule: true, default: () => null }))
 jest.mock('../../RecipientAllowlistFlow/EditFlow', () => ({ __esModule: true, default: () => null }))
 jest.mock('../../RemoveGuardFlow', () => ({ __esModule: true, default: () => null }))
 jest.mock('../../RemoveAllowlistFlow', () => ({ __esModule: true, default: () => null }))
@@ -28,12 +31,14 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
     onRemove,
     onRemoveGuard,
     onDiscard,
+    onCancel,
     isChangeInProgress,
   }: {
     onEdit?: () => void
     onRemove?: () => void
     onRemoveGuard?: () => void
     onDiscard?: () => void
+    onCancel?: () => void
     isChangeInProgress?: boolean
   }) => (
     <>
@@ -48,6 +53,9 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
       </button>
       <button type="button" onClick={onDiscard} disabled={!onDiscard}>
         Discard
+      </button>
+      <button type="button" onClick={onCancel} disabled={!onCancel}>
+        Cancel edit
       </button>
     </>
   ),
@@ -111,6 +119,31 @@ describe('AllowlistDetails', () => {
       guardAddress,
       rules: toAllowlistRules(policy.data.entries),
     })
+  })
+
+  it('should, when the cancel of a requested edit is submitted, close the panel, so that Finish returns to the table with no panel', async () => {
+    const setTxFlow = jest.fn()
+    const onClose = jest.fn()
+    const pending = mockAllowlistChangePending()
+    const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const policy = {
+      ...pending,
+      enforcement: { via: 'guard', guardAddress: fakerChecksummedAddress() },
+      scheduledChange: { ...pending.scheduledChange!, root },
+    } as const
+    const { user } = renderWithUserEvent(
+      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <AllowlistDetails policy={policy} policies={[]} onClose={onClose} />
+      </TxModalContext.Provider>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Cancel edit' }))
+    const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ root: string; onSubmit: () => void }>
+
+    flow.props.onSubmit()
+
+    expect(flow.type).toBe(CancelAllowlistFlow)
+    expect(flow.props.root).toBe(root)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('should, when Remove guard is clicked on an applied removal, open the guard removal for its Safe alone', async () => {

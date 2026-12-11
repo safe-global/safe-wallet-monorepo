@@ -823,7 +823,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     const summary = screen.getByRole('status')
     expect(summary).toHaveTextContent(/This starts a 10-minute wait/)
     expect(within(summary).getByTestId('tooltip-content')).toHaveTextContent(
-      'Any signer can cancel the change before it applies.',
+      'Any signer or proposer can start a cancel before the change applies.',
     )
   })
 

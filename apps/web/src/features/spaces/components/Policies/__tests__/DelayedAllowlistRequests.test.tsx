@@ -2,13 +2,19 @@ import { faker } from '@faker-js/faker'
 import { TxModalProvider } from '@/components/tx-flow'
 import useWallet from '@/hooks/wallets/useWallet'
 import { http, HttpResponse } from 'msw'
+import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
+import {
+  createInvalidateRootTx,
+  getConfigurationRoot,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { mockErc20TransferDto } from '../mocks/activePolicies'
 import {
   buildAllowlistWorkspace,
   delayedGuardRequest,
+  erc20TransferConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -62,11 +68,43 @@ const openRowWithStatus = async (
   return screen.findByRole('dialog')
 }
 
-const liveAllowlistDto = (workspace: AllowlistWorkspace, recipient: string) =>
-  mockErc20TransferDto({
+const liveAllowlistDto = (workspace: AllowlistWorkspace, recipient: string) => {
+  const contracts = { policyContract: fakerChecksummedAddress(), safePolicyGuard: workspace.guardAddress }
+  return mockErc20TransferDto({
+    enforcement: {
+      via: 'guard',
+      guards: { transactionGuard: contracts, moduleGuard: contracts },
+      access: { target: fakerChecksummedAddress(), selector: '0xa9059cbb', operation: 'CALL' },
+    },
     safe: { chainId: workspace.safe.chainId, address: workspace.safe.address.value },
     data: { tokenAddress: fakerChecksummedAddress(), recipients: [{ account: recipient, permission: 'ALWAYS' }] },
   })
+}
+
+const recordPreviews = () => {
+  const previews: PreviewTransactionDto[] = []
+  server.use(
+    http.post<{ chainId: string; safeAddress: string }, PreviewTransactionDto>(
+      `${GATEWAY_URL}/v1/chains/:chainId/transactions/:safeAddress/preview`,
+      async ({ request }) => {
+        const preview = await request.json()
+        previews.push(preview)
+        return HttpResponse.json({ txInfo: {}, txData: { to: { value: preview.to }, operation: preview.operation } })
+      },
+    ),
+  )
+  return previews
+}
+
+const removalOf = (workspace: AllowlistWorkspace) => [
+  {
+    target: workspace.safe.address.value,
+    selector: '0xe19a9dd9',
+    operation: 0 as const,
+    policy: fakerChecksummedAddress(),
+    data: '0x',
+  },
+]
 
 describe('Policies page with delayed allowlist requests', () => {
   let workspace: AllowlistWorkspace
@@ -104,6 +142,7 @@ describe('Policies page with delayed allowlist requests', () => {
     const review = await within(drawer).findByRole('button', { name: 'Review transaction' })
     await waitFor(() => expect(review).toBeEnabled())
     expect(within(drawer).getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
+    expect(within(drawer).queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
     await view.user.click(review)
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('Allowlist')
@@ -349,5 +388,137 @@ describe('Policies page with delayed allowlist requests', () => {
 
     await waitFor(() => expect(screen.getByTestId('policy-cell-status')).toHaveTextContent('Active'))
     expect(deletedRoots).toEqual([expired.root])
+  })
+
+  describe('cancelling a requested change', () => {
+    it('should, when a signer cancels an edit in delay, open a transaction that invalidates the root of the edit', async () => {
+      const edit = delayedGuardRequest(workspace, {
+        readyAt: nowSeconds() + TEN_MINUTES,
+        expiresAt: nowSeconds() + 7 * DAY,
+      })
+      serveAllowlistWorkspace(workspace, {
+        active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+        pending: [edit],
+      })
+      const previews = recordPreviews()
+      const view = renderPage(workspace)
+
+      const drawer = await openRowWithStatus(view, 'Edit', 'In delay')
+      const cancel = within(drawer).getByRole('button', { name: 'Cancel edit' })
+      await waitFor(() => expect(cancel).toBeEnabled())
+      await view.user.click(cancel)
+
+      await waitFor(() => expect(previews).toHaveLength(1), { timeout: 5_000 })
+      expect(previews[0]).toMatchObject({
+        ...createInvalidateRootTx(workspace.guardAddress, edit.root),
+        operation: 0,
+      })
+      expect(await screen.findByTestId('cancel-allowlist-summary')).toHaveTextContent(
+        'Cancel the requested edit of the allowlist.',
+      )
+    })
+
+    it('should, when a signer cancels an edit whose stored rules hash to its root, list those rules in the review', async () => {
+      const recipient = fakerChecksummedAddress()
+      const configurations = [erc20TransferConfiguration(fakerChecksummedAddress(), [recipient])]
+      serveAllowlistWorkspace(workspace, {
+        active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+        pending: [
+          delayedGuardRequest(workspace, {
+            root: getConfigurationRoot(configurations),
+            configurations,
+            readyAt: nowSeconds() + TEN_MINUTES,
+            expiresAt: nowSeconds() + 7 * DAY,
+          }),
+        ],
+      })
+      recordPreviews()
+      const view = renderPage(workspace)
+
+      const drawer = await openRowWithStatus(view, 'Edit', 'In delay')
+      const cancel = within(drawer).getByRole('button', { name: 'Cancel edit' })
+      await waitFor(() => expect(cancel).toBeEnabled())
+      await view.user.click(cancel)
+      const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
+      await view.user.click(within(calls).getByRole('button', { name: 'Expand all' }))
+
+      expect(within(calls).getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
+      expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
+    })
+
+    it('should, when a signer cancels a removal in delay, open one transaction that invalidates the one root of the removal', async () => {
+      const removal = delayedGuardRequest(workspace, {
+        readyAt: nowSeconds() + TEN_MINUTES,
+        expiresAt: nowSeconds() + 7 * DAY,
+        configurations: removalOf(workspace),
+      })
+      serveAllowlistWorkspace(workspace, {
+        active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+        pending: [removal],
+      })
+      const previews = recordPreviews()
+      const view = renderPage(workspace)
+
+      const drawer = await openRowWithStatus(view, 'Removal', 'In delay')
+      const cancel = within(drawer).getByRole('button', { name: 'Cancel removal' })
+      await waitFor(() => expect(cancel).toBeEnabled())
+      await view.user.click(cancel)
+
+      await waitFor(() => expect(previews).toHaveLength(1), { timeout: 5_000 })
+      expect(previews[0]).toMatchObject({
+        ...createInvalidateRootTx(workspace.guardAddress, removal.root),
+        operation: 0,
+      })
+    })
+
+    it('should, when the apply of an edit is in the queue, offer the cancel and say that only one of the two can be executed', async () => {
+      serveAllowlistWorkspace(workspace, {
+        active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+        pending: [
+          delayedGuardRequest(workspace, {
+            status: 'application-in-signing',
+            readyAt: nowSeconds() - HOUR,
+            expiresAt: nowSeconds() + 6 * DAY,
+            transaction: {
+              safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+              nonce: workspace.safe.nonce,
+              confirmations: 1,
+              confirmationsRequired: 2,
+              proposedAt: nowSeconds() - HOUR,
+              proposer: workspace.wallet.address,
+            },
+          }),
+        ],
+      })
+      recordPreviews()
+      const view = renderPage(workspace)
+
+      const drawer = await openRowWithStatus(view, 'Edit', 'Apply pending · 1/2')
+      await waitFor(() => expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeEnabled())
+      await view.user.click(within(drawer).getByRole('button', { name: 'Cancel edit' }))
+
+      expect(await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })).toHaveTextContent(
+        'Only one of the apply and the cancel can be executed.',
+      )
+    })
+
+    it('should, when the change expired, offer no cancel', async () => {
+      serveAllowlistWorkspace(workspace, {
+        active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+        pending: [
+          delayedGuardRequest(workspace, {
+            status: 'expired',
+            readyAt: nowSeconds() - 8 * DAY,
+            expiresAt: nowSeconds() - DAY,
+          }),
+        ],
+      })
+      const view = renderPage(workspace)
+
+      const drawer = await openRowWithStatus(view, 'Edit', 'Expired')
+
+      expect(within(drawer).getByRole('button', { name: 'Discard' })).toBeInTheDocument()
+      expect(within(drawer).queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
+    })
   })
 })

@@ -14,6 +14,7 @@ import {
   mockAllowlistAwaitingGuardRemoval,
   mockAllowlistChangePending,
   mockAllowlistPolicy,
+  mockAllowlistRemovalScheduled,
   mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
@@ -656,7 +657,7 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByText('Apply window')).toBeInTheDocument()
       expect(screen.getByText('6 days left')).toBeInTheDocument()
       expect(screen.getByText('Ready since')).toBeInTheDocument()
-      expect(screen.getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
+      expect(screen.getByText('Any signer or proposer can apply or cancel this change.')).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Review transaction' }))
 
@@ -690,6 +691,44 @@ describe('AllowlistDrawer', () => {
       ).toBeInTheDocument()
     })
 
+    it.each([
+      ['waits out the delay', change('create', 1 / 6, 168)],
+      ['is ready to apply', change('create', -1, 167)],
+    ])('should offer no cancel of a new allowlist that %s', (_, policy) => {
+      render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onCancel={jest.fn()} />)
+
+      expect(screen.queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['a new allowlist', 'create', 'Connect a signer or proposer wallet to apply the allowlist.'],
+      ['an edit', 'update', 'Connect a signer or proposer wallet to apply or cancel the edit.'],
+      ['a removal', 'remove', 'Connect a signer or proposer wallet to apply or cancel the removal.'],
+    ] as const)(
+      'should, when no wallet is connected and %s is ready to apply, say what connecting one allows',
+      (_, operation, sentence) => {
+        render(<AllowlistDrawer {...SHARED} policy={change(operation, -1, 167)} viewer={MOCK_VIEWERS.disconnected} />)
+
+        expect(screen.getByRole('button', { name: 'Connect wallet' })).toBeEnabled()
+        expect(screen.getByText(sentence)).toBeInTheDocument()
+      },
+    )
+
+    it('should, when the plan of the Workspace does not include policies and a new allowlist is ready to apply, ask for the upgrade to apply it', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={change('create', -1, 167)}
+          viewer={MOCK_VIEWERS.signer}
+          onApply={jest.fn()}
+          isLocked
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to apply this allowlist.')).toBeInTheDocument()
+    })
+
     it('should, when the plan of the Workspace does not include policies and a change is ready to apply, disable Review transaction and ask a signer for the upgrade', () => {
       render(
         <AllowlistDrawer
@@ -702,8 +741,8 @@ describe('AllowlistDrawer', () => {
       )
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
-      expect(screen.getByText('Upgrade to Business to apply this change.')).toBeInTheDocument()
-      expect(screen.queryByText('Any signer or proposer can start this transaction.')).not.toBeInTheDocument()
+      expect(screen.getByText('Upgrade to Business to apply or cancel this change.')).toBeInTheDocument()
+      expect(screen.queryByText('Any signer or proposer can apply or cancel this change.')).not.toBeInTheDocument()
     })
 
     it('should, when the plan of the Workspace does not include policies and the wallet is neither a signer nor a proposer, keep saying that only signers and proposers can apply', () => {
@@ -719,9 +758,9 @@ describe('AllowlistDrawer', () => {
 
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
       expect(
-        screen.getByText('Only signers and proposers of this Safe account can apply this allowlist.'),
+        screen.getByText('Only signers and proposers of this Safe account can apply or cancel this change.'),
       ).toBeInTheDocument()
-      expect(screen.queryByText('Upgrade to Business to apply this change.')).not.toBeInTheDocument()
+      expect(screen.queryByText('Upgrade to Business to apply or cancel this change.')).not.toBeInTheDocument()
     })
 
     it('reports an expired request in red with the edit and expired tags, and offers to discard it', async () => {
@@ -1017,5 +1056,270 @@ describe('AllowlistDrawer', () => {
     )
 
     expect(screen.queryByTestId('allowlist-uncovered-spending-limits')).not.toBeInTheDocument()
+  })
+  describe('the cancel of a requested change', () => {
+    const queuedApply = (operation: 'update' | 'remove') =>
+      mockPendingAllowlist({ operation, step: 'apply', expiresAt: undefined })
+
+    it('should, while an edit waits out the delay, let a signer start its cancel under the disabled apply', async () => {
+      const onCancel = jest.fn()
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockAllowlistChangePending()}
+          viewer={MOCK_VIEWERS.signer}
+          onCancel={onCancel}
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Cancel edit' }))
+
+      expect(onCancel).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('button', { name: /^Apply in / })).toBeDisabled()
+    })
+
+    it('should name the removal, when a removal waits out the delay', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockAllowlistRemovalScheduled()}
+          viewer={MOCK_VIEWERS.signer}
+          onCancel={jest.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Cancel removal' })).toBeEnabled()
+    })
+
+    it('should offer the cancel next to Review transaction, when the change is ready to apply', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockReadyToApplyAllowlist('update')}
+          viewer={MOCK_VIEWERS.signer}
+          onApply={jest.fn()}
+          onCancel={jest.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
+    })
+
+    it.each([
+      [
+        'the wallet is neither a signer nor a proposer',
+        { viewer: MOCK_VIEWERS.nonSigner },
+        'Only signers and proposers of this Safe account can apply or cancel this change.',
+      ],
+      [
+        'the plan of the Workspace does not include policies',
+        { viewer: MOCK_VIEWERS.signer, isLocked: true },
+        'Upgrade to Business to apply or cancel this change.',
+      ],
+    ])(
+      'should, when %s and the change is ready to apply, disable both buttons under one line that covers both',
+      (_, props, line) => {
+        render(
+          <AllowlistDrawer
+            {...SHARED}
+            policy={mockReadyToApplyAllowlist('update')}
+            onApply={jest.fn()}
+            onCancel={jest.fn()}
+            {...props}
+          />,
+        )
+
+        expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+        expect(screen.getByText(line)).toBeInTheDocument()
+        expect(screen.queryByTestId('cancel-change-hint')).not.toBeInTheDocument()
+      },
+    )
+
+    it('should let a proposer start the cancel', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockAllowlistChangePending()}
+          viewer={MOCK_VIEWERS.proposer}
+          onCancel={jest.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
+    })
+
+    it('should disable the cancel, when no cancel flow is passed in', () => {
+      render(<AllowlistDrawer {...SHARED} policy={mockAllowlistChangePending()} viewer={MOCK_VIEWERS.signer} />)
+
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+    })
+
+    it('should disable the cancel and say why, when the wallet is neither a signer nor a proposer', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockAllowlistChangePending()}
+          viewer={MOCK_VIEWERS.nonSigner}
+          onCancel={jest.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+      expect(screen.getByTestId('cancel-change-hint')).toHaveTextContent(
+        'Only signers and proposers of this Safe account can cancel the edit.',
+      )
+    })
+
+    it('should, when no wallet is connected while the delay runs, offer to connect one in place of the cancel', async () => {
+      const onConnectWallet = jest.fn()
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockAllowlistChangePending()}
+          viewer={MOCK_VIEWERS.disconnected}
+          onConnectWallet={onConnectWallet}
+          onCancel={jest.fn()}
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Connect wallet' }))
+
+      expect(onConnectWallet).toHaveBeenCalledTimes(1)
+      expect(screen.getByTestId('cancel-change-hint')).toHaveTextContent(
+        'Connect a signer or proposer wallet to cancel the edit.',
+      )
+      expect(screen.queryByRole('button', { name: 'Cancel edit' })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['an edit', mockAllowlistChangePending(), 'Cancel edit', 'Upgrade to Business to cancel the edit.'],
+      ['a removal', mockAllowlistRemovalScheduled(), 'Cancel removal', 'Upgrade to Business to cancel the removal.'],
+    ])(
+      'should, when the plan of the Workspace does not include policies, disable the cancel of %s and ask for the upgrade',
+      (_, policy, label, upgradeLine) => {
+        render(
+          <AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onCancel={jest.fn()} isLocked />,
+        )
+
+        expect(screen.getByRole('button', { name: label })).toBeDisabled()
+        expect(screen.getByTestId('cancel-change-hint')).toHaveTextContent(upgradeLine)
+      },
+    )
+
+    it('should, when the plan does not include policies and the wallet can not start the cancel, keep saying who can', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockAllowlistChangePending()}
+          viewer={MOCK_VIEWERS.nonSigner}
+          onCancel={jest.fn()}
+          isLocked
+        />,
+      )
+
+      expect(screen.getByTestId('cancel-change-hint')).toHaveTextContent(
+        'Only signers and proposers of this Safe account can cancel the edit.',
+      )
+    })
+
+    it('should offer Discard and no cancel, when the requested change expired', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockExpiredRequestAllowlist('update')}
+          viewer={MOCK_VIEWERS.signer}
+          onDiscard={jest.fn()}
+          onCancel={jest.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Discard' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Cancel / })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['an edit', 'update', 'Cancel edit'],
+      ['a removal', 'remove', 'Cancel removal'],
+    ] as const)(
+      'should, when the apply of %s is queued, let a signer start the cancel under Review transaction',
+      async (_, operation, label) => {
+        const onCancel = jest.fn()
+        const { user } = renderWithUserEvent(
+          <AllowlistDrawer
+            {...SHARED}
+            policy={queuedApply(operation)}
+            viewer={MOCK_VIEWERS.signer}
+            onReviewTransaction={jest.fn()}
+            onCancel={onCancel}
+          />,
+        )
+
+        await user.click(screen.getByRole('button', { name: label }))
+
+        expect(onCancel).toHaveBeenCalledTimes(1)
+        expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+      },
+    )
+
+    it('should, when the apply is queued, let a proposer start the cancel under the transaction link', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={queuedApply('update')}
+          viewer={MOCK_VIEWERS.proposer}
+          transactionLink="https://app.safe.global/transactions/tx?id=0x4b7e"
+          onCancel={jest.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Copy transaction link' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
+    })
+
+    it('should offer the cancel alone, while the link of the queued apply is not known yet', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={queuedApply('update')}
+          viewer={MOCK_VIEWERS.signerWhoSigned}
+          onCancel={jest.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: 'Copy transaction link' })).not.toBeInTheDocument()
+    })
+
+    it('should, when the plan does not include policies, disable the cancel of a queued apply and ask for the upgrade', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={queuedApply('update')}
+          viewer={MOCK_VIEWERS.signer}
+          onReviewTransaction={jest.fn()}
+          onCancel={jest.fn()}
+          isLocked
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+      expect(screen.getByTestId('cancel-change-hint')).toHaveTextContent('Upgrade to Business to cancel the edit.')
+    })
+
+    it('should offer no cancel, when the queued transaction is the request itself', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockPendingAllowlist({ operation: 'update', step: 'request' })}
+          viewer={MOCK_VIEWERS.signer}
+          onReviewTransaction={jest.fn()}
+          onCancel={jest.fn()}
+        />,
+      )
+
+      expect(screen.queryByRole('button', { name: /^Cancel / })).not.toBeInTheDocument()
+    })
   })
 })

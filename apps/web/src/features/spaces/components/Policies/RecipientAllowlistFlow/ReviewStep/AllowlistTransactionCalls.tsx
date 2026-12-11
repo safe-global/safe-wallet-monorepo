@@ -6,6 +6,9 @@ import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/compo
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
   getCallConfigurations,
+  getConfigurationRoot,
+  getInvalidatedRoot,
+  isInvalidatedRootMismatch,
   isRequestedRootMismatch,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useHasFeature } from '@/hooks/useChains'
@@ -17,12 +20,18 @@ type AllowlistTransactionCallsProps = {
   safeTx?: SafeTransaction
   /** What CGW stored for the request, whose calldata carries only its root; a set that does not match is warned about. */
   requestedConfigurations?: PolicyConfiguration[]
+  /** What CGW stored for the root a cancel withdraws: listed only if it hashes to that root, else warned about. */
+  invalidatedConfigurations?: PolicyConfiguration[]
+  /** Names the request that a root belongs to; with it, each `invalidateRoot` call shows its root. */
+  describeRoot?: (root: string) => string | undefined
 }
 
 /** The create review's rule-by-rule calls, for a transaction built elsewhere: an apply, or a queued setup. */
 const AllowlistTransactionCalls = ({
   safeTx,
   requestedConfigurations,
+  invalidatedConfigurations,
+  describeRoot,
 }: AllowlistTransactionCallsProps): ReactElement | null => {
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
   const getAddressInfo = useAllowlistAddressInfo()
@@ -36,23 +45,32 @@ const AllowlistTransactionCalls = ({
     return toTransactionCalls(chainId, { to, value, data, operation })
   }, [safeTx, chainId])
   const getConfigurations = useCallback(
-    (call: MetaTransactionData) => getCallConfigurations(call, requestedConfigurations),
-    [requestedConfigurations],
+    (call: MetaTransactionData) => {
+      const invalidatedRoot = invalidatedConfigurations && getInvalidatedRoot(call)
+
+      if (!invalidatedRoot) return getCallConfigurations(call, requestedConfigurations)
+      return getConfigurationRoot(invalidatedConfigurations) === invalidatedRoot ? invalidatedConfigurations : undefined
+    },
+    [requestedConfigurations, invalidatedConfigurations],
   )
 
   if (!chainId || !safeAddress || !calls || !isAllowlistEnabled) return null
 
   const isRootMismatch = !!requestedConfigurations && isRequestedRootMismatch(chainId, calls, requestedConfigurations)
+  const isCancelMismatch =
+    !!invalidatedConfigurations && isInvalidatedRootMismatch(chainId, calls, invalidatedConfigurations)
 
   return (
     <>
       {isRootMismatch && <ConfigurationMismatchAlert />}
+      {isCancelMismatch && <ConfigurationMismatchAlert of="cancel" />}
       <AllowlistSetupActions
         chainId={chainId}
         safeAddress={safeAddress}
         calls={calls}
         getConfigurations={getConfigurations}
         getAddressInfo={getAddressInfo}
+        describeRoot={describeRoot}
       />
     </>
   )

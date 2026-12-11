@@ -49,6 +49,7 @@ import {
 import { mockAllowlistPolicy } from '../../../public/utils/allowlistPolicies'
 import { asActivePolicy } from '../../../public/utils/policies'
 import ApplyAllowlistFlow from '../ApplyAllowlistFlow'
+import CancelAllowlistFlow from '../CancelAllowlistFlow'
 import ConfirmAllowlistFlow from '../ConfirmAllowlistFlow'
 import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
@@ -670,6 +671,91 @@ export const ApplyRemovalReview: Story = {
 /** The last transaction of a removal: both guard slots emptied and the fallback handler set back. */
 export const RemoveGuardReview: Story = {
   render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+const removalConfigurations = buildAllowlistRemovalConfigurations({
+  chainId: CHAIN_ID,
+  safeAddress: EF_SAFE,
+  rules: allowlistRules,
+})
+
+/** An edit is cancelled before it applies: one `invalidateRoot` with the root of the edit. */
+export const CancelEditReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      root={getConfigurationRoot(allowlistConfigurations)}
+      configurations={allowlistConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(within(canvasElement).getAllByTestId('allowlist-rule')).toHaveLength(allowlistConfigurations.length)
+  },
+}
+
+/** A removal is cancelled: one `invalidateRoot` with the root of the removal. */
+export const CancelRemovalReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="removal"
+      root={getConfigurationRoot(removalConfigurations)}
+      configurations={removalConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(within(canvasElement).getAllByTestId('invalidated-root')).toHaveLength(1)
+    await expect(within(canvasElement).getAllByTestId('allowlist-rule')).toHaveLength(removalConfigurations.length)
+  },
+}
+
+/** The rules the server stored don't hash to the root of the edit: the review warns and lists no rules. */
+export const CancelEditMismatchReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      root={getConfigurationRoot(removalConfigurations)}
+      configurations={allowlistConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await expect(within(canvasElement).getByTestId('allowlist-configuration-mismatch')).toBeVisible()
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(within(canvasElement).queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  },
+}
+
+/** The apply is already queued: the cancel takes its nonce, so only one of the two can be executed. */
+export const CancelQueuedApplyReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      root={getConfigurationRoot(allowlistConfigurations)}
+      configurations={allowlistConfigurations}
+      nonce={42}
+    />
+  ),
   parameters: { msw: { handlers: guardInstalledHandlers } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }

@@ -187,9 +187,19 @@ export const applyBannerLine = (
 
 export const APPLY_SIGNER_HELPER = 'Any signer or proposer can start this transaction.'
 
-export const APPLY_CONNECT_HELPER = 'Connect a signer or proposer wallet to apply the allowlist.'
-
 export const APPLY_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can apply this allowlist.'
+
+export const APPLY_CONNECT_HELPER: Record<ApplyOperation, string> = {
+  create: 'Connect a signer or proposer wallet to apply the allowlist.',
+  update: 'Connect a signer or proposer wallet to apply or cancel the edit.',
+  remove: 'Connect a signer or proposer wallet to apply or cancel the removal.',
+}
+
+/** One line above both buttons of a change that is ready to apply: its apply and its cancel. */
+export const APPLY_OR_CANCEL_SIGNER_HELPER = 'Any signer or proposer can apply or cancel this change.'
+
+export const APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER =
+  'Only signers and proposers of this Safe account can apply or cancel this change.'
 
 export const DISCARD_LABEL = 'Discard'
 
@@ -214,9 +224,34 @@ export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers and proposers of t
 
 export const MANAGE_LOCKED_HELPER = 'Upgrade to Business to edit or remove the recipient allowlist.'
 
-export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this change.'
+export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this allowlist.'
+
+export const APPLY_OR_CANCEL_LOCKED_HELPER = 'Upgrade to Business to apply or cancel this change.'
 
 export const REMOVE_GUARD_LOCKED_HELPER = 'Upgrade to Business to remove the guard.'
+
+/** A requested change that a cancel (`invalidateRoot`) can stop; a requested setup offers none. */
+export type CancellableChange = 'edit' | 'removal'
+
+export const CANCEL_LABEL: Record<CancellableChange, string> = {
+  edit: 'Cancel edit',
+  removal: 'Cancel removal',
+}
+
+export const CANCEL_CONNECT_HELPER: Record<CancellableChange, string> = {
+  edit: 'Connect a signer or proposer wallet to cancel the edit.',
+  removal: 'Connect a signer or proposer wallet to cancel the removal.',
+}
+
+export const CANCEL_NOT_A_SIGNER_HELPER: Record<CancellableChange, string> = {
+  edit: 'Only signers and proposers of this Safe account can cancel the edit.',
+  removal: 'Only signers and proposers of this Safe account can cancel the removal.',
+}
+
+export const CANCEL_LOCKED_HELPER: Record<CancellableChange, string> = {
+  edit: 'Upgrade to Business to cancel the edit.',
+  removal: 'Upgrade to Business to cancel the removal.',
+}
 
 const isLastDay = (until: number, nowMs: number): boolean => differenceInDays(until * MS_PER_SECOND, nowMs, IN_UTC) < 1
 

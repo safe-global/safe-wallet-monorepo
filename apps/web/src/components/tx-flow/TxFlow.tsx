@@ -44,11 +44,27 @@ type TxFlowProps<T extends unknown> = {
   isBatch?: TxFlowProviderProps<T>['isBatch']
   isBatchable?: TxFlowProviderProps<T>['isBatchable']
   declared?: TxFlowProviderProps<T>['declared']
+  renderFinish?: TxFlowProviderProps<T>['renderFinish']
   ReviewTransactionComponent?: ComponentType<ReviewTransactionProps>
   eventCategory?: string
   /** Prototype stories: opens the flow on a later step, with `initialData` filled */
   initialStep?: number
 } & TxFlowContextType['txLayoutProps']
+
+const SubmitTxStep = ({ onSubmit }: { onSubmit: SubmitCallback }) => (
+  <ConfirmTxReceipt onSubmit={onSubmit}>
+    <Counterfactual />
+
+    <ComboSubmit>
+      <Sign />
+      <Execute />
+      <ExecuteThroughRole />
+      <Batching />
+    </ComboSubmit>
+
+    <Propose />
+  </ConfirmTxReceipt>
+)
 
 /**
  * TxFlow component is a wrapper for the transaction flow, providing context and state management.
@@ -68,6 +84,7 @@ export const TxFlow = <T extends unknown>({
   isBatch,
   isBatchable,
   declared,
+  renderFinish,
   ReviewTransactionComponent = ReviewTransaction,
   eventCategory,
   initialStep,
@@ -123,6 +140,7 @@ export const TxFlow = <T extends unknown>({
               isBatchable={isBatchable}
               declared={declared}
               onContinueToExecute={handleContinueToExecute}
+              renderFinish={renderFinish}
             >
               <FeePayerProvider>
                 <WorkspaceNoteDraftProvider>
@@ -138,22 +156,7 @@ export const TxFlow = <T extends unknown>({
                       <RiskConfirmation />
                     </ReviewTransactionComponent>
 
-                    {isReadyToExecute ? (
-                      <ExecuteTxStep />
-                    ) : (
-                      <ConfirmTxReceipt onSubmit={handleFlowSubmit}>
-                        <Counterfactual />
-
-                        <ComboSubmit>
-                          <Sign />
-                          <Execute />
-                          <ExecuteThroughRole />
-                          <Batching />
-                        </ComboSubmit>
-
-                        <Propose />
-                      </ConfirmTxReceipt>
-                    )}
+                    {isReadyToExecute ? <ExecuteTxStep /> : <SubmitTxStep onSubmit={handleFlowSubmit} />}
 
                     {signedTxId && <ExecuteTxStep afterSigning />}
                   </TxFlowContent>
