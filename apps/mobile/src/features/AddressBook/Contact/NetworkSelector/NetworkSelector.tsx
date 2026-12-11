@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react'
+import React, { useRef } from 'react'
 import { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { getVariable, useTheme } from 'tamagui'
 import { useAppSelector } from '@/src/store/hooks'
@@ -6,6 +6,7 @@ import { selectAllChains, useGetChainsConfigV2Query, getChainsByIds } from '@/sr
 import { BackdropComponent, BackgroundComponent } from '@/src/components/Dropdown/sheetComponents'
 import { CONFIG_SERVICE_KEY } from '@/src/config/constants'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSheetModalPresence } from '@/src/hooks/useSheetModalPresence'
 import { NetworkSelectorHeader } from './NetworkSelectorHeader'
 import { NetworkSelectorContent } from './NetworkSelectorContent'
 
@@ -34,14 +35,7 @@ export const NetworkSelector = ({
   const allChains = useAppSelector(selectAllChains) || []
   const selectedChains = useAppSelector((state) => getChainsByIds(state, selectedChainIds))
 
-  // Handle visibility changes
-  useEffect(() => {
-    if (isVisible) {
-      bottomSheetModalRef.current?.present()
-    } else {
-      bottomSheetModalRef.current?.dismiss()
-    }
-  }, [isVisible])
+  const handleSheetDismiss = useSheetModalPresence(bottomSheetModalRef, isVisible, onClose)
 
   const handleChainToggle = (chainId: string) => {
     if (isReadOnly) {
@@ -78,7 +72,7 @@ export const NetworkSelector = ({
       bottomInset={insets.bottom}
       enableDynamicSizing
       handleIndicatorStyle={{ backgroundColor: getVariable(theme.borderMain) }}
-      onDismiss={onClose}
+      onDismiss={handleSheetDismiss}
       accessible={false}
     >
       <NetworkSelectorHeader

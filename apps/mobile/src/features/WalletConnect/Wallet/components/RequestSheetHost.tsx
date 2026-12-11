@@ -20,6 +20,7 @@ import { verifyStatusToVariant } from '../utils/verifyStatus'
 import { SessionProposalSheet } from './SessionProposalSheet'
 import { SendTransactionSheet } from './SendTransactionSheet'
 import { ConnectionPermissionsPanel } from './ConnectionPermissionsPanel'
+import { useSheetModalPresence } from '@/src/hooks/useSheetModalPresence'
 
 type Props = { walletKit: IWalletKit | null }
 
@@ -60,14 +61,6 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
   const openPermissions = useCallback(() => setPermissionsOpen(true), [])
   const closePermissions = useCallback(() => setPermissionsOpen(false), [])
 
-  useEffect(() => {
-    if (!current || !walletKit) {
-      ref.current?.dismiss()
-      return
-    }
-    ref.current?.present()
-  }, [current, walletKit])
-
   // Implicit dismissal (swipe / backdrop) = decline. Read state imperatively to avoid a stale
   // closure; explicit actions already cleared `current`, so this is a no-op for them.
   const onSheetDismiss = useCallback(() => {
@@ -84,6 +77,8 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
     }
     dispatch(rejectPending(currentAtDismiss))
   }, [walletKit, busy, composing, store, dispatch])
+  // A new queue head presents the sheet again, also after a swipe closed the previous one.
+  const handleSheetDismiss = useSheetModalPresence(ref, walletKit ? current : null, onSheetDismiss)
 
   const renderFooter = useCallback(
     (footerProps: BottomSheetFooterProps) => {
@@ -170,7 +165,7 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
       accessible={false}
       enableDynamicSizing
       topInset={insets.top}
-      onDismiss={onSheetDismiss}
+      onDismiss={handleSheetDismiss}
       backgroundComponent={BackgroundComponent}
       backdropComponent={renderBackdrop}
       footerComponent={renderFooter}
