@@ -23,12 +23,19 @@ export type ReportNetworkLine = {
   change: ReportChange
   balance: string
   balanceCopyValue: string
+  /** The Safe account's home page on this network. */
+  safeHref?: string
 }
 
 export type ReportSafeLine = {
   id: string
   name: string
+  /** Shortened. Shown only when `fullAddress` is missing. */
   address: string
+  /** The whole address: the identicon and the Safe card need it. */
+  fullAddress?: string
+  /** The Safe account's home page, when it is on one network. */
+  safeHref?: string
   networks: ChainInfo[]
   networkLabel: string
   change: ReportChange
@@ -49,6 +56,7 @@ export type ReportAssetLine = {
   /** Set when another asset line has the same symbol. */
   network?: string
   kind: string
+  logoUri?: string | null
   quantity: string
   quantityChange: ReportChange
   balance: string

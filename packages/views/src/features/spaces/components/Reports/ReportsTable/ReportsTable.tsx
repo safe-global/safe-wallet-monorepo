@@ -7,17 +7,21 @@ import { Spinner } from '@safe-global/views/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import { cn } from '@safe-global/views/utils/cn'
 
 import { ChangeValue } from '@safe-global/views/features/spaces/components/Reports/ChangeValue/ChangeValue'
 import { lockedCurrencyHint } from '@safe-global/views/features/spaces/components/Reports/copy'
-import { CopyableValue } from '@safe-global/views/features/spaces/components/Reports/CopyValueButton/CopyableValue'
+import {
+  COPY_GUTTER,
+  CopyableValue,
+} from '@safe-global/views/features/spaces/components/Reports/CopyValueButton/CopyableValue'
 import { ReportBreakdownRows } from '@safe-global/views/features/spaces/components/Reports/ReportBreakdownRows/ReportBreakdownRows'
 import { RowToggle, rowClickProps } from '@safe-global/views/features/spaces/components/Reports/RowToggle'
 import type { BreakdownView, ReportRow } from '@safe-global/views/features/spaces/components/Reports/types'
 
-/** Fixed column widths: nothing shifts when a row opens or the breakdown view switches. */
+/** Fixed column widths: nothing shifts when a row opens. */
 export const ReportsTableFrame = ({ children }: { children: ReactNode }): ReactElement => (
-  <div className="rounded-xl bg-card pb-2">
+  <div className="@container rounded-xl bg-card pb-2">
     <Table variant="panel" className="min-w-225 table-fixed max-md:min-w-0 max-md:table-auto">
       <colgroup>
         <col />
@@ -33,8 +37,8 @@ export const ReportsTableFrame = ({ children }: { children: ReactNode }): ReactE
           <TableHead className="text-center max-md:hidden">Safe accounts</TableHead>
           <TableHead className="max-md:hidden">Currency</TableHead>
           <TableHead className="text-right max-md:hidden">Change</TableHead>
-          <TableHead className="pr-11 text-right">
-            <span className="inline-flex items-center gap-1">
+          <TableHead className="text-right">
+            <span className={cn(COPY_GUTTER, 'inline-flex items-center gap-1')}>
               Total balance
               <Tooltip>
                 <TooltipTrigger render={<span tabIndex={0} aria-label="Month-end prices are taken at midnight UTC." />}>
@@ -52,7 +56,7 @@ export const ReportsTableFrame = ({ children }: { children: ReactNode }): ReactE
   </div>
 )
 
-const CurrencyCell = ({ row }: { row: ReportRow }): ReactElement =>
+export const CurrencyCell = ({ row }: { row: ReportRow }): ReactElement =>
   row.isCurrencyLocked ? (
     <Tooltip>
       <TooltipTrigger render={<Badge variant="subtle" />}>
@@ -148,6 +152,7 @@ export const ReportsTable = ({
           </TableRow>
           {isOpen && (
             <ReportBreakdownRows
+              label={row.label}
               bySafeAccount={row.bySafeAccount}
               byAsset={row.byAsset}
               isLoading={row.id === loadingRowId}

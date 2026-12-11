@@ -26,7 +26,7 @@ export const ReportsHeader = ({
         <Typography variant="paragraph-small-bold">{currency}</Typography>
         {canChangeCurrency && (
           <>
-            <Separator orientation="vertical" className="h-4" />
+            <Separator orientation="vertical" className="my-3" />
             <Link render={<button type="button" />} className="text-sm" onClick={onChangeCurrency}>
               Change
             </Link>

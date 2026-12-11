@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
-import { fn } from 'storybook/test'
+import { expect, fn, screen, userEvent, within } from 'storybook/test'
 
 import type { BreakdownView } from '@safe-global/views/features/spaces/components/Reports/types'
 import {
@@ -10,6 +10,7 @@ import {
 import {
   DAY_ONE_CHART,
   DAY_ONE_ROWS,
+  EDGE_CASE_ROWS,
   MIXED_CURRENCY_CHART,
   MIXED_CURRENCY_ROWS,
   NO_SAFE_ACCOUNTS_NOW_ROWS,
@@ -122,6 +123,42 @@ export const NetworkBreakdownOpen: Story = {
 }
 
 export const ByAsset: Story = { args: { openRowId: NOVEMBER, breakdownView: 'asset' } }
+
+/** A long name truncates in its column; a Safe account without a name shows its short address; large balances stay whole. */
+export const LongNamesAndLargeBalances: Story = {
+  args: { rows: EDGE_CASE_ROWS, openRowId: NOVEMBER, openSafeLineIds: [`${NOVEMBER}|0xa11c`] },
+}
+
+/** An asset without a logo shows its first letter. A long symbol and its quantity change truncate. */
+export const AssetsWithoutLogos: Story = {
+  args: { rows: EDGE_CASE_ROWS, openRowId: NOVEMBER, breakdownView: 'asset' },
+}
+
+/** Enter on a Safe account opens its card: the whole address, Copy and Open Safe. */
+export const SafeAccountCard: Story = {
+  args: { openRowId: NOVEMBER },
+  play: async ({ canvasElement }) => {
+    within(canvasElement)
+      .getByRole('link', { name: /Payroll/ })
+      .focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(await screen.findByRole('link', { name: 'Open Safe' })).toBeInTheDocument()
+  },
+}
+
+/** Copy in the card says Copied for a moment, so the picture is not stable. */
+export const SafeAddressCopied: Story = {
+  args: { openRowId: NOVEMBER },
+  tags: ['skip-visual-test'],
+  play: async ({ canvasElement }) => {
+    within(canvasElement)
+      .getByRole('link', { name: /Payroll/ })
+      .focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy' }))
+    await expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+  },
+}
 
 /** Skeletons in the loaded page's footprint. Stays loading. */
 export const Loading: Story = { args: { status: 'loading' } }
