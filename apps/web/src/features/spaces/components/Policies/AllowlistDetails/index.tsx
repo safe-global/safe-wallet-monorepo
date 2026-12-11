@@ -67,7 +67,7 @@ const AllowlistDetails = ({
           )
       : undefined
 
-  const cancelRequest = getCancelAllowlistRequest(policy, undefined, requestedConfigurations)
+  const cancelRequest = getCancelAllowlistRequest(policy, requestedConfigurations)
   // A signed or proposed cancel has no row of its own yet, so the panel closes rather than offer it again.
   const onCancel =
     cancelRequest && enforcement.via === 'guard'

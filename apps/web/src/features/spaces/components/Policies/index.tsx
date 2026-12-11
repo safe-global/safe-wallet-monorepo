@@ -377,7 +377,6 @@ const Policies = ({
           policy={openedPolicy}
           isUnlisted={!listedPolicy}
           requestedConfigurations={allowlistApplyRequests?.get(openedPolicy.id)?.configurations}
-          guardRemovalCleanup={guardRemovalCleanups?.get(openedPolicy.id)}
           isLocked={isAllowlistLocked}
           onClose={closeDetails}
         />

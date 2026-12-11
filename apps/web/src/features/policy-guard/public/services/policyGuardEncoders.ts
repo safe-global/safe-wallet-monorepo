@@ -220,15 +220,11 @@ export const isRequestedRootMismatch = (
 ): boolean => !getRequestedRoots(chainId, calls).includes(getConfigurationRoot(configurations))
 
 /**
- * Whether a configuration from CGW hashes to none of the roots that the calls withdraw from our guard, so its rules
+ * Whether the configuration from CGW hashes to none of the roots that the calls withdraw from our guard, so its rules
  * are not the ones the cancel stops.
  */
 export const isInvalidatedRootMismatch = (
   chainId: string,
   calls: MetaTransactionData[],
-  configurations: PolicyConfiguration[][],
-): boolean => {
-  const roots = getGuardRoots(getInvalidatedRoot, chainId, calls)
-
-  return configurations.some((configuration) => !roots.includes(getConfigurationRoot(configuration)))
-}
+  configurations: PolicyConfiguration[],
+): boolean => !getGuardRoots(getInvalidatedRoot, chainId, calls).includes(getConfigurationRoot(configurations))
