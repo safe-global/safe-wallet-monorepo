@@ -11,7 +11,6 @@ import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
-import { getApplicableCleanup, type GuardRemovalCleanup } from '../utils/mapDelayedGuardRequests'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
 
@@ -23,8 +22,6 @@ export type AllowlistDetailsProps = {
   justActivated?: boolean
   /** Set once the guard's delay is over: opens the apply flow. */
   onApply?: () => void
-  /** The removal's second root, which the guard removal applies with it while its window is open. */
-  guardRemovalCleanup?: GuardRemovalCleanup
   /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
   isLocked?: boolean
 }
@@ -36,7 +33,6 @@ const AllowlistDetails = ({
   onClose,
   justActivated,
   onApply,
-  guardRemovalCleanup,
   isLocked,
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
@@ -80,15 +76,7 @@ const AllowlistDetails = ({
       onDiscard={onDiscard}
       onRemoveGuard={
         enforcement.via === 'guard'
-          ? () =>
-              setTxFlow(
-                <RemoveGuardFlow
-                  chainId={chainId}
-                  safeAddress={safeAddress}
-                  guardAddress={enforcement.guardAddress}
-                  cleanupConfigurations={getApplicableCleanup(guardRemovalCleanup, Date.now())}
-                />,
-              )
+          ? () => setTxFlow(<RemoveGuardFlow chainId={chainId} safeAddress={safeAddress} />)
           : undefined
       }
     />
