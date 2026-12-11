@@ -83,6 +83,12 @@ const pickNewest = (cached: CachedSummaries[]) => {
   return newest
 }
 
+const summariesArgs = (safes: string[], currency: string | undefined, trusted: boolean) =>
+  safes.length > 0 && currency ? { safes, currency, trusted } : skipToken
+
+const isFirstFetch = (query: { isFetching: boolean; currentData?: unknown }): boolean =>
+  query.isFetching && !query.currentData
+
 /** Summaries of PORTFOLIO_SUMMARIES Safes in `currency` (default {@link useCurrency}); loading while it is unknown. */
 const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   const { configs } = useChains()
@@ -107,16 +113,8 @@ const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   )
 
   // Not polled: CGW caches the snapshot briefly, so each poll would be a paid Zerion call (see useRefetchBalances)
-  const trustedQuery = usePortfolioGetSummariesForManyQuery(
-    requestedSafes.trusted.length > 0 && fiatCode
-      ? { safes: requestedSafes.trusted, currency: fiatCode, trusted: true }
-      : skipToken,
-  )
-  const untrustedQuery = usePortfolioGetSummariesForManyQuery(
-    requestedSafes.untrusted.length > 0 && fiatCode
-      ? { safes: requestedSafes.untrusted, currency: fiatCode, trusted: false }
-      : skipToken,
-  )
+  const trustedQuery = usePortfolioGetSummariesForManyQuery(summariesArgs(requestedSafes.trusted, fiatCode, true))
+  const untrustedQuery = usePortfolioGetSummariesForManyQuery(summariesArgs(requestedSafes.untrusted, fiatCode, false))
 
   const newestSummaries = useMemo(() => pickNewest(cached), [cached])
 
@@ -132,10 +130,7 @@ const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   )
 
   // currentData, not data: data keeps the previous args' result after a token list, currency or Safe change
-  const isLoading =
-    !fiatCode ||
-    (trustedQuery.isFetching && !trustedQuery.currentData) ||
-    (untrustedQuery.isFetching && !untrustedQuery.currentData)
+  const isLoading = !fiatCode || isFirstFetch(trustedQuery) || isFirstFetch(untrustedQuery)
 
   return useMemo(() => ({ isEnabled, getSummary, isLoading }), [isEnabled, getSummary, isLoading])
 }
