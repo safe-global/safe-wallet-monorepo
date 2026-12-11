@@ -262,6 +262,32 @@ const FilterMenu = ({ safe, network }: Pick<SpaceAssetsToolbarProps, 'safe' | 'n
   </DropdownMenu>
 )
 
+/** One period for lines of a period, or all of them, which is the table grouped by month. */
+const PeriodMenu = ({ props, selected }: { props: ReportsByPeriodPageProps; selected: ReportRow }): ReactElement => {
+  const isByMonth = props.groupBy === 'month'
+  const periods = [
+    ALL_MONTHS,
+    ...props.rows.map((row) => ({
+      value: row.id,
+      label: row.label,
+      hint: [row.total, row.change.percent].filter(Boolean).join(' · '),
+    })),
+  ]
+  const onChange = (id: string) => {
+    if (id === ALL_MONTHS.value) return props.onGroupByChange('month')
+    return isByMonth ? props.onOpenMonth(id) : props.onSelectRow(id)
+  }
+  return (
+    <GroupByMenu
+      label="Period"
+      icon={<CalendarDays />}
+      options={periods}
+      value={isByMonth ? ALL_MONTHS.value : selected.id}
+      onChange={onChange}
+    />
+  )
+}
+
 const lines = (props: ReportsByPeriodPageProps, selected: ReportRow): ReactElement | null => {
   if (props.groupBy === 'month') {
     return <MonthLines rows={props.byMonth} onOpenMonth={props.onOpenMonth} onCopy={props.onCopy} />
@@ -295,18 +321,6 @@ export const ReportsByPeriodPage = (props: ReportsByPeriodPageProps): ReactEleme
     network: props.byNetwork,
   }[groupBy].length
   const isEmpty = lineCount === 0 && !props.isBreakdownLoading
-  const periods = [
-    ALL_MONTHS,
-    ...props.rows.map((row) => ({
-      value: row.id,
-      label: row.label,
-      hint: [row.total, row.change.percent].filter(Boolean).join(' · '),
-    })),
-  ]
-  const onPeriodChange = (id: string) => {
-    if (id === ALL_MONTHS.value) return props.onGroupByChange('month')
-    return isByMonth ? props.onOpenMonth(id) : props.onSelectRow(id)
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -334,13 +348,7 @@ export const ReportsByPeriodPage = (props: ReportsByPeriodPageProps): ReactEleme
             onClear={() => props.onQueryChange('')}
           />
           <GroupByMenu options={GROUP_BY} value={groupBy} onChange={props.onGroupByChange} />
-          <GroupByMenu
-            label="Period"
-            icon={<CalendarDays />}
-            options={periods}
-            value={isByMonth ? ALL_MONTHS.value : selected.id}
-            onChange={onPeriodChange}
-          />
+          <PeriodMenu props={props} selected={selected} />
           <FilterMenu safe={filters.safe} network={filters.network} />
           <ExportButton
             rows={props.rows}
