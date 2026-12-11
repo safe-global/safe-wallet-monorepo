@@ -2478,11 +2478,6 @@
       "count": 1
     }
   },
-  "src/features/spaces/components/SecurityHub/components/SecurityReportDrawer/SecurityReportDrawer.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/features/spaces/components/SecurityHub/components/SecurityReportDrawer/tabs/SecurityDrawerChecks.tsx": {
     "complexity": {
       "count": 1
