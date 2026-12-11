@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useNavigation } from 'expo-router'
-import { CommonActions } from '@react-navigation/native'
+import { CommonActions } from 'expo-router/react-navigation'
 import React, { useMemo } from 'react'
 import { makeSafeId } from '@/src/utils/formatters'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'

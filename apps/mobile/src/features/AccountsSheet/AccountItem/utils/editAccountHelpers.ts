@@ -12,7 +12,7 @@ import {
   keyStorageService,
 } from '@/src/services/key-storage'
 import Logger from '@/src/utils/logger'
-import { CommonActions } from '@react-navigation/native'
+import { CommonActions } from 'expo-router/react-navigation'
 import { Alert } from 'react-native'
 import { StandardErrorResult, ErrorType, createErrorResult, createSuccessResult } from '@/src/utils/errors'
 import { Signer } from '@/src/store/signersSlice'

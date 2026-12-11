@@ -1,4 +1,4 @@
-import { CommonActions } from '@react-navigation/native'
+import { CommonActions } from 'expo-router/react-navigation'
 import { router } from 'expo-router'
 
 interface NavigationWithState {
