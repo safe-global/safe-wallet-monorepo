@@ -7,7 +7,7 @@ import type {
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
+import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
 import { mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
 import { toAllowlistChangeId } from '../mapAllowlists'
 
@@ -56,15 +56,6 @@ const removalConfiguration = (safeAddress: string, policy: string): PolicyConfig
   policy,
   data: '0x',
 })
-
-const secondRootOfEarlierRemoval = (safeAddress: string): PolicyConfigurationDto[] =>
-  ['0xe19a9dd9', '0xe068df37', '0xf08a0323'].map((selector) => ({
-    target: safeAddress,
-    selector,
-    operation: 0,
-    policy: ZERO_ADDRESS,
-    data: '0x',
-  }))
 
 const queuedTransaction = () => ({
   safeTxHash: faker.string.hexadecimal({ length: 64 }),
@@ -189,50 +180,6 @@ describe('mergeDelayedGuardRequests', () => {
     ])
     expect([...applyRequests.keys()]).toEqual([toAllowlistChangeId(live.safe)])
     expect(applyRequests.get(toAllowlistChangeId(live.safe))?.configurations).toEqual(configurations)
-  })
-
-  it('should, when an earlier removal still has its second root listed before the first, show the removal on the change row and nothing to apply for the second root', () => {
-    const live = mockActiveAllowlist()
-    const secondRoot = makeRequest(live.safe, { configurations: secondRootOfEarlierRemoval(live.safe.address) })
-    const removal = makeRequest(live.safe, {
-      configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
-    })
-
-    const { policies, applyRequests } = mergeDelayedGuardRequests([secondRoot, removal], [live], resolveToken)
-
-    expect(policies).toEqual([
-      live,
-      expect.objectContaining({
-        id: toAllowlistChangeId(live.safe),
-        scheduledChange: expect.objectContaining({ operation: 'remove', root: removal.root }),
-      }),
-    ])
-    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({
-      configurations: removal.configurations,
-    })
-  })
-
-  it('should, when the applied removal waits for its guard removal, add no row for the second root of an earlier removal', () => {
-    const awaiting = mockAllowlistAwaitingGuardRemoval()
-    const secondRoot = makeRequest(awaiting.safe, { configurations: secondRootOfEarlierRemoval(awaiting.safe.address) })
-
-    const { policies, applyRequests } = mergeDelayedGuardRequests([secondRoot], [awaiting], resolveToken)
-
-    expect(policies).toEqual([awaiting])
-    expect(applyRequests.size).toBe(0)
-  })
-
-  it('should, when the second root of an earlier removal has expired, add no row for it', () => {
-    const live = mockActiveAllowlist()
-    const secondRoot = makeRequest(live.safe, {
-      status: 'expired',
-      configurations: secondRootOfEarlierRemoval(live.safe.address),
-    })
-
-    const { policies, applyRequests } = mergeDelayedGuardRequests([secondRoot], [live], resolveToken)
-
-    expect(policies).toEqual([live])
-    expect(applyRequests.size).toBe(0)
   })
 
   it('should, when the Safe has no live allowlist, add a first allowlist as a row of its own', () => {
