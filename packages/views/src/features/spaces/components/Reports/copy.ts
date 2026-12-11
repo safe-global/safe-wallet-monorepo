@@ -9,6 +9,11 @@ export const PAST_MONTH_ENDS_NOTE = 'Past month ends keep the currency they were
 export const lockedCurrencyHint = (currency: string): string =>
   `Locked. This month end was captured in ${currency} and does not change.`
 
+export const BREAKDOWN_VIEWS: Record<BreakdownView, string> = {
+  safeAccount: 'By Safe account',
+  asset: 'By asset',
+}
+
 export const EMPTY_BREAKDOWN: Record<BreakdownView, string> = {
   safeAccount: 'No Safe accounts in this report.',
   asset: 'No assets in this report.',

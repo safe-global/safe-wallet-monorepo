@@ -37,40 +37,54 @@ const down = (amount: string, percent: string): ReportChange => ({
 
 export const NOVEMBER = '2026-11'
 
+const TREASURY = '0x7443000000000000000000000000000000005289'
+const REVENUE = '0x9f1C00000000000000000000000000000000A7b2'
+const PAYROLL = '0x31AA0000000000000000000000000000000004d9'
+const GRANTS = '0xc0De000000000000000000000000000000006e11'
+const OLD_TREASURY = '0xbeEF0000000000000000000000000000000071c3'
+
+const safeHref = (network: ChainInfo, address: string): string => `/home?safe=${network.shortName}:${address}`
+
+const treasuryLine = (rowId: string): ReportSafeLine => ({
+  id: `${rowId}|0x7443`,
+  name: 'Treasury main',
+  address: '0x7443...5289',
+  fullAddress: TREASURY,
+  networks: [ETHEREUM, ARBITRUM],
+  networkLabel: '2 networks',
+  change: up('$301,840.22', '2.6%'),
+  balance: '$11,904,220.18',
+  balanceCopyValue: '11904220.18',
+  isUnavailable: false,
+  isPartial: false,
+  isRemoved: false,
+  networkLines: [
+    {
+      id: `${rowId}|0x7443|1`,
+      network: ETHEREUM,
+      change: up('$288,012.40', '2.6%'),
+      balance: '$11,522,135.03',
+      balanceCopyValue: '11522135.03',
+      safeHref: safeHref(ETHEREUM, TREASURY),
+    },
+    {
+      id: `${rowId}|0x7443|42161`,
+      network: ARBITRUM,
+      change: up('$13,827.82', '3.8%'),
+      balance: '$382,085.15',
+      balanceCopyValue: '382085.15',
+      safeHref: safeHref(ARBITRUM, TREASURY),
+    },
+  ],
+})
+
 const safeLines = (rowId: string, unavailableName?: string): ReportSafeLine[] => [
-  {
-    id: `${rowId}|0x7443`,
-    name: 'Treasury main',
-    address: '0x7443...5289',
-    networks: [ETHEREUM, ARBITRUM],
-    networkLabel: '2 networks',
-    change: up('$301,840.22', '2.6%'),
-    balance: '$11,904,220.18',
-    balanceCopyValue: '11904220.18',
-    isUnavailable: false,
-    isPartial: false,
-    isRemoved: false,
-    networkLines: [
-      {
-        id: `${rowId}|0x7443|1`,
-        network: ETHEREUM,
-        change: up('$288,012.40', '2.6%'),
-        balance: '$11,522,135.03',
-        balanceCopyValue: '11522135.03',
-      },
-      {
-        id: `${rowId}|0x7443|42161`,
-        network: ARBITRUM,
-        change: up('$13,827.82', '3.8%'),
-        balance: '$382,085.15',
-        balanceCopyValue: '382085.15',
-      },
-    ],
-  },
+  treasuryLine(rowId),
   {
     id: `${rowId}|0x9f1c`,
     name: 'Revenue inflows',
-    address: '0x9F1c...a7B2',
+    address: '0x9f1C...A7b2',
+    fullAddress: REVENUE,
     networks: [ETHEREUM, BASE],
     networkLabel: '2 networks',
     change: unavailableName === 'Revenue inflows' ? DASH : up('$140,915.03', '4.2%'),
@@ -89,6 +103,7 @@ const safeLines = (rowId: string, unavailableName?: string): ReportSafeLine[] =>
               change: up('$98,300.00', '3.9%'),
               balance: '$2,620,110.40',
               balanceCopyValue: '2620110.40',
+              safeHref: safeHref(ETHEREUM, REVENUE),
             },
             {
               id: `${rowId}|0x9f1c|8453`,
@@ -96,13 +111,16 @@ const safeLines = (rowId: string, unavailableName?: string): ReportSafeLine[] =>
               change: up('$42,615.03', '5.2%'),
               balance: '$868,292.37',
               balanceCopyValue: '868292.37',
+              safeHref: safeHref(BASE, REVENUE),
             },
           ],
   },
   {
     id: `${rowId}|0x31aa`,
     name: 'Payroll',
-    address: '0x31aA...04d9',
+    address: '0x31AA...04d9',
+    fullAddress: PAYROLL,
+    safeHref: safeHref(BASE, PAYROLL),
     networks: [BASE],
     networkLabel: 'Base',
     change: down('$4,543.07', '0.2%'),
@@ -116,7 +134,9 @@ const safeLines = (rowId: string, unavailableName?: string): ReportSafeLine[] =>
   {
     id: `${rowId}|0xc0de`,
     name: 'Grants',
-    address: '0xC0De...6e11',
+    address: '0xc0De...6e11',
+    fullAddress: GRANTS,
+    safeHref: safeHref(OPTIMISM, GRANTS),
     networks: [OPTIMISM],
     networkLabel: 'Optimism',
     change: NO_CHANGE,
@@ -129,11 +149,16 @@ const safeLines = (rowId: string, unavailableName?: string): ReportSafeLine[] =>
   },
 ]
 
+const USDC_LOGO =
+  'mock-assets/safe-transaction-assets.safe.global/tokens/logos/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48.webp'
+
+// WBTC and USDT have no logo: they show the fallback
 const assetLines: ReportAssetLine[] = [
   {
     id: 'USDC|token',
     symbol: 'USDC',
     kind: 'Token',
+    logoUri: USDC_LOGO,
     quantity: '6,410,000.5',
     quantityChange: up('120,000 USDC', '1.9%'),
     balance: '$6,410,000.50',
@@ -143,6 +168,7 @@ const assetLines: ReportAssetLine[] = [
     id: 'ETH|token',
     symbol: 'ETH',
     kind: 'Token',
+    logoUri: 'mock-assets/cdn.zerion.io/eth.webp',
     quantity: '1,302.44',
     quantityChange: down('14.5 ETH', '1.1%'),
     balance: '$4,444,664.32',
@@ -152,6 +178,7 @@ const assetLines: ReportAssetLine[] = [
     id: 'USDC|Aave V3',
     symbol: 'USDC',
     kind: 'Aave V3 position',
+    logoUri: USDC_LOGO,
     quantity: '1,200,000',
     quantityChange: NO_CHANGE,
     balance: '$1,200,000.00',
@@ -279,7 +306,9 @@ export const REPORT_CHART = chartOf(MONTH_ENDS)
 const removedSafeLine = (rowId: string): ReportSafeLine => ({
   id: `${rowId}|0xbeef`,
   name: 'Old treasury',
-  address: '0xBeEF...71c3',
+  address: '0xbeEF...71c3',
+  fullAddress: OLD_TREASURY,
+  safeHref: safeHref(ETHEREUM, OLD_TREASURY),
   networks: [ETHEREUM],
   networkLabel: 'Ethereum',
   change: down('$12,400.00', '100%'),
@@ -416,7 +445,7 @@ export const STATEMENT: BalanceStatement = {
     {
       id: '0x9f1c',
       name: 'Revenue inflows',
-      address: '0x9F1c...a7B2',
+      address: '0x9f1C...A7b2',
       subtotal: '$3,488,402.77',
       isUnavailable: false,
       lines: [
@@ -441,7 +470,7 @@ export const STATEMENT: BalanceStatement = {
     {
       id: '0x31aa',
       name: 'Payroll',
-      address: '0x31aA...04d9',
+      address: '0x31AA...04d9',
       subtotal: '$2,120,000.00',
       isUnavailable: false,
       lines: [
@@ -458,7 +487,7 @@ export const STATEMENT: BalanceStatement = {
     {
       id: '0xc0de',
       name: 'Grants',
-      address: '0xC0De...6e11',
+      address: '0xc0De...6e11',
       subtotal: '$1,045,923.55',
       isUnavailable: false,
       lines: [
@@ -474,3 +503,85 @@ export const STATEMENT: BalanceStatement = {
     },
   ],
 }
+
+const RESERVE = '0xa11C00000000000000000000000000000000E5e5'
+const UNNAMED = '0xD00d000000000000000000000000000000001dea'
+const EVERY_NETWORK = [ETHEREUM, ARBITRUM, BASE, OPTIMISM]
+
+const longNameSafeLine = (rowId: string): ReportSafeLine => ({
+  id: `${rowId}|0xa11c`,
+  name: 'Operations reserve for the European subsidiaries and their payroll providers',
+  address: '0xa11C...E5e5',
+  fullAddress: RESERVE,
+  networks: EVERY_NETWORK,
+  networkLabel: '4 networks',
+  change: up('$98,765,432,109.87', '8.7%'),
+  balance: '$1,234,567,890,123.45',
+  balanceCopyValue: '1234567890123.45',
+  isUnavailable: false,
+  isPartial: false,
+  isRemoved: false,
+  networkLines: EVERY_NETWORK.map((network) => ({
+    id: `${rowId}|0xa11c|${network.chainId}`,
+    network,
+    change: up('$24,691,358,027.46', '8.7%'),
+    balance: '$308,641,972,530.86',
+    balanceCopyValue: '308641972530.86',
+    safeHref: safeHref(network, RESERVE),
+  })),
+})
+
+/** The address book has no name for it, so its short address stands in. */
+const unnamedSafeLine = (rowId: string): ReportSafeLine => ({
+  id: `${rowId}|0xd00d`,
+  name: '0xD00d...1dea',
+  address: '0xD00d...1dea',
+  fullAddress: UNNAMED,
+  safeHref: safeHref(ARBITRUM, UNNAMED),
+  networks: [ARBITRUM],
+  networkLabel: 'Arbitrum',
+  change: down('$1,200.00', '3.1%'),
+  balance: '$37,440.12',
+  balanceCopyValue: '37440.12',
+  isUnavailable: false,
+  isPartial: false,
+  isRemoved: false,
+  networkLines: [],
+})
+
+const edgeAssetLines: ReportAssetLine[] = [
+  {
+    id: 'BPT|Balancer V2',
+    symbol: 'B-stETH-STABLE-wstETH-WETH-BPT',
+    network: 'Ethereum, Arbitrum, Base',
+    kind: 'Balancer V2 position',
+    quantity: '123,456,789,012.123456',
+    quantityChange: up('9,876,543,210.98 B-stETH-STABLE-wstETH-WETH-BPT', '8.7%'),
+    balance: '$1,234,567,890,123.45',
+    balanceCopyValue: '1234567890123.45',
+  },
+  {
+    id: 'xyz|token',
+    symbol: 'xyz',
+    kind: 'Token',
+    quantity: '0.000001',
+    quantityChange: down('0.000004 xyz', '80%'),
+    balance: '$0.00',
+    balanceCopyValue: '0',
+  },
+]
+
+/** November with a long name, a Safe account without one, balances in the trillions and a long asset symbol. */
+export const EDGE_CASE_ROWS: ReportRow[] = REPORT_ROWS.map((reportRow) =>
+  reportRow.id === NOVEMBER
+    ? {
+        ...reportRow,
+        safeAccounts: '6',
+        change: up('$98,765,432,109.87', '8.7%'),
+        total: '$1,234,586,047,784.75',
+        totalCopyValue: '1234586047784.75',
+        bySafeAccount: [longNameSafeLine(NOVEMBER), unnamedSafeLine(NOVEMBER), ...reportRow.bySafeAccount],
+        byAsset: [...edgeAssetLines, ...reportRow.byAsset],
+      }
+    : reportRow,
+)

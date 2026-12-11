@@ -4,11 +4,60 @@ import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 
 import { ReportsTable } from '@safe-global/views/features/spaces/components/Reports/ReportsTable/ReportsTable'
-import type { ReportRow } from '@safe-global/views/features/spaces/components/Reports/types'
+import type {
+  ReportAssetLine,
+  ReportChange,
+  ReportNetworkLine,
+  ReportRow,
+  ReportSafeLine,
+} from '@safe-global/views/features/spaces/components/Reports/types'
+import type { ChainInfo } from '@safe-global/views/features/spaces/types'
 
 const ROW_ID = '2026-11'
 const ROW_LABEL = 'End of November 2026'
 const TOTAL_COPY_VALUE = '18558546.50'
+const SAFE_LINE_ID = '2026-11|treasury'
+const SAFE_NAME = 'Treasury'
+const SAFE_HREF = '/home?safe=eth:treasury'
+const SHORT_ADDRESS = '0x7443...5289'
+const NETWORK: ChainInfo = { chainId: '1', chainName: 'Ethereum', chainLogoUri: null, shortName: 'eth' }
+
+const noChange = (): ReportChange => ({ amount: faker.finance.amount(), tone: 'muted' })
+
+const networkLine = (): ReportNetworkLine => ({
+  id: faker.string.uuid(),
+  network: NETWORK,
+  change: noChange(),
+  balance: faker.finance.amount(),
+  balanceCopyValue: faker.finance.amount(),
+})
+
+const safeLine = (overrides: Partial<ReportSafeLine> = {}): ReportSafeLine => ({
+  id: SAFE_LINE_ID,
+  name: SAFE_NAME,
+  address: SHORT_ADDRESS,
+  networks: [NETWORK],
+  networkLabel: NETWORK.chainName,
+  change: noChange(),
+  balance: faker.finance.amount(),
+  balanceCopyValue: faker.finance.amount(),
+  isUnavailable: false,
+  isPartial: false,
+  isRemoved: false,
+  networkLines: [],
+  ...overrides,
+})
+
+const assetLine = (overrides: Partial<ReportAssetLine> = {}): ReportAssetLine => ({
+  id: faker.string.uuid(),
+  symbol: faker.finance.currencyCode(),
+  kind: 'Token',
+  quantity: faker.finance.amount(),
+  quantityChange: noChange(),
+  balance: faker.finance.amount(),
+  balanceCopyValue: faker.finance.amount(),
+  ...overrides,
+})
 
 const reportRow = (overrides: Partial<ReportRow> = {}): ReportRow => ({
   id: ROW_ID,
@@ -36,6 +85,14 @@ const renderTable = (props: Partial<ComponentProps<typeof ReportsTable>> = {}) =
     <ReportsTable rows={[reportRow()]} breakdownView="safeAccount" openSafeLineIds={[]} {...handlers} {...props} />,
   )
   return handlers
+}
+
+const renderOpenRow = (row: Partial<ReportRow>, props: Partial<ComponentProps<typeof ReportsTable>> = {}) =>
+  renderTable({ rows: [reportRow(row)], openRowId: ROW_ID, ...props })
+
+const openSafeCard = async () => {
+  screen.getByRole('link', { name: new RegExp(SAFE_NAME) }).focus()
+  await userEvent.keyboard('{Enter}')
 }
 
 describe('ReportsTable', () => {
@@ -108,5 +165,93 @@ describe('ReportsTable', () => {
     renderTable({ openRowId: ROW_ID, breakdownView: 'asset' })
 
     expect(screen.getByText('No assets in this report.')).toBeInTheDocument()
+  })
+
+  it('says a balance is copied after its copy button is clicked', async () => {
+    renderTable()
+
+    await userEvent.click(screen.getByRole('button', { name: `Copy balance, ${ROW_LABEL}` }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Copied')
+  })
+
+  it.each([
+    ['up', 'Increase'],
+    ['down', 'Decrease'],
+  ] as const)('says in words that an %s change is an %s', (tone, direction) => {
+    renderTable({ rows: [reportRow({ change: { amount: faker.finance.amount(), tone } })] })
+
+    expect(screen.getByText(direction)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['safeAccount', 'Network'],
+    ['asset', 'Quantity'],
+  ] as const)('heads the columns of the %s breakdown', (breakdownView, header) => {
+    renderOpenRow({ bySafeAccount: [safeLine()], byAsset: [assetLine()] }, { breakdownView })
+
+    expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument()
+  })
+
+  it('toggles the networks of a Safe account once from the keyboard on its expand button', async () => {
+    const { onToggleSafeLine } = renderOpenRow({ bySafeAccount: [safeLine({ networkLines: [networkLine()] })] })
+
+    screen.getByRole('button', { name: `Networks, ${SAFE_NAME}` }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(onToggleSafeLine).toHaveBeenCalledTimes(1)
+    expect(onToggleSafeLine).toHaveBeenCalledWith(SAFE_LINE_ID)
+  })
+
+  it('does not toggle the networks of a Safe account when its name is clicked', async () => {
+    const fullAddress = faker.finance.ethereumAddress()
+    const { onToggleSafeLine } = renderOpenRow({
+      bySafeAccount: [safeLine({ fullAddress, networkLines: [networkLine()] })],
+    })
+
+    await userEvent.click(screen.getByText(SAFE_NAME))
+
+    expect(onToggleSafeLine).not.toHaveBeenCalled()
+  })
+
+  it('links a Safe account on one network to its home page', () => {
+    renderOpenRow({
+      bySafeAccount: [safeLine({ fullAddress: faker.finance.ethereumAddress(), safeHref: SAFE_HREF })],
+    })
+
+    expect(screen.getByRole('link', { name: new RegExp(SAFE_NAME) })).toHaveAttribute('href', SAFE_HREF)
+  })
+
+  it('shows the whole address of a Safe account when Enter is pressed on it', async () => {
+    const fullAddress = faker.finance.ethereumAddress()
+    renderOpenRow({ bySafeAccount: [safeLine({ fullAddress, safeHref: SAFE_HREF })] })
+
+    await openSafeCard()
+
+    expect(await screen.findByText(fullAddress)).toBeInTheDocument()
+  })
+
+  it('copies the whole address from the card of a Safe account and says it is copied', async () => {
+    const fullAddress = faker.finance.ethereumAddress()
+    const { onCopy } = renderOpenRow({ bySafeAccount: [safeLine({ fullAddress, safeHref: SAFE_HREF })] })
+
+    await openSafeCard()
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy' }))
+
+    expect(onCopy).toHaveBeenCalledWith(fullAddress)
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+  })
+
+  it('shows the short address without a link while the whole address is unknown', () => {
+    renderOpenRow({ bySafeAccount: [safeLine({ fullAddress: undefined, safeHref: SAFE_HREF })] })
+
+    expect(screen.getByText(SHORT_ADDRESS)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: new RegExp(SAFE_NAME) })).not.toBeInTheDocument()
+  })
+
+  it('shows the first letter of an asset that has no logo', () => {
+    renderOpenRow({ byAsset: [assetLine({ symbol: 'WBTC', logoUri: undefined })] }, { breakdownView: 'asset' })
+
+    expect(screen.getByText('W')).toBeInTheDocument()
   })
 })
