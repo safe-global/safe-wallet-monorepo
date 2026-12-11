@@ -101,7 +101,7 @@ const decodeBatch = (data: string): Call[] | undefined => {
   }
 }
 
-const getBatchCalls = (data: string, chainId: string, kind: MultiSendKind, depth = 1): Call[] | undefined => {
+const getBatchCalls = (data: string, chainId: string, kind: MultiSendKind, depth: number): Call[] | undefined => {
   if (depth > MAX_MULTISEND_DEPTH) return undefined
 
   const calls = decodeBatch(data)
@@ -128,7 +128,7 @@ const getCalls = (safeTx: SafeTransaction, chainId: string): { executed: Call[];
   if (!isMultiSendCalldata(getSelector(data))) return { executed: [outer], inspected: [outer] }
 
   const kind = getMultiSendKind(outer, chainId)
-  const inner = kind ? getBatchCalls(data, chainId, kind) : decodeBatch(data)
+  const inner = kind ? getBatchCalls(data, chainId, kind, 1) : decodeBatch(data)
   if (!inner) return undefined
   return { executed: kind ? inner : [outer], inspected: inner }
 }

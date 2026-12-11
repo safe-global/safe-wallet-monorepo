@@ -30,6 +30,23 @@ export const TxModalContext = createContext<TxModalContextType>({
   setFullWidth: noop,
 })
 
+const DiscardTransactionDialogContent = ({ onDiscard }: { onDiscard: () => void }): ReactElement => (
+  // Keep the discard dialog above the transaction modal on narrow screens.
+  <AlertDialogContent size="sm" className="z-[var(--z-nested-overlay)]">
+    <AlertDialogHeader>
+      <AlertDialogTitle>Discard this transaction?</AlertDialogTitle>
+      <AlertDialogDescription>Closing this window will discard your current progress.</AlertDialogDescription>
+    </AlertDialogHeader>
+
+    <AlertDialogFooter>
+      <AlertDialogCancel>Keep editing</AlertDialogCancel>
+      <AlertDialogAction variant="destructive" onClick={onDiscard}>
+        Discard
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+)
+
 export const TxModalProvider = ({ children }: { children: ReactNode }): ReactElement => {
   const [txFlow, setFlow] = useState<TxModalContextType['txFlow']>(undefined)
   const [fullWidth, setFullWidth] = useState<boolean>(false)
@@ -128,28 +145,13 @@ export const TxModalProvider = ({ children }: { children: ReactNode }): ReactEle
           if (!nextOpen) setPendingDiscard(null)
         }}
       >
-        {/* The tx dialog is z-index 1300 below 900px, which would paint over AlertDialogContent's
-            own z-50 — this is exactly the nested-overlay case that token exists for. */}
-        <AlertDialogContent size="sm" className="z-[var(--z-nested-overlay)]">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard this transaction?</AlertDialogTitle>
-            <AlertDialogDescription>Closing this window will discard your current progress.</AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                const discard = pendingDiscard
-                setPendingDiscard(null)
-                discard?.()
-              }}
-            >
-              Discard
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <DiscardTransactionDialogContent
+          onDiscard={() => {
+            const discard = pendingDiscard
+            setPendingDiscard(null)
+            discard?.()
+          }}
+        />
       </AlertDialog>
     </TxModalContext.Provider>
   )
