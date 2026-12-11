@@ -165,7 +165,6 @@ export const useGasPayerSelection = ({
     const paysFromSafe = payer.value === 'PAY_FROM_SAFE'
     const sponsored = payer.value === 'SPONSORED'
     const tokens = fees.availableGasTokens ?? []
-    // A Safe without native balance has no token to list; the signer still pays in the chain's currency.
     const chainNativeToken: GasTokenOption | undefined = chain && {
       address: ZERO_ADDRESS,
       symbol: chain.nativeCurrency.symbol,
@@ -180,8 +179,9 @@ export const useGasPayerSelection = ({
           lockedReason: gasTokenLockReason({ isLocked, hasGasTokenList }),
         }
       : {
-          tokens: nativeToken ? [nativeToken] : [],
-          selected: nativeToken?.address ?? ZERO_ADDRESS,
+          // The signer's wallet pays in the chain's currency, never in a token the Safe holds.
+          tokens: chainNativeToken ? [chainNativeToken] : [],
+          selected: ZERO_ADDRESS,
           locked: true,
           // Without a reason the selector explains the signer-pays case, which is wrong when Pro plan pays.
           lockedReason: sponsored ? 'SPONSORED' : undefined,
