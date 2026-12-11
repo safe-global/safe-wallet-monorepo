@@ -139,6 +139,9 @@ export const getSimulation = async (
   const requestObject: RequestInit = {
     method: 'POST',
     body: JSON.stringify(tx),
+    // Without a content type, React Native on iOS sends the body as form data, which Tenderly reads
+    // as an empty body. Browsers default to text/plain, which needs no CORS preflight.
+    headers: { 'content-type': 'text/plain;charset=UTF-8' },
   }
 
   if (customTenderly?.accessToken) {
