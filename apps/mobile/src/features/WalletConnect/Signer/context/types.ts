@@ -20,7 +20,7 @@ export interface WalletConnectContextValue
   extends
     Pick<ImportSignerFlowResult, 'initiateConnection'>,
     Pick<ReconnectFlowResult, 'reconnect'>,
-    Pick<SwitchNetworkResult, 'switchNetwork' | 'switchNetworkIfNeeded' | 'isWrongNetwork'>,
+    Pick<SwitchNetworkResult, 'switchNetworkIfNeeded' | 'isWrongNetwork'>,
     Pick<WalletConnectSigningResult, 'sign' | 'hasProvider'> {
   provider: Provider | undefined
   isWalletConnectSigner: (address: string) => boolean
