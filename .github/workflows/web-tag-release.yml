@@ -286,7 +286,7 @@ jobs:
           gh release upload "$TAG" "apps/web/$ARCHIVE" "apps/web/$CHECKSUM_FILE" --clobber
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
