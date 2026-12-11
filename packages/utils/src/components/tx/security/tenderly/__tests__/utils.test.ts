@@ -9,6 +9,7 @@ import {
   getCallTraceErrors,
   getSimulationStatus,
   getSimulationLink,
+  getSimulation,
 } from '../utils'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 import type { SafeTransaction, SafeSignature } from '@safe-global/types-kit'
@@ -169,6 +170,46 @@ describe('getCallTraceErrors', () => {
     expect(errors).toHaveLength(2)
     expect(errors[0].error).toBe('Execution reverted')
     expect(errors[1].error).toBe('Out of gas')
+  })
+})
+
+describe('getSimulation', () => {
+  const payload = { network_id: '11155111', from: ZERO_ADDRESS, to: ZERO_ADDRESS, input: '0x' } as Parameters<
+    typeof getSimulation
+  >[0]
+  const fetchMock = jest.fn()
+
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue({ ok: true, json: () => Promise.resolve({ simulation: { id: '1' } }) })
+    global.fetch = fetchMock
+  })
+
+  it('sends the JSON body with a text/plain content type when there is no access token', async () => {
+    await getSimulation(payload, undefined)
+
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.method).toBe('POST')
+    expect(init.body).toBe(JSON.stringify(payload))
+    expect(init.headers).toEqual({ 'content-type': 'text/plain;charset=UTF-8' })
+  })
+
+  it('sends a JSON content type and the access key to a custom Tenderly project', async () => {
+    await getSimulation(payload, { url: 'https://custom.tenderly', accessToken: 'secret' })
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('https://custom.tenderly')
+    expect(init.headers).toEqual({ 'content-type': 'application/JSON', 'X-Access-Key': 'secret' })
+  })
+
+  it('throws the status and the Tenderly error message when the request fails', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 400,
+      statusText: 'bad request',
+      json: () => Promise.resolve({ error: { message: 'Request body is empty' } }),
+    })
+
+    await expect(getSimulation(payload, undefined)).rejects.toThrow('400 - bad request: Request body is empty')
   })
 })
 

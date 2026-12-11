@@ -6,6 +6,7 @@ import { FullWindowOverlay } from 'react-native-screens'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BackdropComponent, BackgroundComponent } from '@/src/components/Dropdown/sheetComponents'
 import { SafeButton } from '@/src/components/SafeButton'
+import { useSheetModalPresence } from '@/src/hooks/useSheetModalPresence'
 import { DappIcon } from './DappIcon'
 
 export type DisconnectTarget = { name: string; iconUrl?: string }
@@ -31,14 +32,13 @@ export const DisconnectConfirmModal: React.FC<DisconnectConfirmModalProps> = ({
   const theme = useTheme()
   const [displayed, setDisplayed] = useState<DisconnectTarget | null>(dapp)
 
+  // Keep the last target on screen while the sheet animates closed.
   useEffect(() => {
     if (dapp) {
       setDisplayed(dapp)
-      ref.current?.present()
-    } else {
-      ref.current?.dismiss()
     }
   }, [dapp])
+  const handleSheetDismiss = useSheetModalPresence(ref, dapp, onClose)
 
   const renderBackdrop = useCallback(() => <BackdropComponent shouldNavigateBack={false} />, [])
 
@@ -52,7 +52,7 @@ export const DisconnectConfirmModal: React.FC<DisconnectConfirmModalProps> = ({
       topInset={insets.top}
       enableDynamicSizing
       handleIndicatorStyle={{ backgroundColor: getVariable(theme.borderMain) }}
-      onDismiss={onClose}
+      onDismiss={handleSheetDismiss}
       accessible={true}
     >
       <BottomSheetView>
