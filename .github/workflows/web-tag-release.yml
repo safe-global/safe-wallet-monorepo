@@ -333,7 +333,7 @@ jobs:
       - name: Complete Linear release
         id: linear_complete
         continue-on-error: true
-        uses: linear/linear-release-action@v0.18.2
+        uses: linear/linear-release-action@v0.18.3
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY_WEB }}
           command: complete
