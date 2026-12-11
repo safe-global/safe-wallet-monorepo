@@ -32,8 +32,8 @@ const isSafeAccess = (
 ) => sameAddress(target, safeAddress) && selector.toLowerCase() === expected
 
 /**
- * Whether the configurations are the second root of a removal: they unbind the Safe's three setters, and nothing
- * else than the MultiSend, reject and fallback rules.
+ * Whether the configurations are the second root that a removal requested before it had a single one: they unbind the
+ * Safe's three setters, and nothing else than the MultiSend, reject and fallback rules.
  */
 export const isGuardRemovalCleanup = (
   configurations: readonly Pick<PolicyConfiguration, 'target' | 'selector' | 'operation' | 'policy'>[],

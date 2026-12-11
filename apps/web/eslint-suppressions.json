@@ -2271,11 +2271,6 @@
       "count": 1
     }
   },
-  "src/features/spaces/components/Policies/RemoveGuardFlow/ReviewRemoveGuard.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/features/spaces/components/Policies/SafeAccountSelector/hooks/useEligibleSafeAccounts.ts": {
     "complexity": {
       "count": 2

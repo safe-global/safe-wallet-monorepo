@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { render, waitFor } from '@/tests/test-utils'
-import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
-import { createSetFallbackHandlerTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { createRemoveGuardTxs } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import ReviewRemoveGuard from '../ReviewRemoveGuard'
@@ -27,24 +25,14 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
 const CHAIN_ID = '11155111'
 const COMPATIBILITY_HANDLER_1_5_0 = '0x3EfCBb83A4A7AfcB4F68D501E2c2203a38be77f4'
 const SAFE = faker.finance.ethereumAddress()
-const GUARD = faker.finance.ethereumAddress()
 
-const renderReview = (cleanupConfigurations = buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE)) =>
+const renderReview = () =>
   render(
-    <TxFlowContext.Provider
-      value={
-        {
-          ...initialContext,
-          data: { chainId: CHAIN_ID, safeAddress: SAFE, guardAddress: GUARD, cleanupConfigurations },
-        } as unknown as TxFlowContextType
-      }
+    <SafeTxContext.Provider
+      value={{ setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams}
     >
-      <SafeTxContext.Provider
-        value={{ setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams}
-      >
-        <ReviewRemoveGuard onSubmit={jest.fn()} />
-      </SafeTxContext.Provider>
-    </TxFlowContext.Provider>,
+      <ReviewRemoveGuard onSubmit={jest.fn()} />
+    </SafeTxContext.Provider>,
   )
 
 const mockScope = (version: string | undefined) =>
@@ -64,14 +52,14 @@ describe('ReviewRemoveGuard', () => {
       .mockResolvedValue({} as Awaited<ReturnType<typeof createMultiSendCallOnlyTx>>)
   })
 
-  it('should, when a Safe of 1.5.0 removes the guard, set the CompatibilityFallbackHandler of 1.5.0 in the batch', async () => {
+  it('should, when a Safe of 1.5.0 removes the guard, batch only emptying both guard slots and setting the CompatibilityFallbackHandler of 1.5.0', async () => {
     mockScope('1.5.0+L2')
 
     renderReview()
 
     await waitFor(() =>
       expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(
-        expect.arrayContaining([createSetFallbackHandlerTx(SAFE, COMPATIBILITY_HANDLER_1_5_0)]),
+        createRemoveGuardTxs(SAFE, COMPATIBILITY_HANDLER_1_5_0),
         expect.anything(),
       ),
     )
