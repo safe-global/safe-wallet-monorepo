@@ -1,10 +1,8 @@
 import { usePreventRemove } from 'expo-router/react-navigation'
 import { Alert } from 'react-native'
-import { useNavigation } from 'expo-router'
 
 export const usePreventLeaveScreen = (preventRemove: boolean) => {
-  const navigation = useNavigation()
-  usePreventRemove(preventRemove, ({ data }) => {
+  usePreventRemove(preventRemove, ({ repeat }) => {
     Alert.alert('Discard changes?', 'You have unsaved changes. Discard them and leave the screen?', [
       {
         text: "Don't leave",
@@ -14,7 +12,8 @@ export const usePreventLeaveScreen = (preventRemove: boolean) => {
       {
         text: 'Discard',
         style: 'destructive',
-        onPress: () => navigation.dispatch(data.action),
+        // repeat() turns the prevention off before it sends the blocked action again.
+        onPress: repeat,
       },
     ])
   })
