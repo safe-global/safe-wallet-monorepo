@@ -172,7 +172,7 @@ describe('Auth0 mock', () => {
       'AUTH0_DOMAIN: auth.safe-e2e.test',
       'NODE_EXTRA_CA_CERTS: /mock-keys/tls-cert.pem',
       '- auth.safe-e2e.test',
-      'DNS:api.cow.fi,DNS:auth.safe-e2e.test',
+      'DNS:api.cow.fi,DNS:partners.cow.fi,DNS:auth.safe-e2e.test',
     ]) {
       assert.ok(COMPOSE.includes(expected), `docker-compose.test.yml lacks ${expected}`)
     }
