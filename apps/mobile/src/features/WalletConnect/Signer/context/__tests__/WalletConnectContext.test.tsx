@@ -4,6 +4,7 @@ import { renderHook, createTestStore } from '@/src/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
 import { Provider } from 'react-redux'
+import { switchActiveChain } from '@/src/store/activeSafeSlice'
 import {
   useWalletConnectContext,
   useOptionalWalletConnectContext,
@@ -14,7 +15,6 @@ const mockAddress = getAddress(faker.finance.ethereumAddress())
 
 const mockInitiateConnection = jest.fn()
 const mockReconnect = jest.fn()
-const mockSwitchNetwork = jest.fn()
 const mockSwitchNetworkIfNeeded = jest.fn()
 const mockSign = jest.fn()
 const mockOpen = jest.fn()
@@ -34,7 +34,6 @@ jest.mock('../../hooks/useReconnectFlow', () => ({
 
 jest.mock('../../hooks/useSwitchNetwork', () => ({
   useSwitchNetwork: () => ({
-    switchNetwork: mockSwitchNetwork,
     switchNetworkIfNeeded: mockSwitchNetworkIfNeeded,
     isWrongNetwork: false,
   }),
@@ -83,7 +82,7 @@ async function renderWithProvider(storeOverrides?: Parameters<typeof createTestS
   // Bridge propagates context via useEffect — flush it
   await act(() => undefined)
 
-  return rendered
+  return { ...rendered, store }
 }
 
 describe('WalletConnectContext', () => {
@@ -105,7 +104,6 @@ describe('WalletConnectContext', () => {
       expect(ctx).not.toBeNull()
       expect(ctx?.initiateConnection).toBe(mockInitiateConnection)
       expect(ctx?.reconnect).toBe(mockReconnect)
-      expect(ctx?.switchNetwork).toBe(mockSwitchNetwork)
       expect(ctx?.switchNetworkIfNeeded).toBe(mockSwitchNetworkIfNeeded)
       expect(ctx?.sign).toBe(mockSign)
       expect(typeof ctx?.open).toBe('function')
@@ -183,6 +181,20 @@ describe('WalletConnectContext', () => {
       const { result } = await renderWithProvider()
 
       expect(result.current?.isWalletConnectSigner(unknownAddress)).toBe(false)
+    })
+  })
+
+  describe('active Safe chain change', () => {
+    it('does not ask the wallet to switch network', async () => {
+      const safeAddress = faker.finance.ethereumAddress() as `0x${string}`
+      const { store } = await renderWithProvider({ activeSafe: { address: safeAddress, chainId: '1' } })
+      mockSwitchNetworkIfNeeded.mockClear().mockResolvedValue(undefined)
+
+      await act(() => {
+        store.dispatch(switchActiveChain({ chainId: '137' }))
+      })
+
+      expect(mockSwitchNetworkIfNeeded).not.toHaveBeenCalled()
     })
   })
 })
