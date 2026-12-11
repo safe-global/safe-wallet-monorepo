@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import { ArrowLeft, ChevronDown, ChevronUp, Maximize2, Minimize2, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { ButtonGroup } from '@safe-global/views/components/ui/button-group'
 import { Kbd } from '@safe-global/views/components/ui/kbd'
+import { SheetTitle } from '@safe-global/views/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import {
@@ -73,6 +74,9 @@ const FittedTitle = ({ children }: { children: ReactNode }): ReactElement => {
   )
 }
 
+/** Names the dialog, so screen readers announce the title when the drawer opens. */
+const DialogHeading = (props: ComponentProps<'h2'>): ReactElement => <SheetTitle render={<h2 />} {...props} />
+
 const HeaderButton = ({ label, icon, onClick, disabled, pressed, shortcut }: DrawerHeaderAction): ReactElement => (
   <Tooltip>
     <TooltipTrigger
@@ -128,9 +132,11 @@ const fullScreenButton = (drawer: DrawerContextValue | null): KeyedAction[] => {
 const closeButton = (drawer: DrawerContextValue | null): DrawerHeaderAction[] =>
   drawer ? [{ label: 'Close', icon: <X />, onClick: drawer.onClose }] : []
 
-const HeaderText = ({ title, secondLine }: { title: ReactNode; secondLine?: ReactNode }): ReactElement => (
+type HeaderTextProps = { title: ReactNode; secondLine?: ReactNode; isDialogTitle?: boolean }
+
+const HeaderText = ({ title, secondLine, isDialogTitle }: HeaderTextProps): ReactElement => (
   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-    <Typography as="div" variant="paragraph-bold" className="min-w-0 leading-tight">
+    <Typography as={isDialogTitle ? DialogHeading : 'h2'} variant="paragraph-bold" className="min-w-0 leading-tight">
       <FittedTitle>{title}</FittedTitle>
     </Typography>
     {secondLine && (
@@ -189,7 +195,7 @@ export const DrawerHeader = ({
     <header data-slot="drawer-header" className="flex items-center gap-3 px-6 pt-6">
       {media && <div className="flex shrink-0 items-center">{media}</div>}
 
-      <HeaderText title={title} secondLine={status ?? subtitle} />
+      <HeaderText title={title} secondLine={status ?? subtitle} isDialogTitle={drawer?.titleNamesDialog} />
 
       <PositionAnnouncement position={navigation?.position} isVisible={drawer?.fullScreen} />
 
