@@ -1,6 +1,5 @@
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
-import { decodeMultiSendData } from '@safe-global/protocol-kit'
 import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
 import useWallet from '@/hooks/wallets/useWallet'
@@ -32,19 +31,9 @@ jest.mock('@/hooks/wallets/useWallet', () => ({
 
 const makeRoot = (): string => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 
-const editCancel = (root: string, nonce?: number): CancelAllowlistRequest => ({
-  change: 'edit',
-  roots: [{ root, of: 'edit' }],
-  nonce,
-})
+const editCancel = (root: string, nonce?: number): CancelAllowlistRequest => ({ change: 'edit', root, nonce })
 
-const removalCancel = (removalRoot: string, cleanupRoot: string): CancelAllowlistRequest => ({
-  change: 'removal',
-  roots: [
-    { root: removalRoot, of: 'removal' },
-    { root: cleanupRoot, of: 'cleanup' },
-  ],
-})
+const removalCancel = (root: string): CancelAllowlistRequest => ({ change: 'removal', root })
 
 const recordPreviews = () => {
   const previews: PreviewTransactionDto[] = []
@@ -90,37 +79,26 @@ describe('CancelAllowlistFlow', () => {
     serveAllowlistRpc(workspace)
   })
 
-  it('should preview exactly one invalidateRoot call to the guard with the root of the edit, when an edit is cancelled', async () => {
-    const previews = recordPreviews()
-    const root = makeRoot()
+  it.each([
+    ['an edit', editCancel],
+    ['a removal', removalCancel],
+  ])(
+    'should preview exactly one invalidateRoot call to the guard with its root, when %s is cancelled',
+    async (_, cancel) => {
+      const previews = recordPreviews()
+      const root = makeRoot()
 
-    render(flow(editCancel(root)), { initialReduxState: signedInState() })
+      render(flow(cancel(root)), { initialReduxState: signedInState() })
 
-    await waitFor(() => expect(previews).toHaveLength(1), { timeout: 5_000 })
-    expect(previews[0]).toMatchObject({
-      to: workspace.guardAddress,
-      value: '0',
-      operation: 0,
-      data: createInvalidateRootTx(workspace.guardAddress, root).data,
-    })
-  })
-
-  it('should preview one batch that invalidates the root of the removal and then the root of the clean-up, when a removal is cancelled', async () => {
-    const previews = recordPreviews()
-    const removalRoot = makeRoot()
-    const cleanupRoot = makeRoot()
-
-    render(flow(removalCancel(removalRoot, cleanupRoot)), { initialReduxState: signedInState() })
-
-    await waitFor(() => expect(previews).toHaveLength(1), { timeout: 5_000 })
-    expect(previews[0].operation).toBe(1)
-    expect(decodeMultiSendData(previews[0].data as `0x${string}`).map(({ to, data }) => ({ to, data }))).toEqual(
-      [
-        createInvalidateRootTx(workspace.guardAddress, removalRoot),
-        createInvalidateRootTx(workspace.guardAddress, cleanupRoot),
-      ].map(({ to, data }) => ({ to, data })),
-    )
-  })
+      await waitFor(() => expect(previews).toHaveLength(1), { timeout: 5_000 })
+      expect(previews[0]).toMatchObject({
+        to: workspace.guardAddress,
+        value: '0',
+        operation: 0,
+        data: createInvalidateRootTx(workspace.guardAddress, root).data,
+      })
+    },
+  )
 
   it('should name the edit and say that the current rules stay in force, when an edit is cancelled', async () => {
     servePreview()
@@ -138,7 +116,7 @@ describe('CancelAllowlistFlow', () => {
   it('should name the removal, when a removal is cancelled', async () => {
     servePreview()
 
-    render(flow(removalCancel(makeRoot(), makeRoot())), { initialReduxState: signedInState() })
+    render(flow(removalCancel(makeRoot())), { initialReduxState: signedInState() })
 
     const summary = await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })
     expect(summary).toHaveTextContent('Cancel the requested removal of the allowlist.')
@@ -165,22 +143,18 @@ describe('CancelAllowlistFlow', () => {
     )
   })
 
-  it('should list each invalidateRoot call with the request its root belongs to, when a removal is cancelled', async () => {
+  it('should list one invalidateRoot call labelled as the root of the removal, when a removal is cancelled', async () => {
     servePreview()
-    const removalRoot = makeRoot()
-    const cleanupRoot = makeRoot()
-    const { user } = renderWithUserEvent(flow(removalCancel(removalRoot, cleanupRoot)), {
-      initialReduxState: signedInState(),
-    })
+    const root = makeRoot()
+    const { user } = renderWithUserEvent(flow(removalCancel(root)), { initialReduxState: signedInState() })
     const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
 
     await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
 
-    const [first, second] = within(calls).getAllByTestId('invalidated-root')
-    expect(first).toHaveTextContent('Root of the removal')
-    expect(first).toHaveTextContent(shortenAddress(removalRoot))
-    expect(second).toHaveTextContent('Root of the clean-up')
-    expect(second).toHaveTextContent(shortenAddress(cleanupRoot))
+    const [invalidated, ...others] = within(calls).getAllByTestId('invalidated-root')
+    expect(others).toHaveLength(0)
+    expect(invalidated).toHaveTextContent('Root of the removal')
+    expect(invalidated).toHaveTextContent(shortenAddress(root))
   })
 
   it('should copy the full root of an invalidateRoot call from the button next to it', async () => {
@@ -196,34 +170,31 @@ describe('CancelAllowlistFlow', () => {
     expect(writeText).toHaveBeenCalledWith(root)
   })
 
-  it('should list the rules the server stored for the edit under its invalidateRoot call, when they hash to its root', async () => {
-    servePreview()
-    const recipient = fakerChecksummedAddress()
-    const configurations = buildAllowlistConfigurations(workspace.safe.chainId, [
-      { tokenAddress: fakerChecksummedAddress(), recipients: [recipient] },
-    ])
-    const request: CancelAllowlistRequest = {
-      change: 'edit',
-      roots: [{ root: getConfigurationRoot(configurations), of: 'edit', configurations }],
-    }
-    const { user } = renderWithUserEvent(flow(request), { initialReduxState: signedInState() })
-    const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
+  it.each(['edit', 'removal'] as const)(
+    'should list the rules the server stored for the %s under its invalidateRoot call, when they hash to its root',
+    async (change) => {
+      servePreview()
+      const recipient = fakerChecksummedAddress()
+      const configurations = buildAllowlistConfigurations(workspace.safe.chainId, [
+        { tokenAddress: fakerChecksummedAddress(), recipients: [recipient] },
+      ])
+      const request: CancelAllowlistRequest = { change, root: getConfigurationRoot(configurations), configurations }
+      const { user } = renderWithUserEvent(flow(request), { initialReduxState: signedInState() })
+      const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
 
-    await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
+      await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
 
-    expect(within(calls).getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
-    expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
-  })
+      expect(within(calls).getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
+      expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
+    },
+  )
 
   it('should warn and list no rules, when the rules the server stored do not hash to the root of the edit', async () => {
     servePreview()
     const configurations = buildAllowlistConfigurations(workspace.safe.chainId, [
       { tokenAddress: fakerChecksummedAddress(), recipients: [fakerChecksummedAddress()] },
     ])
-    const request: CancelAllowlistRequest = {
-      change: 'edit',
-      roots: [{ root: makeRoot(), of: 'edit', configurations }],
-    }
+    const request: CancelAllowlistRequest = { change: 'edit', root: makeRoot(), configurations }
     const { user } = renderWithUserEvent(flow(request), { initialReduxState: signedInState() })
     const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
 

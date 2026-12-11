@@ -26,9 +26,9 @@ describe('useIsCancelAwaitingServe', () => {
       }),
     )
 
-  const renderGate = (roots: string[], spaceId: string | undefined = workspace.spaceId) =>
+  const renderGate = (root: string, spaceId: string | undefined = workspace.spaceId) =>
     renderHook(
-      () => useIsCancelAwaitingServe({ chainId: workspace.safe.chainId, address: workspace.safe.address.value }, roots),
+      () => useIsCancelAwaitingServe({ chainId: workspace.safe.chainId, address: workspace.safe.address.value }, root),
       { initialReduxState: signedInState(), routerProps: { query: spaceId ? { spaceId } : {} } },
     )
 
@@ -43,7 +43,7 @@ describe('useIsCancelAwaitingServe', () => {
     listed = [request]
     servePending()
 
-    const { result } = renderGate([request.root])
+    const { result } = renderGate(request.root)
 
     await waitFor(() => expect(result.current).toBe(true))
   })
@@ -52,7 +52,7 @@ describe('useIsCancelAwaitingServe', () => {
     const request = delayedGuardRequest(workspace)
     listed = [request]
     servePending()
-    const { result } = renderGate([request.root])
+    const { result } = renderGate(request.root)
     await waitFor(() => expect(result.current).toBe(true))
 
     listed = []
@@ -61,11 +61,11 @@ describe('useIsCancelAwaitingServe', () => {
     await waitFor(() => expect(result.current).toBe(false))
   })
 
-  it('should not hold, when CGW lists no request with an invalidated root', async () => {
+  it('should not hold, when CGW lists no request with the invalidated root', async () => {
     listed = [delayedGuardRequest(workspace)]
     servePending()
 
-    const { result } = renderGate([delayedGuardRequest(workspace).root])
+    const { result } = renderGate(delayedGuardRequest(workspace).root)
 
     await waitFor(() => expect(requests).toBe(1))
     expect(result.current).toBe(false)
@@ -74,7 +74,7 @@ describe('useIsCancelAwaitingServe', () => {
   it('should not hold, when the policies fail to load', async () => {
     servePending(() => HttpResponse.json({ message: 'Unavailable' }, { status: 500 }))
 
-    const { result } = renderGate([delayedGuardRequest(workspace).root])
+    const { result } = renderGate(delayedGuardRequest(workspace).root)
 
     await waitFor(() => expect(requests).toBeGreaterThan(0))
     expect(result.current).toBe(false)
@@ -85,7 +85,7 @@ describe('useIsCancelAwaitingServe', () => {
     listed = [request]
     servePending()
 
-    const { result } = renderGate([request.root], '')
+    const { result } = renderGate(request.root, '')
 
     expect(result.current).toBe(false)
     expect(requests).toBe(0)
@@ -95,7 +95,7 @@ describe('useIsCancelAwaitingServe', () => {
     const request = delayedGuardRequest(workspace)
     listed = [request]
     servePending()
-    const { result } = renderGate([request.root])
+    const { result } = renderGate(request.root)
     await waitFor(() => expect(result.current).toBe(true))
 
     act(() => jest.advanceTimersByTime(MAX_HOLD_MS))
