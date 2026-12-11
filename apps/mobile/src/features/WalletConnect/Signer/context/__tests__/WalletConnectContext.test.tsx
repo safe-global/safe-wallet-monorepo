@@ -4,6 +4,7 @@ import { renderHook, createTestStore } from '@/src/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
 import { Provider } from 'react-redux'
+import { switchActiveChain } from '@/src/store/activeSafeSlice'
 import {
   useWalletConnectContext,
   useOptionalWalletConnectContext,
@@ -19,6 +20,7 @@ const mockSwitchNetworkIfNeeded = jest.fn()
 const mockSign = jest.fn()
 const mockOpen = jest.fn()
 const mockDisconnect = jest.fn()
+const mockAppKitSwitchNetwork = jest.fn()
 
 jest.mock('../../hooks/useImportSignerFlow', () => ({
   useImportSignerFlow: () => ({
@@ -47,7 +49,7 @@ jest.mock('../../hooks/useWalletConnectSigning', () => ({
   }),
 }))
 
-const mockAppKit = { open: mockOpen, disconnect: mockDisconnect }
+const mockAppKit = { open: mockOpen, disconnect: mockDisconnect, switchNetwork: mockAppKitSwitchNetwork }
 const mockAccount = { address: mockAddress, chainId: 1, isConnected: true }
 const mockWalletInfoResult = { walletInfo: { name: 'MetaMask' } }
 
@@ -83,7 +85,7 @@ async function renderWithProvider(storeOverrides?: Parameters<typeof createTestS
   // Bridge propagates context via useEffect — flush it
   await act(() => undefined)
 
-  return rendered
+  return { ...rendered, store }
 }
 
 describe('WalletConnectContext', () => {
@@ -183,6 +185,22 @@ describe('WalletConnectContext', () => {
       const { result } = await renderWithProvider()
 
       expect(result.current?.isWalletConnectSigner(unknownAddress)).toBe(false)
+    })
+  })
+
+  describe('active Safe chain change', () => {
+    it('does not ask the wallet to switch network', async () => {
+      const safeAddress = faker.finance.ethereumAddress() as `0x${string}`
+      const { store } = await renderWithProvider({ activeSafe: { address: safeAddress, chainId: '1' } })
+      mockSwitchNetwork.mockClear().mockResolvedValue(undefined)
+      mockAppKitSwitchNetwork.mockClear().mockResolvedValue(undefined)
+
+      await act(() => {
+        store.dispatch(switchActiveChain({ chainId: '137' }))
+      })
+
+      expect(mockSwitchNetwork).not.toHaveBeenCalled()
+      expect(mockAppKitSwitchNetwork).not.toHaveBeenCalled()
     })
   })
 })
