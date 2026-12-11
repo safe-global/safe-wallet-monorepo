@@ -403,7 +403,7 @@ export const Create: Story = {
   play: ({ canvasElement }) => createAllowlist(canvasElement),
 }
 
-/** No guard yet: the review lists configureImmediately, with the MultiSend bindings and fallbacks, then both setters. */
+/** No guard yet: the review lists configureImmediately, with the MultiSend policy and fallbacks, then both setters. */
 export const Review: Story = {
   play: async ({ canvasElement }) => {
     await createAllowlist(canvasElement)
