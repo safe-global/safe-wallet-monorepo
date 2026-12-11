@@ -1,0 +1,25 @@
+{
+  "src/gateway/cgwClient.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/gateway/chains/index.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hypernative/hypernativeApi.dto.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/utils/persistTransformFilter.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 3
+    }
+  }
+}
