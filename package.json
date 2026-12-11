@@ -61,14 +61,14 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "husky": "^9.1.6",
-    "knip": "^6.50.0",
+    "knip": "^6.51.1",
     "lint-staged": "^16.2.7",
     "msw": "^2.7.3",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.2",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "storybook": "^10.6.6",
-    "turbo": "^2.11.10"
+    "turbo": "^2.11.13"
   },
   "dependenciesMeta": {
     "next": {
