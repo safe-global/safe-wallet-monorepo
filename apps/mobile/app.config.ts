@@ -174,6 +174,9 @@ const config: ExpoConfig = {
         android: {
           minSdkVersion: 34,
           extraMavenRepos: ['../../../../node_modules/@notifee/react-native/android/libs'],
+          // R8 shrinks and obfuscates release code (Google Play DEX optimization check). Resource
+          // shrinking stays off: Notifee loads notification drawables by name at runtime.
+          enableMinifyInReleaseBuilds: true,
         },
       },
     ],
