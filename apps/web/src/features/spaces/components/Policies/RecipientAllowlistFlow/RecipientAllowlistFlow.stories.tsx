@@ -728,6 +728,28 @@ export const CancelRemovalReview: Story = {
   },
 }
 
+/** The rules the server stored don't hash to the root of the edit: the review warns and lists no rules. */
+export const CancelEditMismatchReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      roots={[
+        { root: getConfigurationRoot(removalConfigurations), of: 'edit', configurations: allowlistConfigurations },
+      ]}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await expect(within(canvasElement).getByTestId('allowlist-configuration-mismatch')).toBeVisible()
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(within(canvasElement).queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  },
+}
+
 /** The apply is already queued: the cancel takes its nonce, so only one of the two can be executed. */
 export const CancelQueuedApplyReview: Story = {
   render: () => (

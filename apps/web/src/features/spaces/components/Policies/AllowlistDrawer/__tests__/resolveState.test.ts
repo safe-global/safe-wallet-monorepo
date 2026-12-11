@@ -703,6 +703,32 @@ describe('resolveAllowlistDrawerState', () => {
       expect(state).toMatchObject({ action: 'review', cancel: { action: 'cancel', disabled: false } })
     })
 
+    it.each([
+      ['an edit', 'update', 'edit'],
+      ['a removal', 'remove', 'removal'],
+    ] as const)(
+      'should still offer the cancel of %s, when its fully signed apply waits for a lower nonce',
+      (_, operation, change) => {
+        const policy = { ...queuedApply(operation), confirmationsSubmitted: 2 }
+
+        const state = resolveAllowlistDrawerState(
+          policy,
+          MOCK_VIEWERS.signer,
+          'Treasury',
+          undefined,
+          Date.now(),
+          '1 minute',
+          true,
+        )
+
+        expect(state).toMatchObject({
+          action: 'review',
+          waitsForLowerNonce: true,
+          cancel: { change, action: 'cancel', disabled: false },
+        })
+      },
+    )
+
     it('should disable the cancel of a queued apply with the reason, when the wallet can not start it', () => {
       const state = resolveAllowlistDrawerState(queuedApply('update'), MOCK_VIEWERS.nonSigner, 'Treasury')
 
