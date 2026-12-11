@@ -8,10 +8,10 @@ import type { PolicySafe } from '@safe-global/views/features/spaces/components/P
 import { isCancelAwaitingServe } from '../utils/cancelAllowlistRequest'
 
 /**
- * Whether CGW still lists a root that the executed cancel invalidated. It reads false without a Space, when the
+ * Whether CGW still lists the root that the executed cancel invalidated. It reads false without a Space, when the
  * policies fail to load, and once `MAX_HOLD_MS` has passed, so the success screen never holds "Finish" for good.
  */
-export const useIsCancelAwaitingServe = (safe: PolicySafe, roots: readonly string[]): boolean => {
+export const useIsCancelAwaitingServe = (safe: PolicySafe, root: string): boolean => {
   const spaceId = useCurrentSpaceId()
   const { currentData, isError } = useSpacePoliciesGetPendingPoliciesV1Query(
     { spaceId: spaceId ?? '', types: PENDING_POLICY_TYPES, includeGuardInstallation: true },
@@ -24,5 +24,5 @@ export const useIsCancelAwaitingServe = (safe: PolicySafe, roots: readonly strin
     return () => clearTimeout(timeout)
   }, [])
 
-  return !isError && !isOverdue && isCancelAwaitingServe(currentData ?? [], safe, roots)
+  return !isError && !isOverdue && isCancelAwaitingServe(currentData ?? [], safe, root)
 }
