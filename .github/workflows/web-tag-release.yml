@@ -286,7 +286,7 @@ jobs:
           gh release upload "$TAG" "apps/web/$ARCHIVE" "apps/web/$CHECKSUM_FILE" --clobber
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
@@ -333,7 +333,7 @@ jobs:
       - name: Complete Linear release
         id: linear_complete
         continue-on-error: true
-        uses: linear/linear-release-action@v0.18.2
+        uses: linear/linear-release-action@v0.18.3
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY_WEB }}
           command: complete
