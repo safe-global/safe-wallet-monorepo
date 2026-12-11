@@ -7,7 +7,7 @@ import type {
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
+import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
 import { mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
 import { toAllowlistChangeId } from '../mapAllowlists'
 
@@ -197,6 +197,21 @@ describe('mergeDelayedGuardRequests', () => {
     ])
     expect(policies[0].data).not.toHaveProperty('changes')
     expect(applyRequests.get(policies[0].id)).toBeDefined()
+  })
+
+  it('should, when the applied removal waits for its guard removal, add a new request as a first allowlist on a row of its own', () => {
+    const awaiting = mockAllowlistAwaitingGuardRemoval()
+    const request = makeRequest(awaiting.safe)
+
+    const { policies } = mergeDelayedGuardRequests([request], [awaiting], resolveToken)
+
+    expect(policies).toEqual([
+      awaiting,
+      expect.objectContaining({
+        id: `${awaiting.safe.chainId}:${awaiting.safe.address}:${request.root}`,
+        scheduledChange: expect.objectContaining({ operation: 'create' }),
+      }),
+    ])
   })
 
   it('should, when an expired request and a new one in signing wait on the same Safe, show the new one on the change row', () => {
