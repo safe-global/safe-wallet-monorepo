@@ -21,10 +21,7 @@ const ReviewQueuedAllowlist = ({
   return (
     <ConfirmProposedTx {...props}>
       {children}
-      <AllowlistTransactionCalls
-        safeTx={safeTx}
-        requestedConfigurations={requestedConfigurations && [requestedConfigurations]}
-      />
+      <AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={requestedConfigurations} />
     </ConfirmProposedTx>
   )
 }

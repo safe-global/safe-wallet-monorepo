@@ -26,7 +26,7 @@ import { SPACE_REFRESH_OPTIONS } from '../../../hooks/refreshOptions'
 import { mapActivePolicies, type NativeTokenResolver } from '../utils/mapActivePolicies'
 import { getPendingTxId, mapPendingPolicies } from '../utils/mapPendingPolicies'
 import { toPolicyToken } from '../utils/toPolicyToken'
-import { mergeDelayedGuardRequests, type GuardRemovalCleanup } from '../utils/mapDelayedGuardRequests'
+import { mergeDelayedGuardRequests } from '../utils/mapDelayedGuardRequests'
 import { mapImmediateGuardPolicies } from '../utils/mapImmediateGuardPolicies'
 import { mergeGuardRemovals } from '../utils/mapGuardRemovals'
 import { applyTxOutcome } from '../utils/allowlistStatus'
@@ -53,8 +53,8 @@ export const TABLE_POLICY_TYPES: SpacePoliciesGetActivePoliciesV1ApiArg['types']
 ]
 
 /**
- * Proposer grants take effect off chain at once, so only spending limits and allowlists can be pending. `allow` keeps a
- * removal's clean-up listed once its rules are deleted, so the guard removal applies it.
+ * Proposer grants take effect off chain at once, so only spending limits and allowlists can be pending. `allow` lists a
+ * removal by the rules that let its guard come off, as the rest of a removal only deletes rules.
  */
 export const PENDING_POLICY_TYPES: SpacePoliciesGetPendingPoliciesV1ApiArg['types'] = [
   'spending-limit',
@@ -122,8 +122,6 @@ export type SpacePoliciesResult = {
   policies: Policy[]
   /** What the apply flow replays for an allowlist row whose guard delay has passed, keyed by row id. */
   allowlistApplyRequests: ReadonlyMap<string, ApplyAllowlistFlowData>
-  /** A removal's second root, which the guard removal applies with it, keyed by the allowlist's row id. */
-  guardRemovalCleanups: ReadonlyMap<string, GuardRemovalCleanup>
   /** The queued rows whose executed change CGW now serves, by `toQueuedRowKey`; their panel shows what replaced them. */
   servedRows?: ReadonlySet<string>
   isLoading: boolean
@@ -299,7 +297,6 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   return {
     policies,
     allowlistApplyRequests: delayed.applyRequests,
-    guardRemovalCleanups: delayed.guardRemovalCleanups,
     servedRows,
     isLoading: isLoadingActive,
     isError: active.isError,

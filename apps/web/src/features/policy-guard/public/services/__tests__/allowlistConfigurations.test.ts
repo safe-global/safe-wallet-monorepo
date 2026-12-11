@@ -203,7 +203,31 @@ describe('buildAllowlistRemovalConfigurations', () => {
     ])
   })
 
-  it('should, when the allowlist is removed, leave the reject access bound until the clean-up', () => {
+  it('should, when tokens and ETH are allowlisted, build the one root of the removal: each token revoked and unbound, each ETH recipient unbound, then the three Safe setters allowed', () => {
+    expect(
+      buildAllowlistRemovalConfigurations({
+        chainId: CHAIN_ID,
+        safeAddress: SAFE,
+        rules: [
+          { tokenAddress: TOKEN, recipients: [ALICE, BOB] },
+          { tokenAddress: ZERO_ADDRESS, recipients: [ALICE] },
+        ],
+      }),
+    ).toEqual([
+      {
+        target: TOKEN,
+        selector: '0xa9059cbb',
+        operation: OperationType.Call,
+        policy: erc20Policy,
+        data: encodeErc20TransferPolicyData([ALICE, BOB], PERMISSION_NONE),
+      },
+      { target: TOKEN, selector: '0xa9059cbb', operation: OperationType.Call, policy: ZERO_ADDRESS, data: '0x' },
+      { target: ALICE, selector: '0x00000000', operation: OperationType.Call, policy: ZERO_ADDRESS, data: '0x' },
+      ...guardExit,
+    ])
+  })
+
+  it('should, when the allowlist is removed, leave the reject access bound', () => {
     const configurations = buildAllowlistRemovalConfigurations({
       chainId: CHAIN_ID,
       safeAddress: SAFE,

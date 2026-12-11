@@ -14,8 +14,7 @@ import {
   type PolicyTokenInfo,
   type QueuedAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
-import { isAllowlistRemoval, isGuardRemovalCleanup } from '@/features/policy-guard/public/services/guardExit'
-import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
 import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
@@ -23,7 +22,6 @@ import {
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
-import { getApplyStage } from './allowlistStatus'
 import { toAllowlistChangeId } from './mapAllowlists'
 
 type MapOptions = {
@@ -136,31 +134,11 @@ export const getApplyAllowlistRequest = (dto: PendingDelayedGuardPoliciesDto): A
       }
     : undefined
 
-/** A removal's second root, which the guard removal applies in the same batch while its window is open. */
-export type GuardRemovalCleanup = {
-  configurations: PolicyConfiguration[]
-  /** Unix SECONDS. */
-  readyAt: number
-  /** Unix SECONDS. */
-  expiresAt: number
-}
-
-/** The cleanup's configurations while they can be applied; outside its window `applyConfiguration` would revert. */
-export const getApplicableCleanup = (
-  cleanup: GuardRemovalCleanup | undefined,
-  nowMs: number,
-): PolicyConfiguration[] | undefined =>
-  cleanup && getApplyStage({ appliesAt: cleanup.readyAt, expiresAt: cleanup.expiresAt }, nowMs) === 'ready'
-    ? cleanup.configurations
-    : undefined
-
 export type MergedDelayedGuardRequests = {
   /** The active rows, each live allowlist followed by the row of the change it waits for, then a first allowlist's rows. */
   policies: Policy[]
   /** What the apply flow replays, keyed by the row id that offers it. */
   applyRequests: ReadonlyMap<string, ApplyAllowlistFlowData>
-  /** A removal's second root, keyed by the id of the removal's row, which offers the guard removal. */
-  guardRemovalCleanups: ReadonlyMap<string, GuardRemovalCleanup>
 }
 
 // When a Safe has several requests, its change row shows the one closest to running on chain.
@@ -173,11 +151,6 @@ const STATUS_RANK: Record<PendingDelayedGuardPoliciesDto['status'], number> = {
   draft: 0,
 }
 
-const toGuardRemovalCleanup = (dto: PendingDelayedGuardPoliciesDto): GuardRemovalCleanup | undefined =>
-  dto.status === 'pending-application' && dto.configurations && dto.readyAt !== null && dto.expiresAt !== null
-    ? { configurations: dto.configurations, readyAt: dto.readyAt, expiresAt: dto.expiresAt }
-    : undefined
-
 export const mergeDelayedGuardRequests = (
   dtos: readonly PendingDelayedGuardPoliciesDto[],
   active: readonly Policy[],
@@ -186,18 +159,12 @@ export const mergeDelayedGuardRequests = (
   const changeRows = new Map<string, Policy>()
   const added: Policy[] = []
   const applyRequests = new Map<string, ApplyAllowlistFlowData>()
-  const guardRemovalCleanups = new Map<string, GuardRemovalCleanup>()
 
   for (const dto of [...dtos].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status])) {
     const allowlist = active.find(
       (policy): policy is ActiveAllowlistPolicy =>
         isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
     )
-    if (dto.configurations && isGuardRemovalCleanup(dto.configurations, dto.safe.address)) {
-      const cleanup = toGuardRemovalCleanup(dto)
-      if (allowlist && cleanup) guardRemovalCleanups.set(toAllowlistChangeId(dto.safe), cleanup)
-      continue
-    }
     // An applied removal left no rule in force to change.
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
     if (live && changeRows.has(live.id)) continue
@@ -238,6 +205,5 @@ export const mergeDelayedGuardRequests = (
       ...added,
     ],
     applyRequests,
-    guardRemovalCleanups,
   }
 }

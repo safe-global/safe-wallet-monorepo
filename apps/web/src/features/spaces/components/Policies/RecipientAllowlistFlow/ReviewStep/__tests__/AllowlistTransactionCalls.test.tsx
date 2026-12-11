@@ -11,7 +11,6 @@ import {
   buildAllowlistRemovalConfigurations,
   encodeErc20TransferPolicyData,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
@@ -199,7 +198,7 @@ describe('AllowlistTransactionCalls', () => {
   it('should, when the requested rules hash to the root of the request, list them', () => {
     const configurations = [configurationFor([RECIPIENT])]
     const request = encoders.createRequestConfigurationTx(GUARD, encoders.getConfigurationRoot(configurations))
-    render(<AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[configurations]} />)
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={configurations} />)
 
     fireEvent.click(screen.getByTestId('action-item'))
 
@@ -212,7 +211,7 @@ describe('AllowlistTransactionCalls', () => {
       encoders.getConfigurationRoot([configurationFor([RECIPIENT])]),
     )
     render(
-      <AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[[configurationFor([OTHER])]]} />,
+      <AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[configurationFor([OTHER])]} />,
     )
 
     expect(actionLabels()).toEqual(['1SafePolicyGuard: requestConfiguration'])
@@ -226,7 +225,7 @@ describe('AllowlistTransactionCalls', () => {
     const configurations = [configurationFor([RECIPIENT])]
     const root = encoders.getConfigurationRoot(configurations)
     const safeTx = multiSendOf(encoders.createRequestConfigurationTxs(GUARD, [root], [root]))
-    render(<AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={[configurations]} />)
+    render(<AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={configurations} />)
 
     const [withdrawal, request] = screen.getAllByTestId('action-item')
     fireEvent.click(withdrawal)
@@ -240,7 +239,7 @@ describe('AllowlistTransactionCalls', () => {
     const configurations = [configurationFor([RECIPIENT])]
     const request = encoders.createRequestConfigurationTx(GUARD, encoders.getConfigurationRoot(configurations))
 
-    render(<AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[configurations]} />)
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={configurations} />)
 
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
@@ -252,7 +251,7 @@ describe('AllowlistTransactionCalls', () => {
     )
 
     render(
-      <AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[[configurationFor([OTHER])]]} />,
+      <AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={[configurationFor([OTHER])]} />,
     )
 
     expect(screen.getByTestId('allowlist-configuration-mismatch')).toHaveTextContent(
@@ -278,35 +277,28 @@ describe('AllowlistTransactionCalls', () => {
     expect(allowSetModuleGuard).toHaveTextContent('Always allowed')
   })
 
-  it('should, when a removal requests two roots, list the rules of each request with its own root', () => {
-    const deletion = [configurationFor([RECIPIENT])]
-    const cleanup = buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE)
-    const safeTx = multiSendOf(
-      [deletion, cleanup].map((requested) =>
-        encoders.createRequestConfigurationTx(GUARD, encoders.getConfigurationRoot(requested)),
-      ),
-    )
-    render(<AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={[deletion, cleanup]} />)
+  it('should, when a removal requests its one root, list the deletes and the rules that let the guard come off under the one request', () => {
+    const removal = buildAllowlistRemovalConfigurations({
+      chainId: CHAIN_ID,
+      safeAddress: SAFE,
+      rules: [{ tokenAddress: USDC, recipients: [RECIPIENT] }],
+    })
+    const request = encoders.createRequestConfigurationTx(GUARD, encoders.getConfigurationRoot(removal))
+    render(<AllowlistTransactionCalls safeTx={safeTxOf(request)} requestedConfigurations={removal} />)
 
-    const [deletionCall, cleanupCall] = screen.getAllByTestId('action-item')
-    fireEvent.click(deletionCall)
-    fireEvent.click(cleanupCall)
+    expect(actionLabels()).toEqual(['1SafePolicyGuard: requestConfiguration'])
+
+    fireEvent.click(screen.getByTestId('action-item'))
 
     const rules = screen.getAllByTestId('allowlist-rule')
-    expect(rules).toHaveLength(deletion.length + cleanup.length)
-    expect(rules[0]).toHaveTextContent('Rule 1 of 1')
-    expect(rules[1]).toHaveTextContent(`Rule 1 of ${cleanup.length}`)
+    expect(rules).toHaveLength(removal.length)
+    expect(rules[rules.length - 1]).toHaveTextContent(`Rule ${removal.length} of ${removal.length}`)
+    expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 
   it('should, when the batch takes the guard off, not name the zero address the guard', () => {
     const handler = checksumAddress(faker.finance.ethereumAddress())
-    render(
-      <AllowlistTransactionCalls
-        safeTx={multiSendOf(
-          encoders.createRemoveGuardTxs({ safeAddress: SAFE, guardAddress: GUARD, fallbackHandler: handler }),
-        )}
-      />,
-    )
+    render(<AllowlistTransactionCalls safeTx={multiSendOf(encoders.createRemoveGuardTxs(SAFE, handler))} />)
 
     expect(actionLabels()).toEqual(['1setGuard', '2setModuleGuard', '3setFallbackHandler'])
 
