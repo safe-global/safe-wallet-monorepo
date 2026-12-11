@@ -61,8 +61,10 @@ env:
           when:
             visible: 'DEVELOPMENT SERVERS'
           commands:
-            # disableOnboarding=1 skips the dev menu intro that clearState brings back
-            - openLink: 'exp+safe-mobileapp://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081%2F%3FdisableOnboarding%3D1'
+            # clearState resets the dev menu settings, so the link turns them off for this launch:
+            # disableOnboarding=1 skips the dev menu intro, __expo_disable_auto_launch=1 stops the
+            # menu from opening over the app, and __expo_disable_fab=1 hides the Tools button
+            - openLink: 'exp+safe-mobileapp://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081%2F%3FdisableOnboarding%3D1&__expo_disable_auto_launch=1&__expo_disable_fab=1'
             # TestCtrls render once the bundle has loaded; retry survives kAXErrorInvalidUIElement
             - retry:
                 maxRetries: 3
