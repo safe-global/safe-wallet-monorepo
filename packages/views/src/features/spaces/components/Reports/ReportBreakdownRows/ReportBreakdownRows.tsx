@@ -127,6 +127,25 @@ const SafeLineBalance = ({ line, onCopy }: { line: ReportSafeLine; onCopy: (valu
   )
 }
 
+/** Opens a Safe account's networks; a spacer of the same width when it is on one network. */
+const NetworksToggle = ({
+  line,
+  isOpen,
+  onToggle,
+}: {
+  line: ReportSafeLine
+  isOpen: boolean
+  onToggle: (id: string) => void
+}): ReactElement => {
+  if (line.networkLines.length === 0) return <span className="w-4 shrink-0" />
+  return (
+    <RowToggle isOpen={isOpen} onToggle={() => onToggle(line.id)} className="shrink-0 text-muted-foreground">
+      {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+      <span className="sr-only">{`Networks, ${line.name}`}</span>
+    </RowToggle>
+  )
+}
+
 const SafeLineRow = ({
   line,
   isOpen,
@@ -149,14 +168,7 @@ const SafeLineRow = ({
     >
       <TableCell className={NAME_CELL}>
         <span className="flex min-w-0 items-center gap-2">
-          {isExpandable ? (
-            <RowToggle isOpen={isOpen} onToggle={() => onToggle(line.id)} className="shrink-0 text-muted-foreground">
-              {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-              <span className="sr-only">{`Networks, ${line.name}`}</span>
-            </RowToggle>
-          ) : (
-            <span className="w-4 shrink-0" />
-          )}
+          <NetworksToggle line={line} isOpen={isOpen} onToggle={onToggle} />
           <SafeIdentity line={line} chain={onlyNetwork} href={line.safeHref} onCopy={onCopy} />
           {!onlyNetwork && (
             <span className="flex shrink-0 md:hidden">
