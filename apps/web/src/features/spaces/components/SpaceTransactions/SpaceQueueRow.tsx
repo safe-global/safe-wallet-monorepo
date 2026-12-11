@@ -135,7 +135,20 @@ const HIGHLIGHT_CLASSES: Record<HighlightPhase, string> = {
 const ACTIVE_CLASSES = '[&>td]:bg-accent [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg'
 
 // A control inside the row acts on its own; so does anything rendered in a portal, such as a menu or a dialog
-const INTERACTIVE = 'a, button, input, select, textarea, label, [role="menuitem"], [role="button"], [tabindex]'
+// A tooltip trigger only shows a hint, so a click on it still opens the row
+const INTERACTIVE = [
+  'a',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'label',
+  '[role="menuitem"]',
+  '[role="button"]',
+  '[tabindex]',
+]
+  .map((control) => `${control}:not([data-slot="tooltip-trigger"])`)
+  .join(', ')
 
 /** A click on the row itself, not on a control in it, nor text being selected */
 const isRowClick = (event: MouseEvent<HTMLElement>): boolean => {

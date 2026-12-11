@@ -198,6 +198,16 @@ describe('SpaceQueueRow', () => {
       expect(openTx).toHaveBeenCalledWith(id)
     })
 
+    it('opens the transaction from the type tag and the summary, which only show a hint', async () => {
+      const { user, openTx, id } = renderOpenable()
+
+      await user.click(screen.getByTestId('queue-type-tag'))
+      await user.click(screen.getByTestId('queue-summary'))
+
+      expect(openTx).toHaveBeenNthCalledWith(1, id)
+      expect(openTx).toHaveBeenNthCalledWith(2, id)
+    })
+
     it('leaves the row buttons to their own action', async () => {
       const { user, openTx } = renderOpenable()
 
