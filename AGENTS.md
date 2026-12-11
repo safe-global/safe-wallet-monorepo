@@ -86,6 +86,7 @@ Run the repo's `verify` scripts before committing — they type-check, lint, pre
 - Run the scoped check for the workspace you changed, fix every error before moving on, and don't commit without a clean pass.
 - Run verify, type-check, lint and test in a sub-agent, not the main context: the runs are long. Wait for the result only when you need the pass (before committing). `verify` snapshots the changed files when it starts, so if the worktree changes during a run, stop it and start a fresh one — only a run started after the last edit counts.
 - If a significant code change has no colocated unit test, write one before committing.
+- ESLint limits function size and shape: `complexity` 8, `max-depth` 3, `max-params` 5, `max-lines-per-function` 100 (`config/eslint/clean-code-limits.mjs`). Each workspace's `eslint-suppressions.json` records the old violations, so only a new one fails. Never add an entry to that file and never disable these rules — change the code. When you fix a recorded violation, run `yarn workspace @safe-global/<name> lint --prune-suppressions` and commit the file.
 - Don't run type-check, lint, prettier and test separately — `verify` runs them all. It only checks formatting; on formatting errors run `yarn prettier:fix` once and re-check. CI rejects unformatted code.
 
 ### Pre-implementation regression checklist
