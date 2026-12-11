@@ -360,6 +360,7 @@ export const STATEMENT: BalanceStatement = {
       address: '0x7443...5289',
       subtotal: '$11,904,220.18',
       isUnavailable: false,
+      isPartial: false,
       lines: [
         {
           id: '1|ETH',
@@ -419,6 +420,7 @@ export const STATEMENT: BalanceStatement = {
       address: '0x9F1c...a7B2',
       subtotal: '$3,488,402.77',
       isUnavailable: false,
+      isPartial: false,
       lines: [
         {
           id: '1|ETH',
@@ -444,6 +446,7 @@ export const STATEMENT: BalanceStatement = {
       address: '0x31aA...04d9',
       subtotal: '$2,120,000.00',
       isUnavailable: false,
+      isPartial: false,
       lines: [
         {
           id: '8453|USDC',
@@ -461,6 +464,7 @@ export const STATEMENT: BalanceStatement = {
       address: '0xC0De...6e11',
       subtotal: '$1,045,923.55',
       isUnavailable: false,
+      isPartial: false,
       lines: [
         {
           id: '10|USDC',
@@ -473,4 +477,10 @@ export const STATEMENT: BalanceStatement = {
       ],
     },
   ],
+}
+
+/** Revenue inflows could not be read on one network, so its subtotal misses that network. */
+export const PARTIAL_STATEMENT: BalanceStatement = {
+  ...STATEMENT,
+  groups: STATEMENT.groups.map((group) => (group.name === 'Revenue inflows' ? { ...group, isPartial: true } : group)),
 }

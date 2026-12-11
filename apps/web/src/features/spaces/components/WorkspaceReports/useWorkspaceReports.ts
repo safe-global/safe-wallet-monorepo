@@ -11,6 +11,7 @@ import { moneyOrDash } from './reportRows'
 import { EMPTY_CHART, toChart } from './reportChart'
 import { isNoSubscriptionError, toReportsError } from './reportErrors'
 import { useReportRows } from './useReportRows'
+import { useReportExport } from './csv/useReportExport'
 
 // A report that loaded stays on screen when a refetch fails; only a lapsed subscription replaces it.
 // A Workspace without Safes still shows its past month ends; it is empty only with none.
@@ -49,8 +50,6 @@ const useSpaceNavigation = (spaceId: string) => {
   }
 }
 
-const noop = () => {}
-
 /** The header and summary fields of Now, empty until the reports load. */
 const nowSummaryOf = (reports: ReportsDto | undefined) => {
   if (!reports) return { currency: '', total: '', totalCopyValue: '', hasLockedMonthEnds: false }
@@ -75,6 +74,7 @@ export const useWorkspaceReports = (spaceId: string): ReportsPageProps => {
   const isAdmin = useIsAdmin(spaceId)
   const { copy } = useCopyToClipboard()
   const navigation = useSpaceNavigation(spaceId)
+  const reportExport = useReportExport(spaceId)
 
   const chart = useMemo(() => (reports ? toChart(reports.now, reports.periods) : EMPTY_CHART), [reports])
 
@@ -98,8 +98,6 @@ export const useWorkspaceReports = (spaceId: string): ReportsPageProps => {
       refetchNow?.()
     },
     onReload: refetch,
-    onExport: noop,
-    onCloseStatement: noop,
-    onDownload: noop,
+    ...reportExport,
   }
 }

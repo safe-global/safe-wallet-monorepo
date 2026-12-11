@@ -87,6 +87,8 @@ export type StatementGroup = {
   address: string
   subtotal: string
   isUnavailable: boolean
+  /** Some of its networks could not be read, so the subtotal misses them. */
+  isPartial: boolean
   lines: StatementLine[]
 }
 

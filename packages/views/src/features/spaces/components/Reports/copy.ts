@@ -27,6 +27,10 @@ export const TOKEN_KIND = 'Token'
 
 export const positionKind = (protocol: string): string => `${protocol} position`
 
+/** "End of November 2026. Prices at 00:00 UTC on 1 December 2026." */
+export const statementAsOf = (period: string, time: string, date: string): string =>
+  `${period}. Prices at ${time} UTC on ${date}.`
+
 export const LOAD_ERRORS: Record<ReportsError, string> = {
   failed: 'Reports could not be loaded.',
   rateLimited: 'You reached the reports limit. Try again shortly.',

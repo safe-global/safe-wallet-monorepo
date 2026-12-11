@@ -2,7 +2,7 @@ import { render, screen } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import type { GetSpaceResponse } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import SpaceContextMenu from '../SpaceContextMenu'
-import { downloadCsv } from '../../../utils/addressBookCsv'
+import { downloadCsv } from '../../../utils/downloadCsv'
 import { showNotification } from '@/store/notificationsSlice'
 import { useSpaceDeletionGuard } from '../../../hooks/billing/useSpaceDeletionGuard'
 
@@ -11,8 +11,7 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
   ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
   useLazyAddressBooksGetAddressBookItemsV1Query: () => [mockFetchAddressBook, { isFetching: false }],
 }))
-jest.mock('../../../utils/addressBookCsv', () => ({
-  ...jest.requireActual('../../../utils/addressBookCsv'),
+jest.mock('../../../utils/downloadCsv', () => ({
   downloadCsv: jest.fn(),
 }))
 jest.mock('@/store/notificationsSlice', () => ({
