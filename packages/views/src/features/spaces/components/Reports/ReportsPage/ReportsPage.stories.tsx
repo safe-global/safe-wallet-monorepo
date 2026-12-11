@@ -132,7 +132,15 @@ export const EmptyBreakdown: Story = { args: { rows: NO_SAFE_ACCOUNTS_NOW_ROWS, 
 /** A month end's breakdown while it loads. Stays loading. */
 export const RowLoading: Story = { args: { openRowId: NOVEMBER, loadingRowId: NOVEMBER } }
 
+export const BreakdownFailed: Story = { args: { openRowId: NOVEMBER, isBreakdownFailed: true } }
+
+/** A refresh hit the rate limit: the last loaded report stays. */
+export const RefreshRateLimited: Story = { args: { refreshError: 'rateLimited' } }
+
 export const FailedToLoad: Story = { args: { status: 'failed' } }
+
+/** The first load hit the per-Workspace rate limit. */
+export const RateLimited: Story = { args: { status: 'rateLimited' } }
 
 /** One Safe account could not be read: the total is incomplete and Now has no change. */
 export const SafeAccountUnavailable: Story = {

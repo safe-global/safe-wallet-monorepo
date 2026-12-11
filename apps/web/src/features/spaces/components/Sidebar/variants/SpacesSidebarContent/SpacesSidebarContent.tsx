@@ -27,6 +27,7 @@ export const SpacesSidebarContent = ({
   const isTransactionsEnabled = useHasFeature(FEATURES.SPACE_TRANSACTIONS)
   const isAssetsEnabled = useHasFeature(FEATURES.SPACE_ASSETS)
   const isPoliciesEnabled = useHasFeature(FEATURES.POLICIES)
+  const isReportsEnabled = useHasFeature(FEATURES.WORKSPACE_REPORTS)
   const isAnnounced = useIsSafeProAnnouncementEnabled()
   const isSafePro = useIsSafeProEnabled()
 
@@ -59,6 +60,7 @@ export const SpacesSidebarContent = ({
             [AppRoutes.spaces.transactions, isTransactionsEnabled],
             [AppRoutes.spaces.assets, isAssetsEnabled === true],
             [AppRoutes.spaces.policies, isPoliciesEnabled],
+            [AppRoutes.spaces.reports, isReportsEnabled],
             [AppRoutes.spaces.plans, isAnnounced || isSafePro],
           ] as const
         )
@@ -71,6 +73,7 @@ export const SpacesSidebarContent = ({
       isTransactionsEnabled,
       isAssetsEnabled,
       isPoliciesEnabled,
+      isReportsEnabled,
       isAnnounced,
       isSafePro,
     ],

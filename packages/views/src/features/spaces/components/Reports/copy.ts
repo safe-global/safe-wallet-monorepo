@@ -14,9 +14,34 @@ export const EMPTY_BREAKDOWN: Record<BreakdownView, string> = {
   asset: 'No assets in this report.',
 }
 
+export const NOW_LABEL = 'Now'
+
+export const NO_CHANGE = 'No change'
+
+/** "End of November 2026" from "November 2026". */
+export const monthEndLabel = (monthAndYear: string): string => `End of ${monthAndYear}`
+
+export const networkCountLabel = (count: number): string => `${count} networks`
+
+export const TOKEN_KIND = 'Token'
+
+export const positionKind = (protocol: string): string => `${protocol} position`
+
+export const LOAD_ERRORS: Record<ReportsError, string> = {
+  failed: 'Reports could not be loaded.',
+  rateLimited: 'You reached the reports limit. Try again shortly.',
+}
+
 export const EXPORT_ERRORS: Record<ReportsError, string> = {
   failed: 'Export failed. Nothing was downloaded. Try again.',
   rateLimited: 'You reached the export limit. Try again in a minute.',
+}
+
+export const BREAKDOWN_ERROR = 'The breakdown could not be loaded. Close the month and open it again to retry.'
+
+export const REFRESH_ERRORS: Record<ReportsError, string> = {
+  failed: 'The reports could not be refreshed. They show the last figures that loaded.',
+  rateLimited: 'Too many requests. The reports show the last figures that loaded. Try again in a minute.',
 }
 
 export const unreadNoticeTitle = (unread: UnreadSafeAccounts): string => {

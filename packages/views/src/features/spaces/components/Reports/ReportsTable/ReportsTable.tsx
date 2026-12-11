@@ -70,6 +70,7 @@ export const ReportsTable = ({
   rows,
   openRowId,
   loadingRowId,
+  isBreakdownFailed = false,
   breakdownView,
   openSafeLineIds,
   exportingRowId,
@@ -82,6 +83,7 @@ export const ReportsTable = ({
   rows: ReportRow[]
   openRowId?: string
   loadingRowId?: string
+  isBreakdownFailed?: boolean
   breakdownView: BreakdownView
   openSafeLineIds: string[]
   exportingRowId?: string
@@ -151,6 +153,7 @@ export const ReportsTable = ({
               bySafeAccount={row.bySafeAccount}
               byAsset={row.byAsset}
               isLoading={row.id === loadingRowId}
+              isFailed={isBreakdownFailed}
               view={breakdownView}
               openSafeLineIds={openSafeLineIds}
               onViewChange={onBreakdownViewChange}
