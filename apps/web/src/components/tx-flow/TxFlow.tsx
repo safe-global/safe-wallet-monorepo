@@ -51,6 +51,21 @@ type TxFlowProps<T extends unknown> = {
   initialStep?: number
 } & TxFlowContextType['txLayoutProps']
 
+const SubmitTxStep = ({ onSubmit }: { onSubmit: SubmitCallback }) => (
+  <ConfirmTxReceipt onSubmit={onSubmit}>
+    <Counterfactual />
+
+    <ComboSubmit>
+      <Sign />
+      <Execute />
+      <ExecuteThroughRole />
+      <Batching />
+    </ComboSubmit>
+
+    <Propose />
+  </ConfirmTxReceipt>
+)
+
 /**
  * TxFlow component is a wrapper for the transaction flow, providing context and state management.
  * It uses various providers to manage the transaction state and security context.
@@ -141,22 +156,7 @@ export const TxFlow = <T extends unknown>({
                       <RiskConfirmation />
                     </ReviewTransactionComponent>
 
-                    {isReadyToExecute ? (
-                      <ExecuteTxStep />
-                    ) : (
-                      <ConfirmTxReceipt onSubmit={handleFlowSubmit}>
-                        <Counterfactual />
-
-                        <ComboSubmit>
-                          <Sign />
-                          <Execute />
-                          <ExecuteThroughRole />
-                          <Batching />
-                        </ComboSubmit>
-
-                        <Propose />
-                      </ConfirmTxReceipt>
-                    )}
+                    {isReadyToExecute ? <ExecuteTxStep /> : <SubmitTxStep onSubmit={handleFlowSubmit} />}
 
                     {signedTxId && <ExecuteTxStep afterSigning />}
                   </TxFlowContent>

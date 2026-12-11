@@ -18,14 +18,13 @@ import { useBuildCancelAllowlistTransaction } from './useBuildCancelAllowlistTra
 const ReviewCancelAllowlist = ({ children, ...props }: ReviewTransactionProps): ReactElement => {
   const { data } = useContext<TxFlowContextType<CancelAllowlistFlowData>>(TxFlowContext)
   const { safeTx } = useContext(SafeTxContext)
-  const change = data?.change ?? 'edit'
-  const cancelled = data?.roots
+  const { change = 'edit', roots: cancelled, guardAddress = '', nonce }: Partial<CancelAllowlistFlowData> = data ?? {}
   const roots = useMemo(() => cancelled?.map(({ root }) => root) ?? [], [cancelled])
   const configurations = useMemo(
     () => cancelled?.flatMap((entry) => (entry.configurations ? [entry.configurations] : [])),
     [cancelled],
   )
-  useBuildCancelAllowlistTransaction(data?.guardAddress ?? '', roots, data?.nonce)
+  useBuildCancelAllowlistTransaction(guardAddress, roots, nonce)
 
   const describeRoot = useCallback(
     (root: string) => {
@@ -35,7 +34,7 @@ const ReviewCancelAllowlist = ({ children, ...props }: ReviewTransactionProps): 
     [cancelled],
   )
   const description =
-    data?.nonce === undefined
+    nonce === undefined
       ? CANCEL_SUMMARY_DESCRIPTION[change]
       : `${CANCEL_SUMMARY_DESCRIPTION[change]} ${CANCEL_SAME_NONCE_NOTE}`
 

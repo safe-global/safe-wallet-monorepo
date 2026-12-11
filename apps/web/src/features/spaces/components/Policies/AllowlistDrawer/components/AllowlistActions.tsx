@@ -15,7 +15,7 @@ import {
   REMOVE_GUARD_LABEL,
   REMOVE_GUARD_LOCKED_HELPER,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
-import type { AllowlistDrawerState, CancelAction } from '../resolveState'
+import type { AllowlistDrawerState, CancelAction, ReadyToApplyDrawerState } from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
 import CopyTransactionLink from '../../SpendingLimitDrawer/components/CopyTransactionLink/CopyTransactionLink'
 
@@ -43,6 +43,68 @@ export type AllowlistActionsProps = {
   isLocked?: boolean
 }
 
+type CancelProps = Pick<AllowlistActionsProps, 'onConnectWallet' | 'onCancel' | 'isLocked'> & { cancel: CancelAction }
+
+const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: CancelProps): ReactElement => {
+  if (cancel.action === 'connect') {
+    return <CancelChangeAction label="Connect wallet" onClick={onConnectWallet} hint={cancel.helper} />
+  }
+
+  return (
+    <CancelChangeAction
+      label={CANCEL_LABEL[cancel.change]}
+      onClick={onCancel}
+      disabled={cancel.disabled || isLocked || !onCancel}
+      hint={isLocked && !cancel.disabled ? CANCEL_LOCKED_HELPER[cancel.change] : cancel.helper}
+    />
+  )
+}
+
+type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'>
+
+const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElement => (
+  <DrawerFooter>
+    <div className="flex flex-col gap-2">
+      {isLocked && (
+        <Typography variant="paragraph-mini" color="muted" align="center">
+          {MANAGE_LOCKED_HELPER}
+        </Typography>
+      )}
+      <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
+        {EDIT_LABEL}
+      </Button>
+      <Button variant="secondary" className="w-full" onClick={onRemove} disabled={isLocked || !onRemove}>
+        Remove
+      </Button>
+    </div>
+  </DrawerFooter>
+)
+
+type ApplyProps = Pick<AllowlistActionsProps, 'onApply' | 'onCancel' | 'isLocked'> & { state: ReadyToApplyDrawerState }
+
+const applyHint = (state: ReadyToApplyDrawerState, isLocked: boolean | undefined): string | undefined => {
+  if (!isLocked || state.disabled) return state.helper
+
+  return state.cancel ? APPLY_OR_CANCEL_LOCKED_HELPER : APPLY_LOCKED_HELPER
+}
+
+const ApplyActions = ({ state, onApply, onCancel, isLocked }: ApplyProps): ReactElement => (
+  <PolicyDrawerActions
+    actionLabel="Review transaction"
+    onClick={onApply}
+    hint={applyHint(state, isLocked)}
+    disabled={state.disabled || isLocked || !onApply}
+  >
+    {state.cancel && (
+      <CancelChangeAction
+        label={CANCEL_LABEL[state.cancel.change]}
+        onClick={onCancel}
+        disabled={state.cancel.disabled || isLocked || !onCancel}
+      />
+    )}
+  </PolicyDrawerActions>
+)
+
 const AllowlistActions = ({
   state,
   onConnectWallet,
@@ -57,21 +119,15 @@ const AllowlistActions = ({
   onReviewTransaction,
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
-  const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined => {
-    if (!cancel) return undefined
-    if (cancel.action === 'connect') {
-      return <CancelChangeAction label="Connect wallet" onClick={onConnectWallet} hint={cancel.helper} />
-    }
-
-    return (
-      <CancelChangeAction
-        label={CANCEL_LABEL[cancel.change]}
-        onClick={onCancel}
-        disabled={cancel.disabled || isLocked || !onCancel}
-        hint={isLocked && !cancel.disabled ? CANCEL_LOCKED_HELPER[cancel.change] : cancel.helper}
+  const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined =>
+    cancel && (
+      <RequestedChangeCancel
+        cancel={cancel}
+        onConnectWallet={onConnectWallet}
+        onCancel={onCancel}
+        isLocked={isLocked}
       />
     )
-  }
 
   switch (state.action) {
     case 'connect':
@@ -81,23 +137,7 @@ const AllowlistActions = ({
     case 'manage':
       if (state.disabled) return <PolicyDrawerActions actionLabel={EDIT_LABEL} hint={state.helper} disabled />
 
-      return (
-        <DrawerFooter>
-          <div className="flex flex-col gap-2">
-            {isLocked && (
-              <Typography variant="paragraph-mini" color="muted" align="center">
-                {MANAGE_LOCKED_HELPER}
-              </Typography>
-            )}
-            <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
-              {EDIT_LABEL}
-            </Button>
-            <Button variant="secondary" className="w-full" onClick={onRemove} disabled={isLocked || !onRemove}>
-              Remove
-            </Button>
-          </div>
-        </DrawerFooter>
-      )
+      return <ManageActions onEdit={onEdit} onRemove={onRemove} isLocked={isLocked} />
 
     case 'remove-guard':
       return (
@@ -119,26 +159,8 @@ const AllowlistActions = ({
         />
       )
 
-    case 'apply': {
-      const lockedHelper = state.cancel ? APPLY_OR_CANCEL_LOCKED_HELPER : APPLY_LOCKED_HELPER
-
-      return (
-        <PolicyDrawerActions
-          actionLabel="Review transaction"
-          onClick={onApply}
-          hint={isLocked && !state.disabled ? lockedHelper : state.helper}
-          disabled={state.disabled || isLocked || !onApply}
-        >
-          {state.cancel && (
-            <CancelChangeAction
-              label={CANCEL_LABEL[state.cancel.change]}
-              onClick={onCancel}
-              disabled={state.cancel.disabled || isLocked || !onCancel}
-            />
-          )}
-        </PolicyDrawerActions>
-      )
-    }
+    case 'apply':
+      return <ApplyActions state={state} onApply={onApply} onCancel={onCancel} isLocked={isLocked} />
 
     case 'apply-later':
       return (
