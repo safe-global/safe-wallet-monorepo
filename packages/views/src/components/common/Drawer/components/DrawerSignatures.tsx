@@ -67,55 +67,50 @@ const SignedBadge = ({ time }: { time?: string }): ReactElement => {
   )
 }
 
-const RowContent = ({ row }: { row: DrawerSignatureRow }): ReactElement => {
-  if (row.status === 'created') {
-    return (
-      <>
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted" aria-hidden>
-            <Plus className="size-3.5 text-muted-foreground" />
-          </span>
-          <span className="truncate text-sm">Created by {row.signer}</span>
-        </span>
-        {row.time && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.time}</span>}
-      </>
-    )
-  }
-
-  const signer = (
-    <span
-      className={cn(
-        'flex min-w-0 items-center gap-1',
-        ((row.status === 'needed' && row.you) || row.status === 'not-needed') && 'opacity-50',
-      )}
-    >
-      {row.signer}
-      {row.you && <span className="shrink-0 text-sm text-muted-foreground">(you)</span>}
+const CreatedRow = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
+  <>
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted" aria-hidden>
+        <Plus className="size-3.5 text-muted-foreground" />
+      </span>
+      <span className="truncate text-sm">Created by {row.signer}</span>
     </span>
-  )
+    {row.time && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.time}</span>}
+  </>
+)
 
-  if (row.status === 'signed') {
-    return (
-      <>
-        {signer}
-        <SignedBadge time={row.time} />
-      </>
-    )
-  }
+const isFaded = (row: DrawerSignatureRow): boolean =>
+  Boolean((row.status === 'needed' && row.you) || row.status === 'not-needed')
 
-  if (row.status === 'not-needed') {
-    return (
-      <>
-        {signer}
-        <span className="sr-only">Not needed</span>
-      </>
-    )
+const SignerName = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
+  <span className={cn('flex min-w-0 items-center gap-1', isFaded(row) && 'opacity-50')}>
+    {row.signer}
+    {row.you && <span className="shrink-0 text-sm text-muted-foreground">(you)</span>}
+  </span>
+)
+
+const RowTrailing = ({ row }: { row: DrawerSignatureRow }): ReactNode => {
+  switch (row.status) {
+    case 'signed':
+      return <SignedBadge time={row.time} />
+    case 'not-needed':
+      return <span className="sr-only">Not needed</span>
+    default:
+      return row.you ? (
+        <DrawerSignaturesBadge tone="warning">Your signature required</DrawerSignaturesBadge>
+      ) : (
+        row.action
+      )
   }
+}
+
+const RowContent = ({ row }: { row: DrawerSignatureRow }): ReactElement => {
+  if (row.status === 'created') return <CreatedRow row={row} />
 
   return (
     <>
-      {signer}
-      {row.you ? <DrawerSignaturesBadge tone="warning">Your signature required</DrawerSignaturesBadge> : row.action}
+      <SignerName row={row} />
+      <RowTrailing row={row} />
     </>
   )
 }
