@@ -17,7 +17,9 @@ import type { Policy } from '@safe-global/views/features/spaces/components/Polic
 import {
   NESTED_SAFES_LINK_TEXT,
   NESTED_SAFES_NOT_SUPPORTED_TEXT,
+  OPEN_APPROVALS_TITLE,
   RECIPIENTS_SEARCH_PLACEHOLDER,
+  REVOKE_APPROVALS_LABEL,
   TOKENS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { mockActiveAllowlist, mockPendingAllowlist } from '../../../../../public/utils/allowlistPolicies'
@@ -511,13 +513,13 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toHaveValue('')
   })
 
-  it('should, when a token and a recipient are selected, show the card and no status', () => {
+  it('should, when a token and a recipient are selected, show the card and no status but the open approvals warning', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
     expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('status')).toEqual([screen.getByTestId('open-approvals-warning')])
   })
 
   it.each<GuardStatus>([{ status: 'none' }, { status: 'known' }])(
@@ -593,6 +595,43 @@ describe('CreateRecipientAllowlistPolicy', () => {
 
     expect(mockSetTxFlow).toHaveBeenCalledWith(undefined)
     expect(mockPush).toHaveBeenCalledWith(expect.stringContaining(`/settings/modules?safe=sep:${SAFE_A}`))
+  })
+
+  it('should, when a Safe that can take an allowlist is picked, warn that it may have open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByTestId('open-approvals-warning')).toHaveTextContent(OPEN_APPROVALS_TITLE)
+  })
+
+  it('should, when Revoke approvals is clicked, close the setup and open the Revoke.cash Safe App in the picked Safe', async () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    await userEvent.click(screen.getByRole('button', { name: REVOKE_APPROVALS_LABEL }))
+
+    expect(mockSetTxFlow).toHaveBeenCalledWith(undefined)
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.stringContaining(`/apps/open?safe=sep:${SAFE_A}&appUrl=${encodeURIComponent('https://revoke.cash')}`),
+    )
+  })
+
+  it('should, when editing, warn that the Safe may have open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'known' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues(), { isEditMode: true })
+
+    expect(screen.getByTestId('open-approvals-warning')).toHaveTextContent(OPEN_APPROVALS_TITLE)
+  })
+
+  it('should, when the guard blocks an allowlist, not warn about open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'unsupported' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
   })
 
   it('retries a failed guard check', () => {

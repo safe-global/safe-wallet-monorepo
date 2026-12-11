@@ -3,6 +3,7 @@ import tseslint from 'typescript-eslint'
 import pluginReact from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import noExplicitAny from './no-explicit-any.mjs'
+import cleanCodeLimits from './clean-code-limits.mjs'
 
 /**
  * Shared ESLint base config for packages that use React + TypeScript
@@ -31,4 +32,5 @@ export default [
     },
   },
   noExplicitAny,
+  ...cleanCodeLimits,
 ]
