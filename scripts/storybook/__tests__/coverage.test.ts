@@ -102,7 +102,7 @@ describe('coverage', () => {
         getFullText: () => '',
       }
       mockTs.createSourceFile.mockReturnValue(mockSourceFile)
-      mockTs.forEachChild.mockImplementation((_, callback) => {
+      mockTs.forEachChild.mockImplementation(() => {
         // Simulate finding no nodes for simplicity
       })
 

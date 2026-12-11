@@ -12,10 +12,20 @@ import type { WorkspaceNoteRef } from '../../../public/hooks/useWorkspaceNote'
 import * as useChains from '@/hooks/useChains'
 import { getStoreInstance } from '@/store'
 import { selectNotifications } from '@/store/notificationsSlice'
+import { trackEvent } from '@/services/analytics'
+import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
+import { TX_NOTE_EVENTS } from '@/services/analytics/events/tx-notes'
+import {
+  MixpanelEventParams,
+  PlanSelectionEntryPoint,
+  UpgradeFeature,
+  UpgradeLocation,
+} from '@/services/analytics/mixpanel-events'
 import TxNote from '..'
 
 jest.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
 jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
+jest.mock('@/services/analytics', () => ({ ...jest.requireActual('@/services/analytics'), trackEvent: jest.fn() }))
 
 const mockUseWorkspaceNote = jest.requireMock('../../../public/hooks/useWorkspaceNote').useWorkspaceNote as jest.Mock
 const mockLogError = jest.requireMock('@/services/exceptions').logError as jest.Mock
@@ -227,5 +237,57 @@ describe('TxNote', () => {
     const { container } = render(<TxNote txDetails={noteByProposer(null, fakerChecksummedAddress())} />)
 
     expect(container).toBeEmptyDOMElement()
+  })
+
+  describe('analytics', () => {
+    const hiddenNotePrompt = (chainId: string) => ({
+      [MixpanelEventParams.FEATURE]: UpgradeFeature.WORKSPACE_NOTES,
+      [MixpanelEventParams.LOCATION]: UpgradeLocation.TX_DETAILS_NOTE,
+      [MixpanelEventParams.CHAIN_ID]: chainId,
+      [MixpanelEventParams.WORKSPACE_PRO]: false,
+    })
+
+    it('tracks a readable Workspace note as viewed once, with the chain and the Pro flag only', () => {
+      const { chainId } = withWorkspaceNote(workspaceNoteBuilder().with({ hidden: false }).build())
+      const txDetails = noteByProposer(null, fakerChecksummedAddress())
+
+      const { rerender } = render(<TxNote txDetails={txDetails} />)
+      rerender(<TxNote txDetails={txDetails} />)
+
+      expect(trackEvent).toHaveBeenCalledTimes(1)
+      expect(trackEvent).toHaveBeenCalledWith(TX_NOTE_EVENTS.WORKSPACE_NOTE_VIEWED, {
+        [MixpanelEventParams.CHAIN_ID]: chainId,
+        [MixpanelEventParams.WORKSPACE_PRO]: true,
+      })
+    })
+
+    it('tracks a hidden note once as a Workspace notes upgrade prompt, not as a viewed note', () => {
+      const { chainId } = withWorkspaceNote(hiddenWorkspaceNoteBuilder().build())
+      const txDetails = noteByProposer(null, fakerChecksummedAddress())
+
+      const { rerender } = render(<TxNote txDetails={txDetails} />)
+      rerender(<TxNote txDetails={txDetails} />)
+
+      expect(trackEvent).toHaveBeenCalledTimes(1)
+      expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, hiddenNotePrompt(chainId))
+    })
+
+    it('tracks the start of plan selection from the Upgrade to Pro link of a hidden note', () => {
+      const { chainId } = withWorkspaceNote(hiddenWorkspaceNoteBuilder().build())
+      render(<TxNote txDetails={noteByProposer(null, fakerChecksummedAddress())} />)
+
+      fireEvent.click(screen.getByRole('link', { name: /Upgrade to Pro/ }))
+
+      expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, {
+        [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
+        ...hiddenNotePrompt(chainId),
+      })
+    })
+
+    it('tracks nothing for a public note alone', () => {
+      render(<TxNote txDetails={noteByProposer(faker.lorem.sentence(), fakerChecksummedAddress())} />)
+
+      expect(trackEvent).not.toHaveBeenCalled()
+    })
   })
 })

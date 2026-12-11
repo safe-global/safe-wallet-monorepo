@@ -147,7 +147,8 @@ export const IPFS_HOSTS = /app\.safe\.eth\.limo|app\.5afedev\.eth\.limo/
 export const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || (IS_OFFICIAL_HOST ? 'Safe{Wallet}' : 'Wallet fork')
 export const BRAND_LOGO = process.env.NEXT_PUBLIC_BRAND_LOGO || ''
 
-export const CHAINALYSIS_OFAC_CONTRACT = '0x40c57923924b5c5c5455c48d93317139addac8fb'
+// RedStone Sanctions Oracle on Ethereum mainnet; Chainalysis stopped updating its oracle in March 2026
+export const SANCTIONS_ORACLE_CONTRACT = '0x574ad490fe8087b580db227a8ca7efb7c19dc8c4'
 export const SAFE_GLOBAL_DOMAIN = 'https://safe.global'
 
 export const ECOSYSTEM_ID_ADDRESS =

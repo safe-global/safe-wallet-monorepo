@@ -4,8 +4,8 @@ import { CircleAlert, RotateCw } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@safe-global/views/components/ui/empty'
 
-import { LOAD_ERRORS } from '../copy'
-import type { ReportsError } from '../types'
+import { LOAD_ERRORS } from '@safe-global/views/features/spaces/components/Reports/copy'
+import type { ReportsError } from '@safe-global/views/features/spaces/components/Reports/types'
 
 /** Holds the loaded page's footprint so the layout does not jump on retry. */
 export const ReportsLoadFailed = ({

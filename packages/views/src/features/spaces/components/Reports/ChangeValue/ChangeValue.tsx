@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 
 import { cn } from '@safe-global/views/utils/cn'
 
-import type { ReportChange } from '../types'
+import type { ReportChange } from '@safe-global/views/features/spaces/components/Reports/types'
 
 const TONES: Record<ReportChange['tone'], string> = {
   up: 'text-success-strong',

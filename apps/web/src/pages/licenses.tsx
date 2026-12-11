@@ -409,9 +409,9 @@ const SafeLicenses = () => (
               </TableCell>
             </TableRow>
             <TableRow>
-              <TableCell>next-pwa</TableCell>
+              <TableCell>workbox</TableCell>
               <TableCell>
-                <ExternalLink href="https://github.com/shadowwalker/next-pwa/blob/master/LICENSE" />
+                <ExternalLink href="https://github.com/GoogleChrome/workbox/blob/v7/LICENSE" />
               </TableCell>
             </TableRow>
             <TableRow>

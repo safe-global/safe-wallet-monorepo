@@ -24,7 +24,7 @@ describe('Workspace total in the Workspace currency', () => {
     mockUseHasFeature.mockImplementation((feature) => feature === FEATURES.WORKSPACE_REPORTS)
   })
 
-  it('fetches no balances in the user currency while the Workspace currency loads', async () => {
+  it('fetches balances only in the Workspace currency, none in the user currency while it loads', async () => {
     let releaseSettings = () => {}
     let isSettingsRequested = false
     const settingsLoaded = new Promise<void>((resolve) => (releaseSettings = resolve))
@@ -56,7 +56,6 @@ describe('Workspace total in the Workspace currency', () => {
 
     releaseSettings()
 
-    // In request order, so a request in the user currency at any time would come first
     await waitFor(() => expect(overviewCurrencies).toEqual(['eur']))
   })
 })

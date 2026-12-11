@@ -3,7 +3,9 @@ import { mswLoader } from 'msw-storybook-addon'
 import { http, HttpResponse } from 'msw'
 import { within } from 'storybook/test'
 import type { SpaceAddressBookDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { createMockStory } from '@/stories/mocks/createMockStory'
+import { createChainData, createChainsPageData, createChainsPageDataV2 } from '@/stories/mocks/chains'
 import { MOCK_SPACE_ID } from '@/stories/mocks/ids'
 import SpaceAddressBook from '@/pages/spaces/address-book'
 
@@ -11,6 +13,15 @@ import SpaceAddressBook from '@/pages/spaces/address-book'
  * Space Address Book page - shared address book for a Space.
  * Collaborative address management within a Space.
  */
+
+const chain = createChainData()
+chain.features = [...chain.features, FEATURES.PRIVATE_ADDRESS_BOOK, FEATURES.WORKSPACES_ADDRESS_BOOK_V2]
+
+const chainHandlers = [
+  http.get(/\/v1\/chains\/\d+$/, () => HttpResponse.json(chain)),
+  http.get(/\/v1\/chains$/, () => HttpResponse.json(createChainsPageData(chain))),
+  http.get(/\/v2\/chains$/, () => HttpResponse.json(createChainsPageDataV2(chain))),
+]
 
 const defaultSetup = createMockStory({
   scenario: 'efSafe',
@@ -28,6 +39,7 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     ...defaultSetup.parameters,
+    msw: { handlers: [...chainHandlers, ...defaultSetup.handlers] },
   },
   decorators: [defaultSetup.decorator],
 } satisfies Meta<typeof SpaceAddressBook>
@@ -63,7 +75,7 @@ const addressBook: SpaceAddressBookDto = {
 const spaceAddressBookHandler = http.get(/\/v1\/spaces\/[^/]+\/address-book$/, () => HttpResponse.json(addressBook))
 
 export const WithContacts: Story = {
-  parameters: { msw: { handlers: [spaceAddressBookHandler, ...defaultSetup.handlers] } },
+  parameters: { msw: { handlers: [spaceAddressBookHandler, ...chainHandlers, ...defaultSetup.handlers] } },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText('Treasury', undefined, { timeout: 10_000 })
   },

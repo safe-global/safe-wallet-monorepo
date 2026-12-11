@@ -1,11 +1,11 @@
 import type { ReportSummaryDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { toChart } from './reportChart'
 
-const summary = (period: string, total: string | null): ReportSummaryDto => ({
+const summary = (period: string, total: string | null, fiatCode = 'USD'): ReportSummaryDto => ({
   period,
   periodEnd: null,
   state: 'complete',
-  fiatCode: 'USD',
+  fiatCode,
   total,
   safeCount: 1,
   capturedAt: '2026-12-01T00:00:00Z',
@@ -29,5 +29,14 @@ describe('toChart', () => {
     const chart = toChart(summary('now', null), [summary('2026-11', '200')])
 
     expect(chart.points.map((point) => point.id)).toEqual(['2026-11'])
+  })
+
+  it('leaves out the month ends captured in another currency than Now', () => {
+    const chart = toChart(summary('now', '300', 'EUR'), [
+      summary('2026-11', '200', 'EUR'),
+      summary('2026-10', '100', 'USD'),
+    ])
+
+    expect(chart.points.map((point) => point.id)).toEqual(['2026-11', 'now'])
   })
 })

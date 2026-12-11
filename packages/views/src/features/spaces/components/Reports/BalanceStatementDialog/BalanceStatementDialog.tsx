@@ -14,8 +14,65 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { CopyValueButton } from '../CopyValueButton/CopyValueButton'
-import type { BalanceStatement } from '../types'
+import { CopyValueButton } from '@safe-global/views/features/spaces/components/Reports/CopyValueButton/CopyValueButton'
+import type { BalanceStatement } from '@safe-global/views/features/spaces/components/Reports/types'
+
+const StatementTable = ({ groups }: { groups: BalanceStatement['groups'] }): ReactElement => (
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="text-muted-foreground">Asset</TableHead>
+        <TableHead className="text-muted-foreground max-md:hidden">Network</TableHead>
+        <TableHead className="text-right text-muted-foreground">Quantity</TableHead>
+        <TableHead className="text-right text-muted-foreground max-md:hidden">Price</TableHead>
+        <TableHead className="text-right text-muted-foreground">Balance</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {groups.map((group) => (
+        <Fragment key={group.id}>
+          <TableRow className="border-0 bg-muted/60 hover:bg-muted/60">
+            <TableCell className="rounded-l-md">
+              <div className="flex items-center gap-2">
+                <Typography variant="paragraph-small-bold">{group.name}</Typography>
+                <Typography variant="paragraph-mini" color="muted" className="max-md:hidden">
+                  {group.address}
+                </Typography>
+              </div>
+            </TableCell>
+            <TableCell className="max-md:hidden" />
+            <TableCell />
+            <TableCell className="max-md:hidden" />
+            <TableCell className="rounded-r-md text-right font-semibold tabular-nums">
+              {group.isUnavailable ? (
+                <Badge variant="warning">Unavailable</Badge>
+              ) : (
+                <span className="inline-flex items-center gap-2">
+                  {group.isPartial && <Badge variant="warning">Partial</Badge>}
+                  {group.subtotal}
+                </span>
+              )}
+            </TableCell>
+          </TableRow>
+          {group.lines.map((line) => (
+            <TableRow key={line.id}>
+              <TableCell>
+                <div className="flex items-center gap-2">
+                  <Typography variant="paragraph-small-medium">{line.asset}</Typography>
+                  {line.protocol && <Badge variant="subtle">{line.protocol}</Badge>}
+                </div>
+              </TableCell>
+              <TableCell className="max-md:hidden">{line.network}</TableCell>
+              <TableCell className="text-right tabular-nums">{line.quantity}</TableCell>
+              <TableCell className="text-right tabular-nums max-md:hidden">{line.price}</TableCell>
+              <TableCell className="text-right tabular-nums">{line.balance}</TableCell>
+            </TableRow>
+          ))}
+        </Fragment>
+      ))}
+    </TableBody>
+  </Table>
+)
 
 export const BalanceStatementDialog = ({
   statement,
@@ -55,53 +112,7 @@ export const BalanceStatementDialog = ({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-muted-foreground">Asset</TableHead>
-                <TableHead className="text-muted-foreground max-md:hidden">Network</TableHead>
-                <TableHead className="text-right text-muted-foreground">Quantity</TableHead>
-                <TableHead className="text-right text-muted-foreground max-md:hidden">Price</TableHead>
-                <TableHead className="text-right text-muted-foreground">Balance</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {statement.groups.map((group) => (
-                <Fragment key={group.id}>
-                  <TableRow className="border-0 bg-muted/60 hover:bg-muted/60">
-                    <TableCell className="rounded-l-md">
-                      <div className="flex items-center gap-2">
-                        <Typography variant="paragraph-small-bold">{group.name}</Typography>
-                        <Typography variant="paragraph-mini" color="muted" className="max-md:hidden">
-                          {group.address}
-                        </Typography>
-                      </div>
-                    </TableCell>
-                    <TableCell className="max-md:hidden" />
-                    <TableCell />
-                    <TableCell className="max-md:hidden" />
-                    <TableCell className="rounded-r-md text-right font-semibold tabular-nums">
-                      {group.isUnavailable ? <Badge variant="warning">Unavailable</Badge> : group.subtotal}
-                    </TableCell>
-                  </TableRow>
-                  {group.lines.map((line) => (
-                    <TableRow key={line.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Typography variant="paragraph-small-medium">{line.asset}</Typography>
-                          {line.protocol && <Badge variant="subtle">{line.protocol}</Badge>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="max-md:hidden">{line.network}</TableCell>
-                      <TableCell className="text-right tabular-nums">{line.quantity}</TableCell>
-                      <TableCell className="text-right tabular-nums max-md:hidden">{line.price}</TableCell>
-                      <TableCell className="text-right tabular-nums">{line.balance}</TableCell>
-                    </TableRow>
-                  ))}
-                </Fragment>
-              ))}
-            </TableBody>
-          </Table>
+          <StatementTable groups={statement.groups} />
         </div>
 
         <DialogFooter divided>

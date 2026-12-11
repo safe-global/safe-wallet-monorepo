@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { fn } from 'storybook/test'
 
-import { CurrencySection, CurrencySectionLoadFailed } from './CurrencySection'
+import {
+  CurrencySection,
+  CurrencySectionLoadFailed,
+} from '@safe-global/views/features/spaces/components/SpaceSettings/CurrencySection/CurrencySection'
 
 const CURRENCIES = [
   { value: 'USD', label: 'USD · US dollar' },

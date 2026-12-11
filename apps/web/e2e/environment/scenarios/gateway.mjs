@@ -29,8 +29,17 @@ async function post(env, path, body) {
 }
 
 /** Proposes the Safe transaction `data` with `hash`, signed by `sender`. */
-export function proposeToQueue(context, { data, hash, sender, signature, origin }) {
-  return post(context.env, `/v1/chains/${context.chainId}/transactions/${context.safeAddress}/propose`, {
+export function proposeToQueue(context, proposal) {
+  return post(
+    context.env,
+    `/v1/chains/${context.chainId}/transactions/${context.safeAddress}/propose`,
+    proposalBody(proposal),
+  )
+}
+
+/** The body of a CGW proposal of the Safe transaction `data` with `hash`, signed by `sender`. */
+export function proposalBody({ data, hash, sender, signature, origin = null }) {
+  return {
     to: data.to,
     value: String(data.value),
     data: data.data === '0x' ? null : data.data,
@@ -44,8 +53,8 @@ export function proposeToQueue(context, { data, hash, sender, signature, origin 
     safeTxHash: hash,
     sender,
     signature,
-    origin: origin ?? null,
-  })
+    origin,
+  }
 }
 
 export function confirmInQueue(context, hash, signature) {

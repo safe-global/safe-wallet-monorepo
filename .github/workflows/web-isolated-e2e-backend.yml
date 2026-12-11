@@ -125,6 +125,9 @@ jobs:
             modes="$REQUESTED"
           elif [[ "$REF" == refs/heads/release/*-web || "$BASE_REF" == release/*-web ]]; then
             modes=production,production+pending
+            # A flag that stays off after the release ships nothing, and production may lack its backend yet.
+            echo "flag-groups=off" >> "$GITHUB_OUTPUT"
+            echo "### Flag groups: off, so specs of flags that stay off after this release do not run" >> "$GITHUB_STEP_SUMMARY"
           elif [ "$EVENT" = push ]; then
             modes=all
           elif [ "$RELEASES_FLAGS" = true ]; then
@@ -149,6 +152,7 @@ jobs:
           SAFE_E2E_SHARDS: ${{ inputs.shards || '3' }}
           SAFE_E2E_BURN_IN_SPECS: ${{ steps.release.outputs.specs }}
           SAFE_E2E_FLAG_MODES: ${{ steps.modes.outputs.modes }}
+          SAFE_E2E_FLAG_GROUPS: ${{ steps.modes.outputs.flag-groups }}
           SAFE_E2E_FORK_FLAGS: ${{ steps.fork-flags.outputs.fork-flags }}
         run: echo "matrix=$(node apps/web/e2e/environment/run.mjs plan)" >> "$GITHUB_OUTPUT"
 
@@ -484,7 +488,7 @@ jobs:
           path: report
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_E2E_REPORTS_ROLE }}
           aws-region: eu-central-1

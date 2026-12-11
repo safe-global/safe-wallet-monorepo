@@ -80,7 +80,7 @@ describe('workspaceReports', () => {
     await waitFor(() => expect(requests).toHaveLength(2))
   })
 
-  it('does not refetch the reports for other Workspace changes', async () => {
+  it('starts no refetch of the reports, once act settles, for other Workspace changes', async () => {
     const requests = serveReports()
     const { result } = renderReports()
     await waitFor(() => expect(result.current.reports.isSuccess).toBe(true))
@@ -89,7 +89,6 @@ describe('workspaceReports', () => {
       result.current.dispatch(cgwApi.util.invalidateTags(['spaces']))
     })
 
-    // A matching tag has started the refetch once act settles, so no timer is needed to see that none started
     expect(result.current.reports.isFetching).toBe(false)
     expect(requests).toHaveLength(1)
   })

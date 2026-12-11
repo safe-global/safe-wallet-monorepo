@@ -9,86 +9,73 @@ jest.mock('@/services/observability', () => ({
   },
 }))
 
-let mockIsDev = false
-jest.mock('@/config/constants', () => ({
-  get IS_DEV() {
-    return mockIsDev
-  },
-}))
-
 const { logger } = jest.requireMock('@/services/observability') as { logger: { info: jest.Mock; warn: jest.Mock } }
+
+const registrationStub = () => ({ installing: null, waiting: null, active: null, addEventListener: jest.fn() })
 
 describe('registerServiceWorker', () => {
   const originalServiceWorker = (navigator as unknown as { serviceWorker?: unknown }).serviceWorker
+  const originalCaches = (window as unknown as { caches?: unknown }).caches
 
-  afterEach(() => {
-    mockIsDev = false
-    jest.clearAllMocks()
-    __resetRegisterServiceWorkerForTests()
-    delete (window as unknown as { workbox?: unknown }).workbox
-    Object.defineProperty(navigator, 'serviceWorker', {
-      value: originalServiceWorker,
-      configurable: true,
-    })
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED = 'true'
+    Object.defineProperty(window, 'caches', { value: {}, configurable: true })
   })
 
-  // `'serviceWorker' in navigator` is a key check, so "unsupported" means
-  // deleting the property, not setting it to `undefined`.
-  const setServiceWorkerSupport = (supported: boolean) => {
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED
+    jest.clearAllMocks()
+    __resetRegisterServiceWorkerForTests()
+    Object.defineProperty(navigator, 'serviceWorker', { value: originalServiceWorker, configurable: true })
+    Object.defineProperty(window, 'caches', { value: originalCaches, configurable: true })
+  })
+
+  const mockServiceWorkerContainer = (register: jest.Mock) => {
     Object.defineProperty(navigator, 'serviceWorker', {
-      value: {},
+      value: { register, controller: null, addEventListener: jest.fn() },
       configurable: true,
     })
-    if (!supported) {
-      delete (navigator as unknown as { serviceWorker?: unknown }).serviceWorker
-    }
   }
 
-  it('registers via window.workbox when the registration resolves successfully', async () => {
-    setServiceWorkerSupport(true)
-    const register = jest.fn().mockResolvedValue({ scope: '/' })
-    window.workbox = { register } as unknown as Window['workbox']
+  it('registers /sw.js at the root scope', async () => {
+    const register = jest.fn().mockResolvedValue(registrationStub())
+    mockServiceWorkerContainer(register)
 
     await registerServiceWorker()
 
     expect(register).toHaveBeenCalledTimes(1)
+    expect(register).toHaveBeenCalledWith(`${window.location.origin}/sw.js`, { scope: '/' })
     expect(logger.info).not.toHaveBeenCalled()
     expect(logger.warn).not.toHaveBeenCalled()
   })
 
-  it('does nothing when serviceWorker is not supported (e.g. some private-browsing modes)', async () => {
-    setServiceWorkerSupport(false)
+  it('does nothing when navigator has no serviceWorker property (e.g. some private-browsing modes)', async () => {
+    delete (navigator as unknown as { serviceWorker?: unknown }).serviceWorker
+
+    await expect(registerServiceWorker()).resolves.toBeUndefined()
+
+    expect(logger.info).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['dev and E2E builds, which emit no sw.js', 'false'],
+    ['a build without the flag', undefined],
+  ])('skips registration silently for %s', async (_, flag) => {
+    if (flag === undefined) delete process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED
+    else process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED = flag
     const register = jest.fn()
-    window.workbox = { register } as unknown as Window['workbox']
+    mockServiceWorkerContainer(register)
 
     await registerServiceWorker()
 
     expect(register).not.toHaveBeenCalled()
-  })
-
-  it('skips registration without warning under next dev, where next-pwa is disabled', async () => {
-    mockIsDev = true
-    setServiceWorkerSupport(true)
-
-    await registerServiceWorker()
-
-    expect(logger.warn).not.toHaveBeenCalled()
     expect(logger.info).not.toHaveBeenCalled()
-  })
-
-  it('logs a warning and does nothing when serviceWorker is supported but window.workbox is unavailable', async () => {
-    setServiceWorkerSupport(true)
-
-    await expect(registerServiceWorker()).resolves.toBeUndefined()
-
-    expect(logger.warn).toHaveBeenCalledWith('Service worker registration skipped: window.workbox is unavailable')
+    expect(logger.warn).not.toHaveBeenCalled()
   })
 
   it('catches a rejected registration (e.g. AbortError on unreachable sw.js) and logs it at info level', async () => {
-    setServiceWorkerSupport(true)
     const abortError = new DOMException('Failed to register a ServiceWorker', 'AbortError')
-    const register = jest.fn().mockRejectedValue(abortError)
-    window.workbox = { register } as unknown as Window['workbox']
+    mockServiceWorkerContainer(jest.fn().mockRejectedValue(abortError))
 
     await expect(registerServiceWorker()).resolves.toBeUndefined()
 
@@ -96,23 +83,20 @@ describe('registerServiceWorker', () => {
     expect(logger.info).toHaveBeenCalledWith('Service worker registration failed', { error: abortError.message })
   })
 
-  it('catches the TypeError from a WebView stub registration and logs it at info level', async () => {
-    // The production cluster: the stub resolves truthy but has no
-    // `addEventListener`, so workbox-window throws and rejects `register()`.
-    setServiceWorkerSupport(true)
-    const typeError = new TypeError('l.fn.addEventListener is not a function')
-    const register = jest.fn().mockRejectedValue(typeError)
-    window.workbox = { register } as unknown as Window['workbox']
+  it('catches the TypeError when an in-app WebView registers an object with no addEventListener', async () => {
+    mockServiceWorkerContainer(jest.fn().mockResolvedValue({}))
 
     await expect(registerServiceWorker()).resolves.toBeUndefined()
 
-    expect(logger.info).toHaveBeenCalledWith('Service worker registration failed', { error: typeError.message })
+    expect(logger.info).toHaveBeenCalledTimes(1)
+    expect(logger.info).toHaveBeenCalledWith('Service worker registration failed', {
+      error: expect.stringContaining('addEventListener'),
+    })
   })
 
   it('only attempts registration once even if called multiple times', async () => {
-    setServiceWorkerSupport(true)
-    const register = jest.fn().mockResolvedValue({ scope: '/' })
-    window.workbox = { register } as unknown as Window['workbox']
+    const register = jest.fn().mockResolvedValue(registrationStub())
+    mockServiceWorkerContainer(register)
 
     await registerServiceWorker()
     await registerServiceWorker()

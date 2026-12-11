@@ -11,7 +11,10 @@ import type {
   SafeBreakdownDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { ReportsPageProps } from '@safe-global/views/features/spaces/components/Reports/ReportsPage/ReportsPage'
+import { Errors, logError } from '@/services/exceptions'
 import { useWorkspaceReports } from '../useWorkspaceReports'
+
+jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
 
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
@@ -208,7 +211,9 @@ describe('useWorkspaceReports', () => {
   })
 
   describe('export', () => {
-    const serveStatement = (status = 200) =>
+    beforeEach(() => jest.clearAllMocks())
+
+    const serveStatement = (status = 200, body: object = {}) =>
       server.use(
         http.get(`${GATEWAY_URL}/v1/spaces/${SPACE_ID}`, () =>
           HttpResponse.json({ id: SPACE_ID, name: 'Acme Treasury' }),
@@ -216,7 +221,7 @@ describe('useWorkspaceReports', () => {
         http.get(`${REPORTS_URL}/2026-11/statement`, () =>
           status === 200
             ? HttpResponse.json({ ...summary(), safes: [{ ...safeEntry({ name: '=HYPERLINK()' }), holdings: [] }] })
-            : HttpResponse.json({}, { status }),
+            : HttpResponse.json(body, { status }),
         ),
       )
 
@@ -258,6 +263,7 @@ describe('useWorkspaceReports', () => {
       await waitFor(() => expect(result.current.exportError).toBe('failed'))
       expect(result.current.statement).toBeUndefined()
       expect(result.current.exportingRowId).toBeUndefined()
+      expect(logError).toHaveBeenCalledWith(Errors._663, expect.objectContaining({ status: 500 }))
     })
 
     it('says the export limit is reached on a 429', async () => {
@@ -272,6 +278,21 @@ describe('useWorkspaceReports', () => {
 
       await waitFor(() => expect(result.current.exportError).toBe('rateLimited'))
       expect(result.current.statement).toBeUndefined()
+      expect(logError).not.toHaveBeenCalled()
+    })
+
+    it('logs nothing when the export is refused for a lapsed subscription', async () => {
+      serveReports({ now: nowSummary(), periods: [summary()] })
+      serveStatement(403, { code: 'NO_ACTIVE_SUBSCRIPTION', message: faker.lorem.sentence(), statusCode: 403 })
+      const { result } = renderReports()
+      await waitFor(() => expect(result.current.status).toBe('ready'))
+
+      await act(async () => {
+        result.current.onExport('2026-11')
+      })
+
+      await waitFor(() => expect(result.current.exportError).toBe('failed'))
+      expect(logError).not.toHaveBeenCalled()
     })
 
     describe('when the page switches Workspace (it is keyed by Workspace)', () => {

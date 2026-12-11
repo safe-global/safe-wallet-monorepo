@@ -1,6 +1,9 @@
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import useLocalStorage from '@/services/local-storage/useLocalStorage'
-import { fireEvent, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
+import { http, HttpResponse } from 'msw'
+import { GATEWAY_URL } from '@/config/gateway'
+import { server } from '@/tests/server'
+import { advanceClock, fireEvent, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import {
   REQUEST_POLICY_FORM_HEIGHT,
   REQUEST_POLICY_FORM_URL,
@@ -646,6 +649,27 @@ describe('Policies', () => {
       fireEvent.click(screen.getAllByTestId('policy-open-button')[0])
 
       expect(screen.getByRole('dialog', { name: 'Allowlist' })).toBeInTheDocument()
+    })
+
+    it('should, when the request for the proposers of the Safe fails, disable Edit in the panel of an active allowlist without saying why', async () => {
+      mockWallet()
+      const requestedProposers = jest.fn()
+      server.use(
+        http.get(`${GATEWAY_URL}/v2/chains/1/delegates`, () => {
+          requestedProposers()
+          return new HttpResponse(null, { status: 500 })
+        }),
+      )
+      const { user } = renderWithUserEvent(<Policies policies={[mockActiveAllowlist()]} />)
+
+      await user.click(screen.getByTestId('policy-open-button'))
+      await waitFor(() => expect(requestedProposers).toHaveBeenCalledTimes(1))
+      await advanceClock(1_000)
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+      expect(
+        screen.queryByText('Only signers and proposers of this Safe account can edit this allowlist.'),
+      ).not.toBeInTheDocument()
     })
 
     it('should confirm an allowlist that turns up while the page is open, the first time its panel opens', async () => {

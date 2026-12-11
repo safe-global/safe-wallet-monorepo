@@ -9,16 +9,25 @@ import { useHasFeature } from '@/hooks/useChains'
 import { logError } from '@/services/exceptions'
 import { useAppDispatch } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
+import { TX_NOTE_EVENTS } from '@/services/analytics/events/tx-notes'
+import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
+import { UpgradeLocation } from '@/services/analytics/mixpanel-events'
+import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import NoteBlock from '../NoteBlock'
 import PublicNote from '../PublicNote'
 import { useWorkspaceNote } from '../../public/hooks/useWorkspaceNote'
-import { getNoteAuthor, getNoteCreatedAt, getPlansHref } from '../../utils'
+import { getNoteAuthor, getNoteCreatedAt, getPlansHref, noteEventProps, notesUpgradePrompt } from '../../utils'
 import { WORKSPACE_NOTE_DELETE_WINDOW_MS } from '../../constants'
+import { trackNotesUpgradeClick } from '../../services/noteTracking'
 
 const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefined }): ReactElement | null => {
   const { note, noteRef } = useWorkspaceNote(txDetails)
   const [deleteNote] = useSpaceTransactionsDeleteNoteV1Mutation()
   const dispatch = useAppDispatch()
+  const chainId = noteRef?.chainId ?? ''
+  const prompt = notesUpgradePrompt(UpgradeLocation.TX_DETAILS_NOTE, chainId, false)
+  useTrackOnce(TX_NOTE_EVENTS.WORKSPACE_NOTE_VIEWED, noteEventProps(chainId, true), note?.hidden === false)
+  useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt, note?.hidden === true)
 
   const onDelete = useCallback(async () => {
     if (!noteRef) return
@@ -37,7 +46,15 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
   }, [noteRef, deleteNote, dispatch])
 
   if (!note || !noteRef) return null
-  if (note.hidden) return <NoteBlock variant="hidden" upgradeHref={getPlansHref(noteRef.spaceId)} />
+  if (note.hidden) {
+    return (
+      <NoteBlock
+        variant="hidden"
+        upgradeHref={getPlansHref(noteRef.spaceId)}
+        onUpgradeClick={() => trackNotesUpgradeClick(prompt)}
+      />
+    )
+  }
 
   const createdAt = getNoteCreatedAt(note)
   const isExecuted = !!txDetails?.executedAt

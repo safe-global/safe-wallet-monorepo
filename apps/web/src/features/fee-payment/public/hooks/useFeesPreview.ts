@@ -6,9 +6,11 @@ import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
 
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { TxFlowContext } from '@/components/tx-flow/TxFlowProvider'
+import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
 import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
-import useBalances from '@/hooks/useBalances'
+import { useTrustedTokenBalances } from '@/hooks/loadables/useTrustedTokenBalances'
+import { initialBalancesState } from '@safe-global/utils/hooks/portfolioBalances'
 import useGasLimit from '@/hooks/useGasLimit'
 import useGasPrice from '@/hooks/useGasPrice'
 import { usePayFromSafeFeePreview } from './usePayFromSafeFeePreview'
@@ -76,10 +78,16 @@ export const useFeesPreview = ({
   isPayFromSafe = false,
 }: { isExecution?: boolean; isPayFromSafe?: boolean } = {}): FeesPreviewData => {
   const { safeTx, feeGasToken, setFeeGasToken } = useContext(SafeTxContext)
-  const { isProposing } = useContext(TxFlowContext)
+  const { isProposing, txDetails } = useContext(TxFlowContext)
+  // The CGW's info on the signed gas token: still known when the Safe no longer holds any of it.
+  const signedGasTokenInfo = isMultisigDetailedExecutionInfo(txDetails?.detailedExecutionInfo)
+    ? txDetails.detailedExecutionInfo.gasTokenInfo
+    : undefined
   const { safe, safeAddress } = useSafeInfo()
   const chain = useCurrentChain()
-  const { balances, loaded: balancesLoaded } = useBalances()
+  const [trustedBalances] = useTrustedTokenBalances()
+  const balances = trustedBalances ?? initialBalancesState
+  const balancesLoaded = !!trustedBalances
   const currency = useCurrency()
 
   const nativeSymbol = chain?.nativeCurrency.symbol ?? 'ETH'
@@ -130,8 +138,17 @@ export const useFeesPreview = ({
         fiatBalance: held.fiatBalance,
       }
     }
+    if (signedGasTokenInfo && sameAddress(signedGasTokenInfo.address, lockedGasToken)) {
+      return {
+        address: lockedGasToken,
+        symbol: signedGasTokenInfo.symbol,
+        logoUri: signedGasTokenInfo.logoUri,
+        decimals: signedGasTokenInfo.decimals,
+        fiatBalance: '0',
+      }
+    }
     return { address: lockedGasToken, symbol: '', logoUri: '', decimals: nativeDecimals, fiatBalance: '0' }
-  }, [lockedGasToken, balances.items, nativeSymbol, nativeDecimals, chain?.nativeCurrency.logoUri])
+  }, [lockedGasToken, balances.items, signedGasTokenInfo, nativeSymbol, nativeDecimals, chain?.nativeCurrency.logoUri])
 
   // If the user's explicit choice drops out of candidates (e.g. balance dropped to 0), forget it.
   // Skip while the candidates list is empty — that's the transient remount window (Back/Forward
@@ -284,7 +301,8 @@ export const useFeesPreview = ({
         label: 'Gas fee',
         amount: gasAmount,
         currency: gasSymbol,
-        fiatAmount: formatCurrencyMinimal(gasFiatUsd, currency),
+        // Without a balance there is no price: no fiat rather than a wrong $0.00.
+        fiatAmount: gasTokenBalance ? formatCurrencyMinimal(gasFiatUsd, currency) : undefined,
       },
       totalOutgoing,
       safeHasEnoughGas,

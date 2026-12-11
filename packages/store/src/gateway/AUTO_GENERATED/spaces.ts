@@ -716,11 +716,14 @@ export type SpacePoliciesGetPendingPoliciesV1ApiResponse = /** status 200  */ (
   | ({
       kind: 'delayed-guard-policies'
     } & PendingDelayedGuardPoliciesDto)
+  | ({
+      kind: 'guard-policies-cancellation'
+    } & PendingGuardPoliciesCancellationDto)
 )[]
 export type SpacePoliciesGetPendingPoliciesV1ApiArg = {
   /** Space UUID */
   spaceId: string
-  /** The policy types to report, comma-separated. `spending-limit` returns queued AllowanceModule changes. A guard type (`allow`, `deny`, `cosigner`, `erc20-transfer`, `multisend`, `native-transfer`) returns the delayed `SafePolicyGuard` configurations that may set a policy of that type. `proposer` and `recovery` return none. */
+  /** The policy types to report, comma-separated. `spending-limit` returns queued AllowanceModule changes. A guard type (`allow`, `deny`, `cosigner`, `erc20-transfer`, `multisend`, `native-transfer`) returns the delayed `SafePolicyGuard` configurations that may set a policy of that type, each followed by its queued cancel if there is one. `proposer` and `recovery` return none. */
   types: string[]
   /** Narrow the read to a subset of the Space's Safes, comma-separated as `{chainId}:{safeAddress}` */
   safes?: string[]
@@ -2195,6 +2198,19 @@ export type PendingDelayedGuardPoliciesDto = {
   transaction: PendingTransactionDto | null
   /** Unix seconds the change was first seen: when CGW stored its configurations, else when its queued transaction was proposed. Null for a root requested outside the wallet. */
   createdAt: number | null
+}
+export type PendingGuardPoliciesCancellationDto = {
+  kind: 'guard-policies-cancellation'
+  /** in-signing: invalidateRoot is queued and collecting signatures. ready: invalidateRoot is signed and can execute; no delay applies. */
+  status: 'in-signing' | 'ready'
+  /** The Safe the transaction is queued on */
+  safe: SafeRefDto
+  /** The SafePolicyGuard of the root */
+  guard: string
+  /** The root being cancelled. The change it stops is the delayed-guard-policies item with the same guard and root; compare the nonces of both transactions to tell which can execute. */
+  root: string
+  /** The queued cancel transaction. One cancel can cover several roots, so items can share it. */
+  transaction: PendingTransactionDto
 }
 export type ReportSummaryDto = {
   /** YYYY-MM, or `now` */

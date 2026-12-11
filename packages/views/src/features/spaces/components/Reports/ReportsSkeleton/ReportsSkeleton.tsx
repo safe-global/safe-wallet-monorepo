@@ -3,8 +3,8 @@ import type { ReactElement } from 'react'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { TableCell, TableRow } from '@safe-global/views/components/ui/table'
 
-import { SUMMARY_CARD } from '../BalanceSummaryCard/BalanceSummaryCard'
-import { ReportsTableFrame } from '../ReportsTable/ReportsTable'
+import { SUMMARY_CARD } from '@safe-global/views/features/spaces/components/Reports/BalanceSummaryCard/BalanceSummaryCard'
+import { ReportsTableFrame } from '@safe-global/views/features/spaces/components/Reports/ReportsTable/ReportsTable'
 
 const ROWS = ['now', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6']
 
@@ -34,7 +34,7 @@ export const ReportsSkeleton = (): ReactElement => (
             <Skeleton className="ml-auto h-5 w-36" />
           </TableCell>
           <TableCell>
-            <Skeleton className="ml-auto h-5 w-28" />
+            <Skeleton className="mr-9 ml-auto h-5 w-28" />
           </TableCell>
           <TableCell>
             <Skeleton className="ml-auto h-8 w-full" />

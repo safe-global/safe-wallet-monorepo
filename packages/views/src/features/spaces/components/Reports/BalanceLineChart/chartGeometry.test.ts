@@ -1,4 +1,7 @@
-import { toReportChart, type ChartInput } from './chartGeometry'
+import {
+  toReportChart,
+  type ChartInput,
+} from '@safe-global/views/features/spaces/components/Reports/BalanceLineChart/chartGeometry'
 
 const point = (id: string, amount: number): ChartInput => ({
   id,

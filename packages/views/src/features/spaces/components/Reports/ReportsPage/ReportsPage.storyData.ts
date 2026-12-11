@@ -1,7 +1,14 @@
 import type { ChainInfo } from '@safe-global/views/features/spaces/types'
 
-import { toReportChart } from '../BalanceLineChart/chartGeometry'
-import type { BalanceStatement, ReportAssetLine, ReportChange, ReportChart, ReportRow, ReportSafeLine } from '../types'
+import { toReportChart } from '@safe-global/views/features/spaces/components/Reports/BalanceLineChart/chartGeometry'
+import type {
+  BalanceStatement,
+  ReportAssetLine,
+  ReportChange,
+  ReportChart,
+  ReportRow,
+  ReportSafeLine,
+} from '@safe-global/views/features/spaces/components/Reports/types'
 
 const chain = (chainId: string, chainName: string): ChainInfo => ({
   chainId,
@@ -301,6 +308,21 @@ export const REMOVED_AND_PARTIAL_ROWS: ReportRow[] = REPORT_ROWS.map((reportRow)
 
 export const DAY_ONE_ROWS: ReportRow[] = [{ ...nowRow(), change: DASH }]
 
+/** Every Safe account was removed: Now has nothing to break down, the month ends keep theirs. */
+export const NO_SAFE_ACCOUNTS_NOW_ROWS: ReportRow[] = REPORT_ROWS.map((reportRow) =>
+  reportRow.id === 'now'
+    ? {
+        ...reportRow,
+        safeAccounts: '0',
+        change: DASH,
+        total: '$0.00',
+        totalCopyValue: '0',
+        bySafeAccount: [],
+        byAsset: [],
+      }
+    : reportRow,
+)
+
 export const DAY_ONE_CHART = chartOf([])
 
 export const UNAVAILABLE_ROWS: ReportRow[] = [
@@ -338,6 +360,7 @@ export const STATEMENT: BalanceStatement = {
       address: '0x7443...5289',
       subtotal: '$11,904,220.18',
       isUnavailable: false,
+      isPartial: false,
       lines: [
         {
           id: '1|ETH',
@@ -397,6 +420,7 @@ export const STATEMENT: BalanceStatement = {
       address: '0x9F1c...a7B2',
       subtotal: '$3,488,402.77',
       isUnavailable: false,
+      isPartial: false,
       lines: [
         {
           id: '1|ETH',
@@ -422,6 +446,7 @@ export const STATEMENT: BalanceStatement = {
       address: '0x31aA...04d9',
       subtotal: '$2,120,000.00',
       isUnavailable: false,
+      isPartial: false,
       lines: [
         {
           id: '8453|USDC',
@@ -439,6 +464,7 @@ export const STATEMENT: BalanceStatement = {
       address: '0xC0De...6e11',
       subtotal: '$1,045,923.55',
       isUnavailable: false,
+      isPartial: false,
       lines: [
         {
           id: '10|USDC',
@@ -451,4 +477,10 @@ export const STATEMENT: BalanceStatement = {
       ],
     },
   ],
+}
+
+/** Revenue inflows could not be read on one network, so its subtotal misses that network. */
+export const PARTIAL_STATEMENT: BalanceStatement = {
+  ...STATEMENT,
+  groups: STATEMENT.groups.map((group) => (group.name === 'Revenue inflows' ? { ...group, isPartial: true } : group)),
 }

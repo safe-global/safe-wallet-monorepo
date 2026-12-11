@@ -16,7 +16,7 @@ import {
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { useAppDispatch } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
-import { downloadCsv } from '@/utils/downloadCsv'
+import { downloadCsv } from '../../utils/downloadCsv'
 import { spaceAddressBookToCsv } from '../../utils/addressBookCsv'
 import DeleteSpaceDialog from '../SpaceSettings/DeleteSpaceDialog'
 import UpdateSpaceDialog from '../SpaceSettings/UpdateSpaceDialog'

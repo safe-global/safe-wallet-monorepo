@@ -2,20 +2,25 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { fn } from 'storybook/test'
 
-import type { BreakdownView } from '../types'
-import { ReportsPage, type ReportsPageProps } from './ReportsPage'
+import type { BreakdownView } from '@safe-global/views/features/spaces/components/Reports/types'
+import {
+  ReportsPage,
+  type ReportsPageProps,
+} from '@safe-global/views/features/spaces/components/Reports/ReportsPage/ReportsPage'
 import {
   DAY_ONE_CHART,
   DAY_ONE_ROWS,
   MIXED_CURRENCY_CHART,
   MIXED_CURRENCY_ROWS,
+  NO_SAFE_ACCOUNTS_NOW_ROWS,
   NOVEMBER,
+  PARTIAL_STATEMENT,
   REPORT_CHART,
   REMOVED_AND_PARTIAL_ROWS,
   REPORT_ROWS,
   STATEMENT,
   UNAVAILABLE_ROWS,
-} from './ReportsPage.storyData'
+} from '@safe-global/views/features/spaces/components/Reports/ReportsPage/ReportsPage.storyData'
 
 /** Keeps the open row, breakdown view and open Safe accounts in story state, so the table can be clicked through. */
 const InteractiveReportsPage = (props: ReportsPageProps) => {
@@ -122,6 +127,9 @@ export const ByAsset: Story = { args: { openRowId: NOVEMBER, breakdownView: 'ass
 /** Skeletons in the loaded page's footprint. Stays loading. */
 export const Loading: Story = { args: { status: 'loading' } }
 
+/** Every Safe account was removed, so the open Now row has nothing to list. */
+export const EmptyBreakdown: Story = { args: { rows: NO_SAFE_ACCOUNTS_NOW_ROWS, openRowId: 'now' } }
+
 /** A month end's breakdown while it loads. Stays loading. */
 export const RowLoading: Story = { args: { openRowId: NOVEMBER, loadingRowId: NOVEMBER } }
 
@@ -159,3 +167,6 @@ export const NoSafeAccounts: Story = { args: { status: 'empty' } }
 export const NoSafeAccountsMember: Story = { args: { status: 'empty', canAddAccounts: false } }
 
 export const BalanceStatement: Story = { args: { statement: STATEMENT } }
+
+/** A Safe account with a network that could not be read: its subtotal is marked partial. */
+export const BalanceStatementPartial: Story = { args: { statement: PARTIAL_STATEMENT } }

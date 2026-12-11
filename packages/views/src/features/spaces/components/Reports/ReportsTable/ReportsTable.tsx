@@ -8,12 +8,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { ChangeValue } from '../ChangeValue/ChangeValue'
-import { lockedCurrencyHint } from '../copy'
-import { CopyableValue } from '../CopyValueButton/CopyableValue'
-import { ReportBreakdownRows } from '../ReportBreakdownRows/ReportBreakdownRows'
-import { RowToggle, rowClickProps } from '../RowToggle'
-import type { BreakdownView, ReportRow } from '../types'
+import { ChangeValue } from '@safe-global/views/features/spaces/components/Reports/ChangeValue/ChangeValue'
+import { lockedCurrencyHint } from '@safe-global/views/features/spaces/components/Reports/copy'
+import { CopyableValue } from '@safe-global/views/features/spaces/components/Reports/CopyValueButton/CopyableValue'
+import { ReportBreakdownRows } from '@safe-global/views/features/spaces/components/Reports/ReportBreakdownRows/ReportBreakdownRows'
+import { RowToggle, rowClickProps } from '@safe-global/views/features/spaces/components/Reports/RowToggle'
+import type { BreakdownView, ReportRow } from '@safe-global/views/features/spaces/components/Reports/types'
 
 /** Fixed column widths: nothing shifts when a row opens or the breakdown view switches. */
 export const ReportsTableFrame = ({ children }: { children: ReactNode }): ReactElement => (
@@ -33,7 +33,7 @@ export const ReportsTableFrame = ({ children }: { children: ReactNode }): ReactE
           <TableHead className="text-center max-md:hidden">Safe accounts</TableHead>
           <TableHead className="max-md:hidden">Currency</TableHead>
           <TableHead className="text-right max-md:hidden">Change</TableHead>
-          <TableHead className="text-right">
+          <TableHead className="pr-11 text-right">
             <span className="inline-flex items-center gap-1">
               Total balance
               <Tooltip>
@@ -70,6 +70,7 @@ export const ReportsTable = ({
   rows,
   openRowId,
   loadingRowId,
+  isBreakdownFailed = false,
   breakdownView,
   openSafeLineIds,
   exportingRowId,
@@ -82,6 +83,7 @@ export const ReportsTable = ({
   rows: ReportRow[]
   openRowId?: string
   loadingRowId?: string
+  isBreakdownFailed?: boolean
   breakdownView: BreakdownView
   openSafeLineIds: string[]
   exportingRowId?: string
@@ -151,6 +153,7 @@ export const ReportsTable = ({
               bySafeAccount={row.bySafeAccount}
               byAsset={row.byAsset}
               isLoading={row.id === loadingRowId}
+              isFailed={isBreakdownFailed}
               view={breakdownView}
               openSafeLineIds={openSafeLineIds}
               onViewChange={onBreakdownViewChange}

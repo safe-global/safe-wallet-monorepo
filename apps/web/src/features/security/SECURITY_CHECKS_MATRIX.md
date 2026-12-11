@@ -2,8 +2,8 @@
 
 **Origin key:**
 
-- `Existing` = this check's logic existed in the app before this branch (shown as a warning/banner elsewhere)
-- `New` = logic added in this branch
+- `Existing` = this check's logic existed in the app before the Security Hub (shown as a warning/banner elsewhere)
+- `New` = logic added with the Security Hub
 - `Planned` = not yet implemented
 
 **Type key:**

@@ -3,16 +3,16 @@ import { Lock } from 'lucide-react'
 
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import { BalanceStatementDialog } from '../BalanceStatementDialog/BalanceStatementDialog'
-import { BalanceSummaryCard } from '../BalanceSummaryCard/BalanceSummaryCard'
-import { ReportsEmpty } from '../ReportsEmpty/ReportsEmpty'
-import { ReportsHeader } from '../ReportsHeader/ReportsHeader'
-import { ReportsLoadFailed } from '../ReportsLoadFailed/ReportsLoadFailed'
-import { ReportsLocked } from '../ReportsLocked/ReportsLocked'
-import { ReportsNotices } from '../ReportsNotices/ReportsNotices'
-import { ReportsSkeleton } from '../ReportsSkeleton/ReportsSkeleton'
-import { ReportsTable } from '../ReportsTable/ReportsTable'
-import { PAST_MONTH_ENDS_NOTE } from '../copy'
+import { BalanceStatementDialog } from '@safe-global/views/features/spaces/components/Reports/BalanceStatementDialog/BalanceStatementDialog'
+import { BalanceSummaryCard } from '@safe-global/views/features/spaces/components/Reports/BalanceSummaryCard/BalanceSummaryCard'
+import { ReportsEmpty } from '@safe-global/views/features/spaces/components/Reports/ReportsEmpty/ReportsEmpty'
+import { ReportsHeader } from '@safe-global/views/features/spaces/components/Reports/ReportsHeader/ReportsHeader'
+import { ReportsLoadFailed } from '@safe-global/views/features/spaces/components/Reports/ReportsLoadFailed/ReportsLoadFailed'
+import { ReportsLocked } from '@safe-global/views/features/spaces/components/Reports/ReportsLocked/ReportsLocked'
+import { ReportsNotices } from '@safe-global/views/features/spaces/components/Reports/ReportsNotices/ReportsNotices'
+import { ReportsSkeleton } from '@safe-global/views/features/spaces/components/Reports/ReportsSkeleton/ReportsSkeleton'
+import { ReportsTable } from '@safe-global/views/features/spaces/components/Reports/ReportsTable/ReportsTable'
+import { PAST_MONTH_ENDS_NOTE } from '@safe-global/views/features/spaces/components/Reports/copy'
 import type {
   BalanceStatement,
   BreakdownView,
@@ -20,7 +20,7 @@ import type {
   ReportRow,
   ReportsError,
   UnreadSafeAccounts,
-} from '../types'
+} from '@safe-global/views/features/spaces/components/Reports/types'
 
 export type ReportsPageProps = {
   status: 'ready' | 'loading' | 'failed' | 'rateLimited' | 'empty' | 'locked'
@@ -80,6 +80,7 @@ const ReportBody = (props: ReportsPageProps): ReactElement => (
         rows={props.rows}
         openRowId={props.openRowId}
         loadingRowId={props.loadingRowId}
+        isBreakdownFailed={props.isBreakdownFailed}
         breakdownView={props.breakdownView}
         openSafeLineIds={props.openSafeLineIds}
         exportingRowId={props.exportingRowId}
@@ -105,6 +106,24 @@ const ReportBody = (props: ReportsPageProps): ReactElement => (
   </>
 )
 
+const ReportsContent = (props: ReportsPageProps): ReactElement | null => {
+  switch (props.status) {
+    case 'locked':
+      return <ReportsLocked canChoosePlan={props.canChoosePlan} onChoosePlan={props.onChoosePlan} />
+    case 'empty':
+      return <ReportsEmpty canAddAccounts={props.canAddAccounts} onAddAccounts={props.onAddAccounts} />
+    case 'failed':
+    case 'rateLimited':
+      return <ReportsLoadFailed reason={props.status} onReload={props.onReload} />
+    case 'loading':
+      return <ReportsSkeleton />
+    case 'ready':
+      return <ReportBody {...props} />
+    default:
+      return null
+  }
+}
+
 export const ReportsPage = (props: ReportsPageProps): ReactElement => {
   const { status } = props
   const hasReport = status === 'ready' || status === 'loading'
@@ -116,13 +135,7 @@ export const ReportsPage = (props: ReportsPageProps): ReactElement => {
         canChangeCurrency={props.canChangeCurrency}
         onChangeCurrency={props.onChangeCurrency}
       />
-      {status === 'locked' && <ReportsLocked canChoosePlan={props.canChoosePlan} onChoosePlan={props.onChoosePlan} />}
-      {status === 'empty' && <ReportsEmpty canAddAccounts={props.canAddAccounts} onAddAccounts={props.onAddAccounts} />}
-      {(status === 'failed' || status === 'rateLimited') && (
-        <ReportsLoadFailed reason={status} onReload={props.onReload} />
-      )}
-      {status === 'loading' && <ReportsSkeleton />}
-      {status === 'ready' && <ReportBody {...props} />}
+      <ReportsContent {...props} />
     </div>
   )
 }

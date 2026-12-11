@@ -6,6 +6,10 @@ import useChains from '@/hooks/useChains'
 import usePortfolioSummaries from '@/features/portfolio/public/hooks/usePortfolioSummaries'
 import { aggregateBalance } from './aggregateBalance'
 
+// The query drops each Safe it cannot read, so no overview for any Safe is a failure, not a 0 balance
+const hasFailed = (safeCount: number, overviews: unknown[] | undefined, isError: boolean): boolean =>
+  (isError && !overviews) || (safeCount > 0 && overviews?.length === 0)
+
 /** The Workspace total in `currency` as its dashboard shows it; loading while `currency` is unknown. */
 export const useWorkspaceTotal = (
   safeItems: SafeItem[],
@@ -27,7 +31,6 @@ export const useWorkspaceTotal = (
   return {
     total: aggregateBalance(safeItems, overviews, summaries, testnetChainIds),
     isLoading: !currency || (isFetching && !overviews) || summaries.isLoading,
-    // The query drops each Safe it cannot read, so no overview for any Safe is a failure, not a 0 balance
-    isError: (isError && !overviews) || (safeItems.length > 0 && overviews?.length === 0),
+    isError: hasFailed(safeItems.length, overviews, isError),
   }
 }

@@ -3,12 +3,11 @@ import { useState, type PropsWithChildren } from 'react'
 import { fireEvent, render, renderHook, screen } from '@/tests/test-utils'
 import { SlotProvider, SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
 import { useSlotIds } from '@/components/tx-flow/slots/hooks/useSlotIds'
-import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
+import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import WorkspaceNoteDraftProvider from '@/features/tx-notes/public/components/WorkspaceNoteDraftProvider'
 import { useWorkspaceNoteDraft } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
-import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import TxNoteSlot, { _TxNote as TxNote } from '../TxNote'
 import * as useChainsHooks from '@/hooks/useChains'
 
@@ -65,7 +64,7 @@ describe('TxNote in the tx flow', () => {
   })
 
   describe('slot registration', () => {
-    const renderSlotIds = (context: { isCreation: boolean; txDetails?: TransactionDetails }) =>
+    const renderSlotIds = (context: Partial<TxFlowContextType>) =>
       renderHook(() => useSlotIds(SlotName.Main), {
         wrapper: ({ children }: PropsWithChildren) => (
           <TxFlowContext.Provider value={{ ...initialContext, ...context }}>
@@ -79,6 +78,10 @@ describe('TxNote in the tx flow', () => {
 
     it('registers when a transaction is created', () => {
       expect(renderSlotIds({ isCreation: true })).toContain('txNote')
+    })
+
+    it('registers when a proposer who is not an owner creates a transaction', () => {
+      expect(renderSlotIds({ isCreation: true, isProposing: true })).toContain('txNote')
     })
 
     it('registers for an existing transaction with a Workspace note', () => {

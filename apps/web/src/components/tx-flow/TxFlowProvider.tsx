@@ -32,6 +32,7 @@ import { buildDeclared, type DeclaredAttribution } from '@safe-global/utils/util
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useSafeShield } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { useIsPayFromSafeEnabled } from '@/features/fee-payment/public/hooks/useIsPayFromSafeEnabled'
+import { useIsWorkspacePro } from '@/features/tx-notes/public/hooks/useIsWorkspacePro'
 import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 import { isMultisigDetailedExecutionInfo, isOneSignatureShort } from '@/utils/transaction-guards'
 import type { GasPayer } from '@/utils/gasPayment'
@@ -262,6 +263,7 @@ const TxFlowProvider = <T extends unknown>({
   }, [])
 
   const isPayFromSafeChain = useIsPayFromSafeEnabled() ?? false
+  const isWorkspacePro = useIsWorkspacePro()
 
   const trackTxEvent = useCallback(
     async (txId: string, isExecuted = false, isRoleExecution = false, isProposerCreation = false) => {
@@ -299,6 +301,7 @@ const TxFlowProvider = <T extends unknown>({
         safe.threshold,
         gasPaymentSource,
         isExecuted ? gasPaymentOption : undefined,
+        isWorkspacePro,
       )
     },
     [
@@ -312,6 +315,7 @@ const TxFlowProvider = <T extends unknown>({
       safe.threshold,
       isPayFromSafeChain,
       gasPaymentOption,
+      isWorkspacePro,
     ],
   )
 

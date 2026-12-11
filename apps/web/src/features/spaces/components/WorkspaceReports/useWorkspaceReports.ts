@@ -50,16 +50,19 @@ const useSpaceNavigation = (spaceId: string) => {
   }
 }
 
-/**
- * The props of the Workspace reports page.
- *
- * Args:
- *   spaceId: The Workspace whose reports to show.
- *
- * Returns:
- *   The totals of Now and every month end, the breakdown of the opened period, the notices,
- *   and the handlers of the page.
- */
+/** The header and summary fields of Now, empty until the reports load. */
+const nowSummaryOf = (reports: ReportsDto | undefined) => {
+  if (!reports) return { currency: '', total: '', totalCopyValue: '', hasLockedMonthEnds: false }
+  const { now } = reports
+  return {
+    currency: now.fiatCode,
+    total: moneyOrDash(now.total, now.fiatCode),
+    totalCopyValue: now.total ?? '',
+    hasLockedMonthEnds: reports.periods.some((period) => period.fiatCode !== now.fiatCode),
+  }
+}
+
+/** The props of the Workspace reports page. */
 export const useWorkspaceReports = (spaceId: string): ReportsPageProps => {
   const { currentData: reports, error, refetch } = useReportsGetReportsV1Query({ spaceId })
   const openRow = useOpenRow()
@@ -74,19 +77,15 @@ export const useWorkspaceReports = (spaceId: string): ReportsPageProps => {
   const reportExport = useReportExport(spaceId)
 
   const chart = useMemo(() => (reports ? toChart(reports.now, reports.periods) : EMPTY_CHART), [reports])
-  const now = reports?.now
 
   return {
     status: statusOf(reports, error),
-    currency: now?.fiatCode ?? '',
+    ...nowSummaryOf(reports),
     canChangeCurrency: isAdmin,
     canChoosePlan: isAdmin,
     canAddAccounts: isAdmin,
-    total: now ? moneyOrDash(now.total, now.fiatCode) : '',
-    totalCopyValue: now?.total ?? '',
     chart,
     rows,
-    hasLockedMonthEnds: !!reports?.periods.some((period) => period.fiatCode !== reports.now.fiatCode),
     unread,
     refreshError: reports && error ? toReportsError(error) : undefined,
     isBreakdownFailed,
