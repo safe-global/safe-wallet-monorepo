@@ -60,7 +60,7 @@
     "@ledgerhq/device-transport-kit-web-hid": "^1.2.4",
     "@next/third-parties": "^16.5.0",
     "@reduxjs/toolkit": "^2.11.0",
-    "@reown/walletkit": "^1.2.7",
+    "@reown/walletkit": "1.2.8",
     "@safe-global/api-kit": "^5.0.2",
     "@safe-global/protocol-kit": "^8.0.13",
     "@safe-global/safe-apps-sdk": "^9.1.0",
