@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type ComponentProps,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { TableCell, TableRow } from '@safe-global/views/components/ui/table'
@@ -39,7 +48,13 @@ import { getTxLink } from '@/utils/tx-link'
 import RowActionsMenu from './RowActionsMenu'
 import SignersTooltip from './SignersTooltip'
 import { cn } from '@safe-global/views/utils/cn'
-import { useQueueGoTo, useRowHighlight, type HighlightPhase } from './SpaceQueueTable/queueNavigation'
+import {
+  useIsRowActive,
+  useQueueGoTo,
+  useQueueOpenTx,
+  useRowHighlight,
+  type HighlightPhase,
+} from './SpaceQueueTable/queueNavigation'
 import {
   getBlockedBy,
   getBlockedByHint,
@@ -124,6 +139,33 @@ const HIGHLIGHT_CLASSES: Record<HighlightPhase, string> = {
     '[&>td]:transition-colors [&>td]:duration-700 motion-reduce:[&>td]:transition-none [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg',
 }
 
+const ACTIVE_CLASSES = '[&>td]:bg-accent [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg'
+
+// A control inside the row acts on its own; so does anything rendered in a portal, such as a menu or a dialog
+// A tooltip trigger only shows a hint, so a click on it still opens the row
+const INTERACTIVE = [
+  'a',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'label',
+  '[role="menuitem"]',
+  '[role="button"]',
+  '[tabindex]',
+]
+  .map((control) => `${control}:not([data-slot="tooltip-trigger"])`)
+  .join(', ')
+
+/** A click on the row itself, not on a control in it, nor text being selected */
+const isRowClick = (event: MouseEvent<HTMLElement>): boolean => {
+  const { target, currentTarget } = event
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return false
+  const control = target.closest(INTERACTIVE)
+  if (control && control !== currentTarget && currentTarget.contains(control)) return false
+  return !window.getSelection()?.toString()
+}
+
 type SpaceQueueRowProps = {
   item: SpaceTransactionQueuedItem
   chainId: string
@@ -183,6 +225,16 @@ const SpaceQueueRow = ({
   const blockedBy = pendingTx ? undefined : getBlockedBy(status, nonce, nextNonce)
 
   const { phase, seq, takeFocus } = useRowHighlight(tx.id)
+  const openTx = useQueueOpenTx()
+  const isActive = useIsRowActive(tx.id)
+  const onClick = (event: MouseEvent<HTMLTableRowElement>) => {
+    if (openTx && isRowClick(event)) openTx(tx.id)
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
+    if (!openTx || event.key !== 'Enter' || event.target !== event.currentTarget) return
+    event.preventDefault()
+    openTx(tx.id)
+  }
   const rowRef = useRef<HTMLTableRowElement | null>(null)
   const measureRef = rowProps?.ref
   const setRowRef = useCallback(
@@ -239,13 +291,17 @@ const SpaceQueueRow = ({
       data-testid="space-queue-row"
       {...rowProps}
       ref={setRowRef}
-      tabIndex={-1}
+      tabIndex={openTx ? 0 : -1}
+      aria-current={isActive || undefined}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
       data-highlighted={phase}
-      data-no-hover={phase === 'on' ? '' : undefined}
+      data-no-hover={phase === 'on' || isActive ? '' : undefined}
       className={cn(
         'group/transaction outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        openTx && 'cursor-pointer',
         !compact && 'h-14',
-        phase && HIGHLIGHT_CLASSES[phase],
+        isActive ? ACTIVE_CLASSES : phase && HIGHLIGHT_CLASSES[phase],
       )}
     >
       <TableCell

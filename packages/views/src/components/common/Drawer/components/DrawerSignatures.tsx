@@ -67,7 +67,7 @@ const SignedBadge = ({ time }: { time?: string }): ReactElement => {
   )
 }
 
-const CreatedRow = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
+const CreatedRowContent = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
   <>
     <span className="flex min-w-0 items-center gap-2">
       <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted" aria-hidden>
@@ -79,38 +79,29 @@ const CreatedRow = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
   </>
 )
 
-const isFaded = (row: DrawerSignatureRow): boolean =>
-  Boolean((row.status === 'needed' && row.you) || row.status === 'not-needed')
+const isMuted = (row: DrawerSignatureRow): boolean =>
+  (row.status === 'needed' && Boolean(row.you)) || row.status === 'not-needed'
 
 const SignerName = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
-  <span className={cn('flex min-w-0 items-center gap-1', isFaded(row) && 'opacity-50')}>
+  <span className={cn('flex min-w-0 items-center gap-1', isMuted(row) && 'opacity-50')}>
     {row.signer}
     {row.you && <span className="shrink-0 text-sm text-muted-foreground">(you)</span>}
   </span>
 )
 
-const RowTrailing = ({ row }: { row: DrawerSignatureRow }): ReactNode => {
-  switch (row.status) {
-    case 'signed':
-      return <SignedBadge time={row.time} />
-    case 'not-needed':
-      return <span className="sr-only">Not needed</span>
-    default:
-      return row.you ? (
-        <DrawerSignaturesBadge tone="warning">Your signature required</DrawerSignaturesBadge>
-      ) : (
-        row.action
-      )
-  }
+const SignerTrailing = ({ row }: { row: DrawerSignatureRow }): ReactNode => {
+  if (row.status === 'signed') return <SignedBadge time={row.time} />
+  if (row.status === 'not-needed') return <span className="sr-only">Not needed</span>
+  return row.you ? <DrawerSignaturesBadge tone="warning">Your signature required</DrawerSignaturesBadge> : row.action
 }
 
 const RowContent = ({ row }: { row: DrawerSignatureRow }): ReactElement => {
-  if (row.status === 'created') return <CreatedRow row={row} />
+  if (row.status === 'created') return <CreatedRowContent row={row} />
 
   return (
     <>
       <SignerName row={row} />
-      <RowTrailing row={row} />
+      <SignerTrailing row={row} />
     </>
   )
 }

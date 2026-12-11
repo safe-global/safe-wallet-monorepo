@@ -837,7 +837,7 @@ exports[`./Drawer.stories Expandable 1`] = `
             </div>
             <span
               aria-live="polite"
-              class="sr-only"
+              class="shrink-0 text-xs text-muted-foreground tabular-nums"
             >
               3 of 12
             </span>
@@ -3250,7 +3250,7 @@ exports[`./Drawer.stories Navigation 1`] = `
             </div>
             <span
               aria-live="polite"
-              class="sr-only"
+              class="shrink-0 text-xs text-muted-foreground tabular-nums"
             >
               12 of 12
             </span>
@@ -3654,7 +3654,7 @@ exports[`./Drawer.stories Phone 1`] = `
             </div>
             <span
               aria-live="polite"
-              class="sr-only"
+              class="shrink-0 text-xs text-muted-foreground tabular-nums"
             >
               3 of 12
             </span>
@@ -4048,7 +4048,7 @@ exports[`./Drawer.stories Resizable 1`] = `
             </div>
             <span
               aria-live="polite"
-              class="sr-only"
+              class="shrink-0 text-xs text-muted-foreground tabular-nums"
             >
               3 of 12
             </span>

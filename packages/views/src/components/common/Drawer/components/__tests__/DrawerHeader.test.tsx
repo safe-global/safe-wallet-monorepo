@@ -55,10 +55,11 @@ describe('DrawerHeader', () => {
     expect(onPrevious).not.toHaveBeenCalled()
   })
 
-  it('announces the position in the list', () => {
+  it('shows and announces the position in the list', () => {
     render(<DrawerHeader title="Transaction" navigation={{ onNext: jest.fn(), hasNext: true, position: '3 of 12' }} />)
 
     expect(screen.getByText('3 of 12')).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByText('3 of 12')).not.toHaveClass('sr-only')
   })
 
   it('renders back and extra actions in the button group', () => {

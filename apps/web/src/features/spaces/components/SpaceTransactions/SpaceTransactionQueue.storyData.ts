@@ -8,6 +8,7 @@ import {
   TransferDirection,
 } from '@safe-global/store/gateway/types'
 import { http, HttpResponse } from 'msw'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { getFixtureData } from '@/stories/mocks/handlers'
 import { PendingStatus, PendingTxType, type PendingTxsState } from '@/store/pendingTxsSlice'
 import type { SpaceQueueSection } from '../../hooks/useSpaceQueue'
@@ -58,6 +59,16 @@ const transfer = (
     txHash: null,
   } as SpaceTransactionQueuedItem['transaction'],
 })
+
+export const queuedItem = (
+  id: string,
+  nonce: number,
+  txInfo: SpaceTransactionQueuedItem['transaction']['txInfo'],
+  confirmations = 1,
+): SpaceTransactionQueuedItem => {
+  const item = transfer(id, nonce, confirmations)
+  return { ...item, transaction: { ...item.transaction, txInfo } }
+}
 
 /** `sections` with each Workspace note CGW returns on the queue item of that transaction id */
 export const withQueueNotes = (
@@ -253,26 +264,42 @@ export const toQueuePage = (sections: SpaceQueueSection[]): SpaceQueuedItemPage 
   }
 }
 
-/** The details behind each queued transaction, signed by as many owners as its summary counts */
-export const TX_DETAILS_HANDLER = http.get(/\/v1\/chains\/[^/]+\/transactions\/([^/]+)$/, ({ request }) => {
-  const id = decodeURIComponent(new URL(request.url).pathname.split('/').pop() ?? '')
-  const item = [...QUEUE_SECTIONS, ...BLOCKED_SECTIONS, ...PENDING_SECTIONS]
-    .flatMap(({ chains }) => chains.flatMap(({ items }) => items))
-    .find(
-      (entry): entry is SpaceTransactionQueuedItem =>
-        entry.type === TransactionListItemType.TRANSACTION && entry.transaction.id === id,
-    )
-  const executionInfo = item?.transaction.executionInfo
-  if (!item || executionInfo?.type !== DetailedExecutionInfoType.MULTISIG)
-    return new HttpResponse(null, { status: 404 })
-  return HttpResponse.json({
-    txId: id,
+export type StoryDetailsOverrides = {
+  trusted?: boolean
+  operation?: 0 | 1
+  trustedDelegateCallTarget?: boolean | null
+  /** Merged into the details' txData, e.g. hexData or dataDecoded */
+  txData?: Record<string, unknown>
+}
+
+const toTxDetails = (item: SpaceTransactionQueuedItem, overrides: StoryDetailsOverrides = {}) => {
+  const { executionInfo } = item.transaction
+  if (executionInfo?.type !== DetailedExecutionInfoType.MULTISIG) return undefined
+  return {
+    txId: item.transaction.id,
     txStatus: item.transaction.txStatus,
     txInfo: item.transaction.txInfo,
+    txData: {
+      to: { value: RECIPIENT },
+      value: '1000000000000000000',
+      hexData: null,
+      operation: overrides.operation ?? 0,
+      trustedDelegateCallTarget: overrides.trustedDelegateCallTarget ?? null,
+      ...overrides.txData,
+    },
     detailedExecutionInfo: {
       type: DetailedExecutionInfoType.MULTISIG,
       nonce: executionInfo.nonce,
+      submittedAt: TIMESTAMP,
+      safeTxGas: '0',
+      baseGas: '0',
+      gasPrice: '0',
+      gasToken: ZERO_ADDRESS,
+      refundReceiver: { value: ZERO_ADDRESS },
+      safeTxHash: `0x${'0'.repeat(64)}`,
+      proposer: OWNERS[0],
       signers: OWNERS,
+      trusted: overrides.trusted ?? true,
       confirmationsRequired: executionInfo.confirmationsRequired,
       confirmations: OWNERS.slice(0, executionInfo.confirmationsSubmitted).map((signer) => ({
         signer,
@@ -280,5 +307,26 @@ export const TX_DETAILS_HANDLER = http.get(/\/v1\/chains\/[^/]+\/transactions\/(
         submittedAt: TIMESTAMP,
       })),
     },
+  }
+}
+
+const TX_DETAILS_URL = /\/v1\/chains\/[^/]+\/transactions\/([^/]+)$/
+
+export const txDetailsHandler = (
+  items: SpaceTransactionQueuedItem[],
+  overrides: Record<string, StoryDetailsOverrides> = {},
+) =>
+  http.get(TX_DETAILS_URL, ({ request }) => {
+    const id = decodeURIComponent(new URL(request.url).pathname.split('/').pop() ?? '')
+    const item = items.find((entry) => entry.transaction.id === id)
+    const details = item && toTxDetails(item, overrides[id])
+    return details ? HttpResponse.json(details) : new HttpResponse(null, { status: 404 })
   })
-})
+
+export const TX_DETAILS_HANDLER = txDetailsHandler(
+  [...QUEUE_SECTIONS, ...BLOCKED_SECTIONS, ...PENDING_SECTIONS]
+    .flatMap(({ chains }) => chains.flatMap(({ items }) => items))
+    .filter((entry): entry is SpaceTransactionQueuedItem => entry.type === TransactionListItemType.TRANSACTION),
+)
+
+export { OWNERS, SAFE_A }

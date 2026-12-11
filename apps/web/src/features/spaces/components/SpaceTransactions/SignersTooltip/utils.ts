@@ -5,12 +5,18 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 
 export type SignerStatus = AddressInfo & { signed: boolean }
 
+export const getSignedProgress = (submitted: number, required: number): string => `${submitted} of ${required} signed`
+
+/** "2 more needed", or "2 more from 3 signers" once the unsigned owners are known */
+export const getMissingSummary = (missing: number, unsignedCount?: number): string =>
+  unsignedCount === undefined
+    ? `${missing} more needed`
+    : `${missing} more from ${unsignedCount} ${unsignedCount === 1 ? 'signer' : 'signers'}`
+
 export const getSignersHeader = (submitted: number, required: number, unsignedCount?: number): string => {
-  const progress = `${submitted} of ${required} signed`
+  const progress = getSignedProgress(submitted, required)
   if (submitted >= required) return `${progress} · threshold met`
-  const missing = required - submitted
-  if (unsignedCount === undefined) return `${progress} · ${missing} more needed`
-  return `${progress} · ${missing} more from ${unsignedCount} ${unsignedCount === 1 ? 'signer' : 'signers'}`
+  return `${progress} · ${getMissingSummary(required - submitted, unsignedCount)}`
 }
 
 /** The connected wallet first, then the user's other wallets, then the owners who signed, then the rest */

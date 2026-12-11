@@ -100,43 +100,55 @@ const HeaderButton = ({ label, icon, onClick, disabled, pressed, shortcut }: Dra
   </Tooltip>
 )
 
-const backButton = (onBack?: () => void): DrawerHeaderAction[] =>
+// A stable key per button, so the expand button keeps focus when its label flips
+type KeyedAction = DrawerHeaderAction & { key?: string }
+
+const backButtons = (onBack?: () => void): KeyedAction[] =>
   onBack ? [{ label: 'Back', icon: <ArrowLeft />, onClick: onBack }] : []
 
-const navigationButtons = (navigation?: DrawerHeaderNavigation): DrawerHeaderAction[] => {
+const navigationButtons = (navigation?: DrawerHeaderNavigation): KeyedAction[] => {
   if (!navigation?.onPrevious && !navigation?.onNext) return []
-  const { onPrevious, onNext, hasPrevious, hasNext, shortcuts } = navigation
   return [
     {
       label: 'Previous',
       icon: <ChevronUp />,
-      onClick: onPrevious,
-      disabled: !hasPrevious,
-      shortcut: shortcuts?.previous,
+      onClick: navigation.onPrevious,
+      disabled: !navigation.hasPrevious,
+      shortcut: navigation.shortcuts?.previous,
     },
-    { label: 'Next', icon: <ChevronDown />, onClick: onNext, disabled: !hasNext, shortcut: shortcuts?.next },
+    {
+      label: 'Next',
+      icon: <ChevronDown />,
+      onClick: navigation.onNext,
+      disabled: !navigation.hasNext,
+      shortcut: navigation.shortcuts?.next,
+    },
   ]
 }
 
-// A stable key per button, so the expand button keeps focus when its label flips
-type KeyedAction = DrawerHeaderAction & { key?: string }
-
-const fullScreenButton = (drawer: DrawerContextValue | null): KeyedAction[] => {
+const fullScreenButtons = (drawer: DrawerContextValue | null): KeyedAction[] => {
   if (!drawer?.toggleFullScreen) return []
-  const onClick = drawer.toggleFullScreen
-  return drawer.fullScreen
-    ? [{ key: 'full-screen', label: 'Exit full screen', icon: <Minimize2 />, onClick }]
-    : [{ key: 'full-screen', label: 'Expand to full screen', icon: <Maximize2 />, onClick }]
+  return [
+    drawer.fullScreen
+      ? { key: 'full-screen', label: 'Exit full screen', icon: <Minimize2 />, onClick: drawer.toggleFullScreen }
+      : { key: 'full-screen', label: 'Expand to full screen', icon: <Maximize2 />, onClick: drawer.toggleFullScreen },
+  ]
 }
 
-const closeButton = (drawer: DrawerContextValue | null): DrawerHeaderAction[] =>
+const closeButtons = (drawer: DrawerContextValue | null): KeyedAction[] =>
   drawer ? [{ label: 'Close', icon: <X />, onClick: drawer.onClose }] : []
 
-type HeaderTextProps = { title: ReactNode; secondLine?: ReactNode; isDialogTitle?: boolean }
-
-const HeaderText = ({ title, secondLine, isDialogTitle }: HeaderTextProps): ReactElement => (
+const HeaderTitle = ({
+  title,
+  secondLine,
+  namesDialog,
+}: {
+  title: ReactNode
+  secondLine: ReactNode
+  namesDialog?: boolean
+}): ReactElement => (
   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-    <Typography as={isDialogTitle ? DialogHeading : 'h2'} variant="paragraph-bold" className="min-w-0 leading-tight">
+    <Typography as={namesDialog ? DialogHeading : 'h2'} variant="paragraph-bold" className="min-w-0 leading-tight">
       <FittedTitle>{title}</FittedTitle>
     </Typography>
     {secondLine && (
@@ -145,27 +157,16 @@ const HeaderText = ({ title, secondLine, isDialogTitle }: HeaderTextProps): Reac
   </div>
 )
 
-const PositionAnnouncement = ({
-  position,
-  isVisible,
-}: {
-  position?: string
-  isVisible?: boolean
-}): ReactElement | null =>
-  position ? (
-    <span className={isVisible ? 'shrink-0 text-xs text-muted-foreground tabular-nums' : 'sr-only'} aria-live="polite">
-      {position}
-    </span>
-  ) : null
-
-const HeaderButtons = ({ buttons }: { buttons: KeyedAction[] }): ReactElement | null =>
-  buttons.length > 0 ? (
+const HeaderButtons = ({ buttons }: { buttons: KeyedAction[] }): ReactElement | null => {
+  if (buttons.length === 0) return null
+  return (
     <ButtonGroup aria-label="Drawer actions" className="shrink-0">
       {buttons.map(({ key, ...button }) => (
         <HeaderButton key={key ?? button.label} {...button} />
       ))}
     </ButtonGroup>
-  ) : null
+  )
+}
 
 /** Buttons sit in the row rather than over it, so the title always knows how much room it has. */
 export const DrawerHeader = ({
@@ -184,20 +185,24 @@ export const DrawerHeader = ({
   useLayoutEffect(() => registerHeader?.(), [registerHeader])
 
   const buttons = [
-    ...backButton(onBack),
+    ...backButtons(onBack),
     ...navigationButtons(navigation),
     ...actions,
-    ...fullScreenButton(drawer),
-    ...closeButton(drawer),
+    ...fullScreenButtons(drawer),
+    ...closeButtons(drawer),
   ]
 
   return (
     <header data-slot="drawer-header" className="flex items-center gap-3 px-6 pt-6">
       {media && <div className="flex shrink-0 items-center">{media}</div>}
 
-      <HeaderText title={title} secondLine={status ?? subtitle} isDialogTitle={drawer?.titleNamesDialog} />
+      <HeaderTitle title={title} secondLine={status ?? subtitle} namesDialog={drawer?.titleNamesDialog} />
 
-      <PositionAnnouncement position={navigation?.position} isVisible={drawer?.fullScreen} />
+      {navigation?.position && (
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums" aria-live="polite">
+          {navigation.position}
+        </span>
+      )}
 
       <HeaderButtons buttons={buttons} />
     </header>
