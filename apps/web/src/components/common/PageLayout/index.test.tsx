@@ -88,6 +88,10 @@ const mockUseSafeAddressFromUrl = jest.fn<string, []>(() => '')
 jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeAddressFromUrl: () => mockUseSafeAddressFromUrl(),
 }))
+jest.mock('@/features/spaces/public/hooks/useIsUnifiedShell', () => ({
+  useIsUnifiedShell: () => false,
+  useIsMockWorkspacePage: () => false,
+}))
 
 const mockUseIsSignedIn = jest.fn(() => false)
 jest.mock('@/hooks/useIsSignedIn', () => ({

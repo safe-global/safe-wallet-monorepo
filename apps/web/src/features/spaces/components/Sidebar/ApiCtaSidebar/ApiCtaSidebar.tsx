@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { X } from 'lucide-react'
+import { CodeXml, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -12,7 +12,12 @@ import css from '../styles.module.css'
 const API_DOCS_URL = process.env.NEXT_PUBLIC_DEVELOPER_PORTAL_URL || 'https://developer.safe.global/login'
 const COLLAPSED_KEY = 'api-cta-sidebar-collapsed'
 
-export const ApiCtaSidebar = (): ReactElement => {
+type ApiCtaSidebarProps = {
+  /** Draws the row with the sidebar's own outline icon, as the unified shell's footer does. */
+  hasLineIcon?: boolean
+}
+
+export const ApiCtaSidebar = ({ hasLineIcon = false }: ApiCtaSidebarProps): ReactElement => {
   const [isCollapsed = true, setIsCollapsed] = useLocalStorage<boolean>(COLLAPSED_KEY)
   const { state } = useSidebar()
   const isIconCollapsed = state === 'collapsed'
@@ -30,13 +35,17 @@ export const ApiCtaSidebar = (): ReactElement => {
         >
           <Tooltip>
             <TooltipTrigger render={<div />} className="flex min-w-0 cursor-pointer items-center gap-3">
-              <img
-                src="/images/spaces/api-sidebar.svg"
-                alt="API"
-                width={16}
-                height={16}
-                className="dark:brightness-0 dark:invert"
-              />
+              {hasLineIcon ? (
+                <CodeXml aria-hidden />
+              ) : (
+                <img
+                  src="/images/spaces/api-sidebar.svg"
+                  alt="API"
+                  width={16}
+                  height={16}
+                  className="dark:brightness-0 dark:invert"
+                />
+              )}
               <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">API</span>
             </TooltipTrigger>
             <TooltipContent side="right">API</TooltipContent>
