@@ -35,7 +35,7 @@ describe('safeOverviews', () => {
 
   describe('useGetSafeOverviewQuery', () => {
     it('should return null for empty safe Address', async () => {
-      const request = { chainId: '1', safeAddress: '' }
+      const request = { chainId: '1', safeAddress: '', currency: 'usd' }
       const { result } = renderHook(() => useGetSafeOverviewQuery(request))
 
       // Request should get queued and remain loading for the queue seconds
@@ -51,7 +51,7 @@ describe('safeOverviews', () => {
     })
 
     it('should return an error if fetching fails', async () => {
-      const request = { chainId: '1', safeAddress: faker.finance.ethereumAddress() }
+      const request = { chainId: '1', safeAddress: faker.finance.ethereumAddress(), currency: 'usd' }
       mockQueryAction({ error: new Error('Service unavailable') })
 
       const { result } = renderHook(() => useGetSafeOverviewQuery(request))
@@ -70,7 +70,7 @@ describe('safeOverviews', () => {
     })
 
     it('should return null if safeOverview is not found for a given Safe', async () => {
-      const request = { chainId: '1', safeAddress: faker.finance.ethereumAddress() }
+      const request = { chainId: '1', safeAddress: faker.finance.ethereumAddress(), currency: 'usd' }
       mockQueryAction({ data: [] })
 
       const { result } = renderHook(() => useGetSafeOverviewQuery(request))
@@ -89,7 +89,7 @@ describe('safeOverviews', () => {
     })
 
     it('should return the Safe overview if fetching is successful', async () => {
-      const request = { chainId: '1', safeAddress: faker.finance.ethereumAddress() }
+      const request = { chainId: '1', safeAddress: faker.finance.ethereumAddress(), currency: 'usd' }
 
       const mockOverview = {
         address: { value: request.safeAddress },
@@ -119,7 +119,7 @@ describe('safeOverviews', () => {
 
     it('should call store endpoint for each request', async () => {
       const fakeSafeAddress = faker.finance.ethereumAddress()
-      const request = { chainId: '1', safeAddress: fakeSafeAddress }
+      const request = { chainId: '1', safeAddress: fakeSafeAddress, currency: 'usd' }
 
       const mockOverview = {
         address: { value: request.safeAddress },
@@ -451,8 +451,8 @@ describe('safeOverviews', () => {
 
   describe('batching behavior', () => {
     it('should batch multiple requests within 300ms window', async () => {
-      const request1 = { chainId: '1', safeAddress: faker.finance.ethereumAddress() }
-      const request2 = { chainId: '1', safeAddress: faker.finance.ethereumAddress() }
+      const request1 = { chainId: '1', safeAddress: faker.finance.ethereumAddress(), currency: 'usd' }
+      const request2 = { chainId: '1', safeAddress: faker.finance.ethereumAddress(), currency: 'usd' }
 
       const mockOverview1 = {
         address: { value: request1.safeAddress },
@@ -507,7 +507,7 @@ describe('safeOverviews', () => {
     })
 
     it('should trigger fetch after 300ms timeout', async () => {
-      const request = { chainId: '1', safeAddress: faker.finance.ethereumAddress() }
+      const request = { chainId: '1', safeAddress: faker.finance.ethereumAddress(), currency: 'usd' }
 
       const mockOverview = {
         address: { value: request.safeAddress },

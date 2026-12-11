@@ -7,8 +7,6 @@ import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { TxFlowContext } from '@/components/tx-flow/TxFlowProvider'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useTrustedTokenBalances } from '@/hooks/loadables/useTrustedTokenBalances'
@@ -29,6 +27,7 @@ import {
   type TotalOutgoingLine,
 } from '../../services/totalOutgoing'
 import type { FeeRow } from '@safe-global/views/features/fee-payment/types'
+import useCurrency from '@/hooks/useCurrency'
 
 export type { TotalOutgoing, TotalOutgoingLine }
 export type { FeeRow } from '@safe-global/views/features/fee-payment/types'
@@ -89,7 +88,7 @@ export const useFeesPreview = ({
   const [trustedBalances] = useTrustedTokenBalances()
   const balances = trustedBalances ?? initialBalancesState
   const balancesLoaded = !!trustedBalances
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   const nativeSymbol = chain?.nativeCurrency.symbol ?? 'ETH'
   const nativeDecimals = chain?.nativeCurrency.decimals ?? 18
@@ -253,6 +252,17 @@ export const useFeesPreview = ({
     selectedGasToken: selectedAddress,
     onGasTokenChange: hasLockedFeeParams || !feePreviewAvailable ? undefined : setFeeGasToken,
     hasLockedFeeParams: hasLockedFeeParams || undefined,
+  }
+
+  // The fiat values wait for the Workspace currency, like every other fiat fetch
+  if (!currency) {
+    return {
+      ...base,
+      canCoverFees: true,
+      gasFee: { label: 'Gas fee', currency: gasSymbol },
+      loading: true,
+      error: false,
+    }
   }
 
   if (hasLockedFeeParams && safeTx) {

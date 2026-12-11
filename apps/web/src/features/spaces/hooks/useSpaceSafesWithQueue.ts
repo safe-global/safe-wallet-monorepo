@@ -1,23 +1,23 @@
+import { skipToken } from '@reduxjs/toolkit/query'
 import { useMemo } from 'react'
-import { useAppSelector } from '@/store'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
-import { selectCurrency } from '@/store/settingsSlice'
 import { flattenSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import { useSpaceSafes } from '../public/hooks/useSpaceSafes'
+import useCurrency from '@/hooks/useCurrency'
 
 type SafePair = { chainId: string; address: string }
 
 export const useSpaceSafesWithQueue = () => {
   const { allSafes, isLoading: isLoadingSafes } = useSpaceSafes()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   // Same args as AggregatedBalance so both subscribe to the same cache entry —
   // the dashboard then only fetches overviews once.
   const safeItems = useMemo(() => flattenSafeItems(allSafes), [allSafes])
-  const { data: overviews, isLoading: isLoadingOverviews } = useGetMultipleSafeOverviewsQuery({
-    safes: safeItems,
-    currency,
-  })
+  const { data: overviews, isLoading } = useGetMultipleSafeOverviewsQuery(
+    currency ? { safes: safeItems, currency } : skipToken,
+  )
+  const isLoadingOverviews = isLoading || !currency
 
   const safesWithQueue = useMemo(() => {
     if (!overviews) return []

@@ -15,8 +15,7 @@ import { AppRoutes } from '@/config/routes'
 import useIsSwapFeatureEnabled from '@/features/swap/public/hooks/useIsSwapFeatureEnabled'
 import { useTxBuilderApp } from '@/hooks/safe-apps/useTxBuilderApp'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
+import useCurrency from '@/hooks/useCurrency'
 
 const QrModal = dynamic(() => import('@/components/common/QrCodeButton/QrModal'))
 
@@ -25,13 +24,13 @@ const AccountHeader = (): ReactElement => {
   const { balances, loaded: balancesLoaded, loading: balancesLoading } = useVisibleBalances()
   const { setTxFlow } = useContext(TxModalContext)
   const router = useRouter()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const isSwapFeatureEnabled = useIsSwapFeatureEnabled()
   const { link: txBuilderLink } = useTxBuilderApp()
   const [qrModalOpen, setQrModalOpen] = useState(false)
 
   const isInitialState = !safeLoaded && !safeLoading
-  const isLoading = safeLoading || balancesLoading || isInitialState
+  const isLoading = safeLoading || balancesLoading || isInitialState || !currency
 
   const items = useMemo(() => {
     return balances.items.filter((item) => item.balance !== '0')
@@ -39,7 +38,7 @@ const AccountHeader = (): ReactElement => {
 
   const noAssets = balancesLoaded && items.length === 0
 
-  const formattedValue = formatCurrencyPrecise(Number(balances.fiatTotal), currency)
+  const formattedValue = currency ? formatCurrencyPrecise(Number(balances.fiatTotal), currency) : ''
 
   const handleSend = useCallback(() => {
     setTxFlow(<TokenTransferFlow />, undefined, false)

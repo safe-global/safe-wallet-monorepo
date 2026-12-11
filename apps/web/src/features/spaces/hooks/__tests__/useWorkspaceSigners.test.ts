@@ -9,6 +9,8 @@ import { server } from '@/tests/server'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
 import { toWorkspaceSigners, useWorkspaceSigners } from '../useWorkspaceSigners'
 
+jest.mock('@/hooks/useCurrency')
+
 const spaceId = faker.string.uuid()
 
 const randomAddress = () => checksumAddress(faker.finance.ethereumAddress())

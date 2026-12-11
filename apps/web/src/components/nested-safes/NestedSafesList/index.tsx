@@ -10,8 +10,6 @@ import { useCurrentChain } from '@/hooks/useChains'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import { useSafeItemData } from '@/features/myAccounts/public/hooks/useSafeItemData'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import useWallet from '@/hooks/wallets/useWallet'
 import { skipToken } from '@reduxjs/toolkit/query'
 import type { NestedSafeWithStatus } from '@/hooks/useNestedSafesVisibility'
@@ -25,6 +23,7 @@ import AccountItemIcon from '@/features/myAccounts/public/components/AccountItem
 import AccountItemInfo from '@/features/myAccounts/public/components/AccountItemInfo'
 import AccountItemGroup from '@safe-global/views/features/myAccounts/components/AccountItem/AccountItemGroup'
 import AccountItemBalance from '@/features/myAccounts/public/components/AccountItemBalance'
+import useCurrency from '@/hooks/useCurrency'
 
 const MAX_NESTED_SAFES = 5
 
@@ -130,7 +129,7 @@ export function NestedSafesList({
 }): ReactElement {
   const [showAll, setShowAll] = useState(false)
   const chain = useCurrentChain()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const wallet = useWallet()
 
   // Helper to convert NestedSafeWithStatus to SafeItemWithStatus
@@ -190,7 +189,7 @@ export function NestedSafesList({
   }
 
   const { data: safeOverviews } = useGetMultipleSafeOverviewsQuery(
-    safeItems.length > 0 && chain
+    safeItems.length > 0 && chain && currency
       ? {
           safes: safeItems,
           currency,

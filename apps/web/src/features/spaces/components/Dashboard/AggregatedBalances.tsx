@@ -1,7 +1,5 @@
 import { useRouter } from 'next/router'
 import { useContext, useCallback, useState } from 'react'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import { useChain } from '@/hooks/useChains'
 import { useWorkspaceTotal } from './useWorkspaceTotal'
@@ -15,6 +13,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { DashboardHeader, DashboardHeaderSkeleton } from '../../public/components/DashboardHeader'
 import QrModal from '@/components/common/QrCodeButton/QrModal'
 import { useUrlSpaceId, withSpaceId } from '@/hooks/useUrlSpaceId'
+import useCurrency from '@/hooks/useCurrency'
 
 const AggregatedBalance = ({
   safeItems,
@@ -25,7 +24,7 @@ const AggregatedBalance = ({
   safesLoading?: boolean
   accountsLoading?: boolean
 }) => {
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const router = useRouter()
   const spaceId = useUrlSpaceId()
   const { link: txBuilderLink } = useTxBuilderApp()
@@ -57,7 +56,7 @@ const AggregatedBalance = ({
   if (isLoading) return <DashboardHeaderSkeleton />
 
   const isDimmed = safeItems.length === 0 || accountsLoading
-  const formattedValue = formatCurrencyPrecise(aggregatedBalance, currency)
+  const formattedValue = currency ? formatCurrencyPrecise(aggregatedBalance, currency) : ''
 
   const handleSend = async () => {
     await setActiveSafe()

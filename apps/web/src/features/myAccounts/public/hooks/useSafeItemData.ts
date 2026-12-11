@@ -7,6 +7,7 @@ import useSafeAddress from '@/hooks/useSafeAddress'
 import useChainId from '@/hooks/useChainId'
 import useWallet from '@/hooks/wallets/useWallet'
 import useOnceVisible from '@/hooks/useOnceVisible'
+import useCurrency from '@/hooks/useCurrency'
 import { useGetHref } from '@/hooks/safes/useGetHref'
 import { selectUndeployedSafe } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import { extractCounterfactualSafeSetup, isPredictedSafeProps } from '@/features/counterfactual/public/utils/typeGuards'
@@ -35,6 +36,7 @@ export function useSafeItemData(safeItem: SafeItem, options?: UseSafeItemDataOpt
   const safeAddress = useSafeAddress()
   const currChainId = useChainId()
   const { address: walletAddress } = useWallet() ?? {}
+  const currency = useCurrency()
   const elementRef = useRef<HTMLDivElement>(null)
   const isVisible = useOnceVisible(elementRef)
   const getHref = useGetHref(router)
@@ -60,12 +62,13 @@ export function useSafeItemData(safeItem: SafeItem, options?: UseSafeItemDataOpt
     addNetworkFeatureEnabled && !isReadOnly && (!undeployedSafe || !isPredictedSafeProps(undeployedSafe.props))
 
   const { data: fetchedSafeOverview } = useGetSafeOverviewQuery(
-    undeployedSafe || !isVisible || providedSafeOverview !== undefined
+    undeployedSafe || !isVisible || providedSafeOverview !== undefined || !currency
       ? skipToken
       : {
           chainId: safeItem.chainId,
           safeAddress: safeItem.address,
           walletAddress,
+          currency,
         },
   )
 

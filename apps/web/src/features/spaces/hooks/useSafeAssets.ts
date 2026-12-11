@@ -7,7 +7,8 @@ import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import useChains, { useChain } from '@/hooks/useChains'
 import { useAppSelector } from '@/store'
-import { selectCurrency, selectHiddenTokensPerChain, selectTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import { selectHiddenTokensPerChain, selectTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import useCurrency from '@/hooks/useCurrency'
 import { filterHiddenTokens } from '@/hooks/useVisibleBalances'
 import { isTrustedTokenList } from '@/utils/tokenList'
 
@@ -37,7 +38,7 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   const chain = useChain(chainId)
   const { loading: isLoadingChains } = useChains()
   const isUnsupported = !chain && isLoadingChains === false
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const tokenList = useAppSelector(selectTokenList)
   const isDeployed = useAppSelector((state) => !selectUndeployedSafes(state)[chainId]?.[address])
   const hiddenTokens = useAppSelector((state) => selectHiddenTokensPerChain(state, chainId))
@@ -48,12 +49,14 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
     chain ? hasFeature(chain, FEATURES.POSITIONS) : undefined,
     hasPortfolioFeature,
   )
-  const shouldSkip = skip || !isDeployed || isUnsupported
+  const isBlocked = skip || !isDeployed || isUnsupported
+  // Nothing is read until the currency is known, so no request goes out in the wrong one
+  const shouldSkip = isBlocked || !currency
 
   const totals = useTotalBalances({
     safeAddress: address,
     chainId,
-    currency,
+    currency: currency ?? '',
     trusted: chain ? isTrustedTokenList(chain, tokenList) : undefined,
     hasPortfolioFeature,
     isAllTokensSelected: tokenList === TOKEN_LISTS.ALL,
@@ -62,7 +65,7 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   })
 
   const positionsQuery = usePositionsGetPositionsV1Query(
-    { chainId, safeAddress: address, fiatCode: currency },
+    { chainId, safeAddress: address, fiatCode: currency ?? '' },
     { skip: shouldSkip || !shouldUsePositionsEndpoint },
   )
 
@@ -88,7 +91,8 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
       protocols: shouldUsePortfolioEndpoint ? portfolioProtocols : endpointProtocols,
       isDeployed,
       isUnsupported,
-      isLoading: !shouldSkip && (totals.loading || (shouldUsePositionsEndpoint && positionsQuery.isLoading)),
+      isLoading:
+        !isBlocked && (!currency || totals.loading || (shouldUsePositionsEndpoint && positionsQuery.isLoading)),
       isFetching: totals.isFetching || positionsQuery.isFetching,
       error: totals.error,
       positionsError: shouldUsePositionsEndpoint ? positionsQuery.error : undefined,
@@ -107,7 +111,8 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
     positionsQuery.error,
     shouldUsePortfolioEndpoint,
     shouldUsePositionsEndpoint,
-    shouldSkip,
+    isBlocked,
+    currency,
     isDeployed,
     isUnsupported,
     refetch,

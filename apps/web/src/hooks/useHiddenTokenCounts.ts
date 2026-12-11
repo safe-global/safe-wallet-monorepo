@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useAppSelector } from '@/store'
-import { selectCurrency, selectHideDust, selectSettings, TOKEN_LISTS } from '@/store/settingsSlice'
+import { selectHideDust, selectSettings, TOKEN_LISTS } from '@/store/settingsSlice'
 import { useHasFeature } from './useChains'
 import useSafeInfo from './useSafeInfo'
 import { useBalancesGetBalancesV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
@@ -8,6 +8,7 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { DUST_THRESHOLD } from '@/config/constants'
 import useBalances from './useBalances'
 import useHiddenTokens from './useHiddenTokens'
+import useCurrency from '@/hooks/useCurrency'
 
 export interface HiddenTokenCounts {
   hiddenByTokenList: number
@@ -25,7 +26,7 @@ export const useHiddenTokenCounts = (): HiddenTokenCounts => {
   const settings = useAppSelector(selectSettings)
   const hasPortfolioFeature = useHasFeature(FEATURES.PORTFOLIO_ENDPOINT) ?? false
   const isAllTokensSelected = settings.tokenList === TOKEN_LISTS.ALL
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { safe, safeAddress } = useSafeInfo()
   // Disable dust filtering for counterfactual safes
   const hideDust = useAppSelector(selectHideDust) && safe.deployed
@@ -37,11 +38,11 @@ export const useHiddenTokenCounts = (): HiddenTokenCounts => {
     {
       chainId: safe.chainId,
       safeAddress,
-      fiatCode: currency,
+      fiatCode: currency ?? '',
       trusted: false,
     },
     {
-      skip: !shouldFetchAllTokens || !isReady,
+      skip: !shouldFetchAllTokens || !isReady || !currency,
     },
   )
 

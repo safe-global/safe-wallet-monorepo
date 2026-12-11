@@ -9,8 +9,6 @@ import useAsync from '@safe-global/utils/hooks/useAsync'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
 import { useCurrentChain } from '@/hooks/useChains'
 import useBalances from '@/hooks/useBalances'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 import { getRpcErrorContext } from '@/hooks/wallets/rpcEndpointInfo'
 import { Errors, logError } from '@/services/exceptions'
@@ -19,13 +17,19 @@ import type { FeeRow, HistoryFeesData } from '@safe-global/views/features/fee-pa
 import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 import { RHINESTONE_RELAYER } from '../constants'
 import { isRelayedByRhinestone } from '../../utils/isRelayedByRhinestone'
+import useCurrency from '@/hooks/useCurrency'
 
 export type { HistoryFeesData } from '@safe-global/views/features/fee-payment/types'
 
 const EXECUTION_FEE: FeeRow = { label: 'Execution fee', isFree: true }
 
-const formatFiat = (gasFeeBaseUnits: bigint, decimals: number, fiatConversion: string | undefined, currency: string) =>
-  fiatConversion === undefined
+const formatFiat = (
+  gasFeeBaseUnits: bigint,
+  decimals: number,
+  fiatConversion: string | undefined,
+  currency: string | undefined,
+) =>
+  fiatConversion === undefined || !currency
     ? undefined
     : formatCurrencyMinimal(Number(formatUnits(gasFeeBaseUnits, decimals)) * Number(fiatConversion), currency)
 
@@ -56,7 +60,7 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
   const chain = useCurrentChain()
   const { balances } = useBalances()
   const provider = useWeb3ReadOnly()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   const exec = isMultisigDetailedExecutionInfo(txDetails.detailedExecutionInfo) ? txDetails.detailedExecutionInfo : null
 

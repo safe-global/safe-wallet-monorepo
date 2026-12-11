@@ -8,10 +8,11 @@ import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import useChains from '@/hooks/useChains'
 import { useAppDispatch, useAppSelector } from '@/store'
-import { selectCurrency, selectTokenList } from '@/store/settingsSlice'
+import { selectTokenList } from '@/store/settingsSlice'
 import { makeSafeTag } from '@/store/api/gateway'
 import { isTrustedTokenList } from '@/utils/tokenList'
 import { TxEvent, txSubscribe } from '@/services/tx/txEvents'
+import useCurrency from '@/hooks/useCurrency'
 
 // After a clear, CGW keeps the refetched snapshot only until its settle window ends (Zerion may lag behind the tx)
 export const SETTLE_WINDOW_MAX_MS = 5 * 60_000
@@ -35,7 +36,7 @@ const getSettleRefetchDelay = (
 /** On a summaries chain, clears an executed Safe's CGW cache, refetches its summary, and re-reads it once it settles. */
 const useClearPortfolioOnTx = (): void => {
   const { configs } = useChains()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const tokenList = useAppSelector(selectTokenList)
   const dispatch = useAppDispatch()
   const [clearPortfolio] = usePortfolioClearForSummaryMutation()
@@ -58,6 +59,7 @@ const useClearPortfolioOnTx = (): void => {
 
       const state = settle.current
       const generation = state.generation
+      if (!currency) return
       const result = await clearPortfolio({ address: safeAddress, chainId })
       if ('error' in result) return
 

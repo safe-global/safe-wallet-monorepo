@@ -4,10 +4,10 @@ import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/saf
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
-import { selectCurrency } from '@/store/settingsSlice'
 import { useAppSelector } from '@/store'
 import useWallet from '@/hooks/wallets/useWallet'
 import useOnceVisible from '@/hooks/useOnceVisible'
+import useCurrency from '@/hooks/useCurrency'
 
 /**
  * Fetches a row's Safe overview(s) only once the row scrolls into view, reporting the result via
@@ -16,7 +16,7 @@ import useOnceVisible from '@/hooks/useOnceVisible'
 export function useRowOverviews(safes: SafeItem[], enabled: boolean, onLoaded: (overviews: SafeOverview[]) => void) {
   const ref = useRef<HTMLElement | null>(null)
   const isVisible = useOnceVisible(ref)
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const undeployedSafes = useAppSelector(selectUndeployedSafes)
   const { address: walletAddress } = useWallet() || {}
 
@@ -28,7 +28,7 @@ export function useRowOverviews(safes: SafeItem[], enabled: boolean, onLoaded: (
   const active = enabled && isVisible && deployedSafes.length > 0
 
   const { data } = useGetMultipleSafeOverviewsQuery(
-    active ? { currency, walletAddress, safes: deployedSafes } : skipToken,
+    active && currency ? { currency, walletAddress, safes: deployedSafes } : skipToken,
   )
 
   // Reporting keys off `data` alone (via a ref for the callback), so a genuine load/refetch fires it

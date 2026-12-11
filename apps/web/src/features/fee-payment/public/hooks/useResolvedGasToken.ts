@@ -7,9 +7,8 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { getNonces } from '@/services/tx/tx-sender/recommendedNonce'
 import { useGetPayFromSafeFeePreviewQuery } from '@/store/api/gateway'
 import { toSupportedFiatCode } from '@/store/api/gateway/payFromSafeFeePreview'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { isPayFromSafeAvailable } from '../utils/isPayFromSafeAvailable'
+import useCurrency from '@/hooks/useCurrency'
 
 /**
  * The encoded transaction payload the fees endpoint needs to probe a gas token.
@@ -39,7 +38,7 @@ export const useResolvedGasToken = (
 ): ResolvedGasTokenState => {
   const { safe, safeAddress } = useSafeInfo()
   const chain = useCurrentChain()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   // The tx doesn't exist yet on the Create step. The CGW rejects nonces <= the Safe's current
   // nonce, so probe against the recommended next nonce (the value the tx will actually get when
@@ -57,6 +56,7 @@ export const useResolvedGasToken = (
   }, [safeAddress, safe.chainId, safe.deployed, safe.nonce, safe.txQueuedTag, safe.txHistoryTag])
 
   const probeArg =
+    currency &&
     isPayFromSafeAvailable(chain) &&
     sentTokenAddress &&
     tx &&

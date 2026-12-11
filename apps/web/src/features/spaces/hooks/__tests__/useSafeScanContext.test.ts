@@ -2,6 +2,8 @@ import { renderHook } from '@testing-library/react'
 import useSafeScanContext from '../useSafeScanContext'
 import type { SelectedSafe, SpaceSafeEntry } from '../../components/SecurityHub'
 
+jest.mock('@/hooks/useCurrency')
+
 // ── mocks ──────────────────────────────────────────────────────────────
 
 const SAFE_ADDRESS = '0xA77DE01e157f9f57C7c4A326eeE9C4874D0598b6'

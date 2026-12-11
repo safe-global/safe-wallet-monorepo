@@ -3,6 +3,8 @@ import { useSpaceSafeSelectorItems } from '../useSpaceSafeSelectorItems'
 import type { SafeItem } from '@/hooks/safes/useAllSafes'
 import type { MultiChainSafeItem } from '@/hooks/safes/useAllSafesGrouped'
 
+jest.mock('@/hooks/useCurrency')
+
 // ── mocks ──────────────────────────────────────────────────────────────
 
 jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({

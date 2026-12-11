@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useGetSafeOverviewQuery } from '@/store/api/gateway'
+import useCurrency from '@/hooks/useCurrency'
 import { useIsWalletProposerOfSafe } from '../../hooks/useIsWalletProposerOfSafe'
 import { usePolicyDetailsBase, type PolicyDetailsBase } from '../../hooks/usePolicyDetailsBase'
 import { getAllowlistRowRecipients } from '../../utils/allowlistIslands'
@@ -46,8 +47,10 @@ export const useAllowlistDetails = (policy: ActiveAllowlistPolicy, policies: Pol
     return count
   }, [policy.spendingLimitsCovered, policies, chainId, safeAddress])
 
+  const currency = useCurrency()
+  const isReadingSignatures = !!(policy.scheduledChange || policy.awaitingGuardRemoval)
   const { currentData: safeOverview } = useGetSafeOverviewQuery(
-    policy.scheduledChange || policy.awaitingGuardRemoval ? { chainId, safeAddress } : skipToken,
+    isReadingSignatures && currency ? { chainId, safeAddress, currency } : skipToken,
   )
   const signatures = safeOverview
     ? { threshold: safeOverview.threshold, owners: safeOverview.owners.length }

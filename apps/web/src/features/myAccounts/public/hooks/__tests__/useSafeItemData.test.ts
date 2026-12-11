@@ -8,6 +8,8 @@ import type { RootState } from '@/store'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import * as slices from '@/store/api/gateway'
 
+jest.mock('@/hooks/useCurrency')
+
 const mockChain = chainBuilder().with({ chainId: '1' }).build()
 
 jest.mock('@/hooks/useChains', () => ({

@@ -4,10 +4,10 @@ import type { AllOwnedSafes } from '@safe-global/store/gateway/types'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import useWallet from '@/hooks/wallets/useWallet'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
+import useCurrency from '@/hooks/useCurrency'
 
 type SpaceSafeRef = Pick<SafeItem, 'chainId' | 'address'>
 
@@ -24,12 +24,12 @@ type SpaceSafeRef = Pick<SafeItem, 'chainId' | 'address'>
  *   and `isOwnershipResolved` for skeleton states.
  */
 export const useSpaceSafeOverviews = (spaceSafeItems: SpaceSafeRef[]) => {
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { address: wallet = '' } = useWallet() || {}
   const undeployedSafes = useAppSelector(selectUndeployedSafes)
 
   const { data: overviews } = useGetMultipleSafeOverviewsQuery(
-    spaceSafeItems.length > 0 ? { safes: spaceSafeItems, currency } : skipToken,
+    spaceSafeItems.length > 0 && currency ? { safes: spaceSafeItems, currency } : skipToken,
   )
 
   const ownedByChain = useMemo<AllOwnedSafes>(() => {

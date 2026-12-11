@@ -12,6 +12,8 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/positions', () => ({
   usePositionsGetPositionsV1Query: jest.fn(),
 }))
 jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn(), useChain: jest.fn() }))
+const mockUseCurrency = jest.fn()
+jest.mock('@/hooks/useCurrency', () => ({ __esModule: true, default: () => mockUseCurrency() }))
 
 const mockUseTotalBalances = jest.requireMock('@safe-global/utils/hooks/useTotalBalances').default as jest.Mock
 const mockUsePositionsQuery = jest.requireMock('@safe-global/store/gateway/AUTO_GENERATED/positions')
@@ -53,6 +55,7 @@ describe('useSafeAssets', () => {
     mockUseTotalBalances.mockReturnValue({ data: undefined, loading: true, isFetching: true, refetch: jest.fn() })
     mockUsePositionsQuery.mockReturnValue({ currentData: undefined, isLoading: false, isFetching: false })
     mockUseChains.mockReturnValue({ configs: [], loading: false })
+    mockUseCurrency.mockReturnValue('usd')
   })
 
   it('reads the trusted token list on a chain with the portfolio endpoint and a default token list', () => {
@@ -110,6 +113,31 @@ describe('useSafeAssets', () => {
     renderUseSafeAssets(address)
 
     expect(mockUseTotalBalances).toHaveBeenCalledWith(expect.objectContaining({ trusted: undefined }))
+  })
+
+  it('reads the balances and the positions in the Workspace currency, not the user setting', () => {
+    mockUseChain.mockReturnValue(chainWith(FEATURES.POSITIONS))
+    mockUseCurrency.mockReturnValue('eur')
+
+    renderUseSafeAssets(address)
+
+    expect(mockUseTotalBalances).toHaveBeenCalledWith(expect.objectContaining({ currency: 'eur', skip: false }))
+    expect(mockUsePositionsQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ fiatCode: 'eur' }),
+      expect.objectContaining({ skip: false }),
+    )
+  })
+
+  it('reads nothing and stays loading until the currency is known', () => {
+    mockUseChain.mockReturnValue(chainWith(FEATURES.POSITIONS))
+    mockUseCurrency.mockReturnValue(undefined)
+    mockUseTotalBalances.mockReturnValue({ data: undefined, loading: false, isFetching: false, refetch: jest.fn() })
+
+    const { result } = renderUseSafeAssets(address)
+
+    expect(mockUseTotalBalances).toHaveBeenCalledWith(expect.objectContaining({ skip: true }))
+    expect(mockUsePositionsQuery).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ skip: true }))
+    expect(result.current.isLoading).toBe(true)
   })
 
   it('reads nothing on a chain missing from the loaded chain configs', () => {

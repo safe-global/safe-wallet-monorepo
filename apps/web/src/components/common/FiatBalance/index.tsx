@@ -1,13 +1,12 @@
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import useCurrency from '@/hooks/useCurrency'
 
-/** Renders a raw fiat amount formatted in the user's selected currency. Shared across features. */
+/** A raw fiat amount formatted in the current currency (see useCurrency). */
 const FiatBalance = ({ value }: { value: string | number | undefined }) => {
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
-  if (value === undefined) return null
+  if (value === undefined || !currency) return null
 
   return <Typography variant="paragraph-small-medium">{formatCurrency(value, currency)}</Typography>
 }

@@ -3,9 +3,8 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import useChains from '@/hooks/useChains'
 import useWallet from '@/hooks/wallets/useWallet'
-import { useAppSelector } from '@/store'
 import { useGetMultipleSafeOverviewsQuery, useGetProposerSafesQuery } from '@/store/api/gateway'
-import { selectCurrency } from '@/store/settingsSlice'
+import useCurrency from '@/hooks/useCurrency'
 
 type SafeRef = Pick<SafeItem, 'chainId' | 'address'>
 
@@ -14,12 +13,12 @@ export const safeKey = (chainId: string, address: string) => `${chainId}:${addre
 // Overview args match `useSpaceSafeOverviews` so they share its cache entry; one delegates request per chain
 export const useSafeRoleQueries = (safes: SafeRef[], { skipProposers = false }: { skipProposers?: boolean } = {}) => {
   const { address: wallet = '' } = useWallet() || {}
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { configs: chains, loading: isChainsLoading } = useChains()
 
   const overviewSafes = useMemo(() => safes.map(({ chainId, address }) => ({ chainId, address })), [safes])
   const overviewsQuery = useGetMultipleSafeOverviewsQuery(
-    overviewSafes.length > 0 ? { safes: overviewSafes, currency } : skipToken,
+    overviewSafes.length > 0 && currency ? { safes: overviewSafes, currency } : skipToken,
   )
 
   const proposerChains = useMemo(() => {

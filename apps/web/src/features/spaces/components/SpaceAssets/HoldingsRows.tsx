@@ -8,8 +8,7 @@ import { FiatChange } from '@safe-global/views/components/balances/AssetsTable/F
 import FiatValue from '@/components/common/FiatValue'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useChains from '@/hooks/useChains'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
+import useCurrency from '@/hooks/useCurrency'
 import { toChainInfos } from '../../utils'
 import type { HoldingsRow } from './utils'
 
@@ -28,7 +27,7 @@ const holdersLabel = (row: HoldingsRow) =>
 /** A row per asset, summed across Safes and networks, with the Safes holding it on hover */
 const HoldingsRows = ({ rows }: { rows: HoldingsRow[] }): ReactElement => {
   const { configs } = useChains()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const getName = useSafeNameResolver()
   const base = positiveTotal(rows.map(({ fiat }) => fiat))
 
@@ -46,8 +45,10 @@ const HoldingsRows = ({ rows }: { rows: HoldingsRow[] }): ReactElement => {
         name: [
           getName(share.safeAddress, share.chainIds[0]) || shortenAddress(share.safeAddress),
           `${formatAmount(share.amount)} ${row.symbol}`,
-          formatCurrency(share.fiat, currency),
-        ].join(' · '),
+          currency && formatCurrency(share.fiat, currency),
+        ]
+          .filter(Boolean)
+          .join(' · '),
       }))}
     />
   )
