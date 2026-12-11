@@ -1,11 +1,17 @@
 import { faker } from '@faker-js/faker'
 import { getAddress, Interface } from 'ethers'
-import { encodeMultiSendData } from '@safe-global/protocol-kit'
+import { decodeMultiSendData, encodeMultiSendData } from '@safe-global/protocol-kit'
+import type * as ProtocolKit from '@safe-global/protocol-kit'
 import { OperationType, type MetaTransactionData, type SafeTransaction } from '@safe-global/types-kit'
-import { getMultiSendCallOnlyDeployments } from '@safe-global/safe-deployments'
+import { getMultiSendCallOnlyDeployments, getMultiSendDeployments } from '@safe-global/safe-deployments'
 import { ERC20__factory, Multi_send__factory } from '@safe-global/utils/types/contracts'
 import { Severity, ThreatStatus } from '@safe-global/utils/features/safe-shield/types'
 import { COW_DEPLOYMENTS, getSwapWithOtherActionsResult, WRAPPED_NATIVE_TOKENS } from '../swapWithOtherActions'
+
+jest.mock('@safe-global/protocol-kit', () => {
+  const actual = jest.requireActual<typeof ProtocolKit>('@safe-global/protocol-kit')
+  return { ...actual, decodeMultiSendData: jest.fn(actual.decodeMultiSendData) }
+})
 
 const ERC20_INTERFACE = ERC20__factory.createInterface()
 const MULTISEND_INTERFACE = Multi_send__factory.createInterface()
@@ -17,6 +23,7 @@ const WRAPPED_NATIVE = WRAPPED_NATIVE_TOKENS[CHAIN_ID]
 const MULTI_SEND_CALL_ONLY = String(
   getMultiSendCallOnlyDeployments({ network: CHAIN_ID, version: '1.4.1' })?.networkAddresses[CHAIN_ID],
 )
+const MULTI_SEND = String(getMultiSendDeployments({ network: CHAIN_ID, version: '1.4.1' })?.networkAddresses[CHAIN_ID])
 const [PRODUCTION, STAGING] = COW_DEPLOYMENTS
 
 const randomAddress = () => getAddress(faker.finance.ethereumAddress())
@@ -102,6 +109,55 @@ describe('getSwapWithOtherActionsResult', () => {
       description:
         'This transaction places a swap order and also contains 2 other actions that may move funds, such as transfers. Review every action before you sign.',
     })
+  })
+
+  it('warns that swap actions could not be verified if the batch decoder fails', () => {
+    const safeTx = batch([presign()])
+    jest.mocked(decodeMultiSendData).mockImplementationOnce(() => {
+      throw new Error('Batch decoding failed')
+    })
+
+    const result = check(safeTx)
+
+    expect(result).toMatchObject({
+      severity: Severity.WARN,
+      type: ThreatStatus.SWAP_WITH_OTHER_ACTIONS,
+      title: 'Swap actions could not be verified',
+    })
+  })
+
+  it('counts actions alongside an order in a decoded nested batch', () => {
+    const order = presign()
+    const safeTx = batch([order], OperationType.DelegateCall, MULTI_SEND)
+    const innerBatch = batch([], OperationType.DelegateCall, MULTI_SEND_CALL_ONLY).data
+    jest.mocked(decodeMultiSendData).mockReturnValueOnce([nativeTransfer(), innerBatch]).mockReturnValueOnce([order])
+
+    const result = check(safeTx)
+
+    expect(result?.description).toContain('1 other action ')
+  })
+
+  it('does not expand a delegate call from MultiSendCallOnly', () => {
+    const order = presign()
+    const safeTx = batch([order])
+    const innerBatch = batch([], OperationType.DelegateCall, MULTI_SEND).data
+    jest.mocked(decodeMultiSendData).mockReturnValueOnce([innerBatch])
+
+    const result = check(safeTx)
+
+    expect(result).toBeUndefined()
+  })
+
+  it('warns that swap actions could not be verified when the batch nesting limit is reached', () => {
+    const safeTx = batch([presign()], OperationType.DelegateCall, MULTI_SEND)
+    const innerBatch = batch([], OperationType.DelegateCall, MULTI_SEND).data
+
+    jest.mocked(decodeMultiSendData).withImplementation(
+      () => [innerBatch],
+      () => {
+        expect(check(safeTx)?.title).toBe('Swap actions could not be verified')
+      },
+    )
   })
 
   it('counts a second presignature', () => {

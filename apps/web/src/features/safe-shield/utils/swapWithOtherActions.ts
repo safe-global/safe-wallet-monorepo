@@ -41,9 +41,11 @@ export const WRAPPED_NATIVE_TOKENS: Record<string, string> = {
 const PRE_SIGN_SELECTOR = id('setPreSignature(bytes,bool)').slice(0, 10)
 const WRAP_SELECTOR = id('deposit()').slice(0, 10)
 const SETTLEMENT_INTERFACE = new Interface(['function setPreSignature(bytes orderUid, bool signed)'])
+const MAX_MULTISEND_DEPTH = 4
 
 type CowDeployment = (typeof COW_DEPLOYMENTS)[number]
 type Call = { to: string; value: string; data: string; operation?: OperationType }
+type MultiSendKind = 'full' | 'callOnly'
 
 export type SwapWithOtherActionsResult = AnalysisResult<ThreatStatus.SWAP_WITH_OTHER_ACTIONS>
 
@@ -80,9 +82,16 @@ const isWrapOfNativeToken = (call: Call, chainId: string): boolean => {
   return getSelector(call.data) === WRAP_SELECTOR && isSameAddress(call.to, wrappedNativeToken)
 }
 
-const isOfficialMultiSend = (address: string, chainId: string): boolean =>
-  hasMatchingDeployment(getMultiSendCallOnlyDeployments, address, chainId, TRUSTED_DEPLOYMENT_VERSIONS) ||
-  hasMatchingDeployment(getMultiSendDeployments, address, chainId, TRUSTED_DEPLOYMENT_VERSIONS)
+const getMultiSendKind = (call: Call, chainId: string): MultiSendKind | undefined => {
+  if (call.operation !== OperationType.DelegateCall || !isMultiSendCalldata(getSelector(call.data))) return undefined
+
+  if (hasMatchingDeployment(getMultiSendCallOnlyDeployments, call.to, chainId, TRUSTED_DEPLOYMENT_VERSIONS)) {
+    return 'callOnly'
+  }
+  if (hasMatchingDeployment(getMultiSendDeployments, call.to, chainId, TRUSTED_DEPLOYMENT_VERSIONS)) {
+    return 'full'
+  }
+}
 
 const decodeBatch = (data: string): Call[] | undefined => {
   try {
@@ -92,19 +101,36 @@ const decodeBatch = (data: string): Call[] | undefined => {
   }
 }
 
-/**
- * The calls the transaction executes, and the calls to look for a presignature in. A MultiSend payload only runs as a
- * batch when an official MultiSend is delegate called; otherwise it counts as a single call, even with a presignature.
- */
+const getBatchCalls = (data: string, chainId: string, kind: MultiSendKind, depth = 1): Call[] | undefined => {
+  if (depth > MAX_MULTISEND_DEPTH) return undefined
+
+  const calls = decodeBatch(data)
+  if (!calls || kind === 'callOnly') return calls
+
+  const expanded: Call[] = []
+  for (const call of calls) {
+    const childKind = getMultiSendKind(call, chainId)
+    if (!childKind) {
+      expanded.push(call)
+      continue
+    }
+
+    const children = getBatchCalls(call.data, chainId, childKind, depth + 1)
+    if (!children) return undefined
+    for (const child of children) expanded.push(child)
+  }
+  return expanded
+}
+
 const getCalls = (safeTx: SafeTransaction, chainId: string): { executed: Call[]; inspected: Call[] } | undefined => {
   const { to, value, data, operation } = safeTx.data
-  const outer = [{ to, value, data, operation }]
-  if (!isMultiSendCalldata(data)) return { executed: outer, inspected: outer }
+  const outer = { to, value, data, operation }
+  if (!isMultiSendCalldata(getSelector(data))) return { executed: [outer], inspected: [outer] }
 
-  const inner = decodeBatch(data)
+  const kind = getMultiSendKind(outer, chainId)
+  const inner = kind ? getBatchCalls(data, chainId, kind) : decodeBatch(data)
   if (!inner) return undefined
-  const isBatch = operation === OperationType.DelegateCall && isOfficialMultiSend(to, chainId)
-  return { executed: isBatch ? inner : outer, inspected: inner }
+  return { executed: kind ? inner : [outer], inspected: inner }
 }
 
 const countCallsOutsideOrder = (calls: Call[], chainId: string): number => {
@@ -121,11 +147,6 @@ const countCallsOutsideOrder = (calls: Call[], chainId: string): number => {
   }).length
 }
 
-/**
- * Flags a transaction that presigns a CoW swap order and also contains calls that are not part of placing it.
- * Part of the order are a single presignature sent to a CoW Settlement contract, approvals to the VaultRelayer
- * of the same deployment and wraps of the chain's native token. Everything else counts as another action.
- */
 export const getSwapWithOtherActionsResult = (
   safeTx: SafeTransaction | undefined,
   chainId: string,
@@ -133,7 +154,16 @@ export const getSwapWithOtherActionsResult = (
   if (!safeTx?.data.data || !safeTx.data.data.toLowerCase().includes(PRE_SIGN_SELECTOR.slice(2))) return undefined
 
   const calls = getCalls(safeTx, chainId)
-  if (!calls?.inspected.some((call) => decodePresignature(call)?.signed)) return undefined
+  if (!calls) {
+    return {
+      severity: Severity.WARN,
+      type: ThreatStatus.SWAP_WITH_OTHER_ACTIONS,
+      title: 'Swap actions could not be verified',
+      description:
+        'This batch may contain a swap order. Safe Shield could not verify all its actions. Review the full batch before you sign.',
+    }
+  }
+  if (!calls.inspected.some((call) => decodePresignature(call)?.signed)) return undefined
 
   const otherActions = countCallsOutsideOrder(calls.executed, chainId)
   if (otherActions === 0) return undefined
