@@ -10,7 +10,8 @@ import { useAppSelector } from '@/store'
 import { selectCurrency } from '@/store/settingsSlice'
 import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
-import useBalances from '@/hooks/useBalances'
+import { useTrustedTokenBalances } from '@/hooks/loadables/useTrustedTokenBalances'
+import { initialBalancesState } from '@safe-global/utils/hooks/portfolioBalances'
 import useGasLimit from '@/hooks/useGasLimit'
 import useGasPrice from '@/hooks/useGasPrice'
 import { usePayFromSafeFeePreview } from './usePayFromSafeFeePreview'
@@ -80,7 +81,9 @@ export const useFeesPreview = ({
   const { isProposing } = useContext(TxFlowContext)
   const { safe, safeAddress } = useSafeInfo()
   const chain = useCurrentChain()
-  const { balances, loaded: balancesLoaded } = useBalances()
+  const [trustedBalances] = useTrustedTokenBalances()
+  const balances = trustedBalances ?? initialBalancesState
+  const balancesLoaded = !!trustedBalances
   const currency = useAppSelector(selectCurrency)
 
   const nativeSymbol = chain?.nativeCurrency.symbol ?? 'ETH'

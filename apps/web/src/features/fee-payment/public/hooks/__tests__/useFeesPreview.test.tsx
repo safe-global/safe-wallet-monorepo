@@ -9,7 +9,7 @@ import * as useGasLimitModule from '@/hooks/useGasLimit'
 import * as useGasPriceModule from '@/hooks/useGasPrice'
 import * as useChainsModule from '@/hooks/useChains'
 import * as useSafeInfoModule from '@/hooks/useSafeInfo'
-import * as useBalancesModule from '@/hooks/useBalances'
+import * as useTrustedTokenBalancesModule from '@/hooks/loadables/useTrustedTokenBalances'
 import * as useGasTokenCandidatesModule from '../../../hooks/useGasTokenCandidates'
 import * as gatewayApi from '@/store/api/gateway'
 import { chainBuilder } from '@/tests/builders/chains'
@@ -73,11 +73,10 @@ const erc20SafeTx = buildSafeTx({
   data: WETH_TRANSFER_CALLDATA,
 })
 
-const buildBalances = (items: unknown[] = []): ReturnType<typeof useBalancesModule.default> => ({
-  balances: { fiatTotal: '1000', items: items as never },
-  loaded: true,
-  loading: false,
-})
+const mockTrustedBalances = (items: unknown[] | undefined, error?: Error) =>
+  jest
+    .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
+    .mockReturnValue([items ? { fiatTotal: '1000', items: items as never } : undefined, error, !items && !error])
 
 const nativeBalance = {
   balance: '1000000000000000000',
@@ -210,7 +209,7 @@ describe('useFeesPreview', () => {
       safeLoaded: true,
       safeLoading: false,
     })
-    jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([nativeBalance, wethBalance]))
+    mockTrustedBalances([nativeBalance, wethBalance])
     jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
@@ -769,29 +768,45 @@ describe('useFeesPreview', () => {
       })
 
       it('cannot when it holds the amount sent but not the fee', () => {
-        jest
-          .spyOn(useBalancesModule, 'default')
-          .mockReturnValue(buildBalances([{ ...nativeBalance, balance: '100000000000000' }]))
+        mockTrustedBalances([{ ...nativeBalance, balance: '100000000000000' }])
 
         expect(render().result.current.safeHasEnoughGas).toBe(false)
       })
 
       it('cannot when it holds none of the gas token', () => {
-        jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([]))
+        mockTrustedBalances([])
 
         expect(render().result.current.safeHasEnoughGas).toBe(false)
       })
 
+      it('can on Polygon, reading the native token from the Transaction Service balances', () => {
+        // As the Transaction Service returns them on Polygon: the native token at the zero address, and POL
+        // again as an ERC-20 at 0x…1010. The portfolio has only the second, which is why the hook doesn't read it.
+        mockTrustedBalances([
+          { ...nativeBalance, tokenInfo: { ...nativeBalance.tokenInfo, symbol: 'MATIC', name: 'Matic' } },
+          {
+            ...nativeBalance,
+            tokenInfo: {
+              ...nativeBalance.tokenInfo,
+              address: '0x0000000000000000000000000000000000001010',
+              type: 'ERC20',
+              symbol: 'POL',
+              name: 'POL',
+            },
+          },
+        ])
+
+        expect(render().result.current.safeHasEnoughGas).toBe(true)
+      })
+
       it('is unknown while the balances load', () => {
-        jest.spyOn(useBalancesModule, 'default').mockReturnValue({ ...buildBalances([]), loaded: false, loading: true })
+        mockTrustedBalances(undefined)
 
         expect(render().result.current.safeHasEnoughGas).toBeUndefined()
       })
 
       it('is unknown when the balances fail to load', () => {
-        jest
-          .spyOn(useBalancesModule, 'default')
-          .mockReturnValue({ ...buildBalances([]), loaded: false, loading: false, error: 'Failed to fetch' })
+        mockTrustedBalances(undefined, new Error('Failed to fetch'))
 
         expect(render().result.current.safeHasEnoughGas).toBeUndefined()
       })
