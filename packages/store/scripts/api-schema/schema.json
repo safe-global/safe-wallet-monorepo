@@ -4534,13 +4534,13 @@
             "description": "A note was sent and the Space has no workspace_notes entitlement. The body carries `{ code: \"FEATURE_NOT_GRANTED\", feature }`"
           },
           "403": {
-            "description": "Not a member of this Space, the Safe (the child Safe of a nested proposal) is not in it, or a note was sent and Workspace notes are not available on this chain"
+            "description": "Not a member of this Space, the Safe (the child Safe of a nested proposal) is not in it, the parent Safe of a nested proposal does not own the child, or a note was sent and Workspace notes are not available on this chain"
           },
           "404": {
             "description": "Space not found"
           },
           "409": {
-            "description": "The transaction already has a Workspace note"
+            "description": "The transaction already has a Workspace note, or already exists: a note is written only with the proposal that creates its transaction"
           },
           "422": {
             "description": "Invalid proposal, note or address, or a nested proposal not approved with `approveHash`"
@@ -4745,6 +4745,9 @@
           "401": {
             "description": "Authentication required"
           },
+          "402": {
+            "description": "The Space has no policies entitlement; nothing is stored. The body carries `{ code: \"FEATURE_NOT_GRANTED\", feature }`"
+          },
           "403": {
             "description": "Access forbidden - user is not a member of this space, or the Safe is not in it"
           },
@@ -4926,7 +4929,7 @@
             "name": "types",
             "required": true,
             "in": "query",
-            "description": "The policy types to report, comma-separated. `spending-limit` returns queued AllowanceModule changes. A guard type (`allow`, `deny`, `cosigner`, `erc20-transfer`, `multisend`, `native-transfer`) returns the delayed `SafePolicyGuard` configurations that may set a policy of that type. `proposer` and `recovery` return none.",
+            "description": "The policy types to report, comma-separated. `spending-limit` returns queued AllowanceModule changes. A guard type (`allow`, `deny`, `cosigner`, `erc20-transfer`, `multisend`, `native-transfer`) returns the delayed `SafePolicyGuard` configurations that may set a policy of that type, each followed by its queued cancel if there is one. `proposer` and `recovery` return none.",
             "schema": {
               "type": "array",
               "items": {
@@ -4980,6 +4983,9 @@
                       },
                       {
                         "$ref": "#/components/schemas/PendingDelayedGuardPoliciesDto"
+                      },
+                      {
+                        "$ref": "#/components/schemas/PendingGuardPoliciesCancellationDto"
                       }
                     ],
                     "discriminator": {
@@ -4988,7 +4994,8 @@
                         "queued-transaction": "#/components/schemas/PendingPolicyDto",
                         "guard-installation": "#/components/schemas/PendingGuardInstallationDto",
                         "immediate-guard-policies": "#/components/schemas/PendingImmediateGuardPoliciesDto",
-                        "delayed-guard-policies": "#/components/schemas/PendingDelayedGuardPoliciesDto"
+                        "delayed-guard-policies": "#/components/schemas/PendingDelayedGuardPoliciesDto",
+                        "guard-policies-cancellation": "#/components/schemas/PendingGuardPoliciesCancellationDto"
                       }
                     }
                   }
@@ -8729,7 +8736,7 @@
   "info": {
     "title": "Safe Client Gateway",
     "description": "",
-    "version": "main-9609e28",
+    "version": "main-865a79c",
     "contact": {}
   },
   "tags": [],
@@ -17705,6 +17712,57 @@
           "expiresAt",
           "transaction",
           "createdAt"
+        ]
+      },
+      "PendingGuardPoliciesCancellationDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "guard-policies-cancellation"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in-signing",
+              "ready"
+            ],
+            "description": "in-signing: invalidateRoot is queued and collecting signatures. ready: invalidateRoot is signed and can execute; no delay applies."
+          },
+          "safe": {
+            "description": "The Safe the transaction is queued on",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SafeRefDto"
+              }
+            ]
+          },
+          "guard": {
+            "type": "string",
+            "description": "The SafePolicyGuard of the root"
+          },
+          "root": {
+            "type": "string",
+            "description": "The root being cancelled. The change it stops is the delayed-guard-policies item with the same guard and root; compare the nonces of both transactions to tell which can execute."
+          },
+          "transaction": {
+            "description": "The queued cancel transaction. One cancel can cover several roots, so items can share it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PendingTransactionDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "status",
+          "safe",
+          "guard",
+          "root",
+          "transaction"
         ]
       },
       "SurveyOptionDto": {
