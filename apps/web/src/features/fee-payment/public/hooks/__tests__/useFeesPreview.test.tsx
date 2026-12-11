@@ -721,6 +721,88 @@ describe('useFeesPreview', () => {
       expect(previewSpy.mock.calls.at(-1)?.[0]).toBe(skipToken)
     })
 
+    describe('a locked ERC-20 fee token the Safe no longer holds', () => {
+      const USDC_ADDRESS = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
+      // 123,830 base units: 0.12383 USDC. Read with 18 decimals it would be dust.
+      const signedUsdcSafeTx = buildSafeTx(
+        {
+          to: mockSafe.address.value,
+          value: '100000000000000',
+          data: '0x',
+          safeTxGas: '43644',
+          baseGas: '80186',
+          gasPrice: '1',
+          gasToken: USDC_ADDRESS,
+          refundReceiver: '0xc918e75504D1B0c741Eb4236B72Dae7A52401E95',
+        },
+        new Map([['0xSigner', {}]]),
+      )
+
+      const withTxDetails = (gasTokenInfo: unknown) => {
+        const SafeTxWrapper = withSafeTx(signedUsdcSafeTx)
+        const TxDetailsWrapper = ({ children }: { children: ReactNode }) => (
+          <TxFlowContext.Provider
+            value={{
+              ...initialContext,
+              txDetails: { detailedExecutionInfo: { type: 'MULTISIG', gasTokenInfo } } as never,
+            }}
+          >
+            <SafeTxWrapper>{children}</SafeTxWrapper>
+          </TxFlowContext.Provider>
+        )
+        return TxDetailsWrapper
+      }
+
+      beforeEach(() => {
+        // The Safe's USDC went to 0, so the balances no longer list it
+        jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([nativeBalance]))
+      })
+
+      it('keeps the symbol and decimals from the transaction details', () => {
+        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+        const usdcInfo = {
+          address: USDC_ADDRESS,
+          decimals: 6,
+          logoUri: 'https://usdc.logo',
+          name: 'USD Coin',
+          symbol: 'USDC',
+          type: 'ERC20',
+        }
+
+        const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+          wrapper: withTxDetails(usdcInfo),
+        })
+
+        expect(result.current.availableGasTokens).toEqual([expect.objectContaining({ symbol: 'USDC', decimals: 6 })])
+        expect(result.current.gasFee.currency).toBe('USDC')
+        expect(result.current.gasFee.amount).toBe('0.12383')
+        // No balance, so no price: no fiat rather than $0.00
+        expect(result.current.gasFee.fiatAmount).toBeUndefined()
+        expect(result.current.safeHasEnoughGas).toBe(false)
+        expect(result.current.totalOutgoing?.fees).toEqual(
+          expect.objectContaining({ currency: 'USDC', amount: '0.12383' }),
+        )
+      })
+
+      it('ignores token info for another token', () => {
+        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+        const otherInfo = {
+          address: WETH_ADDRESS,
+          decimals: 18,
+          logoUri: '',
+          name: 'Wrapped Ether',
+          symbol: 'WETH',
+          type: 'ERC20',
+        }
+
+        const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
+          wrapper: withTxDetails(otherInfo),
+        })
+
+        expect(result.current.gasFee.currency).toBe('')
+      })
+    })
+
     it('derives gasFee amount + fiat from the signed safeTx.data (not CGW)', () => {
       jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
       const lockedSafeTx = buildSafeTx(
