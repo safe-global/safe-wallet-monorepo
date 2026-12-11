@@ -19,6 +19,12 @@ export const useQueueTxDrawerUrl = (): {
     routerRef.current = router
   }, [router])
 
+  // Whether the open drawer added its own history entry, which closing can then step back over
+  const pushedRef = useRef(false)
+  useLayoutEffect(() => {
+    if (!txId) pushedRef.current = false
+  }, [txId])
+
   const setTx = useCallback((next: string | undefined, navigate: 'push' | 'replace') => {
     const current = routerRef.current
     const { [TX_QUERY_PARAM]: _current, ...query } = current.query
@@ -29,9 +35,22 @@ export const useQueueTxDrawerUrl = (): {
     )
   }, [])
 
-  // Opening pushes an entry so Back closes the drawer; closing replaces so the drawer leaves no extra entry behind
-  const openTx = useCallback((next: string) => setTx(next, 'push'), [setTx])
-  const closeTx = useCallback(() => setTx(undefined, 'replace'), [setTx])
+  // One entry per visit: opening pushes, moving between transactions replaces
+  const openTx = useCallback(
+    (next: string) => {
+      const isOpen = Boolean(routerRef.current.query[TX_QUERY_PARAM])
+      if (!isOpen) pushedRef.current = true
+      setTx(next, isOpen ? 'replace' : 'push')
+    },
+    [setTx],
+  )
+
+  // Stepping back removes the entry opening pushed; a drawer opened by a link has none, so it replaces
+  const closeTx = useCallback(() => {
+    if (!pushedRef.current) return setTx(undefined, 'replace')
+    pushedRef.current = false
+    routerRef.current.back()
+  }, [setTx])
 
   return { txId, openTx, closeTx }
 }
