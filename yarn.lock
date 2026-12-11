@@ -12944,9 +12944,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reduxjs/toolkit@npm:^2.11.0":
-  version: 2.11.0
-  resolution: "@reduxjs/toolkit@npm:2.11.0"
+"@reduxjs/toolkit@npm:~2.13.0":
+  version: 2.13.0
+  resolution: "@reduxjs/toolkit@npm:2.13.0"
   dependencies:
     "@standard-schema/spec": "npm:^1.0.0"
     "@standard-schema/utils": "npm:^0.3.0"
@@ -12962,7 +12962,7 @@ __metadata:
       optional: true
     react-redux:
       optional: true
-  checksum: 10/99f32cc627ea0204549ec4b93436eefa1dbf6d4f095dc3beb4010bcc1962e62f4f0ad2f7b295544e764c96d3ad24c5b16aa4b3f5bdef459a6f5abbf4b07ebb01
+  checksum: 10/0717fa56e5b11df6598a33ffd55169e5c7414234bc50a2059349808ac9f08eaeffa640af9290b03b78d306c6566d0c78a507c6c089f8842f51dfb166757d5759
   languageName: node
   linkType: hard
 
@@ -13767,7 +13767,7 @@ __metadata:
     "@react-navigation/elements": "npm:^2.9.10"
     "@react-navigation/native": "npm:^7.1.28"
     "@react-navigation/native-stack": "npm:^7.14.4"
-    "@reduxjs/toolkit": "npm:^2.11.0"
+    "@reduxjs/toolkit": "npm:~2.13.0"
     "@reown/appkit-ethers-react-native": "npm:^2.0.3"
     "@reown/appkit-react-native": "npm:^2.0.3"
     "@reown/walletkit": "npm:1.2.8"
@@ -14350,7 +14350,7 @@ __metadata:
     "@next/third-parties": "npm:^16.5.0"
     "@openzeppelin/contracts": "npm:^4.9.6"
     "@playwright/test": "npm:^1.65.0"
-    "@reduxjs/toolkit": "npm:^2.11.0"
+    "@reduxjs/toolkit": "npm:~2.13.0"
     "@reown/walletkit": "npm:1.2.8"
     "@safe-global/api-kit": "npm:^5.0.2"
     "@safe-global/protocol-kit": "npm:^8.0.13"
