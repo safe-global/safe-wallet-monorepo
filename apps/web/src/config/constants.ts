@@ -118,6 +118,7 @@ export const MIXPANEL_TOKEN = IS_PRODUCTION ? PROD_MIXPANEL_TOKEN : STAGING_MIXP
 
 // Support chat (Pylon)
 export const SUPPORT_CHAT_ALIAS_DOMAIN = process.env.NEXT_PUBLIC_SUPPORT_CHAT_ALIAS_DOMAIN || 'anon.safe.global'
+export const AUTHENTICATED_SUPPORT_ENABLED = process.env.NEXT_PUBLIC_AUTHENTICATED_SUPPORT === 'true'
 export const SUPPORT_CHAT_URL = process.env.NEXT_PUBLIC_PYLON_CHAT_URL || 'https://safe-support.vercel.app/chat'
 export const SUPPORT_CHAT_ALLOWED_PARENTS =
   process.env.NEXT_PUBLIC_SUPPORT_CHAT_ALLOWED_PARENTS ||

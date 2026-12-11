@@ -6,6 +6,7 @@ import type { CombinedState } from '@reduxjs/toolkit/query'
 
 // Export these route patterns for use in platform-specific code
 export const CREDENTIAL_ROUTES = [
+  /\/v1\/support\//,
   /\/v1\/users/,
   /\/v1\/spaces/,
   /\/v1\/billing/,
