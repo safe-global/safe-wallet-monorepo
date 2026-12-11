@@ -3,20 +3,15 @@ import { useWcReviewAbandon } from '../useWcReviewAbandon'
 import { markReviewAbandoned } from '../../store/walletKitSlice'
 
 const HASH = '0xabc'
-const NAV_ACTION = { type: 'POP' }
-
 // Capture usePreventRemove's args so the test can drive the back-out callback.
 let mockPreventArg: boolean | undefined
-let mockPreventCb: ((options: { data: { action: unknown } }) => void) | undefined
+let mockPreventCb: ((options: { repeat: () => void }) => void) | undefined
 jest.mock('expo-router/react-navigation', () => ({
-  usePreventRemove: (prevent: boolean, cb: (options: { data: { action: unknown } }) => void) => {
+  usePreventRemove: (prevent: boolean, cb: (options: { repeat: () => void }) => void) => {
     mockPreventArg = prevent
     mockPreventCb = cb
   },
 }))
-
-const mockNavDispatch = jest.fn()
-jest.mock('expo-router', () => ({ useNavigation: () => ({ dispatch: mockNavDispatch }) }))
 
 const mockDispatch = jest.fn()
 let mockOutstanding: unknown
@@ -49,13 +44,14 @@ describe('useWcReviewAbandon', () => {
     expect(mockPreventArg).toBe(false)
   })
 
-  it('dispatches markReviewAbandoned and re-dispatches the nav action on back-out', () => {
+  it('dispatches markReviewAbandoned and repeats the blocked navigation on back-out', () => {
     mockOutstanding = { topic: 't', id: 1 }
     renderHook(() => useWcReviewAbandon(HASH))
+    const repeat = jest.fn()
 
-    mockPreventCb?.({ data: { action: NAV_ACTION } })
+    mockPreventCb?.({ repeat })
 
     expect(mockDispatch).toHaveBeenCalledWith(markReviewAbandoned({ safeTxHash: HASH }))
-    expect(mockNavDispatch).toHaveBeenCalledWith(NAV_ACTION)
+    expect(repeat).toHaveBeenCalledTimes(1)
   })
 })
