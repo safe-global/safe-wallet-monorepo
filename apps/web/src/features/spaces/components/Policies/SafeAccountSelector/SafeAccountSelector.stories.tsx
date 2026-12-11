@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { mswLoader } from 'msw-storybook-addon'
-import { fn } from 'storybook/test'
+import { fn, screen, userEvent, within } from 'storybook/test'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import SafeAccountSelector from './index'
 import { buildSafeAccountId, groupSafeAccounts } from './utils'
@@ -10,6 +10,8 @@ import type {
   SafeAccountEntry,
   SafeAccountOption,
 } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
+import { NESTED_SAFES_NOTICE_TITLE } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/constants'
+import NestedSafesNoticeDescription from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/NestedSafesNoticeDescription'
 
 // Ids the story fixtures serve, so the chain logos resolve.
 const ETHEREUM = '1'
@@ -223,4 +225,13 @@ export const Disabled: Story = {
 
 export const WithValidationError: Story = {
   args: { errorMessage: 'Select a Safe Account' },
+}
+
+/** Opened in the allowlist flow: the notice says why Nested Safe accounts aren't listed. */
+export const WithNestedSafesNotice: Story = {
+  args: { notice: { title: NESTED_SAFES_NOTICE_TITLE, description: <NestedSafesNoticeDescription /> } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('combobox'))
+    await screen.findByTestId('safe-account-selector-notice')
+  },
 }

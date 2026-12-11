@@ -17,6 +17,10 @@ export const POLICY_CHANGE_DELAY = formatPolicyChangeDelay(POLICY_GUARD_DELAY_SE
 
 export const FLOW_SUBTITLE = 'Allowlist'
 
+export const NESTED_SAFES_NOT_SUPPORTED_TEXT =
+  "Nested Safe accounts don't support policies, so they aren't listed here."
+export const NESTED_SAFES_LINK_TEXT = 'What are Nested Safes?'
+
 export const OPEN_APPROVALS_TITLE = 'Your Safe may have open approvals'
 export const OPEN_APPROVALS_DESCRIPTION = 'Make sure to revoke them all before proceeding'
 export const OPEN_APPROVALS_DETAILS_LABEL = 'About open approvals'
