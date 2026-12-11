@@ -68,7 +68,7 @@ jobs:
         uses: $/.github/actions/branch-slug
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
@@ -115,7 +115,7 @@ jobs:
         run: yarn workspace @safe-global/drain-safe build
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ secrets.DRAIN_SAFE_AWS_ROLE }}
           aws-region: ${{ secrets.AWS_REGION }}
