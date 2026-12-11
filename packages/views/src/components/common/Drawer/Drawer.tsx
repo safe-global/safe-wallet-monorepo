@@ -2,51 +2,109 @@ import { useCallback, useMemo, useState, type ReactElement, type ReactNode } fro
 import { X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Sheet, SheetContent } from '@safe-global/views/components/ui/sheet'
+import { useIsMobile } from '@safe-global/views/hooks/use-mobile'
+import { cn } from '@safe-global/views/utils/cn'
 import { DrawerContext } from '@safe-global/views/components/common/Drawer/components/DrawerContext'
 
 export type DrawerProps = {
   open: boolean
   onClose: () => void
   size?: 'md' | 'lg'
+  /** Adds an expand button to the header that fills the screen. Phones are always full screen. */
+  expandable?: boolean
   ariaLabel?: string
   children?: ReactNode
 }
 
-export const Drawer = ({ open, onClose, size = 'md', ariaLabel, children }: DrawerProps): ReactElement => {
+const SAFE_AREA_PADDING =
+  'pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]'
+
+/** Calls `reset` on the next open rather than on close, so the layout holds while the drawer slides out. */
+const useResetOnOpen = (open: boolean, reset: () => void): void => {
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open === wasOpen) return
+  setWasOpen(open)
+  if (open) reset()
+}
+
+const panelLayout = (fullScreen: boolean, size: 'md' | 'lg') =>
+  fullScreen
+    ? { size: 'full' as const, variant: 'default' as const, dataFullScreen: true }
+    : { size, variant: 'floating' as const, dataFullScreen: undefined }
+
+const DrawerFrame = ({ fullScreen, children }: { fullScreen: boolean; children?: ReactNode }): ReactElement => (
+  <div className={cn('flex min-h-0 flex-1 flex-col gap-3 overflow-hidden', fullScreen && SAFE_AREA_PADDING)}>
+    {children}
+  </div>
+)
+
+type FallbackCloseProps = { open: boolean; headerCount: number; onClose: () => void }
+
+const FallbackClose = ({ open, headerCount, onClose }: FallbackCloseProps): ReactElement | null =>
+  open && headerCount === 0 ? (
+    <Button variant="surface" size="icon" onClick={onClose} aria-label="Close" className="absolute top-6 right-6">
+      <X />
+    </Button>
+  ) : null
+
+export const Drawer = ({
+  open,
+  onClose,
+  size = 'md',
+  expandable = false,
+  ariaLabel,
+  children,
+}: DrawerProps): ReactElement => {
+  const isMobile = useIsMobile()
   const [headerCount, setHeaderCount] = useState(0)
+  const [expanded, setExpanded] = useState(false)
+
+  useResetOnOpen(open, () => setExpanded(false))
+
+  const fullScreen = isMobile || expanded
+  const canExpand = expandable && !isMobile
+  const layout = panelLayout(fullScreen, size)
 
   const registerHeader = useCallback(() => {
     setHeaderCount((count) => count + 1)
     return () => setHeaderCount((count) => count - 1)
   }, [])
 
-  const context = useMemo(() => ({ onClose, registerHeader }), [onClose, registerHeader])
+  const toggleFullScreen = useCallback(() => setExpanded((value) => !value), [])
+
+  const context = useMemo(
+    () => ({ onClose, registerHeader, fullScreen, toggleFullScreen: canExpand ? toggleFullScreen : undefined }),
+    [onClose, registerHeader, fullScreen, canExpand, toggleFullScreen],
+  )
 
   return (
     <Sheet
       open={open}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose()
+      onOpenChange={(isOpen, details) => {
+        if (isOpen) return
+        // Escape steps back out of full screen first, then closes
+        if (expanded && details.reason === 'escape-key') {
+          setExpanded(false)
+          return
+        }
+        onClose()
       }}
     >
       <SheetContent
         side="right"
-        size={size}
-        variant="floating"
+        size={layout.size}
+        variant={layout.variant}
         surface="muted"
         padding="none"
         showCloseButton={false}
         aria-label={ariaLabel}
+        data-full-screen={layout.dataFullScreen}
       >
         <DrawerContext.Provider value={context}>
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">{children}</div>
+          <DrawerFrame fullScreen={fullScreen}>{children}</DrawerFrame>
         </DrawerContext.Provider>
 
-        {headerCount === 0 && (
-          <Button variant="surface" size="icon" onClick={onClose} aria-label="Close" className="absolute top-6 right-6">
-            <X />
-          </Button>
-        )}
+        <FallbackClose open={open} headerCount={headerCount} onClose={onClose} />
       </SheetContent>
     </Sheet>
   )
