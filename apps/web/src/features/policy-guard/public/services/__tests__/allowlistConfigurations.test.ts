@@ -61,12 +61,13 @@ describe('allowlistConfigurations', () => {
 
   it('keeps ERC-20 and native configurations in rule order', () => {
     const configurations = buildAllowlistConfigurations(CHAIN_ID, [
-      { tokenAddress: TOKEN, recipients: [ALICE] },
       { tokenAddress: ZERO_ADDRESS, recipients: [BOB] },
+      { tokenAddress: TOKEN, recipients: [ALICE] },
+      { tokenAddress: ZERO_ADDRESS, recipients: [ALICE] },
       { tokenAddress: TOKEN_2, recipients: [BOB] },
     ])
 
-    expect(configurations.map((c) => c.target)).toEqual([TOKEN, BOB, TOKEN_2])
+    expect(configurations.map((c) => c.target)).toEqual([BOB, TOKEN, ALICE, TOKEN_2])
   })
 
   it('throws when a native rule is on a chain without the native policy', () => {
