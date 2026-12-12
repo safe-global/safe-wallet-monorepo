@@ -118,14 +118,13 @@ export type AllowlistPolicyData = {
 }
 
 /** An executed change waiting out the guard's delay. `create`: the allowlist is not enforced until then. */
-// Placeholder: CGW has no field for this yet, so the shape follows the design until the API defines it.
 export type AllowlistScheduledChange = {
   operation: 'create' | 'update' | 'remove'
   /** Unix SECONDS `applyConfiguration` is valid from (CGW `readyAt`). */
   appliesAt: number
   /** Unix SECONDS the apply window closes (CGW `expiresAt`); unset when unknown. */
   expiresAt?: number
-  /** Unix SECONDS the wallet first stored the change (CGW `createdAt`); unset for a root requested elsewhere. */
+  /** Unix SECONDS `requestConfiguration` executed on chain (CGW `requestedAt`); unset until it does. */
   requestedAt?: number
   /** The configuration root the change commits to, which a discard deletes from CGW. */
   root?: string
