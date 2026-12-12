@@ -1,11 +1,17 @@
-import { Contract, getAddress, zeroPadValue } from 'ethers'
+import { AbiCoder, Contract, getAddress, keccak256, toBeHex, zeroPadValue } from 'ethers'
 import type { JourneyEnvironment } from '../fixtures/journey.fixture'
 import { readChain } from './local-provider'
 
 // keccak256("guard_manager.guard.address") and keccak256("module_manager.module_guard.address") of Safe v1.5.0
 const TRANSACTION_GUARD_SLOT = '0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8'
 const MODULE_GUARD_SLOT = '0xb104e0b93118902c651344349b610029d694cfdec91c589c91ebafbcd0289947'
-const GUARD_ABI = ['function rootConfigured(address safe, bytes32 root) view returns (uint256)']
+const GUARD_ABI = [
+  'function rootConfigured(address safe, bytes32 root) view returns (uint256)',
+  'function EXPIRY() view returns (uint256)',
+]
+// SafePolicyGuard keeps `rootConfigured` in this storage slot, as a mapping by Safe and then by root
+const ROOT_CONFIGURED_SLOT = 3
+const EXPIRED_FOR_SECONDS = 3_600
 const ERC20_TRANSFER_POLICY_ABI = [
   'function getRecipientPermission(address policyGuard, address safe, address token, address recipient) view returns (uint8)',
 ]
@@ -36,6 +42,27 @@ export function readConfigurationRequest(
   return readChain(env, async (provider) => {
     const readyAt: bigint = await new Contract(guard, GUARD_ABI, provider).getFunction('rootConfigured')(safe, root)
     return Number(readyAt)
+  })
+}
+
+/** Dates the request of `root` back until it expired an hour ago, as every worker shares the fork's clock; returns its ready time. */
+export function expireConfigurationRequest(
+  env: JourneyEnvironment,
+  { guard, safe, root }: { guard: string; safe: string; root: string },
+): Promise<number> {
+  return readChain(env, async (provider) => {
+    const contract = new Contract(guard, GUARD_ABI, provider)
+    const requested: bigint = await contract.getFunction('rootConfigured')(safe, root)
+    const expiry: bigint = await contract.getFunction('EXPIRY')()
+    const now = Math.floor(Date.now() / 1000)
+    const readyAt = Math.min(Number(requested), now) - Number(expiry) - EXPIRED_FOR_SECONDS
+    const coder = AbiCoder.defaultAbiCoder()
+    const requestsOfSafe = keccak256(coder.encode(['address', 'uint256'], [safe, ROOT_CONFIGURED_SLOT]))
+    const slot = keccak256(coder.encode(['bytes32', 'bytes32'], [root, requestsOfSafe]))
+    await provider.send('anvil_setStorageAt', [guard, slot, toBeHex(readyAt, 32)])
+    const stored: bigint = await contract.getFunction('rootConfigured')(safe, root)
+    if (Number(stored) !== readyAt) throw new Error(`SafePolicyGuard does not keep the request of ${root} in that slot`)
+    return readyAt
   })
 }
 

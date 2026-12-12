@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLazyTransactionsGetTransactionByIdV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TxEvent, txSubscribe } from '@/services/tx/txEvents'
+import { localItem } from '@/services/local-storage/local'
 import type {
   PendingAllowlistPolicy,
   PendingSpendingLimitPolicy,
@@ -16,8 +17,11 @@ export const MAX_HOLD_MS = 30 * 60_000
 
 export type QueuedPolicy = PendingSpendingLimitPolicy | PendingAllowlistPolicy
 
-/** A queued row whose transaction is known to have executed, when that became known, and whether CGW served it since. */
-type ExecutedRow = { policy: QueuedPolicy; since: number; served: boolean }
+/**
+ * A queued row whose transaction is known to have executed, when that became known, and whether CGW served it since.
+ * `restored`: read from the browser's storage, so only as executed as an earlier page load knew.
+ */
+type ExecutedRow = { policy: QueuedPolicy; since: number; served: boolean; restored?: boolean }
 
 /** The executed rows of one space. */
 type ExecutedRows = { resetKey: string | null; byKey: ReadonlyMap<string, ExecutedRow> }
@@ -25,6 +29,22 @@ type ExecutedRows = { resetKey: string | null; byKey: ReadonlyMap<string, Execut
 /** A queued row's transaction: an allowlist row keeps its id across its changes. */
 export const toQueuedRowKey = ({ id, safeTxHash }: Pick<QueuedPolicy, 'id' | 'safeTxHash'>): string =>
   `${id}:${safeTxHash}`
+
+type StoredRow = Pick<ExecutedRow, 'policy' | 'since'>
+
+// A page loaded before CGW serves an executed change finds its row in neither policy list, so the browser keeps it.
+const storedRows = (resetKey: string) => localItem<StoredRow[]>(`executedPolicyRows_${resetKey}`)
+
+const isInHold = ({ since }: StoredRow): boolean => Date.now() - since < MAX_HOLD_MS
+
+const restoreRows = (resetKey: string | null): ExecutedRows => {
+  const stored = (resetKey && storedRows(resetKey).get()) || []
+  const restored = stored
+    .filter(isInHold)
+    .map((row): [string, ExecutedRow] => [toQueuedRowKey(row.policy), { ...row, served: false, restored: true }])
+
+  return { resetKey, byKey: new Map(restored) }
+}
 
 const isListed = (policy: QueuedPolicy, pending: QueuedPolicy[]): boolean =>
   pending.some((next) => toQueuedRowKey(next) === toQueuedRowKey(policy))
@@ -51,9 +71,9 @@ export type ActivatingPolicies = {
 
 type Options = {
   refetch: () => void
-  /** Executed rows belong to one space; a new key drops them. */
+  /** Executed rows belong to one space; a new key swaps them for the rows the browser stored for that space. */
   resetKey: string | null
-  /** False while the policy queries are skipped, so there is nothing to refetch. */
+  /** False until the policy queries have answered: nothing says yet what CGW serves, and there is nothing to refetch. */
   enabled: boolean
   signals?: Pick<QueuedTxSignals, 'executed' | 'failed' | 'leftQueue'>
 }
@@ -68,10 +88,17 @@ export const useActivatingPolicies = (
   active: Policy[],
   { refetch, resetKey, enabled, signals = NO_SIGNALS }: Options,
 ): ActivatingPolicies => {
-  const [executed, setExecuted] = useState<ExecutedRows>({ resetKey, byKey: new Map() })
-  if (executed.resetKey !== resetKey) setExecuted({ resetKey, byKey: new Map() })
+  const [executed, setExecuted] = useState<ExecutedRows>(() => restoreRows(resetKey))
+  if (executed.resetKey !== resetKey) setExecuted(restoreRows(resetKey))
   const [getTransaction] = useLazyTransactionsGetTransactionByIdV1Query()
   const now = usePoliciesClock()
+
+  useEffect(() => {
+    if (!executed.resetKey) return
+    const held = [...executed.byKey.values()].filter((row) => !row.served && isInHold(row))
+    if (held.length === 0) storedRows(executed.resetKey).remove()
+    else storedRows(executed.resetKey).set(held.map(({ policy, since }) => ({ policy, since })))
+  }, [executed])
 
   /** Records rows of the space `forKey` as executed. A row keeps the time it was first recorded, so its hold runs out once. */
   const markExecuted = useCallback((forKey: string | null, rows: QueuedPolicy[]) => {
@@ -86,6 +113,7 @@ export const useActivatingPolicies = (
 
   // A served row stays released: a later change, such as the apply of a request, makes it look unserved again.
   useEffect(() => {
+    if (!enabled) return
     setExecuted((current) => {
       const served = [...current.byKey].filter(
         ([, row]) => !row.served && !isAwaitingServe(row.policy, active, pending),
@@ -95,7 +123,7 @@ export const useActivatingPolicies = (
       served.forEach(([key, row]) => byKey.set(key, { ...row, served: true }))
       return { resetKey: current.resetKey, byKey }
     })
-  }, [executed.byKey, active, pending])
+  }, [enabled, executed.byKey, active, pending])
 
   const forgetFailed = useCallback((isFailed: (txId: string) => boolean) => {
     setExecuted((current) => {
@@ -105,14 +133,39 @@ export const useActivatingPolicies = (
   }, [])
 
   // `unlessDisproved`: only a transaction that CGW reports as deleted rules out execution.
-  const lookUp = useCallback(
-    async (row: QueuedPolicy, unlessDisproved: boolean) => {
+  const isExecuted = useCallback(
+    async (row: QueuedPolicy, unlessDisproved: boolean): Promise<boolean> => {
       const { data, error } = await getTransaction({ chainId: row.safe.chainId, id: getPendingTxId(row) })
       const isDeleted = !!error && 'status' in error && error.status === 404
-      if (data ? data.txStatus === 'SUCCESS' : unlessDisproved && !isDeleted) markExecuted(resetKey, [row])
+      return data ? data.txStatus === 'SUCCESS' : unlessDisproved && !isDeleted
     },
-    [getTransaction, markExecuted, resetKey],
+    [getTransaction],
   )
+
+  const lookUp = useCallback(
+    async (row: QueuedPolicy, unlessDisproved: boolean) => {
+      if (await isExecuted(row, unlessDisproved)) markExecuted(resetKey, [row])
+    },
+    [isExecuted, markExecuted, resetKey],
+  )
+
+  // A restored row's transaction can have failed since, so it is looked up once unless a signal says it still runs.
+  const rechecked = useRef(new Set<string>())
+  useEffect(() => {
+    if (!enabled) return
+    const unchecked = [...executed.byKey].filter(
+      ([key, row]) => row.restored && !rechecked.current.has(`${resetKey}:${key}`),
+    )
+
+    unchecked.forEach(([key, { policy }]) => {
+      rechecked.current.add(`${resetKey}:${key}`)
+      const txId = getPendingTxId(policy)
+      if (signals.executed.has(txId)) return
+      void isExecuted(policy, true).then((isStillExecuted) => {
+        if (!isStillExecuted) forgetFailed((executedTxId) => executedTxId === txId)
+      })
+    })
+  }, [enabled, resetKey, executed.byKey, signals.executed, isExecuted, forgetFailed])
 
   useEffect(() => {
     markExecuted(

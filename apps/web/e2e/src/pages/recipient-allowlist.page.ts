@@ -27,10 +27,20 @@ export class RecipientAllowlistPage {
   readonly rules: Locator
   /** The panel of an allowlist, opened from its table row */
   readonly panel: Locator
+  /** The panel's status tags: the change the allowlist is in, if any, then the status */
+  readonly panelStatus: Locator
   /** The panel's main action: opens the review of the apply, or of the queued transaction while it is signed */
   readonly reviewTransactionButton: Locator
   /** The panel's action while a requested change waits out the guard's delay, offered disabled */
   readonly disabledPanelAction: Locator
+  /** In the panel of the rules in force: opens the review of the removal request */
+  readonly removeButton: Locator
+  /** The panel's action once a removal is applied: opens the review of the transaction that takes the guard off */
+  readonly removeGuardButton: Locator
+  /** The panel's action once a requested change expired */
+  readonly discardButton: Locator
+  /** In the panel of a fully signed transaction that waits for a lower nonce: opens the queue of the Safe */
+  readonly queueLink: Locator
 
   constructor(private readonly page: Page) {
     this.setPolicyButton = page.getByRole('button', { name: 'Set policy: Recipient allowlist' })
@@ -41,8 +51,13 @@ export class RecipientAllowlistPage {
     this.setupCalls = page.getByTestId('allowlist-setup-actions').getByTestId('action-item')
     this.rules = page.getByTestId('allowlist-setup-actions').getByTestId('allowlist-rule')
     this.panel = page.getByRole('dialog', { name: 'Allowlist' })
+    this.panelStatus = this.panel.getByTestId('allowlist-status-tags')
     this.reviewTransactionButton = this.panel.getByRole('button', { name: 'Review transaction' })
     this.disabledPanelAction = this.panel.getByRole('button', { disabled: true })
+    this.removeButton = this.panel.getByRole('button', { name: 'Remove', exact: true })
+    this.removeGuardButton = this.panel.getByRole('button', { name: 'Remove guard', exact: true })
+    this.discardButton = this.panel.getByRole('button', { name: 'Discard', exact: true })
+    this.queueLink = this.panel.getByRole('link', { name: 'Open queue' })
   }
 
   /** Starts the setup from the catalogue tile, through the intro that opens before every setup */
