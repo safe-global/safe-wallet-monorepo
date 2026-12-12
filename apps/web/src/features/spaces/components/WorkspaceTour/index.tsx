@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { useOverlay } from '@/services/overlay-queue/useOverlay'
+import { useAppSelector } from '@/store'
+import { selectCookieBanner } from '@/store/popupSlice'
 import ActiveWorkspaceTour from './ActiveWorkspaceTour'
 import { useCanShowWorkspaceTour } from './hooks/useCanShowWorkspaceTour'
 import { useWorkspaceTourOpen } from './hooks/useWorkspaceTourOpen'
@@ -9,7 +11,9 @@ const WorkspaceTour = () => {
   const canShowTour = useCanShowWorkspaceTour()
   const { isOpen, open, close } = useWorkspaceTourOpen()
   const { markSeen } = useWorkspaceTourVisit(canShowTour, open)
-  const isShown = useOverlay({ kind: 'guide', isDue: canShowTour && isOpen, onShown: markSeen })
+  // The cookie banner is outside the overlay queue and can cover the tour's targets
+  const cookieBanner = useAppSelector(selectCookieBanner)
+  const isShown = useOverlay({ kind: 'guide', isDue: canShowTour && isOpen && !cookieBanner.open, onShown: markSeen })
 
   useEffect(() => {
     if (!canShowTour) close()
