@@ -23,6 +23,7 @@
           "key": {
             "type": "string",
             "pattern": "^[A-Z0-9_]+$",
+            "maxLength": 255,
             "description": "Unique feature key. Matches Feature.key."
           },
           "description": {
@@ -32,8 +33,8 @@
             "description": "Human-readable description. Code is authoritative."
           },
           "scope": {
-            "enum": ["GLOBAL", "PER_CHAIN"],
-            "description": "GLOBAL applies to all chains; PER_CHAIN limits to selected chains."
+            "enum": ["GLOBAL", "PER_CHAIN", "EXCLUDE_CHAINS"],
+            "description": "GLOBAL applies to all chains; PER_CHAIN limits to the chains in defaultChains; EXCLUDE_CHAINS applies to all chains except the chains in defaultChains, also to chains added later."
           },
           "enabled": {
             "type": "boolean",
@@ -43,7 +44,7 @@
             "type": "array",
             "items": { "type": "string", "pattern": "^[0-9]+$" },
             "default": [],
-            "description": "Release-time chain IDs to seed Feature.chains on ADD. Ignored when scope = GLOBAL."
+            "description": "Release-time chain IDs to seed Feature.chains on ADD: the enabled chains for PER_CHAIN, the disabled chains for EXCLUDE_CHAINS. Must be empty when scope = GLOBAL."
           }
         },
         "allOf": [

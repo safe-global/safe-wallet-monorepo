@@ -5,6 +5,7 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import decl from './remote-config.json'
 import schema from './remote-config.schema.json'
 import mobileDecl from '../../mobile/config/remote-config.json'
+import mobileSchema from '../../mobile/config/remote-config.schema.json'
 import testChainFeatures from '../e2e/environment/infra/scripts/cfg_management/test-chain-features.json'
 import releasedWithoutE2e from '../e2e/environment/released-without-e2e.json'
 import { playwrightSpecs } from '../e2e/environment/playwright-specs.mjs'
@@ -62,6 +63,16 @@ describe('WALLET_WEB remote-config declaration', () => {
     const valid = validate(decl)
     expect(validate.errors ?? []).toEqual([])
     expect(valid).toBe(true)
+  })
+
+  it('accepts an EXCLUDE_CHAINS flag that lists the chains where it is off', () => {
+    const validate = new Ajv2020({ allErrors: true }).compile(schema)
+    const flag = { key: 'X', description: 'X', scope: 'EXCLUDE_CHAINS', enabled: true, defaultChains: ['4217'] }
+    expect(validate({ service: 'WALLET_WEB', features: [flag] })).toBe(true)
+  })
+
+  it('uses the same schema as mobile', () => {
+    expect(mobileSchema).toEqual(schema)
   })
 
   it('declares the WALLET_WEB service', () => {
