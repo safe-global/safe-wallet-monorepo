@@ -849,6 +849,13 @@
       "defaultChains": []
     },
     {
+      "key": "SAFE_PRO_PLANS_PAGE",
+      "description": "Plans item in the Safe account sidebar and the Safe Pro plans page for Safes outside a Workspace.",
+      "scope": "GLOBAL",
+      "enabled": false,
+      "defaultChains": []
+    },
+    {
       "key": "POLICIES",
       "description": "Workspace policies page.",
       "scope": "GLOBAL",

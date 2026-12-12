@@ -4,6 +4,7 @@ export const AppRoutes = {
   wc: '/wc',
   swap: '/swap',
   stake: '/stake',
+  safePro: '/safe-pro',
   licenses: '/licenses',
   index: '/',
   imprint: '/imprint',

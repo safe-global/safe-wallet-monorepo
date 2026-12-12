@@ -404,6 +404,12 @@ describe('NavItem', () => {
       expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ entryPoint: 'sidebar' })
     })
 
+    it('starts plan selection from the sidebar when clicking the Safe Pro Plans nav item', () => {
+      render(<NavItem item={{ ...baseItem, href: '/safe-pro', link: { pathname: '/safe-pro', query: {} } }} />)
+      fireEvent.click(screen.getByRole('link'))
+      expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ entryPoint: 'sidebar' })
+    })
+
     it('fires OPEN_EARN_PAGE and SIDEBAR_CLICKED when clicking the Earn nav item', () => {
       const earnItem = { ...baseItem, href: '/earn', link: { pathname: '/earn', query: {} } }
       render(<NavItem item={earnItem} />)

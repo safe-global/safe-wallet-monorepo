@@ -7,7 +7,7 @@ import { cn } from '@safe-global/views/utils/cn'
 import type { TrialFeature } from './planCatalog'
 import type { TrialSize } from './types'
 
-const formatPrice = (amount: number, currency: string): string =>
+export const formatPrice = (amount: number, currency: string): string =>
   new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
 
 const freeLabel = (trialPeriodDays: number | null): string =>

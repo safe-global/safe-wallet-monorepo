@@ -183,6 +183,7 @@ export enum PlanLocation {
   PLANS_PAGE = 'plans_page',
   REMINDER_MODAL = 'reminder_modal',
   LOCKED_MODAL = 'locked_modal',
+  SAFE_PLANS_PAGE = 'safe_plans_page',
 }
 
 export enum DismissAction {
@@ -195,6 +196,7 @@ export enum PlanCtaKind {
   ADD_PAYMENT_METHOD = 'add_payment_method',
   SWITCH_PLAN = 'switch_plan',
   CONTINUE_WITH_PLAN = 'continue_with_plan',
+  TRY_FOR_FREE = 'try_for_free',
 }
 
 export enum BillingPeriod {
