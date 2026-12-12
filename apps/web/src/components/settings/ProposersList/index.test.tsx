@@ -149,7 +149,7 @@ describe('ProposersList', () => {
     expect(mockUsePlanGate).toHaveBeenCalledWith(FEATURES.PROPOSER_GATING)
     expect(queryByTestId('add-proposer-btn')).not.toBeInTheDocument()
     expect(getByTestId('safe-pro-lock')).toHaveTextContent('Existing ones stay active.')
-    expect(getByRole('link', { name: 'Explore Safe Pro' })).toHaveAttribute('href', '/spaces/plans')
+    expect(getByRole('link', { name: 'Try for free' })).toHaveAttribute('href', '/welcome/spaces')
   })
 
   it('renders neither the button nor the lock while the plan gate is loading', () => {

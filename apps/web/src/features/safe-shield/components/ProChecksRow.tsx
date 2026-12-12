@@ -1,10 +1,8 @@
 import type { ReactElement } from 'react'
 import NextLink from 'next/link'
-import { ArrowRight } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { AppRoutes } from '@/config/routes'
-import { trackPlanSelectionStarted } from '@/features/spaces/public/services/planSelection'
-import { useSafeProAccess } from '@/features/spaces/public/hooks/useSafeProAccess'
+import Track from '@/components/common/Track'
 import {
   MixpanelEventParams,
   PlanSelectionEntryPoint,
@@ -21,8 +19,6 @@ const PROMPT = {
 }
 
 export const ProChecksRow = ({ hasProFeatures }: { hasProFeatures: boolean }): ReactElement => {
-  const { spaceId } = useSafeProAccess()
-  const href = spaceId ? { pathname: AppRoutes.spaces.plans, query: { spaceId } } : AppRoutes.welcome.spaces
   useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, PROMPT, !hasProFeatures)
 
   return (
@@ -31,21 +27,20 @@ export const ProChecksRow = ({ hasProFeatures }: { hasProFeatures: boolean }): R
         <ProChip className="size-full" />
       </span>
       {!hasProFeatures && (
-        <Button
-          variant="outline"
-          size="xs"
-          render={<NextLink href={href} />}
-          data-testid="pro-upgrade-link"
-          onClick={() =>
-            trackPlanSelectionStarted({
-              [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
-              ...PROMPT,
-            })
-          }
+        <Track
+          {...SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED}
+          mixpanelParams={{ [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT, ...PROMPT }}
+          className="shrink-0"
         >
-          Upgrade
-          <ArrowRight data-icon="inline-end" className="text-badge-dot-success" />
-        </Button>
+          <Button
+            variant="outline"
+            size="xs"
+            render={<NextLink href={AppRoutes.welcome.spaces} />}
+            data-testid="pro-upgrade-link"
+          >
+            Upgrade
+          </Button>
+        </Track>
       )}
     </div>
   )

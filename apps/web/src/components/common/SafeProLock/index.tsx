@@ -1,17 +1,18 @@
-import NextLink, { type LinkProps } from 'next/link'
-import { Lock } from 'lucide-react'
+import NextLink from 'next/link'
+import { ArrowRight, Lock } from 'lucide-react'
 import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Alert, AlertDescription, AlertTitle } from '@safe-global/views/components/ui/alert'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import { AppRoutes } from '@/config/routes'
+import Track from '@/components/common/Track'
 import { MixpanelEventParams, PlanSelectionEntryPoint, UpgradeLocation } from '@/services/analytics/mixpanel-events'
 import type { UpgradeFeature } from '@/services/analytics/mixpanel-events'
 import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
-import { trackPlanSelectionStarted } from '@/features/spaces/public/services/planSelection'
 
 /** Safe Pro upsell replacing an add-policy action (proposer, spending limit) when `usePlanGate` requires an upgrade. */
-const SafeProLock = ({ title, href, feature }: { title: string; href: LinkProps['href']; feature: UpgradeFeature }) => {
+const SafeProLock = ({ title, feature }: { title: string; feature: UpgradeFeature }) => {
   const prompt = {
     [MixpanelEventParams.FEATURE]: feature,
     [MixpanelEventParams.LOCATION]: UpgradeLocation.SETTINGS_SETUP,
@@ -26,18 +27,15 @@ const SafeProLock = ({ title, href, feature }: { title: string; href: LinkProps[
       </AlertTitle>
       <AlertDescription>
         <Typography>Existing ones stay active.</Typography>
-        <Button
-          size="action"
-          render={<NextLink href={href} />}
-          onClick={() =>
-            trackPlanSelectionStarted({
-              [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
-              ...prompt,
-            })
-          }
+        <Track
+          {...SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED}
+          mixpanelParams={{ [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT, ...prompt }}
         >
-          Explore Safe Pro
-        </Button>
+          <Button size="action" render={<NextLink href={AppRoutes.welcome.spaces} />}>
+            Try for free
+            <ArrowRight data-icon="inline-end" className="text-badge-dot-success" />
+          </Button>
+        </Track>
       </AlertDescription>
     </Alert>
   )

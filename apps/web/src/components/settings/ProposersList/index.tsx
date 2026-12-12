@@ -92,12 +92,7 @@ const ProposersList = () => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState<boolean>()
   const proposers = useProposers()
   const isEnabled = useHasFeature(FEATURES.PROPOSERS)
-  const {
-    mustUpgradeToSafePro,
-    isLoading: isPlanLoading,
-    upgradeHref,
-    showProTag,
-  } = usePlanGate(FEATURES.PROPOSER_GATING)
+  const { mustUpgradeToSafePro, isLoading: isPlanLoading, showProTag } = usePlanGate(FEATURES.PROPOSER_GATING)
   useMigrateProposerLabels()
   const { safe } = useSafeInfo()
   const isUndeployedSafe = !safe.deployed
@@ -159,11 +154,7 @@ const ProposersList = () => {
       {isEnabled &&
         (mustUpgradeToSafePro ? (
           <div className="mb-4">
-            <SafeProLock
-              title="Adding proposers requires Safe Pro"
-              href={upgradeHref}
-              feature={UpgradeFeature.PROPOSERS}
-            />
+            <SafeProLock title="Adding proposers requires Safe Pro" feature={UpgradeFeature.PROPOSERS} />
           </div>
         ) : (
           !isPlanLoading && (
