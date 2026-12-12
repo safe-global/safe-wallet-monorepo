@@ -27,6 +27,7 @@ import {
   getAndValidateSafeSDK,
   getSafeSDKWithSigner,
   tryOffChainTxSigning,
+  tryContractTxSigning,
   getUncheckedSigner,
   prepareTxExecution,
   prepareApproveTxHash,
@@ -175,6 +176,34 @@ export const dispatchTxSigning = async (
   }
 
   txDispatch(TxEvent.SIGNED, { txId })
+
+  return signedTx
+}
+
+/**
+ * Sign a transaction off-chain with a smart contract wallet that is not a Safe (EIP-1271).
+ * Resolves to undefined when the wallet can't, so the caller can fall back to approveHash.
+ */
+export const dispatchContractTxSigning = async (
+  safeTx: SafeTransaction,
+  provider: Eip1193Provider,
+  signerAddress: string,
+  txId?: string,
+  scope?: TxSenderScope,
+): Promise<SafeTransaction | undefined> => {
+  const sdk = await getSafeSDKWithSigner(provider, scope)
+
+  let signedTx: SafeTransaction | undefined
+  try {
+    signedTx = await tryContractTxSigning(safeTx, sdk, signerAddress, scope)
+  } catch (error) {
+    txDispatch(TxEvent.SIGN_FAILED, { txId, error: asError(error) })
+    throw error
+  }
+
+  if (signedTx) {
+    txDispatch(TxEvent.SIGNED, { txId })
+  }
 
   return signedTx
 }

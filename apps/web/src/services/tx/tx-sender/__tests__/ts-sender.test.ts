@@ -9,6 +9,7 @@ import extractTxInfo from '../../extractTxInfo'
 import * as txEvents from '../../txEvents'
 import { createTx, createExistingTx, createRejectTx } from '@/services/tx/tx-sender/create'
 import {
+  dispatchContractTxSigning,
   dispatchNestedTxCreation,
   dispatchOnChainSigning,
   dispatchTxConfirmation,
@@ -621,6 +622,42 @@ describe('txSender', () => {
         })
         expect(txEvents.txDispatch).not.toHaveBeenCalledWith('SIGNED', { txId: '0x345' })
       }
+    })
+  })
+
+  describe('dispatchContractTxSigning', () => {
+    const SMART_ACCOUNT = zeroPadValue('0x0456', 20)
+
+    it('returns the signed tx and dispatches SIGNED when the smart contract wallet signs off-chain', async () => {
+      const tx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
+      const signedTx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
+      jest.spyOn(sdk, 'tryContractTxSigning').mockResolvedValue(signedTx)
+
+      const result = await dispatchContractTxSigning(tx, MockEip1193Provider, SMART_ACCOUNT, '0x345')
+
+      expect(result).toBe(signedTx)
+      expect(txEvents.txDispatch).toHaveBeenCalledWith('SIGNED', { txId: '0x345' })
+    })
+
+    it('returns undefined without an event when the smart contract wallet cannot sign off-chain', async () => {
+      const tx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
+      jest.spyOn(sdk, 'tryContractTxSigning').mockResolvedValue(undefined)
+
+      const result = await dispatchContractTxSigning(tx, MockEip1193Provider, SMART_ACCOUNT, '0x345')
+
+      expect(result).toBeUndefined()
+      expect(txEvents.txDispatch).not.toHaveBeenCalled()
+    })
+
+    it('dispatches SIGN_FAILED and throws when the user rejects the signature', async () => {
+      const tx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
+      const rejection = new Error('User rejected the request.')
+      jest.spyOn(sdk, 'tryContractTxSigning').mockRejectedValue(rejection)
+
+      const signing = dispatchContractTxSigning(tx, MockEip1193Provider, SMART_ACCOUNT, '0x345')
+
+      await expect(signing).rejects.toBe(rejection)
+      expect(txEvents.txDispatch).toHaveBeenCalledWith('SIGN_FAILED', { txId: '0x345', error: rejection })
     })
   })
 
