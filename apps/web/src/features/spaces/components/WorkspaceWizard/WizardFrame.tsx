@@ -60,7 +60,9 @@ const WizardFrame = ({
       }
       footer={footer}
       onLogoClick={onLogoClick}
-      sidePanel={<SafeAppMockup name={draft.name} highlight={highlight} accounts={accounts} />}
+      sidePanel={
+        <SafeAppMockup name={draft.name} highlight={highlight} accounts={accounts} balanceSafes={draft.safes} />
+      }
     />
   )
 }
