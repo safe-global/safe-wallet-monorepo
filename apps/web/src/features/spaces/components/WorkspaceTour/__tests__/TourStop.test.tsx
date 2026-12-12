@@ -4,7 +4,10 @@ import { render, screen } from '@/tests/test-utils'
 import { TOUR_STEPS } from '../constants'
 import TourStop from '../TourStop'
 
-const OPEN_SAFE_STEP = TOUR_STEPS.find(({ id }) => id === 'open-safe')!
+const OPEN_SAFE_STEP = {
+  ...TOUR_STEPS.find(({ id }) => id === 'open-safe')!,
+  sidebarItem: '[data-testid="sidebar-item"]',
+}
 
 const addEmptySafeAccounts = () => {
   const element = document.createElement('div')
@@ -14,7 +17,7 @@ const addEmptySafeAccounts = () => {
 
 const addSidebarItem = () => {
   const element = document.createElement('div')
-  element.dataset.testid = 'sidebar-item-safe-accounts'
+  element.dataset.testid = 'sidebar-item'
   document.body.appendChild(element)
 }
 
