@@ -28,6 +28,8 @@ export interface UseTotalBalancesParams {
 export interface TotalBalancesResult {
   data: PortfolioBalances | undefined
   error: Error | undefined
+  /** The portfolio failed: the tokens may come from the Transaction Service, but the positions are missing */
+  portfolioError?: Error
   loading: boolean
   isFetching: boolean
   refetch: () => void
@@ -268,7 +270,7 @@ const useTotalBalances = (params: UseTotalBalancesParams): TotalBalancesResult =
       return { data: undefined, error: undefined, loading: false, isFetching: false, refetch }
     }
 
-    return aggregateBalances({
+    const result = aggregateBalances({
       hasPortfolioFeature: params.hasPortfolioFeature,
       isAllTokensSelected: params.isAllTokensSelected,
       needsPortfolioFallback: !!needsPortfolioFallback,
@@ -279,6 +281,9 @@ const useTotalBalances = (params: UseTotalBalancesParams): TotalBalancesResult =
       portfolio: { balances: memoizedPortfolioBalances, loading: portfolioLoading, error: portfolioError },
       shared: { isFetching, refetch },
     })
+    return params.hasPortfolioFeature && portfolioError
+      ? { ...result, portfolioError: toError(portfolioError) }
+      : result
   }, [
     params.skip,
     params.hasPortfolioFeature,

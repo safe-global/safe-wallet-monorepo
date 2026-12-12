@@ -2,31 +2,43 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { fn } from 'storybook/test'
 import { SearchInput } from '@safe-global/views/components/ui/search-input'
 import { FiatChange } from '@safe-global/views/components/balances/AssetsTable/FiatChange'
-import SignersList from '@safe-global/views/features/spaces/components/SpaceQueue/SignersList'
 import AssetLogo from './AssetLogo'
-import { AssetHoldingRow, AssetsNoteRow } from './AssetsRows'
+import { AssetHoldingRow, AssetsNoteRow, type AssetHolder } from './AssetsRows'
 import SpaceAssetsTable from './SpaceAssetsTable'
 import SpaceAssetsToolbar from './SpaceAssetsToolbar'
 import SpaceAssetsTotals from './SpaceAssetsTotals'
 import { SpaceAssetsEmpty, SpaceAssetsLoadError, SpaceAssetsNoMatches } from './SpaceAssetsStates'
 
 const TREASURY = '0x8675B754342754A30A2AeF474D114d8460bca19b'
-const OPERATIONS = '0xA77DE01e157f9f57C7c4A326eeEaf0BDD2CFcD01'
+const OPERATIONS = '0xa77dE01e157F9f57c7c4A326eEeaF0BDD2CFcd01'
 const ETHEREUM = { chainId: '1', chainName: 'Ethereum', chainLogoUri: null, shortName: 'eth' }
 const GNOSIS = { chainId: '100', chainName: 'Gnosis Chain', chainLogoUri: null, shortName: 'gno' }
 const BASE = { chainId: '8453', chainName: 'Base', chainLogoUri: null, shortName: 'base' }
 
-const ETH_OWNERS = (
-  <SignersList
-    header="Held by 2 Safe accounts"
-    isLoading={false}
-    hideStatus
-    signers={[
-      { address: TREASURY, name: 'Treasury · 3 ETH · $ 3,272', signed: true },
-      { address: OPERATIONS, name: 'Operations · 0.5 ETH · $ 546', signed: true },
-    ]}
-  />
-)
+const ETH_HOLDERS: AssetHolder[] = [
+  {
+    address: TREASURY,
+    name: 'Treasury',
+    href: '#treasury',
+    chains: [ETHEREUM, BASE],
+    balance: '3 ETH',
+    share: { label: '85.71%', ratio: 0.8571 },
+    value: '$ 3,272.79',
+    networks: [
+      { chain: ETHEREUM, balance: '2 ETH', share: { label: '57.14%', ratio: 0.5714 }, value: '$ 2,181.86' },
+      { chain: BASE, balance: '1 ETH', share: { label: '28.57%', ratio: 0.2857 }, value: '$ 1,090.93' },
+    ],
+  },
+  {
+    address: OPERATIONS,
+    href: '#operations',
+    chains: [ETHEREUM],
+    balance: '0.5 ETH',
+    share: { label: '14.29%', ratio: 0.1429 },
+    value: '$ 545.63',
+    networks: [{ chain: ETHEREUM, balance: '0.5 ETH', share: { label: '14.29%', ratio: 0.1429 }, value: '$ 545.63' }],
+  },
+]
 
 const meta = {
   title: 'Features/Spaces/Assets/Views',
@@ -41,9 +53,10 @@ export const AssetsTab: Story = {
   render: () => (
     <SpaceAssetsTable>
       <AssetHoldingRow
-        logo={<AssetLogo label="SAFE" />}
+        logo={<AssetLogo />}
         title="Safe Token"
-        subtitle="SAFE"
+        subtitle="SAFE · 1 Safe"
+        symbol="SAFE"
         chains={[ETHEREUM]}
         price="$ 0.19"
         balance="50,000 SAFE"
@@ -51,9 +64,10 @@ export const AssetsTab: Story = {
         value="$ 9,500"
       />
       <AssetHoldingRow
-        logo={<AssetLogo label="USDC" />}
+        logo={<AssetLogo />}
         title="USD Coin"
-        subtitle="USDC"
+        subtitle="USDC · 1 Safe"
+        symbol="USDC"
         chains={[ETHEREUM, GNOSIS]}
         price="$ 1.00"
         balance="4,500 USDC"
@@ -62,17 +76,18 @@ export const AssetsTab: Story = {
         change={<FiatChange change="-0.02" inline />}
       />
       <AssetHoldingRow
-        logo={<AssetLogo label="ETH" />}
+        logo={<AssetLogo />}
         title="Ether"
-        subtitle="ETH"
+        subtitle="ETH · 2 Safes"
+        symbol="ETH"
         chains={[ETHEREUM, BASE]}
         price="$ 1,091.00"
         balance="3.5 ETH"
         weight="21.43%"
         value="$ 3,818.42"
         change={<FiatChange change="2.31" inline />}
-        owners={ETH_OWNERS}
-        ownersLabel="Ether: held by 2 Safe accounts"
+        holders={ETH_HOLDERS}
+        onToggle={fn()}
       />
       <AssetsNoteRow isLoading>Loading the assets of 3 more Safe networks…</AssetsNoteRow>
     </SpaceAssetsTable>
@@ -84,9 +99,10 @@ export const PositionsTab: Story = {
   render: () => (
     <SpaceAssetsTable>
       <AssetHoldingRow
-        logo={<AssetLogo label="USDC" />}
+        logo={<AssetLogo />}
         title="USD Coin"
-        subtitle="USDC · Lending protocol · Deposited"
+        subtitle="USDC · Lending protocol · Deposited · 1 Safe"
+        symbol="USDC"
         chains={[ETHEREUM]}
         price="$ 1.00"
         balance="1,000 USDC"
@@ -94,9 +110,10 @@ export const PositionsTab: Story = {
         value="$ 1,000"
       />
       <AssetHoldingRow
-        logo={<AssetLogo label="GHO" />}
+        logo={<AssetLogo />}
         title="GHO"
-        subtitle="GHO · Lending protocol · Debt"
+        subtitle="GHO · Lending protocol · Debt · 1 Safe"
+        symbol="GHO"
         chains={[ETHEREUM]}
         price="$ 1.00"
         balance="-200 GHO"
@@ -107,9 +124,27 @@ export const PositionsTab: Story = {
   ),
 }
 
-/** The Safe accounts holding an asset, opened on hovering it: the queue's signers list, without the signed marks */
-export const Owners: Story = {
-  render: () => <div className="w-72 rounded-md bg-foreground p-3 text-xs text-background">{ETH_OWNERS}</div>,
+/** An asset opened on its Safes, each with its share of the asset, and a Safe on two networks listing both */
+export const ExpandedRow: Story = {
+  render: () => (
+    <SpaceAssetsTable>
+      <AssetHoldingRow
+        logo={<AssetLogo />}
+        title="Ether"
+        subtitle="ETH · 2 Safes"
+        symbol="ETH"
+        chains={[ETHEREUM, BASE]}
+        price="$ 1,091.00"
+        balance="3.5 ETH"
+        weight="100.00%"
+        value="$ 3,818.42"
+        change={<FiatChange change="2.31" inline />}
+        holders={ETH_HOLDERS}
+        expanded
+        onToggle={fn()}
+      />
+    </SpaceAssetsTable>
+  ),
 }
 
 export const Totals: Story = {
@@ -156,6 +191,12 @@ export const ToolbarWithFilters: Story = {
           className="min-w-0 flex-1"
         />
       }
+      tokens={{
+        hideDust: true,
+        onToggleHideDust: fn(),
+        dustThreshold: 0.01,
+        allTokens: { showAll: false, onToggleShowAll: fn(), learnMoreHref: 'https://help.safe.global' },
+      }}
     />
   ),
 }

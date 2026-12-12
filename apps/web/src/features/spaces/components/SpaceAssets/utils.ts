@@ -6,7 +6,7 @@ import { safeFormatUnits } from '@safe-global/utils/utils/formatters'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
 /** A Space Safe address and the networks it is on, in the Space's sort order */
-export type AssetsSafe = { address: string; chainIds: string[] }
+export type AssetsSafe = { address: string; chainIds: string[]; name?: string }
 
 export type AssetsFilters = { safes: string[]; chainIds: string[] }
 
@@ -43,16 +43,21 @@ export type ChainAssetsReport = {
   holdings?: AssetHolding[]
   /** Loaded, but some of its assets failed and are left out */
   isPartial?: boolean
+  /** Its failed part is being loaded again */
+  isRetrying?: boolean
 }
 
 export const toAssetsKey = (chainId: string, address: string): string => `${chainId}:${address.toLowerCase()}`
 
-export const toAssetsSafes = (safeItems: Pick<SafeItem, 'chainId' | 'address'>[]): AssetsSafe[] => {
+export const toAssetsSafes = (
+  safeItems: (Pick<SafeItem, 'chainId' | 'address'> & Partial<Pick<SafeItem, 'name'>>)[],
+): AssetsSafe[] => {
   const byAddress = new Map<string, AssetsSafe>()
-  for (const { chainId, address } of safeItems) {
+  for (const { chainId, address, name } of safeItems) {
     const key = address.toLowerCase()
     const safe = byAddress.get(key) ?? { address, chainIds: [] }
     if (!safe.chainIds.includes(chainId)) safe.chainIds.push(chainId)
+    if (!safe.name && name) safe.name = name
     byAddress.set(key, safe)
   }
   return [...byAddress.values()]
@@ -92,10 +97,14 @@ const toUnits = (balance: string): bigint => {
 
 type TokenInfo = PortfolioBalances['items'][number]['tokenInfo'] & { trusted?: boolean }
 
-// Only native and trusted tokens are summed by symbol: anyone can deploy a token called USDC
-const tokenKey = (chainId: string, tokenInfo: TokenInfo, isTrustedList: boolean): string => {
-  const isTrusted = tokenInfo.type === 'NATIVE_TOKEN' || (tokenInfo.trusted ?? isTrustedList)
-  return isTrusted ? tokenInfo.symbol.toUpperCase() : `${chainId}:${tokenInfo.address.toLowerCase()}`
+// Only native tokens and tokens the portfolio marks trusted are summed by symbol: anyone can deploy a token called USDC
+const tokenKey = (chainId: string, tokenInfo: TokenInfo, isTestnet: boolean): string => {
+  const isNative = tokenInfo.type === 'NATIVE_TOKEN'
+  // Testnet tokens are worth nothing, so Sepolia ETH or USDC is never summed with the mainnet one
+  if (isTestnet) return isNative ? `${chainId}:native` : `${chainId}:${tokenInfo.address.toLowerCase()}`
+  return isNative || tokenInfo.trusted === true
+    ? tokenInfo.symbol.toUpperCase()
+    : `${chainId}:${tokenInfo.address.toLowerCase()}`
 }
 
 export const toHoldings = (
@@ -103,8 +112,7 @@ export const toHoldings = (
   chainId: string,
   balances: PortfolioBalances | undefined,
   protocols: Protocol[] | undefined,
-  /** The balances only hold trusted tokens */
-  isTrustedList: boolean,
+  isTestnet = false,
 ): AssetHolding[] => {
   const prefix = toAssetsKey(chainId, safeAddress)
   const tokens = (balances?.items ?? [])
@@ -113,7 +121,7 @@ export const toHoldings = (
       id: `${prefix}:token:${item.tokenInfo.address}`,
       safeAddress,
       chainId,
-      assetKey: tokenKey(chainId, item.tokenInfo, isTrustedList),
+      assetKey: tokenKey(chainId, item.tokenInfo, isTestnet),
       name: item.tokenInfo.name,
       symbol: item.tokenInfo.symbol,
       logoUri: item.tokenInfo.logoUri || undefined,
@@ -130,7 +138,9 @@ export const toHoldings = (
         id: `${prefix}:position:${protocol.protocol}:${groupIndex}:${index}:${position.tokenInfo.address}`,
         safeAddress,
         chainId,
-        assetKey: position.tokenInfo.symbol.toUpperCase(),
+        assetKey: isTestnet
+          ? `${chainId}:${position.tokenInfo.symbol.toUpperCase()}`
+          : position.tokenInfo.symbol.toUpperCase(),
         name: position.tokenInfo.name,
         symbol: position.tokenInfo.symbol,
         logoUri: position.tokenInfo.logoUri || undefined,
@@ -164,31 +174,72 @@ export const aggregateReports = (reports: (ChainAssetsReport | undefined)[]) => 
   ),
 })
 
-/** Keeps the holdings whose asset, protocol, Safe or network contains every word of the search */
+// Tokens and each kind of position stay apart, so staked ETH isn't summed into the wallet's ETH
+export const toRowId = (holding: AssetHolding): string =>
+  [
+    holding.isPosition ? 'positions' : 'tokens',
+    [holding.assetKey, holding.type, holding.protocol ?? ''].join('|'),
+  ].join(':')
+
+export type HoldingsSearch = {
+  holdings: AssetHolding[]
+  /** The rows kept for their Safes or networks rather than their asset, so open to show them */
+  expandedRowIds: Set<string>
+}
+
+const matchesEvery = (words: string[], texts: string[]) => {
+  const text = texts.join(' ').toLowerCase()
+  return words.every((word) => text.includes(word))
+}
+
+const assetTexts = (holding: AssetHolding) => [holding.name, holding.symbol, holding.type, holding.protocol ?? '']
+
+/**
+ * Keeps every holding of an asset whose name, symbol, type or protocol matches every word of the search,
+ * and otherwise only the holdings whose Safe or network matches, their rows expanded
+ */
 export const searchHoldings = (
   holdings: AssetHolding[],
   search: string,
   describe: (holding: AssetHolding) => string[],
-): AssetHolding[] => {
+): HoldingsSearch => {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return holdings
-  return holdings.filter((holding) => {
-    const text = [
-      holding.name,
-      holding.symbol,
-      holding.type,
-      holding.protocol ?? '',
-      holding.safeAddress,
-      ...describe(holding),
-    ]
-      .join(' ')
-      .toLowerCase()
-    return words.every((word) => text.includes(word))
-  })
+  if (words.length === 0) return { holdings, expandedRowIds: new Set() }
+
+  const assetRows = new Set(holdings.filter((holding) => matchesEvery(words, assetTexts(holding))).map(toRowId))
+  const byHolder = new Set(
+    holdings.filter(
+      (holding) =>
+        !assetRows.has(toRowId(holding)) &&
+        matchesEvery(words, [...assetTexts(holding), holding.safeAddress, ...describe(holding)]),
+    ),
+  )
+  return {
+    holdings: holdings.filter((holding) => assetRows.has(toRowId(holding)) || byHolder.has(holding)),
+    expandedRowIds: new Set([...byHolder].map(toRowId)),
+  }
+}
+
+/** What one Safe holds of a row's asset on one network */
+export type NetworkShare = {
+  chainId: string
+  amount: string
+  fiat: number
+  /** Of the row's whole amount, from 0 to 1; undefined when that is zero */
+  share?: number
 }
 
 /** What one Safe holds of a row's asset, across its networks */
-type SafeShare = { safeAddress: string; chainIds: string[]; amount: string; fiat: number }
+export type SafeShare = {
+  safeAddress: string
+  chainIds: string[]
+  amount: string
+  fiat: number
+  /** Of the row's whole amount, from 0 to 1; undefined when that is zero */
+  share?: number
+  /** Highest balance first */
+  networks: NetworkShare[]
+}
 
 /** An asset summed across the Safes and networks that hold it */
 export type HoldingsRow = {
@@ -200,7 +251,7 @@ export type HoldingsRow = {
   type: string
   protocol?: string
   chainIds: string[]
-  /** Highest value first */
+  /** Highest balance first */
   safes: SafeShare[]
   /** In units, summed exactly */
   amount: string
@@ -229,24 +280,53 @@ const byKey = <T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> => {
 
 const sumFiat = (items: AssetHolding[]) => items.reduce((total, item) => total + item.fiat, 0)
 
+const maxDecimals = (items: AssetHolding[]) => Math.max(0, ...items.map((item) => item.decimals))
+
 // The same asset can have other decimals on another network, so amounts are scaled to the largest
+const sumUnits = (items: AssetHolding[], decimals: number): bigint =>
+  items.reduce((acc, item) => acc + item.amount * 10n ** BigInt(decimals - item.decimals), 0n)
+
 const sumAmount = (items: AssetHolding[]): string => {
-  const decimals = Math.max(0, ...items.map((item) => item.decimals))
-  const total = items.reduce((acc, item) => acc + item.amount * 10n ** BigInt(decimals - item.decimals), 0n)
-  return safeFormatUnits(total, decimals)
+  const decimals = maxDecimals(items)
+  return safeFormatUnits(sumUnits(items, decimals), decimals)
 }
 
 const unique = (values: string[]) => [...new Set(values)]
 
-const toSafeShares = (items: AssetHolding[]): SafeShare[] =>
-  [...byKey(items, (item) => item.safeAddress.toLowerCase()).values()]
+const SHARE_PRECISION = 1_000_000n
+
+const shareOf = (part: bigint, total: bigint): number | undefined =>
+  total === 0n ? undefined : Number((part * SHARE_PRECISION) / total) / Number(SHARE_PRECISION)
+
+const abs = (value: bigint) => (value < 0n ? -value : value)
+
+/** Highest balance first, by size so the largest debt leads too; then highest value */
+const byBalance = <T extends { units: bigint; fiat: number }>(a: T, b: T) => {
+  const diff = abs(b.units) - abs(a.units)
+  return diff === 0n ? b.fiat - a.fiat : diff > 0n ? 1 : -1
+}
+
+const toSafeShares = (items: AssetHolding[]): SafeShare[] => {
+  const decimals = maxDecimals(items)
+  const total = sumUnits(items, decimals)
+  const shareOfItems = (shareItems: AssetHolding[]) => {
+    const units = sumUnits(shareItems, decimals)
+    return { units, amount: sumAmount(shareItems), fiat: sumFiat(shareItems), share: shareOf(units, total) }
+  }
+
+  return [...byKey(items, (item) => item.safeAddress.toLowerCase()).values()]
     .map((safeItems) => ({
       safeAddress: safeItems[0].safeAddress,
       chainIds: unique(safeItems.map((item) => item.chainId)),
-      amount: sumAmount(safeItems),
-      fiat: sumFiat(safeItems),
+      ...shareOfItems(safeItems),
+      networks: [...byKey(safeItems, (item) => item.chainId).entries()]
+        .map(([chainId, chainItems]) => ({ chainId, ...shareOfItems(chainItems) }))
+        .sort(byBalance)
+        .map(({ units: _units, ...network }) => network),
     }))
-    .sort((a, b) => b.fiat - a.fiat)
+    .sort(byBalance)
+    .map(({ units: _units, ...safe }) => safe)
+}
 
 const weightedChange = (items: AssetHolding[]): number | undefined => {
   const withChange = items.filter((item) => item.change !== undefined)
@@ -282,19 +362,16 @@ const toRow = (id: string, items: AssetHolding[]): HoldingsRow => {
   }
 }
 
-// Tokens and each kind of position stay apart, so staked ETH isn't summed into the wallet's ETH
-const rowKey = (holding: AssetHolding) => [holding.assetKey, holding.type, holding.protocol ?? ''].join('|')
-
-/** Tokens, then positions, each asset summed across Safes and networks, highest value first */
+/** Tokens, then positions, each asset summed across Safes and networks, largest value first, debts by size */
 export const groupHoldings = (holdings: AssetHolding[]): HoldingsGroup[] =>
   (['tokens', 'positions'] as const)
     .map((id) => {
       const items = holdings.filter((holding) => holding.isPosition === (id === 'positions'))
       return {
         id,
-        rows: [...byKey(items, rowKey).entries()]
-          .map(([key, rowItems]) => toRow(`${id}:${key}`, rowItems))
-          .sort((a, b) => b.fiat - a.fiat),
+        rows: [...byKey(items, toRowId).entries()]
+          .map(([rowId, rowItems]) => toRow(rowId, rowItems))
+          .sort((a, b) => Math.abs(b.fiat) - Math.abs(a.fiat)),
         chainIds: unique(items.map((item) => item.chainId)),
         fiat: sumFiat(items),
       }

@@ -8,10 +8,11 @@ import { toChainInfos } from '../../utils'
 
 type UnavailableAssetsAlertProps = {
   safes: { chainId: string; safeAddress: string }[]
+  isRetrying: boolean
   onRetry: () => void
 }
 
-const UnavailableAssetsAlert = ({ safes, onRetry }: UnavailableAssetsAlertProps): ReactElement => {
+const UnavailableAssetsAlert = ({ safes, isRetrying, onRetry }: UnavailableAssetsAlertProps): ReactElement => {
   const getName = useSafeNameResolver()
   const { configs } = useChains()
 
@@ -36,6 +37,7 @@ const UnavailableAssetsAlert = ({ safes, onRetry }: UnavailableAssetsAlertProps)
       maxSafes={0}
       isOverLimit={false}
       rows={rows}
+      isRetrying={isRetrying}
       onRetry={onRetry}
     />
   )

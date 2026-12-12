@@ -36,11 +36,12 @@ const renderUseSafeAssets = (
     tokenList = TOKEN_LISTS.TRUSTED,
     undeployed = false,
     hiddenTokens = [],
-  }: { tokenList?: TOKEN_LISTS; undeployed?: boolean; hiddenTokens?: string[] } = {},
+    hideDust = true,
+  }: { tokenList?: TOKEN_LISTS; undeployed?: boolean; hiddenTokens?: string[]; hideDust?: boolean } = {},
 ) =>
   renderHook(() => useSafeAssets({ chainId: CHAIN_ID, address }), {
     initialReduxState: {
-      settings: { ...initialSettings, tokenList, hiddenTokens: { [CHAIN_ID]: hiddenTokens } },
+      settings: { ...initialSettings, tokenList, hideDust, hiddenTokens: { [CHAIN_ID]: hiddenTokens } },
       undeployedSafes: undeployed ? { [CHAIN_ID]: { [address]: {} } } : {},
     } as never,
   })
@@ -77,8 +78,8 @@ describe('useSafeAssets', () => {
 
   it('leaves out the tokens hidden on the Safe Assets page', () => {
     mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
-    const shown = balanceBuilder().build()
-    const hidden = balanceBuilder().build()
+    const shown = balanceBuilder().with({ fiatBalance: '10' }).build()
+    const hidden = balanceBuilder().with({ fiatBalance: '10' }).build()
     mockUseTotalBalances.mockReturnValue({
       data: { items: [shown, hidden], fiatTotal: '0' },
       loading: false,
@@ -91,16 +92,35 @@ describe('useSafeAssets', () => {
     expect(result.current.balances?.items).toEqual([shown])
   })
 
-  it('says the balances hold trusted tokens only on the trusted token list', () => {
+  it('leaves out the tokens worth less than a cent, as the Safe Assets page does by default', () => {
     mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
+    const worthy = balanceBuilder().with({ fiatBalance: '0.01' }).build()
+    const spam = balanceBuilder().with({ fiatBalance: '0' }).build()
+    mockUseTotalBalances.mockReturnValue({
+      data: { items: [worthy, spam], fiatTotal: '0.01' },
+      loading: false,
+      isFetching: false,
+      refetch: jest.fn(),
+    })
 
-    expect(renderUseSafeAssets(address).result.current.isTrustedList).toBe(true)
+    const { result } = renderUseSafeAssets(address)
+
+    expect(result.current.balances?.items).toEqual([worthy])
   })
 
-  it('says the balances may hold untrusted tokens when the user chose all tokens', () => {
+  it('keeps the tokens worth less than a cent once small balances are shown', () => {
     mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST))
+    const spam = balanceBuilder().with({ fiatBalance: '0' }).build()
+    mockUseTotalBalances.mockReturnValue({
+      data: { items: [spam], fiatTotal: '0' },
+      loading: false,
+      isFetching: false,
+      refetch: jest.fn(),
+    })
 
-    expect(renderUseSafeAssets(address, { tokenList: TOKEN_LISTS.ALL }).result.current.isTrustedList).toBe(false)
+    const { result } = renderUseSafeAssets(address, { hideDust: false })
+
+    expect(result.current.balances?.items).toEqual([spam])
   })
 
   it('waits for the chain config before reading balances', () => {
@@ -134,6 +154,26 @@ describe('useSafeAssets', () => {
     const { result } = renderUseSafeAssets(address)
 
     expect(result.current).toEqual(expect.objectContaining({ error: undefined, positionsError: { status: 500 } }))
+  })
+
+  it('reports a positions failure when the portfolio failed and the tokens fell back to the Transaction Service', () => {
+    mockUseChain.mockReturnValue(chainWith(FEATURES.PORTFOLIO_ENDPOINT, FEATURES.POSITIONS))
+    const portfolioError = new Error('Portfolio unreachable')
+    mockUseTotalBalances.mockReturnValue({
+      data: { items: [balanceBuilder().with({ fiatBalance: '10' }).build()], fiatTotal: '10', positions: undefined },
+      error: undefined,
+      portfolioError,
+      loading: false,
+      isFetching: false,
+      refetch: jest.fn(),
+    })
+
+    const { result } = renderUseSafeAssets(address)
+
+    expect(result.current).toEqual(
+      expect.objectContaining({ error: undefined, positionsError: portfolioError, protocols: undefined }),
+    )
+    expect(result.current.balances?.items).toHaveLength(1)
   })
 
   it('reads nothing for a Safe that is not deployed on the chain', () => {

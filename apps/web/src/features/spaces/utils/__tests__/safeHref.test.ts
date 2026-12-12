@@ -1,5 +1,5 @@
 import { AppRoutes } from '@/config/routes'
-import { buildSafeHref } from '../safeHref'
+import { buildSafeHomeUrl, buildSafeHref } from '../safeHref'
 
 describe('buildSafeHref', () => {
   const address = '0x1234567890123456789012345678901234567890'
@@ -23,5 +23,19 @@ describe('buildSafeHref', () => {
   it('returns undefined when the chain has no short name', () => {
     expect(buildSafeHref(AppRoutes.settings.setup, undefined, address, null)).toBeUndefined()
     expect(buildSafeHref(AppRoutes.settings.setup, '', address, null)).toBeUndefined()
+  })
+})
+
+describe('buildSafeHomeUrl', () => {
+  const address = '0x1234567890123456789012345678901234567890'
+
+  it('links to the Safe home in the Workspace', () => {
+    const spaceId = '11111111-1111-1111-1111-111111111111'
+
+    expect(buildSafeHomeUrl('eth', address, spaceId)).toBe(`${AppRoutes.home}?safe=eth:${address}&spaceId=${spaceId}`)
+  })
+
+  it('returns undefined when the chain has no short name', () => {
+    expect(buildSafeHomeUrl(undefined, address, null)).toBeUndefined()
   })
 })

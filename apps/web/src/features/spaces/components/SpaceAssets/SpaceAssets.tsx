@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useState, type ReactElement } from 'react'
-import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
+import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
 import SkeletonTxList from '@safe-global/views/components/common/PaginatedTxns/SkeletonTxList'
 import { AssetsNoteRow } from '@safe-global/views/features/spaces/components/SpaceAssets/AssetsRows'
 import SpaceAssetsTable from '@safe-global/views/features/spaces/components/SpaceAssets/SpaceAssetsTable'
@@ -23,6 +23,7 @@ import HoldingsRows from './HoldingsRows'
 import ChainAssetsLoader from './ChainAssetsLoader'
 import UnavailableAssetsAlert from './UnavailableAssetsAlert'
 import { useAssetsToolbar } from './useAssetsToolbar'
+import { useSafeNames } from './useSafeNames'
 import {
   aggregateReports,
   filterAssetsSafes,
@@ -41,14 +42,12 @@ import {
 
 const LOAD_BATCH_SIZE = 3
 const LOAD_BATCH_DELAY_MS = 300
-type AssetsTab = 'assets' | 'positions'
+type AssetsTab = HoldingsGroup['id']
 
-const TAB_GROUPS: Record<AssetsTab, HoldingsGroup['id']> = { assets: 'tokens', positions: 'positions' }
-
-const EMPTY_LABELS: Record<AssetsTab, string> = { assets: 'No assets', positions: 'No positions' }
+const EMPTY_LABELS: Record<AssetsTab, string> = { tokens: 'No tokens', positions: 'No positions' }
 
 const isSameReport = (a: ChainAssetsReport | undefined, b: ChainAssetsReport) =>
-  a?.state === b.state && a.isPartial === b.isPartial && a.holdings === b.holdings
+  a?.state === b.state && a.isPartial === b.isPartial && a.isRetrying === b.isRetrying && a.holdings === b.holdings
 
 const SpaceAssets = (): ReactElement => {
   const { allSafes, isLoading, isError, refetch } = useSpaceSafes()
@@ -58,7 +57,7 @@ const SpaceAssets = (): ReactElement => {
   const [filters, setFilters] = useState<AssetsFilters>(NO_ASSETS_FILTERS)
   const [search, setSearch] = useState('')
   const [searchKey, setSearchKey] = useState(0)
-  const [tab, setTab] = useState<AssetsTab>('assets')
+  const [tab, setTab] = useState<AssetsTab>('tokens')
   const [reports, setReports] = useState<Record<string, ChainAssetsReport>>({})
   const [retryKey, setRetryKey] = useState(0)
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
@@ -83,6 +82,7 @@ const SpaceAssets = (): ReactElement => {
     [shownSafes],
   )
   const loadLimit = useStaggeredLimit(shownPairs.length, LOAD_BATCH_SIZE, LOAD_BATCH_DELAY_MS)
+  const safeNames = useSafeNames(safes)
   const toolbar = useAssetsToolbar(safes, filters, setFilters)
 
   const onReport = useCallback((chainId: string, address: string, report: ChainAssetsReport) => {
@@ -99,18 +99,19 @@ const SpaceAssets = (): ReactElement => {
     const report = shownReports[index]
     return report?.state === 'error' || report?.state === 'unsupported' || !!report?.isPartial
   })
+  const isRetrying = shownReports.some((report) => !!report?.isRetrying)
 
   const holdings = useMemo(() => shownReports.flatMap((report) => report?.holdings ?? []), [shownReports])
   const describe = useCallback(
     (holding: AssetHolding) => [
-      getName(holding.safeAddress, holding.chainId),
+      safeNames[holding.safeAddress.toLowerCase()] || getName(holding.safeAddress, holding.chainId),
       configs.find((chain) => chain.chainId === holding.chainId)?.chainName ?? '',
     ],
-    [getName, configs],
+    [safeNames, getName, configs],
   )
   const searched = useMemo(() => searchHoldings(holdings, search, describe), [holdings, search, describe])
-  const groups = useMemo(() => groupHoldings(searched), [searched])
-  const summary = summarizeHoldings(searched)
+  const groups = useMemo(() => groupHoldings(searched.holdings), [searched])
+  const summary = summarizeHoldings(searched.holdings)
 
   const clearAll = () => {
     toolbar.onClear()
@@ -123,7 +124,7 @@ const SpaceAssets = (): ReactElement => {
   if (safes.length === 0) return <SpaceAssetsEmpty />
 
   const isNarrowed = hasAssetsFilters(filters) || search !== ''
-  const rowsOf = (id: AssetsTab) => groups.find((group) => group.id === TAB_GROUPS[id])?.rows ?? []
+  const rowsOf = (id: AssetsTab) => groups.find((group) => group.id === id)?.rows ?? []
 
   const tabContent = (id: AssetsTab) => {
     const rows = rowsOf(id)
@@ -134,7 +135,8 @@ const SpaceAssets = (): ReactElement => {
 
     return (
       <SpaceAssetsTable panelRef={setPanel} scrollsX={scrollsX}>
-        <HoldingsRows rows={rows} />
+        {/* A new search opens the rows it matches again, even ones closed by hand */}
+        <HoldingsRows key={search} rows={rows} safeNames={safeNames} expandedRowIds={searched.expandedRowIds} />
         {isLoadingAssets && (
           <AssetsNoteRow isLoading>
             {`Loading the assets of ${loadingCount} more Safe ${loadingCount === 1 ? 'network' : 'networks'}…`}
@@ -159,9 +161,9 @@ const SpaceAssets = (): ReactElement => {
       ))}
 
       <SpaceAssetsTotals
-        total={formatCurrency(summary.tokens + summary.positions, currency)}
-        tokens={formatCurrency(summary.tokens, currency)}
-        positions={formatCurrency(summary.positions, currency)}
+        total={formatCurrencyPrecise(summary.tokens + summary.positions, currency)}
+        tokens={formatCurrencyPrecise(summary.tokens, currency)}
+        positions={formatCurrencyPrecise(summary.positions, currency)}
         isLoading={isLoadingAssets && holdings.length === 0}
         isPartial={isPartial}
       />
@@ -169,8 +171,8 @@ const SpaceAssets = (): ReactElement => {
       {/* The Transactions page's tabs */}
       <Tabs value={tab} onValueChange={(value) => setTab(value as AssetsTab)}>
         <TabsList variant="underline" className="mb-4">
-          <TabsTrigger value="assets" className="cursor-pointer">
-            Assets
+          <TabsTrigger value="tokens" className="cursor-pointer">
+            Tokens
           </TabsTrigger>
           <TabsTrigger value="positions" className="cursor-pointer">
             Positions
@@ -192,11 +194,15 @@ const SpaceAssets = (): ReactElement => {
 
           {failedPairs.length > 0 && (
             <div className="flex justify-end">
-              <UnavailableAssetsAlert safes={failedPairs} onRetry={() => setRetryKey((key) => key + 1)} />
+              <UnavailableAssetsAlert
+                safes={failedPairs}
+                isRetrying={isRetrying}
+                onRetry={() => setRetryKey((key) => key + 1)}
+              />
             </div>
           )}
 
-          <TabsContent value="assets">{tabContent('assets')}</TabsContent>
+          <TabsContent value="tokens">{tabContent('tokens')}</TabsContent>
           <TabsContent value="positions">{tabContent('positions')}</TabsContent>
         </div>
       </Tabs>

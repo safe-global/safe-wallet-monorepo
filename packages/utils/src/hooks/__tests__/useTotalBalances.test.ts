@@ -217,6 +217,22 @@ describe('useTotalBalances', () => {
       expect(result.current.data?.positions).toBeUndefined()
     })
 
+    it('reports the portfolio failure apart from the tokens it fell back to', () => {
+      const { result } = setupAndRender(portfolioParams, {
+        portfolio: { error: { status: 500 } },
+        txService: { currentData: createMockTxServiceBalances() },
+      })
+
+      expect(result.current.error).toBeUndefined()
+      expect(result.current.portfolioError).toBeInstanceOf(Error)
+    })
+
+    it('reports no portfolio failure when the portfolio loads', () => {
+      const { result } = setupAndRender(portfolioParams, { portfolio: { currentData: createMockPortfolio() } })
+
+      expect(result.current.portfolioError).toBeUndefined()
+    })
+
     it('should use counterfactual balances on fallback for undeployed safe', () => {
       const mockEmptyPortfolio = createMockEmptyPortfolio()
       const mockCfBalances: Balances = { fiatTotal: '500', items: [] }
@@ -348,6 +364,19 @@ describe('useTotalBalances', () => {
       expect(result.current.data?.positionsFiatTotal).toBe('0')
       // Still flagged as all-tokens mode so the UI keeps signalling the selected mode
       expect(result.current.data?.isAllTokensMode).toBe(true)
+    })
+
+    it('reports the portfolio failure while the tokens come from the tx service', () => {
+      jest
+        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
+        .mockReturnValue(mockQueryResult({ error: { status: 500 } }))
+      jest
+        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
+        .mockReturnValue(mockQueryResult({ currentData: createMockTxServiceBalances() }))
+
+      const { result } = renderHook(() => useTotalBalances(allTokensParams))
+
+      expect(result.current.portfolioError).toBeInstanceOf(Error)
     })
 
     it('should keep loading when portfolio errors but tx service has no data yet', () => {
