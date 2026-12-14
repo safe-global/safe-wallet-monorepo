@@ -81,12 +81,14 @@ describe('portfolio summaries endpoints', () => {
       ])
     })
 
-    it('keeps the batches that succeeded when another batch fails', async () => {
+    it('returns the error, without the other batches, when one batch fails', async () => {
       const safes = Array.from({ length: 13 }, makeSafeId)
       const failingBatch = safes.slice(0, 10).join(',')
+      const requested: string[] = []
       server.use(
         http.get(SUMMARIES_URL, ({ request }) => {
           const batch = new URL(request.url).searchParams.get('safes') ?? ''
+          requested.push(batch)
           if (batch === failingBatch) return HttpResponse.json({ message: 'Too many requests' }, { status: 429 })
           return HttpResponse.json(batch.split(',').map(toSummary))
         }),
@@ -100,7 +102,9 @@ describe('portfolio summaries endpoints', () => {
         }),
       )
 
-      expect(result.data?.map((summary) => `${summary.chainId}:${summary.address}`)).toEqual(safes.slice(10))
+      expect(result.error).toMatchObject({ status: 429 })
+      expect(result.data).toBeUndefined()
+      expect(requested).toEqual([failingBatch])
     })
 
     it('returns the error when every batch fails', async () => {

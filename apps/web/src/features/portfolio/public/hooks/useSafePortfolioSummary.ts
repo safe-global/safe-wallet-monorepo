@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import usePortfolioSummaries from './usePortfolioSummaries'
 
-/** The portfolio summary of the current Safe on the current chain. */
+/** The portfolio summary of the current Safe on the current chain; `isEnabled` is false for a counterfactual Safe. */
 const useSafePortfolioSummary = () => {
   const { safe, safeAddress } = useSafeInfo()
   const { chainId, deployed } = safe
@@ -12,14 +12,20 @@ const useSafePortfolioSummary = () => {
     () => (safeAddress && deployed ? [{ chainId, address: safeAddress }] : []),
     [chainId, safeAddress, deployed],
   )
-  const { isEnabled, getSummary, isLoading } = usePortfolioSummaries(safes)
+  const { getSummary, isLoading, isError, refetch } = usePortfolioSummaries(safes)
 
-  const enabled = safes.length > 0 && isEnabled(chainId)
+  const enabled = safes.length > 0
   const summary = enabled ? getSummary(chainId, safeAddress) : undefined
 
   return useMemo(
-    () => ({ isEnabled: enabled, summary, isLoading: enabled && isLoading }),
-    [enabled, summary, isLoading],
+    () => ({
+      isEnabled: enabled,
+      summary,
+      isLoading: enabled && isLoading,
+      isError: enabled && isError,
+      refetch,
+    }),
+    [enabled, summary, isLoading, isError, refetch],
   )
 }
 

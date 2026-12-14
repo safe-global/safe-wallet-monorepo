@@ -31,12 +31,12 @@ export function useLockedSafeBarItem({ chainId, safeAddress }: SafeScopeTarget):
     [chainId, safeAddress, name],
   )
 
-  const { data: overviews, isLoading: overviewsLoading } = useGetMultipleSafeOverviewsQuery({
+  const { data: overviews } = useGetMultipleSafeOverviewsQuery({
     safes,
     currency,
     walletAddress,
   })
-  const resolveBalance = useResolveBalance(safes, overviewsLoading)
+  const { resolveBalance } = useResolveBalance(safes)
 
   return useMemo(() => {
     const item = buildSingleChainItem(

@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react'
-import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
+import { fireEvent, render, screen } from '@testing-library/react'
 import usePortfolioSummaries from '@/features/portfolio/public/hooks/usePortfolioSummaries'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
@@ -9,7 +8,6 @@ jest.mock('next/router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), pathname: '/spaces', query: {} }),
 }))
 jest.mock('@/store', () => ({ useAppSelector: () => 'USD' }))
-jest.mock('@/store/api/gateway', () => ({ useGetMultipleSafeOverviewsQuery: jest.fn() }))
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
   default: () => ({ configs: [] }),
@@ -25,13 +23,15 @@ jest.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({ TokenTransfer
 jest.mock('@/components/common/QrCodeButton/QrModal', () => () => null)
 jest.mock('@/features/actions-tray/public/components/ActionsTray', () => () => null)
 
-const mockOverviewsQuery = useGetMultipleSafeOverviewsQuery as jest.Mock
 const mockSummaries = usePortfolioSummaries as jest.Mock
 
-const overviewOf = (safe: { chainId: string; address: string }, fiatTotal: string) => ({
-  chainId: safe.chainId,
-  address: { value: safe.address },
-  fiatTotal,
+const summariesOf = (totals: Array<{ chainId: string; address: string; fiatTotal: string }>, state = {}) => ({
+  getSummary: (chainId: string, address: string) =>
+    totals.find((total) => total.chainId === chainId && total.address === address),
+  isLoading: false,
+  isError: false,
+  refetch: jest.fn(),
+  ...state,
 })
 
 const expectPlaceholder = () => {
@@ -44,47 +44,49 @@ describe('AggregatedBalance', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    mockSummaries.mockReturnValue({ isEnabled: () => false, getSummary: () => undefined, isLoading: false })
+    mockSummaries.mockReturnValue(summariesOf([]))
   })
 
   it('shows a placeholder, not $0.00, while the Workspace Safes load', () => {
-    mockOverviewsQuery.mockReturnValue({ currentData: [], isFetching: false })
-
     render(<AggregatedBalance safeItems={[]} safesLoading />)
 
     expectPlaceholder()
   })
 
-  it('shows a placeholder, not $0.00, while the overviews of a new Safe list load', () => {
-    mockOverviewsQuery.mockReturnValue({ data: [], currentData: undefined, isFetching: true, isLoading: false })
+  it('shows a placeholder, not $0.00, while the summaries load', () => {
+    mockSummaries.mockReturnValue(summariesOf([], { isLoading: true }))
 
     render(<AggregatedBalance safeItems={safes} />)
 
     expectPlaceholder()
   })
 
-  it('shows the total once the overviews load', () => {
-    mockOverviewsQuery.mockReturnValue({
-      currentData: [overviewOf(safes[0], '10'), overviewOf(safes[1], '5.5')],
-      isFetching: false,
-    })
+  it('shows the total of the summaries', () => {
+    mockSummaries.mockReturnValue(
+      summariesOf([
+        { ...safes[0], fiatTotal: '10' },
+        { ...safes[1], fiatTotal: '5.5' },
+      ]),
+    )
 
     render(<AggregatedBalance safeItems={safes} />)
 
     expect(screen.getByTestId('space-dashboard-total-value').textContent).toBe(formatCurrencyPrecise(15.5, 'USD'))
   })
 
-  it('keeps the total on screen during a background refresh', () => {
-    mockOverviewsQuery.mockReturnValue({ currentData: [overviewOf(safes[0], '10')], isFetching: true })
+  it('shows an error with a retry, not a total, when the summaries request fails', () => {
+    const summaries = summariesOf([{ ...safes[0], fiatTotal: '10' }], { isError: true })
+    mockSummaries.mockReturnValue(summaries)
 
     render(<AggregatedBalance safeItems={safes} />)
 
-    expect(screen.getByTestId('space-dashboard-total-value').textContent).toBe(formatCurrencyPrecise(10, 'USD'))
+    expect(screen.getByText('Failed to load the total balance')).toBeInTheDocument()
+    expect(screen.queryByTestId('space-dashboard-total-value')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(summaries.refetch).toHaveBeenCalled()
   })
 
   it('shows $0.00 for a Workspace with no Safes', () => {
-    mockOverviewsQuery.mockReturnValue({ currentData: [], isFetching: false })
-
     render(<AggregatedBalance safeItems={[]} />)
 
     expect(screen.getByTestId('space-dashboard-total-value').textContent).toBe(formatCurrencyPrecise(0, 'USD'))

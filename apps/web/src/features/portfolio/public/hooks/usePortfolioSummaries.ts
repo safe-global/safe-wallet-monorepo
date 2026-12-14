@@ -20,15 +20,15 @@ const toSortedSafeIds = (safes: SafeRef[]): string[] =>
   Array.from(new Set(safes.map((safe) => makeSafeTag(safe.chainId, safe.address)))).sort()
 
 // The token list setting is global, but a chain without a default token list always loads all tokens, so one list of Safes can need both values
-const splitByTrusted = (safes: SafeRef[], enabledChains: Map<string, Chain>, tokenList: TOKEN_LISTS) => {
-  const enabledSafes = safes.filter((safe) => enabledChains.has(safe.chainId))
+const splitByTrusted = (safes: SafeRef[], chains: Map<string, Chain>, tokenList: TOKEN_LISTS) => {
+  const knownSafes = safes.filter((safe) => chains.has(safe.chainId))
   const isTrusted = (safe: SafeRef) => {
-    const chain = enabledChains.get(safe.chainId)
+    const chain = chains.get(safe.chainId)
     return chain !== undefined && isTrustedTokenList(chain, tokenList)
   }
   return {
-    trusted: toSortedSafeIds(enabledSafes.filter(isTrusted)),
-    untrusted: toSortedSafeIds(enabledSafes.filter((safe) => !isTrusted(safe))),
+    trusted: toSortedSafeIds(knownSafes.filter(isTrusted)),
+    untrusted: toSortedSafeIds(knownSafes.filter((safe) => !isTrusted(safe))),
   }
 }
 
@@ -83,17 +83,14 @@ const pickNewest = (cached: CachedSummaries[]) => {
 
 /** Summaries of the Safes on the configured chains; `getSummary` returns the newest one any screen fetched. */
 const usePortfolioSummaries = (safes: SafeRef[]) => {
-  const { configs } = useChains()
+  const { configs, loading: chainsLoading } = useChains()
   const currency = useAppSelector(selectCurrency)
   const tokenList = useAppSelector(selectTokenList)
   const cached = useAppSelector(selectCachedSummaries, isSameCache)
 
-  const enabledChains = useMemo(() => new Map(configs.map((chain) => [chain.chainId, chain])), [configs])
+  const chains = useMemo(() => new Map(configs.map((chain) => [chain.chainId, chain])), [configs])
 
-  const requestedSafes = useMemo(
-    () => splitByTrusted(safes, enabledChains, tokenList),
-    [safes, enabledChains, tokenList],
-  )
+  const requestedSafes = useMemo(() => splitByTrusted(safes, chains, tokenList), [safes, chains, tokenList])
 
   // Not polled: CGW caches the snapshot briefly, so each poll would be a paid Zerion call (see useRefetchBalances)
   const trustedQuery = usePortfolioGetSummariesForManyQuery(
@@ -105,22 +102,33 @@ const usePortfolioSummaries = (safes: SafeRef[]) => {
 
   const newestSummaries = useMemo(() => pickNewest(cached), [cached])
 
-  const isEnabled = useCallback((chainId: string) => enabledChains.has(chainId), [enabledChains])
-
   const getSummary = useCallback(
     (chainId: string, address: string): PortfolioSummary | undefined => {
-      const chain = enabledChains.get(chainId)
+      const chain = chains.get(chainId)
       if (!chain) return undefined
       return newestSummaries.get(summaryKey(isTrustedTokenList(chain, tokenList), chainId, address))?.summary
     },
-    [enabledChains, newestSummaries, tokenList],
+    [chains, newestSummaries, tokenList],
   )
 
   // currentData, not data: data keeps the previous args' result after a token list, currency or Safe change
   const isLoading =
-    (trustedQuery.isFetching && !trustedQuery.currentData) || (untrustedQuery.isFetching && !untrustedQuery.currentData)
+    Boolean(chainsLoading) ||
+    (trustedQuery.isFetching && !trustedQuery.currentData) ||
+    (untrustedQuery.isFetching && !untrustedQuery.currentData)
+  const isError = trustedQuery.isError || untrustedQuery.isError
 
-  return useMemo(() => ({ isEnabled, getSummary, isLoading }), [isEnabled, getSummary, isLoading])
+  const { refetch: refetchTrusted } = trustedQuery
+  const { refetch: refetchUntrusted } = untrustedQuery
+  const hasTrusted = requestedSafes.trusted.length > 0
+  const hasUntrusted = requestedSafes.untrusted.length > 0
+  // A skipped query can't be refetched
+  const refetch = useCallback(() => {
+    if (hasTrusted) refetchTrusted()
+    if (hasUntrusted) refetchUntrusted()
+  }, [hasTrusted, hasUntrusted, refetchTrusted, refetchUntrusted])
+
+  return useMemo(() => ({ getSummary, isLoading, isError, refetch }), [getSummary, isLoading, isError, refetch])
 }
 
 export type PortfolioSummaries = ReturnType<typeof usePortfolioSummaries>

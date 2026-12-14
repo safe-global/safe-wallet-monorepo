@@ -6,11 +6,12 @@ import TotalAssetValue from '@/components/balances/TotalAssetValue'
 import OverviewSkeleton from '@safe-global/views/components/dashboard/Overview/OverviewSkeleton'
 import ActionsTray from '@/features/actions-tray/public/components/ActionsTray'
 import PortfolioRefreshHint from '@/features/portfolio/public/components/PortfolioRefreshHint'
+import InlineRetryError from '@safe-global/views/components/common/InlineRetryError'
 
 const Overview = (): ReactElement => {
   const { safe, safeLoading, safeLoaded } = useSafeInfo()
   const { loading: balancesLoading } = useVisibleBalances()
-  const { fiatTotal, noAssets } = useSafeTotalBalance()
+  const { fiatTotal, noAssets, isError, refetch } = useSafeTotalBalance()
   const isInitialState = !safeLoaded && !safeLoading
   const isLoading = safeLoading || balancesLoading || isInitialState
 
@@ -25,7 +26,11 @@ const Overview = (): ReactElement => {
           which keeps the hint from overlapping them when they wrap onto a second row. */}
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-stretch">
         <div className="flex items-end">
-          <TotalAssetValue fiatTotal={fiatTotal} size="lg" title="Total balance" />
+          {isError ? (
+            <InlineRetryError message="Failed to load the total balance" onRetry={refetch} />
+          ) : (
+            <TotalAssetValue fiatTotal={fiatTotal} size="lg" title="Total balance" />
+          )}
         </div>
 
         <div className="flex flex-col items-start gap-4 md:items-end">

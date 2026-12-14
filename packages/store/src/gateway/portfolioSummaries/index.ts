@@ -1,5 +1,4 @@
 import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit'
-import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import { cgwClient } from '../cgwClient'
 import type {
   PortfolioClearPortfolioV1ApiArg,
@@ -23,11 +22,9 @@ export const portfolioSummariesRtkApi = cgwClient.injectEndpoints({
       PortfolioSummariesGetSummariesV2ApiResponse,
       PortfolioSummariesForManyArg
     >({
-      // Keeps the batches that succeeded: a Safe missing from the result falls back to its previous source
+      // One failed batch fails the whole list: a partial list would count the missing Safes as 0
       async queryFn({ safes, currency, trusted }, _api, _extraOptions, fetchWithBaseQuery) {
         let combinedData: PortfolioSummariesGetSummariesV2ApiResponse = []
-        let firstError: FetchBaseQueryError | undefined
-        let succeededBatches = 0
 
         for (const chunk of chunkArray(safes, MAX_SAFES_PER_REQUEST)) {
           const result = await fetchWithBaseQuery({
@@ -35,16 +32,12 @@ export const portfolioSummariesRtkApi = cgwClient.injectEndpoints({
             params: { safes: chunk.join(','), currency, trusted },
           })
 
-          if (result.error) {
-            firstError ??= result.error
-            continue
-          }
+          if (result.error) return { error: result.error }
 
-          succeededBatches += 1
           combinedData = combinedData.concat(result.data as PortfolioSummariesGetSummariesV2ApiResponse)
         }
 
-        return succeededBatches === 0 && firstError ? { error: firstError } : { data: combinedData }
+        return { data: combinedData }
       },
     }),
     // The generated DELETE invalidates every `portfolio` query; callers refresh only the Safe they cleared

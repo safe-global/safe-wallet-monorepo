@@ -75,4 +75,15 @@ describe('Overview', () => {
     )
     expect(screen.getByText('Total balance')).toBeInTheDocument()
   })
+
+  it('shows an error, not the balances total, when the summaries request fails', async () => {
+    setup()
+    server.use(http.get(`${GATEWAY_URL}/v2/portfolio/summaries`, () => new HttpResponse(null, { status: 500 })))
+
+    const { container } = render(<Overview />)
+
+    expect(await screen.findByText('Failed to load the total balance')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(normalize(container.textContent)).not.toContain(normalize(formatCurrencyPrecise(BALANCES_TOTAL, 'usd')))
+  })
 })

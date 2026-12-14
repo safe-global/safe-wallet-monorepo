@@ -168,7 +168,9 @@ describe('Balances page', () => {
     const summaryTotal = faker.finance.amount({ min: 1000, max: 9999 })
 
     beforeEach(() => {
-      jest.mocked(useSafeTotalBalance).mockReturnValue({ fiatTotal: summaryTotal, noAssets: false })
+      jest
+        .mocked(useSafeTotalBalance)
+        .mockReturnValue({ fiatTotal: summaryTotal, noAssets: false, isError: false, refetch: jest.fn() })
       jest.mocked(useVisibleBalances).mockReturnValue({
         balances: { items: [], fiatTotal: faker.finance.amount(), tokensFiatTotal },
         loaded: true,

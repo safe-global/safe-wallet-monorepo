@@ -28,18 +28,21 @@ const mockSafe = (deployed: boolean) =>
     safeError: undefined,
   })
 
-const mockSummaries = (enabled: boolean, isLoading = false) =>
+const refetch = jest.fn()
+
+const mockSummaries = ({ isLoading = false, isError = false } = {}) =>
   jest.mocked(usePortfolioSummaries).mockReturnValue({
-    isEnabled: () => enabled,
     getSummary: () => SUMMARY,
     isLoading,
+    isError,
+    refetch,
   })
 
 describe('useSafePortfolioSummary', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockSafe(true)
-    mockSummaries(true)
+    mockSummaries()
   })
 
   it('requests the current Safe on the current chain', () => {
@@ -51,23 +54,24 @@ describe('useSafePortfolioSummary', () => {
   it('returns the summary of a deployed Safe', () => {
     const { result } = renderHook(() => useSafePortfolioSummary())
 
-    expect(result.current).toEqual({ isEnabled: true, summary: SUMMARY, isLoading: false })
+    expect(result.current).toEqual({ isEnabled: true, summary: SUMMARY, isLoading: false, isError: false, refetch })
   })
 
-  it('returns nothing when the chain has no config', () => {
-    mockSummaries(false, true)
+  it('reports the error of the summaries request', () => {
+    mockSummaries({ isError: true })
 
     const { result } = renderHook(() => useSafePortfolioSummary())
 
-    expect(result.current).toEqual({ isEnabled: false, summary: undefined, isLoading: false })
+    expect(result.current.isError).toBe(true)
   })
 
-  it('skips counterfactual Safes', () => {
+  it('skips counterfactual Safes, with no loading or error state', () => {
     mockSafe(false)
+    mockSummaries({ isLoading: true, isError: true })
 
     const { result } = renderHook(() => useSafePortfolioSummary())
 
     expect(usePortfolioSummaries).toHaveBeenCalledWith([])
-    expect(result.current.isEnabled).toBe(false)
+    expect(result.current).toMatchObject({ isEnabled: false, summary: undefined, isLoading: false, isError: false })
   })
 })
