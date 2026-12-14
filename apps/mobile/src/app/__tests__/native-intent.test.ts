@@ -56,6 +56,12 @@ describe('redirectSystemPath', () => {
     expect(redirectSystemPath({ path: 'safe://wc?uri=https://evil', initial: false })).toBe('')
   })
 
+  it('redirects a review-and-execute deep link carrying a txId to home', () => {
+    const path = 'safe://review-and-execute?txId=multisig_0x0000000000000000000000000000000000000001_0x01'
+
+    expect(redirectSystemPath({ path, initial: true })).toBe('/')
+  })
+
   it('redirects protected routes to home', () => {
     expect(redirectSystemPath({ path: '/sign-transaction', initial: false })).toBe('/')
   })
