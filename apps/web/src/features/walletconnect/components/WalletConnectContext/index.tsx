@@ -11,6 +11,7 @@ import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { getEip155ChainId, getPeerName, isExpiredProposalError, stripEip155Prefix } from '../../services/utils'
 import { getAttestedOrigin } from '@safe-global/utils/features/walletconnect/verify'
 import { trackRequest } from '../../services/tracking'
+import { getAutoApproveOrigin } from '../../services/proposalRisk'
 import { wcPopupStore } from '../../public/store/wcPopupStore'
 import type WalletConnectWallet from '../../services/WalletConnectWallet'
 import walletConnectInstance from '../../services/walletConnectInstance'
@@ -258,14 +259,11 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
         }),
       })
 
-      // Add session to auto approve list
-      if (
-        sessionProposal.verifyContext.verified.validation !== 'INVALID' &&
-        !sessionProposal.verifyContext.verified.isScam
-      ) {
+      const autoApproveOrigin = getAutoApproveOrigin(sessionProposal)
+      if (autoApproveOrigin) {
         setAutoApprove((prev) => ({
           ...prev,
-          [chainId]: { ...prev?.[chainId], [sessionProposal.verifyContext.verified.origin]: true },
+          [chainId]: { ...prev?.[chainId], [autoApproveOrigin]: true },
         }))
       }
     } catch (e) {
@@ -282,11 +280,12 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
     setOpen(false)
   }, [walletConnect, sessionProposal, chainId, safeAddress, setAutoApprove, setOpen])
 
-  // Auto approve previously approved non-malicious dApps, unless the user gets to choose the Safe App instead
+  // Auto approve previously approved verified dApps, unless the user gets to choose the Safe App instead
   const { blocksAutoApprove } = safeAppSuggestion
   useEffect(() => {
-    if (blocksAutoApprove) return
-    if (sessionProposal && autoApprove[chainId]?.[sessionProposal.verifyContext.verified.origin]) {
+    if (blocksAutoApprove || !sessionProposal) return
+    const autoApproveOrigin = getAutoApproveOrigin(sessionProposal)
+    if (autoApproveOrigin && autoApprove[chainId]?.[autoApproveOrigin]) {
       approveSession().catch((e) => {
         setError(e as Error)
       })

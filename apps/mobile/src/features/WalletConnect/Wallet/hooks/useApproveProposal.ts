@@ -35,9 +35,10 @@ export const useApproveProposal = (walletKit: IWalletKit | null) => {
       const { id } = pending
       const state = store.getState()
       const activeSafe = selectActiveSafe(state)
-      // Defensive: the handler already auto-rejects proposals with no active Safe; reaching
-      // here means it was cleared between handler-time and Connect-tap.
-      if (!activeSafe) {
+      const verifyVariant = verifyStatusToVariant(pending.proposal.verifyContext?.verified)
+      // Defensive: the handler already auto-rejects proposals with no active Safe and the sheet
+      // disables Connect for a known scam; never grant a session to either.
+      if (!activeSafe || verifyVariant === 'malicious') {
         await rejectProposal(walletKit, id)
         dispatch(removePending({ id, kind: 'proposal' }))
         return
@@ -53,7 +54,6 @@ export const useApproveProposal = (walletKit: IWalletKit | null) => {
         // Signal atomic-batch support up front so dApps don't need wallet_getCapabilities first.
         const sessionProperties = buildSafeSessionProperties({ safeAddress: activeSafe.address, supportedChains })
         const session = await walletKit.approveSession({ id, namespaces, sessionProperties })
-        const verifyVariant = verifyStatusToVariant(pending.proposal.verifyContext?.verified)
         dispatch(addSession({ session, verifyVariant }))
         dispatch(removePending({ id, kind: 'proposal' }))
         // WalletKit auto-redirects back to the dApp; surface a success toast on our side.

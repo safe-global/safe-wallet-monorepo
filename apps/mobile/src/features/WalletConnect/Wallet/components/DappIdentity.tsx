@@ -1,14 +1,17 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 import { Text, YStack, XStack } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { DappIcon } from './DappIcon'
 import { VerifyStatusIcon } from './VerifyStatusIcon'
+import { VerificationNotice } from './VerificationNotice'
 import type { VerifyVariant } from '../utils/verifyStatus'
 
 type Props = {
   title: string
   name?: string
-  url?: string
+  // Where WalletConnect Verify saw the request come from; the dApp's metadata URL is only self-declared.
+  origin?: string
+  declaredUrl?: string
   iconUrl?: string
   variant: VerifyVariant
   // Undefined on the tx-request sheet (static identity, no permissions panel).
@@ -17,32 +20,38 @@ type Props = {
   domainTestID?: string
 }
 
+// Host only ('https://app.uniswap.org/swap' -> 'app.uniswap.org'); naive strip if unparseable.
+const toHost = (url?: string): string => {
+  if (!url) {
+    return ''
+  }
+  try {
+    return new URL(url).host
+  } catch {
+    return url.replace(/^https?:\/\//, '').replace(/\/+$/, '')
+  }
+}
+
 /**
  * Shared dApp-identity header for the WC request sheets: title, logo with an
- * overlapping verify badge, name, and a domain pill. Used by both the proposal and tx-request
- * sheets — only the title, metadata source and press affordances differ.
+ * overlapping verify badge, name, the request's origin, and its verification notice. Used by
+ * both the proposal and tx-request sheets — only the title, metadata source and press affordances differ.
  */
 export const DappIdentity: React.FC<Props> = ({
   title,
   name,
-  url,
+  origin,
+  declaredUrl,
   iconUrl,
   variant,
   onPressBadge,
   onPressDomain,
   domainTestID,
 }) => {
-  // Host only ('https://app.uniswap.org/swap' -> 'app.uniswap.org'); naive strip if unparseable.
-  const domain = useMemo(() => {
-    if (!url) {
-      return ''
-    }
-    try {
-      return new URL(url).host
-    } catch {
-      return url.replace(/^https?:\/\//, '').replace(/\/+$/, '')
-    }
-  }, [url])
+  const originHost = toHost(origin)
+  const declaredHost = toHost(declaredUrl)
+  const domain = originHost || declaredHost
+  const isDeclaredHostDifferent = !!originHost && !!declaredHost && originHost !== declaredHost
 
   return (
     <YStack gap="$5">
@@ -82,7 +91,18 @@ export const DappIdentity: React.FC<Props> = ({
             <SafeFontIcon name="info" size={14} color="$colorSecondary" />
           </XStack>
         )}
+
+        {isDeclaredHostDifferent && (
+          <XStack gap="$1" alignItems="center" testID="wc-declared-domain">
+            <SafeFontIcon name="alert-triangle" size={14} color="$warning" />
+            <Text fontSize={13} color="$warning">
+              The app claims to be {declaredHost}
+            </Text>
+          </XStack>
+        )}
       </YStack>
+
+      <VerificationNotice variant={variant} />
     </YStack>
   )
 }

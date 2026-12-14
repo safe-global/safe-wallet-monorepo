@@ -48,6 +48,20 @@ describe('SendTransactionSheet', () => {
     expect(queryByTestId('wc-tx-domain')).toBeNull()
   })
 
+  it('shows the verified origin of the request instead of the URL the dApp declared', () => {
+    const store = storeWith({ name: 'Uniswap', url: 'https://uniswap.org/', icons: [] })
+    const pending = makePending({
+      verifyContext: {
+        verified: { validation: 'INVALID', origin: 'https://evil.example' },
+      } as PendingSessionRequest['verifyContext'],
+    })
+
+    const { getByTestId } = renderWithStore(<SendTransactionSheet pending={pending} />, store)
+
+    expect(getByTestId('wc-tx-domain')).toHaveTextContent(/evil\.example/)
+    expect(getByTestId('wc-declared-domain')).toHaveTextContent(/The app claims to be uniswap\.org/)
+  })
+
   it('asks the host to open the permissions panel when the domain pill is pressed', () => {
     const onOpenPermissions = jest.fn()
     const store = storeWith({ name: 'Uniswap', url: 'https://uniswap.org/', icons: [] })

@@ -664,6 +664,69 @@ describe('WalletConnectProvider', () => {
       })
     })
 
+    describe('auto-approve of a previously approved origin', () => {
+      const renderWithRememberedOrigin = (verified: WalletKitTypes.SessionProposal['verifyContext']['verified']) => {
+        jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([{ '5': { [proposalOrigin]: true } }, jest.fn()])
+        jest.spyOn(WalletConnectWallet.prototype, 'approveSession').mockResolvedValue(mockSession)
+        jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+        jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+        jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+          setTimeout(() => callback({ ...mockSessionProposal, verifyContext: { verified } }), 100)
+          return jest.fn()
+        })
+
+        return render(
+          <WalletConnectProvider>
+            <TestComponent />
+          </WalletConnectProvider>,
+          { initialReduxState: { safeInfo: { loading: false, loaded: true, data: extendedSafeInfo } } },
+        )
+      }
+
+      it('auto-approves a verified proposal', async () => {
+        renderWithRememberedOrigin({ verifyUrl: '', validation: 'VALID', origin: proposalOrigin, isScam: false })
+
+        await waitFor(() => expect(WalletConnectWallet.prototype.approveSession).toHaveBeenCalled())
+      })
+
+      it.each([
+        ['could not be verified', { validation: 'UNKNOWN' as const, isScam: false }],
+        ['does not match the dApp', { validation: 'INVALID' as const, isScam: false }],
+        ['is flagged as a scam', { validation: 'VALID' as const, isScam: true }],
+      ])('waits for the user when the origin %s', async (_, overrides) => {
+        const { getByText } = renderWithRememberedOrigin({ verifyUrl: '', origin: proposalOrigin, ...overrides })
+
+        await waitFor(() => expect(getByText('Session proposal received')).toBeInTheDocument())
+        expect(WalletConnectWallet.prototype.approveSession).not.toHaveBeenCalled()
+      })
+    })
+
+    it('does not remember an unverified origin for auto-approval', async () => {
+      const setAutoApprove = jest.fn()
+      jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([{}, setAutoApprove])
+      jest.spyOn(WalletConnectWallet.prototype, 'approveSession').mockResolvedValue(mockSession)
+      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+        const unverified = { verifyUrl: '', validation: 'UNKNOWN' as const, origin: proposalOrigin, isScam: false }
+        setTimeout(() => callback({ ...mockSessionProposal, verifyContext: { verified: unverified } }), 100)
+        return jest.fn()
+      })
+      const { getByText } = render(
+        <WalletConnectProvider>
+          <TestComponent />
+          <ContextControlComponent />
+        </WalletConnectProvider>,
+        { initialReduxState: { safeInfo: { loading: false, loaded: true, data: extendedSafeInfo } } },
+      )
+      await waitFor(() => expect(getByText('Session proposal received')).toBeInTheDocument())
+
+      fireEvent.click(getByText('Approve Session'))
+
+      await waitFor(() => expect(WalletConnectWallet.prototype.approveSession).toHaveBeenCalled())
+      expect(setAutoApprove).not.toHaveBeenCalled()
+    })
+
     it('clears an earlier error when a proposal arrives', async () => {
       let propose: (proposal: WalletKitTypes.SessionProposal) => void = () => {}
       jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())

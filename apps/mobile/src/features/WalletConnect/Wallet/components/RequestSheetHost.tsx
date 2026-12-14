@@ -41,6 +41,8 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
   const insets = useSafeAreaInsets()
   const ref = useRef<BottomSheetModal>(null)
   const [permissionsOpen, setPermissionsOpen] = useState(false)
+  // Keyed by proposal id so an acknowledgement never carries over to the next queued proposal.
+  const [riskAcknowledgedId, setRiskAcknowledgedId] = useState<number | null>(null)
   const { approve, busy } = useApproveProposal(walletKit)
   const renderBackdrop = useCallback(() => <BackdropComponent shouldNavigateBack={false} />, [])
 
@@ -51,6 +53,9 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
     proposal ? proposal.proposal.verifyContext?.verified : request?.verifyContext?.verified,
   )
 
+  const riskAcknowledged = !!proposal && riskAcknowledgedId === proposal.id
+  const isConnectBlocked = variant === 'malicious' || (variant === 'invalid' && !riskAcknowledged)
+
   const { review, reject, composing, ready } = useTxRequestActions(request)
 
   // Reset the permissions view whenever the queue head changes.
@@ -60,6 +65,11 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
 
   const openPermissions = useCallback(() => setPermissionsOpen(true), [])
   const closePermissions = useCallback(() => setPermissionsOpen(false), [])
+  const proposalId = proposal?.id
+  const onRiskAcknowledgedChange = useCallback(
+    (acknowledged: boolean) => setRiskAcknowledgedId(acknowledged ? (proposalId ?? null) : null),
+    [proposalId],
+  )
 
   // Implicit dismissal (swipe / backdrop) = decline. Read state imperatively to avoid a stale
   // closure; explicit actions already cleared `current`, so this is a no-op for them.
@@ -106,6 +116,7 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
                 onPress={() => approve(proposal)}
                 loading={busy}
                 loadingText="Connecting…"
+                disabled={isConnectBlocked}
                 testID="wc-proposal-connect"
               >
                 Connect
@@ -147,6 +158,7 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
       closePermissions,
       approve,
       busy,
+      isConnectBlocked,
       review,
       reject,
       composing,
@@ -178,7 +190,12 @@ export const RequestSheetHost: React.FC<Props> = ({ walletKit }) => {
       >
         <View padding="$4">
           {proposal && !permissionsOpen && (
-            <SessionProposalSheet pending={proposal} onOpenPermissions={openPermissions} />
+            <SessionProposalSheet
+              pending={proposal}
+              onOpenPermissions={openPermissions}
+              riskAcknowledged={riskAcknowledged}
+              onRiskAcknowledgedChange={onRiskAcknowledgedChange}
+            />
           )}
           {request && !permissionsOpen && (
             <SendTransactionSheet pending={request} onOpenPermissions={openPermissions} />

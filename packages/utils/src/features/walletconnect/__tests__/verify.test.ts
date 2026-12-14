@@ -13,9 +13,16 @@ describe('verifyStatusToVariant', () => {
     expect(verifyStatusToVariant({ validation: 'VALID' })).toBe('verified')
   })
 
-  it('returns unverified for UNKNOWN and INVALID', () => {
+  it('returns unverified when Verify could not attest the origin', () => {
     expect(verifyStatusToVariant({ validation: 'UNKNOWN' })).toBe('unverified')
-    expect(verifyStatusToVariant({ validation: 'INVALID' })).toBe('unverified')
+  })
+
+  it('returns invalid when the origin does not match the dApp', () => {
+    expect(verifyStatusToVariant({ validation: 'INVALID' })).toBe('invalid')
+  })
+
+  it('returns malicious when isScam, even if validation is INVALID', () => {
+    expect(verifyStatusToVariant({ isScam: true, validation: 'INVALID' })).toBe('malicious')
   })
 })
 
