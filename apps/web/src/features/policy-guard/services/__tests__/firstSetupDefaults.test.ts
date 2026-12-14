@@ -1,11 +1,28 @@
 import { getAddress } from 'ethers'
 import { faker } from '@faker-js/faker'
+import { getMultiSendCallOnlyDeployments } from '@safe-global/safe-deployments'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { MULTISEND_SIGNATURE_HASH } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
 import { ALLOWLIST_UNAVAILABLE_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '../../public/types'
-import { getOfficialMultiSendCallOnlyAddresses, withFirstSetupDefaults } from '../firstSetupDefaults'
+import {
+  getFirstSetupMultiSendCallOnlyAddresses,
+  getOfficialMultiSendCallOnlyAddresses,
+  withFirstSetupDefaults,
+} from '../firstSetupDefaults'
+
+jest.mock('@safe-global/safe-deployments', () => {
+  const actual = jest.requireActual('@safe-global/safe-deployments')
+  return { ...actual, getMultiSendCallOnlyDeployments: jest.fn(actual.getMultiSendCallOnlyDeployments) }
+})
+
+const withoutDeploymentOf = (missing: string) => {
+  const { getMultiSendCallOnlyDeployments: actual } = jest.requireActual('@safe-global/safe-deployments')
+  jest
+    .mocked(getMultiSendCallOnlyDeployments)
+    .mockImplementation((filter) => (filter?.version === missing ? undefined : actual(filter)))
+}
 
 const CHAIN_ID = '11155111'
 const SAFE = getAddress(faker.finance.ethereumAddress())
@@ -27,7 +44,7 @@ const transfer: PolicyConfiguration = {
   data: '0x1234',
 }
 
-const binding = (target: string): PolicyConfiguration => ({
+const multiSendPolicy = (target: string): PolicyConfiguration => ({
   target,
   selector: '0x8d80ff0a',
   operation: OperationType.DelegateCall,
@@ -66,17 +83,61 @@ describe('getOfficialMultiSendCallOnlyAddresses', () => {
   })
 })
 
+describe('getFirstSetupMultiSendCallOnlyAddresses', () => {
+  it.each(['1', '137', '11155111'])('lists only the 1.5.0 MultiSendCallOnly, checksummed, on chain %s', (chainId) => {
+    expect(getFirstSetupMultiSendCallOnlyAddresses(chainId)).toEqual([MULTI_SEND_CALL_ONLY['1.5.0']])
+  })
+
+  it('is empty on a chain without a 1.5.0 deployment', () => {
+    expect(getFirstSetupMultiSendCallOnlyAddresses('100000000000')).toEqual([])
+  })
+})
+
 describe('withFirstSetupDefaults', () => {
-  it('appends a MultiSendPolicy binding per official MultiSendCallOnly, the reject access, then the CALL and DELEGATECALL deny fallbacks', () => {
+  afterEach(() => {
+    const { getMultiSendCallOnlyDeployments: actual } = jest.requireActual('@safe-global/safe-deployments')
+    jest.mocked(getMultiSendCallOnlyDeployments).mockImplementation(actual)
+  })
+
+  it('appends the MultiSendPolicy of the 1.5.0 MultiSendCallOnly, the reject access, then the CALL and DELEGATECALL deny fallbacks', () => {
     const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])
 
     expect(installed).toEqual([
       transfer,
-      ...getOfficialMultiSendCallOnlyAddresses(CHAIN_ID).map(binding),
+      multiSendPolicy(MULTI_SEND_CALL_ONLY['1.5.0']),
       rejectAccess(),
       fallback(OperationType.Call),
       fallback(OperationType.DelegateCall),
     ])
+  })
+
+  it('adds exactly one MultiSendPolicy rule: a DELEGATECALL of multiSend on the 1.5.0 MultiSendCallOnly', () => {
+    const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])
+
+    expect(installed.filter(({ policy }) => policy === MULTI_SEND_POLICY)).toEqual([
+      {
+        target: MULTI_SEND_CALL_ONLY['1.5.0'],
+        selector: MULTISEND_SIGNATURE_HASH,
+        operation: OperationType.DelegateCall,
+        policy: MULTI_SEND_POLICY,
+        data: '0x',
+      },
+    ])
+  })
+
+  it.each(['1.3.0 canonical', '1.3.0 eip155', '1.4.1'] as const)(
+    'adds no rule that targets the %s MultiSendCallOnly',
+    (version) => {
+      const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])
+
+      expect(installed.filter(({ target }) => target === MULTI_SEND_CALL_ONLY[version])).toEqual([])
+    },
+  )
+
+  it('throws when the chain has no 1.5.0 MultiSendCallOnly deployment', () => {
+    withoutDeploymentOf('1.5.0')
+
+    expect(() => withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])).toThrow(ALLOWLIST_UNAVAILABLE_ERROR)
   })
 
   it('should, when it is a first setup, let the Safe call itself with no data through the AllowPolicy, so the signers can reject', () => {
@@ -107,13 +168,12 @@ describe('withFirstSetupDefaults', () => {
   })
 
   it('does not duplicate a MultiSend access the caller already configured', () => {
-    const own = { ...binding(MULTI_SEND_CALL_ONLY['1.5.0'].toLowerCase()), policy: ALLOW_POLICY }
+    const own = { ...multiSendPolicy(MULTI_SEND_CALL_ONLY['1.5.0'].toLowerCase()), policy: ALLOW_POLICY }
 
     const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [own])
 
     const bound = installed.filter(({ selector }) => selector === MULTISEND_SIGNATURE_HASH)
-    expect(bound).toHaveLength(Object.keys(MULTI_SEND_CALL_ONLY).length)
-    expect(bound[0]).toBe(own)
+    expect(bound).toEqual([own])
   })
 
   it('throws when the policies are not deployed on the chain', () => {
