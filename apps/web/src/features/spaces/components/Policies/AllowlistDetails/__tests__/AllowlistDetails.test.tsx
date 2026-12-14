@@ -121,29 +121,42 @@ describe('AllowlistDetails', () => {
     })
   })
 
-  it('should, when the cancel of a requested edit is submitted, close the panel, so that Finish returns to the table with no panel', async () => {
-    const setTxFlow = jest.fn()
-    const onClose = jest.fn()
-    const pending = mockAllowlistChangePending()
-    const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    const policy = {
-      ...pending,
-      enforcement: { via: 'guard', guardAddress: fakerChecksummedAddress() },
-      scheduledChange: { ...pending.scheduledChange!, root },
-    } as const
-    const { user } = renderWithUserEvent(
-      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
-        <AllowlistDetails policy={policy} policies={[]} onClose={onClose} />
-      </TxModalContext.Provider>,
-    )
-    await user.click(screen.getByRole('button', { name: 'Cancel edit' }))
-    const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ root: string; onSubmit: () => void }>
+  describe('cancelling a requested edit', () => {
+    const openCancel = async () => {
+      const setTxFlow = jest.fn()
+      const onClose = jest.fn()
+      const pending = mockAllowlistChangePending()
+      const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+      const policy = {
+        ...pending,
+        enforcement: { via: 'guard', guardAddress: fakerChecksummedAddress() },
+        scheduledChange: { ...pending.scheduledChange!, root },
+      } as const
+      const { user } = renderWithUserEvent(
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+          <AllowlistDetails policy={policy} policies={[]} onClose={onClose} />
+        </TxModalContext.Provider>,
+      )
+      await user.click(screen.getByRole('button', { name: 'Cancel edit' }))
 
-    flow.props.onSubmit()
+      const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ root: string; onSubmit: () => void }>
+      return { flow, root, onClose }
+    }
 
-    expect(flow.type).toBe(CancelAllowlistFlow)
-    expect(flow.props.root).toBe(root)
-    expect(onClose).toHaveBeenCalledTimes(1)
+    it('should, when Cancel edit is clicked, open the cancel with the root of the edit', async () => {
+      const { flow, root } = await openCancel()
+
+      expect(flow.type).toBe(CancelAllowlistFlow)
+      expect(flow.props.root).toBe(root)
+    })
+
+    it('should, when the cancel is submitted, close the panel, so that Finish returns to the table with no panel', async () => {
+      const { flow, onClose } = await openCancel()
+
+      flow.props.onSubmit()
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('should, when Remove guard is clicked on an applied removal, open the guard removal for its Safe alone', async () => {

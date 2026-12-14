@@ -9,14 +9,13 @@ import { createInvalidateRootTx } from '@/features/policy-guard/public/services/
 import * as useChainsModule from '@/hooks/useChains'
 import { createTx } from '@/services/tx/tx-sender/create'
 import { useBuildCancelAllowlistTransaction } from '../useBuildCancelAllowlistTransaction'
+import { mockConfigurationRoot } from '../../mocks/configurationRoot'
 
 jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
   ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 jest.mock('@/services/tx/tx-sender/create', () => ({ createTx: jest.fn() }))
-
-const makeRoot = (): string => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 
 const setSafeTx = jest.fn()
 const setSafeTxError = jest.fn()
@@ -41,7 +40,7 @@ describe('useBuildCancelAllowlistTransaction', () => {
   })
 
   it('should set one invalidateRoot call of the root to the guard', async () => {
-    const root = makeRoot()
+    const root = mockConfigurationRoot()
 
     renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, root), { wrapper })
 
@@ -50,7 +49,7 @@ describe('useBuildCancelAllowlistTransaction', () => {
   })
 
   it('should build at the nonce of the queued apply and pin it, when a nonce is given', async () => {
-    const root = makeRoot()
+    const root = mockConfigurationRoot()
 
     renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, root, 57), { wrapper })
 
@@ -60,7 +59,7 @@ describe('useBuildCancelAllowlistTransaction', () => {
   })
 
   it('should leave the nonce to the flow, when no nonce is given', async () => {
-    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, makeRoot()), { wrapper })
+    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
     expect(setNonce).not.toHaveBeenCalled()
@@ -69,7 +68,7 @@ describe('useBuildCancelAllowlistTransaction', () => {
   it('should wait for the Safe SDK before building', () => {
     ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, sdk: undefined })
 
-    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, makeRoot()), { wrapper })
+    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
 
     expect(createTx).not.toHaveBeenCalled()
   })
@@ -78,14 +77,23 @@ describe('useBuildCancelAllowlistTransaction', () => {
     const error = new Error('Could not encode')
     ;(createTx as jest.Mock).mockRejectedValue(error)
 
-    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, makeRoot()), { wrapper })
+    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
 
     await waitFor(() => expect(setSafeTxError).toHaveBeenCalledWith(error))
     expect(setSafeTx).not.toHaveBeenCalledWith(builtTx)
   })
 
+  it('should report a root that is no bytes32 as the transaction error', async () => {
+    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, '0x1234'), { wrapper })
+
+    await waitFor(() => expect(setSafeTxError).toHaveBeenCalledWith(expect.any(Error)))
+    expect(createTx).not.toHaveBeenCalled()
+  })
+
   it('should, when the guard address is not one of our guards on the chain, set the not-supported error and build nothing', () => {
-    renderHook(() => useBuildCancelAllowlistTransaction(fakerChecksummedAddress(), makeRoot()), { wrapper })
+    renderHook(() => useBuildCancelAllowlistTransaction(fakerChecksummedAddress(), mockConfigurationRoot()), {
+      wrapper,
+    })
 
     expect(setSafeTxError).toHaveBeenLastCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
     expect(createTx).not.toHaveBeenCalled()
@@ -94,14 +102,14 @@ describe('useBuildCancelAllowlistTransaction', () => {
   it('should, when the allowlist flag is off, build nothing and set no transaction', () => {
     jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
 
-    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, makeRoot()), { wrapper })
+    renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
 
     expect(createTx).not.toHaveBeenCalled()
     expect(setSafeTx).not.toHaveBeenCalledWith(expect.anything())
   })
 
   it('should, when re-rendered with the same root, build the transaction once', async () => {
-    const root = makeRoot()
+    const root = mockConfigurationRoot()
     const { rerender } = renderHook(({ root }) => useBuildCancelAllowlistTransaction(guardAddress, root), {
       wrapper,
       initialProps: { root },
