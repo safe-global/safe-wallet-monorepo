@@ -52,12 +52,9 @@ describe('RemoveAllowlistFlow', () => {
     expect(mockTxFlow.mock.calls[0][0]).toMatchObject({ isBatchable: false })
   })
 
-  it('should, once its transaction is signed, store each configuration request with its safeTxHash', () => {
+  it('should, once its transaction is signed, store the one configuration request of the removal with its safeTxHash', () => {
     const data = flowData()
-    const requests = [
-      { configurations: [], root: hash() },
-      { configurations: [], root: hash() },
-    ]
+    const requests = [{ configurations: [], root: hash() }]
     const safeTxHash = hash()
     render(<RemoveAllowlistFlow {...data} />)
     const { onSubmit } = mockTxFlow.mock.calls[0][0]
@@ -68,8 +65,7 @@ describe('RemoveAllowlistFlow', () => {
       data: { ...data, configurationRequests: requests },
     })
 
-    expect(save).toHaveBeenCalledTimes(2)
-    expect(save).toHaveBeenNthCalledWith(1, requests[0].configurations, safeTxHash)
-    expect(save).toHaveBeenNthCalledWith(2, requests[1].configurations, safeTxHash)
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save).toHaveBeenCalledWith(requests[0].configurations, safeTxHash)
   })
 })

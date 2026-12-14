@@ -3,19 +3,18 @@ import type { EthereumSignTypedDataMessage, EthereumSignTypedDataTypes } from '@
 import type { ResolvedAddress, TrezorTransaction } from './types'
 import { mapTrezorError } from './errors'
 
-// Module-level guard — TrezorConnect.init() throws Init_AlreadyInitialized on second call
+// getInterface runs on every connect, but Trezor Connect needs only one init() until dispose()
 let trezorConnectInitialized = false
 
 export async function getTrezorSdk() {
   const { default: TrezorConnect } = await import('@trezor/connect-web')
-  const { TREZOR_APP_URL, TREZOR_EMAIL } = await import('@/config/constants')
+  const { TREZOR_APP_URL, TREZOR_APP_ICON, TREZOR_EMAIL } = await import('@/config/constants')
 
   if (!trezorConnectInitialized) {
+    // Connect 10 reads this global unchecked, so an element with this id could move the Suite popup to another site
+    Object.defineProperty(window, '__SUITE_WEB_URL__', { value: '', writable: false, configurable: false })
     await TrezorConnect.init({
-      manifest: { appName: 'Safe{Wallet}', appUrl: TREZOR_APP_URL, email: TREZOR_EMAIL },
-      lazyLoad: true,
-      // Trezor Safe 7 cannot use the popup; 'auto' goes through Trezor Suite when it runs
-      coreMode: 'auto',
+      manifest: { appName: 'Safe{Wallet}', appUrl: TREZOR_APP_URL, appIcon: TREZOR_APP_ICON, email: TREZOR_EMAIL },
     })
     trezorConnectInitialized = true
   }
@@ -30,7 +29,7 @@ export async function getTrezorSdk() {
       const result = await TrezorConnect.ethereumGetAddress({
         bundle: paths.map((path) => ({ path, showOnTrezor: false })),
       })
-      if (!result.success) throw mapTrezorError(result.payload)
+      if (!result.success) throw mapTrezorError(result.error)
       return result.payload.map((item) => ({ address: getAddress(item.address), path: item.serializedPath }))
     },
 
@@ -38,7 +37,7 @@ export async function getTrezorSdk() {
       // Trezor expects the raw hex bytes without the 0x prefix when hex: true
       const hex = message.startsWith('0x') ? message.slice(2) : message
       const result = await TrezorConnect.ethereumSignMessage({ path: derivationPath, message: hex, hex: true })
-      if (!result.success) throw mapTrezorError(result.payload)
+      if (!result.success) throw mapTrezorError(result.error)
       const sig = result.payload.signature
       // Trezor returns raw hex without 0x; ethers Signature.from() requires the prefix
       return sig.startsWith('0x') ? sig : `0x${sig}`
@@ -52,7 +51,7 @@ export async function getTrezorSdk() {
         path: derivationPath,
         transaction,
       })
-      if (!result.success) throw mapTrezorError(result.payload)
+      if (!result.success) throw mapTrezorError(result.error)
       return result.payload
     },
 
@@ -69,7 +68,7 @@ export async function getTrezorSdk() {
         domain_separator_hash: domainSeparatorHash,
         ...(messageHash != null && { message_hash: messageHash }),
       })
-      if (!result.success) throw mapTrezorError(result.payload)
+      if (!result.success) throw mapTrezorError(result.error)
       const typedSig = result.payload.signature
       // Trezor returns raw hex without 0x; ethers Signature.from() requires the prefix
       return typedSig.startsWith('0x') ? typedSig : `0x${typedSig}`

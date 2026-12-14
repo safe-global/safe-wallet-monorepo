@@ -8,6 +8,8 @@ import { useTheme, View } from 'tamagui'
 import { useTheme as useCurrentTheme } from '@/src/theme/hooks/useTheme'
 import TransactionHeader from '@/src/features/TxHistory/components/TransactionHeader'
 import { isAndroid } from '@/src/config/constants'
+import { useAppSelector } from '@/src/store/hooks'
+import { selectActiveSafe } from '@/src/store/activeSafeSlice'
 
 function TabBarBackground() {
   const { isDark } = useCurrentTheme()
@@ -39,6 +41,13 @@ export default function TabLayout() {
     }),
     [borderTopColor, activeTintColor, inactiveTintColor],
   )
+  const activeSafe = useAppSelector(selectActiveSafe)
+
+  // After the last Safe is deleted, the tabs render once more before the navigation reset
+  // removes them. The tab screens need an active Safe, so render nothing in that render.
+  if (!activeSafe) {
+    return null
+  }
 
   return (
     <Tabs screenOptions={screenOptions}>
