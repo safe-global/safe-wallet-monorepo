@@ -139,6 +139,8 @@ export const getSimulation = async (
   const requestObject: RequestInit = {
     method: 'POST',
     body: JSON.stringify(tx),
+    // Without it, iOS sends form data that Tenderly reads as empty; text/plain avoids a CORS preflight
+    headers: { 'content-type': 'text/plain;charset=UTF-8' },
   }
 
   if (customTenderly?.accessToken) {
