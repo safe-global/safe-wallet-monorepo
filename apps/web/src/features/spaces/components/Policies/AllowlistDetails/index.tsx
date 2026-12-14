@@ -8,14 +8,13 @@ import { TxModalContext } from '@/components/tx-flow'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
-import CancelAllowlistFlow from '../CancelAllowlistFlow'
 import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
-import { getCancelAllowlistRequest } from '../utils/cancelAllowlistRequest'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
+import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
@@ -67,21 +66,7 @@ const AllowlistDetails = ({
           )
       : undefined
 
-  const cancelRequest = getCancelAllowlistRequest(policy, requestedConfigurations)
-  // A signed or proposed cancel has no row of its own yet, so the panel closes rather than offer it again.
-  const onCancel =
-    cancelRequest && enforcement.via === 'guard'
-      ? () =>
-          setTxFlow(
-            <CancelAllowlistFlow
-              chainId={chainId}
-              safeAddress={safeAddress}
-              guardAddress={enforcement.guardAddress}
-              {...cancelRequest}
-              onSubmit={onClose}
-            />,
-          )
-      : undefined
+  const onCancel = useOpenCancelAllowlist(policy, requestedConfigurations, onClose)
 
   return (
     <AllowlistDrawer
