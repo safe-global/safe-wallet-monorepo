@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
-import { act, renderHook, waitFor } from '@/tests/test-utils'
+import { createElement } from 'react'
+import { act, render, renderHook, waitFor } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import type {
@@ -9,7 +10,11 @@ import type {
   ReportsDto,
   SafeBreakdownDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { ReportsPageProps } from '@safe-global/views/features/spaces/components/Reports/ReportsPage/ReportsPage'
+import { Errors, logError } from '@/services/exceptions'
 import { useWorkspaceReports } from '../useWorkspaceReports'
+
+jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
 
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
@@ -203,5 +208,162 @@ describe('useWorkspaceReports', () => {
 
     await waitFor(() => expect(result.current.status).toBe('rateLimited'))
     expect(result.current.refreshError).toBeUndefined()
+  })
+
+  describe('export', () => {
+    beforeEach(() => jest.clearAllMocks())
+
+    const serveStatement = (status = 200, body: object = {}) =>
+      server.use(
+        http.get(`${GATEWAY_URL}/v1/spaces/${SPACE_ID}`, () =>
+          HttpResponse.json({ id: SPACE_ID, name: 'Acme Treasury' }),
+        ),
+        http.get(`${REPORTS_URL}/2026-11/statement`, () =>
+          status === 200
+            ? HttpResponse.json({ ...summary(), safes: [{ ...safeEntry({ name: '=HYPERLINK()' }), holdings: [] }] })
+            : HttpResponse.json(body, { status }),
+        ),
+      )
+
+    it('shows the statement of the month end and downloads it as CSV', async () => {
+      serveReports({ now: nowSummary(), periods: [summary()] })
+      serveStatement()
+      const createObjectURL = jest.fn((blob: Blob) => {
+        downloaded = blob
+        return 'blob:statement'
+      })
+      let downloaded: Blob | undefined
+      Object.assign(window.URL, { createObjectURL, revokeObjectURL: jest.fn() })
+      const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      const { result } = renderReports()
+      await waitFor(() => expect(result.current.status).toBe('ready'))
+
+      await act(async () => {
+        result.current.onExport('2026-11')
+      })
+      await waitFor(() => expect(result.current.statement?.workspaceName).toBe('Acme Treasury'))
+      act(() => result.current.onDownload())
+
+      expect(result.current.statement?.fileName).toBe('safe-balances_acme-treasury_2026-11-30.csv')
+      expect(click).toHaveBeenCalledTimes(1)
+      expect(await downloaded?.text()).toContain(`"'=HYPERLINK()"`)
+      click.mockRestore()
+    })
+
+    it('says the export failed and downloads nothing', async () => {
+      serveReports({ now: nowSummary(), periods: [summary()] })
+      serveStatement(500)
+      const { result } = renderReports()
+      await waitFor(() => expect(result.current.status).toBe('ready'))
+
+      await act(async () => {
+        result.current.onExport('2026-11')
+      })
+
+      await waitFor(() => expect(result.current.exportError).toBe('failed'))
+      expect(result.current.statement).toBeUndefined()
+      expect(result.current.exportingRowId).toBeUndefined()
+      expect(logError).toHaveBeenCalledWith(Errors._663, expect.objectContaining({ status: 500 }))
+    })
+
+    it('says the export limit is reached on a 429', async () => {
+      serveReports({ now: nowSummary(), periods: [summary()] })
+      serveStatement(429)
+      const { result } = renderReports()
+      await waitFor(() => expect(result.current.status).toBe('ready'))
+
+      await act(async () => {
+        result.current.onExport('2026-11')
+      })
+
+      await waitFor(() => expect(result.current.exportError).toBe('rateLimited'))
+      expect(result.current.statement).toBeUndefined()
+      expect(logError).not.toHaveBeenCalled()
+    })
+
+    it('logs nothing when the export is refused for a lapsed subscription', async () => {
+      serveReports({ now: nowSummary(), periods: [summary()] })
+      serveStatement(403, { code: 'NO_ACTIVE_SUBSCRIPTION', message: faker.lorem.sentence(), statusCode: 403 })
+      const { result } = renderReports()
+      await waitFor(() => expect(result.current.status).toBe('ready'))
+
+      await act(async () => {
+        result.current.onExport('2026-11')
+      })
+
+      await waitFor(() => expect(result.current.exportError).toBe('failed'))
+      expect(logError).not.toHaveBeenCalled()
+    })
+
+    describe('when the page switches Workspace (it is keyed by Workspace)', () => {
+      const OTHER_SPACE_ID = faker.string.uuid()
+
+      const renderKeyed = () => {
+        const current: { props?: ReportsPageProps } = {}
+        const Probe = ({ spaceId }: { spaceId: string }) => {
+          current.props = useWorkspaceReports(spaceId)
+          return null
+        }
+        const view = render(createElement(Probe, { key: SPACE_ID, spaceId: SPACE_ID }))
+        const show = (spaceId: string) => view.rerender(createElement(Probe, { key: spaceId, spaceId }))
+        return { current, show }
+      }
+
+      beforeEach(() => {
+        serveReports({ now: nowSummary(), periods: [summary()] })
+        server.use(
+          http.get(`${GATEWAY_URL}/v1/spaces/${OTHER_SPACE_ID}/reports`, () =>
+            HttpResponse.json({ now: nowSummary(), periods: [] }),
+          ),
+          http.get(`${GATEWAY_URL}/v1/spaces/${OTHER_SPACE_ID}`, () =>
+            HttpResponse.json({ id: OTHER_SPACE_ID, name: 'Other' }),
+          ),
+        )
+      })
+
+      it('shows no statement in B, nor in A again', async () => {
+        serveStatement()
+        const { current, show } = renderKeyed()
+        await waitFor(() => expect(current.props?.status).toBe('ready'))
+        await act(async () => {
+          current.props?.onExport('2026-11')
+        })
+        await waitFor(() => expect(current.props?.statement).toBeDefined())
+
+        show(OTHER_SPACE_ID)
+        expect(current.props?.statement).toBeUndefined()
+
+        show(SPACE_ID)
+        expect(current.props?.statement).toBeUndefined()
+        expect(current.props?.exportError).toBeUndefined()
+      })
+
+      it('drops an export started in A that resolves once B is open', async () => {
+        let release = () => {}
+        const released = new Promise<void>((resolve) => (release = resolve))
+        server.use(
+          http.get(`${REPORTS_URL}/2026-11/statement`, async () => {
+            await released
+            return HttpResponse.json({ ...summary(), safes: [] })
+          }),
+        )
+        const { current, show } = renderKeyed()
+        await waitFor(() => expect(current.props?.status).toBe('ready'))
+        act(() => {
+          current.props?.onExport('2026-11')
+        })
+        await waitFor(() => expect(current.props?.exportingRowId).toBe('2026-11'))
+
+        show(OTHER_SPACE_ID)
+        await act(async () => {
+          release()
+          await released
+        })
+
+        await waitFor(() => expect(current.props?.status).toBe('ready'))
+        expect(current.props?.statement).toBeUndefined()
+        expect(current.props?.exportingRowId).toBeUndefined()
+      })
+    })
   })
 })
