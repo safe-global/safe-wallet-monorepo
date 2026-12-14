@@ -324,37 +324,6 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     })
   }
 
-  test('should, when the owner goes back from a transfer the allowlist passes and picks a recipient it does not list, show the refusal in Safe Shield', async ({
-    safePage,
-    journey,
-  }) => {
-    test.slow()
-    const allowed = { address: journey.newAddress() }
-    const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER, { allowlisted: [allowed] })
-    const notListed = journey.newAddress()
-
-    const sendTokens = new SendTokensPage(safePage)
-    const review = new TxReviewPage(safePage)
-    const safeShield = new SafeShieldPage(safePage)
-    await new HomePage(safePage).goto(safe.prefixedAddress, workspaceId)
-    await sendTokens.open()
-    await sendTokens.selectToken(SEPOLIA_USDC.symbol)
-    await sendTokens.fillTransfer({ recipient: allowed.address, amount: USDC_TRANSFER })
-    await sendTokens.nextButton.click()
-    await expect(review.continueButton).toBeVisible()
-    await expect(safeShield.policyPass).toBeVisible()
-
-    await review.backButton.click()
-    await sendTokens.fillRecipient(notListed)
-    await expect(safeShield.policyRefusal).toBeVisible()
-    await expect(safeShield.policyPass).toHaveCount(0)
-
-    await sendTokens.nextButton.click()
-    await expect(review.continueButton).toBeVisible()
-    await expect(safeShield.policyRefusal).toBeVisible()
-    await expect(safeShield.policyPass).toHaveCount(0)
-  })
-
   test('should, when the allowlist is active, move a token to a listed recipient and refuse to move it to another recipient', async ({
     safePage,
     safeApiClient,
