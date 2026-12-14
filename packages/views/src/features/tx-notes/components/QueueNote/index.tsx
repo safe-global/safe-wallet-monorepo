@@ -49,7 +49,7 @@ const QueueNoteView = ({
         </TooltipTrigger>
         <TooltipContent className="max-w-sm whitespace-normal">
           <p className="font-medium">Transaction note hidden</p>
-          <p className="mt-1 leading-relaxed">Notes are private and part of Safe Pro. Upgrade to Pro to read.</p>
+          <p className="mt-1 leading-relaxed">Upgrade to Pro to read.</p>
         </TooltipContent>
       </Tooltip>
     )
@@ -82,7 +82,6 @@ const QueueNoteView = ({
         <p className="font-medium">Transaction note · off-chain</p>
         <p className="mt-1 leading-relaxed whitespace-pre-wrap break-words">{text}</p>
         {byline && <p className="mt-1 text-background/70">{byline}</p>}
-        <p className="mt-1 text-background/70">A Safe Pro note: only members of your Workspace can read it.</p>
       </TooltipContent>
     </Tooltip>
   )
