@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
-// Since gorhom 5.2.10, dismiss() on a closed sheet blocks every later present()
+/**
+ * Presents the sheet while `presentFor` is truthy, and again when it changes to another truthy value.
+ * Pass the returned handler as the sheet's `onDismiss`. Since gorhom 5.2.10, `dismiss()` on a closed
+ * sheet blocks every later `present()` (gorhom#2669), so this dismisses only an open sheet.
+ */
 export function useSheetModalPresence(
   ref: RefObject<BottomSheetModal | null>,
   presentFor: unknown,
