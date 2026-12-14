@@ -197,8 +197,8 @@ describe('useRefetchBalances', () => {
     const mockFeatures = (enabled: FEATURES[]) =>
       jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => enabled.includes(feature))
 
-    it('refetches the current Safe summary once after refetching its portfolio, when the chain has the flag', async () => {
-      mockFeatures([FEATURES.PORTFOLIO_ENDPOINT, FEATURES.POSITIONS, FEATURES.PORTFOLIO_SUMMARIES])
+    it('refetches the current Safe summary once after refetching its portfolio', async () => {
+      mockFeatures([FEATURES.PORTFOLIO_ENDPOINT, FEATURES.POSITIONS])
       const requests = recordSummaryRequests()
       const { result } = renderHook(() => useRefetchBalances())
 
@@ -209,7 +209,7 @@ describe('useRefetchBalances', () => {
     })
 
     it('refetches the current Safe summary after its balances without the portfolio endpoint', async () => {
-      mockFeatures([FEATURES.POSITIONS, FEATURES.PORTFOLIO_SUMMARIES])
+      mockFeatures([FEATURES.POSITIONS])
       const requests = recordSummaryRequests()
       const { result } = renderHook(() => useRefetchBalances())
 
@@ -220,7 +220,7 @@ describe('useRefetchBalances', () => {
     })
 
     it('sends trusted=false when the user shows all tokens', async () => {
-      mockFeatures([FEATURES.PORTFOLIO_SUMMARIES])
+      mockFeatures([])
       jest.spyOn(useLoadBalances, 'useTokenListSetting').mockReturnValue(false)
       const requests = recordSummaryRequests()
       const { result } = renderHook(() => useRefetchBalances())
@@ -231,7 +231,7 @@ describe('useRefetchBalances', () => {
     })
 
     it('does not refetch the summary of a Safe that is not deployed yet', async () => {
-      mockFeatures([FEATURES.PORTFOLIO_SUMMARIES])
+      mockFeatures([])
       jest.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: { ...mockSafe, deployed: false },
         safeAddress: SAFE_ADDRESS,
@@ -245,16 +245,6 @@ describe('useRefetchBalances', () => {
       await act(() => result.current.refetch())
 
       expect(mockRefetch).toHaveBeenCalled()
-      expect(requests).toEqual([])
-    })
-
-    it('does not refetch summaries when the chain has the flag off', async () => {
-      mockFeatures([FEATURES.PORTFOLIO_ENDPOINT, FEATURES.POSITIONS])
-      const requests = recordSummaryRequests()
-      const { result } = renderHook(() => useRefetchBalances())
-
-      await act(() => result.current.refetch())
-
       expect(requests).toEqual([])
     })
   })

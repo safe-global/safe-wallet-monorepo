@@ -4,7 +4,7 @@ import type { PortfolioSummaries, SafeRef } from '@/features/portfolio/public/ho
 
 type Summaries = Pick<PortfolioSummaries, 'isEnabled' | 'getSummary'>
 
-/** Workspace total: summaries on flagged chains (testnets left out, overview when missing), overviews elsewhere. */
+/** Workspace total: summaries on configured chains (testnets left out, overview when missing), overviews elsewhere. */
 export const aggregateBalance = (
   safes: SafeRef[],
   overviews: SafeOverview[] | undefined,

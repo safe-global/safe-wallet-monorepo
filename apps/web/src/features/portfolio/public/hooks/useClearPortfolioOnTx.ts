@@ -4,7 +4,6 @@ import {
   usePortfolioClearForSummaryMutation,
 } from '@safe-global/store/gateway/portfolioSummaries'
 import type { PortfolioSummary } from '@safe-global/store/gateway/AUTO_GENERATED/portfolios'
-import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import useChains from '@/hooks/useChains'
 import { useAppDispatch, useAppSelector } from '@/store'
@@ -32,7 +31,7 @@ const getSettleRefetchDelay = (
   return lifetimeMs + SETTLE_REFETCH_DELAY_MS
 }
 
-/** On a summaries chain, clears an executed Safe's CGW cache, refetches its summary, and re-reads it once it settles. */
+/** Clears an executed Safe's CGW cache, refetches its summary, and re-reads it once it settles. */
 const useClearPortfolioOnTx = (): void => {
   const { configs } = useChains()
   const currency = useAppSelector(selectCurrency)
@@ -54,7 +53,7 @@ const useClearPortfolioOnTx = (): void => {
   useEffect(() => {
     return txSubscribe(TxEvent.SUCCESS, async ({ chainId, safeAddress }) => {
       const chain = configs.find((config) => config.chainId === chainId)
-      if (!chain || !hasFeature(chain, FEATURES.PORTFOLIO_SUMMARIES)) return
+      if (!chain) return
 
       const state = settle.current
       const generation = state.generation

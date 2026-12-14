@@ -68,18 +68,15 @@ describe('usePortfolioSummaries', () => {
         chainBuilder()
           .with({
             chainId: SUMMARIES_CHAIN,
-            features: [FEATURES.PORTFOLIO_SUMMARIES, FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST],
+            features: [FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST],
           })
           .build(),
-        chainBuilder()
-          .with({ chainId: UNTRUSTED_SUMMARIES_CHAIN, features: [FEATURES.PORTFOLIO_SUMMARIES] })
-          .build(),
-        chainBuilder().with({ chainId: OTHER_CHAIN, features: [] }).build(),
+        chainBuilder().with({ chainId: UNTRUSTED_SUMMARIES_CHAIN, features: [] }).build(),
       ],
     })
   })
 
-  it('requests only the Safes whose chain has the flag, with the trusted value of the default token list', async () => {
+  it('requests only the Safes whose chain has a config, with the trusted value of the default token list', async () => {
     const requests = serveSummaries()
     const safe = fakerChecksummedAddress()
     const otherSafe = fakerChecksummedAddress()
@@ -122,7 +119,7 @@ describe('usePortfolioSummaries', () => {
     expect(result.current.getSummary(SUMMARIES_CHAIN, safe.toLowerCase())?.fiatTotal).toBe(expectedTotal(true, 'usd'))
   })
 
-  it('requests nothing and reports no chain when no chain has the flag', async () => {
+  it('requests nothing for a Safe whose chain has no config', async () => {
     const requests = serveSummaries()
 
     const { result } = renderHook(() =>
