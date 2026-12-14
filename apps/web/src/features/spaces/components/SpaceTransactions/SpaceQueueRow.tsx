@@ -16,13 +16,15 @@ import {
   QueueWarningMarker,
 } from '@safe-global/views/features/spaces/components/SpaceQueue/QueueRowMarks'
 import { FEATURES } from '@safe-global/utils/utils/chains'
+import Track from '@/components/common/Track'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import QueueActions from '@/components/transactions/TxSummary/QueueActions'
 import StatusLabel from '@/features/swap/public/components/StatusLabel'
 import useIsExpiredSwap from '@/features/swap/public/hooks/useIsExpiredSwap'
 import useChains, { useHasFeature } from '@/hooks/useChains'
 import { useAppSelector } from '@/store'
 import { selectPendingTxById } from '@/store/pendingTxsSlice'
-import { isBridgeOrderTxInfo, isMultisigExecutionInfo } from '@/utils/transaction-guards'
+import { isAwaitingExecution, isBridgeOrderTxInfo, isMultisigExecutionInfo } from '@/utils/transaction-guards'
 import QueuePartyAvatar from '@safe-global/views/features/spaces/components/SpaceQueue/QueuePartyAvatar'
 import QueueProposedTime from '@safe-global/views/features/spaces/components/SpaceQueue/QueueProposedTime'
 import QueueParty from '@safe-global/views/features/spaces/components/SpaceQueue/QueuePartyCard'
@@ -63,6 +65,7 @@ import {
   getNonceHint,
   getQueueWarnings,
   getSignHint,
+  SPACE_TRANSACTIONS_ENTRY_POINT,
 } from './utils'
 import { NonceTakenAction, PendingRowAction, useIsNonceExecutingElsewhere } from './PendingRowAction'
 
@@ -280,7 +283,17 @@ const SpaceQueueRow = ({
           onClick={() => goTo?.({ safeAddress, chainId, nonce: blockedBy, status: nextStatus })}
         />
       ) : (
-        <QueueActions tx={tx} dense signHint={getSignHint({ tx, status, nextNonce, signedOther })} />
+        <Track
+          {...SPACE_EVENTS.TRANSACTION_INITIATED}
+          mixpanelParams={{
+            workspace_id: spaceId,
+            action: isAwaitingExecution(tx.txStatus) ? 'execute' : 'confirm',
+            entry_point: SPACE_TRANSACTIONS_ENTRY_POINT,
+          }}
+          as="div"
+        >
+          <QueueActions tx={tx} dense signHint={getSignHint({ tx, status, nextNonce, signedOther })} />
+        </Track>
       )}
       <RowActionsMenu tx={tx} canReject={canReject} nonceTaken={nonceTaken} />
     </div>
