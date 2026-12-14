@@ -89,9 +89,9 @@ function rejectAccessOf(safe: string): Configuration {
   return { target: getAddress(safe), selector: REJECT_SELECTOR, operation: CALL, policy: ALLOW_POLICY, data: '0x' }
 }
 
-/** The configuration that deletes the rule of `target`, `selector` and `operation` */
-function unbind(target: string, selector: string, operation = CALL): Configuration {
-  return { target: getAddress(target), selector, operation, policy: ZeroAddress, data: '0x' }
+/** The configuration that deletes the rule of a call to `target` with `selector` */
+function unbind(target: string, selector: string): Configuration {
+  return { target: getAddress(target), selector, operation: CALL, policy: ZeroAddress, data: '0x' }
 }
 
 /** The rules of the wallet's first setup: the token rule, the MultiSend rules, the reject rule, then the deny fallback */
@@ -124,7 +124,7 @@ export function changeRootOf(added: TokenAllowlist): string {
   return rootOf([configurationOf(added)])
 }
 
-/** The first root that a removal requests: it deletes the token rule and lets the Safe take the guard off. */
+/** The root that a removal requests: it deletes the token rule and lets the Safe take the guard off. */
 export function removalRootOf(safe: string, allowlist: TokenAllowlist): string {
   return rootOf([
     configurationOf(allowlist, PERMISSION_NONE),
@@ -136,16 +136,6 @@ export function removalRootOf(safe: string, allowlist: TokenAllowlist): string {
       policy: ALLOW_POLICY,
       data: '0x',
     })),
-  ])
-}
-
-/** The second root that a removal requests: it deletes the rules that the first root and the first setup leave. */
-export function cleanupRootOf(safe: string): string {
-  return rootOf([
-    ...SAFE_SETTER_SELECTORS.map((selector) => unbind(safe, selector)),
-    unbind(safe, REJECT_SELECTOR),
-    ...MULTI_SEND_CALL_ONLY.map((target) => unbind(target, MULTI_SEND_SELECTOR, DELEGATE_CALL)),
-    ...[CALL, DELEGATE_CALL].map((operation) => unbind(ZeroAddress, FALLBACK_SELECTOR, operation)),
   ])
 }
 
@@ -259,9 +249,4 @@ export async function registerAppliedRemoval(
     selectors.map((selector) => allowRuleOf(safe.address, selector)),
     roots,
   )
-}
-
-/** Replaces what the indexer reports for the Safe with no rule, as after the guard is removed, and `roots`. */
-export async function registerRemovedGuard(safe: SeededSafe, { roots }: { roots: RootRegistration[] }): Promise<void> {
-  await registerRules(safe, [], roots)
 }

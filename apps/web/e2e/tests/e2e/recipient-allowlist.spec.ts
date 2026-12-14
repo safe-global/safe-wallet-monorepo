@@ -23,11 +23,9 @@ import {
   ERC20_TRANSFER_POLICY,
   POLICY_GUARD,
   changeRootOf,
-  cleanupRootOf,
   installPolicyEngine,
   registerAllowlist,
   registerAppliedRemoval,
-  registerRemovedGuard,
   removalRootOf,
   seedAllowlist,
 } from '../../src/seed/policy-guard'
@@ -47,8 +45,15 @@ const CGW_POLICY_CACHE_TIMEOUT_MS = 90_000
 const SETUP_CALLS = [/configureImmediately/, /setGuard/, /setModuleGuard/, /setFallbackHandler/]
 const REQUEST_CALLS = [/requestConfiguration/]
 const APPLY_CALLS = [/applyConfiguration/]
-const REMOVAL_REQUEST_CALLS = [/requestConfiguration/, /requestConfiguration/]
-const REMOVE_GUARD_CALLS = [/setGuard/, /setModuleGuard/, /setFallbackHandler/, /applyConfiguration/]
+const REMOVE_GUARD_CALLS = [/setGuard/, /setModuleGuard/, /setFallbackHandler/]
+/** A removal revokes and deletes the token rule, then allows setGuard, setModuleGuard and setFallbackHandler */
+const REMOVAL_RULES = [
+  /Rule 1 of 5.*Token withdraw allowlist.*Removed recipients/,
+  /Rule 2 of 5.*None, the rule is deleted/,
+  /Rule 3 of 5.*Always allowed.*0xe19a9dd9/,
+  /Rule 4 of 5.*Always allowed.*0xe068df37/,
+  /Rule 5 of 5.*Always allowed.*0xf08a0323/,
+]
 
 type OwnerSetup = { owners: OwnerName[]; threshold: number }
 type Recipient = { address: string }
@@ -388,7 +393,6 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const inForce = { token: SEPOLIA_USDC.address, recipients: [recipient.address] }
     const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER, { allowlisted: [recipient] })
     const removal = { guard: POLICY_GUARD, safe: safe.address, root: removalRootOf(safe.address, inForce) }
-    const cleanup = { guard: POLICY_GUARD, safe: safe.address, root: cleanupRootOf(safe.address) }
 
     const policies = new PoliciesPage(safePage)
     const allowlist = new RecipientAllowlistPage(safePage)
@@ -396,7 +400,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await policies.goto(workspaceId)
     await allowlist.openPanel(safe.address)
     await allowlist.removeButton.click()
-    await expect(allowlist.setupCalls).toHaveText(REMOVAL_REQUEST_CALLS)
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
     await expect(
@@ -413,15 +417,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       .poll(() => readConfigurationRequest(env, removal), { message: 'The guard holds no request of the removal' })
       .toBeGreaterThan(0)
     const readyAt = await readConfigurationRequest(env, removal)
-    expect(await readConfigurationRequest(env, cleanup), 'The guard holds no request of the clean-up').toBe(readyAt)
 
-    await registerAllowlist(safe, {
-      allowlist: inForce,
-      roots: [
-        { root: removal.root, readyAt, status: 'PENDING' },
-        { root: cleanup.root, readyAt, status: 'PENDING' },
-      ],
-    })
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root: removal.root, readyAt, status: 'PENDING' }] })
     await expect(
       allowlist.changeRows(safe.address),
       'The Policies page does not show the requested removal as in delay',
@@ -436,6 +433,11 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.openPanel(safe.address, 'removal')
     await allowlist.reviewTransactionButton.click()
     await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
+    await allowlist.setupCalls.first().click()
+    await expect(allowlist.rules).toHaveText(REMOVAL_RULES)
+    // Rests on the rules, so that the video shows what the owner signs
+    await allowlist.rules.first().hover()
+    await allowlist.rules.last().hover()
     // CGW's clock is behind the mined block, so it never lists this fully signed apply as queued
     await review.signAndExecute()
     await review.finishButton.click()
@@ -445,12 +447,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       .toBe(0)
     expect(await permissionOf(journey, safe, recipient)).toBe(RECIPIENT_PERMISSION.NONE)
 
-    await registerAppliedRemoval(safe, {
-      roots: [
-        { root: removal.root, readyAt, status: 'APPLIED' },
-        { root: cleanup.root, readyAt, status: 'PENDING' },
-      ],
-    })
+    await registerAppliedRemoval(safe, { roots: [{ root: removal.root, readyAt, status: 'APPLIED' }] })
     await expect(
       allowlist.removeGuardButton,
       'The panel does not offer to remove the guard after the removal was applied',
@@ -465,14 +462,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect
       .poll(() => readGuardSlots(env, safe.address), { message: 'The Safe still has the guard' })
       .toEqual({ transactionGuard: ZeroAddress, moduleGuard: ZeroAddress })
-    expect(await readConfigurationRequest(env, cleanup), 'The guard did not apply the clean-up').toBe(0)
 
-    await registerRemovedGuard(safe, {
-      roots: [
-        { root: removal.root, readyAt, status: 'APPLIED' },
-        { root: cleanup.root, readyAt, status: 'APPLIED' },
-      ],
-    })
+    // The rules that the removal leaves stay on the guard, so the indexer still reports them
     await expect(
       allowlist.setPolicyButton,
       'The Policies page does not go back to the catalogue after the guard was removed',
@@ -539,7 +530,6 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const inForce = { token: SEPOLIA_USDC.address, recipients: [recipient.address] }
     const { safe, workspaceId } = await seedAllowlistSafe(safePage, journey, SINGLE_OWNER, { allowlisted: [recipient] })
     const removal = { guard: POLICY_GUARD, safe: safe.address, root: removalRootOf(safe.address, inForce) }
-    const cleanup = { guard: POLICY_GUARD, safe: safe.address, root: cleanupRootOf(safe.address) }
 
     const policies = new PoliciesPage(safePage)
     const allowlist = new RecipientAllowlistPage(safePage)
@@ -547,7 +537,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await policies.goto(workspaceId)
     await allowlist.openPanel(safe.address)
     await allowlist.removeButton.click()
-    await expect(allowlist.setupCalls).toHaveText(REMOVAL_REQUEST_CALLS)
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
     await expect(
@@ -563,15 +553,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       .poll(() => readConfigurationRequest(env, removal), { message: 'The guard holds no request of the removal' })
       .toBeGreaterThan(0)
 
-    const removalReadyAt = await expireConfigurationRequest(env, removal)
-    const cleanupReadyAt = await expireConfigurationRequest(env, cleanup)
-    await registerAllowlist(safe, {
-      allowlist: inForce,
-      roots: [
-        { root: removal.root, readyAt: removalReadyAt, status: 'PENDING' },
-        { root: cleanup.root, readyAt: cleanupReadyAt, status: 'PENDING' },
-      ],
-    })
+    const readyAt = await expireConfigurationRequest(env, removal)
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root: removal.root, readyAt, status: 'PENDING' }] })
 
     await expect(
       allowlist.changeRows(safe.address),
