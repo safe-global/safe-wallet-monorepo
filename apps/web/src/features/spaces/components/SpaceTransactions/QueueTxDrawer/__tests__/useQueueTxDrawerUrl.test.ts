@@ -105,6 +105,23 @@ describe('useQueueTxDrawerUrl', () => {
       expect(router.replace).not.toHaveBeenCalled()
     })
 
+    it('replaces when the page changed its URL while the drawer was open, so Back does not undo that change', () => {
+      const { router, wrapper } = routerWith({ spaceId: '5' })
+      const { result, rerender } = renderHook(() => useQueueTxDrawerUrl(), { wrapper })
+
+      act(() => result.current.openTx('tx1'))
+      router.query = { spaceId: '5', tx: 'tx1', safe: 'eth:0x1', chain: 'eth' }
+      rerender()
+      act(() => result.current.closeTx())
+
+      expect(router.back).not.toHaveBeenCalled()
+      expect(router.replace).toHaveBeenCalledWith(
+        { pathname, query: { spaceId: '5', safe: 'eth:0x1', chain: 'eth' } },
+        undefined,
+        { shallow: true, scroll: false },
+      )
+    })
+
     it('replaces when it closes a drawer a link opened, which pushed no entry', () => {
       const { router, wrapper } = routerWith({ spaceId: '5', tx: 'tx1' })
       const { result } = renderHook(() => useQueueTxDrawerUrl(), { wrapper })
