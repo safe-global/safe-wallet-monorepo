@@ -18,6 +18,7 @@ import useIsStakingPromoBannerVisible, {
 } from '@/features/stake/public/hooks/useIsStakingPromoBannerVisible'
 import TotalAssetValue from '@/components/balances/TotalAssetValue'
 import useSafeTotalBalance from '@/hooks/useSafeTotalBalance'
+import InlineRetryError from '@safe-global/views/components/common/InlineRetryError'
 import PortfolioRefreshHint from '@/features/portfolio/public/components/PortfolioRefreshHint'
 import NoFeeCampaignBanner from '@/features/no-fee-campaign/public/components/NoFeeCampaignBanner'
 import StakingPromoBanner from '@/features/stake/public/components/StakingPromoBanner'
@@ -68,11 +69,15 @@ const Balances = () => {
 
         <div className="mb-4">
           <div className="flex flex-row items-center justify-between">
-            <TotalAssetValue
-              fiatTotal={safeTotal.isSummaryEnabled ? safeTotal.fiatTotal : tokensFiatTotal}
-              title="Total assets value"
-              tooltipTitle={safeTotal.isSummaryEnabled ? SUMMARY_TOOLTIP : TOKENS_ONLY_TOOLTIP}
-            />
+            {safeTotal.isError ? (
+              <InlineRetryError message="Failed to load the total balance" onRetry={safeTotal.refetch} />
+            ) : (
+              <TotalAssetValue
+                fiatTotal={safeTotal.isSummaryEnabled ? safeTotal.fiatTotal : tokensFiatTotal}
+                title="Total assets value"
+                tooltipTitle={safeTotal.isSummaryEnabled ? SUMMARY_TOOLTIP : TOKENS_ONLY_TOOLTIP}
+              />
+            )}
 
             <div className="flex flex-col items-end gap-1">
               <PortfolioRefreshHint entryPoint="Assets" />

@@ -12,6 +12,8 @@ import { TotalValueElement } from '@safe-global/views/features/spaces/components
 
 interface DashboardHeaderProps {
   value: string
+  /** Shown in place of the value when it failed to load */
+  valueError?: React.ReactNode
   loading?: boolean
   onSend?: () => void
   onReceive?: () => void
@@ -21,10 +23,10 @@ interface DashboardHeaderProps {
   noAssets: boolean
 }
 
-const DashboardHeader = ({ value, loading, noAssets }: DashboardHeaderProps) => {
+const DashboardHeader = ({ value, valueError, loading, noAssets }: DashboardHeaderProps) => {
   return (
     <div className="flex flex-col gap-6 mb-10">
-      <TotalValueElement value={value} loading={loading} />
+      {valueError ?? <TotalValueElement value={value} loading={loading} />}
       <ActionsTray noAssets={noAssets} variant="space" />
     </div>
   )

@@ -134,9 +134,9 @@ function setupDefaults(
     }>
     overviewsLoading?: boolean
     overviewsError?: boolean
-    summaryChainIds?: string[]
     summaries?: Array<{ chainId: string; address: string; fiatTotal: string }>
     summariesLoading?: boolean
+    summariesError?: boolean
   } = {},
 ) {
   ;(useSafeBarSafes as jest.Mock).mockReturnValue({
@@ -165,10 +165,11 @@ function setupDefaults(
     refetch: jest.fn(),
   })
   ;(usePortfolioSummaries as jest.Mock).mockReturnValue({
-    isEnabled: (chainId: string) => (overrides.summaryChainIds ?? []).includes(chainId),
     getSummary: (chainId: string, address: string) =>
       overrides.summaries?.find((s) => s.chainId === chainId && s.address.toLowerCase() === address.toLowerCase()),
     isLoading: overrides.summariesLoading ?? false,
+    isError: overrides.summariesError ?? false,
+    refetch: jest.fn(),
   })
   ;(useAppSelector as jest.Mock).mockReturnValue('usd')
   ;(useWallet as jest.Mock).mockReturnValue({ address: '0xWallet' })
@@ -247,6 +248,10 @@ describe('useSpaceSafeSelectorItems', () => {
           threshold: 2,
           owners: [{ value: '0xO1' }, { value: '0xO2' }],
         },
+      ],
+      summaries: [
+        { chainId: '1', address: '0xSafe2', fiatTotal: '3000' },
+        { chainId: '137', address: '0xSafe2', fiatTotal: '2000' },
       ],
     })
 
@@ -344,7 +349,7 @@ describe('useSpaceSafeSelectorItems', () => {
 
   // ── balance and threshold from overview ──
 
-  it('uses overview data for balance and threshold of non-current safes', () => {
+  it('uses the summary balance and the overview threshold of non-current safes', () => {
     const otherSafe: SafeItem = {
       chainId: '1',
       address: '0xOther',
@@ -373,6 +378,7 @@ describe('useSpaceSafeSelectorItems', () => {
           owners: [{ value: '0xO1' }, { value: '0xO2' }, { value: '0xO3' }],
         },
       ],
+      summaries: [{ chainId: '1', address: '0xOther', fiatTotal: '8000' }],
     })
 
     const { result } = renderHook(() => useSpaceSafeSelectorItems())
@@ -385,17 +391,17 @@ describe('useSpaceSafeSelectorItems', () => {
 
   // ── loading state ──
 
-  it('marks items as loading when overviews are still loading', () => {
-    setupDefaults({ overviewsLoading: true, overviews: [] as never[] })
-
-    const { result } = renderHook(() => useSpaceSafeSelectorItems())
-    expect(result.current.items[0].isLoading).toBe(true)
-  })
-
   // ── error state ──
 
   it('returns isError=true when overview query fails', () => {
     setupDefaults({ overviewsError: true })
+
+    const { result } = renderHook(() => useSpaceSafeSelectorItems())
+    expect(result.current.isError).toBe(true)
+  })
+
+  it('returns isError=true when the summaries request fails', () => {
+    setupDefaults({ summariesError: true })
 
     const { result } = renderHook(() => useSpaceSafeSelectorItems())
     expect(result.current.isError).toBe(true)
@@ -462,17 +468,22 @@ describe('useSpaceSafeSelectorItems', () => {
 
   // ── refetch is returned ──
 
-  it('returns a refetch function from the hook', () => {
-    const mockRefetch = jest.fn()
-    ;(useGetMultipleSafeOverviewsQuery as jest.Mock).mockReturnValue({
-      data: [],
-      isLoading: false,
-      isError: false,
-      refetch: mockRefetch,
-    })
-
+  it('refetches both the overviews and the summaries', () => {
     const { result } = renderHook(() => useSpaceSafeSelectorItems())
-    expect(result.current.refetch).toBe(mockRefetch)
+
+    act(() => result.current.refetch())
+
+    expect((useGetMultipleSafeOverviewsQuery as jest.Mock).mock.results[0].value.refetch).toHaveBeenCalled()
+    expect((usePortfolioSummaries as jest.Mock).mock.results[0].value.refetch).toHaveBeenCalled()
+  })
+
+  it('refetches nothing when there are no Safes', () => {
+    setupDefaults({ allSafes: [] })
+    const { result } = renderHook(() => useSpaceSafeSelectorItems())
+
+    act(() => result.current.refetch())
+
+    expect((useGetMultipleSafeOverviewsQuery as jest.Mock).mock.results[0].value.refetch).not.toHaveBeenCalled()
   })
 
   // ── multi-chain safe NOT current: original chain order preserved ──
@@ -581,16 +592,14 @@ describe('useSpaceSafeSelectorItems', () => {
 
   // ── single-chain safe balance fallback ──
 
-  it('returns balance "0" for a single-chain safe with no overview data', () => {
+  it('returns balance "0" for a single-chain safe with no summary', () => {
     setupDefaults({ overviews: [] as never[] })
 
     const { result } = renderHook(() => useSpaceSafeSelectorItems())
     expect(result.current.items[0].balance).toBe('0')
   })
 
-  // ── isLoading false when overview already loaded ──
-
-  it('sets isLoading to false when overview data exists even if query is still loading', () => {
+  it('does not mark an item as loading while only the overviews load', () => {
     setupDefaults({
       overviewsLoading: true,
       overviews: [
@@ -827,39 +836,31 @@ describe('useSpaceSafeSelectorItems', () => {
       ])
     })
 
-    it('keeps the overview balance when the chain has no config', () => {
-      setupDefaults({ summaries: [{ chainId: '1', address: '0xSafe1', fiatTotal: '7000' }] })
-
-      const { result } = renderHook(() => useSpaceSafeSelectorItems())
-
-      expect(result.current.items[0].balance).toBe('5000')
-    })
-
     it('uses the summary balance', () => {
-      setupDefaults({ summaryChainIds: ['1'], summaries: [{ chainId: '1', address: '0xsafe1', fiatTotal: '7000' }] })
+      setupDefaults({ summaries: [{ chainId: '1', address: '0xsafe1', fiatTotal: '7000' }] })
 
       const { result } = renderHook(() => useSpaceSafeSelectorItems())
 
       expect(result.current.items[0]).toMatchObject({ balance: '7000', isLoading: false })
     })
 
-    it('falls back to the overview balance when the Safe is missing from the summaries', () => {
-      setupDefaults({ summaryChainIds: ['1'], summaries: [] })
+    it('does not take the overview balance when the Safe is missing from the summaries', () => {
+      setupDefaults({ summaries: [] })
 
       const { result } = renderHook(() => useSpaceSafeSelectorItems())
 
-      expect(result.current.items[0]).toMatchObject({ balance: '5000', isLoading: false })
+      expect(result.current.items[0]).toMatchObject({ balance: '0', isLoading: false })
     })
 
     it('marks the Safe as loading while its summary loads', () => {
-      setupDefaults({ summaryChainIds: ['1'], summariesLoading: true })
+      setupDefaults({ summariesLoading: true })
 
       const { result } = renderHook(() => useSpaceSafeSelectorItems())
 
       expect(result.current.items[0].isLoading).toBe(true)
     })
 
-    it('takes each chain of a multi-chain Safe from its own source', () => {
+    it('takes each chain of a multi-chain Safe from its own summary', () => {
       setupDefaults({
         allSafes: [multiChainSafe],
         safeAddress: '0xSafe2',
@@ -867,7 +868,6 @@ describe('useSpaceSafeSelectorItems', () => {
           { address: { value: '0xSafe2' }, chainId: '1', fiatTotal: '3000', threshold: 2, owners: [] },
           { address: { value: '0xSafe2' }, chainId: '137', fiatTotal: '2000', threshold: 2, owners: [] },
         ],
-        summaryChainIds: ['1'],
         summaries: [
           { chainId: '1', address: '0xSafe2', fiatTotal: '3500' },
           { chainId: '137', address: '0xSafe2', fiatTotal: '9999' },
@@ -878,7 +878,7 @@ describe('useSpaceSafeSelectorItems', () => {
       const item = result.current.items[0]
 
       expect(item.balance).toBe('3500')
-      expect(item.chains.map((chain) => chain.balance)).toEqual(['3500', '2000'])
+      expect(item.chains.map((chain) => chain.balance)).toEqual(['3500', '9999'])
     })
   })
 })

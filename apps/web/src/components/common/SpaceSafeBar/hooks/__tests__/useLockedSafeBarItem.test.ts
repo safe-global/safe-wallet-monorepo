@@ -3,9 +3,14 @@ import { http, HttpResponse } from 'msw'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { GATEWAY_URL } from '@/config/gateway'
+import useChains from '@/hooks/useChains'
+import { chainBuilder } from '@/tests/builders/chains'
+import { portfolioSummaryBuilder } from '@/tests/builders/portfolioSummary'
 import { server } from '@/tests/server'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { useLockedSafeBarItem } from '../useLockedSafeBarItem'
+
+jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn() }))
 
 const chainId = '1'
 const randomAddress = () => checksumAddress(faker.finance.ethereumAddress())
@@ -25,20 +30,30 @@ const renderLockedItem = (safeAddress: string, name?: string) =>
   })
 
 describe('useLockedSafeBarItem', () => {
-  it('builds the item of the flow Safe from its overview, so signers see which Safe they sign with', async () => {
+  beforeEach(() => {
+    jest.mocked(useChains).mockReturnValue({ configs: [chainBuilder().with({ chainId, features: [] }).build()] })
+  })
+
+  it('builds the item of the flow Safe from its overview and summary, so signers see which Safe they sign with', async () => {
     const safeAddress = randomAddress()
     const owners = [randomAddress(), randomAddress(), randomAddress()]
-    server.use(http.get(`${GATEWAY_URL}/v2/safes`, () => HttpResponse.json([buildOverview(safeAddress, owners, 2)])))
+    const fiatTotal = faker.finance.amount()
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/safes`, () => HttpResponse.json([buildOverview(safeAddress, owners, 2)])),
+      http.get(`${GATEWAY_URL}/v2/portfolio/summaries`, () =>
+        HttpResponse.json([portfolioSummaryBuilder().with({ chainId, address: safeAddress, fiatTotal }).build()]),
+      ),
+    )
 
     const { result } = renderLockedItem(safeAddress, 'Treasury')
 
     await waitFor(() => expect(result.current.item.threshold).toBe(2))
+    await waitFor(() => expect(result.current.item.balance).toBe(fiatTotal))
     expect(result.current.item).toMatchObject({
       id: `${chainId}:${safeAddress}`,
       address: safeAddress,
       name: 'Treasury',
       owners: owners.length,
-      balance: '1234.56',
     })
     expect(result.current.chain.chainId).toBe(chainId)
     expect(result.current.item.chains).toEqual([result.current.chain])

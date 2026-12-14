@@ -95,7 +95,9 @@ describe('Balances page', () => {
       loading: false,
       error: undefined,
     })
-    jest.mocked(useSafeTotalBalance).mockReturnValue({ fiatTotal: '', noAssets: true, isSummaryEnabled: false })
+    jest
+      .mocked(useSafeTotalBalance)
+      .mockReturnValue({ fiatTotal: '', noAssets: true, isSummaryEnabled: false, isError: false, refetch: jest.fn() })
   })
 
   it('keeps token management controls visible when assets fail to load', () => {
@@ -155,11 +157,13 @@ describe('Balances page', () => {
       })
     })
 
-    it('shows the token list total when the chain has the summaries flag off', () => {
+    it('shows the token list total of a counterfactual Safe', () => {
       jest.mocked(useSafeTotalBalance).mockReturnValue({
         fiatTotal: summaryTotal,
         noAssets: false,
         isSummaryEnabled: false,
+        isError: false,
+        refetch: jest.fn(),
       })
 
       render(<BalancesPage />)
@@ -167,10 +171,14 @@ describe('Balances page', () => {
       expect(screen.getByTestId('total-asset-value-amount')).toHaveTextContent(String(Number(tokensFiatTotal)))
     })
 
-    it('shows the same total as Home, positions and hidden tokens included, when the chain has the summaries flag on', () => {
-      jest
-        .mocked(useSafeTotalBalance)
-        .mockReturnValue({ fiatTotal: summaryTotal, noAssets: false, isSummaryEnabled: true })
+    it('shows the same total as Home, positions and hidden tokens included, for a deployed Safe', () => {
+      jest.mocked(useSafeTotalBalance).mockReturnValue({
+        fiatTotal: summaryTotal,
+        noAssets: false,
+        isSummaryEnabled: true,
+        isError: false,
+        refetch: jest.fn(),
+      })
 
       render(<BalancesPage />)
 
@@ -178,6 +186,21 @@ describe('Balances page', () => {
       expect(screen.getByTestId('total-asset-value')).toHaveTextContent(
         "Includes positions and tokens you've hidden. Same total as on Home.",
       )
+    })
+
+    it('shows an error with a retry, not a total, when the summaries request fails', () => {
+      jest.mocked(useSafeTotalBalance).mockReturnValue({
+        fiatTotal: undefined,
+        noAssets: false,
+        isSummaryEnabled: true,
+        isError: true,
+        refetch: jest.fn(),
+      })
+
+      render(<BalancesPage />)
+
+      expect(screen.getByText('Failed to load the total balance')).toBeInTheDocument()
+      expect(screen.queryByTestId('total-asset-value')).not.toBeInTheDocument()
     })
   })
 })

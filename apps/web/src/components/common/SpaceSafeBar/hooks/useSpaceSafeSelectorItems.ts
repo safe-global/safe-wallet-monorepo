@@ -34,11 +34,7 @@ import usePortfolioSummaries from '@/features/portfolio/public/hooks/usePortfoli
 import { useSafeBarSafes } from './useSafeBarSafes'
 import { withSpaceId } from '@/hooks/useUrlSpaceId'
 
-export type ResolveBalance = (
-  chainId: string,
-  address: string,
-  overview: SafeOverview | undefined,
-) => { balance: string | undefined; isLoading: boolean }
+export type ResolveBalance = (chainId: string, address: string) => { balance: string | undefined; isLoading: boolean }
 
 const toChainInfo = (chainId: string, chain: Chain | undefined): ChainInfo => ({
   chainId,
@@ -91,7 +87,7 @@ const mapMultiChainItemChains = (
     const overview = overviews?.find((o) => sameAddress(o.address.value, item.address) && o.chainId === id)
     const perChainSafe = item.safes.find((s) => s.chainId === id)
     const undeployed = undeployedSafes[id]?.[item.address]
-    const { balance, isLoading } = resolveBalance(id, item.address, overview)
+    const { balance, isLoading } = resolveBalance(id, item.address)
     return {
       ...toChainInfo(
         id,
@@ -126,7 +122,7 @@ function buildMultiChainItem(
   const currentChainOverview = overviews?.find(
     (o) => sameAddress(o.address.value, item.address) && o.chainId === currentChainId,
   )
-  const currentChainBalance = resolveBalance(currentChainId, item.address, currentChainOverview)
+  const currentChainBalance = resolveBalance(currentChainId, item.address)
 
   return {
     id: `${orderedChainIds[0]}:${item.address}`,
@@ -159,7 +155,7 @@ export function buildSingleChainItem(
 ): SafeItemData {
   const overview = overviews?.find((o) => sameAddress(o.address.value, item.address) && o.chainId === item.chainId)
   const undeployed = undeployedSafes[item.chainId]?.[item.address]
-  const { balance, isLoading } = resolveBalance(item.chainId, item.address, overview)
+  const { balance, isLoading } = resolveBalance(item.chainId, item.address)
 
   return {
     id: `${item.chainId}:${item.address}`,
@@ -179,21 +175,20 @@ export function buildSingleChainItem(
   }
 }
 
-/** Portfolio summary balance of a Safe, falling back to its overview rather than showing $0. */
-export function useResolveBalance(safes: SafeItem[], overviewsLoading: boolean): ResolveBalance {
+/** Portfolio summary balance of each Safe, with the summaries request's error state. */
+export function useResolveBalance(safes: SafeItem[]) {
   const summaries = usePortfolioSummaries(safes)
 
-  return useCallback<ResolveBalance>(
-    (chainId, address, overview) => {
-      if (summaries.isEnabled(chainId)) {
-        const summary = summaries.getSummary(chainId, address)
-        if (summary) return { balance: summary.fiatTotal, isLoading: false }
-        if (summaries.isLoading) return { balance: undefined, isLoading: true }
-      }
-      return { balance: overview?.fiatTotal, isLoading: overviewsLoading && !overview }
+  const resolveBalance = useCallback<ResolveBalance>(
+    (chainId, address) => {
+      const summary = summaries.getSummary(chainId, address)
+      if (summary) return { balance: summary.fiatTotal, isLoading: false }
+      return { balance: undefined, isLoading: summaries.isLoading }
     },
-    [summaries, overviewsLoading],
+    [summaries],
   )
+
+  return { resolveBalance, isError: summaries.isError, refetch: summaries.refetch }
 }
 
 /** The two lists of the Safe selector: the Workspace of the URL, and My accounts. */
@@ -223,7 +218,14 @@ export function useSpaceSafeSelectorItems() {
     refetch: refetchOverviews,
   } = useGetMultipleSafeOverviewsQuery(flatSafes.length > 0 ? { safes: flatSafes, currency, walletAddress } : skipToken)
 
-  const resolveBalance = useResolveBalance(flatSafes, overviewsLoading)
+  const { resolveBalance, isError: summariesError, refetch: refetchSummaries } = useResolveBalance(flatSafes)
+  const isError = overviewsError || summariesError
+  // A skipped query can't be refetched
+  const refetch = useCallback(() => {
+    if (flatSafes.length === 0) return
+    refetchOverviews()
+    refetchSummaries()
+  }, [flatSafes.length, refetchOverviews, refetchSummaries])
 
   const buildItems = useCallback(
     (safes: AllSafeItems): SafeItemData[] =>
@@ -299,7 +301,7 @@ export function useSpaceSafeSelectorItems() {
     [chainConfigs, router, spaceId],
   )
 
-  const itemsNotReady = workspaceItems.length === 0 && localItems.length === 0 && !overviewsError
+  const itemsNotReady = workspaceItems.length === 0 && localItems.length === 0 && !isError
 
   return {
     items,
@@ -308,8 +310,8 @@ export function useSpaceSafeSelectorItems() {
     selectedItemId,
     handleItemSelect,
     isLoading: overviewsLoading || itemsNotReady,
-    isError: overviewsError,
-    refetch: refetchOverviews,
+    isError,
+    refetch,
     isInSpaceContext,
     hasWallet: Boolean(walletAddress),
   }

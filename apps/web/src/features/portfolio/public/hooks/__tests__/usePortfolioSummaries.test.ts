@@ -126,10 +126,39 @@ describe('usePortfolioSummaries', () => {
       usePortfolioSummaries([{ chainId: OTHER_CHAIN, address: fakerChecksummedAddress() }]),
     )
 
-    expect(result.current.isEnabled(OTHER_CHAIN)).toBe(false)
-    expect(result.current.isEnabled(SUMMARIES_CHAIN)).toBe(true)
     expect(result.current.isLoading).toBe(false)
+    expect(result.current.isError).toBe(false)
     expect(requests).toEqual([])
+  })
+
+  it('is loading while the chain configs load', () => {
+    jest.mocked(useChains).mockReturnValue({ configs: [], loading: true })
+
+    const { result } = renderHook(() =>
+      usePortfolioSummaries([{ chainId: SUMMARIES_CHAIN, address: fakerChecksummedAddress() }]),
+    )
+
+    expect(result.current.isLoading).toBe(true)
+  })
+
+  it('reports an error when the request fails, and requests again on refetch', async () => {
+    let calls = 0
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/portfolio/summaries`, () => {
+        calls++
+        return HttpResponse.json({ message: 'Server error' }, { status: 500 })
+      }),
+    )
+    const safes = [{ chainId: SUMMARIES_CHAIN, address: fakerChecksummedAddress() }]
+
+    const { result } = renderHook(() => usePortfolioSummaries(safes))
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.isLoading).toBe(false)
+
+    act(() => result.current.refetch())
+
+    await waitFor(() => expect(calls).toBe(2))
   })
 
   it('shows the default token list total, not the cached all-tokens one, after switching back to default tokens', async () => {

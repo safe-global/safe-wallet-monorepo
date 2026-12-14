@@ -23,7 +23,7 @@ export const portfolioSummariesRtkApi = cgwClient.injectEndpoints({
       PortfolioSummariesGetSummariesV2ApiResponse,
       PortfolioSummariesForManyArg
     >({
-      // Keeps the batches that succeeded: a Safe missing from the result falls back to its previous source
+      // Keeps the batches that succeeded, so one failed batch doesn't hide the other Safes' totals
       async queryFn({ safes, currency, trusted }, _api, _extraOptions, fetchWithBaseQuery) {
         let combinedData: PortfolioSummariesGetSummariesV2ApiResponse = []
         let firstError: FetchBaseQueryError | undefined

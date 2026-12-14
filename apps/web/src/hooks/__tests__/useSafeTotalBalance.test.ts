@@ -27,15 +27,20 @@ const mockBalances = (fiatTotal: string, items = [HELD], loaded = true) =>
     error: undefined,
   })
 
+const refetch = jest.fn()
+
 const mockSummary = (state: {
   isEnabled: boolean
   summary?: Pick<PortfolioSummary, 'fiatTotal'>
   isLoading?: boolean
+  isError?: boolean
 }) =>
   jest.mocked(useSafePortfolioSummary).mockReturnValue({
     isEnabled: state.isEnabled,
     summary: state.summary && portfolioSummaryBuilder().with(state.summary).build(),
     isLoading: state.isLoading ?? false,
+    isError: state.isError ?? false,
+    refetch,
   })
 
 describe('useSafeTotalBalance', () => {
@@ -45,13 +50,19 @@ describe('useSafeTotalBalance', () => {
     mockSummary({ isEnabled: false })
   })
 
-  it('keeps the balances of a Safe without summaries', () => {
+  it('keeps the balances of a counterfactual Safe', () => {
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal: VISIBLE_TOTAL, noAssets: false, isSummaryEnabled: false })
+    expect(result.current).toEqual({
+      fiatTotal: VISIBLE_TOTAL,
+      noAssets: false,
+      isSummaryEnabled: false,
+      isError: false,
+      refetch,
+    })
   })
 
-  it('reports no assets from the token balances of a Safe without summaries', () => {
+  it('reports no assets from the token balances of a counterfactual Safe', () => {
     mockBalances('0', [EMPTY])
 
     const { result } = renderHook(() => useSafeTotalBalance())
@@ -65,7 +76,7 @@ describe('useSafeTotalBalance', () => {
 
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal, noAssets: false, isSummaryEnabled: true })
+    expect(result.current).toEqual({ fiatTotal, noAssets: false, isSummaryEnabled: true, isError: false, refetch })
   })
 
   it('does not report no assets for a Safe holding only DeFi positions', () => {
@@ -100,23 +111,28 @@ describe('useSafeTotalBalance', () => {
 
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal: undefined, noAssets: false, isSummaryEnabled: true })
+    expect(result.current).toEqual({
+      fiatTotal: undefined,
+      noAssets: false,
+      isSummaryEnabled: true,
+      isError: false,
+      refetch,
+    })
   })
 
-  it('falls back to the balances when the Safe is missing from the summaries', () => {
+  it('reports an error, not the balances total, when the summaries request fails', () => {
+    mockSummary({ isEnabled: true, isError: true })
+
+    const { result } = renderHook(() => useSafeTotalBalance())
+
+    expect(result.current).toMatchObject({ fiatTotal: undefined, noAssets: false, isError: true })
+  })
+
+  it('reports an error, not the balances total, when the Safe is missing from the summaries', () => {
     mockSummary({ isEnabled: true })
 
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal: VISIBLE_TOTAL, noAssets: false, isSummaryEnabled: true })
-  })
-
-  it('shows no total, not $0, while it falls back to balances that are still loading', () => {
-    mockBalances('', [], false)
-    mockSummary({ isEnabled: true })
-
-    const { result } = renderHook(() => useSafeTotalBalance())
-
-    expect(result.current).toEqual({ fiatTotal: undefined, noAssets: false, isSummaryEnabled: true })
+    expect(result.current).toMatchObject({ fiatTotal: undefined, noAssets: false, isError: true })
   })
 })
