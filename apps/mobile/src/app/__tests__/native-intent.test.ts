@@ -1,6 +1,7 @@
 import { redirectSystemPath } from '../+native-intent'
 import { trackEvent } from '@/src/services/analytics'
 import { createProtectedRouteAttemptEvent } from '@/src/services/analytics/events/nativeIntent'
+import { generateTxId } from '@/src/tests/factories/transaction'
 
 jest.mock('@/src/services/analytics', () => ({ trackEvent: jest.fn() }))
 
@@ -58,7 +59,7 @@ describe('redirectSystemPath', () => {
   it.each(['review-and-execute', 'how-to-execute-sheet'])(
     'redirects a %s deep link carrying a txId to home and records the attempt',
     (route) => {
-      const path = `safe://${route}?txId=multisig_0x0000000000000000000000000000000000000001_0x01`
+      const path = `safe://${route}?txId=${generateTxId()}`
 
       expect(redirectSystemPath({ path, initial: true })).toBe('/')
       expect(trackEvent).toHaveBeenCalledWith(createProtectedRouteAttemptEvent(path))
