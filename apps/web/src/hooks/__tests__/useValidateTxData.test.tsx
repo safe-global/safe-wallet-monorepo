@@ -167,6 +167,19 @@ describe('useValidateTxData', () => {
     })
   })
 
+  it('blocks a transaction that executes a nested Safe transaction whose refund cannot be read', async () => {
+    const tx = createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: '0x6a761202' })
+
+    const { result } = renderHook(() => useValidateTxData(), { wrapper: createWrapper(tx) })
+
+    await waitFor(() => {
+      expect(result.current[0]).toBe(
+        "This transaction executes a nested Safe transaction whose gas refund can't be read. Only refunds to a Safe fee collector can be signed or executed. Reject this transaction or replace it with one without a refund.",
+      )
+    })
+    expect(validateTxSignaturesSpy).not.toHaveBeenCalled()
+  })
+
   it('validates signatures when the gas refund goes to a fee collector', async () => {
     const tx = refundingTx(FEE_COLLECTORS[0])
 

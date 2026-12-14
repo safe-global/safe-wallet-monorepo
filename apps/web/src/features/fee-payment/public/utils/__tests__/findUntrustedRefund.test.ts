@@ -6,6 +6,7 @@ import { FEE_COLLECTORS } from '../../constants'
 import { findUntrustedRefund } from '../findUntrustedRefund'
 
 const FEE_COLLECTOR = FEE_COLLECTORS[0]
+const EXEC_TRANSACTION_SELECTOR = '0x6a761202'
 
 const encodeExecTransaction = ({ gasPrice, refundReceiver }: { gasPrice: string; refundReceiver: string }) =>
   Safe__factory.createInterface().encodeFunctionData('execTransaction', [
@@ -18,7 +19,7 @@ const encodeExecTransaction = ({ gasPrice, refundReceiver }: { gasPrice: string;
     gasPrice,
     ZERO_ADDRESS,
     refundReceiver,
-    '0x',
+    '0x01',
   ])
 
 const encodeMultiSend = (callData: string[]) =>
@@ -26,66 +27,115 @@ const encodeMultiSend = (callData: string[]) =>
     encodeMultiSendData(callData.map((data) => ({ to: fakerChecksummedAddress(), value: '0', data, operation: 0 }))),
   ])
 
+const wrapInMultiSends = (data: string, levels: number): string =>
+  levels === 0 ? data : wrapInMultiSends(encodeMultiSend([data]), levels - 1)
+
 const noRefund = { gasPrice: '0', refundReceiver: ZERO_ADDRESS }
 
 describe('findUntrustedRefund', () => {
-  it('finds nothing when the transaction pays no refund', () => {
-    expect(
-      findUntrustedRefund({ gasPrice: '0', refundReceiver: fakerChecksummedAddress(), data: '0x' }),
-    ).toBeUndefined()
+  describe('the transaction itself', () => {
+    it('finds nothing when it pays no refund', () => {
+      expect(
+        findUntrustedRefund({ gasPrice: '0', refundReceiver: fakerChecksummedAddress(), data: '0x' }),
+      ).toBeUndefined()
+    })
+
+    it('finds nothing when the gas price is missing', () => {
+      expect(findUntrustedRefund({ refundReceiver: fakerChecksummedAddress() })).toBeUndefined()
+    })
+
+    it('finds nothing when the refund goes to a fee collector', () => {
+      expect(findUntrustedRefund({ gasPrice: '1', refundReceiver: FEE_COLLECTOR })).toBeUndefined()
+    })
+
+    it('finds nothing when the refund goes to a fee collector written in lowercase', () => {
+      expect(findUntrustedRefund({ gasPrice: '1', refundReceiver: FEE_COLLECTOR.toLowerCase() })).toBeUndefined()
+    })
+
+    it('finds a refund to an address that is not a fee collector', () => {
+      const refundReceiver = fakerChecksummedAddress()
+
+      expect(findUntrustedRefund({ gasPrice: '1', refundReceiver })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
+    it('finds a refund to the zero address, which pays whoever executes', () => {
+      expect(findUntrustedRefund({ gasPrice: '1', refundReceiver: ZERO_ADDRESS })).toEqual({
+        kind: 'untrusted',
+        refundReceiver: ZERO_ADDRESS,
+      })
+    })
+
+    it('finds a refund without a receiver', () => {
+      expect(findUntrustedRefund({ gasPrice: '1' })).toEqual({ kind: 'untrusted' })
+    })
   })
 
-  it('finds nothing when the gas price is missing', () => {
-    expect(findUntrustedRefund({ refundReceiver: fakerChecksummedAddress() })).toBeUndefined()
+  describe('nested Safe transactions', () => {
+    it('finds a refund in a Safe transaction that the transaction executes', () => {
+      const refundReceiver = fakerChecksummedAddress()
+      const data = encodeExecTransaction({ gasPrice: '1', refundReceiver })
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
+    it('finds a refund whose calldata has an upper-case selector', () => {
+      const refundReceiver = fakerChecksummedAddress()
+      const data = encodeExecTransaction({ gasPrice: '1', refundReceiver }).replace(
+        EXEC_TRANSACTION_SELECTOR,
+        '0x6A761202',
+      )
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
+    it('finds a refund whose signatures are not padded, which a strict ABI decoder rejects', () => {
+      const refundReceiver = fakerChecksummedAddress()
+      const data = encodeExecTransaction({ gasPrice: '1', refundReceiver }).slice(0, -62)
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
+    it('finds a refund in a Safe transaction inside a MultiSend', () => {
+      const refundReceiver = fakerChecksummedAddress()
+      const data = encodeMultiSend(['0x', encodeExecTransaction({ gasPrice: '1', refundReceiver })])
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
+    it('finds a refund in a Safe transaction inside a MultiSend inside a MultiSend', () => {
+      const refundReceiver = fakerChecksummedAddress()
+      const data = wrapInMultiSends(encodeExecTransaction({ gasPrice: '1', refundReceiver }), 2)
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
+    it('finds nothing when every nested Safe transaction refunds a fee collector', () => {
+      const data = encodeMultiSend([encodeExecTransaction({ gasPrice: '1', refundReceiver: FEE_COLLECTOR }), '0x'])
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toBeUndefined()
+    })
   })
 
-  it('finds nothing when the refund goes to a fee collector', () => {
-    expect(findUntrustedRefund({ gasPrice: '1', refundReceiver: FEE_COLLECTOR })).toBeUndefined()
-  })
+  describe('nested calldata that cannot be read', () => {
+    it('reports a Safe transaction call too short to hold its refund parameters', () => {
+      const data = encodeMultiSend([
+        EXEC_TRANSACTION_SELECTOR,
+        encodeExecTransaction({ gasPrice: '0', refundReceiver: FEE_COLLECTOR }),
+      ])
 
-  it('finds nothing when the refund goes to a fee collector written in lowercase', () => {
-    expect(findUntrustedRefund({ gasPrice: '1', refundReceiver: FEE_COLLECTOR.toLowerCase() })).toBeUndefined()
-  })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'unreadable' })
+    })
 
-  it('finds a refund to an address that is not a fee collector', () => {
-    const refund = { gasPrice: '1', refundReceiver: fakerChecksummedAddress() }
+    it('reports a MultiSend that does not decode', () => {
+      const data = `${encodeMultiSend(['0x']).slice(0, 10)}1234`
 
-    expect(findUntrustedRefund(refund)).toEqual(refund)
-  })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'unreadable' })
+    })
 
-  it('finds a refund to the zero address, which pays whoever executes', () => {
-    const refund = { gasPrice: '1', refundReceiver: ZERO_ADDRESS }
+    it('reports MultiSends nested deeper than it unpacks', () => {
+      const data = wrapInMultiSends(encodeExecTransaction({ gasPrice: '0', refundReceiver: FEE_COLLECTOR }), 5)
 
-    expect(findUntrustedRefund(refund)).toEqual(refund)
-  })
-
-  it('finds a refund without a receiver', () => {
-    expect(findUntrustedRefund({ gasPrice: '1' })).toEqual({ gasPrice: '1' })
-  })
-
-  it('finds a refund in a nested Safe transaction that the transaction executes', () => {
-    const refundReceiver = fakerChecksummedAddress()
-    const data = encodeExecTransaction({ gasPrice: '1', refundReceiver })
-
-    expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ gasPrice: '1', refundReceiver })
-  })
-
-  it('finds a refund in a nested Safe transaction inside a MultiSend', () => {
-    const refundReceiver = fakerChecksummedAddress()
-    const data = encodeMultiSend(['0x', encodeExecTransaction({ gasPrice: '1', refundReceiver })])
-
-    expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ gasPrice: '1', refundReceiver })
-  })
-
-  it('finds nothing when a nested Safe transaction refunds a fee collector', () => {
-    const data = encodeMultiSend([encodeExecTransaction({ gasPrice: '1', refundReceiver: FEE_COLLECTOR })])
-
-    expect(findUntrustedRefund({ ...noRefund, data })).toBeUndefined()
-  })
-
-  it('finds nothing when the nested Safe transaction calldata does not decode', () => {
-    const data = encodeExecTransaction({ gasPrice: '1', refundReceiver: fakerChecksummedAddress() }).slice(0, 74)
-
-    expect(findUntrustedRefund({ ...noRefund, data })).toBeUndefined()
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'unreadable' })
+    })
   })
 })

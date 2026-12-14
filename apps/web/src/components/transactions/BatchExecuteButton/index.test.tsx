@@ -36,7 +36,7 @@ const NOT_BATCHABLE_TOOLTIP =
 const ALL_SAFE_PAID_TOOLTIP =
   "Bulk execution is not available when all ready transactions pay fees from the Safe. You'd pay gas twice, once from the Safe and once from your signer wallet."
 const UNTRUSTED_REFUND_TOOLTIP =
-  "Bulk execution is not available: a ready transaction pays a gas refund to an address that isn't a Safe fee collector. Open each transaction to see its refund receiver, and reject or replace it."
+  "Bulk execution is not available: a ready transaction pays, or may pay, a gas refund to an address that isn't a Safe fee collector. Open the ready transactions to find it, and reject or replace it."
 const DETAILS_LOADING_TOOLTIP = 'Loading the details of the ready transactions.'
 const DETAILS_ERROR_TOOLTIP = "Couldn't load the details of the ready transactions. Click to try again."
 

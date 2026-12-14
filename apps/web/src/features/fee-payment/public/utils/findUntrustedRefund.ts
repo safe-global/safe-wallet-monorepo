@@ -1,37 +1,67 @@
+import { dataLength, dataSlice, getAddress, isHexString, toBigInt } from 'ethers'
 import { decodeMultiSendData } from '@safe-global/protocol-kit'
-import { Safe__factory } from '@safe-global/utils/types/contracts'
 import { EXEC_TRANSACTION_SELECTOR } from '@/services/tx/nestedTxEnvelope'
+import { isMultiSendCalldata } from '@/utils/transaction-calldata'
 import { isFeeCollector } from '../constants'
 
-export type Refund = { gasPrice?: string | null; refundReceiver?: string | null }
+type Refund = { gasPrice?: string | null; refundReceiver?: string | null }
 
-const MULTI_SEND_SELECTOR = '0x8d80ff0a'
+export type UntrustedRefund = { kind: 'untrusted'; refundReceiver?: string | null } | { kind: 'unreadable' }
 
-const safeInterface = Safe__factory.createInterface()
+const UNREADABLE: UntrustedRefund = { kind: 'unreadable' }
+const MAX_MULTISEND_DEPTH = 4
+const SELECTOR_SIZE = 4
+const WORD_SIZE = 32
+const GAS_PRICE_WORD = 6
+const REFUND_RECEIVER_WORD = 8
+const EXEC_TRANSACTION_HEAD_SIZE = SELECTOR_SIZE + 10 * WORD_SIZE
 
 /** With a gas price, `execTransaction` refunds the Safe's funds to `refundReceiver` (the executor if zero), whatever the inner call does. */
-const paysUntrustedRefund = ({ gasPrice, refundReceiver }: Refund): boolean => {
-  if (!gasPrice || BigInt(gasPrice) === 0n) return false
-  return !refundReceiver || !isFeeCollector(refundReceiver)
+const toUntrustedRefund = ({ gasPrice, refundReceiver }: Refund): UntrustedRefund | undefined => {
+  if (!gasPrice || BigInt(gasPrice) === 0n) return
+  if (refundReceiver && isFeeCollector(refundReceiver)) return
+  return { kind: 'untrusted', refundReceiver }
 }
 
-const innerCallData = (data: string): string[] =>
-  data.startsWith(MULTI_SEND_SELECTOR) ? decodeMultiSendData(data).map((call) => call.data) : [data]
+const readWord = (data: string, index: number): string => {
+  const start = SELECTOR_SIZE + index * WORD_SIZE
+  return dataSlice(data, start, start + WORD_SIZE)
+}
 
-const decodeNestedRefunds = (data: string): Refund[] => {
+// Reads the head words the way the contract does, so calldata a strict ABI decoder rejects is still checked
+const checkExecTransaction = (data: string): UntrustedRefund | undefined => {
+  if (!isHexString(data, true) || dataLength(data) < EXEC_TRANSACTION_HEAD_SIZE) return UNREADABLE
+  return toUntrustedRefund({
+    gasPrice: toBigInt(readWord(data, GAS_PRICE_WORD)).toString(),
+    refundReceiver: getAddress(dataSlice(readWord(data, REFUND_RECEIVER_WORD), WORD_SIZE - 20)),
+  })
+}
+
+const decodeBatch = (data: string): string[] | undefined => {
   try {
-    return innerCallData(data)
-      .filter((callData) => callData.startsWith(EXEC_TRANSACTION_SELECTOR))
-      .map((callData) => {
-        const { gasPrice, refundReceiver } = safeInterface.decodeFunctionData('execTransaction', callData)
-        return { gasPrice: gasPrice.toString(), refundReceiver }
-      })
+    return decodeMultiSendData(data).map((call) => call.data)
   } catch {
-    // The contracts revert on calldata that doesn't decode, so it pays no refund
-    return []
+    return undefined
   }
 }
 
-/** The first gas refund to an address that isn't a fee collector, in the transaction or in a nested Safe transaction it executes. */
-export const findUntrustedRefund = (tx: Refund & { data?: string | null }): Refund | undefined =>
-  [tx, ...decodeNestedRefunds(tx.data ?? '0x')].find(paysUntrustedRefund)
+const checkCall = (data: string, depth: number): UntrustedRefund | undefined => {
+  const lowerData = data.toLowerCase()
+  if (lowerData.startsWith(EXEC_TRANSACTION_SELECTOR)) return checkExecTransaction(lowerData)
+  if (!isMultiSendCalldata(lowerData)) return
+  if (depth >= MAX_MULTISEND_DEPTH) return UNREADABLE
+
+  const calls = decodeBatch(lowerData)
+  if (!calls) return UNREADABLE
+  for (const call of calls) {
+    const untrustedRefund = checkCall(call, depth + 1)
+    if (untrustedRefund) return untrustedRefund
+  }
+}
+
+/**
+ * Finds a gas refund to an address that isn't a fee collector, paid by the transaction or by a Safe transaction
+ * it executes, directly or inside a MultiSend. Nested calldata that can't be read counts as unreadable, never as safe.
+ */
+export const findUntrustedRefund = (tx: Refund & { data?: string | null }): UntrustedRefund | undefined =>
+  toUntrustedRefund(tx) ?? checkCall(tx.data ?? '0x', 0)
