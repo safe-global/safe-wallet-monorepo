@@ -24,7 +24,8 @@ export type ConfigurationRequestDto = {
   safeTxHash: string
   /** `setup`: a first setup, whose `configureImmediately` applies the root at once. */
   kind: 'request' | 'setup'
-  guard: string | null
+  /** The guard the request's own `requestConfiguration` call targets. */
+  guard: string
   root: string
   configurations: PolicyConfigurationDto[]
   status: ConfigurationRequestStatus

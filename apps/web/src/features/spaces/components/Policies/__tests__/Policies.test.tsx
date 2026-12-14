@@ -29,6 +29,7 @@ import {
   mockActiveAllowlist,
   mockBlockedSpendingLimit,
   mockPendingAllowlist,
+  POLICY_GUARD,
 } from '../../../public/utils/allowlistPolicies'
 import { toAllowlistId } from '../utils/mapAllowlists'
 import { usePendingPolicyTransaction } from '../SpendingLimitDetails/hooks/usePendingPolicyTransaction'
@@ -701,7 +702,7 @@ describe('Policies', () => {
 
     it('should, when the row of an executed apply leaves the list, show the allowlist in force in its panel', () => {
       mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], outcome: 'executed' })
-      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe) }
+      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe, POLICY_GUARD) }
       const apply = asAllowlistChangeRow(live, mockPendingAllowlist({ operation: 'update', step: 'apply' }))
       const { rerender } = render(<Policies policies={[live, apply]} />)
       fireEvent.click(screen.getByRole('button', { name: /^Open Allowlist edit/ }))
@@ -715,7 +716,7 @@ describe('Policies', () => {
 
     it('should, when the row of a deleted request leaves the list, keep its panel to say why', () => {
       mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], outcome: 'deleted' })
-      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe) }
+      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe, POLICY_GUARD) }
       const request = asAllowlistChangeRow(live, mockPendingAllowlist({ operation: 'update', step: 'request' }))
       const { rerender } = render(<Policies policies={[live, request]} />)
       fireEvent.click(screen.getByRole('button', { name: /^Open Allowlist edit/ }))

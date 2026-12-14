@@ -183,7 +183,7 @@ describe('mapActivePolicies', () => {
 
       expect(rest).toEqual([])
       expect(policy).toMatchObject({
-        id: `allowlist:${MOCK_SAFES.treasury.chainId}:${MOCK_SAFES.treasury.address.toLowerCase()}`,
+        id: `allowlist:${MOCK_SAFES.treasury.chainId}:${MOCK_SAFES.treasury.address.toLowerCase()}:${GUARD.toLowerCase()}`,
         type: 'allowlist',
         status: 'active',
         safe: MOCK_SAFES.treasury,
@@ -336,12 +336,29 @@ describe('mapActivePolicies', () => {
       expect(policy.enabled).toBe(false)
     })
 
+    it('should show one row per guard when a Safe has allowlist policies on two guards', () => {
+      const otherGuard = '0x1111111111111111111111111111111111111111'
+      const policies = toAllowlists([
+        mockErc20TransferDto(),
+        withGuards(mockNativeTransferDto(), {
+          transactionGuard: { ...CONTRACTS, safePolicyGuard: otherGuard },
+          moduleGuard: { ...CONTRACTS, safePolicyGuard: otherGuard },
+        }),
+      ])
+
+      expect(policies.map(({ enforcement }) => enforcement)).toEqual([
+        { via: 'guard', guardAddress: GUARD },
+        { via: 'guard', guardAddress: otherGuard },
+      ])
+      expect(new Set(policies.map(({ id }) => id)).size).toBe(2)
+    })
+
     it('should keep the row of the removal waiting for the guard to come off, when an applied removal left only the setGuard rule', () => {
       const [policy, ...rest] = toAllowlists([mockGuardExitDto()])
 
       expect(rest).toEqual([])
       expect(policy).toMatchObject({
-        id: `allowlist:${MOCK_SAFES.treasury.chainId}:${MOCK_SAFES.treasury.address.toLowerCase()}:change`,
+        id: `allowlist:${MOCK_SAFES.treasury.chainId}:${MOCK_SAFES.treasury.address.toLowerCase()}:${GUARD.toLowerCase()}:change`,
         safe: MOCK_SAFES.treasury,
         enabled: true,
         awaitingGuardRemoval: true,

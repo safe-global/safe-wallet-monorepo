@@ -2,13 +2,13 @@ import { useCallback, useContext } from 'react'
 import {
   isActiveAllowlistPolicy,
   isAllowlistPolicy,
-  isSamePolicySafe,
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import RecipientAllowlistFlow from '../RecipientAllowlistFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
+import { isSameAllowlistGuard } from '../utils/mapAllowlists'
 import { removeAllowlistFlowOf } from '../RemoveAllowlistFlow/removeAllowlistFlowOf'
 
 const findLiveAllowlist = (row: Policy, policies: readonly Policy[]): ActiveAllowlistPolicy | undefined =>
@@ -17,7 +17,7 @@ const findLiveAllowlist = (row: Policy, policies: readonly Policy[]): ActiveAllo
       isActiveAllowlistPolicy(policy) &&
       !policy.scheduledChange &&
       !policy.awaitingGuardRemoval &&
-      isSamePolicySafe(policy.safe, row.safe),
+      isSameAllowlistGuard(policy, row),
   )
 
 const requestedOperation = (row: Extract<Policy, { type: 'allowlist' }>) =>
