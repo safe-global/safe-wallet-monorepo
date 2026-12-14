@@ -37,8 +37,8 @@ export type NoteBlockViewProps = {
 }
 
 const LABELS = {
-  workspace: { icon: Users, title: 'Workspace note', scope: 'Members only · Off-chain' },
-  hidden: { icon: Users, title: 'Workspace note', scope: 'Off-chain' },
+  workspace: { icon: Users, title: 'Transaction note', scope: 'Members only · Off-chain' },
+  hidden: { icon: Users, title: 'Transaction note', scope: 'Off-chain' },
   public: { icon: Globe, title: 'Public note', scope: 'Visible to anyone' },
 }
 

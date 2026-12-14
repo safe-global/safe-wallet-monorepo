@@ -30,7 +30,7 @@ export class WorkspaceTransactionsPage {
     this.sendTokensButton = page.getByTestId('send-tokens-btn')
     this.confirmDeleteButton = page.getByTestId('delete-tx-btn')
     this.notes = this.queueTable.getByRole('link', { name: /note for transaction \d+/i })
-    this.noteTooltip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: 'Workspace note · off-chain' })
+    this.noteTooltip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: 'Transaction note · off-chain' })
   }
 
   async goto(workspaceId: string): Promise<void> {

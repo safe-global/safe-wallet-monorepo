@@ -99,7 +99,7 @@ describe('TxNote', () => {
     render(<TxNote txDetails={noteByProposer(publicText, fakerChecksummedAddress())} />)
 
     const [workspaceNote, publicNote] = screen.getAllByTestId('tx-note-block')
-    expect(within(workspaceNote).getByTestId('tx-note-label')).toHaveTextContent('Workspace note')
+    expect(within(workspaceNote).getByTestId('tx-note-label')).toHaveTextContent('Transaction note')
     expect(within(workspaceNote).getByTestId('tx-note')).toHaveTextContent(note.text ?? '')
     expect(within(workspaceNote).getByTestId('note-creator')).toHaveTextContent(note.author ?? '')
     expect(within(publicNote).getByTestId('tx-note-label')).toHaveTextContent('Public note')
