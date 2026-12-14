@@ -43,7 +43,9 @@ const toRenameTarget = (line: AccountLine): RenameTarget => ({
   chainIds: getContextMenuChainIds(line.contextMenu),
 })
 
-type SortState = { orderBy: SafeSortColumn | null; order: 'asc' | 'desc' }
+export type SafeAccountsSort = { orderBy: SafeSortColumn | null; order: 'asc' | 'desc' }
+
+export const UNSORTED: SafeAccountsSort = { orderBy: null, order: 'asc' }
 
 /**
  * Optional selection (checkbox) mode. The table deals only in leaf keys (`${chainId}:${address}`,
@@ -123,6 +125,9 @@ export type SafeAccountsTableProps = {
    * click (Last visited and Manual have no column equivalent).
    */
   sortableColumns?: boolean
+  /** Controlled column sort, for tables that share one header and must sort together. Leave unset to sort internally. */
+  sort?: SafeAccountsSort
+  onSortChange?: (sort: SafeAccountsSort) => void
   /** Fired when a row's link is clicked; receives the clicked line so callers can track the safe. */
   onLinkClick?: (line: AccountLine) => void
   /**
@@ -157,6 +162,8 @@ export default function SafeAccountsTable({
   allowRenameInDialog = false,
   reorder,
   sortableColumns = true,
+  sort: controlledSort,
+  onSortChange,
   onLinkClick,
   embedded = false,
   showColumnHeader = true,
@@ -185,7 +192,9 @@ export default function SafeAccountsTable({
 
   const hasWorkspacesColumn = !columns || columns.includes('workspaces')
   const { groups } = useSafeAccountRows(items, overviewsByKey, hasWorkspacesColumn)
-  const [sort, setSort] = useState<SortState>({ orderBy: null, order: 'asc' })
+  const [ownSort, setOwnSort] = useState<SafeAccountsSort>(UNSORTED)
+  const sort = controlledSort ?? ownSort
+  const setSort = onSortChange ?? setOwnSort
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null)
 
@@ -219,8 +228,8 @@ export default function SafeAccountsTable({
   // When an external sort-mode control takes over ordering (Last visited / Manual), clear any active
   // column sort so a stale header arrow and order don't linger if column sorting re-enables.
   useEffect(() => {
-    if (!sortableColumns) setSort({ orderBy: null, order: 'asc' })
-  }, [sortableColumns])
+    if (!sortableColumns) setSort(UNSORTED)
+  }, [sortableColumns, setSort])
 
   // Pull similarity clusters together (non-reorder body) so each renders as one contiguous band.
   const displayGroups = useMemo(
@@ -253,10 +262,7 @@ export default function SafeAccountsTable({
   }, [displayGroups, expanded])
 
   const handleSort = (column: SafeSortColumn) =>
-    setSort((prev) => ({
-      orderBy: column,
-      order: prev.orderBy === column && prev.order === 'asc' ? 'desc' : 'asc',
-    }))
+    setSort({ orderBy: column, order: sort.orderBy === column && sort.order === 'asc' ? 'desc' : 'asc' })
 
   const toggle = (key: string) => setExpanded((prev) => toggleExpanded(prev, key))
 

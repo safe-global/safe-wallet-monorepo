@@ -1,8 +1,8 @@
-import { faker } from '@faker-js/faker'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import {
-  RESTORE_FAILED_MESSAGE,
   VERIFICATION_CANCELLED_MESSAGE,
+  getRestoreFailedMessage,
   saveWorkspaceSafes,
   type SaveWorkspaceSafesArgs,
 } from '../saveWorkspaceSafes'
@@ -12,7 +12,7 @@ jest.mock('@/services/exceptions', () => ({
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
 
-const safe = () => ({ chainId: '1', address: faker.finance.ethereumAddress() })
+const safe = () => ({ chainId: '1', address: fakerChecksummedAddress() })
 const ok = { data: {} }
 const failure = (message: string) => ({ error: { status: 500, data: { message } } })
 const elevationRequired = { error: { status: 403, data: { message: 'elevation_required' } } }
@@ -107,8 +107,34 @@ describe('saveWorkspaceSafes', () => {
 
     await expect(saveWorkspaceSafes(args)).resolves.toMatchObject({
       status: 'failed',
-      message: `Add failed ${RESTORE_FAILED_MESSAGE}`,
+      message: `Add failed ${getRestoreFailedMessage(args.safesToRemove)}`,
     })
     expect(mockLogError).toHaveBeenCalledWith(ErrorCodes._662, restoreFailure.error)
+  })
+
+  it('says the Safes are gone when the restore also needs verification that was not completed', async () => {
+    const addSafes = jest.fn().mockResolvedValue(elevationRequired)
+    const args = setup({ addSafes })
+
+    await expect(saveWorkspaceSafes(args)).resolves.toMatchObject({
+      status: 'failed',
+      message: `${VERIFICATION_CANCELLED_MESSAGE} ${getRestoreFailedMessage(args.safesToRemove)}`,
+    })
+    expect(addSafes).toHaveBeenCalledTimes(2)
+    expect(mockLogError).toHaveBeenCalledWith(ErrorCodes._662, elevationRequired.error)
+  })
+})
+
+describe('getRestoreFailedMessage', () => {
+  it('names each lost address once, so it can be added again by address', () => {
+    const address = fakerChecksummedAddress()
+    const message = getRestoreFailedMessage([
+      { chainId: '1', address },
+      { chainId: '137', address },
+    ])
+
+    expect(message.split(address)).toHaveLength(2)
+    expect(message).toContain('Add them again by address.')
+    expect(message).not.toContain('My accounts')
   })
 })

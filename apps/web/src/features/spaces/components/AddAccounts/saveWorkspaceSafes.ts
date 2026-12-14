@@ -28,8 +28,13 @@ export type SaveWorkspaceSafesResult =
 const REMOVE_FAILED_MESSAGE = 'Something went wrong removing one or more Safe accounts.'
 const ADD_FAILED_MESSAGE = 'Something went wrong adding one or more Safe accounts.'
 export const VERIFICATION_CANCELLED_MESSAGE = 'Identity verification was not completed, so no Safe accounts were added.'
-export const RESTORE_FAILED_MESSAGE =
-  'The Safe accounts you unchecked were removed and could not be added back. Add them again from My accounts.'
+
+/** Lists the full addresses, so the user can add each lost Safe again by address. */
+export const getRestoreFailedMessage = (safes: SpaceSafeDto[]): string => {
+  const addresses = Array.from(new Set(safes.map((safe) => safe.address)))
+  const list = addresses.join(', ')
+  return `These Safe accounts were removed and could not be added back: ${list}. Add them again by address.`
+}
 
 const getAddErrorMessage = (error: MutationError): string => {
   if (isElevationRequiredError(error)) return VERIFICATION_CANCELLED_MESSAGE
@@ -61,19 +66,14 @@ const applyAdditions = async (args: SaveWorkspaceSafesArgs): Promise<SaveWorkspa
   if (!hasRemovals) return { status: 'failed', error, message }
 
   const isRestored = await restoreRemovedSafes(args)
-  return { status: 'failed', error, message: isRestored ? message : `${message} ${RESTORE_FAILED_MESSAGE}` }
+  return {
+    status: 'failed',
+    error,
+    message: isRestored ? message : `${message} ${getRestoreFailedMessage(args.safesToRemove)}`,
+  }
 }
 
-/**
- * Applies the Workspace Safe changes of the accounts modal.
- *
- * Removes first, so a swap at the plan limit never asks for one Safe too many. When the add fails
- * after a remove, the removed Safes are added back.
- *
- * Returns:
- *   'saved', 'elevation-required' when nothing changed and the user must verify their identity, or
- *   'failed' with a message for the user.
- */
+/** Removes first, so a swap at the plan limit never asks for one Safe too many. A failed add restores them. */
 export const saveWorkspaceSafes = async (args: SaveWorkspaceSafesArgs): Promise<SaveWorkspaceSafesResult> => {
   if (args.safesToRemove.length > 0) {
     const removeFailure = await applyRemovals(args)

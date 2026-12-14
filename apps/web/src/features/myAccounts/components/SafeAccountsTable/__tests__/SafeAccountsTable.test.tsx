@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
+import { useState } from 'react'
+import { fireEvent, render, screen, waitFor, within } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import type { AllSafeItems } from '@/hooks/safes/useAllSafesGrouped'
-import SafeAccountsTable from '../../../public/components/SafeAccountsTable'
+import SafeAccountsTable, { UNSORTED, type SafeAccountsSort } from '../../../public/components/SafeAccountsTable'
 import type { RowCheckbox } from '../SafeAccountTableRow'
 import { useSafeAccountRows, type AccountGroup, type AccountLine } from '../../../public/hooks/useSafeAccountRows'
 
@@ -227,6 +228,34 @@ describe('SafeAccountsTable', () => {
     expect(container().className).toContain('containerBorderless')
     // Unlike embedded mode, the borderless table keeps its column header.
     expect(screen.getByTestId('account-sort-name')).toBeInTheDocument()
+  })
+
+  it('sorts a table without a header together with the one above when they share a sort', async () => {
+    const SharedSort = () => {
+      const [sort, setSort] = useState<SafeAccountsSort>(UNSORTED)
+      return (
+        <>
+          <SafeAccountsTable items={items} sort={sort} onSortChange={setSort} data-testid="top" />
+          <SafeAccountsTable
+            items={items}
+            sort={sort}
+            onSortChange={setSort}
+            showColumnHeader={false}
+            data-testid="bottom"
+          />
+        </>
+      )
+    }
+    const names = (testId: string) =>
+      within(screen.getByTestId(testId))
+        .getAllByTestId('row')
+        .map((row) => row.textContent?.replace('toggle', '').trim())
+    render(<SharedSort />)
+
+    await userEvent.click(within(screen.getByTestId('top')).getByTestId('account-sort-name'))
+
+    expect(names('top')).toEqual(['Alpha', 'Bravo', 'Group'])
+    expect(names('bottom')).toEqual(['Alpha', 'Bravo', 'Group'])
   })
 
   it('draws dividers between groups, but not after the last row', () => {

@@ -1,22 +1,16 @@
-import { faker } from '@faker-js/faker'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
+import { safeItemBuilder } from '@/tests/builders/safeItem'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { isMultiChainSafeItem } from '@/hooks/safes/useAllSafesGrouped'
 import { splitPickerSafes } from '../utils'
 
 const keepOrder = () => 0
 
-const safe = (chainId: string, address: string): SafeItem => ({
-  chainId,
-  address,
-  isReadOnly: false,
-  isPinned: true,
-  lastVisited: 0,
-  name: undefined,
-})
+const safe = (chainId: string, address: string): SafeItem => safeItemBuilder().with({ chainId, address }).build()
 
 describe('splitPickerSafes', () => {
-  const workspaceAddress = faker.finance.ethereumAddress()
-  const myAddress = faker.finance.ethereumAddress()
+  const workspaceAddress = fakerChecksummedAddress()
+  const myAddress = fakerChecksummedAddress()
 
   it('returns two empty sections for empty inputs', () => {
     expect(splitPickerSafes([], [], keepOrder)).toEqual({ workspaceSafes: [], otherSafes: [] })

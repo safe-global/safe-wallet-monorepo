@@ -48,7 +48,10 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { SearchInput } from '@safe-global/views/components/ui/search-input'
 import { Alert, AlertDescription, AlertSeverityIcon } from '@safe-global/views/components/ui/alert'
-import SafeAccountsTable from '@/features/myAccounts/public/components/SafeAccountsTable'
+import SafeAccountsTable, {
+  UNSORTED,
+  type SafeAccountsSort,
+} from '@/features/myAccounts/public/components/SafeAccountsTable'
 import type { AccountLine } from '@safe-global/views/features/myAccounts/components/SafeAccountsTable/types'
 import type { SafeAccountColumnId } from '@safe-global/views/features/myAccounts/components/SafeAccountsTable/columns'
 import ManageTrustedSafesContent from '@/components/common/TrustedSafesModal/ManageTrustedSafesContent'
@@ -129,6 +132,8 @@ const AddAccounts = ({
   const [manualSafes, setManualSafes] = useState<SafeItems>([])
   const [safesToName, setSafesToName] = useState<AllSafeItems>([])
   const hasResetForOpen = useRef(false)
+  // One sort for both sections: only the top table shows the column header.
+  const [tableSort, setTableSort] = useState<SafeAccountsSort>(UNSORTED)
 
   const { orderBy } = useAppSelector(selectOrderByPreference)
   const dispatch = useAppDispatch()
@@ -534,6 +539,8 @@ const AddAccounts = ({
                                   columns={PICKER_COLUMNS}
                                   similarityGroups={similarityGroups}
                                   selection={pickerSelection}
+                                  sort={tableSort}
+                                  onSortChange={setTableSort}
                                   data-testid="add-accounts-workspace-table"
                                 />
                               </PickerSection>
@@ -547,6 +554,8 @@ const AddAccounts = ({
                                     similarityGroups={similarityGroups}
                                     selection={pickerSelection}
                                     showColumnHeader={visibleWorkspace.length === 0}
+                                    sort={tableSort}
+                                    onSortChange={setTableSort}
                                     data-testid="add-accounts-safes-table"
                                   />
                                 ) : (
