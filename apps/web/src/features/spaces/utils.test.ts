@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker'
-import { formatDate, getInvitedByName, getChainIdsParam, toChainInfos } from './utils'
+import { formatDate, getInvitedByName, getChainIdsParam, isUnauthorized, toChainInfos } from './utils'
 import { chainBuilder } from '@/tests/builders/chains'
 import { spaceBuilder, spaceMemberBuilder } from '@/tests/builders/space'
 
@@ -101,5 +101,20 @@ describe('toChainInfos', () => {
     expect(toChainInfos([chainId], [])).toEqual([
       { chainId, chainName: chainId, chainLogoUri: null, shortName: chainId },
     ])
+  })
+})
+
+describe('isUnauthorized', () => {
+  it.each([401, 403, 404])('treats a %s from the Workspace endpoint as no access', (status) => {
+    expect(isUnauthorized({ status, data: undefined })).toBe(true)
+  })
+
+  it.each([400, 429, 500])('does not treat a %s as no access', (status) => {
+    expect(isUnauthorized({ status, data: undefined })).toBe(false)
+  })
+
+  it('does not treat a missing or network error as no access', () => {
+    expect(isUnauthorized(undefined)).toBeFalsy()
+    expect(isUnauthorized({ status: 'FETCH_ERROR', error: faker.lorem.sentence() })).toBe(false)
   })
 })

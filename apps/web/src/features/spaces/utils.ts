@@ -13,9 +13,9 @@ import type { AddressBookState } from '@/store/addressBookSlice'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { ChainInfo } from '@safe-global/views/features/spaces/types'
 
-// TODO: Currently also checks for 404 because the /v1/spaces/<orgId> endpoint does not return 401
+/** The Workspace endpoint refused the user: a non-member gets 403, a Workspace that does not exist 403 or 404. */
 export const isUnauthorized = (error: FetchBaseQueryError | SerializedError | undefined) => {
-  return error && 'status' in error && (error.status === 401 || error.status === 404)
+  return error && 'status' in error && (error.status === 401 || error.status === 403 || error.status === 404)
 }
 
 export const filterSpacesByStatus = (

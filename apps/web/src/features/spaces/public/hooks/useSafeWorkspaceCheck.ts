@@ -32,7 +32,7 @@ export type SafeWorkspaceState = {
   isSafeRoute: boolean
   isSessionPending: boolean
   isSignedIn: boolean
-  /** The Workspace endpoint answered 401/404: the user is not a member. */
+  /** The Workspace endpoint answered 401/403/404: the user is not a member. */
   hasNoAccess: boolean
   /** The membership of the user; undefined while loading, null when the user is not in the member list. */
   membershipStatus: SpaceMemberDto['status'] | null | undefined
