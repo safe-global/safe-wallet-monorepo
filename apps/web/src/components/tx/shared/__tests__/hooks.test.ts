@@ -24,6 +24,7 @@ import * as recommendedNonce from '@/services/tx/tx-sender/recommendedNonce'
 import { defaultSafeInfo } from '@safe-global/store/slices/SafeInfo/utils'
 import { chainBuilder } from '@/tests/builders/chains'
 import * as useChains from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { MockEip1193Provider } from '@/tests/mocks/providers'
 import { type SignerWallet } from '@/components/common/WalletProvider/WalletContext'
 import { type NestedWallet } from '@/utils/nested-safe-wallet'
@@ -255,6 +256,10 @@ describe('SignOrExecute hooks', () => {
   })
 
   describe('useTxActions', () => {
+    beforeEach(() => {
+      jest.spyOn(useChains, 'useHasFeature').mockImplementation((f) => f === FEATURES.EIP1271_CONTRACT_OWNER_SIGNING)
+    })
+
     it('should return sign and execute actions', () => {
       jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
@@ -443,6 +448,31 @@ describe('SignOrExecute hooks', () => {
         expect(proposeSpy).not.toHaveBeenCalled()
         expect(onChainSpy).not.toHaveBeenCalled()
         expect(id).toEqual({ txId: '456', isNestedSigning: false })
+      })
+
+      it('propagates wallet rejection without prompting for an on-chain approval', async () => {
+        connectSigner(smartAccount)
+        const rejected = { code: 4001, message: 'User rejected the request.' }
+        jest.spyOn(txSender, 'dispatchContractTxSigning').mockRejectedValue(rejected)
+        const onChainSpy = jest.spyOn(txSender, 'dispatchOnChainSigning')
+        const { result } = renderHook(() => useTxActions())
+
+        await expect(result.current.signTx(createSafeTx(), '456')).rejects.toBe(rejected)
+
+        expect(onChainSpy).not.toHaveBeenCalled()
+      })
+
+      it.each([false, undefined])('signs only on-chain when the feature flag is %s', async (enabled) => {
+        connectSigner(smartAccount)
+        jest.spyOn(useChains, 'useHasFeature').mockReturnValue(enabled)
+        const contractSignSpy = jest.spyOn(txSender, 'dispatchContractTxSigning')
+        const onChainSpy = jest.spyOn(txSender, 'dispatchOnChainSigning').mockResolvedValue('456')
+        const { result } = renderHook(() => useTxActions())
+
+        await result.current.signTx(createSafeTx(), '456')
+
+        expect(contractSignSpy).not.toHaveBeenCalled()
+        expect(onChainSpy).toHaveBeenCalledTimes(1)
       })
 
       it('does not ask a Safe connected over WalletConnect for a contract signature', async () => {

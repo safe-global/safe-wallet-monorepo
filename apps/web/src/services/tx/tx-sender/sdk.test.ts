@@ -166,6 +166,32 @@ describe('tryContractTxSigning', () => {
     expect(signedTx).toBeUndefined()
   })
 
+  it('propagates HTTP 429 when the RPC throttles signature verification', async () => {
+    const sdk = safeSdk(
+      safeAddress,
+      '1.4.1',
+      walletAnswering(async () => walletSignature),
+    )
+    server.use(http.post(rpcUrl, () => new HttpResponse(null, { status: 429, headers: { 'Retry-After': '0' } })))
+
+    const signing = tryContractTxSigning(safeTx, sdk, owner, scopeOn(rpcUrl, safeAddress, sdk))
+
+    await expect(signing).rejects.toMatchObject({ cause: { status: 429 } })
+  })
+
+  it('propagates a JSON-RPC rate limit when checking the signature', async () => {
+    const sdk = safeSdk(
+      safeAddress,
+      '1.4.1',
+      walletAnswering(async () => walletSignature),
+    )
+    serveRpc(rpcUrl, { error: { code: -32005, message: 'Limit exceeded' } })
+
+    const signing = tryContractTxSigning(safeTx, sdk, owner, scopeOn(rpcUrl, safeAddress, sdk))
+
+    await expect(signing).rejects.toMatchObject({ cause: { code: -32005 } })
+  })
+
   it('returns undefined without asking the Safe when the wallet cannot sign typed data', async () => {
     const unsupported = { code: 4200, message: 'The requested method is not supported by this wallet' }
     const sdk = safeSdk(

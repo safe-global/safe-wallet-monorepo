@@ -31,7 +31,8 @@ import { useHasPendingTxs } from '@/hooks/usePendingTxs'
 import { runExecutionPreChecks } from '@/services/tx/executionPreChecks'
 import { getSafeTxGas, getNonces } from '@/services/tx/tx-sender/recommendedNonce'
 import useAsync from '@safe-global/utils/hooks/useAsync'
-import { useCurrentChain } from '@/hooks/useChains'
+import { useCurrentChain, useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { FeePayerContext } from '@/components/tx-flow/FeePayerContext'
 import { mergePayFromSafeFeeParams } from '@/features/fee-payment/public/services/mergePayFromSafeFeeParams'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -79,6 +80,7 @@ export const useTxActions = (): TxActions => {
   const signer = useSigner()
   const wallet = useWallet()
   const chain = useCurrentChain()
+  const contractOwnerSigning = useHasFeature(FEATURES.EIP1271_CONTRACT_OWNER_SIGNING)
   const dispatch = useAppDispatch()
   const { feeGasToken } = useContext(SafeTxContext)
   const signStepPaysFromSafe = useContext(FeePayerContext)?.isPayFromSafe ?? false
@@ -169,7 +171,7 @@ export const useTxActions = (): TxActions => {
       const viaSafe = isSafeSigner(signer)
       const isSmartAccount = viaSafe || (await isSmartContractWallet(signer.chainId, signer.address))
 
-      if (isSmartAccount && !viaSafe) {
+      if (contractOwnerSigning && isSmartAccount && !viaSafe) {
         const signedTx = await dispatchContractTxSigning(txToSign, signer.provider, signer.address, txId, scope)
         if (signedTx) {
           const signedTxId = await _proposeOrConfirm(signer.address, signedTx, txId, origin)
@@ -324,6 +326,7 @@ export const useTxActions = (): TxActions => {
     signer,
     onboard,
     chain,
+    contractOwnerSigning,
     dispatch,
     signStepPaysFromSafe,
     feeGasToken,

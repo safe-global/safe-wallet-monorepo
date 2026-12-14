@@ -31,6 +31,8 @@ import { hasActiveScope } from '@safe-global/views/components/tx-flow/safe-scope
 import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { logError } from '@/services/exceptions'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
+import { isRevertError } from '@safe-global/utils/services/exceptions/contractErrors'
+import { isRateLimitError } from '@/utils/transaction-errors'
 
 /**
  * The SDK for the Safe being transacted on.
@@ -193,10 +195,6 @@ const checkNSignaturesInterface = new Interface([
   'function checkNSignatures(bytes32 dataHash, bytes data, bytes signatures, uint256 requiredSignatures) view',
 ])
 
-/**
- * Signs with a smart contract wallet that is not a Safe: its EIP-712 signature becomes an EIP-1271 contract signature.
- * Resolves to undefined when the wallet can't sign typed data or the Safe would not accept the signature.
- */
 export const tryContractTxSigning = async (
   safeTx: SafeTransaction,
   sdk: Safe,
@@ -226,8 +224,9 @@ export const tryContractTxSigning = async (
   ])
   try {
     await getSafeProvider(scope).call({ from: ZeroAddress, to: safeAddress, data: checkData })
-  } catch {
-    return undefined
+  } catch (error) {
+    if (isRevertError(error) && !isRateLimitError(error)) return undefined
+    throw error
   }
 
   const signedTx = await sdk.copyTransaction(safeTx)

@@ -180,10 +180,6 @@ export const dispatchTxSigning = async (
   return signedTx
 }
 
-/**
- * Sign a transaction off-chain with a smart contract wallet that is not a Safe (EIP-1271).
- * Resolves to undefined when the wallet can't, so the caller can fall back to approveHash.
- */
 export const dispatchContractTxSigning = async (
   safeTx: SafeTransaction,
   provider: Eip1193Provider,
