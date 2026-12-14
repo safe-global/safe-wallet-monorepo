@@ -36,9 +36,8 @@ const splitByTrusted = (safes: SafeRef[], enabledChains: Map<string, Chain>, tok
 const summaryKey = (trusted: boolean, chainId: string, address: string) =>
   `${trusted}:${makeSafeOverviewTag(chainId, address)}`
 
-// Every cached summaries list in the user's currency, from any screen
-const selectCachedSummaries = (state: RootState): CachedSummaries[] => {
-  const currency = selectCurrency(state)
+// Every cached summaries list in one currency, from any screen
+const selectCachedSummaries = (state: RootState, currency: string): CachedSummaries[] => {
   const { util, endpoints } = portfolioSummariesRtkApi
   return util
     .selectCachedArgsForQuery(state, 'portfolioGetSummariesForMany')
@@ -82,12 +81,16 @@ const pickNewest = (cached: CachedSummaries[]) => {
   return newest
 }
 
-/** Summaries of the Safes on PORTFOLIO_SUMMARIES chains; `getSummary` returns the newest one any screen fetched. */
-const usePortfolioSummaries = (safes: SafeRef[]) => {
+/**
+ * Summaries of the Safes on PORTFOLIO_SUMMARIES chains; `getSummary` returns the newest one any screen fetched.
+ * `currency` defaults to the user's currency setting.
+ */
+const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   const { configs } = useChains()
-  const currency = useAppSelector(selectCurrency)
+  const userCurrency = useAppSelector(selectCurrency)
+  const fiatCode = currency ?? userCurrency
   const tokenList = useAppSelector(selectTokenList)
-  const cached = useAppSelector(selectCachedSummaries, isSameCache)
+  const cached = useAppSelector((state: RootState) => selectCachedSummaries(state, fiatCode), isSameCache)
 
   const enabledChains = useMemo(
     () =>
@@ -106,10 +109,14 @@ const usePortfolioSummaries = (safes: SafeRef[]) => {
 
   // Not polled: CGW caches the snapshot briefly, so each poll would be a paid Zerion call (see useRefetchBalances)
   const trustedQuery = usePortfolioGetSummariesForManyQuery(
-    requestedSafes.trusted.length > 0 ? { safes: requestedSafes.trusted, currency, trusted: true } : skipToken,
+    requestedSafes.trusted.length > 0
+      ? { safes: requestedSafes.trusted, currency: fiatCode, trusted: true }
+      : skipToken,
   )
   const untrustedQuery = usePortfolioGetSummariesForManyQuery(
-    requestedSafes.untrusted.length > 0 ? { safes: requestedSafes.untrusted, currency, trusted: false } : skipToken,
+    requestedSafes.untrusted.length > 0
+      ? { safes: requestedSafes.untrusted, currency: fiatCode, trusted: false }
+      : skipToken,
   )
 
   const newestSummaries = useMemo(() => pickNewest(cached), [cached])

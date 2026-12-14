@@ -1,12 +1,10 @@
 import { useRouter } from 'next/router'
-import { useContext, useCallback, useMemo, useState } from 'react'
+import { useContext, useCallback, useState } from 'react'
 import { useAppSelector } from '@/store'
 import { selectCurrency } from '@/store/settingsSlice'
-import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
-import useChains, { useChain } from '@/hooks/useChains'
-import usePortfolioSummaries from '@/features/portfolio/public/hooks/usePortfolioSummaries'
-import { aggregateBalance } from './aggregateBalance'
+import { useChain } from '@/hooks/useChains'
+import { useWorkspaceTotal } from './useWorkspaceTotal'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
 import { AppRoutes } from '@/config/routes'
 import { useTxBuilderApp } from '@/hooks/safe-apps/useTxBuilderApp'
@@ -36,19 +34,8 @@ const AggregatedBalance = ({
   const chain = useChain(firstSafe?.chainId ?? '')
   const [isReceiveModalOpen, setIsReceiveModalOpen] = useState(false)
 
-  const { configs } = useChains()
-  // currentData, not data: data keeps the previous Safes' result while the new list loads, which summed to $0
-  const { currentData: safeOverviews, isFetching: overviewsFetching } = useGetMultipleSafeOverviewsQuery({
-    safes: safeItems,
-    currency,
-  })
-  const summaries = usePortfolioSummaries(safeItems)
-  const testnetChainIds = useMemo(
-    () => new Set(configs.filter((config) => config.isTestnet).map((config) => config.chainId)),
-    [configs],
-  )
-  const aggregatedBalance = aggregateBalance(safeItems, safeOverviews, summaries, testnetChainIds)
-  const isLoading = safesLoading || (overviewsFetching && !safeOverviews) || summaries.isLoading
+  const { total: aggregatedBalance, isLoading: isTotalLoading } = useWorkspaceTotal(safeItems, currency)
+  const isLoading = safesLoading || isTotalLoading
 
   const safeQueryParam = chain && firstSafe ? `${chain.shortName}:${firstSafe.address}` : undefined
 

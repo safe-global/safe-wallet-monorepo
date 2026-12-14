@@ -18,7 +18,6 @@ const CONFIRMATION = {
   currentLabel: 'USD · US dollar',
   next: 'EUR',
   nextLabel: 'EUR · Euro',
-  saveFailed: false,
   isSaving: false,
 }
 
@@ -75,6 +74,7 @@ export const Loading: Story = { args: { isLoading: true } }
 
 /** The total in the chosen currency is still loading. */
 export const PreviewLoading: Story = { args: { ...PENDING_EUR, preview: undefined } }
+export const PreviewFailed: Story = { args: { ...PENDING_EUR, preview: undefined, isPreviewFailed: true } }
 
 /** The Workspace currency could not be loaded. */
 export const LoadFailed: Story = { render: () => <CurrencySectionLoadFailed /> }
@@ -83,6 +83,9 @@ export const LoadFailed: Story = { render: () => <CurrencySectionLoadFailed /> }
 export const SaveFailed: Story = {
   args: {
     ...PENDING_EUR,
-    confirmation: { ...CONFIRMATION, saveFailed: true },
+    confirmation: {
+      ...CONFIRMATION,
+      saveError: 'Something went wrong. Please try again, or contact support if it persists.',
+    },
   },
 }

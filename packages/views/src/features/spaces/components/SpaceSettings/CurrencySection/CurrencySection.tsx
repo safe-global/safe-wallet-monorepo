@@ -24,7 +24,8 @@ export type CurrencyConfirmation = {
   next: string
   /** "EUR · Euro" */
   nextLabel: string
-  saveFailed: boolean
+  /** Why the save failed, shown under the error */
+  saveError?: string
   isSaving: boolean
 }
 
@@ -36,6 +37,8 @@ export type CurrencySectionProps = {
   currentLabel: string
   /** The total in the selected currency, undefined while it loads. */
   preview?: string
+  /** The total could not be read, so no number is shown */
+  isPreviewFailed?: boolean
   isChanged: boolean
   confirmation?: CurrencyConfirmation
   onSelect: (code: string) => void
@@ -48,6 +51,7 @@ export type CurrencySectionProps = {
 const SAVE_ERROR = 'The currency could not be changed. Nothing was saved. Try again.'
 export const LOAD_ERROR = 'The Workspace currency could not be loaded. Reload the page to try again.'
 const PREVIEW_LOADING = '—'
+export const PREVIEW_ERROR = 'The total could not be loaded'
 const FIELD = 'flex h-12 items-center rounded-xl px-4'
 const READ_ONLY_FIELD = cn(FIELD, 'justify-between border border-border bg-muted/50 text-sm text-muted-foreground')
 const CONSEQUENCE = cn(
@@ -87,10 +91,11 @@ const ConfirmationBody = ({
         </div>
       ))}
     </div>
-    {confirmation.saveFailed && (
+    {confirmation.saveError && (
       <Alert variant="destructive">
         <AlertSeverityIcon variant="destructive" />
         <AlertTitle>{SAVE_ERROR}</AlertTitle>
+        <AlertDescription>{confirmation.saveError}</AlertDescription>
       </Alert>
     )}
     <div className="flex justify-end gap-2 pt-1">
@@ -150,11 +155,19 @@ const CurrencyField = (props: CurrencySectionProps): ReactElement => {
   )
 }
 
-const PreviewField = ({ isLoading, isChanged, selected, preview }: CurrencySectionProps): ReactElement => (
+const PreviewField = ({
+  isLoading,
+  isChanged,
+  selected,
+  preview,
+  isPreviewFailed,
+}: CurrencySectionProps): ReactElement => (
   <div className="flex min-w-55 flex-1 flex-col gap-1.5">
     <Label>{isChanged ? `Total balance in ${selected}` : 'Total balance today'}</Label>
     {isLoading ? (
       <Skeleton className="h-12 w-full rounded-xl" />
+    ) : isPreviewFailed ? (
+      <div className={cn(FIELD, 'bg-muted/50 text-sm text-muted-foreground')}>{PREVIEW_ERROR}</div>
     ) : (
       <div className={cn(FIELD, isChanged ? 'bg-success-subtle' : 'bg-muted/50')}>
         <Typography variant="paragraph-bold" className="tabular-nums">
