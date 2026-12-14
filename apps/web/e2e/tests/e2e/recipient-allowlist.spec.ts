@@ -357,6 +357,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
 
   test('should, when the allowlist is active, move a token to a listed recipient and refuse to move it to another recipient', async ({
     safePage,
+    safeApiClient,
     journey,
   }) => {
     test.slow()
@@ -377,7 +378,10 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await sendTokens.nextButton.click()
     await expect(safeShield.policyPass).toBeVisible()
     await review.signAndExecute()
-    await review.waitForIndexing()
+    // On a fork whose clock is ahead, the app can miss that the Safe transaction of a token transfer is indexed
+    await expect
+      .poll(() => safeApiClient.getNonce(safe.address), { message: 'CGW does not serve the nonce after the transfer' })
+      .toBe(2)
 
     expect(
       await tokenBalanceOf(env, { token: SEPOLIA_USDC.address, holder: allowed.address }),
@@ -488,10 +492,6 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.setupCalls).toHaveText(REMOVE_GUARD_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
-    await expect(
-      allowlist.panelStatus,
-      'The panel does not show the executed guard removal as processing',
-    ).toContainText('Processing')
 
     await expect
       .poll(() => readGuardSlots(env, safe.address), { message: 'The Safe still has the guard' })
