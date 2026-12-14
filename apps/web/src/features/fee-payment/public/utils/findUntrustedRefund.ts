@@ -9,9 +9,10 @@ type Refund = { gasPrice?: string | null; refundReceiver?: string | null }
 export type UntrustedRefund = { kind: 'untrusted'; refundReceiver?: string | null } | { kind: 'unreadable' }
 
 const UNREADABLE: UntrustedRefund = { kind: 'unreadable' }
-const MAX_MULTISEND_DEPTH = 4
+export const MAX_NESTING_DEPTH = 5
 const SELECTOR_SIZE = 4
 const WORD_SIZE = 32
+const DATA_OFFSET_WORD = 2
 const GAS_PRICE_WORD = 6
 const REFUND_RECEIVER_WORD = 8
 const EXEC_TRANSACTION_HEAD_SIZE = SELECTOR_SIZE + 10 * WORD_SIZE
@@ -28,13 +29,14 @@ const readWord = (data: string, index: number): string => {
   return dataSlice(data, start, start + WORD_SIZE)
 }
 
-// Reads the head words the way the contract does, so calldata a strict ABI decoder rejects is still checked
-const checkExecTransaction = (data: string): UntrustedRefund | undefined => {
-  if (!isHexString(data, true) || dataLength(data) < EXEC_TRANSACTION_HEAD_SIZE) return UNREADABLE
-  return toUntrustedRefund({
-    gasPrice: toBigInt(readWord(data, GAS_PRICE_WORD)).toString(),
-    refundReceiver: getAddress(dataSlice(readWord(data, REFUND_RECEIVER_WORD), WORD_SIZE - 20)),
-  })
+const readBytesArgument = (data: string, offsetWord: number): string | undefined => {
+  const size = BigInt(dataLength(data))
+  const lengthStart = BigInt(SELECTOR_SIZE) + toBigInt(readWord(data, offsetWord))
+  if (lengthStart + BigInt(WORD_SIZE) > size) return
+  const bytesStart = Number(lengthStart) + WORD_SIZE
+  const bytesEnd = BigInt(bytesStart) + toBigInt(dataSlice(data, Number(lengthStart), bytesStart))
+  if (bytesEnd > size) return
+  return dataSlice(data, bytesStart, Number(bytesEnd))
 }
 
 const decodeBatch = (data: string): string[] | undefined => {
@@ -45,13 +47,20 @@ const decodeBatch = (data: string): string[] | undefined => {
   }
 }
 
-const checkCall = (data: string, depth: number): UntrustedRefund | undefined => {
-  const lowerData = data.toLowerCase()
-  if (lowerData.startsWith(EXEC_TRANSACTION_SELECTOR)) return checkExecTransaction(lowerData)
-  if (!isMultiSendCalldata(lowerData)) return
-  if (depth >= MAX_MULTISEND_DEPTH) return UNREADABLE
+// Reads the head words the way the contract does, so calldata a strict ABI decoder rejects is still checked
+const checkExecTransaction = (data: string, depth: number): UntrustedRefund | undefined => {
+  if (!isHexString(data, true) || dataLength(data) < EXEC_TRANSACTION_HEAD_SIZE) return UNREADABLE
+  const ownRefund = toUntrustedRefund({
+    gasPrice: toBigInt(readWord(data, GAS_PRICE_WORD)).toString(),
+    refundReceiver: getAddress(dataSlice(readWord(data, REFUND_RECEIVER_WORD), WORD_SIZE - 20)),
+  })
+  if (ownRefund) return ownRefund
+  const innerData = readBytesArgument(data, DATA_OFFSET_WORD)
+  return innerData === undefined ? UNREADABLE : checkCall(innerData, depth + 1)
+}
 
-  const calls = decodeBatch(lowerData)
+const checkMultiSend = (data: string, depth: number): UntrustedRefund | undefined => {
+  const calls = decodeBatch(data)
   if (!calls) return UNREADABLE
   for (const call of calls) {
     const untrustedRefund = checkCall(call, depth + 1)
@@ -59,9 +68,17 @@ const checkCall = (data: string, depth: number): UntrustedRefund | undefined => 
   }
 }
 
+function checkCall(data: string, depth: number): UntrustedRefund | undefined {
+  const lowerData = data.toLowerCase()
+  const isExecTransaction = lowerData.startsWith(EXEC_TRANSACTION_SELECTOR)
+  if (!isExecTransaction && !isMultiSendCalldata(lowerData)) return
+  if (depth >= MAX_NESTING_DEPTH) return UNREADABLE
+  return isExecTransaction ? checkExecTransaction(lowerData, depth) : checkMultiSend(lowerData, depth)
+}
+
 /**
- * Finds a gas refund to an address that isn't a fee collector, paid by the transaction or by a Safe transaction
- * it executes, directly or inside a MultiSend. Nested calldata that can't be read counts as unreadable, never as safe.
+ * Finds a gas refund to an address that isn't a fee collector, paid by the transaction or by any Safe transaction
+ * nested in its calldata, through execTransaction data or MultiSends. Calldata that can't be read counts as unreadable.
  */
 export const findUntrustedRefund = (tx: Refund & { data?: string | null }): UntrustedRefund | undefined =>
   toUntrustedRefund(tx) ?? checkCall(tx.data ?? '0x', 0)

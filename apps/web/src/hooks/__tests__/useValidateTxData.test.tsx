@@ -10,6 +10,7 @@ import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/
 import * as safeCoreSDK from '@/hooks/coreSDK/safeCoreSDK'
 import * as executionPreChecks from '@/services/tx/executionPreChecks'
 import { FEE_COLLECTORS } from '@/features/fee-payment/public/constants'
+import { EXEC_TRANSACTION_SELECTOR } from '@/services/tx/nestedTxEnvelope'
 import { useValidateTxData } from '../useValidateTxData'
 
 const SAFE_TX_HASH = `0x${'ab'.repeat(32)}`
@@ -168,7 +169,7 @@ describe('useValidateTxData', () => {
   })
 
   it('blocks a transaction that executes a nested Safe transaction whose refund cannot be read', async () => {
-    const tx = createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: '0x6a761202' })
+    const tx = createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: EXEC_TRANSACTION_SELECTOR })
 
     const { result } = renderHook(() => useValidateTxData(), { wrapper: createWrapper(tx) })
 

@@ -3,16 +3,24 @@ import { Multi_send__factory, Safe__factory } from '@safe-global/utils/types/con
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { FEE_COLLECTORS } from '../../constants'
-import { findUntrustedRefund } from '../findUntrustedRefund'
+import { EXEC_TRANSACTION_SELECTOR } from '@/services/tx/nestedTxEnvelope'
+import { findUntrustedRefund, MAX_NESTING_DEPTH } from '../findUntrustedRefund'
 
 const FEE_COLLECTOR = FEE_COLLECTORS[0]
-const EXEC_TRANSACTION_SELECTOR = '0x6a761202'
 
-const encodeExecTransaction = ({ gasPrice, refundReceiver }: { gasPrice: string; refundReceiver: string }) =>
+const encodeExecTransaction = ({
+  gasPrice,
+  refundReceiver,
+  data = '0x',
+}: {
+  gasPrice: string
+  refundReceiver: string
+  data?: string
+}) =>
   Safe__factory.createInterface().encodeFunctionData('execTransaction', [
     fakerChecksummedAddress(),
     0,
-    '0x',
+    data,
     0,
     0,
     21000,
@@ -109,6 +117,29 @@ describe('findUntrustedRefund', () => {
       expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
     })
 
+    it('finds a refund in a Safe transaction that a nested Safe transaction executes', () => {
+      const refundReceiver = fakerChecksummedAddress()
+      const innerTx = encodeExecTransaction({ gasPrice: '1', refundReceiver })
+      const data = encodeExecTransaction({ gasPrice: '0', refundReceiver: ZERO_ADDRESS, data: innerTx })
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
+    it('finds a refund in a MultiSend that a nested Safe transaction executes', () => {
+      const refundReceiver = fakerChecksummedAddress()
+      const batch = encodeMultiSend([encodeExecTransaction({ gasPrice: '1', refundReceiver })])
+      const data = encodeExecTransaction({ gasPrice: '0', refundReceiver: ZERO_ADDRESS, data: batch })
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
+    it('finds a refund at the deepest nesting it unpacks', () => {
+      const refundReceiver = fakerChecksummedAddress()
+      const data = wrapInMultiSends(encodeExecTransaction({ gasPrice: '1', refundReceiver }), MAX_NESTING_DEPTH - 1)
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+    })
+
     it('finds nothing when every nested Safe transaction refunds a fee collector', () => {
       const data = encodeMultiSend([encodeExecTransaction({ gasPrice: '1', refundReceiver: FEE_COLLECTOR }), '0x'])
 
@@ -132,8 +163,18 @@ describe('findUntrustedRefund', () => {
       expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'unreadable' })
     })
 
-    it('reports MultiSends nested deeper than it unpacks', () => {
-      const data = wrapInMultiSends(encodeExecTransaction({ gasPrice: '0', refundReceiver: FEE_COLLECTOR }), 5)
+    it('reports a nested Safe transaction whose data runs past the calldata', () => {
+      const innerTx = encodeExecTransaction({ gasPrice: '0', refundReceiver: ZERO_ADDRESS, data: '0x1234' })
+      const data = innerTx.slice(0, 2 + (4 + 11 * 32) * 2)
+
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'unreadable' })
+    })
+
+    it('reports nesting deeper than it unpacks', () => {
+      const data = wrapInMultiSends(
+        encodeExecTransaction({ gasPrice: '0', refundReceiver: FEE_COLLECTOR }),
+        MAX_NESTING_DEPTH,
+      )
 
       expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'unreadable' })
     })
