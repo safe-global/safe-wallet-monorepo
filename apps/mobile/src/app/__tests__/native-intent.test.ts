@@ -1,9 +1,8 @@
 import { redirectSystemPath } from '../+native-intent'
+import { trackEvent } from '@/src/services/analytics'
+import { createProtectedRouteAttemptEvent } from '@/src/services/analytics/events/nativeIntent'
 
 jest.mock('@/src/services/analytics', () => ({ trackEvent: jest.fn() }))
-jest.mock('@/src/services/analytics/events/nativeIntent', () => ({
-  createProtectedRouteAttemptEvent: jest.fn(() => ({})),
-}))
 
 describe('redirectSystemPath', () => {
   const wcUri = 'wc:abc123@2?relay-protocol=irn&symKey=deadbeef'
@@ -56,11 +55,15 @@ describe('redirectSystemPath', () => {
     expect(redirectSystemPath({ path: 'safe://wc?uri=https://evil', initial: false })).toBe('')
   })
 
-  it('redirects a review-and-execute deep link carrying a txId to home', () => {
-    const path = 'safe://review-and-execute?txId=multisig_0x0000000000000000000000000000000000000001_0x01'
+  it.each(['review-and-execute', 'how-to-execute-sheet'])(
+    'redirects a %s deep link carrying a txId to home and records the attempt',
+    (route) => {
+      const path = `safe://${route}?txId=multisig_0x0000000000000000000000000000000000000001_0x01`
 
-    expect(redirectSystemPath({ path, initial: true })).toBe('/')
-  })
+      expect(redirectSystemPath({ path, initial: true })).toBe('/')
+      expect(trackEvent).toHaveBeenCalledWith(createProtectedRouteAttemptEvent(path))
+    },
+  )
 
   it('redirects protected routes to home', () => {
     expect(redirectSystemPath({ path: '/sign-transaction', initial: false })).toBe('/')
