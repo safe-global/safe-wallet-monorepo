@@ -219,11 +219,12 @@ describe('PendingAllowlistDetails', () => {
     )
   })
 
-  it('should, when the request of a failed row is asked again, start its flow', async () => {
+  it('should, when a rejected request is asked again, start its flow', async () => {
     mockLinks.mockReturnValue({ viewer: MOCK_VIEWERS.signer })
     const onRequestAgain = jest.fn()
+    const rejected = { ...mockFailedAllowlist(), step: 'request', closedAs: 'rejected' } as const
 
-    const { user } = renderDetails(false, mockFailedAllowlist(), onRequestAgain)
+    const { user } = renderDetails(false, rejected, onRequestAgain)
     await user.click(screen.getByRole('button', { name: 'Request again' }))
 
     expect(onRequestAgain).toHaveBeenCalledTimes(1)
