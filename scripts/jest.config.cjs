@@ -11,7 +11,7 @@ module.exports = {
       {
         tsconfig: {
           module: 'commonjs',
-          moduleResolution: 'node',
+          types: ['jest', 'node'],
           esModuleInterop: true,
           allowSyntheticDefaultImports: true,
         },

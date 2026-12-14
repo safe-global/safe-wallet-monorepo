@@ -5,6 +5,7 @@ import { SPACE_EVENTS } from '../events/spaces'
 import { ADDRESS_POISONING_EVENTS } from '../events/addressPoisoning'
 import { SAFENET_EVENTS } from '../events/safenet'
 import { WALLETCONNECT_EVENTS } from '../events/walletconnect'
+import { TX_NOTE_EVENTS } from '../events/tx-notes'
 
 describe('GA to Mixpanel Mapping', () => {
   describe('GA_TO_MIXPANEL_MAPPING', () => {
@@ -17,6 +18,13 @@ describe('GA to Mixpanel Mapping', () => {
       [ADDRESS_POISONING_EVENTS.WARNING_CONTINUED.action, 'Look-alike Address Warning Continued'],
       [ADDRESS_POISONING_EVENTS.WARNING_DISMISSED.action, 'Look-alike Address Warning Dismissed'],
     ])('forwards the look-alike warning event "%s" to Mixpanel as "%s"', (action, mixpanelEvent) => {
+      expect(GA_TO_MIXPANEL_MAPPING[action]).toBe(mixpanelEvent)
+    })
+
+    it.each([
+      [TX_NOTE_EVENTS.WORKSPACE_NOTE_ADDED.action, 'Workspace Note Added'],
+      [TX_NOTE_EVENTS.WORKSPACE_NOTE_VIEWED.action, 'Workspace Note Viewed'],
+    ])('forwards the Workspace note event "%s" to Mixpanel as "%s"', (action, mixpanelEvent) => {
       expect(GA_TO_MIXPANEL_MAPPING[action]).toBe(mixpanelEvent)
     })
 
@@ -48,6 +56,7 @@ describe('GA to Mixpanel Mapping', () => {
       [SPACE_EVENTS.ADDRESS_REQUEST_REJECTED.action, MixpanelEvent.WORKSPACE_ADDRESS_REQUEST_REJECTED],
       [SPACE_EVENTS.LOCAL_CONTACT_ADDED.action, MixpanelEvent.WORKSPACE_LOCAL_CONTACT_ADDED],
       [SAFENET_EVENTS.SUBMITTED.action, MixpanelEvent.TRANSACTION_SAFENET_SUBMITTED],
+      [SAFENET_EVENTS.NOT_SUBMITTED.action, MixpanelEvent.TRANSACTION_SAFENET_NOT_SUBMITTED],
       [SAFENET_EVENTS.CHECKED.action, MixpanelEvent.TRANSACTION_SAFENET_CHECKED],
       [SPACE_EVENTS.SUGGESTED_CONTACTS_ADDED.action, MixpanelEvent.WORKSPACE_SUGGESTED_CONTACTS_ADDED],
     ])('should map "%s" to "%s"', (action, mixpanelEvent) => {

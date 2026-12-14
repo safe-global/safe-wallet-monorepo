@@ -40,7 +40,6 @@
   "TARGETED_SURVEY": "Enabled in production on no chain; no spec covers it yet.",
   "TEMPO_GAS_TOKEN": "Released before E2E coverage was required; no spec covers it yet.",
   "TWO_FACTOR_AWARENESS_BANNER": "Released before E2E coverage was required; no spec covers it yet.",
-  "TX_NOTES": "Released before E2E coverage was required; no spec covers it yet.",
   "TX_SIMULATION": "Released before E2E coverage was required; no spec covers it yet.",
   "ZODIAC_ROLES": "Released before E2E coverage was required; no spec covers it yet."
 }

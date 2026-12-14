@@ -30,9 +30,6 @@ import { TotalOutgoingSection } from './TotalOutgoingSection'
 import { ExpandableGasFeeRow } from './GasFeeDetails'
 import css from './styles.module.css'
 
-export type { TokenIconRenderer } from './GasTokenSelector'
-export { CampaignQuota, SponsoredQuota } from './SponsoredQuota'
-
 const PAYER_LABEL: Record<GasPayerChoice, string> = {
   PAY_FROM_SAFE: 'Safe account',
   WALLET: 'Signer wallet',

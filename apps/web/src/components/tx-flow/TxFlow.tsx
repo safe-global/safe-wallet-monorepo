@@ -103,7 +103,7 @@ export const TxFlow = <T extends unknown>({
   )
 
   return (
-    <SafeTxProvider>
+    <SafeTxProvider txId={txId}>
       <TxInfoProvider>
         <SafeShieldProvider>
           <SlotProvider>

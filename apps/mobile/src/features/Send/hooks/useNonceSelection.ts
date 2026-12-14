@@ -1,13 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
 import { Keyboard } from 'react-native'
 import { BottomSheetModal } from '@gorhom/bottom-sheet'
-import { TextInput } from 'react-native'
+import type { TextInputInstance } from 'react-native'
 import { useNonce } from './useNonce'
 
 interface UseNonceSelectionArgs {
   chainId: string
   safeAddress: string
-  inputRef: React.RefObject<TextInput | null>
+  inputRef: React.RefObject<TextInputInstance | null>
 }
 
 interface UseNonceSelectionResult {

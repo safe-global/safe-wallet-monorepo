@@ -8,7 +8,7 @@ import useProposers, { useGetIsWalletProposer, useIsWalletProposer } from '../us
 
 jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
 jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: jest.fn() }))
+jest.mock('@/hooks/useChains', () => ({ useChain: jest.fn(), useHasFeature: jest.fn() }))
 jest.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
   useDelegatesGetDelegatesV2Query: jest.fn(),
   useDelegatesGetDelegatesV3Query: jest.fn(),

@@ -12,7 +12,7 @@ import {
   keyStorageService,
 } from '@/src/services/key-storage'
 import Logger from '@/src/utils/logger'
-import { CommonActions } from '@react-navigation/native'
+import { resetNavigation, type ResettableNavigation } from '@/src/navigation/resetNavigation'
 import { Alert } from 'react-native'
 import { StandardErrorResult, ErrorType, createErrorResult, createSuccessResult } from '@/src/utils/errors'
 import { Signer } from '@/src/store/signersSlice'
@@ -22,9 +22,7 @@ interface SafesCollection extends Record<string, SafesSliceItem> {}
 interface SignersCollection extends Record<string, Signer> {}
 
 export interface SafeDeletionContext {
-  navigation: {
-    dispatch: (action: ReturnType<typeof CommonActions.reset>) => void
-  }
+  navigation: ResettableNavigation
   activeSafe: { address: Address; chainId: string } | null
   safes: SafesCollection
 }
@@ -287,11 +285,7 @@ export const proceedWithSafeDeletion = (
       // If we are here it means that the user has deleted all safes
       // We need to reset the navigation to the onboarding screen
       // Otherwise the app will crash as there is no active safe
-      navigation.dispatch(
-        CommonActions.reset({
-          routes: [{ name: 'onboarding' }],
-        }),
-      )
+      resetNavigation(navigation, [{ name: 'onboarding' }])
 
       reduxDispatch(setEditMode(false))
       reduxDispatch(setActiveSafe(null))

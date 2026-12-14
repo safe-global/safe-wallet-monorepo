@@ -115,7 +115,7 @@ describe('createAllowlistSetupTxs', () => {
   })
 
   it('should refuse a first setup, when it needs more gas than one transaction holds', () => {
-    const recipients = Array.from({ length: 140 }, () => getAddress(faker.finance.ethereumAddress()))
+    const recipients = Array.from({ length: 143 }, () => getAddress(faker.finance.ethereumAddress()))
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
     expect(() => setup({ status: 'none' }, large)).toThrow(TRANSACTION_TOO_LARGE_ERROR)
@@ -185,6 +185,19 @@ describe('createAllowlistSetupTxs', () => {
       { to: safeAddress, name: 'setModuleGuard' },
     ])
     expect(iface.parseTransaction({ data: txs[1].data })?.args[0]).toBe(installed)
+  })
+
+  it('should return no request to store for a first setup, since it configures immediately', () => {
+    expect(setup({ status: 'none' }).requests).toEqual([])
+  })
+
+  it.each<PolicyGuardState>([
+    { status: 'known', guardAddress },
+    { status: 'partial', missingSlot: 'transaction', guardAddress },
+  ])('should return the requested configurations and their root to store, when the guard is $status', (guardState) => {
+    const { configurations: requested, root, requests } = setup(guardState)
+
+    expect(requests).toEqual([{ configurations: requested, root }])
   })
 
   it('throws for a foreign guard', () => {

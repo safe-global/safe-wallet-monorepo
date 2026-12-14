@@ -112,7 +112,3 @@ Add this to the end of any feature architecture migration:
 FEATURE_NAME="swap"  # Change for each migration
 yarn workspace @safe-global/web lint 2>&1 | grep -i "$FEATURE_NAME" && echo "WARNINGS FOUND - FIX BEFORE COMPLETING" || echo "No warnings - migration complete"
 ```
-
-## Related Issues
-
-- See also: [feature-v3-migration-swap-20260203.md](../best-practices/feature-v3-migration-swap-20260203.md) - The successful migration after fixing the overlooked warnings

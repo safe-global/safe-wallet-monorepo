@@ -8,7 +8,7 @@ const NAV_ACTION = { type: 'POP' }
 // Capture usePreventRemove's args so the test can drive the back-out callback.
 let mockPreventArg: boolean | undefined
 let mockPreventCb: ((options: { data: { action: unknown } }) => void) | undefined
-jest.mock('@react-navigation/native', () => ({
+jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: (prevent: boolean, cb: (options: { data: { action: unknown } }) => void) => {
     mockPreventArg = prevent
     mockPreventCb = cb
