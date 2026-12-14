@@ -58,14 +58,13 @@ export const formatAmount = (number: string | number, precision = 5, maxLength =
   return getNumberFormatter(2, true).format(float)
 }
 
-/**
- * Returns a formatted number with a defined precision not adhering to our style guide compact notation
- * @param number Number to format
- * @param precision Fraction digits to show
- */
 // A string that `Intl.NumberFormat.format` can consume while preserving full precision.
 const isNumericString = (value: string): value is `${number}` => value.trim() !== '' && !Number.isNaN(Number(value))
 
+/**
+ * Returns a formatted number with a defined precision not adhering to our style guide compact notation
+ * @param precision Fraction digits to show
+ */
 export const formatAmountPrecise = (number: string | number, precision?: number): string => {
   const formatter = getNumberFormatter(precision)
   // Pass the numeric string straight to Intl to keep full precision — converting to a JS

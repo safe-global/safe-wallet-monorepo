@@ -36,7 +36,6 @@ export type PrefixedAddress = {
 
 /**
  * Parses a string that may/may not contain an address and returns the `prefix` and checksummed `address`
- * @param value (prefixed) address
  * @returns `prefix` and checksummed `address`
  */
 export const parsePrefixedAddress = (value: string): PrefixedAddress => {
