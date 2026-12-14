@@ -90,6 +90,7 @@ export const mapDelayedGuardRequest = (
     data: toAllowlistData(dto.configurations, resolveToken),
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
     spendingLimitsCovered: true,
+    ...(!dto.isGuardEnabled && { onFormerGuard: true }),
   } as const
   const scheduled = (closedAs?: AllowlistScheduledChange['closedAs']): ActiveAllowlistPolicy | undefined =>
     dto.readyAt === null

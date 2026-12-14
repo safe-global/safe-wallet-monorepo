@@ -23,13 +23,16 @@ const findLiveAllowlist = (row: Policy, policies: readonly Policy[]): ActiveAllo
 const requestedOperation = (row: Extract<Policy, { type: 'allowlist' }>) =>
   row.status === 'active' ? row.scheduledChange?.operation : row.operation
 
-/** Starts the flow that requests an ended change again, from the rules in force; undefined when none can be built. */
+/**
+ * Starts the flow that requests an ended change again, from the rules in force; undefined when none can be built, or
+ * when the row is on a guard the Safe no longer has.
+ */
 export const useRequestAllowlistAgain = (policies: readonly Policy[]): ((row: Policy) => (() => void) | undefined) => {
   const { setTxFlow } = useContext(TxModalContext)
 
   return useCallback(
     (row: Policy) => {
-      if (!isAllowlistPolicy(row)) return undefined
+      if (!isAllowlistPolicy(row) || row.onFormerGuard) return undefined
       const operation = requestedOperation(row)
       if (operation === 'create') return () => setTxFlow(<RecipientAllowlistFlow />)
 

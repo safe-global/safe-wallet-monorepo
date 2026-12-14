@@ -34,6 +34,7 @@ export const mockConfigurationRequest = (overrides: Partial<ConfigurationRequest
     safe: { chainId: '11155111', address: faker.finance.ethereumAddress() },
     kind: 'request',
     guard: faker.finance.ethereumAddress(),
+    isGuardEnabled: true,
     root: hash(),
     configurations: [],
     status: 'delay',

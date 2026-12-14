@@ -26,6 +26,8 @@ export type ConfigurationRequestDto = {
   kind: 'request' | 'setup'
   /** The guard the request's own `requestConfiguration` call targets. */
   guard: string
+  /** Whether that guard is still the Safe's guard or module guard. */
+  isGuardEnabled: boolean
   root: string
   configurations: PolicyConfigurationDto[]
   status: ConfigurationRequestStatus

@@ -142,9 +142,12 @@ const CLOSED_STATES: ReadonlySet<AllowlistState> = new Set<AllowlistState>([
   'deleted',
 ])
 
-/** A request row that ended: it stays as a record and waits for nothing, so it holds no change in progress. */
+/**
+ * A request row that ended, or one on a guard the Safe no longer has: it stays as a record and waits for nothing, so it
+ * holds no change in progress.
+ */
 export const isClosedAllowlistRow = (policy: AllowlistRow, nowMs: number): boolean =>
-  CLOSED_STATES.has(resolveAllowlistState(policy, nowMs))
+  !!policy.onFormerGuard || CLOSED_STATES.has(resolveAllowlistState(policy, nowMs))
 
 // Executed reads Processing until CGW serves it; the others can never execute, so they close the row.
 const OUTCOME_STATUS: Record<AllowlistTxOutcome, 'activating' | 'failed' | undefined> = {

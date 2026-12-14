@@ -53,6 +53,7 @@ import {
   isProposerPolicy,
   isSamePolicySafe,
   isSpendingLimitPolicy,
+  type AllowlistPolicy,
   type Policy,
   type PolicySafe,
   type SpendingLimitPolicy,
@@ -216,8 +217,9 @@ const Policies = ({
 
   const startAllowlistFlow = useCallback(() => setTxFlow(<RecipientAllowlistFlow />), [setTxFlow])
 
-  const applyAllowlist = (policyId: string): (() => void) | undefined => {
-    const request = allowlistApplyRequests?.get(policyId)
+  // A request on a guard the Safe no longer has can't be applied there.
+  const applyAllowlist = (policy: AllowlistPolicy): (() => void) | undefined => {
+    const request = policy.onFormerGuard ? undefined : allowlistApplyRequests?.get(policy.id)
     return request ? () => setTxFlow(<ApplyAllowlistFlow {...request} />) : undefined
   }
 
@@ -355,7 +357,7 @@ const Policies = ({
           policies={policies}
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
-          onApply={applyAllowlist(openedPolicy.id)}
+          onApply={applyAllowlist(openedPolicy)}
           isLocked={isAllowlistLocked}
           onRequestAgain={requestAllowlistAgain(openedPolicy)}
         />

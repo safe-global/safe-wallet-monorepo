@@ -116,6 +116,24 @@ describe('Policies page with delayed allowlist requests', () => {
     await waitFor(() => expect(screen.queryByText('Your allowlist is ready to apply')).not.toBeInTheDocument())
   })
 
+  it('should, when a ready request is on a guard the Safe no longer has, keep its status and offer no apply', async () => {
+    serveAllowlistWorkspace(workspace, {
+      requests: [
+        configurationRequestOn(workspace, {
+          readyAt: nowSeconds() - HOUR,
+          expiresAt: nowSeconds() + 6 * DAY,
+          isGuardEnabled: false,
+        }),
+      ],
+    })
+    const view = renderPage(workspace)
+
+    const drawer = await openOnlyRow(view)
+    expect(within(drawer).getByText('Your allowlist is ready to apply')).toBeInTheDocument()
+    expect(await within(drawer).findByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+  })
+
   it('should, when the wallet is a proposer and no signer of the Safe, let it open the apply flow once the delay is over', async () => {
     const owner = fakerChecksummedAddress()
     const proposerWorkspace = { ...workspace, safe: { ...workspace.safe, owners: [{ value: owner }] } }
