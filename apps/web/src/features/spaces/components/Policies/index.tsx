@@ -94,9 +94,7 @@ const findReplacement = (
   if (isAllowlistPolicy(left)) {
     const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))
     // A request's row comes back in delay or says why it left, unless CGW served it.
-    if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) return inForce
-    if (!isServed) return undefined
-    return policies.find((policy) => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, left.safe)) ?? null
+    return inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request')) ? inForce : undefined
   }
 
   if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') return undefined
