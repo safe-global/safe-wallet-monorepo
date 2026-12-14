@@ -277,10 +277,9 @@ const executedLine = (policy: PendingAllowlistPolicy, changeDelay: string): stri
   return outcomeLine('executed', policy.operation, changeDelay)
 }
 
-// A deleted request is gone with its row, and an apply or a guard removal belongs to a request that is still open.
+// Only a request that can no longer execute is requested again: an apply or a guard removal belongs to a request that is still open.
 const canRequestAgain = (policy: PendingAllowlistPolicy, outcome: AllowlistTxOutcome): boolean =>
-  (outcome === 'failed' || outcome === 'replaced' || outcome === 'rejected') &&
-  (policy.step === undefined || policy.step === 'request')
+  (outcome === 'replaced' || outcome === 'rejected') && policy.step === 'request'
 
 const resolveClosed = (
   policy: PendingAllowlistPolicy,
