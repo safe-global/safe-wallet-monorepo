@@ -24,8 +24,8 @@ export const isTxValid = (txs: BaseTransaction[]): boolean => txs.length > 0 && 
 
 /**
  * If message is a hex value and is Utf8 encoded string we decode it, else we return the raw message
- * @param {string} message raw input message
- * @returns {string}
+ * @param message raw input message
+ * @returns
  */
 export const getDecodedMessage = (message: string): string => {
   if (isHexString(message)) {
