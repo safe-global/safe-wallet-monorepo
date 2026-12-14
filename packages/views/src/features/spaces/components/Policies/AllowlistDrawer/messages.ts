@@ -203,6 +203,7 @@ export const REQUEST_AGAIN_HELPER: Record<ApplyOperation, string> = {
 /** The banner of a request that ended after it executed. */
 export const SETTLED_REQUEST_TITLE: Record<AllowlistScheduledClosure, string> = {
   applied: 'The change was applied.',
+  removed: 'The allowlist and its guard were removed.',
   cancelled: 'The change was cancelled. The current rules stay in force.',
 }
 

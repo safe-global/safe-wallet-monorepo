@@ -26,6 +26,7 @@ export type AllowlistState =
   | 'unenforced'
   | 'failed'
   | 'applied'
+  | 'removed'
   | 'cancelled'
   | 'replaced'
   | 'rejected'
@@ -81,6 +82,7 @@ export const ALLOWLIST_STATUS: Record<AllowlistState, AllowlistStatusCopy> = {
   unenforced: { label: 'Not enforced', variant: 'secondary' },
   failed: { label: 'Failed', variant: 'secondary' },
   applied: { label: 'Applied', variant: 'secondary' },
+  removed: { label: 'Removed', variant: 'secondary' },
   cancelled: { label: 'Cancelled', variant: 'secondary' },
   replaced: { label: 'Replaced', variant: 'secondary' },
   rejected: { label: 'Rejected', variant: 'secondary' },
@@ -139,6 +141,8 @@ export const PROCESSING_TOOLTIP = 'The transaction is executed. It can take a mo
 export const FAILED_TOOLTIP = 'The transaction failed. Nothing changed on this account.'
 
 export const APPLIED_TOOLTIP = 'The change was applied.'
+
+export const REMOVED_TOOLTIP = 'The allowlist and its guard were removed.'
 
 export const CANCELLED_TOOLTIP = 'It was cancelled before it was applied. The current rules stay in force.'
 

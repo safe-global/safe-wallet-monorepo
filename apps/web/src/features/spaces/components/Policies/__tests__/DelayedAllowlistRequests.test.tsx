@@ -252,6 +252,7 @@ describe('Policies page with delayed allowlist requests', () => {
       active: [liveAllowlistDto(workspace, recipient)],
       requests: [
         configurationRequestOn(workspace, {
+          kind: 'removal',
           readyAt: nowSeconds() + TEN_MINUTES,
           expiresAt: nowSeconds() + 7 * DAY,
           configurations: [
@@ -282,6 +283,7 @@ describe('Policies page with delayed allowlist requests', () => {
       active: [liveAllowlistDto(workspace, recipient)],
       requests: [
         configurationRequestOn(workspace, {
+          kind: 'removal',
           status: 'expired',
           readyAt: nowSeconds() - 8 * DAY,
           expiresAt: nowSeconds() - DAY,

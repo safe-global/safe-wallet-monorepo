@@ -208,7 +208,12 @@ const DAY_SECONDS = 86_400
 export const withQueuedApply = (
   apply: Partial<LinkedTransactionDto>,
 ): Pick<ConfigurationRequestDto, 'transactions'> => ({
-  transactions: { request: mockExecutedTransaction(), apply: [mockLinkedTransaction(apply)], cancel: [] },
+  transactions: {
+    request: mockExecutedTransaction(),
+    apply: [mockLinkedTransaction(apply)],
+    cancel: [],
+    guardRemoval: [],
+  },
 })
 
 /** An allowlist request on `workspace`'s Safe, as `policies/requests` lists it: executed and in its delay. */

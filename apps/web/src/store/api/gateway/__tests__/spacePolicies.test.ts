@@ -86,6 +86,7 @@ describe('spacePoliciesGetConfigurationRequestsV1', () => {
           },
           apply: [],
           cancel: [],
+          guardRemoval: [],
         },
       },
     ]

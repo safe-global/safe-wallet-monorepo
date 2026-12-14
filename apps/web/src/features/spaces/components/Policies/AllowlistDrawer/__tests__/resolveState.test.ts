@@ -524,6 +524,18 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
+  it('should report a removal whose guard came off as settled, with nothing left to do', () => {
+    const policy = mockExpiredRequestAllowlist('remove')
+    const removed = { ...policy, scheduledChange: { ...policy.scheduledChange!, closedAs: 'removed' as const } }
+
+    expect(resolveAllowlistDrawerState(removed, MOCK_VIEWERS.signer, 'Treasury')).toEqual({
+      kind: 'settled-request',
+      operation: 'remove',
+      action: 'none',
+      bannerTitle: 'The allowlist and its guard were removed.',
+    })
+  })
+
   it('should report a cancelled request as settled, and offer to request it again', () => {
     const policy = mockExpiredRequestAllowlist('remove')
     const cancelled = { ...policy, scheduledChange: { ...policy.scheduledChange!, closedAs: 'cancelled' as const } }

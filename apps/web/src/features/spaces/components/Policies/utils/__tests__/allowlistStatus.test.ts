@@ -442,10 +442,32 @@ describe('getAllowlistStatus', () => {
 
     expect(status).toMatchObject({ state: 'removal-expired', change: 'removal', label: 'Expired' })
   })
+
+  it('should, when the guard of an applied removal came off, read removal and Removed', () => {
+    const removal = {
+      ...mockActiveAllowlist(),
+      scheduledChange: { operation: 'remove', appliesAt: NOW_SECONDS - DAY, closedAs: 'removed' },
+    } as const
+
+    expect(getAllowlistStatus(removal, NOW_MS)).toEqual({
+      state: 'removed',
+      change: 'removal',
+      label: 'Removed',
+      variant: 'secondary',
+      tooltip: 'The allowlist and its guard were removed.',
+    })
+  })
 })
 
 describe('isClosedAllowlistRow', () => {
   it.each([
+    [
+      'a removal whose guard came off',
+      {
+        ...mockActiveAllowlist(),
+        scheduledChange: { operation: 'remove', appliesAt: NOW_SECONDS - DAY, closedAs: 'removed' },
+      },
+    ],
     [
       'an applied change',
       {

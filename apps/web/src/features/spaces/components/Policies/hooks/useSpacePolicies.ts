@@ -7,7 +7,6 @@ import { TxEvent } from '@/services/tx/txEvents'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type {
   ActivePolicyDto,
-  PendingGuardInstallationDto,
   PendingImmediateGuardPoliciesDto,
   PendingPolicyDto,
   SpacePoliciesGetActivePoliciesV1ApiArg,
@@ -30,7 +29,6 @@ import { getPendingTxId, mapPendingPolicies } from '../utils/mapPendingPolicies'
 import { toPolicyToken } from '../utils/toPolicyToken'
 import { mergeDelayedGuardRequests } from '../utils/mapDelayedGuardRequests'
 import { mapImmediateGuardPolicies } from '../utils/mapImmediateGuardPolicies'
-import { mergeGuardRemovals } from '../utils/mapGuardRemovals'
 import { applyTxOutcome } from '../utils/allowlistStatus'
 import { withAllowlistBlocks } from '../utils/spendingLimitBlocks'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
@@ -45,7 +43,7 @@ import {
   type QueuedAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 
-/** The types the table renders, plus `allow`, whose rule on `setGuard` marks an allowlist waiting for its guard to come off. */
+/** The types the table renders, plus `allow`, whose rule on `setGuard` marks a Safe waiting for its guard to come off. */
 export const TABLE_POLICY_TYPES: SpacePoliciesGetActivePoliciesV1ApiArg['types'] = [
   'spending-limit',
   'proposer',
@@ -80,8 +78,6 @@ const NO_POLICIES: ActivePolicyDto[] = []
 const NO_PENDING: PendingPolicyDto[] = []
 const NO_REQUESTS: ConfigurationRequestDto[] = []
 const NO_IMMEDIATE: PendingImmediateGuardPoliciesDto[] = []
-const NO_GUARD_INSTALLATIONS: PendingGuardInstallationDto[] = []
-
 const isExecutable = (tx: LinkedTransactionDto): boolean =>
   !tx.isExecuted && tx.confirmationsRequired !== null && (tx.confirmations ?? 0) >= tx.confirmationsRequired
 
@@ -89,7 +85,8 @@ const isExecutable = (tx: LinkedTransactionDto): boolean =>
 const isRequestChanging = (request: ConfigurationRequestDto): boolean =>
   request.status === 'processing' ||
   isExecutable(request.transactions.request) ||
-  request.transactions.apply.some(isExecutable)
+  request.transactions.apply.some(isExecutable) ||
+  request.transactions.guardRemoval.some(isExecutable)
 
 const isQueuedAllowlist = (policy: Policy): policy is QueuedAllowlistPolicy =>
   isAllowlistPolicy(policy) && policy.status === 'pending'
@@ -162,7 +159,7 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   // A fully signed change can be executed elsewhere, and CGW may still list it just after it is mined.
   const [hasExecutable, setHasExecutable] = useState(false)
   const pending = useSpacePoliciesGetPendingPoliciesV1Query(
-    { spaceId: spaceId ?? '', types: PENDING_POLICY_TYPES, includeGuardInstallation: true },
+    { spaceId: spaceId ?? '', types: PENDING_POLICY_TYPES },
     {
       skip,
       ...SPACE_REFRESH_OPTIONS,
@@ -207,22 +204,13 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     [pending.currentData],
   )
 
-  const guardInstallationDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingGuardInstallationDto & { kind: 'guard-installation' } => dto.kind === 'guard-installation',
-      ) ?? NO_GUARD_INSTALLATIONS,
-    [pending.currentData],
-  )
-
   useEffect(() => {
     setHasExecutable(
       pendingDtos.some((dto) => dto.confirmations >= dto.confirmationsRequired) ||
         immediateDtos.some((dto) => dto.status === 'ready') ||
-        requestDtos.some(isRequestChanging) ||
-        guardInstallationDtos.some((dto) => dto.status === 'ready'),
+        requestDtos.some(isRequestChanging),
     )
-  }, [pendingDtos, immediateDtos, requestDtos, guardInstallationDtos])
+  }, [pendingDtos, immediateDtos, requestDtos])
 
   const activeRows = useMemo(() => toActiveRows(dtos, chains), [dtos, chains])
   const resolveGuardToken = useMemo(() => {
@@ -252,10 +240,6 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     () => mergeDelayedGuardRequests(requestDtos, activeRows, resolveGuardToken),
     [requestDtos, activeRows, resolveGuardToken],
   )
-  const allowlistRows = useMemo(
-    () => mergeGuardRemovals(guardInstallationDtos, delayed.policies),
-    [guardInstallationDtos, delayed.policies],
-  )
   const setupRows = useMemo(
     () =>
       immediateDtos.flatMap((dto) => {
@@ -268,8 +252,8 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   const listed = useMemo(() => {
     // A queued setup is also listed as the request CGW stores for it, under the same id
     const setupIds = new Set(setupRows.map(({ id }) => id))
-    return [...allowlistRows.filter(({ id }) => !setupIds.has(id)), ...setupRows, ...pendingRows]
-  }, [allowlistRows, setupRows, pendingRows])
+    return [...delayed.policies.filter(({ id }) => !setupIds.has(id)), ...setupRows, ...pendingRows]
+  }, [delayed.policies, setupRows, pendingRows])
   const queuedRows = useMemo<QueuedPolicy[]>(
     () => [...pendingRows, ...listed.filter(isQueuedAllowlist)],
     [pendingRows, listed],

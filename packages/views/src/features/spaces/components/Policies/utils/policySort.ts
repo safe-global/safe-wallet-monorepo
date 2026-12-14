@@ -61,6 +61,7 @@ const ALLOWLIST_STATE_ORDER: Record<AllowlistState, number> = {
   deleted: 2,
   active: 3,
   applied: 4,
+  removed: 4,
 }
 
 // A named Safe is listed before an unnamed one, which only has its address to sort by.

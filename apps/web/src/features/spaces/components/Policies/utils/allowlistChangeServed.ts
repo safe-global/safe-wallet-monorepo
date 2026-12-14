@@ -24,7 +24,8 @@ export const isAllowlistChangeServed = (
   const openRows = rows.filter((row) => !isClosedAllowlistRow(row, nowMs))
 
   if (held.appliesOnExecution) return rows.some(isActiveAllowlistPolicy)
-  if (held.step === 'remove-guard') return !rows.some((row) => row.status === 'active' && row.awaitingGuardRemoval)
+  // The removal's row reads `removed` once the guard is off.
+  if (held.step === 'remove-guard') return !openRows.some((row) => row.id === held.id)
   if (held.step === 'apply') return !openRows.some((row) => rootOf(row) === held.root)
 
   return rows.some(

@@ -3,7 +3,6 @@ import { faker } from '@faker-js/faker'
 import { AbiCoder } from 'ethers'
 import type {
   ActivePolicyDto,
-  PendingGuardInstallationDto,
   PendingImmediateGuardPoliciesDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -145,7 +144,7 @@ const mockQueuedEditRequest = (overrides: Partial<ConfigurationRequestDto> = {})
     requestedAt: null,
     readyAt: null,
     expiresAt: null,
-    transactions: { request: mockLinkedTransaction(), apply: [], cancel: [] },
+    transactions: { request: mockLinkedTransaction(), apply: [], cancel: [], guardRemoval: [] },
     ...overrides,
   })
 
@@ -263,11 +262,11 @@ describe('useSpacePolicies', () => {
     expect(policy.data.spenders[0].allowances[0].token).toEqual(MOCK_TOKENS.usdc)
   })
 
-  it('should ask for the pending policies of the space, with the queued guard changes', () => {
+  it('should ask for the pending policies of the space', () => {
     renderHook(() => useSpacePolicies())
 
     expect(mockPendingQuery).toHaveBeenCalledWith(
-      { spaceId: SPACE_ID, types: PENDING_POLICY_TYPES, includeGuardInstallation: true },
+      { spaceId: SPACE_ID, types: PENDING_POLICY_TYPES },
       { skip: false, ...SPACE_REFRESH_OPTIONS, pollingInterval: 0, skipPollingIfUnfocused: true },
     )
   })
@@ -287,14 +286,19 @@ describe('useSpacePolicies', () => {
       () =>
         mockQueuedEditRequest({
           status: 'processing',
-          transactions: { request: mockExecutedTransaction(), apply: [], cancel: [] },
+          transactions: { request: mockExecutedTransaction(), apply: [], cancel: [], guardRemoval: [] },
         }),
     ],
     [
       'has all its signatures',
       () =>
         mockQueuedEditRequest({
-          transactions: { request: mockLinkedTransaction({ confirmations: 2 }), apply: [], cancel: [] },
+          transactions: {
+            request: mockLinkedTransaction({ confirmations: 2 }),
+            apply: [],
+            cancel: [],
+            guardRemoval: [],
+          },
         }),
     ],
     [
@@ -306,6 +310,7 @@ describe('useSpacePolicies', () => {
             request: mockExecutedTransaction(),
             apply: [mockLinkedTransaction({ confirmations: 2 })],
             cancel: [],
+            guardRemoval: [],
           },
         }),
     ],
@@ -675,6 +680,7 @@ describe('useSpacePolicies', () => {
           request: mockLinkedTransaction({ safeTxHash: setup.transaction.safeTxHash }),
           apply: [],
           cancel: [],
+          guardRemoval: [],
         },
       })
       mockPendingQuery.mockReturnValue({ ...idle, currentData: [setup] })
@@ -727,39 +733,29 @@ describe('useSpacePolicies', () => {
       expect(result.current.policies).toEqual([{ ...queued, status: 'failed' }])
     })
 
-    it("should, when a queued transaction takes the guard off both slots, show it on the applied removal's row", () => {
+    it("should, when CGW links a queued guard removal to the applied removal, show it on the removal's row", () => {
       mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [guardExitOnGrants()] })
-      const guardRemoval: PendingGuardInstallationDto & { kind: 'guard-installation' } = {
-        kind: 'guard-installation',
-        status: 'ready',
+      const guardRemoval = mockLinkedTransaction({ confirmations: 2, confirmationsRequired: 2 })
+      const removal = mockConfigurationRequest({
         safe: MOCK_SAFES.grants,
-        changes: [
-          { kind: 'set-guard', from: faker.finance.ethereumAddress(), to: null },
-          { kind: 'set-module-guard', from: faker.finance.ethereumAddress(), to: null },
-        ],
-        transaction: {
-          safeTxHash: faker.string.hexadecimal({ length: 64 }),
-          nonce: 4,
-          confirmations: 2,
-          confirmationsRequired: 2,
-          proposedAt: 1_800_000_000,
-          proposer: null,
-        },
-      }
-      mockPendingQuery.mockReturnValue({ ...idle, currentData: [guardRemoval] })
+        kind: 'removal',
+        status: 'guard-removal-pending',
+        transactions: { request: mockExecutedTransaction(), apply: [], cancel: [], guardRemoval: [guardRemoval] },
+      })
+      mockRequestsQuery.mockReturnValue({ ...idle, currentData: [removal] })
 
       const { result } = renderHook(() => useSpacePolicies())
 
       expect(result.current.policies).toEqual([
         expect.objectContaining({
-          id: `${ALLOWLIST_ID}:change`,
+          id: removal.safeTxHash,
           type: 'allowlist',
           status: 'pending',
           step: 'remove-guard',
-          safeTxHash: guardRemoval.transaction.safeTxHash,
+          safeTxHash: guardRemoval.safeTxHash,
         }),
       ])
-      expect(mockPendingQuery).toHaveBeenLastCalledWith(
+      expect(mockRequestsQuery).toHaveBeenLastCalledWith(
         expect.anything(),
         expect.objectContaining({ pollingInterval: POLLING_INTERVAL }),
       )

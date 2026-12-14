@@ -194,8 +194,8 @@ const resolveScheduled = (
   nowMs: number,
 ): ScheduledDrawerState | ReadyToApplyDrawerState | ExpiredRequestDrawerState | SettledRequestDrawerState => {
   const { operation } = change
-  if (change.closedAs === 'applied') {
-    return { kind: 'settled-request', operation, action: 'none', bannerTitle: SETTLED_REQUEST_TITLE.applied }
+  if (change.closedAs === 'applied' || change.closedAs === 'removed') {
+    return { kind: 'settled-request', operation, action: 'none', bannerTitle: SETTLED_REQUEST_TITLE[change.closedAs] }
   }
   if (change.closedAs === 'cancelled') {
     return {

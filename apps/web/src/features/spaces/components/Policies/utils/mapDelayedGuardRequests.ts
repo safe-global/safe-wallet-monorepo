@@ -15,7 +15,6 @@ import {
   type Policy,
   type PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
-import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
 import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
@@ -77,13 +76,13 @@ const QUEUED_CLOSURE: Partial<Record<ConfigurationRequestDto['status'], Allowlis
   rejected: 'rejected',
 }
 
-/** The apply that decides the row of a request in its window: one queued for signatures, or one executed. */
-const openApplyOf = (dto: ConfigurationRequestDto): LinkedTransactionDto | undefined =>
-  dto.transactions.apply.find((tx) => tx.isExecuted) ?? dto.transactions.apply.find((tx) => tx.safeTxHash !== null)
+/** The linked apply or guard removal that decides the row: one executed, or one queued for signatures. */
+const openTransactionOf = (transactions: readonly LinkedTransactionDto[]): LinkedTransactionDto | undefined =>
+  transactions.find((tx) => tx.isExecuted) ?? transactions.find((tx) => tx.safeTxHash !== null)
 
 /**
- * One request as its row shows it, keyed on the Safe transaction CGW stored it for: that transaction or an apply
- * queued or processing, the request waiting out, in or past its apply window, or ended.
+ * One request as its row shows it, keyed on the Safe transaction CGW stored it for: that transaction, an apply or a
+ * guard removal queued or processing, the request waiting out, in or past its apply window, or ended.
  */
 export const mapDelayedGuardRequest = (
   dto: ConfigurationRequestDto,
@@ -139,6 +138,11 @@ export const mapDelayedGuardRequest = (
     root: dto.root,
   })
   const request = dto.transactions.request
+  const linked = (transactions: readonly LinkedTransactionDto[], step: AllowlistTransactionStep) => {
+    const tx = openTransactionOf(transactions)
+    return tx && transaction(tx, tx.isExecuted ? 'activating' : 'pending', step)
+  }
+  const awaitingGuardRemoval: ActiveAllowlistPolicy = { ...base, status: 'active', awaitingGuardRemoval: true }
 
   switch (dto.status) {
     case 'queued':
@@ -148,18 +152,22 @@ export const mapDelayedGuardRequest = (
       return transaction(request, 'activating', 'request')
 
     case 'delay':
-    case 'ready': {
-      const apply = openApplyOf(dto)
-      if (!apply) return scheduled()
-      return transaction(apply, apply.isExecuted ? 'activating' : 'pending', 'apply')
-    }
+    case 'ready':
+      return linked(dto.transactions.apply, 'apply') ?? scheduled()
 
     case 'expired':
       return scheduled()
 
     case 'applied':
     case 'cancelled':
+    case 'removed':
       return scheduled(dto.status)
+
+    case 'guard-removal':
+      return awaitingGuardRemoval
+
+    case 'guard-removal-pending':
+      return linked(dto.transactions.guardRemoval, 'remove-guard') ?? awaitingGuardRemoval
 
     case 'failed':
     case 'replaced':
@@ -201,14 +209,11 @@ export const mergeDelayedGuardRequests = (
   const applyRequests = new Map<string, ApplyAllowlistFlowData>()
 
   for (const dto of dtos) {
-    const allowlist = active.find(
+    const live = active.find(
       (policy): policy is ActiveAllowlistPolicy =>
         isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
     )
-    // An applied removal left no rule in force to change.
-    const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
-
-    const isRemoval = isAllowlistRemoval(dto.configurations, dto.safe.address)
+    const isRemoval = dto.kind === 'removal'
     const changesLive = !!live && !isSetup(dto)
     const resolveRequestToken = (address: string) => resolveToken(dto.safe.chainId, address)
     const row = mapDelayedGuardRequest(dto, {

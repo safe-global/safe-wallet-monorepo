@@ -46,6 +46,7 @@ export const mockConfigurationRequest = (overrides: Partial<ConfigurationRequest
     transactions: {
       apply: [],
       cancel: [],
+      guardRemoval: [],
       ...overrides.transactions,
       request: { ...request, safeTxHash },
     },

@@ -43,7 +43,7 @@ import {
   withQueuedApply,
   type AllowlistWorkspace,
 } from '../mocks/allowlistWorkspace'
-import { mockLinkedTransaction } from '../mocks/configurationRequests'
+import { mockExecutedTransaction, mockLinkedTransaction } from '../mocks/configurationRequests'
 import { getPendingTxId } from '../utils/mapPendingPolicies'
 import SpacePoliciesPage from '../Page'
 
@@ -151,7 +151,7 @@ const queuedRequest = (
     requestedAt: null,
     readyAt: null,
     expiresAt: null,
-    transactions: { request: linked(transaction), apply: [], cancel: [] },
+    transactions: { request: linked(transaction), apply: [], cancel: [], guardRemoval: [] },
     ...overrides,
   })
 
@@ -192,16 +192,22 @@ const queuedSetup = (workspace: AllowlistWorkspace, transaction: PendingTransact
   transaction,
 })
 
-const queuedGuardRemoval = (workspace: AllowlistWorkspace, transaction: PendingTransactionDto) => ({
-  kind: 'guard-installation' as const,
-  status: 'ready' as const,
-  safe: safeOf(workspace),
-  changes: [
-    { kind: 'set-guard' as const, from: workspace.guardAddress, to: null },
-    { kind: 'set-module-guard' as const, from: workspace.guardAddress, to: null },
-  ],
-  transaction,
-})
+/** The applied removal of the allowlist, whose guard removal `transaction` CGW links to it while it is queued. */
+const queuedGuardRemoval = (workspace: AllowlistWorkspace, transaction: PendingTransactionDto) =>
+  configurationRequestOn(workspace, {
+    kind: 'removal',
+    status: 'guard-removal-pending',
+    configurations: removalConfigurations(workspace),
+    readyAt: nowSeconds() - DAY,
+    transactions: {
+      request: mockExecutedTransaction(),
+      apply: [mockExecutedTransaction()],
+      cancel: [],
+      guardRemoval: [linked(transaction)],
+    },
+  })
+
+const guardRemoved = (removal: ConfigurationRequestDto): ConfigurationRequestDto => ({ ...removal, status: 'removed' })
 
 const ONE_TENTH_ETH = '100000000000000000'
 const ONE_ETH = '1000000000000000000'
@@ -399,24 +405,27 @@ describe('Policies page after a policy transaction executes', () => {
       [
         'the apply of a removal',
         (tx) => {
-          const configurations = removalConfigurations(workspace)
+          const removal = queuedApply(workspace, randomRoot(), tx, {
+            kind: 'removal',
+            configurations: removalConfigurations(workspace),
+          })
           return {
-            queued: cgwState({
-              active: [liveAllowlist(workspace)],
-              requests: [queuedApply(workspace, randomRoot(), tx, { configurations })],
-            }),
-            served: cgwState({ active: [guardExit(workspace)] }),
+            queued: cgwState({ active: [liveAllowlist(workspace)], requests: [removal] }),
+            served: cgwState({ active: [guardExit(workspace)], requests: [{ ...removal, status: 'guard-removal' }] }),
             servedStatuses: ['Pending'],
           }
         },
       ],
       [
         'a guard removal',
-        (tx) => ({
-          queued: cgwState({ active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, tx)] }),
-          served: cgwState({}),
-          servedStatuses: [],
-        }),
+        (tx) => {
+          const removal = queuedGuardRemoval(workspace, tx)
+          return {
+            queued: cgwState({ active: [guardExit(workspace)], requests: [removal] }),
+            served: cgwState({ requests: [guardRemoved(removal)] }),
+            servedStatuses: ['Removed'],
+          }
+        },
       ],
       [
         'a spending limit change',
@@ -564,9 +573,10 @@ describe('Policies page after a policy transaction executes', () => {
       )
     })
 
-    it('should, when a guard removal executes, close the panel once CGW serves it', async () => {
+    it('should, when a guard removal executes, show the removal as removed in the panel once CGW serves it', async () => {
       const guardRemoval = fullySignedTx(workspace)
-      const cgw = cgwState({ active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] })
+      const removal = queuedGuardRemoval(workspace, guardRemoval)
+      const cgw = cgwState({ active: [guardExit(workspace)], requests: [removal] })
       servePolicies(workspace, cgw)
       const view = renderPage(workspace)
       const drawer = await openRowWithStatus(view, /^Ready to execute$/)
@@ -574,30 +584,31 @@ describe('Policies page after a policy transaction executes', () => {
       await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
 
       cgw.active = []
-      cgw.pending = []
-      await advanceClock(POLLING_INTERVAL)
-
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    })
-
-    it('should, when a guard removal executes and a new setup of the Safe is queued, open the setup in the panel once CGW serves the removal', async () => {
-      const guardRemoval = fullySignedTx(workspace)
-      const cgw = cgwState({ active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] })
-      servePolicies(workspace, cgw)
-      const view = renderPage(workspace)
-      const drawer = await openRowWithStatus(view, /^Ready to execute$/)
-      executeInThisBrowser(workspace, guardRemoval)
-      await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
-
-      cgw.active = []
-      cgw.pending = [queuedSetup(workspace, fullySignedTx(workspace, guardRemoval.nonce + 1))]
+      cgw.requests = [guardRemoved(removal)]
       await advanceClock(POLLING_INTERVAL)
 
       await waitFor(() =>
         expect(within(screen.getByRole('dialog')).getByTestId('allowlist-status-tags')).toHaveTextContent(
-          /^SetupReady to execute$/,
+          /^RemovalRemoved$/,
         ),
       )
+    })
+
+    it('should, when a guard removal executes and a new setup of the Safe is queued, list the setup beside the removed allowlist once CGW serves the removal', async () => {
+      const guardRemoval = fullySignedTx(workspace)
+      const removal = queuedGuardRemoval(workspace, guardRemoval)
+      const cgw = cgwState({ active: [guardExit(workspace)], requests: [removal] })
+      servePolicies(workspace, cgw)
+      const view = renderPage(workspace)
+      await openRowWithStatus(view, /^Ready to execute$/)
+      executeInThisBrowser(workspace, guardRemoval)
+
+      cgw.active = []
+      cgw.requests = [guardRemoved(removal)]
+      cgw.pending = [queuedSetup(workspace, fullySignedTx(workspace, guardRemoval.nonce + 1))]
+      await advanceClock(POLLING_INTERVAL)
+
+      await waitForStatuses(['Ready to execute', 'Removed'])
     })
 
     it('should, when a spending limit change executes, show the spending limit in force in the panel once CGW serves it', async () => {

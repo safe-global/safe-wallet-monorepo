@@ -98,6 +98,24 @@ describe('isAllowlistChangeServed', () => {
     expect(isAllowlistChangeServed(guardRemoval, [awaiting])).toBe(false)
   })
 
+  it('should, when the row of an executed guard removal still shows it queued, say it is not served', () => {
+    const queued = mockPendingAllowlist({ step: 'remove-guard' })
+
+    expect(isAllowlistChangeServed(queued, [queued])).toBe(false)
+  })
+
+  it('should, when the row of an executed guard removal reads removed, say it is served', () => {
+    const guardRemoval = mockPendingAllowlist({ step: 'remove-guard' })
+    const removed = {
+      ...mockActiveAllowlist(),
+      id: guardRemoval.id,
+      safe: guardRemoval.safe,
+      scheduledChange: { operation: 'remove', appliesAt: 1_800_000_000, closedAs: 'removed' },
+    } as const
+
+    expect(isAllowlistChangeServed(guardRemoval, [removed])).toBe(true)
+  })
+
   it('should, when the Safe of an executed guard removal has no allowlist left, say it is served', () => {
     const guardRemoval = mockPendingAllowlist({ step: 'remove-guard' })
 

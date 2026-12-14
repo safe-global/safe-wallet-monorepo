@@ -14,6 +14,7 @@ import {
   GUARD_REMOVAL_TOOLTIP,
   PROCESSING_TOOLTIP,
   REJECTED_TOOLTIP,
+  REMOVED_TOOLTIP,
   REPLACED_TOOLTIP,
   SIGNING_EXPIRED_TOOLTIP,
   awaitingSignaturesTooltip,
@@ -133,6 +134,7 @@ export const resolveAllowlistChange = (policy: AllowlistRow): AllowlistChange | 
 
 const CLOSED_STATES: ReadonlySet<AllowlistState> = new Set<AllowlistState>([
   'applied',
+  'removed',
   'cancelled',
   'edit-expired',
   'removal-expired',
@@ -198,6 +200,7 @@ const CLOSED_TOOLTIP: Partial<Record<AllowlistState, string>> = {
   processing: PROCESSING_TOOLTIP,
   failed: FAILED_TOOLTIP,
   applied: APPLIED_TOOLTIP,
+  removed: REMOVED_TOOLTIP,
   cancelled: CANCELLED_TOOLTIP,
   replaced: REPLACED_TOOLTIP,
   rejected: REJECTED_TOOLTIP,

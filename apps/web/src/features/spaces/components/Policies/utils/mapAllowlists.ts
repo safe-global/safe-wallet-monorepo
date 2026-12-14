@@ -15,7 +15,6 @@ import type {
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
-import { isSetGuardAccess } from '@/features/policy-guard/public/services/guardExit'
 import { toPolicyToken } from './toPolicyToken'
 
 export type NativeTokenResolver = (chainId: string) => PolicyTokenInfo | undefined
@@ -25,9 +24,6 @@ const toChainAddressKey = (chainId: string, address: string): string => `${chain
 /** The row of the allowlist in force on a Safe. */
 export const toAllowlistId = ({ chainId, address }: PolicySafe): string =>
   `allowlist:${toChainAddressKey(chainId, address)}`
-
-/** The row of a change to the Safe's allowlist, beside the row of the rules in force; the guard removal ends it. */
-export const toAllowlistChangeId = (safe: PolicySafe): string => `${toAllowlistId(safe)}:change`
 
 type GuardEnforcement = Extract<ActivePolicyDto['enforcement'], { via: 'guard' }>
 
@@ -46,19 +42,11 @@ type AllowlistGroup = {
   guardAddress?: string
   tokens: Map<string, AllowlistEntry>
   nativeRecipients: AllowlistRecipient[]
-  awaitingGuardRemoval: boolean
 }
 
 const isAllowlistDto = (dto: ActivePolicyDto): dto is AllowlistDto =>
   dto.enforcement.via === 'guard' &&
   (dto.type === 'native-transfer' || (dto.type === 'erc20-transfer' && 'tokenAddress' in dto.data))
-
-/** The rule an applied removal binds on `setGuard`; it matters only while the guard is on, waiting to be taken off. */
-const isGuardExitDto = (dto: ActivePolicyDto): dto is ActivePolicyDto & { enforcement: GuardEnforcement } =>
-  dto.type === 'allow' &&
-  dto.enforcement.via === 'guard' &&
-  !!dto.enforcement.guards.transactionGuard &&
-  isSetGuardAccess(dto.enforcement.access, dto.safe.address)
 
 /** CGW calls a policy enabled when either slot holds the guard, but owner transactions go through the transaction slot. */
 const isEnforced = (guards: GuardSlotsDto): boolean => !!guards.transactionGuard
@@ -98,12 +86,12 @@ const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResol
     ...(nativeToken ? [{ token: nativeToken, recipients: group.nativeRecipients }] : []),
     ...group.tokens.values(),
   ]
-  // A removal deleted every rule, but its row stays to offer taking the guard off.
-  if (entries.length === 0 && !group.awaitingGuardRemoval) return []
+  // An applied removal deleted every rule; the row of its request offers taking the guard off.
+  if (entries.length === 0) return []
 
   return [
     {
-      id: group.awaitingGuardRemoval ? toAllowlistChangeId(group.safe) : toAllowlistId(group.safe),
+      id: toAllowlistId(group.safe),
       type: 'allowlist',
       safe: group.safe,
       enforcement: {
@@ -113,7 +101,6 @@ const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResol
       enabled: group.enabled,
       spendingLimitsCovered: group.spendingLimitsCovered,
       data: { entries },
-      ...(group.awaitingGuardRemoval && { awaitingGuardRemoval: true }),
     },
   ]
 }
@@ -131,7 +118,6 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
       spendingLimitsCovered: true,
       tokens: new Map(),
       nativeRecipients: [],
-      awaitingGuardRemoval: false,
     }
 
     group.enabled = group.enabled && isEnforced(guards)
@@ -142,8 +128,7 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
   }
 
   for (const dto of dtos) {
-    if (isGuardExitDto(dto)) groupFor(dto).awaitingGuardRemoval = true
-    else if (isAllowlistDto(dto)) addToGroup(groupFor(dto), dto)
+    if (isAllowlistDto(dto)) addToGroup(groupFor(dto), dto)
   }
 
   return [...bySafe.values()].flatMap((group) => toAllowlist(group, resolveNativeToken))

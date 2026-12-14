@@ -117,8 +117,8 @@ export type AllowlistPolicyData = {
   baseline?: AllowlistEntry[]
 }
 
-/** How a requested change ended after its request executed. */
-export type AllowlistScheduledClosure = 'applied' | 'cancelled'
+/** How a requested change ended after its request executed. `removed`: an applied removal whose guard came off. */
+export type AllowlistScheduledClosure = 'applied' | 'cancelled' | 'removed'
 
 /** An executed change: waiting out the guard's delay, or ended (see `closedAs`). `create`: not enforced until applied. */
 export type AllowlistScheduledChange = {

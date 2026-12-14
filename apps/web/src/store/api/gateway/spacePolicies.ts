@@ -2,7 +2,20 @@ import { cgwApi, type PolicyConfigurationDto, type SafeRefDto } from '@safe-glob
 
 // Type these from codegen once CGW's per-request endpoint (cgw#3933) is in the generated types.
 export type ConfigurationRequestStatus =
-  'queued' | 'processing' | 'delay' | 'ready' | 'applied' | 'cancelled' | 'expired' | 'failed' | 'replaced' | 'rejected'
+  | 'queued'
+  | 'processing'
+  | 'delay'
+  | 'ready'
+  | 'applied'
+  | 'cancelled'
+  | 'expired'
+  | 'failed'
+  | 'replaced'
+  | 'rejected'
+  // Only the Safe's latest applied removal: the guard is still on, its removal is queued, or it is off.
+  | 'guard-removal'
+  | 'guard-removal-pending'
+  | 'removed'
 
 export type LinkedTransactionDto = {
   /** `null` for an apply or a cancel known only from its event. */
@@ -22,8 +35,8 @@ export type ConfigurationRequestDto = {
   safe: SafeRefDto
   /** The Safe transaction the request was stored for, which identifies it. */
   safeTxHash: string
-  /** `setup`: a first setup, whose `configureImmediately` applies the root at once. */
-  kind: 'request' | 'setup'
+  /** `setup`: a first setup, whose `configureImmediately` applies the root at once. `removal`: deletes every rule. */
+  kind: 'request' | 'setup' | 'removal'
   guard: string | null
   root: string
   configurations: PolicyConfigurationDto[]
@@ -38,6 +51,8 @@ export type ConfigurationRequestDto = {
     apply: LinkedTransactionDto[]
     /** `invalidateRoot` calls of the root, by the same rule. */
     cancel: LinkedTransactionDto[]
+    /** `setGuard(0)` + `setModuleGuard(0)` calls after an applied removal; empty on other rows. */
+    guardRemoval: LinkedTransactionDto[]
   }
 }
 

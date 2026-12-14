@@ -4,7 +4,7 @@ import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GEN
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
+import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
 import type { ConfigurationRequestDto } from '@/store/api/gateway/spacePolicies'
 import { mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
 import {
@@ -50,7 +50,7 @@ const queued = (): Partial<ConfigurationRequestDto> => ({
   status: 'queued',
   readyAt: null,
   expiresAt: null,
-  transactions: { request: mockLinkedTransaction(), apply: [], cancel: [] },
+  transactions: { request: mockLinkedTransaction(), apply: [], cancel: [], guardRemoval: [] },
 })
 
 const removalConfiguration = (safeAddress: string, policy: string): PolicyConfigurationDto => ({
@@ -103,9 +103,10 @@ describe('mergeDelayedGuardRequests', () => {
     expect(applyRequests.get(request.safeTxHash)).toMatchObject({ guardAddress: request.guard })
   })
 
-  it("should, when a waiting request binds the Safe's setGuard, show the removal on a row of its own that leaves no entry of the live ones", () => {
+  it('should, when CGW calls a waiting request a removal, show it on a row of its own that leaves no entry of the live ones', () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
+      kind: 'removal',
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
     })
 
@@ -132,6 +133,7 @@ describe('mergeDelayedGuardRequests', () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
       ...queued(),
+      kind: 'removal',
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
     })
 
@@ -160,7 +162,7 @@ describe('mergeDelayedGuardRequests', () => {
         { tokenAddress: ZERO_ADDRESS, recipients: [faker.finance.ethereumAddress()] },
       ],
     })
-    const request = makeRequest(live.safe, { configurations })
+    const request = makeRequest(live.safe, { kind: 'removal', configurations })
 
     const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
 
@@ -194,13 +196,14 @@ describe('mergeDelayedGuardRequests', () => {
   })
 
   it('should, when the applied removal waits for its guard removal, add a new request as a first allowlist on a row of its own', () => {
-    const awaiting = mockAllowlistAwaitingGuardRemoval()
-    const request = makeRequest(awaiting.safe)
+    const safe = { chainId: '11155111', address: faker.finance.ethereumAddress() }
+    const removal = makeRequest(safe, { kind: 'removal', status: 'guard-removal' })
+    const request = makeRequest(safe)
 
-    const { policies } = mergeDelayedGuardRequests([request], [awaiting], resolveToken)
+    const { policies } = mergeDelayedGuardRequests([removal, request], [], resolveToken)
 
     expect(policies).toEqual([
-      awaiting,
+      expect.objectContaining({ id: removal.safeTxHash, status: 'active', awaitingGuardRemoval: true }),
       expect.objectContaining({
         id: request.safeTxHash,
         scheduledChange: expect.objectContaining({ operation: 'create' }),
@@ -270,7 +273,12 @@ describe('mergeDelayedGuardRequests', () => {
     const live = mockActiveAllowlist()
     const request = makeRequest(live.safe, {
       status: 'ready',
-      transactions: { request: mockExecutedTransaction(), apply: [mockLinkedTransaction()], cancel: [] },
+      transactions: {
+        request: mockExecutedTransaction(),
+        apply: [mockLinkedTransaction()],
+        cancel: [],
+        guardRemoval: [],
+      },
     })
 
     const { policies } = mergeDelayedGuardRequests([request], [live], resolveToken)

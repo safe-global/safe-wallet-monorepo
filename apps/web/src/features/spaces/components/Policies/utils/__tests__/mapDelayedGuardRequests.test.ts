@@ -52,7 +52,7 @@ const queuedRequest = (overrides: Partial<ConfigurationRequestDto> = {}): Config
     requestedAt: null,
     readyAt: null,
     expiresAt: null,
-    transactions: { request: mockLinkedTransaction(), apply: [], cancel: [] },
+    transactions: { request: mockLinkedTransaction(), apply: [], cancel: [], guardRemoval: [] },
     ...overrides,
   })
 
@@ -227,7 +227,7 @@ describe('mapDelayedGuardRequest', () => {
       const apply = mockLinkedTransaction({ nonce: 7 })
       const request = makeRequest({
         status,
-        transactions: { request: mockExecutedTransaction(), apply: [apply], cancel: [] },
+        transactions: { request: mockExecutedTransaction(), apply: [apply], cancel: [], guardRemoval: [] },
       })
 
       expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toMatchObject({
@@ -247,7 +247,7 @@ describe('mapDelayedGuardRequest', () => {
     const apply = mockExecutedTransaction()
     const request = makeRequest({
       status: 'ready',
-      transactions: { request: mockExecutedTransaction(), apply: [apply], cancel: [] },
+      transactions: { request: mockExecutedTransaction(), apply: [apply], cancel: [], guardRemoval: [] },
     })
 
     expect(mapDelayedGuardRequest(request, { operation: 'update', resolveToken })).toMatchObject({
@@ -291,6 +291,65 @@ describe('mapDelayedGuardRequest', () => {
       id: request.safeTxHash,
       ...expected,
     })
+  })
+
+  it('should, when the applied removal waits for the guard to come off, offer taking it off on the removal row', () => {
+    const removal = makeRequest({ kind: 'removal', status: 'guard-removal' })
+
+    expect(mapDelayedGuardRequest(removal, { operation: 'remove', resolveToken })).toMatchObject({
+      id: removal.safeTxHash,
+      status: 'active',
+      enabled: true,
+      awaitingGuardRemoval: true,
+    })
+  })
+
+  it('should, when the guard removal is queued, show its transaction on the removal row', () => {
+    const guardRemoval = mockLinkedTransaction({ confirmations: 1, confirmationsRequired: 2 })
+    const removal = makeRequest({
+      kind: 'removal',
+      status: 'guard-removal-pending',
+      transactions: { request: mockExecutedTransaction(), apply: [], cancel: [], guardRemoval: [guardRemoval] },
+    })
+
+    expect(mapDelayedGuardRequest(removal, { operation: 'remove', resolveToken })).toMatchObject({
+      id: removal.safeTxHash,
+      status: 'pending',
+      operation: 'remove',
+      step: 'remove-guard',
+      safeTxHash: guardRemoval.safeTxHash,
+      nonce: guardRemoval.nonce,
+      confirmationsSubmitted: 1,
+      confirmationsRequired: 2,
+    })
+  })
+
+  it('should, when the queued guard removal executed before CGW says so, show it as processing', () => {
+    const guardRemoval = mockExecutedTransaction()
+    const removal = makeRequest({
+      kind: 'removal',
+      status: 'guard-removal-pending',
+      transactions: { request: mockExecutedTransaction(), apply: [], cancel: [], guardRemoval: [guardRemoval] },
+    })
+
+    expect(mapDelayedGuardRequest(removal, { operation: 'remove', resolveToken })).toMatchObject({
+      status: 'activating',
+      step: 'remove-guard',
+      safeTxHash: guardRemoval.safeTxHash,
+    })
+  })
+
+  it('should, when the guard came off, keep the removal row as a record', () => {
+    const removal = makeRequest({ kind: 'removal', status: 'removed' })
+
+    const row = mapDelayedGuardRequest(removal, { operation: 'remove', resolveToken })
+
+    expect(row).toMatchObject({
+      id: removal.safeTxHash,
+      status: 'active',
+      scheduledChange: { operation: 'remove', closedAs: 'removed' },
+    })
+    expect(row).not.toHaveProperty('awaitingGuardRemoval')
   })
 
   it('maps a failed setup to its row', () => {
