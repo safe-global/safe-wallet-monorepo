@@ -1,4 +1,4 @@
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import { store } from '@/src/store'
 import { composeSafeTxDraft } from '@/src/features/WalletConnect/Wallet/services/composeSafeTxDraft'
 import { draftEditorsE2eState } from '../draftEditorsE2eState'
@@ -45,7 +45,7 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => {
   }
 })
 
-const makeRouter = () => ({ replace: jest.fn(), push: jest.fn() }) as unknown as Router
+const makeRouter = () => ({ replace: jest.fn(), push: jest.fn() }) as unknown as ImperativeRouter
 
 describe('draftEditorsSetup', () => {
   beforeEach(() => {

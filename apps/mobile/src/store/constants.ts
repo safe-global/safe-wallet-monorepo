@@ -1,6 +1,6 @@
 import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { SafeInfo } from '../types/address'
-import { FirebaseMessagingTypes } from '@react-native-firebase/messaging'
+import type { RemoteMessage } from '@react-native-firebase/messaging'
 import { Dimensions } from 'react-native'
 
 export const WINDOW_HEIGHT = Dimensions.get('window').height
@@ -366,7 +366,7 @@ export const mapStorageTypeToIds = (id: STORAGE_IDS): STORAGE_TYPES => {
   }
 }
 
-export type HandleNotificationCallback = (data: FirebaseMessagingTypes.RemoteMessage['data'] | undefined) => void
+export type HandleNotificationCallback = (data: RemoteMessage['data'] | undefined) => void
 
 export enum PressActionId {
   OPEN_NOTIFICATIONS_VIEW = 'open-notifications-view-press-action-id',

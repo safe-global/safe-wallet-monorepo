@@ -58,14 +58,14 @@ describe('PolicyDrawerHeader', () => {
     )
 
     const tags = screen.getByTestId('allowlist-status-tags')
-    expect(screen.getByText('Allowlist').nextElementSibling).toBe(tags)
+    expect(screen.getByText('Allowlist').parentElement?.nextElementSibling).toContainElement(tags)
     expect(tags).toHaveTextContent('Guard removalPending · 0/1')
   })
 
-  it('should, for a policy with a single status, keep the status beside the title', () => {
+  it('should, for a policy with a single status, put the status on the line below the title', () => {
     render(<PolicyDrawerHeader icon={Wallet} title="Spending limit" status="active" />)
 
-    expect(screen.getByText('Spending limit').nextElementSibling).toContainElement(
+    expect(screen.getByText('Spending limit').parentElement?.nextElementSibling).toContainElement(
       screen.getByTestId('policy-status-active'),
     )
   })

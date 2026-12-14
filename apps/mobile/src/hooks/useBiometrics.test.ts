@@ -311,7 +311,7 @@ describe('useBiometrics', () => {
     it('routes iOS Open settings tap to app-settings:', async () => {
       Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })
       const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
-      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
       const { result } = renderHook(() => useBiometrics())
 
       result.current.promptBiometricsSetup()
@@ -347,7 +347,7 @@ describe('useBiometrics', () => {
 
     it('opens app-settings: on iOS', async () => {
       Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })
-      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
       const { result } = renderHook(() => useBiometrics())
 
       await result.current.openBiometricSettings()

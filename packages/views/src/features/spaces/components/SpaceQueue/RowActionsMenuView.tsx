@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import { ChevronDown, MoreHorizontal } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import {
   DropdownMenu,
@@ -54,9 +54,26 @@ type RowActionsMenuViewProps = {
   deleteItem?: ReactNode
   onReplace: () => void
   onReject: () => void
-  onCopyLink: () => void
+  /** Leave out to drop "Copy link", where the page has its own */
+  onCopyLink?: () => void
   wrapItem?: (action: TrackedRowAction, item: ReactElement) => ReactElement
+  /** A labelled "More actions" button instead of the row's icon button */
+  labelled?: { variant: 'outline' | 'ghost' }
 }
+
+const MenuTrigger = ({ nonce, labelled }: Pick<RowActionsMenuViewProps, 'nonce' | 'labelled'>): ReactElement =>
+  labelled ? (
+    <DropdownMenuTrigger render={<Button variant={labelled.variant} />}>
+      More actions
+      <ChevronDown />
+    </DropdownMenuTrigger>
+  ) : (
+    <DropdownMenuTrigger
+      render={<Button variant="ghost" size="icon-xs" aria-label={`More actions for #${nonce ?? ''}`} />}
+    >
+      <MoreHorizontal />
+    </DropdownMenuTrigger>
+  )
 
 const RowActionsMenuView = ({
   nonce,
@@ -70,14 +87,14 @@ const RowActionsMenuView = ({
   onReject,
   onCopyLink,
   wrapItem = (_action, item) => item,
+  labelled,
 }: RowActionsMenuViewProps): ReactElement => (
   <DropdownMenu>
-    <DropdownMenuTrigger
-      render={<Button variant="ghost" size="icon-xs" aria-label={`More actions for #${nonce ?? ''}`} />}
+    <MenuTrigger nonce={nonce} labelled={labelled} />
+    <DropdownMenuContent
+      align={labelled ? 'center' : 'end'}
+      className={labelled ? 'w-auto min-w-56 whitespace-nowrap' : undefined}
     >
-      <MoreHorizontal />
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end">
       <WithReason reason={canReplace ? undefined : replaceDisabledReason}>
         {wrapItem(
           'replace',
@@ -94,9 +111,11 @@ const RowActionsMenuView = ({
           </DropdownMenuItem>,
         )}
       </WithReason>
-      <DropdownMenuItem disabled={!link} onClick={onCopyLink}>
-        Copy link
-      </DropdownMenuItem>
+      {onCopyLink && (
+        <DropdownMenuItem disabled={!link} onClick={onCopyLink}>
+          Copy link
+        </DropdownMenuItem>
+      )}
       {deleteItem}
     </DropdownMenuContent>
   </DropdownMenu>
