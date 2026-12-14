@@ -33,7 +33,9 @@ export const useBuildCancelAllowlistTransaction = (guardAddress: string, root: s
     if (!sdk) return
 
     let isStale = false
-    createTx(createInvalidateRootTx(guardAddress, root), nonce, scope)
+    // Encoding a root that is no bytes32 throws, so it runs inside the chain to reach the catch
+    Promise.resolve()
+      .then(() => createTx(createInvalidateRootTx(guardAddress, root), nonce, scope))
       .then((tx) => {
         if (!isStale) setSafeTx(tx)
       })

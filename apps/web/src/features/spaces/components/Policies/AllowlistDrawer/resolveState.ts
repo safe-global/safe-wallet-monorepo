@@ -134,6 +134,8 @@ export type AllowlistDrawerPolicy = ActiveAllowlistPolicy | PendingAllowlistPoli
 const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefined =>
   viewer.isProposer === undefined ? undefined : reason
 
+const cannotStartTransaction = (viewer: Viewer): boolean => !viewer.isSigner && !viewer.isProposer
+
 const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawerState => {
   if (isChangeInProgress) {
     return { kind: 'active', action: 'manage', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
@@ -141,7 +143,7 @@ const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawe
   if (!viewer.address) {
     return { kind: 'active', action: 'connect', disabled: false, helper: EDIT_CONNECT_HELPER }
   }
-  if (!viewer.isSigner && !viewer.isProposer) {
+  if (cannotStartTransaction(viewer)) {
     return {
       kind: 'active',
       action: 'manage',
@@ -170,7 +172,7 @@ const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
   if (!viewer.address) {
     return { ...base, action: 'connect', disabled: false, helper: REMOVE_GUARD_CONNECT_HELPER }
   }
-  if (!viewer.isSigner && !viewer.isProposer) {
+  if (cannotStartTransaction(viewer)) {
     return {
       ...base,
       action: 'remove-guard',
@@ -191,7 +193,7 @@ const resolveCancel = (operation: AllowlistScheduledChange['operation'], viewer:
   if (!viewer.address) {
     return { change, action: 'connect', disabled: false, helper: CANCEL_CONNECT_HELPER[change] }
   }
-  if (!viewer.isSigner && !viewer.isProposer) {
+  if (cannotStartTransaction(viewer)) {
     return {
       change,
       action: 'cancel',
@@ -213,7 +215,7 @@ const resolveReadyToApply = (
     return { ...base, action: 'connect', disabled: false, helper: APPLY_CONNECT_HELPER[operation] }
   }
 
-  const disabled = !viewer.isSigner && !viewer.isProposer
+  const disabled = cannotStartTransaction(viewer)
   const change = cancellableChangeOf(operation)
 
   if (!change) {

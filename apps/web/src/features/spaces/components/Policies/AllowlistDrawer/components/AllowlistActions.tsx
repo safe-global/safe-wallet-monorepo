@@ -32,7 +32,7 @@ export type AllowlistActionsProps = {
   onApply?: () => void
   /** Drops an expired request; without it the button stays disabled. */
   onDiscard?: () => void
-  /** Opens the cancel flow of a requested change; without it the button stays disabled. */
+  /** Opens the cancel flow of a requested change; without it the cancel is not offered. */
   onCancel?: () => void
   /** The disabled apply button's label while the delay runs, e.g. `Apply in 23 hours 59 minutes`. */
   applyLaterLabel?: string
@@ -54,7 +54,7 @@ const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: 
     <CancelChangeAction
       label={CANCEL_LABEL[cancel.change]}
       onClick={onCancel}
-      disabled={cancel.disabled || isLocked || !onCancel}
+      disabled={cancel.disabled || isLocked}
       hint={isLocked && !cancel.disabled ? CANCEL_LOCKED_HELPER[cancel.change] : cancel.helper}
     />
   )
@@ -95,11 +95,11 @@ const ApplyActions = ({ state, onApply, onCancel, isLocked }: ApplyProps): React
     hint={applyHint(state, isLocked)}
     disabled={state.disabled || isLocked || !onApply}
   >
-    {state.cancel && (
+    {state.cancel && onCancel && (
       <CancelChangeAction
         label={CANCEL_LABEL[state.cancel.change]}
         onClick={onCancel}
-        disabled={state.cancel.disabled || isLocked || !onCancel}
+        disabled={state.cancel.disabled || isLocked}
       />
     )}
   </PolicyDrawerActions>
@@ -119,8 +119,10 @@ const AllowlistActions = ({
   onReviewTransaction,
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
-  const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined =>
-    cancel && (
+  const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined => {
+    if (!cancel || (cancel.action === 'cancel' && !onCancel)) return undefined
+
+    return (
       <RequestedChangeCancel
         cancel={cancel}
         onConnectWallet={onConnectWallet}
@@ -128,6 +130,7 @@ const AllowlistActions = ({
         isLocked={isLocked}
       />
     )
+  }
 
   switch (state.action) {
     case 'connect':
@@ -188,11 +191,7 @@ const AllowlistActions = ({
       const cancel = renderCancel(state.cancel)
       if (transactionLink) return <CopyTransactionLink transactionLink={transactionLink}>{cancel}</CopyTransactionLink>
 
-      return cancel ? (
-        <DrawerFooter>
-          <div className="flex flex-col gap-2">{cancel}</div>
-        </DrawerFooter>
-      ) : null
+      return cancel ? <DrawerFooter>{cancel}</DrawerFooter> : null
     }
 
     case 'none':
