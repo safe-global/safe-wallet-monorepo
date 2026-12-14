@@ -47,6 +47,23 @@ export type ChainAssetsReport = {
   isRetrying?: boolean
 }
 
+export type ChainAssetsLoad = {
+  skip: boolean
+  isUnsupported: boolean
+  isDeployed: boolean
+  isLoading: boolean
+  hasBalances: boolean
+  hasError: boolean
+}
+
+export const toChainAssetsState = (load: ChainAssetsLoad): ChainAssetsState => {
+  if (load.skip) return 'pending'
+  if (load.isUnsupported) return 'unsupported'
+  if (!load.isDeployed) return 'inactive'
+  if (load.hasBalances && !load.isLoading) return 'ready'
+  return load.hasError ? 'error' : 'loading'
+}
+
 export const toAssetsKey = (chainId: string, address: string): string => `${chainId}:${address.toLowerCase()}`
 
 export const toAssetsSafes = (

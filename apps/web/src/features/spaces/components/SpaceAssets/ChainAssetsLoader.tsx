@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { useChain } from '@/hooks/useChains'
 import useSafeAssets from '../../hooks/useSafeAssets'
-import { toHoldings, type ChainAssetsReport } from './utils'
+import { toChainAssetsState, toHoldings, type ChainAssetsReport } from './utils'
 
 type ChainAssetsLoaderProps = {
   chainId: string
@@ -19,24 +19,22 @@ const ChainAssetsLoader = ({ chainId, address, skip, retryKey, onReport }: Chain
     useSafeAssets({ chainId, address, skip })
   const isTestnet = !!useChain(chainId)?.isTestnet
 
-  const state: ChainAssetsReport['state'] = skip
-    ? 'pending'
-    : isUnsupported
-      ? 'unsupported'
-      : !isDeployed
-        ? 'inactive'
-        : balances && !isLoading
-          ? 'ready'
-          : error
-            ? 'error'
-            : 'loading'
+  const state = toChainAssetsState({
+    skip,
+    isUnsupported,
+    isDeployed,
+    isLoading,
+    hasBalances: !!balances,
+    hasError: !!error,
+  })
 
   const holdings = useMemo(
     () => (state === 'ready' ? toHoldings(address, chainId, balances, protocols, isTestnet) : undefined),
     [state, address, chainId, balances, protocols, isTestnet],
   )
   const positionsFailed = state === 'ready' && !!positionsError
-  const isRetrying = (state === 'error' || positionsFailed) && isFetching
+  const canRetry = state === 'error' || positionsFailed
+  const isRetrying = canRetry && isFetching
 
   useEffect(() => {
     onReport(chainId, address, { state, holdings, isPartial: positionsFailed, isRetrying })
@@ -46,8 +44,8 @@ const ChainAssetsLoader = ({ chainId, address, skip, retryKey, onReport }: Chain
   useEffect(() => {
     if (handledRetryKey.current === retryKey) return
     handledRetryKey.current = retryKey
-    if (state === 'error' || positionsFailed) refetch()
-  }, [retryKey, state, positionsFailed, refetch])
+    if (canRetry) refetch()
+  }, [retryKey, canRetry, refetch])
 
   return null
 }

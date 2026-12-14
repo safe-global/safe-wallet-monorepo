@@ -10,6 +10,7 @@ import {
   NO_ASSETS_FILTERS,
   searchHoldings,
   summarizeHoldings,
+  toChainAssetsState,
   toAssetsSafes,
   toHoldings,
   toRowId,
@@ -55,6 +56,30 @@ const holding = ({ amount = '1', decimals = 18, ...overrides }: HoldingOverrides
   decimals,
   fiat: 1,
   ...overrides,
+})
+
+describe('toChainAssetsState', () => {
+  const loaded = {
+    skip: false,
+    isUnsupported: false,
+    isDeployed: true,
+    isLoading: false,
+    hasBalances: true,
+    hasError: false,
+  }
+
+  it.each([
+    ['pending', { skip: true, isUnsupported: true }],
+    ['unsupported', { isUnsupported: true, isDeployed: false }],
+    ['inactive', { isDeployed: false }],
+    ['ready', { hasError: true }],
+    ['loading', { isLoading: true }],
+    ['error', { hasBalances: false, hasError: true }],
+    ['error', { hasBalances: false, isLoading: true, hasError: true }],
+    ['loading', { hasBalances: false }],
+  ] as const)('is %s for %o', (expected, load) => {
+    expect(toChainAssetsState({ ...loaded, ...load })).toBe(expected)
+  })
 })
 
 describe('toAssetsSafes', () => {
