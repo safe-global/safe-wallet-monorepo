@@ -30,12 +30,16 @@ const alertVariant: Record<NotificationVariant, 'success' | 'info' | 'warning' |
   error: 'destructive',
 }
 
+type NotificationLinkSource = 'toast' | 'notification_center'
+
 export const NotificationLink = ({
   link,
   onClick,
+  source,
 }: {
   link: Notification['link']
   onClick: (_: Event | SyntheticEvent) => void
+  source: NotificationLinkSource
 }): ReactElement | null => {
   if (!link) {
     return null
@@ -78,7 +82,7 @@ export const NotificationLink = ({
   return (
     <Track {...OVERVIEW_EVENTS.NOTIFICATION_INTERACTION} label={link.title} as="span">
       {'track' in link && link.track ? (
-        <Track {...link.track.event} mixpanelParams={link.track.params} as="span">
+        <Track {...link.track.event} mixpanelParams={{ ...link.track.params, source }} as="span">
           {anchor}
         </Track>
       ) : (
@@ -184,7 +188,7 @@ const Toast = ({
               <pre>{detailedMessage}</pre>
             </details>
           )}
-          <NotificationLink link={link} onClick={handleManualClose} />
+          <NotificationLink link={link} onClick={handleManualClose} source="toast" />
         </AlertDescription>
       )}
     </Alert>

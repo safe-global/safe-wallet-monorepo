@@ -90,7 +90,7 @@ describe('Notifications', () => {
     expect(screen.getByText('Awaiting confirmations')).toBeInTheDocument()
   })
 
-  it('tracks the event of a link once on click, next to the notification interaction', () => {
+  it('tracks the event of a link once on click with the toast source, next to the notification interaction', () => {
     mockTrackEvent.mockClear()
     const params = { workspace_id: faker.string.uuid(), transactions: 1 }
     renderNotifications(
@@ -106,7 +106,10 @@ describe('Notifications', () => {
     fireEvent.click(screen.getByText('View transactions'))
 
     expect(mockTrackEvent).toHaveBeenCalledTimes(2)
-    expect(mockTrackEvent).toHaveBeenCalledWith(SPACE_EVENTS.QUEUE_NOTIFICATION_CLICKED, params)
+    expect(mockTrackEvent).toHaveBeenCalledWith(SPACE_EVENTS.QUEUE_NOTIFICATION_CLICKED, {
+      ...params,
+      source: 'toast',
+    })
     expect(mockTrackEvent).toHaveBeenCalledWith(
       { ...OVERVIEW_EVENTS.NOTIFICATION_INTERACTION, label: 'View transactions' },
       undefined,

@@ -2,9 +2,13 @@ import { createSelector, createSlice, type PayloadAction } from '@reduxjs/toolki
 import type { AppThunk, RootState } from '@/store'
 import type { LinkProps } from 'next/link'
 import type { ReactNode } from 'react'
-import type { AnalyticsEvent } from '@/services/analytics/types'
 
 export type AlertColor = 'success' | 'info' | 'warning' | 'error'
+
+type NotificationLinkTracking = {
+  event: { category: string; action: string; label?: string | number | boolean | null }
+  params?: Record<string, unknown>
+}
 
 export type Notification = {
   id: string
@@ -17,7 +21,7 @@ export type Notification = {
   isDismissed?: boolean
   isRead?: boolean
   link?:
-    | { href: LinkProps['href']; title: string; track?: { event: AnalyticsEvent; params?: Record<string, unknown> } }
+    | { href: LinkProps['href']; title: string; track?: NotificationLinkTracking }
     | { onClick: () => void; title: string }
   icon?: ReactNode
   onClose?: () => void
