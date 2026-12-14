@@ -15,7 +15,11 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import type { RootState } from '@/store'
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
-import type { ConfigurationRequestDto, LinkedTransactionDto } from '@/store/api/gateway/spacePolicies'
+import type {
+  ConfigurationRequestDto,
+  ConfigurationRequestsUsageDto,
+  LinkedTransactionDto,
+} from '@/store/api/gateway/spacePolicies'
 import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
@@ -116,6 +120,7 @@ type ServeOptions = {
   active?: ActivePolicyDto[]
   pending?: SpacePoliciesGetPendingPoliciesV1ApiResponse
   requests?: ConfigurationRequestDto[]
+  usage?: ConfigurationRequestsUsageDto
 }
 
 /** Answers every CGW request the Policies page and the allowlist flows send for `workspace`. */
@@ -187,6 +192,9 @@ export const serveAllowlistWorkspace = (
     http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/active`, () => HttpResponse.json(options.active ?? [])),
     http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/pending`, () => HttpResponse.json(options.pending ?? [])),
     http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/requests`, () => HttpResponse.json(options.requests ?? [])),
+    http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/requests/usage`, () =>
+      HttpResponse.json(options.usage ?? { stored: 0, limit: 10_000 }),
+    ),
   )
 }
 

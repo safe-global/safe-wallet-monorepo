@@ -11,7 +11,11 @@ import {
   getEditReviewDescription,
   getEditSummaryTitle,
   getNextSignersText,
+  getRequestLimitReachedDescription,
   getUnknownFallbackHandlerDescription,
+  REQUEST_LIMIT_ERROR_DESCRIPTION,
+  REQUEST_LIMIT_ERROR_TITLE,
+  REQUEST_LIMIT_REACHED_TITLE,
   UNKNOWN_FALLBACK_HANDLER_TITLE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
@@ -38,6 +42,7 @@ import { joinNames, spenderDisplayName } from '../../SpendingLimitFlow/Summary/d
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
+import { useAllowlistRequestLimit } from '../hooks/useAllowlistRequestLimit'
 import { useContinueWithRequests } from '../../hooks/useContinueWithRequests'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
@@ -69,7 +74,8 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
   const installedGuard = hasInstalledGuard ? guardState.guardAddress : undefined
   const delaySeconds = usePolicyGuardDelay(chainId ?? '', installedGuard)
 
-  const handleSubmit = useContinueWithRequests(requests)
+  const requestLimit = useAllowlistRequestLimit()
+  const handleSubmit = useContinueWithRequests(requestLimit.status === 'available' ? requests : undefined)
 
   const selected = findSafeAccount(accounts, scope?.scopeKey)
 
@@ -139,6 +145,24 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
           title={getEditSummaryTitle(getAllowlistSafeLabel(selected))}
           description={getEditReviewDescription(formatPolicyChangeDelayAdjective(delaySeconds))}
           details={EDIT_SUMMARY_DETAILS}
+        />
+      )}
+
+      {requestLimit.status === 'reached' && (
+        <StatusAlert
+          tone="error"
+          title={REQUEST_LIMIT_REACHED_TITLE}
+          description={getRequestLimitReachedDescription(requestLimit.limit)}
+          data-testid="allowlist-request-limit-reached"
+        />
+      )}
+
+      {requestLimit.status === 'error' && (
+        <StatusAlert
+          tone="error"
+          title={REQUEST_LIMIT_ERROR_TITLE}
+          description={REQUEST_LIMIT_ERROR_DESCRIPTION}
+          data-testid="allowlist-request-limit-error"
         />
       )}
 

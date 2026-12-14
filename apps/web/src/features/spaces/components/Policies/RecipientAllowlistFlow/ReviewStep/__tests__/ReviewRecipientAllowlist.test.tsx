@@ -31,6 +31,7 @@ import { mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
 import { groupSafeAccounts } from '../../../SafeAccountSelector/utils'
 import { useRecipientAllowlistSafeAccounts } from '../../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../../hooks/useGuardStatus'
+import { useAllowlistRequestLimit } from '../../hooks/useAllowlistRequestLimit'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
@@ -72,6 +73,7 @@ jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({
 }))
 jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
 jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
+jest.mock('../../hooks/useAllowlistRequestLimit', () => ({ useAllowlistRequestLimit: jest.fn() }))
 jest.mock('../../hooks/useHeldTokenAddresses')
 jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   __esModule: true,
@@ -227,6 +229,7 @@ const actionLabels = () => screen.getAllByTestId('action-item').map((item) => it
 
 beforeEach(() => {
   jest.clearAllMocks()
+  jest.mocked(useAllowlistRequestLimit).mockReturnValue({ status: 'available' })
   mockGuardDelay()
   mockOwners([WALLET, TOM, PRIYA])
   mockWallet({ address: WALLET })
@@ -676,6 +679,44 @@ describe('ReviewRecipientAllowlist', () => {
     renderReview()
 
     expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(false)
+  })
+
+  describe('at the Workspace limit of stored requests', () => {
+    it('should, when the Workspace has reached it, say so with its limit and keep the submit disabled', () => {
+      jest.mocked(useAllowlistRequestLimit).mockReturnValue({ status: 'reached', limit: 10_000 })
+      built({ status: 'none' })
+      renderReview()
+
+      fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+
+      expect(screen.getByTestId('allowlist-request-limit-reached')).toHaveTextContent(
+        'This Workspace has reached its limit of allowlist changesA Workspace can store up to 10,000 allowlist changes.',
+      )
+      expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(true)
+      expect(onNext).not.toHaveBeenCalled()
+    })
+
+    it('should, when the limit cannot be checked, say so and keep the submit disabled', () => {
+      jest.mocked(useAllowlistRequestLimit).mockReturnValue({ status: 'error' })
+      built({ status: 'none' })
+      renderReview()
+
+      fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+
+      expect(screen.getByTestId('allowlist-request-limit-error')).toBeInTheDocument()
+      expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(true)
+      expect(onNext).not.toHaveBeenCalled()
+    })
+
+    it('should, while the limit is being checked, keep the submit disabled without an alert', () => {
+      jest.mocked(useAllowlistRequestLimit).mockReturnValue({ status: 'loading' })
+      built({ status: 'none' })
+      renderReview()
+
+      expect(setIsSubmitDisabled).toHaveBeenLastCalledWith(true)
+      expect(screen.queryByTestId('allowlist-request-limit-reached')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('allowlist-request-limit-error')).not.toBeInTheDocument()
+    })
   })
 
   it('resets the disabled submit on unmount', () => {
