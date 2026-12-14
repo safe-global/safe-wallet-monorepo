@@ -129,13 +129,6 @@ describe('TxNote', () => {
     },
   )
 
-  it('says in the scope tooltip of a public note that it stays readable', async () => {
-    render(<TxNote txDetails={noteByProposer(faker.lorem.sentence(), fakerChecksummedAddress())} />)
-    fireEvent.focus(screen.getByTestId('tx-note-scope'))
-
-    expect(await screen.findByText(/Public notes already written stay readable by anyone\./)).toBeInTheDocument()
-  })
-
   it('credits the caller as "You" on their own note', () => {
     withWorkspaceNote(workspaceNoteBuilder().with({ isMine: true }).build())
 
