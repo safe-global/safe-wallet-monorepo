@@ -1,6 +1,6 @@
 import { AbiCoder, getAddress } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PendingPolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { AllowlistPolicyData, PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { applyAllowlistRequest } from '../applyAllowlistRequest'
 
@@ -36,33 +36,36 @@ const resolveToken = (tokenAddress: string): PolicyTokenInfo =>
 const encode = (entries: Array<[string, number]>): string =>
   AbiCoder.defaultAbiCoder().encode(['tuple(address recipient, uint8 permission)[]'], [entries])
 
-const allow = (target: string, recipients: string[]): PolicyConfigurationDto => ({
+const allow = (target: string, recipients: string[]): PendingPolicyConfigurationDto => ({
   target,
   selector: ERC20_TRANSFER_SELECTOR,
   operation: 0,
   policy: ERC20_POLICY,
   data: encode(recipients.map((recipient) => [recipient, 2])),
+  tokenMetadata: null,
 })
 
-const revoke = (target: string, recipients: string[]): PolicyConfigurationDto => ({
+const revoke = (target: string, recipients: string[]): PendingPolicyConfigurationDto => ({
   ...allow(target, []),
   data: encode(recipients.map((recipient) => [recipient, 0])),
 })
 
-const unbind = (target: string, selector: string): PolicyConfigurationDto => ({
+const unbind = (target: string, selector: string): PendingPolicyConfigurationDto => ({
   target,
   selector,
   operation: 0,
   policy: ZERO_ADDRESS,
   data: '0x',
+  tokenMetadata: null,
 })
 
-const allowNative = (recipient: string): PolicyConfigurationDto => ({
+const allowNative = (recipient: string): PendingPolicyConfigurationDto => ({
   target: recipient,
   selector: NATIVE_TRANSFER_SELECTOR,
   operation: 0,
   policy: NATIVE_POLICY,
   data: '0x',
+  tokenMetadata: null,
 })
 
 const always = (account: string) => ({ account, permission: 'ALWAYS' as const })

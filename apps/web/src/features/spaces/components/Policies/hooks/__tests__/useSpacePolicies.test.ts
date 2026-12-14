@@ -104,6 +104,7 @@ const mockQueuedGuardSetup = (
         ['tuple(address recipient, uint8 permission)[]'],
         [[[faker.finance.ethereumAddress(), 2]]],
       ),
+      tokenMetadata: null,
     },
   ],
   transaction: {
@@ -134,11 +135,13 @@ const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'dela
         ['tuple(address recipient, uint8 permission)[]'],
         [[[faker.finance.ethereumAddress(), 2]]],
       ),
+      tokenMetadata: null,
     },
   ],
   readyAt: null,
   expiresAt: null,
   createdAt: null,
+  requestedAt: null,
   transaction: {
     safeTxHash: faker.string.hexadecimal({ length: 64 }),
     nonce: 3,

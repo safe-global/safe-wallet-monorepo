@@ -24,12 +24,6 @@ import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
 import { toAllowlistChangeId } from './mapAllowlists'
 
-// Drop once CGW's `requestedAt` is in the generated types.
-type PendingDelayedGuardRequestDto = PendingDelayedGuardPoliciesDto & {
-  /** Unix seconds requestConfiguration executed on chain; null until it does. */
-  requestedAt?: number | null
-}
-
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
   operation: 'create' | 'update' | 'remove'
@@ -74,7 +68,7 @@ export const toAllowlistData = (
  * requested and waiting for, past or out of its apply window. Drafts have no transaction to show.
  */
 export const mapDelayedGuardRequest = (
-  dto: PendingDelayedGuardRequestDto,
+  dto: PendingDelayedGuardPoliciesDto,
   { operation, resolveToken }: MapOptions,
 ): ActiveAllowlistPolicy | QueuedAllowlistPolicy | undefined => {
   if (!dto.guard || !dto.configurations) return undefined

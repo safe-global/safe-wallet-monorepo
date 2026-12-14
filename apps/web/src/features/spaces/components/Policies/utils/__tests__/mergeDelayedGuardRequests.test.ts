@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker'
 import { AbiCoder, getAddress } from 'ethers'
 import type {
   PendingDelayedGuardPoliciesDto,
-  PolicyConfigurationDto,
+  PendingPolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -40,16 +40,18 @@ const makeRequest = (
       operation: 0,
       policy: faker.finance.ethereumAddress(),
       data: encodeErc20TransferPolicyData([faker.finance.ethereumAddress()]),
+      tokenMetadata: null,
     },
   ],
   readyAt: 1_800_000_000,
   expiresAt: 1_800_604_800,
   transaction: null,
   createdAt: null,
+  requestedAt: null,
   ...overrides,
 })
 
-const removalConfiguration = (safeAddress: string, policy: string): PolicyConfigurationDto => ({
+const removalConfiguration = (safeAddress: string, policy: string): PendingPolicyConfigurationDto => ({
   target: safeAddress,
   selector: '0xe19a9dd9',
   operation: 0,
@@ -79,6 +81,7 @@ describe('mergeDelayedGuardRequests', () => {
           operation: 0,
           policy: faker.finance.ethereumAddress(),
           data: encodeErc20TransferPolicyData([recipient]),
+          tokenMetadata: null,
         },
       ],
     })
@@ -165,7 +168,7 @@ describe('mergeDelayedGuardRequests', () => {
         { tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] },
         { tokenAddress: ZERO_ADDRESS, recipients: [faker.finance.ethereumAddress()] },
       ],
-    })
+    }).map((configuration) => ({ ...configuration, tokenMetadata: null }))
     const request = makeRequest(live.safe, { configurations })
 
     const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
@@ -253,6 +256,7 @@ describe('mergeDelayedGuardRequests', () => {
             ['tuple(address recipient, uint8 permission)[]'],
             [usdc.recipients.slice(1).map(({ account }) => [account, 0])],
           ),
+          tokenMetadata: null,
         },
         {
           target: usdc.token.address,
@@ -260,6 +264,7 @@ describe('mergeDelayedGuardRequests', () => {
           operation: 0,
           policy: '0x0000000000000000000000000000000000000000',
           data: '0x',
+          tokenMetadata: null,
         },
       ],
     })

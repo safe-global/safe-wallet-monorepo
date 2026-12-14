@@ -1805,7 +1805,7 @@ export type CreatePolicyConfigurationRequestResponse = {
   root: string
 }
 export type PolicyConfigurationRequestErrorResponse = {
-  /** Stable identifier of why the Safe transaction does not prove the request. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract). */
+  /** Stable identifier of why the request is rejected. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract). */
   code?:
     | 'TRANSACTION_UNKNOWN'
     | 'TRANSACTION_SUPERSEDED'
@@ -1814,6 +1814,8 @@ export type PolicyConfigurationRequestErrorResponse = {
     | 'NOT_SAFE_GUARD'
     | 'ROOT_NOT_PENDING'
     | 'NOT_SIGNED'
+    | 'ROOT_ON_CHAIN'
+    | 'ROOT_QUEUED'
   /** Human-readable description of the error. Informational only; do not parse. */
   message: string
   statusCode: number
@@ -2161,6 +2163,29 @@ export type PendingGuardInstallationDto = {
   )[]
   transaction: PendingTransactionDto
 }
+export type PendingPolicyConfigurationDto = {
+  /** Contract the guarded call targets */
+  target: string
+  /** 4-byte function selector */
+  selector: string
+  /** 0 = CALL, 1 = DELEGATECALL */
+  operation: 0 | 1
+  /** Policy contract to bind. The zero address removes the policy of this access. */
+  policy: string
+  /** Policy payload, abi-encoded as passed to the guard. At most 64 KiB (65,536 bytes). */
+  data: string
+  /** Metadata of `target` for an ERC20 transfer allowlist; null for any other configuration, or when the token could not be resolved */
+  tokenMetadata:
+    | (
+        | ({
+            type: 'NATIVE_TOKEN'
+          } & NativeTokenMetadataDto)
+        | ({
+            type: 'ERC20'
+          } & Erc20TokenMetadataDto)
+      )
+    | null
+}
 export type PendingImmediateGuardPoliciesDto = {
   kind: 'immediate-guard-policies'
   status: 'in-signing' | 'ready'
@@ -2169,7 +2194,7 @@ export type PendingImmediateGuardPoliciesDto = {
   /** The SafePolicyGuard the policies are bound on */
   guard: string
   /** The configurations configureImmediately binds */
-  configurations: PolicyConfigurationDto[]
+  configurations: PendingPolicyConfigurationDto[]
   transaction: PendingTransactionDto
 }
 export type PendingDelayedGuardPoliciesDto = {
@@ -2189,7 +2214,9 @@ export type PendingDelayedGuardPoliciesDto = {
   /** keccak256(abi.encode(Configuration[])) */
   root: string
   /** The configurations behind the root; null when CGW does not know them */
-  configurations: PolicyConfigurationDto[] | null
+  configurations: PendingPolicyConfigurationDto[] | null
+  /** Unix seconds of the block requestConfiguration executed in; null until the root is requested on-chain, or when the request was not indexed */
+  requestedAt: number | null
   /** Unix seconds applyConfiguration is valid from; null until the root is requested on-chain */
   readyAt: number | null
   /** Unix seconds the application window closes; null until the root is requested on-chain */

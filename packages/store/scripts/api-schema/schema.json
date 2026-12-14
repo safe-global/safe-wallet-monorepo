@@ -826,16 +826,6 @@
               "example": true,
               "type": "boolean"
             }
-          },
-          {
-            "name": "sync",
-            "required": false,
-            "in": "query",
-            "description": "If true, waits for position data to be aggregated before responding (up to 30s)",
-            "schema": {
-              "example": false,
-              "type": "boolean"
-            }
           }
         ],
         "responses": {
@@ -873,16 +863,6 @@
             "description": "Wallet address (0x prefixed hex string)",
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "sync",
-            "required": false,
-            "in": "query",
-            "description": "If true, waits for position data to be aggregated before responding (up to 30s)",
-            "schema": {
-              "example": false,
-              "type": "boolean"
             }
           },
           {
@@ -4770,7 +4750,7 @@
     },
     "/v1/spaces/{spaceId}/chains/{chainId}/safes/{safeAddress}/policies/requests/{root}": {
       "delete": {
-        "description": "Deletes the configurations stored behind a root, in any state. A root already requested on-chain stays there until invalidated.",
+        "description": "Deletes the configurations stored behind a root that nothing can still apply: never requested, its request transaction rejected or replaced, or expired or invalidated on-chain.",
         "operationId": "policiesDeleteConfigurationRequestV1",
         "parameters": [
           {
@@ -4827,6 +4807,16 @@
           },
           "404": {
             "description": "No configuration request is stored for this root"
+          },
+          "409": {
+            "description": "The root is pending or applied on the policy guard (`ROOT_ON_CHAIN`), or requested by a transaction in the Safe's queue (`ROOT_QUEUED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyConfigurationRequestErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Invalid chain ID, Safe address or root"
@@ -8736,7 +8726,7 @@
   "info": {
     "title": "Safe Client Gateway",
     "description": "",
-    "version": "main-865a79c",
+    "version": "main-64c6663",
     "contact": {}
   },
   "tags": [],
@@ -16574,9 +16564,11 @@
               "NOT_REQUEST_CONFIGURATION",
               "NOT_SAFE_GUARD",
               "ROOT_NOT_PENDING",
-              "NOT_SIGNED"
+              "NOT_SIGNED",
+              "ROOT_ON_CHAIN",
+              "ROOT_QUEUED"
             ],
-            "description": "Stable identifier of why the Safe transaction does not prove the request. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract)."
+            "description": "Stable identifier of why the request is rejected. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract)."
           },
           "message": {
             "type": "string",
@@ -17581,6 +17573,63 @@
           "transaction"
         ]
       },
+      "PendingPolicyConfigurationDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Contract the guarded call targets"
+          },
+          "selector": {
+            "type": "string",
+            "description": "4-byte function selector",
+            "example": "0xa9059cbb"
+          },
+          "operation": {
+            "type": "number",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "0 = CALL, 1 = DELEGATECALL"
+          },
+          "policy": {
+            "type": "string",
+            "description": "Policy contract to bind. The zero address removes the policy of this access."
+          },
+          "data": {
+            "type": "string",
+            "description": "Policy payload, abi-encoded as passed to the guard. At most 64 KiB (65,536 bytes)."
+          },
+          "tokenMetadata": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeTokenMetadataDto"
+              },
+              {
+                "$ref": "#/components/schemas/Erc20TokenMetadataDto"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "NATIVE_TOKEN": "#/components/schemas/NativeTokenMetadataDto",
+                "ERC20": "#/components/schemas/Erc20TokenMetadataDto"
+              }
+            },
+            "nullable": true,
+            "description": "Metadata of `target` for an ERC20 transfer allowlist; null for any other configuration, or when the token could not be resolved"
+          }
+        },
+        "required": [
+          "target",
+          "selector",
+          "operation",
+          "policy",
+          "data",
+          "tokenMetadata"
+        ]
+      },
       "PendingImmediateGuardPoliciesDto": {
         "type": "object",
         "properties": {
@@ -17613,7 +17662,7 @@
             "description": "The configurations configureImmediately binds",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PolicyConfigurationDto"
+              "$ref": "#/components/schemas/PendingPolicyConfigurationDto"
             }
           },
           "transaction": {
@@ -17672,8 +17721,13 @@
             "description": "The configurations behind the root; null when CGW does not know them",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PolicyConfigurationDto"
+              "$ref": "#/components/schemas/PendingPolicyConfigurationDto"
             }
+          },
+          "requestedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "Unix seconds of the block requestConfiguration executed in; null until the root is requested on-chain, or when the request was not indexed"
           },
           "readyAt": {
             "type": "number",
@@ -17708,6 +17762,7 @@
           "guard",
           "root",
           "configurations",
+          "requestedAt",
           "readyAt",
           "expiresAt",
           "transaction",

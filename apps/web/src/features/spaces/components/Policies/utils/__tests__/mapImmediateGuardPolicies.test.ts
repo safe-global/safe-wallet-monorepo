@@ -21,6 +21,7 @@ const makeSetup = (overrides: Partial<PendingImmediateGuardPoliciesDto> = {}): P
       operation: 0,
       policy: faker.finance.ethereumAddress(),
       data: AbiCoder.defaultAbiCoder().encode(['tuple(address recipient, uint8 permission)[]'], [[[recipient, 2]]]),
+      tokenMetadata: null,
     },
   ],
   transaction: {
@@ -70,6 +71,7 @@ describe('mapImmediateGuardPolicies', () => {
       operation: 0 as const,
       policy: faker.finance.ethereumAddress(),
       data: '0x',
+      tokenMetadata: null,
     }
 
     const mapped = mapImmediateGuardPolicies(
@@ -89,6 +91,7 @@ describe('mapImmediateGuardPolicies', () => {
           operation: 0,
           policy: faker.finance.ethereumAddress(),
           data: '0x',
+          tokenMetadata: null,
         },
       ],
     })

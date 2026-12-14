@@ -493,6 +493,7 @@ const queuedSetup: SpacePoliciesGetPendingPoliciesV1ApiResponse = [
         operation: 0,
         policy: POLICY_GUARD,
         data: AbiCoder.defaultAbiCoder().encode(['tuple(address recipient, uint8 permission)[]'], [[[PAYROLL, 2]]]),
+        tokenMetadata: null,
       },
     ],
     transaction: {
