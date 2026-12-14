@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import {
   TableBody,
@@ -202,7 +202,21 @@ export default function SafeAccountsTable({
   // default; the hover rename pencil is otherwise only for the navigable welcome/workspace tables. The
   // "Manage my account list" modal opts back in via `allowRenameInDialog`.
   const canRename = allowRenameInDialog || !selection
-  const onRename = canRename ? (line: AccountLine) => setRenameTarget(toRenameTarget(line)) : undefined
+  const hasSelection = Boolean(selection)
+
+  // Rows are memoized: give them callbacks with one identity that read the latest `selection` via a ref.
+  const selectionRef = useRef(selection)
+  selectionRef.current = selection
+  const handleSelectToggle = useCallback(
+    (line: AccountLine, next: boolean) => selectionRef.current?.onToggle(line, next),
+    [],
+  )
+  const handleToggleExpand = useCallback(
+    (line: AccountLine) => setExpanded((prev) => toggleExpanded(prev, line.key)),
+    [],
+  )
+  const handleRename = useCallback((line: AccountLine) => setRenameTarget(toRenameTarget(line)), [])
+  const onRename = canRename ? handleRename : undefined
   const { scope: renameScope } = useAddressBookWriteScope(renameTarget?.address, renameTarget?.chainIds ?? [])
 
   const visibleColumns = useMemo(() => {
@@ -210,9 +224,9 @@ export default function SafeAccountsTable({
     const withActions = actionsWidth ? base.map((c) => (c.id === 'actions' ? { ...c, width: actionsWidth } : c)) : base
     // Reorder mode adds no column: the drag handle floats in the Name cell's left gutter, so the
     // table keeps the same width as the other sort modes (no differential horizontal scrollbar).
-    if (selection) return [SELECT_COLUMN, ...withActions]
+    if (hasSelection) return [SELECT_COLUMN, ...withActions]
     return withActions
-  }, [columns, actionsWidth, selection])
+  }, [columns, actionsWidth, hasSelection])
 
   const minWidth = useMemo(
     () => visibleColumns.reduce((sum, column) => sum + parseInt(column.width ?? '0', 10), 0),
@@ -263,8 +277,6 @@ export default function SafeAccountsTable({
 
   const handleSort = (column: SafeSortColumn) =>
     setSort({ orderBy: column, order: sort.orderBy === column && sort.order === 'asc' ? 'desc' : 'asc' })
-
-  const toggle = (key: string) => setExpanded((prev) => toggleExpanded(prev, key))
 
   if (items.length === 0) return null
 
@@ -353,7 +365,7 @@ export default function SafeAccountsTable({
               onRename={onRename}
               onLinkClick={onLinkClick}
               getCheckbox={selection ? (group, line) => getRowCheckbox(group, line, selection) : undefined}
-              onSelectToggle={selection ? (line, next) => selection.onToggle(line, next) : undefined}
+              onSelectToggle={selection ? handleSelectToggle : undefined}
               onReorder={handleReorder}
               onOverviewsLoaded={handleOverviewsLoaded}
             />
@@ -379,8 +391,8 @@ export default function SafeAccountsTable({
                     renderName={renderName}
                     onRename={onRename}
                     checkbox={selection ? getRowCheckbox(group, line, selection) : undefined}
-                    onSelectToggle={selection ? (next) => selection.onToggle(line, next) : undefined}
-                    onToggle={line.expandable ? () => toggle(groupKey) : undefined}
+                    onSelectToggle={selection ? handleSelectToggle : undefined}
+                    onToggle={line.expandable ? handleToggleExpand : undefined}
                     onLinkClick={onLinkClick}
                     showDivider={!embedded && index < lines.length - 1 && lines[index + 1].groupKey !== groupKey}
                     onOverviewsLoaded={handleOverviewsLoaded}

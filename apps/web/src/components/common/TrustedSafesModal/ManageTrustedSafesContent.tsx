@@ -43,7 +43,8 @@ interface ManageTrustedSafesContentProps {
  */
 const ManageTrustedSafesContent = ({ modal, secondaryLabel, onSecondary, onSaved }: ManageTrustedSafesContentProps) => {
   const {
-    availableItems,
+    visibleItems,
+    selectedAddresses,
     pendingConfirmation,
     pendingSelectAllConfirmation,
     similarAddressesForSelectAll,
@@ -93,23 +94,25 @@ const ManageTrustedSafesContent = ({ modal, secondaryLabel, onSecondary, onSaved
   const canReorder = !searchQuery
 
   const pendingItem = pendingConfirmation
-    ? availableItems.find((s) => s.address.toLowerCase() === pendingConfirmation)
+    ? visibleItems.find((s) => s.address.toLowerCase() === pendingConfirmation)
     : null
 
-  // availableItems already reflects the search filter and selection overlay from the hook.
-  const items: AllSafeItems = availableItems
+  const items: AllSafeItems = visibleItems
 
   const selectedKeys = useMemo(() => {
     const keys = new Set<string>()
-    for (const item of availableItems) {
-      if (isSelectableMultiChainSafe(item)) {
-        if (item.isSelected) item.safes.forEach((safe) => keys.add(`${safe.chainId}:${safe.address}`))
-      } else if (item.isSelected) {
-        keys.add(`${item.chainId}:${item.address}`)
-      }
+    for (const item of visibleItems) {
+      if (!selectedAddresses.has(item.address.toLowerCase())) continue
+      const leaves = isSelectableMultiChainSafe(item) ? item.safes : [item]
+      leaves.forEach((safe) => keys.add(`${safe.chainId}:${safe.address}`))
     }
     return keys
-  }, [availableItems])
+  }, [visibleItems, selectedAddresses])
+
+  const selection = useMemo(
+    () => ({ selectedKeys, onToggle: (line: AccountLine) => toggleSelection(line.address) }),
+    [selectedKeys, toggleSelection],
+  )
 
   const someSelected = selectedCount > 0
 
@@ -183,10 +186,7 @@ const ManageTrustedSafesContent = ({ modal, secondaryLabel, onSecondary, onSaved
               allowRenameInDialog
               // Column sorting is only offered in Name mode; Last visited / Manual own the order.
               sortableColumns={orderBy === OrderByOption.NAME}
-              selection={{
-                selectedKeys,
-                onToggle: (line: AccountLine) => toggleSelection(line.address),
-              }}
+              selection={selection}
               reorder={canReorder ? { onReorder: saveManualOrder } : undefined}
             />
           </div>

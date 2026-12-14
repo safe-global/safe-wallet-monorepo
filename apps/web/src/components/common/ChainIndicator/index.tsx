@@ -32,7 +32,7 @@ const fallbackChainConfig = {
   chainLogoUri: null,
 }
 
-const ChainIndicator = ({
+const ChainIndicatorForChain = ({
   chainId,
   fiatValue,
   className,
@@ -42,11 +42,9 @@ const ChainIndicator = ({
   responsive = false,
   onlyLogo = false,
   imageSize = 24,
-}: ChainIndicatorProps): ReactElement | null => {
-  const currentChainId = useChainId()
-  const id = chainId || currentChainId
+}: ChainIndicatorProps & { chainId: string }): ReactElement | null => {
   const { configs: chains } = useChains()
-  const chainConfig = useChain(id) || (showUnknown ? fallbackChainConfig : null)
+  const chainConfig = useChain(chainId) || (showUnknown ? fallbackChainConfig : null)
   const noChains = chains.length === 0
 
   const style = useMemo(() => {
@@ -104,5 +102,18 @@ const ChainIndicator = ({
     </span>
   ) : null
 }
+
+const ChainIndicatorForCurrentChain = (props: ChainIndicatorProps): ReactElement | null => {
+  const currentChainId = useChainId()
+  return <ChainIndicatorForChain {...props} chainId={currentChainId} />
+}
+
+// Resolving the current chain is costly (it parses the URL), so skip it when the caller names the chain.
+const ChainIndicator = (props: ChainIndicatorProps): ReactElement | null =>
+  props.chainId ? (
+    <ChainIndicatorForChain {...props} chainId={props.chainId} />
+  ) : (
+    <ChainIndicatorForCurrentChain {...props} />
+  )
 
 export default ChainIndicator

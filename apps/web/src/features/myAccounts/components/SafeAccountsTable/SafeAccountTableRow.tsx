@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type MouseEvent, type ReactNode } from 'react'
+import { memo, useCallback, useMemo, type MouseEvent, type ReactNode } from 'react'
 import type { DraggableProvidedDraggableProps, DraggableProvidedDragHandleProps } from '@hello-pangea/dnd'
 import type { LinkProps } from 'next/link'
 import { useRouter } from 'next/router'
@@ -54,8 +54,9 @@ type SafeAccountTableRowProps = {
   onRename?: (line: AccountLine) => void
   /** When set, a leading checkbox cell is rendered in selection mode. */
   checkbox?: RowCheckbox
-  onSelectToggle?: (nextChecked: boolean) => void
-  onToggle?: () => void
+  onSelectToggle?: (line: AccountLine, nextChecked: boolean) => void
+  /** Expands or collapses a group row's per-chain children. */
+  onToggle?: (line: AccountLine) => void
   onLinkClick?: (line: AccountLine) => void
   /** Drag-and-drop wiring from @hello-pangea/dnd — set only on the draggable parent row. */
   dragHandleProps?: DraggableProvidedDragHandleProps | null
@@ -361,6 +362,8 @@ const SafeAccountTableRow = ({
   onOverviewsLoaded,
 }: SafeAccountTableRowProps) => {
   const router = useRouter()
+  const handleSelectToggle = onSelectToggle ? (next: boolean) => onSelectToggle(line, next) : undefined
+  const handleToggle = onToggle ? () => onToggle(line) : undefined
 
   // A group parent covers its per-chain safes, a single/child its own. Children don't fetch — the
   // parent already loaded them (enabled = variant !== 'child').
@@ -391,7 +394,7 @@ const SafeAccountTableRow = ({
 
   const handleRowClick = (event: MouseEvent<HTMLElement>) => {
     if ((event.target as HTMLElement).closest('a, button, [role="button"]')) return
-    if (line.expandable) onToggle?.()
+    if (line.expandable) handleToggle?.()
     else if (line.href != null) {
       onLinkClick?.(line)
       router.push(line.href)
@@ -412,7 +415,7 @@ const SafeAccountTableRow = ({
       // Per-chain child rows can't be renamed on their own — only the whole safe (single/group).
       onRename={onRename && line.variant !== 'child' ? () => onRename(line) : undefined}
       disableLink={Boolean(checkbox)}
-      onToggle={onToggle}
+      onToggle={handleToggle}
       onLinkClick={onLinkClick ? () => onLinkClick(line) : undefined}
     />
   )
@@ -438,7 +441,9 @@ const SafeAccountTableRow = ({
         isDragging && 'rounded-xl bg-[var(--color-background-paper)] shadow-md',
       )}
       tabIndex={-1}
-      onClick={rowSelectable ? () => onSelectToggle?.(!checkbox?.checked) : rowNavigable ? handleRowClick : undefined}
+      onClick={
+        rowSelectable ? () => handleSelectToggle?.(!checkbox?.checked) : rowNavigable ? handleRowClick : undefined
+      }
     >
       {columns.map((column, index) => (
         <RowCell
@@ -450,7 +455,7 @@ const SafeAccountTableRow = ({
           nameCell={nameCell}
           nameOverflows={Boolean(renderName)}
           checkbox={checkbox}
-          onSelectToggle={onSelectToggle}
+          onSelectToggle={handleSelectToggle}
           renderActions={renderActions}
           dragHandleProps={dragHandleProps}
         />
@@ -459,4 +464,22 @@ const SafeAccountTableRow = ({
   )
 }
 
-export default SafeAccountTableRow
+const isSameCheckbox = (prev?: RowCheckbox, next?: RowCheckbox): boolean =>
+  prev === next ||
+  (prev !== undefined &&
+    next !== undefined &&
+    prev.checked === next.checked &&
+    prev.indeterminate === next.indeterminate &&
+    prev.disabled === next.disabled &&
+    prev.ariaLabel === next.ariaLabel)
+
+// The table rebuilds each row's checkbox object on every selection change; compare it by value so
+// only the rows whose checkbox actually changed re-render. Every other prop is compared by identity.
+const areRowPropsEqual = (prev: SafeAccountTableRowProps, next: SafeAccountTableRowProps): boolean => {
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof SafeAccountTableRowProps>
+  return [...keys].every((key) =>
+    key === 'checkbox' ? isSameCheckbox(prev.checkbox, next.checkbox) : Object.is(prev[key], next[key]),
+  )
+}
+
+export default memo(SafeAccountTableRow, areRowPropsEqual)
