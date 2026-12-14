@@ -1,6 +1,7 @@
 import uniqueId from 'lodash/uniqueId'
 import type { AllowlistEntry } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
+import type { WithConfigurationRequests } from '../hooks/useContinueWithRequests'
 
 /** A token as its chip and the review show it, so one no token list names keeps its symbol and logo. */
 export type AllowlistToken = { address: string; symbol: string; logoUri?: string }
@@ -32,10 +33,11 @@ export const createDefaultAllowlistValues = (): RecipientAllowlistFormValues => 
   entries: [createAllowlistEntry()],
 })
 
-export type RecipientAllowlistFlowData = RecipientAllowlistFormValues & {
-  rules: AllowlistRule[]
-  /** The live allowlist being edited; its presence means edit mode. */
-  baseline?: AllowlistEntry[]
-  /** The guard holding the live allowlist's rules. */
-  baselineGuard?: string
-}
+export type RecipientAllowlistFlowData = RecipientAllowlistFormValues &
+  WithConfigurationRequests & {
+    rules: AllowlistRule[]
+    /** The live allowlist being edited; its presence means edit mode. */
+    baseline?: AllowlistEntry[]
+    /** The guard holding the live allowlist's rules. */
+    baselineGuard?: string
+  }

@@ -36,7 +36,3 @@ export const WORKSPACE_ADDRESS_BOOK_FALLBACK_LABEL = 'the Workspace address book
 export const getWorkspaceAddressBookLabel = (spaceName: string): string => `${spaceName} address book`
 
 export const ADMIN_ONLY_RENAME_MESSAGE = 'Only Workspace admins can rename this account'
-
-export const ADMIN_ONLY_EDIT_CONTACT_MESSAGE = 'Only Workspace admins can edit contacts'
-
-export const ADMIN_ONLY_DELETE_CONTACT_MESSAGE = 'Only Workspace admins can delete contacts'

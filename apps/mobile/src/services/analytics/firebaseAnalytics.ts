@@ -116,9 +116,6 @@ export const trackScreenView = async (screenName: string, screenClass?: string):
   try {
     const analytics = getAnalytics()
 
-    // there is a bug in the type definition (screen_name & screen_class are correct here)
-    // https://github.com/invertase/react-native-firebase/pull/8687
-    // @ts-expect-error
     await logEvent(analytics, 'screen_view', {
       screen_name: screenName,
       screen_class: screenClass || screenName,

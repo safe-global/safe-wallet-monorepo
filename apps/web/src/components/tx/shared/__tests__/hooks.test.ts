@@ -372,7 +372,9 @@ describe('SignOrExecute hooks', () => {
       expect(id.txId).toBe('456')
     })
 
-    it('should sign a proposer tx and propose it with the proposer as sender', async () => {
+    it('signs a proposer tx and proposes it with the proposer as sender and the Workspace note', async () => {
+      const workspaceNote = workspaceNoteProposalBuilder().build()
+      mockGetWorkspaceNote.mockReturnValue(workspaceNote)
       const proposerWallet = {
         label: 'MetaMask',
         chainId: '1',
@@ -416,6 +418,7 @@ describe('SignOrExecute hooks', () => {
           sender: proposerWallet.address,
           safeTx: signedTx,
           origin: 'origin',
+          workspaceNote,
         }),
       )
       expect(txId).toBe('123')

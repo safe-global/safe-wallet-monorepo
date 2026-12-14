@@ -35,7 +35,12 @@ describe('useSpaceFeatureGrant', () => {
 
     const { result } = renderHook(() => useSpaceFeatureGrant(SPACE_ID, FEATURE))
 
-    expect(result.current).toEqual({ isGranted: true, isError: false, planName: state.plan.name })
+    expect(result.current).toEqual({
+      isGranted: true,
+      isError: false,
+      hasBillingSpace: true,
+      planName: state.plan.name,
+    })
     expect(mockUseSpaceEntitlements).toHaveBeenCalledWith(SPACE_ID)
   })
 
@@ -50,7 +55,7 @@ describe('useSpaceFeatureGrant', () => {
 
     const { result } = renderHook(() => useSpaceFeatureGrant(SPACE_ID, FEATURE))
 
-    expect(result.current).toEqual({ isGranted: false, isError: false, planName: undefined })
+    expect(result.current).toEqual({ isGranted: false, isError: false, hasBillingSpace: false, planName: undefined })
   })
 
   it.each([
@@ -61,7 +66,7 @@ describe('useSpaceFeatureGrant', () => {
 
     const { result } = renderHook(() => useSpaceFeatureGrant(SPACE_ID, FEATURE))
 
-    expect(result.current).toEqual({ isGranted: undefined, isError: false, planName: undefined })
+    expect(result.current).toEqual({ isGranted: undefined, isError: false, hasBillingSpace: true, planName: undefined })
   })
 
   it('reports the grant as unknown when the entitlements failed to load', () => {
@@ -69,6 +74,6 @@ describe('useSpaceFeatureGrant', () => {
 
     const { result } = renderHook(() => useSpaceFeatureGrant(SPACE_ID, FEATURE))
 
-    expect(result.current).toEqual({ isGranted: undefined, isError: true, planName: undefined })
+    expect(result.current).toEqual({ isGranted: undefined, isError: true, hasBillingSpace: true, planName: undefined })
   })
 })

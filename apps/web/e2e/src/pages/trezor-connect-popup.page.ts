@@ -1,51 +1,52 @@
 import { type Page, type Locator } from '@playwright/test'
 
 /**
- * Trezor Connect's popup on connect.trezor.io. Before a call reaches the device, the popup asks for analytics consent
- * (once per browser context), for the device, for permissions, and to export a bundle of addresses. Then it closes,
- * or it waits for the user on the device.
+ * Trezor Suite Web, which Trezor Connect opens in a popup on suite.trezor.io for each call. Before a call reaches the
+ * device, Suite asks for analytics consent and whether the device was used before (once per browser context), then
+ * for the wallet's permissions. It closes on its own after a call that the device approves, and shows the addresses
+ * that it exported until the user closes it.
  */
 export class TrezorConnectPopup {
-  readonly analyticsConfirm: Locator
-  readonly deviceButton: Locator
-  readonly allowOnce: Locator
-  /** Asked before the popup reads a bundle of addresses, as the account picker's scan does */
-  readonly exportAddresses: Locator
-  readonly deviceInstructions: Locator
+  /** Confirms analytics consent, the wallet's permissions and the export of addresses */
+  readonly confirm: Locator
+  readonly usedBefore: Locator
+  readonly usedBeforeCheckbox: Locator
+  readonly continue: Locator
+  readonly exportedAccounts: Locator
+  readonly close: Locator
 
-  constructor(
-    private readonly popup: Page,
-    deviceLabel: string,
-  ) {
-    this.analyticsConfirm = popup.getByRole('button', { name: 'Confirm', exact: true })
-    this.deviceButton = popup.getByRole('button', { name: deviceLabel })
-    this.allowOnce = popup.getByRole('button', { name: 'Allow once for this session' })
-    this.exportAddresses = popup.getByRole('button', { name: 'Export', exact: true })
-    // The popup keeps a hidden copy of each view
-    this.deviceInstructions = popup.getByText('Follow instructions on your device').filter({ visible: true })
+  constructor(private readonly popup: Page) {
+    this.confirm = popup.getByRole('button', { name: 'Confirm', exact: true })
+    // The checkbox input is hidden behind its label
+    this.usedBefore = popup.getByText("Yes, I've used this Trezor before.", { exact: true })
+    this.usedBeforeCheckbox = popup.getByRole('checkbox', { name: "Yes, I've used this Trezor before." })
+    this.continue = popup.getByRole('button', { name: 'Continue', exact: true })
+    this.exportedAccounts = popup.getByRole('heading', { name: 'Accounts exported successfully' })
+    this.close = popup.getByRole('button', { name: 'Close', exact: true })
   }
 
-  /** Answers the popup's questions until it closes or hands over to the device. */
+  /** Answers the popup's questions until it closes. During a review on the device, it waits. */
   async answer(): Promise<void> {
-    const questions = [this.analyticsConfirm, this.deviceButton, this.allowOnce, this.exportAddresses]
-    const nextStep = questions
-      .reduce((step, question) => step.or(question), this.deviceInstructions)
-      .filter({ visible: true })
-      .first()
+    const nextStep = this.confirm.or(this.usedBefore).or(this.exportedAccounts).filter({ visible: true }).first()
     while (!this.popup.isClosed()) {
       try {
         await nextStep.waitFor()
-        if (await this.deviceInstructions.isVisible()) return
-        for (const question of questions) {
-          if (await question.isVisible()) {
-            await question.click()
-            break
-          }
-        }
+        await this.answerVisibleQuestion()
       } catch (error) {
-        // The popup closes on its own once a call that needs no device approval returns.
         if (!this.popup.isClosed()) throw error
       }
+    }
+  }
+
+  private async answerVisibleQuestion(): Promise<void> {
+    if (await this.confirm.isVisible()) {
+      await this.confirm.click()
+    } else if (await this.exportedAccounts.isVisible()) {
+      await this.close.click()
+    } else {
+      if (!(await this.usedBeforeCheckbox.isChecked())) await this.usedBefore.click()
+      await this.continue.click()
+      await this.usedBefore.waitFor({ state: 'hidden' })
     }
   }
 }

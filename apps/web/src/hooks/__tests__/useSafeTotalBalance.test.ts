@@ -56,7 +56,6 @@ describe('useSafeTotalBalance', () => {
     expect(result.current).toEqual({
       fiatTotal: VISIBLE_TOTAL,
       noAssets: false,
-      isSummaryEnabled: false,
       isError: false,
       refetch,
     })
@@ -76,7 +75,7 @@ describe('useSafeTotalBalance', () => {
 
     const { result } = renderHook(() => useSafeTotalBalance())
 
-    expect(result.current).toEqual({ fiatTotal, noAssets: false, isSummaryEnabled: true, isError: false, refetch })
+    expect(result.current).toEqual({ fiatTotal, noAssets: false, isError: false, refetch })
   })
 
   it('does not report no assets for a Safe holding only DeFi positions', () => {
@@ -114,7 +113,6 @@ describe('useSafeTotalBalance', () => {
     expect(result.current).toEqual({
       fiatTotal: undefined,
       noAssets: false,
-      isSummaryEnabled: true,
       isError: false,
       refetch,
     })

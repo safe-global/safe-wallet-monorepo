@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useGetSafeOverviewQuery } from '@/store/api/gateway'
+import { useIsWalletProposerOfSafe } from '../../hooks/useIsWalletProposerOfSafe'
 import { usePolicyDetailsBase, type PolicyDetailsBase } from '../../hooks/usePolicyDetailsBase'
 import { getAllowlistRowRecipients } from '../../utils/allowlistIslands'
 import {
@@ -9,11 +10,13 @@ import {
   isSpendingLimitPolicy,
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
+import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 
 const ENFORCED_BY = 'Safe policy contract'
 
 export type AllowlistDetailsContent = PolicyDetailsBase & {
+  viewer: Viewer
   overview: { enforcedBy: string }
   /** Counted per spender and token. */
   uncoveredSpendingLimitCount?: number
@@ -26,6 +29,7 @@ export const useAllowlistDetails = (policy: ActiveAllowlistPolicy, policies: Pol
   // A change's removed recipients are listed too, so they need names as well.
   const recipients = useMemo(() => getAllowlistRowRecipients(policy.data), [policy.data])
   const base = usePolicyDetailsBase(policy.safe, recipients)
+  const isProposer = useIsWalletProposerOfSafe(policy.safe, { skip: base.viewer.isSigner })
 
   const uncoveredSpendingLimitCount = useMemo(() => {
     if (policy.spendingLimitsCovered) return undefined
@@ -51,6 +55,7 @@ export const useAllowlistDetails = (policy: ActiveAllowlistPolicy, policies: Pol
 
   return {
     ...base,
+    viewer: { ...base.viewer, isProposer },
     overview: { enforcedBy: ENFORCED_BY },
     uncoveredSpendingLimitCount,
     signatures,

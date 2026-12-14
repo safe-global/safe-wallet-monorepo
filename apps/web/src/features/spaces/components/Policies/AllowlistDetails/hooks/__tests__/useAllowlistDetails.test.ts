@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useGetSafeOverviewQuery } from '@/store/api/gateway'
+import { useIsWalletProposerOfSafe } from '../../../hooks/useIsWalletProposerOfSafe'
 import { usePolicyDetailsBase } from '../../../hooks/usePolicyDetailsBase'
 import {
   mockActiveAllowlist,
@@ -19,11 +20,13 @@ import {
 import { useAllowlistDetails } from '../useAllowlistDetails'
 
 jest.mock('../../../hooks/usePolicyDetailsBase', () => ({ usePolicyDetailsBase: jest.fn() }))
+jest.mock('../../../hooks/useIsWalletProposerOfSafe', () => ({ useIsWalletProposerOfSafe: jest.fn() }))
 jest.mock('@/store/api/gateway', () => ({ useGetSafeOverviewQuery: jest.fn() }))
 
 const mockUseGetSafeOverviewQuery = useGetSafeOverviewQuery as jest.Mock
 
 const mockUsePolicyDetailsBase = usePolicyDetailsBase as jest.MockedFunction<typeof usePolicyDetailsBase>
+const mockUseIsWalletProposerOfSafe = useIsWalletProposerOfSafe as jest.MockedFunction<typeof useIsWalletProposerOfSafe>
 
 const policy = mockActiveAllowlist()
 
@@ -37,6 +40,7 @@ const base = {
 describe('useAllowlistDetails', () => {
   beforeEach(() => {
     mockUsePolicyDetailsBase.mockReturnValue(base)
+    mockUseIsWalletProposerOfSafe.mockReturnValue(undefined)
     mockUseGetSafeOverviewQuery.mockReturnValue({ currentData: undefined })
   })
 
@@ -63,6 +67,24 @@ describe('useAllowlistDetails', () => {
     const { result } = renderHook(() => useAllowlistDetails(policy, []))
 
     expect(result.current.overview).toEqual({ enforcedBy: 'Safe policy contract' })
+  })
+
+  it('should, when the wallet is a proposer and no signer of the Safe, mark the viewer as a proposer', () => {
+    mockUsePolicyDetailsBase.mockReturnValue({ ...base, viewer: { address: MOCK_ADDRESSES.bob, isSigner: false } })
+    mockUseIsWalletProposerOfSafe.mockReturnValue(true)
+
+    const { result } = renderHook(() => useAllowlistDetails(policy, []))
+
+    expect(mockUseIsWalletProposerOfSafe).toHaveBeenLastCalledWith(policy.safe, { skip: false })
+    expect(result.current.viewer).toEqual({ address: MOCK_ADDRESSES.bob, isSigner: false, isProposer: true })
+  })
+
+  it('should, when the wallet is a signer of the Safe, not look up whether it is a proposer', () => {
+    mockUsePolicyDetailsBase.mockReturnValue({ ...base, viewer: { address: MOCK_ADDRESSES.bob, isSigner: true } })
+
+    renderHook(() => useAllowlistDetails(policy, []))
+
+    expect(mockUseIsWalletProposerOfSafe).toHaveBeenLastCalledWith(policy.safe, { skip: true })
   })
 
   describe('signatures', () => {

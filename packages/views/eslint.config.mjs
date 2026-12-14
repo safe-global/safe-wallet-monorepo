@@ -4,6 +4,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import { plugin as shadcn } from '@shadcn/lint'
 import { designSystemSyntaxRules } from './eslint-design-system.mjs'
 import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
+import cleanCodeLimits from '../../config/eslint/clean-code-limits.mjs'
+import { noReexportRules } from '../../config/eslint/no-reexport.mjs'
 
 const TEST_FILES = ['**/*.test.{ts,tsx}', '**/__tests__/**/*.{ts,tsx}']
 
@@ -18,7 +20,7 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       'shadcn/no-raw-colors': 'error',
-      'no-restricted-syntax': ['error', ...designSystemSyntaxRules],
+      'no-restricted-syntax': ['error', ...designSystemSyntaxRules, ...noReexportRules],
       'no-restricted-imports': [
         'error',
         {
@@ -43,5 +45,7 @@ export default tseslint.config(
     name: 'views/tests',
     files: TEST_FILES,
     extends: [tseslint.configs.base, noExplicitAny],
+    rules: { 'no-restricted-syntax': ['error', ...noReexportRules] },
   },
+  ...cleanCodeLimits,
 )

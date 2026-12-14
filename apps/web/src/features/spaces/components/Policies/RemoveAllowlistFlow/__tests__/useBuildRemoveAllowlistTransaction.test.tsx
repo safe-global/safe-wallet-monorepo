@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react'
+import { id } from 'ethers'
 import { faker } from '@faker-js/faker'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import {
   ALLOWLIST_UNAVAILABLE_ERROR,
   GUARD_READ_ERROR,
   TOO_MANY_RECIPIENTS_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import {
   createInvalidateRootTx,
   createRequestConfigurationTx,
@@ -21,8 +21,8 @@ import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { useBuildRemoveAllowlistTransaction } from '../useBuildRemoveAllowlistTransaction'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
@@ -55,41 +55,39 @@ describe('useBuildRemoveAllowlistTransaction', () => {
     jest.mocked(useHeldRequests).mockReturnValue({ roots: [] })
   })
 
-  it('should, when the guard still holds the clean-up of an earlier removal, withdraw it before requesting both roots', async () => {
-    const deletion = buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules })
-    const cleanupRoot = getConfigurationRoot(buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE))
-    jest.mocked(useHeldRequests).mockReturnValue({ roots: [cleanupRoot] })
+  it('should request one root, that of the rules which delete the allowlist and let the guard come off, and return it for CGW, when the Safe SDK is ready', async () => {
+    const removal = buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules })
+    const root = getConfigurationRoot(removal)
+    const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
+
+    await waitFor(() => expect(result.current).toEqual({ configurations: removal, root }))
+    expect(setSafeTx).toHaveBeenCalledWith(builtTx)
+    expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith([createRequestConfigurationTx(GUARD, root)], scope)
+  })
+
+  it('should, when the guard still holds the root of an earlier removal, withdraw it before requesting it again', async () => {
+    const root = getConfigurationRoot(
+      buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules }),
+    )
+    jest.mocked(useHeldRequests).mockReturnValue({ roots: [root] })
     renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
     expect(useHeldRequests).toHaveBeenLastCalledWith(CHAIN_ID, SAFE, GUARD)
     expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(
-      [
-        createInvalidateRootTx(GUARD, cleanupRoot),
-        createRequestConfigurationTx(GUARD, getConfigurationRoot(deletion)),
-        createRequestConfigurationTx(GUARD, cleanupRoot),
-      ],
+      [createInvalidateRootTx(GUARD, root), createRequestConfigurationTx(GUARD, root)],
       scope,
     )
   })
 
-  it('should request the deletion and the clean-up in one batch and return both for CGW, when the Safe SDK is ready', async () => {
-    const deletion = buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules })
-    const cleanup = buildGuardRemovalCleanupConfigurations(CHAIN_ID, SAFE)
-    const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
+  it('should, when the guard holds another root, leave it alone', async () => {
+    const removal = buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules })
+    jest.mocked(useHeldRequests).mockReturnValue({ roots: [id(faker.string.uuid())] })
+    renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
-    await waitFor(() =>
-      expect(result.current).toEqual([
-        { configurations: deletion, root: getConfigurationRoot(deletion) },
-        { configurations: cleanup, root: getConfigurationRoot(cleanup) },
-      ]),
-    )
-    expect(setSafeTx).toHaveBeenCalledWith(builtTx)
+    await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
     expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(
-      [
-        createRequestConfigurationTx(GUARD, getConfigurationRoot(deletion)),
-        createRequestConfigurationTx(GUARD, getConfigurationRoot(cleanup)),
-      ],
+      [createRequestConfigurationTx(GUARD, getConfigurationRoot(removal))],
       scope,
     )
   })

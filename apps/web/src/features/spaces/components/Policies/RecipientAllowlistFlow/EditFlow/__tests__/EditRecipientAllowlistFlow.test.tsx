@@ -1,9 +1,11 @@
+import { faker } from '@faker-js/faker'
 import { Children, useState, type ReactNode } from 'react'
 import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, fireEvent, within } from '@/tests/test-utils'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { TxFlowType } from '@/services/analytics/types'
+import type { SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { buildSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
@@ -18,6 +20,7 @@ import { useSpendingLimitTokens } from '../../hooks/useSpendingLimitTokens'
 import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import type { RecipientAllowlistFlowData } from '../../types'
 import { pasteRecipient, pickToken } from '../../CreateStep/allowlistForm.testData'
+import { useSaveAllowlistConfiguration } from '../../../hooks/useSaveAllowlistConfiguration'
 import EditRecipientAllowlistFlow from '..'
 
 const DAI = '0x6B175474E89094C44Da98b954EedeAC495271d0F'
@@ -85,6 +88,7 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
 }))
 jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
 jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
+jest.mock('../../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
 jest.mock('../../hooks/useHeldTokenAddresses')
 jest.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: jest.fn() }))
 jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({ useSafeShieldForAddressPoisoning: jest.fn() }))
@@ -132,9 +136,11 @@ const recipientChip = (index: number, address: string) =>
   card(index).getByRole('button', { name: `Allow ${shortenAddress(checksumAddress(address))}` })
 
 const renderFlow = () => render(<EditRecipientAllowlistFlow policy={policy} />)
+const save = jest.fn()
 
 describe('EditRecipientAllowlistFlow', () => {
   beforeEach(() => {
+    jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, fail: jest.fn() })
     jest.clearAllMocks()
     mockScope.safeLoaded = true
     mockScope.safeError = undefined
@@ -215,6 +221,30 @@ describe('EditRecipientAllowlistFlow', () => {
     )
   })
 
+  it('should not be batchable, since a batched transaction has no safeTxHash to store its requests against', () => {
+    renderFlow()
+
+    expect(mockFlowProps).toHaveBeenCalledWith(expect.objectContaining({ isBatchable: false }))
+  })
+
+  it('should, once its transaction is signed, store its configuration request with its safeTxHash', () => {
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const request = { configurations: [], root: faker.string.hexadecimal({ length: 64, casing: 'lower' }) }
+    renderFlow()
+    const { onSubmit, initialData } = mockFlowProps.mock.calls[0][0] as {
+      onSubmit: SubmitCallbackWithData<RecipientAllowlistFlowData>
+      initialData: RecipientAllowlistFlowData
+    }
+
+    onSubmit({
+      txId: `multisig_${safeAddress}_${safeTxHash}`,
+      isExecuted: true,
+      data: { ...initialData, configurationRequests: [request] },
+    })
+
+    expect(save).toHaveBeenCalledWith(request.configurations, safeTxHash)
+  })
+
   it('should, when opened, show a card per live token with that token picked', () => {
     renderFlow()
 
@@ -260,8 +290,8 @@ describe('EditRecipientAllowlistFlow', () => {
   it('should, when opened, show the edit copy in the summary and on each card', () => {
     renderFlow()
 
-    expect(screen.getByRole('status')).toHaveTextContent("You're editing the allowlist on Treasury on Ethereum.")
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent("You're editing the allowlist on Treasury on Ethereum.")
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(
       'Anything you deselect will be blocked once the change applies.',
     )
     expect(screen.getAllByText('Only transfers of this token to these recipients will be allowed.')).toHaveLength(2)

@@ -10,16 +10,13 @@ import { normalizeTagName, sameTagName, validateTagName } from '@safe-global/uti
 import type { WorkspaceTag } from '@safe-global/views/features/spaces/components/AddressBookV2/types'
 import type { TagActions } from '@safe-global/views/features/spaces/components/AddressBookV2/tags/TagMenu'
 import { useCurrentSpaceId } from '../../public/hooks/useCurrentSpaceId'
-import { isElevationRequiredError } from '@/features/oidc-auth/public/utils/elevation'
 import { useAppDispatch } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
 import { getRtkQueryErrorMessage } from '@/utils/rtkQuery'
 
 type Outcome = { error?: FetchBaseQueryError | SerializedError }
 
-/** Undefined when the request went through or the user cancelled the step-up, which shows its own dialog. */
-const errorMessageOf = ({ error }: Outcome): string | undefined =>
-  error && !isElevationRequiredError(error) ? getRtkQueryErrorMessage(error) : undefined
+const errorMessageOf = ({ error }: Outcome): string | undefined => (error ? getRtkQueryErrorMessage(error) : undefined)
 
 const useTagActions = () => {
   const spaceId = useCurrentSpaceId() ?? ''

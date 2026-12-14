@@ -11,15 +11,15 @@ const useSafeTotalBalance = () => {
     const hasNoTokens = balancesLoaded && !balances.items.some((item) => item.balance !== '0')
 
     if (!isEnabled) {
-      return { fiatTotal: balances.fiatTotal, noAssets: hasNoTokens, isSummaryEnabled: false, isError: false, refetch }
+      return { fiatTotal: balances.fiatTotal, noAssets: hasNoTokens, isError: false, refetch }
     }
     if (summary) {
       // A zero summary alone isn't empty: tokens without a price, below dust or untrusted still count as assets
       const noAssets = Number(summary.fiatTotal) === 0 && hasNoTokens
-      return { fiatTotal: summary.fiatTotal, noAssets, isSummaryEnabled: true, isError: false, refetch }
+      return { fiatTotal: summary.fiatTotal, noAssets, isError: false, refetch }
     }
     // A finished request without this Safe's summary is an error too, so the total never stays a skeleton
-    return { fiatTotal: undefined, noAssets: false, isSummaryEnabled: true, isError: isError || !isLoading, refetch }
+    return { fiatTotal: undefined, noAssets: false, isError: isError || !isLoading, refetch }
   }, [isEnabled, summary, isLoading, isError, refetch, balances.items, balances.fiatTotal, balancesLoaded])
 }
 

@@ -1,10 +1,13 @@
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
+import { createElement, type PropsWithChildren } from 'react'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { cgwClient } from '@safe-global/store/gateway/cgwClient'
+import { getStoreInstance } from '@/store'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { renderHook, waitFor } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { signedInAuthState } from '@/tests/builders/authState'
 import {
   moduleExecutionDetailsBuilder,
@@ -12,6 +15,11 @@ import {
   transactionDetailsBuilder,
 } from '@/tests/builders/transactionDetails'
 import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
+import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
+import { connectedWalletBuilder, walletContextBuilder } from '@/tests/builders/wallet'
+import { WalletContext } from '@/components/common/WalletProvider/WalletContext'
+import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
+import type { ExtendedSafeInfo } from '@safe-global/store/slices/SafeInfo/types'
 import { useWorkspaceNote } from '../useWorkspaceNote'
 import * as useChainsHooks from '@/hooks/useChains'
 
@@ -39,18 +47,56 @@ const respondWithNotes = (notes: WorkspaceNoteDto[]) => {
   return requests
 }
 
+const respondWithRefusal = () => {
+  const requests: URL[] = []
+  server.use(
+    http.get(`${GATEWAY_URL}/v1/spaces/${SPACE_ID}/transactions/notes`, ({ request }) => {
+      requests.push(new URL(request.url))
+      return new HttpResponse(null, { status: 403 })
+    }),
+  )
+  return requests
+}
+
+const notesQueryStatus = () =>
+  Object.values(getStoreInstance().getState()[cgwClient.reducerPath].queries).find(
+    (query) => query?.endpointName === 'spaceTransactionsGetNotesV1',
+  )?.status
+
+const keepSession = () =>
+  server.use(
+    http.get(`${GATEWAY_URL}/v1/auth/me`, () => HttpResponse.json({ id: faker.string.uuid(), authMethod: 'siwe' })),
+  )
+
+const walletWrapper = (wallet: ConnectedWallet | null) => {
+  const signer = wallet && { address: wallet.address, chainId: wallet.chainId, provider: wallet.provider }
+  const value = walletContextBuilder().with({ connectedWallet: wallet, signer }).build()
+  const WalletWrapper = ({ children }: PropsWithChildren) => createElement(WalletContext.Provider, { value }, children)
+  return WalletWrapper
+}
+
 const renderUseWorkspaceNote = (
   txDetails: TransactionDetails | undefined,
-  { signedIn = true, spaceId = SPACE_ID }: { signedIn?: boolean; spaceId?: string | null } = {},
+  {
+    signedIn = true,
+    spaceId = SPACE_ID,
+    wallet = null,
+    safe,
+  }: { signedIn?: boolean; spaceId?: string | null; wallet?: ConnectedWallet | null; safe?: ExtendedSafeInfo } = {},
 ) =>
   renderHook(() => useWorkspaceNote(txDetails), {
-    initialReduxState: signedIn ? { auth: signedInAuthState() } : undefined,
+    initialReduxState: {
+      ...(safe ? { safeInfo: { data: safe, loading: false, loaded: true } } : {}),
+      ...(signedIn ? { auth: signedInAuthState() } : {}),
+    },
     routerProps: { query: spaceId ? { spaceId } : {} },
+    wrapper: walletWrapper(wallet),
   })
 
 describe('useWorkspaceNote', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    localStorage.clear()
     mockUseHasFeature.mockReturnValue(true)
     mockUseChainId.mockReturnValue(CHAIN_ID)
   })
@@ -85,6 +131,36 @@ describe('useWorkspaceNote', () => {
 
     await waitFor(() => expect(requests).toHaveLength(1))
     expect(result.current.note).toBeUndefined()
+  })
+
+  const notOwnerWallet = connectedWalletBuilder().with({ address: fakerChecksummedAddress() }).build()
+
+  it.each<[string, ConnectedWallet | null]>([
+    ['whose wallet is not an owner of the Safe', notOwnerWallet],
+    ['with no wallet connected', null],
+  ])('reads the note for a member %s', async (_, wallet) => {
+    const safe = extendedSafeInfoBuilder()
+      .with({ owners: [{ value: fakerChecksummedAddress() }] })
+      .build()
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const note = workspaceNoteBuilder().with({ chainId: CHAIN_ID, safeTxHash }).build()
+    respondWithNotes([note])
+
+    const { result } = renderUseWorkspaceNote(multisigTx(safeTxHash), { wallet, safe })
+
+    await waitFor(() => expect(result.current.note).toEqual(note))
+  })
+
+  it('returns no note, and throws nothing, when CGW refuses an invited or removed member with 403', async () => {
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const requests = respondWithRefusal()
+    keepSession()
+
+    const { result } = renderUseWorkspaceNote(multisigTx(safeTxHash))
+
+    await waitFor(() => expect(notesQueryStatus()).toBe('rejected'))
+    expect(requests).toHaveLength(1)
+    expect(result.current).toEqual({ note: undefined, noteRef: { spaceId: SPACE_ID, chainId: CHAIN_ID, safeTxHash } })
   })
 
   it.each<[string, { enabled?: boolean; signedIn?: boolean; spaceId?: string | null }]>([

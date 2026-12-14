@@ -28,7 +28,6 @@ import { PROPOSER_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/comp
 import AllowlistDetails from './AllowlistDetails'
 import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
-import type { GuardRemovalCleanup } from './utils/mapDelayedGuardRequests'
 import { toAllowlistId } from './utils/mapAllowlists'
 import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
 import { toQueuedRowKey } from './hooks/useActivatingPolicies'
@@ -62,8 +61,6 @@ interface PoliciesProps {
   policies?: Policy[]
   /** What the apply flow replays for an allowlist whose guard delay has passed, keyed by row id. */
   allowlistApplyRequests?: ReadonlyMap<string, ApplyAllowlistFlowData>
-  /** A removal's second root, which the guard removal applies with it, keyed by row id. */
-  guardRemovalCleanups?: ReadonlyMap<string, GuardRemovalCleanup>
   /** The queued rows whose executed change CGW now serves, by `toQueuedRowKey`. */
   servedRows?: ReadonlySet<string>
   isLoading?: boolean
@@ -131,7 +128,6 @@ const openRequestPolicyForm = () => {
 const Policies = ({
   policies = [],
   allowlistApplyRequests,
-  guardRemovalCleanups,
   servedRows,
   isLoading = false,
   isError = false,
@@ -353,7 +349,6 @@ const Policies = ({
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
           onApply={applyAllowlist(openedPolicy.id)}
-          guardRemovalCleanup={guardRemovalCleanups?.get(openedPolicy.id)}
           isLocked={isAllowlistLocked}
         />
       )}
