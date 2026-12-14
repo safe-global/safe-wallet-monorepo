@@ -15,10 +15,10 @@ const mockAddress = getAddress(faker.finance.ethereumAddress())
 
 const mockInitiateConnection = jest.fn()
 const mockReconnect = jest.fn()
-const mockSwitchNetworkIfNeeded = jest.fn()
 const mockSign = jest.fn()
 const mockOpen = jest.fn()
 const mockDisconnect = jest.fn()
+const mockAppKitSwitchNetwork = jest.fn()
 
 jest.mock('../../hooks/useImportSignerFlow', () => ({
   useImportSignerFlow: () => ({
@@ -32,13 +32,6 @@ jest.mock('../../hooks/useReconnectFlow', () => ({
   }),
 }))
 
-jest.mock('../../hooks/useSwitchNetwork', () => ({
-  useSwitchNetwork: () => ({
-    switchNetworkIfNeeded: mockSwitchNetworkIfNeeded,
-    isWrongNetwork: false,
-  }),
-}))
-
 jest.mock('../../hooks/useWalletConnectSigning', () => ({
   useWalletConnectSigning: () => ({
     sign: mockSign,
@@ -46,7 +39,7 @@ jest.mock('../../hooks/useWalletConnectSigning', () => ({
   }),
 }))
 
-const mockAppKit = { open: mockOpen, disconnect: mockDisconnect }
+const mockAppKit = { open: mockOpen, disconnect: mockDisconnect, switchNetwork: mockAppKitSwitchNetwork }
 const mockAccount = { address: mockAddress, chainId: 1, isConnected: true }
 const mockWalletInfoResult = { walletInfo: { name: 'MetaMask' } }
 
@@ -104,7 +97,7 @@ describe('WalletConnectContext', () => {
       expect(ctx).not.toBeNull()
       expect(ctx?.initiateConnection).toBe(mockInitiateConnection)
       expect(ctx?.reconnect).toBe(mockReconnect)
-      expect(ctx?.switchNetworkIfNeeded).toBe(mockSwitchNetworkIfNeeded)
+      expect(typeof ctx?.switchNetworkIfNeeded).toBe('function')
       expect(ctx?.sign).toBe(mockSign)
       expect(typeof ctx?.open).toBe('function')
       expect(typeof ctx?.disconnect).toBe('function')
@@ -188,13 +181,13 @@ describe('WalletConnectContext', () => {
     it('does not ask the wallet to switch network', async () => {
       const safeAddress = faker.finance.ethereumAddress() as `0x${string}`
       const { store } = await renderWithProvider({ activeSafe: { address: safeAddress, chainId: '1' } })
-      mockSwitchNetworkIfNeeded.mockClear().mockResolvedValue(undefined)
+      mockAppKitSwitchNetwork.mockClear().mockResolvedValue(undefined)
 
       await act(() => {
         store.dispatch(switchActiveChain({ chainId: '137' }))
       })
 
-      expect(mockSwitchNetworkIfNeeded).not.toHaveBeenCalled()
+      expect(mockAppKitSwitchNetwork).not.toHaveBeenCalled()
     })
   })
 })
