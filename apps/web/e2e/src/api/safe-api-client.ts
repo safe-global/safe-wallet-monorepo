@@ -94,7 +94,6 @@ export class SafeApiClient {
     return this.get<Portfolio>(`/v1/portfolio/${address}?${query}`)
   }
 
-  /** Get queued transactions */
   async getQueuedTransactions(safeAddress: string): Promise<QueuedItemPage> {
     return this.get(`/v1/chains/${this.chainId}/safes/${safeAddress}/transactions/queued`)
   }
@@ -109,7 +108,6 @@ export class SafeApiClient {
     return this.get(`/v3/chains/${this.chainId}/delegates?safe=${safeAddress}`)
   }
 
-  /** Get transaction history */
   async getTransactionHistory(safeAddress: string): Promise<TransactionItemPage> {
     return this.get(`/v1/chains/${this.chainId}/safes/${safeAddress}/transactions/history`)
   }

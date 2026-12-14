@@ -11,7 +11,6 @@ type MockProviderDecoratorProps = {
   context?: StoryContext
   /** Whether to wrap content in a Paper component */
   withPaper?: boolean
-  /** Paper padding */
   paperPadding?: number
   /** Wrap with ShadcnProvider for shadcn component support */
   shadcn?: boolean

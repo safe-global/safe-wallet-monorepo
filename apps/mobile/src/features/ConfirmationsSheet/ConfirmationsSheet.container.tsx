@@ -1,6 +1,6 @@
 import { SafeBottomSheet } from '@/src/components/SafeBottomSheet'
 import React, { useCallback, useMemo } from 'react'
-import { RouteProp, useRoute } from '@react-navigation/native'
+import { RouteProp, useRoute } from 'expo-router/react-navigation'
 import { SignersCard } from '@/src/components/transactions-list/Card/SignersCard'
 import { Badge } from '@/src/components/Badge'
 import { Text, View } from 'tamagui'

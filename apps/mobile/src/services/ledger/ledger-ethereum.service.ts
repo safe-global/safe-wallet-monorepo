@@ -126,7 +126,6 @@ export class LedgerEthereumService {
   /**
    * Get a single Ethereum address by index
    * @param session The device session
-   * @param index The address index
    * @returns Single Ethereum address with its derivation path
    */
   public async getEthereumAddress(session: DeviceSessionId, index: number): Promise<EthereumAddress> {

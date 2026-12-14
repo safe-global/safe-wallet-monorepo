@@ -206,8 +206,8 @@ type UseGasPriceSettings = {
  * - Oracle
  * - Fixed gas prices
  * - Or using ethers' getFeeData
+ * `settings.isSpeedUp` increases the returned gas parameters.
  *
- * @param isSpeedUp if true, increases the returned gas parameters
  * @returns [gasPrice, error, loading]
  */
 export const useDefaultGasPrice = (

@@ -7,8 +7,6 @@ export interface ScreenProtectionOptions {
 /**
  * Custom hook to enable screen protection when the screen is focused
  * and disable it when the screen is unfocused.
- *
- * @param options - Configuration options for what to protect against
  */
 export const useScreenProtection = (
   _options: ScreenProtectionOptions = {

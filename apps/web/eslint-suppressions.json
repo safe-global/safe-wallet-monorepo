@@ -2271,11 +2271,6 @@
       "count": 1
     }
   },
-  "src/features/spaces/components/Policies/RemoveGuardFlow/ReviewRemoveGuard.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/features/spaces/components/Policies/SafeAccountSelector/hooks/useEligibleSafeAccounts.ts": {
     "complexity": {
       "count": 2
@@ -2474,11 +2469,6 @@
     }
   },
   "src/features/spaces/components/SecurityHub/components/SecurityChecks/primitives.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/features/spaces/components/SecurityHub/components/SecurityReportDrawer/SecurityReportDrawer.tsx": {
     "complexity": {
       "count": 1
     }

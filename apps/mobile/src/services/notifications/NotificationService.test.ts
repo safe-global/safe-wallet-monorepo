@@ -131,7 +131,7 @@ describe('NotificationsService', () => {
         authorizationStatus: AuthorizationStatus.DENIED,
       })
       ;(notifee.getChannels as jest.Mock).mockResolvedValue([])
-      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
       const openSettingsSpy = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined)
 
       await NotificationsService.getAllPermissions()
@@ -163,7 +163,7 @@ describe('NotificationsService', () => {
     // permission, otherwise a denial of that prompt would chain into a Settings redirect.
     it('does not re-request notification permission', async () => {
       Platform.OS = 'ios'
-      jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+      jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
 
       await NotificationsService.openDeviceSettings()
 
@@ -172,7 +172,7 @@ describe('NotificationsService', () => {
 
     it('opens iOS app settings via Linking.openURL', async () => {
       Platform.OS = 'ios'
-      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
 
       await NotificationsService.openDeviceSettings()
 

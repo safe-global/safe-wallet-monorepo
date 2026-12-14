@@ -63,6 +63,7 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
   const currency = useCurrency()
 
   const exec = isMultisigDetailedExecutionInfo(txDetails.detailedExecutionInfo) ? txDetails.detailedExecutionInfo : null
+  const isMultisig = !!exec
 
   // Scalars — stable across balance polling.
   const gasPrice = exec?.gasPrice
@@ -99,7 +100,7 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
   // denominated in `gasToken` base units. Falls back to native chain metadata when the gas
   // token is the zero address.
   const safePaidData = useMemo<HistoryFeesData | null>(() => {
-    if (!executedAt || !exec || !isSafePaid) return null
+    if (!executedAt || !isMultisig || !isSafePaid) return null
     if (!payment) return null
 
     const isNative = sameAddress(gasToken, ZERO_ADDRESS)
@@ -112,6 +113,7 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
     return buildFees(amount, symbol, fiatAmount, 'safe')
   }, [
     executedAt,
+    isMultisig,
     isSafePaid,
     payment,
     gasToken,
@@ -126,7 +128,7 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
   // Only an unknown executor needs the receipt, to look for Rhinestone's log. Deps are primitives
   // so polling balances doesn't trigger a re-fetch.
   const [receipt] = useAsync(async () => {
-    if (!executedAt || !exec) return null
+    if (!executedAt || !isMultisig) return null
     if (knownPayer || isSafePaid) return null
     if (!txHash || !provider) return null
     try {
@@ -136,12 +138,12 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
       if (!isRateLimitError(e)) logError(Errors._623, e, getRpcErrorContext(provider))
       throw e
     }
-  }, [executedAt, !!exec, knownPayer, isSafePaid, txHash, provider])
+  }, [executedAt, isMultisig, knownPayer, isSafePaid, txHash, provider])
 
   const payer = knownPayer ?? (receipt && isRelayedByRhinestone(receipt) ? 'sponsored' : null)
 
   const executorPaidData = useMemo<HistoryFeesData | null>(() => {
-    // No payer without a multisig executor or receipt, so `exec` needs no check of its own.
+    // No payer without a multisig executor or receipt, so `isMultisig` needs no check of its own.
     if (!executedAt || isSafePaid || !payer) return null
     // CGW defaults `fee` to '0' when the Transaction Service has none.
     if (!fee || fee === '0') return null

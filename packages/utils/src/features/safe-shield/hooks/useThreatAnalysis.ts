@@ -25,11 +25,6 @@ type UseThreatAnalysisProps = {
  * Hook for fetching threat analysis data using EIP-712 typed data
  * Performs backend API call to analyze security threats in the transaction
  *
- * @param safeAddress - The Safe contract address
- * @param chainId - The chain ID where the Safe is deployed
- * @param data - EIP-712 typed data to analyze for security threats
- * @param walletAddress - Address of the transaction signer/wallet
- * @param origin - Optional origin identifier for the request
  * @returns AsyncResult containing threat analysis results with loading and error states
  */
 export function useThreatAnalysis({
