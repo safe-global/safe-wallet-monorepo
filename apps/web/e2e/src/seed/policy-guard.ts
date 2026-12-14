@@ -52,10 +52,10 @@ const safeInterface = new Interface([
   'function setFallbackHandler(address handler)',
 ])
 
-/** Every official MultiSendCallOnly on Sepolia, in the order of the wallet's first setup */
+/** The MultiSendCallOnly of Safe 1.5.0 on Sepolia, the only one the wallet's first setup binds */
 const MULTI_SEND_CALL_ONLY = [
   ...new Set(
-    ['1.3.0', '1.4.1', '1.5.0']
+    ['1.5.0']
       .flatMap(
         (version) =>
           getMultiSendCallOnlyDeployments({ version, network: CHAIN_IDS.sepolia })?.networkAddresses[
@@ -94,9 +94,10 @@ function unbind(target: string, selector: string): Configuration {
   return { target: getAddress(target), selector, operation: CALL, policy: ZeroAddress, data: '0x' }
 }
 
-/** The rules of the wallet's first setup: the token rule, the MultiSend rules, the reject rule, then the deny fallback */
+/** The wallet's first setup: the setter rule deletes, the token rule, MultiSend, reject, then the deny fallback */
 function firstSetupOf(safe: string, allowlist: TokenAllowlist): Configuration[] {
   return [
+    ...SAFE_SETTER_SELECTORS.map((selector) => unbind(safe, selector)),
     configurationOf(allowlist),
     ...MULTI_SEND_CALL_ONLY.map((target) => ({
       target,
