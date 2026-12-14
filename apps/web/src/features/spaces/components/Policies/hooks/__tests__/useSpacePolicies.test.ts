@@ -24,6 +24,7 @@ import {
   mockNativeTransferDto,
   mockProposerDto,
   mockSpendingLimitDto,
+  mockUsdcMetadata,
 } from '../../mocks/activePolicies'
 import { mockPendingDto } from '../../mocks/pendingPolicies'
 import { MOCK_SAFES, MOCK_TOKENS, mockActivatingPolicy } from '../../../../public/utils/policies'
@@ -104,7 +105,7 @@ const mockQueuedGuardSetup = (
         ['tuple(address recipient, uint8 permission)[]'],
         [[[faker.finance.ethereumAddress(), 2]]],
       ),
-      tokenMetadata: null,
+      tokenMetadata: mockUsdcMetadata(),
     },
   ],
   transaction: {
@@ -135,7 +136,7 @@ const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'dela
         ['tuple(address recipient, uint8 permission)[]'],
         [[[faker.finance.ethereumAddress(), 2]]],
       ),
-      tokenMetadata: null,
+      tokenMetadata: mockUsdcMetadata(),
     },
   ],
   readyAt: null,
@@ -538,6 +539,24 @@ describe('useSpacePolicies', () => {
 
     it('should name the ERC-20 entries with the token metadata of the active policies', () => {
       mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+      const [policy] = result.current.policies.filter(isAllowlistPolicy)
+
+      expect(policy.data.entries[0].token).toEqual(MOCK_TOKENS.usdc)
+    })
+
+    it('should, while a guard setup is queued on a Safe without active policies, name its ERC-20 entries with the token metadata of the setup', () => {
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedGuardSetup('in-signing')] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+      const [policy] = result.current.policies.filter(isAllowlistPolicy)
+
+      expect(policy.data.entries[0].token).toEqual(MOCK_TOKENS.usdc)
+    })
+
+    it('should, while a first allowlist request is queued, name its ERC-20 entries with the token metadata of the request', () => {
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
 
       const { result } = renderHook(() => useSpacePolicies())
       const [policy] = result.current.policies.filter(isAllowlistPolicy)

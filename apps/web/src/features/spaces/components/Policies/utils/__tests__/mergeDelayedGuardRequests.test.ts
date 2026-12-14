@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { AbiCoder, getAddress } from 'ethers'
 import type {
+  Erc20TokenMetadataDto,
   PendingDelayedGuardPoliciesDto,
   PendingPolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -17,12 +18,8 @@ const encodeErc20TransferPolicyData = (recipients: string[]): string =>
     [recipients.map((recipient) => [recipient, 2])],
   )
 
-const resolveToken = (_: string, address: string): PolicyTokenInfo => ({
-  address,
-  symbol: 'TKN',
-  decimals: 18,
-  logoUri: null,
-})
+const nativeToken: PolicyTokenInfo = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
+const resolveNativeToken = (): PolicyTokenInfo => nativeToken
 
 const makeRequest = (
   safe: { chainId: string; address: string },
@@ -57,6 +54,7 @@ const removalConfiguration = (safeAddress: string, policy: string): PendingPolic
   operation: 0,
   policy,
   data: '0x',
+  tokenMetadata: null,
 })
 
 const queuedTransaction = () => ({
@@ -72,21 +70,29 @@ describe('mergeDelayedGuardRequests', () => {
   it('should, when the Safe has a live allowlist, show a waiting request on a row of its own after the live one, with the resulting entries and its changes', () => {
     const live = mockActiveAllowlist()
     const recipient = faker.finance.ethereumAddress()
-    const token = faker.finance.ethereumAddress()
+    const tokenMetadata: Erc20TokenMetadataDto = {
+      type: 'ERC20',
+      address: faker.finance.ethereumAddress(),
+      name: faker.finance.currencyName(),
+      symbol: faker.finance.currencyCode(),
+      decimals: faker.number.int({ min: 0, max: 18 }),
+      logoUri: faker.image.url(),
+      trusted: true,
+    }
     const request = makeRequest(live.safe, {
       configurations: [
         {
-          target: token,
+          target: tokenMetadata.address,
           selector: '0xa9059cbb',
           operation: 0,
           policy: faker.finance.ethereumAddress(),
           data: encodeErc20TransferPolicyData([recipient]),
-          tokenMetadata: null,
+          tokenMetadata,
         },
       ],
     })
 
-    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
+    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveNativeToken)
 
     expect(policies).toEqual([
       live,
@@ -96,7 +102,15 @@ describe('mergeDelayedGuardRequests', () => {
         data: {
           entries: [
             ...live.data.entries,
-            { token: resolveToken('', token), recipients: [{ account: getAddress(recipient), permission: 'ALWAYS' }] },
+            {
+              token: {
+                address: tokenMetadata.address,
+                symbol: tokenMetadata.symbol,
+                decimals: tokenMetadata.decimals,
+                logoUri: tokenMetadata.logoUri,
+              },
+              recipients: [{ account: getAddress(recipient), permission: 'ALWAYS' }],
+            },
           ],
           baseline: live.data.entries,
         },
@@ -117,7 +131,7 @@ describe('mergeDelayedGuardRequests', () => {
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
     })
 
-    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
+    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveNativeToken)
 
     expect(policies).toEqual([
       live,
@@ -144,7 +158,7 @@ describe('mergeDelayedGuardRequests', () => {
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
     })
 
-    const { policies } = mergeDelayedGuardRequests([request], [live], resolveToken)
+    const { policies } = mergeDelayedGuardRequests([request], [live], resolveNativeToken)
 
     expect(policies).toEqual([
       live,
@@ -171,7 +185,7 @@ describe('mergeDelayedGuardRequests', () => {
     }).map((configuration) => ({ ...configuration, tokenMetadata: null }))
     const request = makeRequest(live.safe, { configurations })
 
-    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
+    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveNativeToken)
 
     expect(policies).toEqual([
       live,
@@ -189,7 +203,7 @@ describe('mergeDelayedGuardRequests', () => {
     const safe = { chainId: '11155111', address: faker.finance.ethereumAddress() }
     const request = makeRequest(safe)
 
-    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [], resolveToken)
+    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [], resolveNativeToken)
 
     expect(policies).toEqual([
       expect.objectContaining({
@@ -206,7 +220,7 @@ describe('mergeDelayedGuardRequests', () => {
     const awaiting = mockAllowlistAwaitingGuardRemoval()
     const request = makeRequest(awaiting.safe)
 
-    const { policies } = mergeDelayedGuardRequests([request], [awaiting], resolveToken)
+    const { policies } = mergeDelayedGuardRequests([request], [awaiting], resolveNativeToken)
 
     expect(policies).toEqual([
       awaiting,
@@ -227,7 +241,7 @@ describe('mergeDelayedGuardRequests', () => {
       transaction: queuedTransaction(),
     })
 
-    const { policies } = mergeDelayedGuardRequests([expired, requestedAgain], [live], resolveToken)
+    const { policies } = mergeDelayedGuardRequests([expired, requestedAgain], [live], resolveNativeToken)
 
     expect(policies).toEqual([
       live,
@@ -269,7 +283,7 @@ describe('mergeDelayedGuardRequests', () => {
       ],
     })
 
-    const { policies } = mergeDelayedGuardRequests([request], [live], resolveToken)
+    const { policies } = mergeDelayedGuardRequests([request], [live], resolveNativeToken)
 
     expect(policies).toEqual([
       live,
@@ -288,7 +302,7 @@ describe('mergeDelayedGuardRequests', () => {
     const { policies } = mergeDelayedGuardRequests(
       [makeRequest(live.safe, { status: 'application-in-signing', transaction: queuedTransaction() })],
       [live],
-      resolveToken,
+      resolveNativeToken,
     )
 
     expect(policies).toEqual([
@@ -305,7 +319,7 @@ describe('mergeDelayedGuardRequests', () => {
   it('should, when no request is waiting, return the active rows as they are', () => {
     const live = mockActiveAllowlist()
 
-    const { policies, applyRequests } = mergeDelayedGuardRequests([], [live], resolveToken)
+    const { policies, applyRequests } = mergeDelayedGuardRequests([], [live], resolveNativeToken)
 
     expect(policies).toEqual([live])
     expect(applyRequests.size).toBe(0)

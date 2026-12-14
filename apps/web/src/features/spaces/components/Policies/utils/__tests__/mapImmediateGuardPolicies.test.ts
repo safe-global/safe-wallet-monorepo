@@ -1,12 +1,25 @@
 import { faker } from '@faker-js/faker'
 import { AbiCoder } from 'ethers'
-import type { PendingImmediateGuardPoliciesDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type {
+  Erc20TokenMetadataDto,
+  PendingImmediateGuardPoliciesDto,
+} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { mapImmediateGuardPolicies } from '../mapImmediateGuardPolicies'
 
-const resolveToken = (address: string): PolicyTokenInfo => ({ address, symbol: 'TKN', decimals: 18, logoUri: null })
+const nativeToken: PolicyTokenInfo = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
 
 const token = faker.finance.ethereumAddress()
+const tokenMetadata: Erc20TokenMetadataDto = {
+  type: 'ERC20',
+  address: token,
+  name: faker.finance.currencyName(),
+  symbol: faker.finance.currencyCode(),
+  decimals: faker.number.int({ min: 0, max: 18 }),
+  logoUri: faker.image.url(),
+  trusted: true,
+}
 const recipient = faker.finance.ethereumAddress()
 
 const makeSetup = (overrides: Partial<PendingImmediateGuardPoliciesDto> = {}): PendingImmediateGuardPoliciesDto => ({
@@ -21,7 +34,7 @@ const makeSetup = (overrides: Partial<PendingImmediateGuardPoliciesDto> = {}): P
       operation: 0,
       policy: faker.finance.ethereumAddress(),
       data: AbiCoder.defaultAbiCoder().encode(['tuple(address recipient, uint8 permission)[]'], [[[recipient, 2]]]),
-      tokenMetadata: null,
+      tokenMetadata,
     },
   ],
   transaction: {
@@ -39,7 +52,7 @@ describe('mapImmediateGuardPolicies', () => {
   it('maps a queued guard setup to a pending allowlist creation with its signatures', () => {
     const setup = makeSetup()
 
-    expect(mapImmediateGuardPolicies(setup, resolveToken)).toMatchObject({
+    expect(mapImmediateGuardPolicies(setup, nativeToken)).toMatchObject({
       id: `${setup.safe.chainId}:${setup.safe.address}:${setup.transaction.safeTxHash}`,
       type: 'allowlist',
       status: 'pending',
@@ -54,10 +67,15 @@ describe('mapImmediateGuardPolicies', () => {
     })
   })
 
-  it('lists the recipients the setup binds per token', () => {
-    expect(mapImmediateGuardPolicies(makeSetup(), resolveToken)?.data.entries).toEqual([
+  it('lists the recipients the setup binds per token, named by its metadata', () => {
+    expect(mapImmediateGuardPolicies(makeSetup(), nativeToken)?.data.entries).toEqual([
       {
-        token: resolveToken(token),
+        token: {
+          address: token,
+          symbol: tokenMetadata.symbol,
+          decimals: tokenMetadata.decimals,
+          logoUri: tokenMetadata.logoUri,
+        },
         recipients: [{ account: expect.stringMatching(new RegExp(recipient, 'i')), permission: 'ALWAYS' }],
       },
     ])
@@ -76,7 +94,7 @@ describe('mapImmediateGuardPolicies', () => {
 
     const mapped = mapImmediateGuardPolicies(
       { ...setup, configurations: [...setup.configurations, rejectRule] },
-      resolveToken,
+      nativeToken,
     )
 
     expect(mapped?.data.entries.map(({ token }) => token.address)).toEqual([token])
@@ -96,6 +114,6 @@ describe('mapImmediateGuardPolicies', () => {
       ],
     })
 
-    expect(mapImmediateGuardPolicies(setup, resolveToken)).toBeUndefined()
+    expect(mapImmediateGuardPolicies(setup, nativeToken)).toBeUndefined()
   })
 })

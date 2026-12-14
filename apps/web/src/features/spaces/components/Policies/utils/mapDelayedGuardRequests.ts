@@ -3,7 +3,7 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
 import type {
   PendingDelayedGuardPoliciesDto,
-  PolicyConfigurationDto,
+  PendingPolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   isActiveAllowlistPolicy,
@@ -23,11 +23,13 @@ import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
 import { toAllowlistChangeId } from './mapAllowlists'
+import { toPolicyToken } from './toPolicyToken'
 
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
   operation: 'create' | 'update' | 'remove'
-  resolveToken: (address: string) => PolicyTokenInfo
+  /** The coin of the request's chain, which names the native transfer entry. */
+  nativeToken: PolicyTokenInfo
 }
 
 /**
@@ -35,28 +37,30 @@ type MapOptions = {
  * as are the guard's catch-all rules and unbound token or native rules, which name no recipient.
  */
 export const toAllowlistData = (
-  configurations: readonly PolicyConfigurationDto[],
-  resolveToken: MapOptions['resolveToken'],
+  configurations: readonly PendingPolicyConfigurationDto[],
+  nativeToken: PolicyTokenInfo,
 ): AllowlistPolicyData => {
   const entries: AllowlistEntry[] = []
-  const entryFor = (tokenAddress: string): AllowlistEntry => {
-    const existing = entries.find(({ token }) => sameAddress(token.address, tokenAddress))
+  const entryFor = (token: PolicyTokenInfo): AllowlistEntry => {
+    const existing = entries.find((entry) => sameAddress(entry.token.address, token.address))
     if (existing) return existing
-    const entry = { token: resolveToken(tokenAddress), recipients: [] }
+    const entry = { token, recipients: [] }
     entries.push(entry)
     return entry
   }
 
-  for (const { target, selector, policy, data } of configurations) {
+  for (const { target, selector, policy, data, tokenMetadata } of configurations) {
     if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
-      if (recipients.length > 0 || revoked.length === 0) entryFor(target).recipients.push(...recipients)
+      if (recipients.length > 0 || revoked.length === 0) {
+        entryFor(toPolicyToken(target, tokenMetadata)).recipients.push(...recipients)
+      }
     } else if (
       selector.toLowerCase() === NATIVE_TRANSFER_SELECTOR &&
       !sameAddress(target, ZERO_ADDRESS) &&
       !sameAddress(policy, ZERO_ADDRESS)
     ) {
-      entryFor(ZERO_ADDRESS).recipients.push({ account: target, permission: 'ALWAYS' })
+      entryFor(nativeToken).recipients.push({ account: target, permission: 'ALWAYS' })
     }
   }
 
@@ -69,7 +73,7 @@ export const toAllowlistData = (
  */
 export const mapDelayedGuardRequest = (
   dto: PendingDelayedGuardPoliciesDto,
-  { operation, resolveToken }: MapOptions,
+  { operation, nativeToken }: MapOptions,
 ): ActiveAllowlistPolicy | QueuedAllowlistPolicy | undefined => {
   if (!dto.guard || !dto.configurations) return undefined
 
@@ -79,7 +83,7 @@ export const mapDelayedGuardRequest = (
     safe: dto.safe,
     enforcement: { via: 'guard', guardAddress: dto.guard },
     enabled: true,
-    data: toAllowlistData(dto.configurations, resolveToken),
+    data: toAllowlistData(dto.configurations, nativeToken),
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
     spendingLimitsCovered: true,
   } as const
@@ -154,7 +158,7 @@ const STATUS_RANK: Record<PendingDelayedGuardPoliciesDto['status'], number> = {
 export const mergeDelayedGuardRequests = (
   dtos: readonly PendingDelayedGuardPoliciesDto[],
   active: readonly Policy[],
-  resolveToken: (chainId: string, address: string) => PolicyTokenInfo,
+  resolveNativeToken: (chainId: string) => PolicyTokenInfo,
 ): MergedDelayedGuardRequests => {
   const changeRows = new Map<string, Policy>()
   const added: Policy[] = []
@@ -170,10 +174,10 @@ export const mergeDelayedGuardRequests = (
     if (live && changeRows.has(live.id)) continue
 
     const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
-    const resolveRequestToken = (address: string) => resolveToken(dto.safe.chainId, address)
+    const nativeToken = resolveNativeToken(dto.safe.chainId)
     const row = mapDelayedGuardRequest(dto, {
       operation: isRemoval ? 'remove' : live ? 'update' : 'create',
-      resolveToken: resolveRequestToken,
+      nativeToken,
     })
     if (!row) continue
 
@@ -181,7 +185,7 @@ export const mergeDelayedGuardRequests = (
     if (live && dto.configurations) {
       data = isRemoval
         ? { entries: [], baseline: live.data.entries }
-        : applyAllowlistRequest(live.data, dto.configurations, resolveRequestToken)
+        : applyAllowlistRequest(live.data, dto.configurations, nativeToken)
     }
     let shown: Policy = { ...row, data }
     if (live) {
