@@ -10,6 +10,8 @@ import RecipientAllowlistFlow from '../RecipientAllowlistFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { isSameAllowlistGuard } from '../utils/mapAllowlists'
 import { removeAllowlistFlowOf } from '../RemoveAllowlistFlow/removeAllowlistFlowOf'
+import { hasOpenAllowlistChange } from '../utils/allowlistStatus'
+import { usePoliciesClock } from './usePoliciesClock'
 
 const findLiveAllowlist = (row: Policy, policies: readonly Policy[]): ActiveAllowlistPolicy | undefined =>
   policies.find(
@@ -24,15 +26,16 @@ const requestedOperation = (row: Extract<Policy, { type: 'allowlist' }>) =>
   row.status === 'active' ? row.scheduledChange?.operation : row.operation
 
 /**
- * Starts the flow that requests an ended change again, from the rules in force; undefined when none can be built, or
- * when the row is on a guard the Safe no longer has.
+ * Starts the flow that requests an ended change again, from the rules in force; undefined when none can be built, when
+ * the row is on a guard the Safe no longer has, or while another change of the Safe is still open.
  */
 export const useRequestAllowlistAgain = (policies: readonly Policy[]): ((row: Policy) => (() => void) | undefined) => {
   const { setTxFlow } = useContext(TxModalContext)
+  const now = usePoliciesClock()
 
   return useCallback(
     (row: Policy) => {
-      if (!isAllowlistPolicy(row) || row.onFormerGuard) return undefined
+      if (!isAllowlistPolicy(row) || row.onFormerGuard || hasOpenAllowlistChange(policies, row, now)) return undefined
       const operation = requestedOperation(row)
       if (operation === 'create') return () => setTxFlow(<RecipientAllowlistFlow />)
 
@@ -44,6 +47,6 @@ export const useRequestAllowlistAgain = (policies: readonly Policy[]): ((row: Po
       const removeFlow = operation === 'remove' ? removeAllowlistFlowOf(live) : undefined
       return removeFlow && (() => setTxFlow(removeFlow))
     },
-    [policies, setTxFlow],
+    [policies, setTxFlow, now],
   )
 }

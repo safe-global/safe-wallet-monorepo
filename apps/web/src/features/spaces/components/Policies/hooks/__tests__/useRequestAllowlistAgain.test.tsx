@@ -4,7 +4,7 @@ import { TxModalContext } from '@/components/tx-flow'
 import {
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
-  mockFailedAllowlist,
+  mockProcessingAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
 import RecipientAllowlistFlow from '../../RecipientAllowlistFlow'
 import EditRecipientAllowlistFlow from '../../RecipientAllowlistFlow/EditFlow'
@@ -68,12 +68,42 @@ describe('useRequestAllowlistAgain', () => {
     })
   })
 
-  it('should, for a failed setup, open a new setup', () => {
+  it('should, for an ended first allowlist, open a new setup', () => {
     const { requestAgain, setTxFlow } = renderRequestAgain([])
 
-    requestAgain(mockFailedAllowlist())?.()
+    requestAgain(expiredChange('create'))?.()
 
     expect((setTxFlow.mock.calls[0][0] as ReactElement).type).toBe(RecipientAllowlistFlow)
+  })
+
+  it.each([
+    [
+      'in delay',
+      {
+        ...expiredChange('update'),
+        id: '0xopen',
+        scheduledChange: { operation: 'update', appliesAt: nowSeconds() + DAY },
+      },
+    ],
+    [
+      'ready to apply',
+      {
+        ...expiredChange('update'),
+        id: '0xopen',
+        scheduledChange: { operation: 'update', appliesAt: nowSeconds() - DAY, expiresAt: nowSeconds() + DAY },
+      },
+    ],
+    ['processing', mockProcessingAllowlist({ id: '0xopen', safe: live.safe, step: 'request' })],
+  ] as const)('should offer no flow while another change of the Safe is %s', (_, open) => {
+    const { requestAgain } = renderRequestAgain([live, open])
+
+    expect(requestAgain(expiredChange('update'))).toBeUndefined()
+  })
+
+  it('should not count an ended change of the Safe as open', () => {
+    const { requestAgain } = renderRequestAgain([live, { ...expiredChange('remove'), id: '0xended' }])
+
+    expect(requestAgain(expiredChange('update'))).toBeInstanceOf(Function)
   })
 
   it('should, when the rules in force wait for the guard to come off, offer no flow for an ended edit', () => {
