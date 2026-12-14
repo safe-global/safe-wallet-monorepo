@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 /**
  * Generates a mock transaction signature (hex-encoded)
@@ -69,4 +70,24 @@ export function generateMockSigner(type: 'seed' | 'private_key' | 'ledger' = 'se
   }
 
   return signer
+}
+
+export function generateMultisigTxId(safeAddress: string, safeTxHash: string): string {
+  return `multisig_${safeAddress}_${safeTxHash}`
+}
+
+export function generateMultisigTxDetails({
+  safeAddress,
+  safeTxHash,
+}: {
+  safeAddress: string
+  safeTxHash: string
+}): TransactionDetails {
+  return {
+    safeAddress,
+    txId: generateMultisigTxId(safeAddress, safeTxHash),
+    txStatus: 'AWAITING_CONFIRMATIONS',
+    txInfo: { type: 'Custom' },
+    detailedExecutionInfo: { type: 'MULTISIG', safeTxHash },
+  } as TransactionDetails
 }

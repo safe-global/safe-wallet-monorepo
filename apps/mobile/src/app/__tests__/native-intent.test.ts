@@ -60,6 +60,12 @@ describe('redirectSystemPath', () => {
     expect(redirectSystemPath({ path: '/sign-transaction', initial: false })).toBe('/')
   })
 
+  it('redirects a review-and-confirm deep link carrying a txId to home', () => {
+    const path = 'safe://review-and-confirm?txId=multisig_0x0000000000000000000000000000000000000001_0x01'
+
+    expect(redirectSystemPath({ path, initial: true })).toBe('/')
+  })
+
   it('passes through a regular route unchanged', () => {
     expect(redirectSystemPath({ path: '/address-book', initial: false })).toBe('/address-book')
   })

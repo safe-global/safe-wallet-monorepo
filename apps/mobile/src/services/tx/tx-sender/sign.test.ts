@@ -3,6 +3,7 @@ import { proposeTx } from './create'
 import { createConnectedWallet } from '@/src/services/web3'
 import type { SafeInfo } from '@/src/types/address'
 import { SigningMethod } from '@safe-global/types-kit'
+import { ReviewedTxMismatchError } from '@/src/services/tx/signingBinding'
 import {
   generateChecksummedAddress,
   generateSignature,
@@ -43,6 +44,7 @@ describe('signTx', () => {
         chain: undefined as never,
         activeSafe: mockActiveSafe,
         txId: mockTxId,
+        expectedSafeTxHash: mockSafeTxHash,
         privateKey: mockPrivateKey,
       }),
     ).rejects.toThrow('Active chain not found')
@@ -54,6 +56,7 @@ describe('signTx', () => {
         chain: mockChain,
         activeSafe: mockActiveSafe,
         txId: mockTxId,
+        expectedSafeTxHash: mockSafeTxHash,
         privateKey: undefined,
       }),
     ).rejects.toThrow('Private key not found')
@@ -67,6 +70,7 @@ describe('signTx', () => {
         chain: mockChain,
         activeSafe: mockActiveSafe,
         txId: mockTxId,
+        expectedSafeTxHash: mockSafeTxHash,
         privateKey: mockPrivateKey,
       }),
     ).rejects.toThrow('Safe transaction not found')
@@ -85,6 +89,7 @@ describe('signTx', () => {
         chain: mockChain,
         activeSafe: mockActiveSafe,
         txId: mockTxId,
+        expectedSafeTxHash: mockSafeTxHash,
         privateKey: mockPrivateKey,
       }),
     ).rejects.toThrow('Signature not found')
@@ -102,6 +107,7 @@ describe('signTx', () => {
       chain: mockChain,
       activeSafe: mockActiveSafe,
       txId: mockTxId,
+      expectedSafeTxHash: mockSafeTxHash,
       privateKey: mockPrivateKey,
     })
 
@@ -109,6 +115,23 @@ describe('signTx', () => {
       signature: mockSignature,
       safeTransactionHash: mockSafeTxHash,
     })
+  })
+
+  it('refuses to sign when the transaction does not hash to the reviewed safeTxHash', async () => {
+    const mockTx = createMockSafeTxWithSigner(mockWalletAddress, '')
+    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    mockProtocolKit.getTransactionHash.mockResolvedValue(generateSafeTxHash())
+
+    const result = signTx({
+      chain: mockChain,
+      activeSafe: mockActiveSafe,
+      txId: mockTxId,
+      expectedSafeTxHash: mockSafeTxHash,
+      privateKey: mockPrivateKey,
+    })
+
+    await expect(result).rejects.toThrow(ReviewedTxMismatchError)
+    expect(mockProtocolKit.signTransaction).not.toHaveBeenCalled()
   })
 
   it('uses ETH_SIGN_TYPED_DATA_V4 signing method', async () => {
@@ -123,6 +146,7 @@ describe('signTx', () => {
       chain: mockChain,
       activeSafe: mockActiveSafe,
       txId: mockTxId,
+      expectedSafeTxHash: mockSafeTxHash,
       privateKey: mockPrivateKey,
     })
 
@@ -141,6 +165,7 @@ describe('signTx', () => {
       chain: mockChain,
       activeSafe: mockActiveSafe,
       txId: mockTxId,
+      expectedSafeTxHash: mockSafeTxHash,
       privateKey: mockPrivateKey,
     })
 
@@ -159,6 +184,7 @@ describe('signTx', () => {
       chain: mockChain,
       activeSafe: mockActiveSafe,
       txId: mockTxId,
+      expectedSafeTxHash: mockSafeTxHash,
       privateKey: mockPrivateKey,
     })
 
@@ -177,6 +203,7 @@ describe('signTx', () => {
       chain: mockChain,
       activeSafe: mockActiveSafe,
       txId: mockTxId,
+      expectedSafeTxHash: mockSafeTxHash,
       privateKey: mockPrivateKey,
     })
 

@@ -2,6 +2,7 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { SafeInfo } from '@/src/types/address'
 import type { SafeVersion } from '@safe-global/types-kit'
 import { LedgerSafeSigningService } from './ledger-safe-signing.service'
+import { ReviewedTxMismatchError } from '../tx/signingBinding'
 
 const mockGetCurrentSession = jest.fn()
 const mockSignTypedData = jest.fn()
@@ -102,6 +103,7 @@ describe('LedgerSafeSigningService', () => {
     chain: mockChain,
     activeSafe: mockActiveSafe,
     txId: 'tx123',
+    expectedSafeTxHash: '0xSafeTransactionHash',
     signerAddress: '0xSignerAddress',
     derivationPath: "44'/60'/0'/0/0",
     safeVersion: '1.3.0' as SafeVersion,
@@ -175,6 +177,16 @@ describe('LedgerSafeSigningService', () => {
       await service.signSafeTransaction(defaultParams)
 
       expect(mockSignTypedData).toHaveBeenCalledWith(mockSessionId, defaultParams.derivationPath, expect.any(Object))
+    })
+
+    it('does not ask the device to sign when the transaction does not hash to the reviewed safeTxHash', async () => {
+      mockTypedDataEncoderHash.mockReturnValue('0xOtherSafeTransactionHash')
+      const service = LedgerSafeSigningService.getInstance()
+
+      const result = service.signSafeTransaction(defaultParams)
+
+      await expect(result).rejects.toThrow(ReviewedTxMismatchError)
+      expect(mockSignTypedData).not.toHaveBeenCalled()
     })
 
     it('should throw when no Ledger session', async () => {

@@ -4,11 +4,13 @@ import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { createConnectedWallet } from '@/src/services/web3'
 import { proposeTx } from '@/src/services/tx/tx-sender'
 import { SafeInfo } from '@/src/types/address'
+import { assertSafeTxHashMatchesReview } from '@/src/services/tx/signingBinding'
 
 export type signTxParams = {
   chain: Chain
   activeSafe: SafeInfo
   txId: string
+  expectedSafeTxHash: string
   privateKey?: string
   /**
    * Pre-built SafeTransaction for un-proposed (draft) transactions. When
@@ -22,6 +24,7 @@ export const signTx = async ({
   chain,
   activeSafe,
   txId,
+  expectedSafeTxHash,
   privateKey,
   prebuiltSafeTx,
 }: signTxParams): Promise<{
@@ -47,9 +50,10 @@ export const signTx = async ({
     throw new Error('Safe transaction not found')
   }
 
-  const signedSafeTx = await protocolKit.signTransaction(safeTx, SigningMethod.ETH_SIGN_TYPED_DATA_V4)
+  const safeTransactionHash = await protocolKit.getTransactionHash(safeTx)
+  assertSafeTxHashMatchesReview(expectedSafeTxHash, safeTransactionHash)
 
-  const safeTransactionHash = await protocolKit.getTransactionHash(signedSafeTx)
+  const signedSafeTx = await protocolKit.signTransaction(safeTx, SigningMethod.ETH_SIGN_TYPED_DATA_V4)
 
   const signature = signedSafeTx.getSignature(wallet.address)?.data
 

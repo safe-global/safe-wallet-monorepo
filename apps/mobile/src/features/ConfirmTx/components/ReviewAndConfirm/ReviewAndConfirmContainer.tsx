@@ -24,6 +24,7 @@ export function ReviewAndConfirmContainer() {
   const { executeSign } = useTransactionSigning({
     txId: txId || '',
     signerAddress: activeSigner?.value || '',
+    reviewedTxDetails: txDetails,
   })
 
   // Get global signing state for this transaction
