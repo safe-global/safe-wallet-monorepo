@@ -104,6 +104,12 @@ describe('ReportsTable', () => {
     expect(screen.getByText('No Safe accounts in this report.')).toBeInTheDocument()
   })
 
+  it('shows no empty state under the open row when its breakdown failed to load', () => {
+    renderTable({ openRowId: ROW_ID, isBreakdownFailed: true })
+
+    expect(screen.queryByText('No Safe accounts in this report.')).not.toBeInTheDocument()
+  })
+
   it('says the open report has no assets when it lists none by asset', () => {
     renderTable({ openRowId: ROW_ID, breakdownView: 'asset' })
 

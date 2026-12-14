@@ -23,7 +23,7 @@ import type {
 } from '@safe-global/views/features/spaces/components/Reports/types'
 
 export type ReportsPageProps = {
-  status: 'ready' | 'loading' | 'failed' | 'empty' | 'locked'
+  status: 'ready' | 'loading' | 'failed' | 'rateLimited' | 'empty' | 'locked'
   currency: string
   canChangeCurrency: boolean
   canChoosePlan: boolean
@@ -35,6 +35,9 @@ export type ReportsPageProps = {
   hasLockedMonthEnds: boolean
   unread?: UnreadSafeAccounts
   exportError?: ReportsError
+  /** A refresh failed while the last loaded report stays on screen. */
+  refreshError?: ReportsError
+  isBreakdownFailed?: boolean
   openRowId?: string
   loadingRowId?: string
   breakdownView: BreakdownView
@@ -58,7 +61,13 @@ export type ReportsPageProps = {
 
 const ReportBody = (props: ReportsPageProps): ReactElement => (
   <>
-    <ReportsNotices exportError={props.exportError} unread={props.unread} onRetryUnread={props.onRetryUnread} />
+    <ReportsNotices
+      exportError={props.exportError}
+      refreshError={props.refreshError}
+      isBreakdownFailed={props.isBreakdownFailed}
+      unread={props.unread}
+      onRetryUnread={props.onRetryUnread}
+    />
     <BalanceSummaryCard
       total={props.total}
       totalCopyValue={props.totalCopyValue}
@@ -71,6 +80,7 @@ const ReportBody = (props: ReportsPageProps): ReactElement => (
         rows={props.rows}
         openRowId={props.openRowId}
         loadingRowId={props.loadingRowId}
+        isBreakdownFailed={props.isBreakdownFailed}
         breakdownView={props.breakdownView}
         openSafeLineIds={props.openSafeLineIds}
         exportingRowId={props.exportingRowId}
@@ -96,6 +106,24 @@ const ReportBody = (props: ReportsPageProps): ReactElement => (
   </>
 )
 
+const ReportsContent = (props: ReportsPageProps): ReactElement | null => {
+  switch (props.status) {
+    case 'locked':
+      return <ReportsLocked canChoosePlan={props.canChoosePlan} onChoosePlan={props.onChoosePlan} />
+    case 'empty':
+      return <ReportsEmpty canAddAccounts={props.canAddAccounts} onAddAccounts={props.onAddAccounts} />
+    case 'failed':
+    case 'rateLimited':
+      return <ReportsLoadFailed reason={props.status} onReload={props.onReload} />
+    case 'loading':
+      return <ReportsSkeleton />
+    case 'ready':
+      return <ReportBody {...props} />
+    default:
+      return null
+  }
+}
+
 export const ReportsPage = (props: ReportsPageProps): ReactElement => {
   const { status } = props
   const hasReport = status === 'ready' || status === 'loading'
@@ -107,11 +135,7 @@ export const ReportsPage = (props: ReportsPageProps): ReactElement => {
         canChangeCurrency={props.canChangeCurrency}
         onChangeCurrency={props.onChangeCurrency}
       />
-      {status === 'locked' && <ReportsLocked canChoosePlan={props.canChoosePlan} onChoosePlan={props.onChoosePlan} />}
-      {status === 'empty' && <ReportsEmpty canAddAccounts={props.canAddAccounts} onAddAccounts={props.onAddAccounts} />}
-      {status === 'failed' && <ReportsLoadFailed onReload={props.onReload} />}
-      {status === 'loading' && <ReportsSkeleton />}
-      {status === 'ready' && <ReportBody {...props} />}
+      <ReportsContent {...props} />
     </div>
   )
 }

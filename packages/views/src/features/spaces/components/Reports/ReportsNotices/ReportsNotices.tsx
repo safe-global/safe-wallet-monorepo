@@ -3,7 +3,12 @@ import type { ReactElement } from 'react'
 import { Alert, AlertAction, AlertSeverityIcon, AlertTitle } from '@safe-global/views/components/ui/alert'
 import { Button } from '@safe-global/views/components/ui/button'
 
-import { EXPORT_ERRORS, unreadNoticeTitle } from '@safe-global/views/features/spaces/components/Reports/copy'
+import {
+  BREAKDOWN_ERROR,
+  EXPORT_ERRORS,
+  REFRESH_ERRORS,
+  unreadNoticeTitle,
+} from '@safe-global/views/features/spaces/components/Reports/copy'
 import type { ReportsError, UnreadSafeAccounts } from '@safe-global/views/features/spaces/components/Reports/types'
 
 const ErrorNotice = ({ title }: { title: string }): ReactElement => (
@@ -15,15 +20,21 @@ const ErrorNotice = ({ title }: { title: string }): ReactElement => (
 
 export const ReportsNotices = ({
   exportError,
+  refreshError,
+  isBreakdownFailed = false,
   unread,
   onRetryUnread,
 }: {
   exportError?: ReportsError
+  refreshError?: ReportsError
+  isBreakdownFailed?: boolean
   unread?: UnreadSafeAccounts
   onRetryUnread: () => void
 }): ReactElement => (
   <>
+    {refreshError && <ErrorNotice title={REFRESH_ERRORS[refreshError]} />}
     {exportError && <ErrorNotice title={EXPORT_ERRORS[exportError]} />}
+    {isBreakdownFailed && <ErrorNotice title={BREAKDOWN_ERROR} />}
     {unread && (
       <Alert variant="warning" outlined={false}>
         <AlertSeverityIcon variant="warning" />
