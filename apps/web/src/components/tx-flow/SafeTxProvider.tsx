@@ -13,7 +13,7 @@ import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 
 export type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 
-const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => {
+const SafeTxProvider = ({ children, txId }: { children: ReactNode; txId?: string }): ReactElement => {
   const scope = useSafeScope()
   const safeSDK = useSafeSDK()
   const sdkInitError = useSafeSDKInitError()
@@ -38,16 +38,14 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
   // Flows never build without an SDK, so show why instead of loading forever
   const sdkUnavailableError = !scope && !safeSDK ? sdkInitError : undefined
 
-  // Signed txs cannot be updated
   const isSigned = Boolean(safeTx && safeTx.signatures.size > 0)
 
   // Recommended nonce and safeTxGas
   const recommendedNonce = useRecommendedNonce()
   const recommendedSafeTxGas = useSafeTxGas(safeTx)
 
-  // A payload the Safe pays for carries a fee quoted for its safeTxGas and nonce: changing either breaks the
-  // quote and the hash a proposer already signed.
-  const canEdit = !isSigned && !(safeTx && isPaidFromSafe(safeTx.data))
+  // A queued proposal has a fixed hash even before the first owner signs it.
+  const canEdit = !txId && !isSigned && !(safeTx && isPaidFromSafe(safeTx.data))
   const isReadOnly = !canEdit
 
   // Priority to external nonce, then to the recommended one

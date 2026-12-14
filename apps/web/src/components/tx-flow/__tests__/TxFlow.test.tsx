@@ -5,11 +5,12 @@ import { faker } from '@faker-js/faker'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import * as useChains from '@/hooks/useChains'
 import { TxFlow } from '../TxFlow'
+import SafeTxProvider from '../SafeTxProvider'
 import TxFlowProvider from '../TxFlowProvider'
 
 jest.mock('../SafeTxProvider', () => ({
   __esModule: true,
-  default: ({ children }: PropsWithChildren) => <>{children}</>,
+  default: jest.fn(({ children }: PropsWithChildren) => <>{children}</>),
 }))
 jest.mock('../TxInfoProvider', () => ({ TxInfoProvider: ({ children }: PropsWithChildren) => <>{children}</> }))
 jest.mock('@/features/safe-shield/public/components/SafeShieldProvider', () => ({
@@ -105,6 +106,12 @@ describe('TxFlow', () => {
   const txId = `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`
 
   afterEach(() => jest.restoreAllMocks())
+
+  it('passes the queued transaction ID to SafeTxProvider before signing', () => {
+    render(<TxFlow txId={txId} />)
+
+    expect(jest.mocked(SafeTxProvider).mock.lastCall?.[0]).toMatchObject({ txId })
+  })
 
   it.each([true, false])('passes isBatchable=%s to the flow provider', (isBatchable) => {
     render(<TxFlow isBatchable={isBatchable} />)
