@@ -1,9 +1,5 @@
 import { useContext, useMemo, type ReactElement } from 'react'
-import {
-  isAllowlistPolicy,
-  isSamePolicySafe,
-  type Policy,
-} from '@safe-global/views/features/spaces/components/Policies/types'
+import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
@@ -12,7 +8,7 @@ import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
-import { isClosedAllowlistRow } from '../utils/allowlistStatus'
+import { hasOpenAllowlistChange } from '../utils/allowlistStatus'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
@@ -40,17 +36,7 @@ const AllowlistDetails = ({
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
   const now = usePoliciesClock()
-  const isChangeInProgress = useMemo(
-    () =>
-      policies.some(
-        (other) =>
-          isAllowlistPolicy(other) &&
-          other.id !== policy.id &&
-          isSamePolicySafe(other.safe, policy.safe) &&
-          !isClosedAllowlistRow(other, now),
-      ),
-    [policies, policy.id, policy.safe, now],
-  )
+  const isChangeInProgress = useMemo(() => hasOpenAllowlistChange(policies, policy, now), [policies, policy, now])
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const { chainId, address: safeAddress } = policy.safe
   const removeFlow = removeAllowlistFlowOf(policy)
