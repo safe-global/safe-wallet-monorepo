@@ -13,10 +13,19 @@ import { safeTxSummaryBuilder } from '@/tests/builders/safeTx'
 import { TxEvent, txDispatch } from '@/services/tx/txEvents'
 import local from '@/services/local-storage/local'
 import { spaceQueueViewSlice } from '../../public/store/spaceQueueViewSlice'
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { NO_SPACE_QUEUE_FILTERS, type SpaceQueueFilters, type SpaceQueueSection } from '../../hooks/useSpaceQueue'
 import { cgwApi } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { getStoreInstance } from '@/store'
 import SpaceTransactionQueue from './SpaceTransactionQueue'
+
+jest.mock('@/services/analytics', () =>
+  (
+    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+  ).createAnalyticsMock(),
+)
+const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
 
 const mockToolbarProps = jest.fn()
 jest.mock('./TransactionsToolbar/TransactionsToolbar', () => ({
@@ -135,6 +144,17 @@ describe('SpaceTransactionQueue', () => {
     expect(sections).toHaveLength(2)
     expect(sections[0]).toHaveTextContent(`2 chains of ${safeA}`)
     expect(sections[1]).toHaveTextContent(`1 chains of ${safeB}`)
+  })
+
+  it('tracks one view of the page with the Workspace id across re-renders', async () => {
+    mockTrackEvent.mockClear()
+    respondWith(page({ [safeA]: { '1': transactions(1) } }))
+
+    const { rerender } = render(<SpaceTransactionQueue spaceId={spaceId} />)
+    await screen.findByTestId('space-queue-safe')
+    rerender(<SpaceTransactionQueue spaceId={spaceId} />)
+
+    expect(mockTrackEvent.mock.calls).toEqual([[SPACE_EVENTS.TRANSACTIONS_PAGE_VIEWED, { workspace_id: spaceId }]])
   })
 
   it('tells how many of the queued transactions are shown when the gateway capped the queue', async () => {
