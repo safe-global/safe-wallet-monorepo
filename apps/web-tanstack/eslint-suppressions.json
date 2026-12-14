@@ -1,4 +1,9 @@
 {
+  "src/compat/next-link.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/main.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 4

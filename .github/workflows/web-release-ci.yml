@@ -64,8 +64,15 @@ jobs:
     # A Slack problem must not fail the run that step 3 checks.
     continue-on-error: true
     runs-on: ubuntu-26.04-arm
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
+
       - name: Notify on Slack
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -73,23 +80,4 @@ jobs:
           PREVIEW_URL: ${{ needs.preview.outputs.preview-url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
-        run: |
-          if [ -z "$SLACK_WEBHOOK_URL" ]; then
-            echo "No Slack webhook configured, skipping notification"
-            exit 0
-          fi
-          nl=$'\n'
-          version=${GITHUB_REF_NAME#release/}
-          version=${version%-web}
-          commit="commit <$COMMIT_URL|${GITHUB_SHA:0:7}>"
-          if jq -e 'all(.[]; .result == "success")' > /dev/null <<< "$NEEDS"; then
-            text="✅ *web-v$version* · ready for QA at $commit${nl}<$PREVIEW_URL|Open the preview>"
-          else
-            names='[to_entries[] | select(.value.result != "success") | .key] | join(", ")'
-            failed=$(jq -r "$names" <<< "$NEEDS")
-            text="❌ *web-v$version* · failed: $failed at $commit"
-          fi
-          text+="${nl}<$RUN_URL|Web release 2 run>"
-          jq -n --arg text "$text" '{text: $text}' |
-            curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
-              -H 'Content-Type: application/json' -d @-
+        run: bash apps/web/scripts/release/release-slack.sh ci-result

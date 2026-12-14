@@ -1,43 +1,19 @@
 # @safe-global/store
 
-This is a utility package that deals with the state management of the application. It uses the [Redux Toolkit](https://redux-toolkit.js.org/) to manage the state of the application.
+The Redux Toolkit store code that the web and mobile apps share: the RTK Query client for the Client Gateway (CGW), its generated endpoints, and shared slices.
 
-## Usage
-
-The use the generated API you first need to initialiize the baseURL of the API.
+Set the base URL of the CGW before the first request:
 
 ```typescript
-import { setBaseUrl } from '@safe-global/store'
+import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 
 setBaseUrl('YOUR_API_BASE_URL')
 ```
 
-## Automatic code generation from the Client Gateway's OpenAPI
+## Generated code
 
-This package includes a script to generate the necessary boilerplate API code from the Client Gateway (CGW)'s OpenAPI specification using **@rtk-query/codegen-openapi**.
+Do not edit `src/gateway/AUTO_GENERATED/` by hand. Regenerate it from the committed `scripts/api-schema/schema.json` with the commands in [packages/AGENTS.md](../AGENTS.md#auto-generated-files).
 
-## Prerequisites
+The `build*` scripts fetch a new schema first and overwrite `schema.json`: `build` from the production CGW, `build:dev` from staging, `build:local` from a local CGW.
 
-1. You've initialized the monorepo and installed all dependencies.
-2. The `openapi-config.ts` file is correctly configured in this package with your OpenAPI specification details.
-3. If you're running your own CGW service, set the `PRODUCTION_CGW_API_URL` env variable.
-
-## Running the Code Generation Script
-
-From the mono-repo root directory, run the following command:
-
-```bash
-yarn workspace @safe-global/store build
-```
-
-or, for staging API:
-
-```bash
-yarn workspace @safe-global/store build:dev
-```
-
-This will:
-
-- Fetch the OpenAPI schema.
-- Use the configuration provided in the `openapi-config.ts` file.
-- Generate the API code using **@rtk-query/codegen-openapi**.
+Where hand-written endpoints and slices go: [packages/AGENTS.md](../AGENTS.md#packagesstore-structure).

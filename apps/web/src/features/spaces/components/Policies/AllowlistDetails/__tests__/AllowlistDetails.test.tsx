@@ -109,7 +109,7 @@ describe('AllowlistDetails', () => {
     })
   })
 
-  it('should, when Remove guard is clicked, open the guard removal for the Safe', async () => {
+  it('should, when Remove guard is clicked on an applied removal, open the guard removal for its Safe alone', async () => {
     const setTxFlow = jest.fn()
     const policy = mockAllowlistAwaitingGuardRemoval()
     const { user } = renderWithUserEvent(

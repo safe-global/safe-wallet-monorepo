@@ -107,7 +107,7 @@ jobs:
       - name: Sync release to Linear
         id: linear_sync
         continue-on-error: true
-        uses: linear/linear-release-action@v0.18.2
+        uses: linear/linear-release-action@v0.18.3
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY_WEB }}
           command: sync
@@ -117,12 +117,20 @@ jobs:
 
       - name: Move Linear release to Code Freeze
         continue-on-error: true
-        uses: linear/linear-release-action@v0.18.2
+        uses: linear/linear-release-action@v0.18.3
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY_WEB }}
           command: update
           version: ${{ needs.version.outputs.version }}
           stage: Code Freeze
+
+      # The release base of a hotfix can be older than the Slack script, so take it from this run.
+      - name: Check out the release scripts
+        uses: actions/checkout@v7.0.1
+        with:
+          path: release-scripts
+          sparse-checkout: apps/web/scripts/release
+          persist-credentials: false
 
       - name: Notify on Slack
         continue-on-error: true
@@ -131,18 +139,11 @@ jobs:
           RELEASE_TYPE: ${{ inputs.release_type }}
           LINEAR_URL: ${{ steps.linear_sync.outputs['release-url'] }}
         run: |
-          if [ -z "$SLACK_WEBHOOK_URL" ]; then
-            echo "No Slack webhook configured, skipping notification"
-            exit 0
-          fi
-          nl=$'\n'
-          text="🚀 *web-v$VERSION* · cut from $BASE ($RELEASE_TYPE)"
-          text+="${nl}Branch: \`release/$VERSION-web\`"
-          [ -z "$LINEAR_URL" ] || text+="${nl}<$LINEAR_URL|View release in Linear>"
-          text+="${nl}_QA team: the preview opens when Web release 2 is done_ 🧪"
-          jq -n --arg text "$text" '{text: $text}' |
-            curl -sS --fail-with-body -X POST "$SLACK_WEBHOOK_URL" \
-              -H 'Content-Type: application/json' -d @-
+          bash release-scripts/apps/web/scripts/release/release-slack.sh post \
+            "🚀 *web-v$VERSION* · cut from $BASE ($RELEASE_TYPE)" \
+            "Branch: \`release/$VERSION-web\`" \
+            "${LINEAR_URL:+<$LINEAR_URL|View release in Linear>}" \
+            "_QA team: the preview opens when Web release 2 is done_ 🧪"
 
       # A branch that the workflow token creates starts no workflow, so start step 2 here.
       - name: 'Start Web release 2: Test'
@@ -174,3 +175,25 @@ jobs:
             echo "3. QA signs off on a commit in the Linear release."
             echo "4. Run **Web release 3: Publish** on \`release/$VERSION-web\` with that commit."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Reports a failed job on Slack, so that a stopped release does not go unnoticed.
+  notify-failure:
+    needs: [version, start-release]
+    if: ${{ failure() }}
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
+
+      - name: Notify on Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash apps/web/scripts/release/release-slack.sh run-failure

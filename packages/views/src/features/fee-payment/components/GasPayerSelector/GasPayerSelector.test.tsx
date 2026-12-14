@@ -168,6 +168,39 @@ describe('GasPayerSelector view', () => {
     expect(screen.queryByText(/Insufficient ETH balance/) !== null).toBe(shown)
   })
 
+  it('names the ERC-20 in the insufficient balance warning', () => {
+    renderCard({ view: view({ safeHasEnoughGas: false, gasFee: { amount: '0.11715', currency: 'USDC' } }) })
+
+    expect(screen.getByText(/Insufficient USDC balance to cover the gas fee/)).toBeInTheDocument()
+  })
+
+  it('lists every fees token with its balance and lets the signer pick an ERC-20', async () => {
+    const USDC = {
+      address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+      symbol: 'USDC',
+      logoUri: '',
+      fiatBalance: '25',
+    }
+    const onGasTokenChange = jest.fn()
+    renderCard({
+      view: view({
+        payer: { kind: 'choice', value: 'PAY_FROM_SAFE', options: ['PAY_FROM_SAFE', 'WALLET'] },
+        gasToken: { tokens: [{ ...ETH, fiatBalance: '0.03' }, USDC], selected: ZERO, locked: false },
+      }),
+      onGasTokenChange,
+    })
+
+    await userEvent.click(screen.getByTestId('gas-token-selector'))
+    const items = await screen.findAllByRole('menuitem')
+
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^ETH.*0\.03/),
+      expect.stringMatching(/^USDC.*\$\s?25$/),
+    ])
+    await userEvent.click(items[1])
+    expect(onGasTokenChange).toHaveBeenCalledWith(USDC.address)
+  })
+
   it('hides the insufficient balance warning while the fee loads', () => {
     renderCard({ view: view({ safeHasEnoughGas: false, gasFee: { loading: true } }) })
 

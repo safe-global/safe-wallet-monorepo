@@ -1,11 +1,8 @@
 # Error logging
 
-**Report an error where it is caught, imperatively. Never from the render layer.** A component body, a
-`useMemo`, and a `useEffect` keyed on an error value are all re-entrant: RTK Query writes a fresh error
-object into store state on every rejection, `useAsync` constructs a new `Error` per run, a memo is a cache
-hint and not a guarantee of a single evaluation, StrictMode double-invokes, and a component rendered once
-per list item multiplies every report. Logging from there reports one failure once per attempt, per
-consumer, per render — so logging belongs on the imperative path that produced the failure.
+**Report an error where it is caught, imperatively. Never from the render layer** (a component body, a
+`useMemo`, a `useEffect` keyed on an error value): render re-runs, so it reports one failure once per
+attempt, per consumer, per render.
 
 - **Async call** — log in `.catch` (or `try`/`catch`) and rethrow, so the error still reaches the UI:
 

@@ -290,8 +290,8 @@ describe('EditRecipientAllowlistFlow', () => {
   it('should, when opened, show the edit copy in the summary and on each card', () => {
     renderFlow()
 
-    expect(screen.getByRole('status')).toHaveTextContent("You're editing the allowlist on Treasury on Ethereum.")
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent("You're editing the allowlist on Treasury on Ethereum.")
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(
       'Anything you deselect will be blocked once the change applies.',
     )
     expect(screen.getAllByText('Only transfers of this token to these recipients will be allowed.')).toHaveLength(2)

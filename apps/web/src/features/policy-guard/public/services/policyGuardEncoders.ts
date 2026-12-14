@@ -51,17 +51,8 @@ export const createSetFallbackHandlerTx = (safeAddress: string, handler: string)
   data: safeInterface.encodeFunctionData('setFallbackHandler', [handler]),
 })
 
-/**
- * Takes the guard off both slots and sets the fallback handler back, once an applied removal lets the three setters and
- * their batch through. The setter rules stay with the guard until the next setup clears them.
- */
-export const createRemoveGuardTxs = ({
-  safeAddress,
-  fallbackHandler,
-}: {
-  safeAddress: string
-  fallbackHandler: string
-}): MetaTransactionData[] => [
+/** Takes the guard off both slots and sets the fallback handler back, which only an applied removal lets through. */
+export const createRemoveGuardTxs = (safeAddress: string, fallbackHandler: string): MetaTransactionData[] => [
   createSetGuardTx(safeAddress, ZERO_ADDRESS),
   createSetModuleGuardTx(safeAddress, ZERO_ADDRESS),
   createSetFallbackHandlerTx(safeAddress, fallbackHandler),
@@ -169,13 +160,13 @@ export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): s
 }
 
 /**
- * Whether a configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules are
- * not the ones a signer approves.
+ * Whether the configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules
+ * are not the ones a signer approves.
  */
 export const isRequestedRootMismatch = (
   chainId: string,
   calls: MetaTransactionData[],
-  configurations: PolicyConfiguration[][],
+  configurations: PolicyConfiguration[],
 ): boolean => {
   const roots = calls.flatMap((call) => {
     const isGuardCall =
@@ -184,5 +175,5 @@ export const isRequestedRootMismatch = (
     return root ? [root] : []
   })
 
-  return configurations.some((configuration) => !roots.includes(getConfigurationRoot(configuration)))
+  return !roots.includes(getConfigurationRoot(configurations))
 }

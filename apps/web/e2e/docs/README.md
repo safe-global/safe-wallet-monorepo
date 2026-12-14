@@ -2,41 +2,11 @@
 
 ## When to write a Playwright test
 
-Only when the behaviour needs a real browser or several real services together. Everything else goes in Jest. The rule, with an example for each level: [Choose the test level](../../AGENTS.md#choose-the-test-level). How to write a readable test, in Jest and Playwright: [Clean tests](../../../../docs/ai/testing-conventions.md#clean-tests).
+Only when the behaviour needs a real browser or several real services together. Everything else goes in Jest. The rule, with an example for each level: [Choose the test level](../../docs/TESTING.md#choose-the-test-level). How to write a readable test, in Jest and Playwright: [Clean tests](../../../../docs/ai/testing-conventions.md#clean-tests).
 
 ## Where the specs run
 
-Every spec runs on the isolated stack: the wallet, CGW, the Transaction Service, the Config Service and mocks of third-party services, against an Anvil fork of Sepolia. CI runs every registered spec on each pull request that changes the wallet, the Transaction Builder, shared packages, dependencies or the workflow (`web-isolated-e2e-backend.yml`). On other pull requests the `Isolated E2E result` check passes without a run.
-
-```sh
-yarn workspace @safe-global/web e2e:env up
-yarn workspace @safe-global/web e2e:env build
-REVERSE_PROXY_UI_PORT=3080 yarn workspace @safe-global/web serve
-# in another terminal
-SAFE_E2E_SPECS=multisig-confirm yarn workspace @safe-global/web e2e:env playwright
-```
-
-Setup, the spec registry, scenarios, mocks and CI: [ISOLATED_ENVIRONMENT.md](ISOLATED_ENVIRONMENT.md).
-
-## Project structure
-
-```
-e2e/
-├── playwright.isolated.config.ts  # The Playwright config
-├── tests/
-│   ├── e2e/                       # Journeys: act in the UI, check on chain and in CGW
-│   ├── regression/                # Feature checks; auth0/ runs against the Auth0 mock
-│   └── smoke/                     # Checks of the main pages
-├── src/
-│   ├── fixtures/                  # test.fixture.ts (every spec), journey.fixture.ts (journeys)
-│   ├── seed/                      # Seed a Safe and its state for a journey
-│   ├── chain/                     # Reads from the fork
-│   ├── api/                       # CGW client and helpers, WalletConnect dApp, Ledger and Trezor emulators
-│   ├── pages/                     # Page objects: locators and actions, no assertions
-│   └── data/                      # Constants
-├── environment/                   # The isolated stack, the spec registry and scenarios
-└── docs/
-```
+Every spec runs on the isolated stack, locally and in CI. Setup, commands, the spec registry, scenarios and mocks: [ISOLATED_ENVIRONMENT.md](ISOLATED_ENVIRONMENT.md). Where the files go: [AGENTS.md](../AGENTS.md#layout).
 
 ## Write a journey
 
@@ -100,10 +70,7 @@ When a spec mocks every call and the browser adds nothing, write the test in Jes
 
 ## Locators
 
-1. `getByRole()` — most accessible, most stable
-2. `getByLabel()` — for form fields
-3. `getByText()` — for visible text
-4. `getByTestId()` — last resort (coupled to implementation)
+Prefer `getByRole()`, then `getByLabel()`, then `getByText()`. `getByTestId()` is the last resort.
 
 Always narrow `getByRole('alert')` with `.filter({ hasText })`: Next.js renders its route announcer as a `role="alert"` element on every page, so a bare `getByRole('alert')` resolves to two elements the moment a toast appears and fails strict mode.
 
@@ -112,17 +79,6 @@ Always narrow `getByRole('alert')` with `.filter({ hasText })`: Next.js renders 
 - Assert what the user sees and the state that the action changes, not each intermediate step or implementation detail.
 - Use web-first assertions; they retry. Never read text and assert on the raw value.
 - Never wait for time: `page.waitForTimeout()` is not allowed. Wait for a locator state, a URL, a response, or poll the backend with `expect.poll`.
-
-```ts
-// ✅ Retries until the state is right
-await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
-await expect(page).toHaveURL(/\/home/)
-await expect.poll(() => safeApiClient.getNonce(safe.address)).toBe(1)
-
-// ❌ Does not retry, or waits for time and not for readiness
-expect(await locator.textContent()).toBe('Saved')
-await page.waitForTimeout(3000)
-```
 
 ## Parallel runs
 
@@ -140,15 +96,6 @@ Each run writes its artifacts to `e2e/environment/artifacts/playwright/`, and CI
 - `results/<test>/trace.zip` — open it with `yarn workspace @safe-global/web exec playwright show-trace <trace.zip>`. It replays each step with the DOM, the network calls and the console.
 - `results/<test>/video.webm` and the screenshot at the failure.
 
-The fixtures attach this evidence to a failed test:
-
-| Attachment                | What it tells you                                                    |
-| ------------------------- | -------------------------------------------------------------------- |
-| `page-url-on-failure`     | The URL the browser was on when the test failed — start here         |
-| `console-errors`          | JavaScript errors (`TypeError`, `ReferenceError`): an app bug        |
-| `console-warnings`        | React warnings, deprecations, hydration mismatches                   |
-| `failed-network-requests` | Failed calls: 4xx is a wrong request, 5xx is a service of the stack  |
-| `environment-info`        | Base URL, CGW URL, browser, retry and worker                         |
-| `test-data`               | The Safes of the test (`seedSafe` and `journey.recordSafe` add them) |
+A failed test also has these attachments: `page-url-on-failure` (start here), `console-errors`, `console-warnings`, `failed-network-requests` (4xx is a wrong request, 5xx is a service of the stack), `environment-info` and `test-data` (the Safes of the test).
 
 To run the failed spec again, set `SAFE_E2E_SPECS` to its file name. When a service of the stack fails, read its log with `yarn workspace @safe-global/web e2e:env logs`.
