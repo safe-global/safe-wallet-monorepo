@@ -596,12 +596,9 @@ describe('useTransactionSigning', () => {
         expect(mockAddConfirmation).not.toHaveBeenCalled()
       })
 
-      it('records no confirmation when the active chain was switched and the signed hash no longer matches', async () => {
+      it('records no confirmation when the signer returns a safeTxHash other than the reviewed one', async () => {
         signerService().mockResolvedValue({ ...mockSignedTx, safeTransactionHash: generateSafeTxHash() })
-        const { result } = renderHook(
-          () => useTransactionSigning(defaultProps),
-          stateWithSigner(signer, { activeSafe: { chainId: '137', address: SAFE_ADDRESS } }),
-        )
+        const { result } = renderHook(() => useTransactionSigning(defaultProps), stateWithSigner(signer))
 
         const error = await signAndCatch(result)
 
