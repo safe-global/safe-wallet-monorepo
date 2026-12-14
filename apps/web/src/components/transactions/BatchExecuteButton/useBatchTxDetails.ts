@@ -2,26 +2,31 @@ import { useMemo } from 'react'
 import type { ModuleTransaction, TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useTransactionsGetMultipleTransactionDetailsQuery } from '@safe-global/store/gateway/transactions'
 import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
-import { paysUntrustedRefund } from '@/features/fee-payment/public/utils/paysUntrustedRefund'
+import { findUntrustedRefund } from '@/features/fee-payment/public/utils/findUntrustedRefund'
 import useChainId from '@/hooks/useChainId'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
 
 export type BatchTxDetailsStatus = 'loading' | 'error' | 'ready'
 
-const paysGasFromSafe = ({ detailedExecutionInfo }: TransactionDetails): boolean =>
-  isMultisigDetailedExecutionInfo(detailedExecutionInfo) &&
-  isPaidFromSafe({
-    gasPrice: detailedExecutionInfo.gasPrice,
-    baseGas: detailedExecutionInfo.baseGas,
-    refundReceiver: detailedExecutionInfo.refundReceiver?.value,
-  })
+const toPaymentParams = ({ detailedExecutionInfo, txData }: TransactionDetails) =>
+  isMultisigDetailedExecutionInfo(detailedExecutionInfo)
+    ? {
+        gasPrice: detailedExecutionInfo.gasPrice,
+        baseGas: detailedExecutionInfo.baseGas,
+        refundReceiver: detailedExecutionInfo.refundReceiver?.value,
+        data: txData?.hexData,
+      }
+    : undefined
 
-const refundsUntrustedReceiver = ({ detailedExecutionInfo }: TransactionDetails): boolean =>
-  isMultisigDetailedExecutionInfo(detailedExecutionInfo) &&
-  paysUntrustedRefund({
-    gasPrice: detailedExecutionInfo.gasPrice,
-    refundReceiver: detailedExecutionInfo.refundReceiver?.value,
-  })
+const paysGasFromSafe = (details: TransactionDetails): boolean => {
+  const payment = toPaymentParams(details)
+  return !!payment && isPaidFromSafe(payment)
+}
+
+const refundsUntrustedReceiver = (details: TransactionDetails): boolean => {
+  const payment = toPaymentParams(details)
+  return !!payment && !!findUntrustedRefund(payment)
+}
 
 const toStatus = (details: TransactionDetails[] | undefined, isError: boolean): BatchTxDetailsStatus => {
   if (isError) return 'error'

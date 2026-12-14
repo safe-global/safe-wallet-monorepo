@@ -127,7 +127,7 @@ describe('useValidateTxData', () => {
 
     await waitFor(() => {
       expect(result.current[0]).toBe(
-        `This transaction pays a gas refund from the Safe to ${receiver}. Only refunds to a Safe fee collector can be signed or executed.`,
+        `This transaction pays a gas refund to ${receiver}. Only refunds to a Safe fee collector can be signed or executed. Reject this transaction or replace it with one without a refund.`,
       )
     })
     expect(validateTxSignaturesSpy).not.toHaveBeenCalled()
@@ -138,8 +138,32 @@ describe('useValidateTxData', () => {
 
     await waitFor(() => {
       expect(result.current[0]).toBe(
-        'This transaction pays a gas refund from the Safe to whoever executes it. Only refunds to a Safe fee collector can be signed or executed.',
+        'This transaction pays a gas refund to whoever executes it. Only refunds to a Safe fee collector can be signed or executed. Reject this transaction or replace it with one without a refund.',
       )
+    })
+  })
+
+  it('blocks a refund to an unknown receiver before the SDK is initialized', async () => {
+    jest.spyOn(safeCoreSDK, 'useSafeSDK').mockReturnValue(undefined)
+    const receiver = fakerChecksummedAddress()
+
+    const { result } = renderHook(() => useValidateTxData(), { wrapper: createWrapper(refundingTx(receiver)) })
+
+    await waitFor(() => {
+      expect(result.current[0]).toContain(`pays a gas refund to ${receiver}`)
+    })
+  })
+
+  it('blocks a refund to an unknown receiver even when hashing the transaction fails', async () => {
+    jest.spyOn(safeCoreSDK, 'useSafeSDK').mockReturnValue({
+      getTransactionHash: jest.fn().mockRejectedValue(new Error(faker.lorem.sentence())),
+    } as unknown as Safe)
+    const receiver = fakerChecksummedAddress()
+
+    const { result } = renderHook(() => useValidateTxData(), { wrapper: createWrapper(refundingTx(receiver)) })
+
+    await waitFor(() => {
+      expect(result.current[0]).toContain(`pays a gas refund to ${receiver}`)
     })
   })
 
