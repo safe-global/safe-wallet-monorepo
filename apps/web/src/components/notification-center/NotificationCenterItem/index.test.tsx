@@ -18,6 +18,7 @@ describe('NotificationCenterItem', () => {
     render(
       <NotificationCenterItem
         id={faker.string.uuid()}
+        groupKey={faker.string.alpha(8)}
         message={faker.lorem.sentence()}
         variant="info"
         timestamp={Date.now()}
