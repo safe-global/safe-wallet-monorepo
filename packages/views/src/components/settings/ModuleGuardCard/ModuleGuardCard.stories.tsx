@@ -46,12 +46,10 @@ export const NoModuleGuard: Story = {}
 
 /** Shows the placeholder on purpose: the state while the module guard is read. */
 export const Loading: Story = {
-  tags: ['skip-visual-test'],
   args: { isLoading: true },
 }
 
 /** Shows the error on purpose: the state after the read of the module guard failed. */
 export const LoadError: Story = {
-  tags: ['skip-visual-test'],
   args: { hasError: true },
 }
