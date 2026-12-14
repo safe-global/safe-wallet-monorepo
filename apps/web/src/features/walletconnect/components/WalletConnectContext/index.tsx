@@ -8,13 +8,7 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import useSafeWalletProvider from '@/services/safe-wallet-provider/useSafeWalletProvider'
 import { IS_PRODUCTION } from '@/config/constants'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
-import {
-  getEip155ChainId,
-  getPeerName,
-  getProposalOrigin,
-  isExpiredProposalError,
-  stripEip155Prefix,
-} from '../../services/utils'
+import { getEip155ChainId, getPeerName, isExpiredProposalError, stripEip155Prefix } from '../../services/utils'
 import { getAttestedOrigin } from '@safe-global/utils/features/walletconnect/verify'
 import { trackRequest } from '../../services/tracking'
 import { wcPopupStore } from '../../public/store/wcPopupStore'
@@ -264,14 +258,14 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
         }),
       })
 
-      // Add session to auto approve list
-      if (
-        sessionProposal.verifyContext.verified.validation !== 'INVALID' &&
-        !sessionProposal.verifyContext.verified.isScam
-      ) {
+      // Add session to auto approve list. Only an attested origin is a safe key: an unverified dApp
+      // can claim the URL of a dApp the user approved before
+      const { verified } = sessionProposal.verifyContext
+      const attestedOrigin = getAttestedOrigin(verified)
+      if (attestedOrigin && !verified.isScam) {
         setAutoApprove((prev) => ({
           ...prev,
-          [chainId]: { ...prev?.[chainId], [getProposalOrigin(sessionProposal)]: true },
+          [chainId]: { ...prev?.[chainId], [attestedOrigin]: true },
         }))
       }
     } catch (e) {
@@ -288,11 +282,12 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
     setOpen(false)
   }, [walletConnect, sessionProposal, chainId, safeAddress, setAutoApprove, setOpen])
 
-  // Auto approve previously approved non-malicious dApps, unless the user gets to choose the Safe App instead
+  // Auto approve previously approved verified dApps, unless the user gets to choose the Safe App instead
   const { blocksAutoApprove } = safeAppSuggestion
   useEffect(() => {
-    if (blocksAutoApprove) return
-    if (sessionProposal && autoApprove[chainId]?.[getProposalOrigin(sessionProposal)]) {
+    if (blocksAutoApprove || !sessionProposal) return
+    const attestedOrigin = getAttestedOrigin(sessionProposal.verifyContext.verified)
+    if (attestedOrigin && autoApprove[chainId]?.[attestedOrigin]) {
       approveSession().catch((e) => {
         setError(e as Error)
       })
