@@ -20,6 +20,7 @@ import {
 } from '../../mocks/allowlistWorkspace'
 import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
 import CancelAllowlistFlow from '..'
+import { mockConfigurationRoot } from '../../mocks/configurationRoot'
 
 // The connected wallet comes from web3-onboard, which has no network equivalent.
 jest.mock('@/hooks/wallets/useWallet', () => ({
@@ -28,8 +29,6 @@ jest.mock('@/hooks/wallets/useWallet', () => ({
   useSigner: () => null,
   useWalletContext: () => null,
 }))
-
-const makeRoot = (): string => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 
 const editCancel = (root: string, nonce?: number): CancelAllowlistRequest => ({ change: 'edit', root, nonce })
 
@@ -86,7 +85,7 @@ describe('CancelAllowlistFlow', () => {
     'should preview exactly one invalidateRoot call to the guard with its root, when %s is cancelled',
     async (_, cancel) => {
       const previews = recordPreviews()
-      const root = makeRoot()
+      const root = mockConfigurationRoot()
 
       render(flow(cancel(root)), { initialReduxState: signedInState() })
 
@@ -103,7 +102,7 @@ describe('CancelAllowlistFlow', () => {
   it('should name the edit and say that the current rules stay in force, when an edit is cancelled', async () => {
     servePreview()
 
-    render(flow(editCancel(makeRoot())), { initialReduxState: signedInState() })
+    render(flow(editCancel(mockConfigurationRoot())), { initialReduxState: signedInState() })
 
     const summary = await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })
     expect(summary).toHaveTextContent('Cancel the requested edit of the allowlist.')
@@ -116,7 +115,7 @@ describe('CancelAllowlistFlow', () => {
   it('should name the removal, when a removal is cancelled', async () => {
     servePreview()
 
-    render(flow(removalCancel(makeRoot())), { initialReduxState: signedInState() })
+    render(flow(removalCancel(mockConfigurationRoot())), { initialReduxState: signedInState() })
 
     const summary = await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })
     expect(summary).toHaveTextContent('Cancel the requested removal of the allowlist.')
@@ -126,17 +125,36 @@ describe('CancelAllowlistFlow', () => {
   it('should say that only one of the apply and the cancel can be executed, when the cancel takes the nonce of a queued apply', async () => {
     servePreview()
 
-    render(flow(editCancel(makeRoot(), 7)), { initialReduxState: signedInState() })
+    render(flow(editCancel(mockConfigurationRoot(), 7)), { initialReduxState: signedInState() })
 
     expect(await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })).toHaveTextContent(
       'Only one of the apply and the cancel can be executed.',
     )
   })
 
+  it('should show the nonce as fixed text, when the cancel takes the nonce of a queued apply', async () => {
+    servePreview()
+
+    render(flow(editCancel(mockConfigurationRoot(), 7)), { initialReduxState: signedInState() })
+
+    const nonce = within(await screen.findByTestId('nonce-fld', {}, { timeout: 5_000 }))
+    expect(await nonce.findByText('7')).toBeInTheDocument()
+    expect(nonce.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('should let the nonce be edited, when no apply is queued', async () => {
+    servePreview()
+
+    render(flow(editCancel(mockConfigurationRoot())), { initialReduxState: signedInState() })
+
+    const nonce = within(await screen.findByTestId('nonce-fld', {}, { timeout: 5_000 }))
+    expect(await nonce.findByRole('combobox')).toBeInTheDocument()
+  })
+
   it('should not mention a shared nonce, when no apply is queued', async () => {
     servePreview()
 
-    render(flow(editCancel(makeRoot())), { initialReduxState: signedInState() })
+    render(flow(editCancel(mockConfigurationRoot())), { initialReduxState: signedInState() })
 
     expect(await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })).not.toHaveTextContent(
       'Only one of the apply and the cancel can be executed.',
@@ -145,7 +163,7 @@ describe('CancelAllowlistFlow', () => {
 
   it('should list one invalidateRoot call labelled as the root of the removal, when a removal is cancelled', async () => {
     servePreview()
-    const root = makeRoot()
+    const root = mockConfigurationRoot()
     const { user } = renderWithUserEvent(flow(removalCancel(root)), { initialReduxState: signedInState() })
     const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
 
@@ -159,7 +177,7 @@ describe('CancelAllowlistFlow', () => {
 
   it('should copy the full root of an invalidateRoot call from the button next to it', async () => {
     servePreview()
-    const root = makeRoot()
+    const root = mockConfigurationRoot()
     const { user } = renderWithUserEvent(flow(editCancel(root)), { initialReduxState: signedInState() })
     const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
     await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
@@ -194,7 +212,7 @@ describe('CancelAllowlistFlow', () => {
     const configurations = buildAllowlistConfigurations(workspace.safe.chainId, [
       { tokenAddress: fakerChecksummedAddress(), recipients: [fakerChecksummedAddress()] },
     ])
-    const request: CancelAllowlistRequest = { change: 'edit', root: makeRoot(), configurations }
+    const request: CancelAllowlistRequest = { change: 'edit', root: mockConfigurationRoot(), configurations }
     const { user } = renderWithUserEvent(flow(request), { initialReduxState: signedInState() })
     const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
 
@@ -208,7 +226,9 @@ describe('CancelAllowlistFlow', () => {
 
   it('should list no rules for the edit and not warn, when the server stored none for its root', async () => {
     servePreview()
-    const { user } = renderWithUserEvent(flow(editCancel(makeRoot())), { initialReduxState: signedInState() })
+    const { user } = renderWithUserEvent(flow(editCancel(mockConfigurationRoot())), {
+      initialReduxState: signedInState(),
+    })
     const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
 
     await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
@@ -231,7 +251,9 @@ describe('CancelAllowlistFlow', () => {
     )
     servePreview()
 
-    const { user } = renderWithUserEvent(flow(editCancel(makeRoot())), { initialReduxState: signedInState() })
+    const { user } = renderWithUserEvent(flow(editCancel(mockConfigurationRoot())), {
+      initialReduxState: signedInState(),
+    })
 
     await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })
     await user.click(screen.getByRole('checkbox'))

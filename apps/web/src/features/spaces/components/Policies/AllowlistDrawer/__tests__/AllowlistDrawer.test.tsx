@@ -1150,10 +1150,10 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
     })
 
-    it('should disable the cancel, when no cancel flow is passed in', () => {
+    it('should offer no cancel, when no cancel flow is passed in', () => {
       render(<AllowlistDrawer {...SHARED} policy={mockAllowlistChangePending()} viewer={MOCK_VIEWERS.signer} />)
 
-      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+      expect(screen.queryByRole('button', { name: 'Cancel edit' })).not.toBeInTheDocument()
     })
 
     it('should disable the cancel and say why, when the wallet is neither a signer nor a proposer', () => {
