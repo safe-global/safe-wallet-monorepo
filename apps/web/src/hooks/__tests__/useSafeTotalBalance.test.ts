@@ -45,13 +45,13 @@ describe('useSafeTotalBalance', () => {
     mockSummary({ isEnabled: false })
   })
 
-  it('keeps the balances when the flag is off', () => {
+  it('keeps the balances of a Safe without summaries', () => {
     const { result } = renderHook(() => useSafeTotalBalance())
 
     expect(result.current).toEqual({ fiatTotal: VISIBLE_TOTAL, noAssets: false, isSummaryEnabled: false })
   })
 
-  it('reports no assets from the token balances when the flag is off', () => {
+  it('reports no assets from the token balances of a Safe without summaries', () => {
     mockBalances('0', [EMPTY])
 
     const { result } = renderHook(() => useSafeTotalBalance())
@@ -59,7 +59,7 @@ describe('useSafeTotalBalance', () => {
     expect(result.current.noAssets).toBe(true)
   })
 
-  it('uses the summary total when the flag is on', () => {
+  it('uses the summary total', () => {
     const fiatTotal = faker.finance.amount({ min: 1 })
     mockSummary({ isEnabled: true, summary: { fiatTotal } })
 

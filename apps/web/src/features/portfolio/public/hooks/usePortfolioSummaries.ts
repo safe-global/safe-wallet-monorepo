@@ -6,7 +6,6 @@ import {
 } from '@safe-global/store/gateway/portfolioSummaries'
 import type { PortfolioSummary } from '@safe-global/store/gateway/AUTO_GENERATED/portfolios'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import useChains from '@/hooks/useChains'
 import { type RootState, useAppSelector } from '@/store'
 import { selectCurrency, selectTokenList, type TOKEN_LISTS } from '@/store/settingsSlice'
@@ -82,22 +81,14 @@ const pickNewest = (cached: CachedSummaries[]) => {
   return newest
 }
 
-/** Summaries of the Safes on PORTFOLIO_SUMMARIES chains; `getSummary` returns the newest one any screen fetched. */
+/** Summaries of the Safes on the configured chains; `getSummary` returns the newest one any screen fetched. */
 const usePortfolioSummaries = (safes: SafeRef[]) => {
   const { configs } = useChains()
   const currency = useAppSelector(selectCurrency)
   const tokenList = useAppSelector(selectTokenList)
   const cached = useAppSelector(selectCachedSummaries, isSameCache)
 
-  const enabledChains = useMemo(
-    () =>
-      new Map(
-        configs
-          .filter((chain) => hasFeature(chain, FEATURES.PORTFOLIO_SUMMARIES))
-          .map((chain) => [chain.chainId, chain]),
-      ),
-    [configs],
-  )
+  const enabledChains = useMemo(() => new Map(configs.map((chain) => [chain.chainId, chain])), [configs])
 
   const requestedSafes = useMemo(
     () => splitByTrusted(safes, enabledChains, tokenList),

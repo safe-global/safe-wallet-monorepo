@@ -3,7 +3,6 @@ import { type BaseQueryApi, type EndpointBuilder } from '@reduxjs/toolkit/query/
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { apiSliceWithChainsConfig, chainsAdapter } from '@safe-global/store/gateway'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
-import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { selectCurrency, selectTokenList } from '../../settingsSlice'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import { CONFIG_SERVICE_KEY } from '@/config/constants'
@@ -46,18 +45,8 @@ const getOverviewTrusted = (state: unknown, chainId: string): boolean => {
   const rootState = state as never
   const { data } = selectChains(rootState)
   const chain = data ? chainsAdapter.getSelectors().selectById(data, chainId) : undefined
-  if (!chain || !hasFeature(chain, FEATURES.PORTFOLIO_SUMMARIES)) return false
+  if (!chain) return false
   return isTrustedTokenList(chain, selectTokenList(rootState))
-}
-
-/** Whether any chain sends a token-list-dependent `trusted` with its overviews. */
-export const hasPortfolioSummariesChain = (state: unknown): boolean => {
-  const { data } = selectChains(state as never)
-  if (!data) return false
-  return chainsAdapter
-    .getSelectors()
-    .selectAll(data)
-    .some((chain) => hasFeature(chain, FEATURES.PORTFOLIO_SUMMARIES))
 }
 
 class SafeOverviewFetcher {
