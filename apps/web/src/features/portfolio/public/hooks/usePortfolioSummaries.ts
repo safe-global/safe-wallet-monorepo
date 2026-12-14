@@ -9,9 +9,10 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import useChains from '@/hooks/useChains'
 import { type RootState, useAppSelector } from '@/store'
-import { selectCurrency, selectTokenList, type TOKEN_LISTS } from '@/store/settingsSlice'
+import { selectTokenList, type TOKEN_LISTS } from '@/store/settingsSlice'
 import { makeSafeOverviewTag, makeSafeTag } from '@/store/api/gateway'
 import { isTrustedTokenList } from '@/utils/tokenList'
+import useCurrency from '@/hooks/useCurrency'
 
 export type SafeRef = { chainId: string; address: string }
 
@@ -37,7 +38,8 @@ const summaryKey = (trusted: boolean, chainId: string, address: string) =>
   `${trusted}:${makeSafeOverviewTag(chainId, address)}`
 
 // Every cached summaries list in one currency, from any screen
-const selectCachedSummaries = (state: RootState, currency: string): CachedSummaries[] => {
+const selectCachedSummaries = (state: RootState, currency: string | undefined): CachedSummaries[] => {
+  if (!currency) return []
   const { util, endpoints } = portfolioSummariesRtkApi
   return util
     .selectCachedArgsForQuery(state, 'portfolioGetSummariesForMany')
@@ -81,14 +83,17 @@ const pickNewest = (cached: CachedSummaries[]) => {
   return newest
 }
 
-/**
- * Summaries of the Safes on PORTFOLIO_SUMMARIES chains; `getSummary` returns the newest one any screen fetched.
- * `currency` defaults to the user's currency setting.
- */
+const summariesArgs = (safes: string[], currency: string | undefined, trusted: boolean) =>
+  safes.length > 0 && currency ? { safes, currency, trusted } : skipToken
+
+const isFirstFetch = (query: { isFetching: boolean; currentData?: unknown }): boolean =>
+  query.isFetching && !query.currentData
+
+/** Summaries of PORTFOLIO_SUMMARIES Safes in `currency` (default {@link useCurrency}); loading while it is unknown. */
 const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   const { configs } = useChains()
-  const userCurrency = useAppSelector(selectCurrency)
-  const fiatCode = currency ?? userCurrency
+  const defaultCurrency = useCurrency()
+  const fiatCode = currency ?? defaultCurrency
   const tokenList = useAppSelector(selectTokenList)
   const cached = useAppSelector((state: RootState) => selectCachedSummaries(state, fiatCode), isSameCache)
 
@@ -108,16 +113,8 @@ const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   )
 
   // Not polled: CGW caches the snapshot briefly, so each poll would be a paid Zerion call (see useRefetchBalances)
-  const trustedQuery = usePortfolioGetSummariesForManyQuery(
-    requestedSafes.trusted.length > 0
-      ? { safes: requestedSafes.trusted, currency: fiatCode, trusted: true }
-      : skipToken,
-  )
-  const untrustedQuery = usePortfolioGetSummariesForManyQuery(
-    requestedSafes.untrusted.length > 0
-      ? { safes: requestedSafes.untrusted, currency: fiatCode, trusted: false }
-      : skipToken,
-  )
+  const trustedQuery = usePortfolioGetSummariesForManyQuery(summariesArgs(requestedSafes.trusted, fiatCode, true))
+  const untrustedQuery = usePortfolioGetSummariesForManyQuery(summariesArgs(requestedSafes.untrusted, fiatCode, false))
 
   const newestSummaries = useMemo(() => pickNewest(cached), [cached])
 
@@ -133,8 +130,7 @@ const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   )
 
   // currentData, not data: data keeps the previous args' result after a token list, currency or Safe change
-  const isLoading =
-    (trustedQuery.isFetching && !trustedQuery.currentData) || (untrustedQuery.isFetching && !untrustedQuery.currentData)
+  const isLoading = !fiatCode || isFirstFetch(trustedQuery) || isFirstFetch(untrustedQuery)
 
   return useMemo(() => ({ isEnabled, getSummary, isLoading }), [isEnabled, getSummary, isLoading])
 }

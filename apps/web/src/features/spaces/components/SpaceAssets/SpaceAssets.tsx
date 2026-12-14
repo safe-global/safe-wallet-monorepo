@@ -14,8 +14,7 @@ import {
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import { flattenSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import useChains from '@/hooks/useChains'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
+import useCurrency from '@/hooks/useCurrency'
 import { useSpaceSafes } from '../../public/hooks/useSpaceSafes'
 import useStaggeredLimit from '../../hooks/useStaggeredLimit'
 import SearchTransactions from '../SpaceTransactions/TransactionsToolbar/SearchTransactions'
@@ -50,9 +49,20 @@ const EMPTY_LABELS: Record<AssetsTab, string> = { assets: 'No assets', positions
 const isSameReport = (a: ChainAssetsReport | undefined, b: ChainAssetsReport) =>
   a?.state === b.state && a.isPartial === b.isPartial && a.holdings === b.holdings
 
+// Shows the totals as loading until the currency is known
+const totalsOf = (summary: { tokens: number; positions: number }, currency: string | undefined, isLoading: boolean) =>
+  currency
+    ? {
+        total: formatCurrency(summary.tokens + summary.positions, currency),
+        tokens: formatCurrency(summary.tokens, currency),
+        positions: formatCurrency(summary.positions, currency),
+        isLoading,
+      }
+    : { total: '', tokens: '', positions: '', isLoading: true }
+
 const SpaceAssets = (): ReactElement => {
   const { allSafes, isLoading, isError, refetch } = useSpaceSafes()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { configs } = useChains()
   const getName = useSafeNameResolver()
   const [filters, setFilters] = useState<AssetsFilters>(NO_ASSETS_FILTERS)
@@ -159,10 +169,7 @@ const SpaceAssets = (): ReactElement => {
       ))}
 
       <SpaceAssetsTotals
-        total={formatCurrency(summary.tokens + summary.positions, currency)}
-        tokens={formatCurrency(summary.tokens, currency)}
-        positions={formatCurrency(summary.positions, currency)}
-        isLoading={isLoadingAssets && holdings.length === 0}
+        {...totalsOf(summary, currency, isLoadingAssets && holdings.length === 0)}
         isPartial={isPartial}
       />
 

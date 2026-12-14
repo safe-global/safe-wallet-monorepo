@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useAppSelector } from '@/store'
-import { selectCurrency, selectSettings, TOKEN_LISTS } from '@/store/settingsSlice'
+import { selectSettings, TOKEN_LISTS } from '@/store/settingsSlice'
 import { useCurrentChain, useHasFeature } from '../useChains'
 import useSafeInfo from '../useSafeInfo'
 import { POLLING_INTERVAL } from '@/config/constants'
@@ -10,6 +10,7 @@ import { isTrustedTokenList } from '@/utils/tokenList'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import useTotalBalances from '@safe-global/utils/hooks/useTotalBalances'
 import type { PortfolioBalances } from '@safe-global/utils/hooks/portfolioBalances'
+import useCurrency from '@/hooks/useCurrency'
 
 // Re-export shared types and helpers for backward compatibility
 export type { PortfolioBalances } from '@safe-global/utils/hooks/portfolioBalances'
@@ -44,13 +45,14 @@ const useLoadBalances = (): AsyncResult<PortfolioBalances> => {
   const isAllTokensSelected = settings.tokenList === TOKEN_LISTS.ALL
   const isTrustedTokenList = useTokenListSetting()
   const { safe, safeAddress } = useSafeInfo()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const counterfactualResult = useCounterfactualBalances(safe)
 
   const { data, error, loading } = useTotalBalances({
     safeAddress,
     chainId: safe.chainId,
-    currency,
+    currency: currency ?? '',
+    skip: !currency,
     trusted: isTrustedTokenList,
     hasPortfolioFeature,
     isAllTokensSelected,
@@ -61,7 +63,7 @@ const useLoadBalances = (): AsyncResult<PortfolioBalances> => {
     refetchOnFocus: true,
   })
 
-  return [data, error, loading]
+  return [data, error, loading || !currency]
 }
 
 export default useLoadBalances

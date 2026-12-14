@@ -11,6 +11,7 @@ jest.mock('../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: jest.fn() 
 jest.mock('../../hooks/useSafeAssets', () => ({ __esModule: true, default: jest.fn() }))
 jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn(), useChain: jest.fn() }))
 jest.mock('@/hooks/useAllAddressBooks', () => ({ useSafeNameResolver: () => () => '' }))
+jest.mock('@/hooks/useCurrency')
 
 const mockUseSpaceSafes = jest.requireMock('../../public/hooks/useSpaceSafes').useSpaceSafes as jest.Mock
 const mockUseSafeAssets = jest.requireMock('../../hooks/useSafeAssets').default as jest.Mock

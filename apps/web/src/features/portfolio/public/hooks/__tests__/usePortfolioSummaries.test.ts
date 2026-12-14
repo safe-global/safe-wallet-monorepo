@@ -12,6 +12,8 @@ import { getStoreInstance } from '@/store'
 import { initialState as initialSettings, setCurrency, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import usePortfolioSummaries from '../usePortfolioSummaries'
 
+jest.mock('@/hooks/useCurrency')
+
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
   default: jest.fn(),

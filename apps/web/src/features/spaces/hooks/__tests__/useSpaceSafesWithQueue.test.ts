@@ -4,6 +4,8 @@ import { faker } from '@faker-js/faker'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
+jest.mock('@/hooks/useCurrency')
+
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
