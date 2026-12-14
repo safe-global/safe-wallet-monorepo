@@ -1,7 +1,7 @@
 import { useContext, useEffect, type ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import { act, fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, render, renderHook, screen, waitFor } from '@/tests/test-utils'
 import SafeTxProvider from '../SafeTxProvider'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { getTxOrigin } from '@/utils/transactions'
@@ -272,6 +272,26 @@ describe('SafeTxProvider', () => {
     await act(async () => finishRebuild(createMockSafeTransaction({ to: tx.data.to, data: '0x' })))
 
     expect(screen.getByTestId('safe-tx-to')).toHaveTextContent('none')
+  })
+
+  it.each([
+    { recommendedNonce: 7, recommendedGas: '0' },
+    { recommendedNonce: 10, recommendedGas: '150000' },
+  ])('keeps an unsigned proposal read-only with recommendations %j', ({ recommendedNonce, recommendedGas }) => {
+    mockUseRecommendedNonce.mockReturnValue(recommendedNonce)
+    mockUseSafeTxGas.mockReturnValue(recommendedGas)
+    const tx = createMockSafeTransaction({ to: SCOPED_SAFE, data: '0x' })
+    tx.data.nonce = 7
+    tx.data.safeTxGas = '150000'
+    setSafeSDK(safeSDKCreating(tx))
+
+    const { result } = renderHook(() => useContext(SafeTxContext), {
+      wrapper: ({ children }) => <SafeTxProvider txId="queued-proposal">{children}</SafeTxProvider>,
+    })
+    act(() => result.current.setSafeTx(tx))
+
+    expect(result.current).toMatchObject({ isReadOnly: true, nonce: 7, safeTxGas: '150000' })
+    expect(mockedCreateTx).not.toHaveBeenCalled()
   })
 
   describe('a payload the Safe pays for', () => {
