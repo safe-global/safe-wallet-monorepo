@@ -8,7 +8,6 @@ import {
   isSamePolicySafe,
   type AllowlistEntry,
   type AllowlistPolicyData,
-  type AllowlistQueuedClosure,
   type AllowlistScheduledChange,
   type AllowlistTransactionStep,
   type PendingAllowlistPolicy,
@@ -62,11 +61,6 @@ export const toAllowlistData = (
   }
 
   return { entries }
-}
-
-const QUEUED_CLOSURE: Partial<Record<ConfigurationRequestDto['status'], AllowlistQueuedClosure>> = {
-  replaced: 'replaced',
-  rejected: 'rejected',
 }
 
 /** The apply that decides the row of a request in its window: one queued for signatures, or one executed. */
@@ -151,12 +145,9 @@ export const mapDelayedGuardRequest = (
     case 'cancelled':
       return scheduled(dto.status)
 
-    case 'failed':
     case 'replaced':
-    case 'rejected': {
-      const closedAs = QUEUED_CLOSURE[dto.status]
-      return { ...transaction(request, 'failed', 'request'), ...(closedAs ? { closedAs } : {}) }
-    }
+    case 'rejected':
+      return { ...transaction(request, 'failed', 'request'), closedAs: dto.status }
 
     default:
       return undefined
