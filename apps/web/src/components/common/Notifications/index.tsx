@@ -30,12 +30,16 @@ const alertVariant: Record<NotificationVariant, 'success' | 'info' | 'warning' |
   error: 'destructive',
 }
 
+type NotificationLinkSource = 'toast' | 'notification_center'
+
 export const NotificationLink = ({
   link,
   onClick,
+  source,
 }: {
   link: Notification['link']
   onClick: (_: Event | SyntheticEvent) => void
+  source: NotificationLinkSource
 }): ReactElement | null => {
   if (!link) {
     return null
@@ -61,19 +65,29 @@ export const NotificationLink = ({
     'href' in link &&
     (typeof link.href === 'string' ? !isRelativeUrl(link.href) : !!(link.href.host || link.href.hostname))
 
+  const anchor = (
+    <LinkWrapper>
+      <Link
+        className={css.link}
+        variant="inherit"
+        onClick={handleClick}
+        {...(isExternal && { target: '_blank', rel: 'noopener noreferrer' })}
+      >
+        {link.title}
+        <ChevronRight />
+      </Link>
+    </LinkWrapper>
+  )
+
   return (
     <Track {...OVERVIEW_EVENTS.NOTIFICATION_INTERACTION} label={link.title} as="span">
-      <LinkWrapper>
-        <Link
-          className={css.link}
-          variant="inherit"
-          onClick={handleClick}
-          {...(isExternal && { target: '_blank', rel: 'noopener noreferrer' })}
-        >
-          {link.title}
-          <ChevronRight />
-        </Link>
-      </LinkWrapper>
+      {'track' in link && link.track ? (
+        <Track {...link.track.event} mixpanelParams={{ ...link.track.params, source }} as="span">
+          {anchor}
+        </Track>
+      ) : (
+        anchor
+      )}
     </Track>
   )
 }
@@ -174,7 +188,7 @@ const Toast = ({
               <pre>{detailedMessage}</pre>
             </details>
           )}
-          <NotificationLink link={link} onClick={handleManualClose} />
+          <NotificationLink link={link} onClick={handleManualClose} source="toast" />
         </AlertDescription>
       )}
     </Alert>
