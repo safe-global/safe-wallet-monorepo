@@ -16,21 +16,22 @@ import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { useHeldRequests } from '../hooks/useHeldRequests'
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
 
-/** The removal's request, or the error to show. Neither while an input is still loading. */
+/** The request of the removal, or the error to show. Neither while an input is still loading. */
 type PlannedRemoval = { request?: PolicyConfigurationRequest; heldRoots?: string[]; error?: Error }
 
 /**
- * Sets the batch that requests the removal's one root. A request the guard still holds is withdrawn first. Returns what
- * CGW must store to apply it later.
+ * Sets the transaction that requests the one root of the removal: it deletes the rules and lets the guard come off.
+ * A root the guard still holds, such as that of an expired removal, is withdrawn first. Returns what CGW must store
+ * to apply the removal later.
  */
 export const useBuildRemoveAllowlistTransaction = (
   guardAddress: string,
   rules: AllowlistRule[],
-): PolicyConfigurationRequest[] | undefined => {
+): PolicyConfigurationRequest | undefined => {
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
   const scope = useSafeScope()
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
-  const [requests, setRequests] = useState<PolicyConfigurationRequest[]>()
+  const [request, setRequest] = useState<PolicyConfigurationRequest>()
   const sdk = scope?.sdk
   const chainId = scope?.chainId
   const safeAddress = scope?.safeAddress
@@ -49,12 +50,13 @@ export const useBuildRemoveAllowlistTransaction = (
       return { error: asError(e) }
     }
     const limitError = getConfigurationLimitError(configurations)
-    if (limitError) return { error: new Error(limitError) }
-    return { request: { configurations, root: getConfigurationRoot(configurations) }, heldRoots }
+    return limitError
+      ? { error: new Error(limitError) }
+      : { request: { configurations, root: getConfigurationRoot(configurations) }, heldRoots }
   }, [heldRequestsError, isAllowlistEnabled, sdk, chainId, safeAddress, heldRoots, rulesKey])
 
   useEffect(() => {
-    setRequests(undefined)
+    setRequest(undefined)
     setSafeTx(undefined)
     setSafeTxError(planned.error)
     if (!planned.request || !planned.heldRoots) return
@@ -65,7 +67,7 @@ export const useBuildRemoveAllowlistTransaction = (
       .then((tx) => {
         if (isStale) return
         setSafeTx(tx)
-        setRequests([request])
+        setRequest(request)
       })
       .catch((e) => {
         if (!isStale) setSafeTxError(asError(e))
@@ -76,5 +78,5 @@ export const useBuildRemoveAllowlistTransaction = (
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `scope` is a new object on every Safe poll
   }, [planned, guardAddress, setSafeTx, setSafeTxError])
 
-  return requests
+  return request
 }

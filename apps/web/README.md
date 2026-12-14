@@ -7,28 +7,7 @@
 
 # Safe{Wallet} web app
 
-This project is now part of the **@safe-global/safe-wallet** monorepo! The monorepo setup allows centralized management
-of multiple
-applications and shared libraries. This workspace (`apps/web`) is the frontend of the Safe{Wallet} web app.
-
-Safe{Wallet} is a smart contract wallet for Ethereum and other EVM chains. Based on Gnosis Safe multisig contracts.
-
-You can run commands for this workspace in two ways:
-
-1. **From the root of the monorepo using `yarn workspace` commands**
-2. **From within the `apps/web` directory**
-
-## Prerequisites
-
-Except for the main monorepo prerequisites, no additional prerequisites are required for this workspace.
-
-## Setup the Project
-
-1. Install all dependencies from the **root of the monorepo**:
-
-```bash
-yarn install
-```
+`apps/web` is the frontend of Safe{Wallet}, a smart contract wallet for Ethereum and other EVM chains. It is a workspace of the [@safe-global/safe-wallet monorepo](../../README.md): install dependencies with `yarn install` from the monorepo root.
 
 ## Contributing
 
@@ -39,9 +18,7 @@ our [contribution guidelines](../../CONTRIBUTING.md) beforehand.
 
 ### Environment variables
 
-Create a `.env` file with environment variables. You can use the `.env.example` file as a reference.
-
-Here's the list of all the environment variables:
+Create a `.env` file from `.env.example`. A feature whose variables are missing is disabled in the UI.
 
 | Env variable                                  | Description                                                                                                                                                                                                                             |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,8 +63,6 @@ Here's the list of all the environment variables:
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY_PRODUCTION`   | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) site key used when `NEXT_PUBLIC_IS_PRODUCTION=true`                                                                                                                |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY_STAGING`      | Cloudflare Turnstile site key used when `NEXT_PUBLIC_IS_PRODUCTION` is unset or `false`. Use test keys like `3x00000000000000000000FF` to force interactive challenges. See [Turnstile testing docs](https://developers.cloudflare.com/ |
 
-If you don't provide some of the variables, the corresponding features will be disabled in the UI.
-
 ### Running the app locally
 
 From the root of the monorepo:
@@ -96,45 +71,17 @@ From the root of the monorepo:
 yarn workspace @safe-global/web dev
 ```
 
-Starts the Next.js dev server with Turbopack. `start` is the same command.
+Open [http://localhost:3000](http://localhost:3000). The dev server has no service worker; only `yarn build` emits one, into `out/`. `dev:full` also turns on the package import optimizations (`optimizePackageImports`) that production builds use.
 
-To also turn on the experimental package import optimizations (`optimizePackageImports`) that production builds use:
+Inside `apps/web`, omit `workspace @safe-global/web` from the commands.
+
+## Lint and tests
 
 ```bash
-yarn workspace @safe-global/web dev:full
-```
-
-The dev server has no service worker. Only `yarn build` emits one, into `out/`.
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the app.
-
-> [!NOTE]
->
-> From now on for brevity we will only show the command to run from the root of the monorepo. You can always run the command from the `apps/web` directory you just need to omit the `workspace @safe-global/web`.
-
-## Lint
-
-ESLint:
-
-```
 yarn workspace @safe-global/web lint --fix
-```
-
-Prettier:
-
-```
 yarn workspace @safe-global/web prettier
-```
-
-## Tests
-
-Unit tests:
-
-```
 yarn workspace @safe-global/web test --watch
 ```
-
-### E2E tests
 
 Playwright runs the E2E tests on an isolated local stack. Setup and commands: [e2e/docs/ISOLATED_ENVIRONMENT.md](e2e/docs/ISOLATED_ENVIRONMENT.md).
 
@@ -148,24 +95,8 @@ yarn workspace @safe-global/web cmp MyNewComponent
 
 ## Storybook
 
-This project uses Storybook for developing and documenting UI components in isolation.
-
 ```bash
 yarn workspace @safe-global/web storybook
 ```
 
-This will start Storybook on [http://localhost:6006](http://localhost:6006).
-
-When creating new components, add a corresponding `.stories.tsx` file for documentation. See `docs/storybook-snapshots.md` for more information on Storybook snapshot testing.
-
-## Frameworks
-
-This app is built using the following frameworks:
-
-- [Safe Protocol Kit](https://github.com/safe-global/safe-core-sdk/tree/main/packages/protocol-kit) and [API Kit](https://github.com/safe-global/safe-core-sdk/tree/main/packages/api-kit)
-- [Next.js 16](https://nextjs.org/)
-- [React 19](https://react.dev/)
-- [Redux Toolkit](https://redux-toolkit.js.org/)
-- [shadcn/ui](https://ui.shadcn.com/) + [Tailwind CSS v4](https://tailwindcss.com/)
-- [ethers.js v6](https://docs.ethers.org/v6/)
-- [web3-onboard](https://onboard.blocknative.com/)
+Starts Storybook on [http://localhost:6006](http://localhost:6006). Add a `.stories.tsx` file for each new component: [docs/storybook-guide.md](docs/storybook-guide.md).

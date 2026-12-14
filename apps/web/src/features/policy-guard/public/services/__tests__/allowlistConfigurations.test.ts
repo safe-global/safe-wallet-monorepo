@@ -61,12 +61,13 @@ describe('allowlistConfigurations', () => {
 
   it('keeps ERC-20 and native configurations in rule order', () => {
     const configurations = buildAllowlistConfigurations(CHAIN_ID, [
-      { tokenAddress: TOKEN, recipients: [ALICE] },
       { tokenAddress: ZERO_ADDRESS, recipients: [BOB] },
+      { tokenAddress: TOKEN, recipients: [ALICE] },
+      { tokenAddress: ZERO_ADDRESS, recipients: [ALICE] },
       { tokenAddress: TOKEN_2, recipients: [BOB] },
     ])
 
-    expect(configurations.map((c) => c.target)).toEqual([TOKEN, BOB, TOKEN_2])
+    expect(configurations.map((c) => c.target)).toEqual([BOB, TOKEN, ALICE, TOKEN_2])
   })
 
   it('throws when a native rule is on a chain without the native policy', () => {
@@ -198,6 +199,30 @@ describe('buildAllowlistRemovalConfigurations', () => {
     ).toEqual([
       { target: ALICE, selector: '0x00000000', operation: OperationType.Call, policy: ZERO_ADDRESS, data: '0x' },
       { target: BOB, selector: '0x00000000', operation: OperationType.Call, policy: ZERO_ADDRESS, data: '0x' },
+      ...guardExit,
+    ])
+  })
+
+  it('should, when tokens and ETH are allowlisted, build the one root of the removal: each token revoked and unbound, each ETH recipient unbound, then the three Safe setters allowed', () => {
+    expect(
+      buildAllowlistRemovalConfigurations({
+        chainId: CHAIN_ID,
+        safeAddress: SAFE,
+        rules: [
+          { tokenAddress: TOKEN, recipients: [ALICE, BOB] },
+          { tokenAddress: ZERO_ADDRESS, recipients: [ALICE] },
+        ],
+      }),
+    ).toEqual([
+      {
+        target: TOKEN,
+        selector: '0xa9059cbb',
+        operation: OperationType.Call,
+        policy: erc20Policy,
+        data: encodeErc20TransferPolicyData([ALICE, BOB], PERMISSION_NONE),
+      },
+      { target: TOKEN, selector: '0xa9059cbb', operation: OperationType.Call, policy: ZERO_ADDRESS, data: '0x' },
+      { target: ALICE, selector: '0x00000000', operation: OperationType.Call, policy: ZERO_ADDRESS, data: '0x' },
       ...guardExit,
     ])
   })

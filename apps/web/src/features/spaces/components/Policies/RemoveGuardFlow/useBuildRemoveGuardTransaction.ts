@@ -29,9 +29,8 @@ export const useBuildRemoveGuardTransaction = (fallbackHandler?: string | null):
     }
     if (!isAllowlistEnabled || !sdk || !safeAddress || !fallbackHandler) return
 
-    const txs = createRemoveGuardTxs({ safeAddress, fallbackHandler })
     let isStale = false
-    createMultiSendCallOnlyTx(txs, scope)
+    createMultiSendCallOnlyTx(createRemoveGuardTxs(safeAddress, fallbackHandler), scope)
       .then((tx) => {
         if (!isStale) setSafeTx(tx)
       })

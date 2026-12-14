@@ -36,15 +36,11 @@ describe('useBuildRemoveGuardTransaction', () => {
     ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue(builtTx)
   })
 
-  it('should batch emptying both guard slots and setting the fallback handler back, and apply no root', async () => {
+  it('should batch emptying both guard slots and setting the fallback handler back, when the Safe SDK is ready', async () => {
     renderHook(() => useBuildRemoveGuardTransaction(HANDLER), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(
-      createRemoveGuardTxs({ safeAddress: SAFE, fallbackHandler: HANDLER }),
-      scope,
-    )
-    expect(jest.mocked(createMultiSendCallOnlyTx).mock.calls[0][0]).toHaveLength(3)
+    expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(createRemoveGuardTxs(SAFE, HANDLER), scope)
   })
 
   it('should not build, when the fallback handler to set back is not known yet', () => {

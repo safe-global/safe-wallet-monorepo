@@ -2,7 +2,9 @@ import { faker } from '@faker-js/faker'
 import { AbiCoder, getAddress } from 'ethers'
 import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
-import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
 import type { ConfigurationRequestDto } from '@/store/api/gateway/spacePolicies'
 import { mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
 import {
@@ -148,6 +150,32 @@ describe('mergeDelayedGuardRequests', () => {
     ])
   })
 
+  it('should, when a removal waits with its one root, show one removal row whose apply replays the deletes and the rules that let the guard come off', () => {
+    const live = mockActiveAllowlist()
+    const configurations = buildAllowlistRemovalConfigurations({
+      chainId: '11155111',
+      safeAddress: live.safe.address,
+      rules: [
+        { tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] },
+        { tokenAddress: ZERO_ADDRESS, recipients: [faker.finance.ethereumAddress()] },
+      ],
+    })
+    const request = makeRequest(live.safe, { configurations })
+
+    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
+
+    expect(policies).toEqual([
+      live,
+      expect.objectContaining({
+        id: request.safeTxHash,
+        data: { entries: [], baseline: live.data.entries },
+        scheduledChange: expect.objectContaining({ operation: 'remove', root: request.root }),
+      }),
+    ])
+    expect([...applyRequests.keys()]).toEqual([request.safeTxHash])
+    expect(applyRequests.get(request.safeTxHash)?.configurations).toEqual(configurations)
+  })
+
   it('should, when the Safe has no live allowlist, add a first allowlist as a row of its own', () => {
     const safe = { chainId: '11155111', address: faker.finance.ethereumAddress() }
     const request = makeRequest(safe)
@@ -163,6 +191,21 @@ describe('mergeDelayedGuardRequests', () => {
     ])
     expect(policies[0].data).not.toHaveProperty('changes')
     expect(applyRequests.get(policies[0].id)).toBeDefined()
+  })
+
+  it('should, when the applied removal waits for its guard removal, add a new request as a first allowlist on a row of its own', () => {
+    const awaiting = mockAllowlistAwaitingGuardRemoval()
+    const request = makeRequest(awaiting.safe)
+
+    const { policies } = mergeDelayedGuardRequests([request], [awaiting], resolveToken)
+
+    expect(policies).toEqual([
+      awaiting,
+      expect.objectContaining({
+        id: request.safeTxHash,
+        scheduledChange: expect.objectContaining({ operation: 'create' }),
+      }),
+    ])
   })
 
   it('should, when an expired request and a new one in signing wait on the same Safe, list each on a row of its own', () => {

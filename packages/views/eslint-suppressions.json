@@ -1,0 +1,183 @@
+{
+  "src/components/balances/AssetsTable/FiatChange.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/common/AccountBadges/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/common/EnhancedTable/index.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/common/FacetFilter/index.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/components/common/FileUpload/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/common/OnboardingFooter/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/common/PaginatedDataTable/index.tsx": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/common/SplitMenuButton/index.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/ui/calendar.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/ui/select.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/ui/sidebar.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/fee-payment/components/GasPayerSelector/GasTokenSelector.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/fee-payment/components/GasPayerSelector/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/fee-payment/components/shared/FeeBreakdownRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/myAccounts/components/SafeAccountsTable/orderGroupsBySimilarity.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/components/AnalysisDetailsDropdown/AnalysisDetailsDropdown.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/AddressBookV2/ContactCell.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/AddressBookV2/NameContactsDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/AddressBookV2/PendingRequests.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/AddressBookV2/SuggestedContacts.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/AddressBookV2/tags/TagMenu.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/Plans/removedSafes.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/Policies/RecipientAllowlistFlow/SearchPicker.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/SafeProModals/SafeProNoticeModal/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/SafeWidget/WidgetFooter.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/SpaceActivityLog/auditEventCopy.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/SpaceQueue/CollapseAllButton.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/SpaceQueue/PendingChip.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/spaces/components/SpaceQueue/QueueTableHeader.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/tx-notes/components/NoteBlock/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/tx-notes/components/QueueNote/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}
