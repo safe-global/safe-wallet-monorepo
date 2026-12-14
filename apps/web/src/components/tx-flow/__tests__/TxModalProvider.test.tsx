@@ -114,6 +114,66 @@ describe('TxModalProvider close gate', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
+
+  it('drops the discard question when the flow closes itself while it is open', async () => {
+    const user = userEvent.setup()
+
+    const SelfClosingOpener = () => {
+      const { setTxFlow } = useContext(TxModalContext)
+      return (
+        <>
+          <button onClick={() => setTxFlow(<div>{FLOW_TEXT}</div>)}>open</button>
+          <button onClick={() => setTxFlow(undefined)}>submitted</button>
+        </>
+      )
+    }
+
+    render(
+      <TxModalProvider>
+        <SelfClosingOpener />
+      </TxModalProvider>,
+    )
+
+    await openFlow(user)
+    await clickClose(user)
+    await screen.findByText('Discard this transaction?')
+
+    fireEvent.click(screen.getByRole('button', { name: 'submitted', hidden: true }))
+
+    await waitFor(() => expect(screen.queryByText(FLOW_TEXT)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Discard this transaction?')).not.toBeInTheDocument())
+  })
+
+  it('opens the new flow that waits behind the discard question when the open flow closes itself', async () => {
+    const user = userEvent.setup()
+    const NEXT_FLOW_TEXT = 'Next flow content'
+
+    const TwoFlowOpener = () => {
+      const { setTxFlow } = useContext(TxModalContext)
+      return (
+        <>
+          <button onClick={() => setTxFlow(<div>{FLOW_TEXT}</div>)}>open</button>
+          <button onClick={() => setTxFlow(<div>{NEXT_FLOW_TEXT}</div>)}>open next</button>
+          <button onClick={() => setTxFlow(undefined)}>submitted</button>
+        </>
+      )
+    }
+
+    render(
+      <TxModalProvider>
+        <TwoFlowOpener />
+      </TxModalProvider>,
+    )
+
+    await openFlow(user)
+    fireEvent.click(screen.getByRole('button', { name: 'open next', hidden: true }))
+    await screen.findByText('Discard this transaction?')
+
+    fireEvent.click(screen.getByRole('button', { name: 'submitted', hidden: true }))
+
+    expect(await screen.findByText(NEXT_FLOW_TEXT)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Discard this transaction?')).not.toBeInTheDocument())
+  })
 })
 
 /** Opens a flow containing an internal link, mirroring the success screens that link back into the app. */
@@ -200,6 +260,37 @@ describe('TxModalProvider navigation gate', () => {
     await waitFor(() => expect(screen.queryByText('Discard this transaction?')).not.toBeInTheDocument())
     expect(screen.getByText(FLOW_TEXT)).toBeInTheDocument()
     expect(push).not.toHaveBeenCalled()
+  })
+
+  it('routes the navigation that waits behind the discard question when the flow closes itself', async () => {
+    const user = userEvent.setup()
+    const push = jest.fn()
+
+    const SelfClosingLinkOpener = () => {
+      const { setTxFlow } = useContext(TxModalContext)
+      return (
+        <>
+          <LinkOpener />
+          <button onClick={() => setTxFlow(undefined)}>submitted</button>
+        </>
+      )
+    }
+
+    render(
+      <TxModalProvider>
+        <SelfClosingLinkOpener />
+      </TxModalProvider>,
+      { routerProps: { push } },
+    )
+    await openFlow(user)
+    clickLink()
+    await screen.findByText('Discard this transaction?')
+
+    fireEvent.click(screen.getByRole('button', { name: 'submitted', hidden: true }))
+
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1))
+    expect(push).toHaveBeenCalledWith(LINK_HREF)
+    await waitFor(() => expect(screen.queryByText('Discard this transaction?')).not.toBeInTheDocument())
   })
 })
 

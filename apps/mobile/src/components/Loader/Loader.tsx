@@ -1,11 +1,15 @@
 import React from 'react'
 import { getVariable, useTheme, View } from 'tamagui'
+import type { ViewProps } from 'react-native'
 import { CircleSnail, type CircleSnailPropTypes } from 'react-native-progress'
 
-type LoaderProps = CircleSnailPropTypes & {
-  size?: number
-  color?: string
-}
+// react-native-progress extends `ViewProperties`, which the React Native Strict TypeScript API removed,
+// so its prop types no longer include the View props that CircleSnail passes through.
+type LoaderProps = CircleSnailPropTypes &
+  Omit<ViewProps, 'children'> & {
+    size?: number
+    color?: string
+  }
 
 export function Loader({ size = 64, color = '#12FF80', ...rest }: LoaderProps) {
   const theme = useTheme()

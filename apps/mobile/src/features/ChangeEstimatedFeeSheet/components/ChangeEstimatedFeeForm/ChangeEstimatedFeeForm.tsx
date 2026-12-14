@@ -177,7 +177,7 @@ export const ChangeEstimatedFeeForm = ({ estimatedFeeParams, txDetails }: Change
           <SafeButton outlined flex={1} onPress={onCancel}>
             Cancel
           </SafeButton>
-          <SafeButton flex={1} primary onPress={handleSubmit(onSubmit)} disabled={!isValid}>
+          <SafeButton flex={1} primary onPress={() => handleSubmit(onSubmit)()} disabled={!isValid}>
             Confirm
           </SafeButton>
         </View>

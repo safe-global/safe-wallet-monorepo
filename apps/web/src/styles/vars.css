@@ -48,6 +48,8 @@
   --color-background-skeleton: rgba(0, 0, 0, 0.04);
   --color-background-disabled: #7878801f;
   --color-backdrop-main: #636669;
+  --color-elevation-highlight: rgba(255, 255, 255, 0.6);
+  --color-elevation-shadow: rgba(0, 0, 0, 0.12);
   --color-logo-main: #121312;
   --color-logo-background: #eeeff0;
   --color-static-main: #121312;
@@ -141,6 +143,8 @@
   --color-background-skeleton: rgba(255, 255, 255, 0.04);
   --color-background-disabled: #7878801f;
   --color-backdrop-main: #636669;
+  --color-elevation-highlight: rgba(255, 255, 255, 0.04);
+  --color-elevation-shadow: rgba(0, 0, 0, 0.6);
   --color-logo-main: #ffffff;
   --color-logo-background: #303033;
   --color-static-main: #121312;
@@ -224,6 +228,8 @@
     --color-background-skeleton: rgba(255, 255, 255, 0.04);
     --color-background-disabled: #7878801f;
     --color-backdrop-main: #636669;
+    --color-elevation-highlight: rgba(255, 255, 255, 0.04);
+    --color-elevation-shadow: rgba(0, 0, 0, 0.6);
     --color-logo-main: #ffffff;
     --color-logo-background: #303033;
     --color-static-main: #121312;

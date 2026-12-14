@@ -33,6 +33,15 @@ const POLICY_GUARD_BY_DELAY: Record<string, Deployment> = {
   '86400s': onIndexedChains('0x2d4527fD0E79ca1e533E3C7BBEF7e0668b700aED'),
 }
 
+const KNOWN_POLICY_GUARDS: Array<Deployment & { delay: number }> = [
+  ...Object.entries(POLICY_GUARD_BY_DELAY).map(([delay, deployment]) => ({
+    ...deployment,
+    delay: Number.parseInt(delay, 10),
+  })),
+  // Audited guard with a 5-minute expiry: recognised, but not the one installed for a 60s delay
+  { ...onIndexedChains('0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'), delay: 60 },
+]
+
 // A delay no deployed guard has leaves the allowlist unavailable rather than installing another delay
 const NO_DEPLOYMENT: Deployment = { networkAddresses: {} }
 
@@ -54,19 +63,14 @@ export const getPolicyGuardAddress = (chainId: string): string | undefined =>
   getPolicyEngineAddress(chainId, 'SafePolicyGuard')
 
 export const isPolicyGuardOnChain = (chainId: string, address?: string | null): boolean =>
-  Object.values(POLICY_GUARD_BY_DELAY).some(({ networkAddresses }) =>
-    sameAddress(networkAddresses[chainId], address ?? undefined),
-  )
+  KNOWN_POLICY_GUARDS.some(({ networkAddresses }) => sameAddress(networkAddresses[chainId], address ?? undefined))
 
-export const getPolicyGuardDelay = (chainId: string, address?: string | null): number | undefined => {
-  const match = Object.entries(POLICY_GUARD_BY_DELAY).find(([, { networkAddresses }]) =>
-    sameAddress(networkAddresses[chainId], address ?? undefined),
-  )
-  return match ? Number.parseInt(match[0], 10) : undefined
-}
+export const getPolicyGuardDelay = (chainId: string, address?: string | null): number | undefined =>
+  KNOWN_POLICY_GUARDS.find(({ networkAddresses }) => sameAddress(networkAddresses[chainId], address ?? undefined))
+    ?.delay
 
 export const hasPolicyGuardOnChain = (chainId: string): boolean =>
-  Object.values(POLICY_GUARD_BY_DELAY).some(({ networkAddresses }) => !!networkAddresses[chainId])
+  KNOWN_POLICY_GUARDS.some(({ networkAddresses }) => !!networkAddresses[chainId])
 
 export const isSafeVersionSupported = (version?: string | null): boolean =>
   !!version && semverSatisfies(version, `>=${MIN_POLICY_GUARD_SAFE_VERSION}`)

@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import { fakerChecksummedAddress, render, screen, fireEvent, within } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import { TxModalContext } from '@/components/tx-flow'
@@ -13,6 +15,8 @@ import type {
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
+  NESTED_SAFES_LINK_TEXT,
+  NESTED_SAFES_NOT_SUPPORTED_TEXT,
   OPEN_APPROVALS_TITLE,
   RECIPIENTS_SEARCH_PLACEHOLDER,
   REVOKE_APPROVALS_LABEL,
@@ -63,12 +67,14 @@ jest.mock('../../../SafeAccountSelector', () => ({
     onChange,
     autoFocus,
     isLoading,
+    notice,
   }: {
     accounts: SafeAccountEntry[]
     value?: string
     onChange: (id: string) => void
     autoFocus?: boolean
     isLoading?: boolean
+    notice?: { title: ReactNode; description: ReactNode }
   }) => (
     <div
       data-testid="selector"
@@ -76,6 +82,7 @@ jest.mock('../../../SafeAccountSelector', () => ({
       data-autofocus={autoFocus || undefined}
       data-loading={isLoading || undefined}
     >
+      {notice && <div data-testid="selector-notice">{notice.description}</div>}
       {flattenSafeAccounts(accounts).map(({ id, ineligibleReason }) => (
         <span key={id} data-testid="selector-account" data-id={id} data-reason={ineligibleReason ?? ''} />
       ))}
@@ -541,6 +548,16 @@ describe('CreateRecipientAllowlistPolicy', () => {
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
     expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent('This Safe account needs an update')
+  })
+
+  it("should say Nested Safe accounts don't support policies and link to the help article in a new tab", () => {
+    accounts([option(SAFE_A)])
+    renderStep()
+
+    expect(screen.getByTestId('selector-notice')).toHaveTextContent(NESTED_SAFES_NOT_SUPPORTED_TEXT)
+    const link = within(screen.getByTestId('selector-notice')).getByRole('link', { name: NESTED_SAFES_LINK_TEXT })
+    expect(link).toHaveAttribute('href', HelpCenterArticle.NESTED_SAFES)
+    expect(link).toHaveAttribute('target', '_blank')
   })
 
   it('should, before a Safe is picked, show the token card', () => {

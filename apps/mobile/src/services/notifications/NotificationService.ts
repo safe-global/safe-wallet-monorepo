@@ -8,7 +8,7 @@ import notifee, {
   AndroidVisibility,
 } from '@notifee/react-native'
 import { parseNotification } from './notificationParser'
-import { FirebaseMessagingTypes } from '@react-native-firebase/messaging'
+import type { RemoteMessage } from '@react-native-firebase/messaging'
 import { Linking, Platform, Alert as NativeAlert } from 'react-native'
 import { updatePromptAttempts, updateLastTimePromptAttempted } from '@/src/store/notificationsSlice'
 import { toggleAppNotifications, toggleDeviceNotifications } from '@/src/store/notificationsSlice'
@@ -202,18 +202,16 @@ class NotificationsService {
     callback,
   }: {
     detail: EventDetail
-    callback?: (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => void
+    callback?: (remoteMessage: RemoteMessage) => void
   }) {
     if (detail?.notification?.id) {
       await this.cancelTriggerNotification(detail.notification.id)
     }
 
     if (detail?.notification?.data) {
-      await NotificationNavigationHandler.handleNotificationPress(
-        detail.notification.data as FirebaseMessagingTypes.RemoteMessage['data'],
-      )
+      await NotificationNavigationHandler.handleNotificationPress(detail.notification.data as RemoteMessage['data'])
 
-      callback?.(detail.notification as FirebaseMessagingTypes.RemoteMessage)
+      callback?.(detail.notification as RemoteMessage)
     }
   }
 
@@ -222,7 +220,7 @@ class NotificationsService {
     detail,
     callback,
   }: NotifeeEvent & {
-    callback?: (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => void
+    callback?: (remoteMessage: RemoteMessage) => void
   }) {
     switch (type as unknown as EventType) {
       case EventType.DELIVERED:
@@ -268,7 +266,7 @@ class NotificationsService {
     channelId: ChannelId
     title: string
     body?: string
-    data?: FirebaseMessagingTypes.RemoteMessage['data']
+    data?: RemoteMessage['data']
   }): Promise<void> {
     try {
       await notifee.displayNotification({
@@ -316,7 +314,7 @@ class NotificationsService {
 
   private listenForMessagesForeground = (): UnsubscribeFunc => {
     const messaging = getMessaging()
-    return onMessage(messaging, async (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
+    return onMessage(messaging, async (remoteMessage: RemoteMessage) => {
       const parsed = parseNotification(remoteMessage.data)
       this.displayNotification({
         channelId: ChannelId.DEFAULT_NOTIFICATION_CHANNEL_ID,
@@ -335,7 +333,7 @@ class NotificationsService {
     const messaging = getMessaging()
 
     // Handle notification opened app when app is in background
-    onNotificationOpenedApp(messaging, async (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
+    onNotificationOpenedApp(messaging, async (remoteMessage: RemoteMessage) => {
       Logger.info('Notification caused app to open from background state:', remoteMessage)
 
       if (remoteMessage.data) {
@@ -344,7 +342,7 @@ class NotificationsService {
     })
 
     // Handle notification opened app when app was quit
-    getInitialNotification(messaging).then(async (remoteMessage: FirebaseMessagingTypes.RemoteMessage | null) => {
+    getInitialNotification(messaging).then(async (remoteMessage: RemoteMessage | null) => {
       if (remoteMessage) {
         Logger.info('Notification caused app to open from quit state:', remoteMessage)
         if (remoteMessage.data) {

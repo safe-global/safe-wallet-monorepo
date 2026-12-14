@@ -12,6 +12,7 @@ import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/saf
 import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 import * as useChains from '@/hooks/useChains'
 import SpaceQueueRow, { Counterparty } from './SpaceQueueRow'
+import { createActiveStore, createHighlightStore, QueueNavigationContext } from './SpaceQueueTable/queueNavigation'
 
 jest.mock('@/components/transactions/TxSummary/QueueActions', () => ({
   __esModule: true,
@@ -181,6 +182,82 @@ describe('SpaceQueueRow', () => {
     expect(within(row).getByRole('button', { name: /Blocked by #5/ })).toBeInTheDocument()
     expect(within(row).queryByRole('button', { name: 'Sign' })).not.toBeInTheDocument()
   })
+
+  describe('opening the drawer', () => {
+    const renderOpenable = (activeId?: string) => {
+      const openTx = jest.fn()
+      const active = createActiveStore()
+      const row = item(7)
+      active.set(activeId === 'self' ? row.transaction.id : activeId)
+      const result = renderWithUserEvent(
+        <QueueNavigationContext.Provider
+          value={{ goTo: jest.fn(), highlights: createHighlightStore(), openTx, active }}
+        >
+          <Table>
+            <TableBody>
+              <SpaceQueueRow item={row} chainId="1" status="sign" safeAddress={safeAddress} />
+            </TableBody>
+          </Table>
+        </QueueNavigationContext.Provider>,
+      )
+      return { ...result, openTx, id: row.transaction.id, active }
+    }
+
+    it('opens the transaction when the row is clicked', async () => {
+      const { user, openTx, id } = renderOpenable()
+
+      await user.click(within(screen.getByTestId('space-queue-row')).getAllByRole('cell')[0])
+
+      expect(openTx).toHaveBeenCalledWith(id)
+    })
+
+    it('opens the transaction from the type tag and the summary, which only show a hint', async () => {
+      const { user, openTx, id } = renderOpenable()
+
+      await user.click(screen.getByTestId('queue-type-tag'))
+      await user.click(screen.getByTestId('queue-summary'))
+
+      expect(openTx).toHaveBeenNthCalledWith(1, id)
+      expect(openTx).toHaveBeenNthCalledWith(2, id)
+    })
+
+    it('leaves the row buttons to their own action', async () => {
+      const { user, openTx } = renderOpenable()
+
+      await user.click(screen.getByRole('button', { name: 'Sign' }))
+      await user.click(screen.getByRole('button', { name: 'More' }))
+
+      expect(openTx).not.toHaveBeenCalled()
+    })
+
+    it('opens the transaction on Enter only when the row itself has the focus', async () => {
+      const { user, openTx, id } = renderOpenable()
+
+      screen.getByRole('button', { name: 'Sign' }).focus()
+      await user.keyboard('{Enter}')
+      expect(openTx).not.toHaveBeenCalled()
+
+      screen.getByTestId('space-queue-row').focus()
+      await user.keyboard('{Enter}')
+      expect(openTx).toHaveBeenCalledWith(id)
+    })
+
+    it('marks the row the drawer shows, and only that row', () => {
+      renderOpenable('self')
+      expect(screen.getByTestId('space-queue-row')).toHaveAttribute('aria-current', 'true')
+    })
+
+    it('does not mark a row the drawer does not show', () => {
+      renderOpenable('another')
+      expect(screen.getByTestId('space-queue-row')).not.toHaveAttribute('aria-current')
+    })
+
+    it('keeps rows out of the tab order where no drawer can open', () => {
+      renderRow({})
+      expect(screen.getByTestId('space-queue-row')).toHaveAttribute('tabindex', '-1')
+    })
+  })
+
   describe('the Workspace note', () => {
     const note = workspaceNoteBuilder().build()
     const cellsOf = () => within(screen.getByTestId('space-queue-row')).getAllByRole('cell')
