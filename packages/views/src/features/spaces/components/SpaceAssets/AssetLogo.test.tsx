@@ -22,8 +22,11 @@ describe('AssetLogo', () => {
   it('shows the token placeholder for a token without a logo', () => {
     const { container } = render(<AssetLogo />)
 
-    expect(screen.getByTestId('asset-logo-placeholder')).toBeInTheDocument()
-    expect(container.querySelector('img')).not.toBeInTheDocument()
+    expect(screen.getByTestId('asset-logo-placeholder').querySelector('img')).toHaveAttribute(
+      'src',
+      '/images/common/token-placeholder.svg',
+    )
+    expect(container.querySelectorAll('img')).toHaveLength(1)
   })
 
   it('shows the token placeholder when the logo fails to load', () => {
@@ -31,8 +34,11 @@ describe('AssetLogo', () => {
 
     act(() => images.forEach((image) => image.onerror?.(new Event('error'))))
 
-    expect(screen.getByTestId('asset-logo-placeholder')).toBeInTheDocument()
-    expect(container.querySelector('img')).not.toBeInTheDocument()
+    expect(screen.getByTestId('asset-logo-placeholder').querySelector('img')).toHaveAttribute(
+      'src',
+      '/images/common/token-placeholder.svg',
+    )
+    expect(container.querySelectorAll('img')).toHaveLength(1)
   })
 
   it('shows the logo once it loads', () => {
