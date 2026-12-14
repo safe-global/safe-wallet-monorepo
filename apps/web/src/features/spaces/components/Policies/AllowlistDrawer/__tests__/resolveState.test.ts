@@ -409,14 +409,13 @@ describe('resolveAllowlistDrawerState', () => {
     ['failed', 'The transaction failed and can no longer be executed.'],
     ['replaced', 'Another transaction used this nonce, so this one can no longer be executed.'],
     ['rejected', 'The signers rejected the transaction, so it can no longer be executed.'],
-  ] as const)('should, once the transaction was %s, offer to request it again', (outcome, bannerTitle) => {
+  ] as const)('should, once a setup transaction was %s, not offer to request it again', (outcome, bannerTitle) => {
     expect(resolveAllowlistDrawerState(mockPendingAllowlist(), MOCK_VIEWERS.signer, 'Payroll', outcome)).toEqual({
       kind: 'closed',
       operation: 'create',
-      action: 'request-again',
+      action: 'none',
       bannerTitle,
       bannerLine2: 'Close this panel to see the current policies.',
-      helper: 'To use this allowlist, request it again.',
     })
   })
 
@@ -547,6 +546,15 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
+  it('should not offer to request again a request that failed', () => {
+    const policy = { ...mockFailedAllowlist(), step: 'request' as const, operation: 'update' as const }
+
+    expect(resolveAllowlistDrawerState(policy, MOCK_VIEWERS.signer, 'Payroll')).toMatchObject({
+      kind: 'closed',
+      action: 'none',
+    })
+  })
+
   it('should not offer to request again an apply that failed', () => {
     const policy = { ...mockFailedAllowlist(), step: 'apply' as const }
 
@@ -565,10 +573,10 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
-  it('should report a failed policy as failed without an outcome passed in, and offer to request it again', () => {
+  it('should report a failed policy as failed without an outcome passed in', () => {
     expect(resolveAllowlistDrawerState(mockFailedAllowlist(), MOCK_VIEWERS.signer, 'Payroll')).toMatchObject({
       kind: 'closed',
-      action: 'request-again',
+      action: 'none',
       bannerTitle: 'The transaction failed and can no longer be executed.',
     })
   })

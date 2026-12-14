@@ -1,7 +1,9 @@
-import type {
-  AllowlistScheduledChange,
-  PendingAllowlistPolicy,
-  Policy,
+import {
+  isAllowlistPolicy,
+  isSamePolicySafe,
+  type AllowlistScheduledChange,
+  type PendingAllowlistPolicy,
+  type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   ALLOWLIST_STATUS,
@@ -145,6 +147,17 @@ const CLOSED_STATES: ReadonlySet<AllowlistState> = new Set<AllowlistState>([
 /** A request row that ended: it stays as a record and waits for nothing, so it holds no change in progress. */
 export const isClosedAllowlistRow = (policy: AllowlistRow, nowMs: number): boolean =>
   CLOSED_STATES.has(resolveAllowlistState(policy, nowMs))
+
+/** Another row of the Safe holds a change that is still open, so no other change can be requested yet. */
+export const hasOpenAllowlistChange = (policies: readonly Policy[], row: AllowlistRow, nowMs: number): boolean =>
+  policies.some(
+    (other) =>
+      isAllowlistPolicy(other) &&
+      other.id !== row.id &&
+      isSamePolicySafe(other.safe, row.safe) &&
+      resolveAllowlistChange(other) !== undefined &&
+      !isClosedAllowlistRow(other, nowMs),
+  )
 
 // Executed reads Processing until CGW serves it; the others can never execute, so they close the row.
 const OUTCOME_STATUS: Record<AllowlistTxOutcome, 'activating' | 'failed' | undefined> = {
