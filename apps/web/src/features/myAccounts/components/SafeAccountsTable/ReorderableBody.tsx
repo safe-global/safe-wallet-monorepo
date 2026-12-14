@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { useMemo, useRef, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import partition from 'lodash/partition'
 import { createPortal } from 'react-dom'
 import { DragDropContext, Draggable, Droppable, type DropResult } from '@hello-pangea/dnd'
@@ -23,6 +23,7 @@ type ReorderableBodyProps = {
   /** Parent keys of the multi-chain groups whose per-chain children are currently shown. */
   expanded: Set<string>
   setExpanded: Dispatch<SetStateAction<Set<string>>>
+  onToggleExpand: (line: AccountLine) => void
   renderActions?: (line: AccountLine) => ReactNode
   onRename?: (line: AccountLine) => void
   onLinkClick?: (line: AccountLine) => void
@@ -247,6 +248,7 @@ const ReorderableBody = ({
   similarityGroups,
   expanded,
   setExpanded,
+  onToggleExpand,
   renderActions,
   onRename,
   onLinkClick,
@@ -274,11 +276,6 @@ const ReorderableBody = ({
   const [pinnedGroups, draggableGroups] = useMemo(
     () => partition(groups, (group) => Boolean(similarityGroups?.get(group.parent.address.toLowerCase()))),
     [groups, similarityGroups],
-  )
-
-  const onToggleExpand = useCallback(
-    (line: AccountLine) => setExpanded((prev) => toggleExpanded(prev, line.key)),
-    [setExpanded],
   )
 
   const handleDragEnd = (result: DropResult) => {

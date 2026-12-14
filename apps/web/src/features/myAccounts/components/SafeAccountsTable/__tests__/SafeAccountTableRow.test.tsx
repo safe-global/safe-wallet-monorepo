@@ -159,8 +159,13 @@ describe('SafeAccountTableRow', () => {
       expect(mockUseRowOverviews).not.toHaveBeenCalled()
     })
 
-    it('re-renders when its checkbox state changes', () => {
-      render(<Harness nextCheckbox={checkbox({ checked: true })} />)
+    it.each<[string, Partial<RowCheckbox>]>([
+      ['checked', { checked: true }],
+      ['indeterminate', { indeterminate: true }],
+      ['disabled', { disabled: true }],
+      ['ariaLabel', { ariaLabel: 'Select Safe' }],
+    ])('re-renders when its checkbox %s changes', (_field, change) => {
+      render(<Harness nextCheckbox={checkbox(change)} />)
       mockUseRowOverviews.mockClear()
 
       fireEvent.click(screen.getByTestId('update-checkbox'))

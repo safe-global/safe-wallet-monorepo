@@ -107,8 +107,7 @@ describe('compareGroups', () => {
 })
 
 describe('buildAccountGroups', () => {
-  type Deps = Parameters<typeof buildAccountGroups>[1]
-  const shared = { safeSpaces: {}, undeployedSafes: {}, chainMap: {}, getHref: () => '/home' }
+  type Shared = Parameters<typeof buildAccountGroups>[2]
 
   const overview = (chainId: string, address: string, fiatTotal: string) =>
     ({
@@ -120,11 +119,10 @@ describe('buildAccountGroups', () => {
       owners: [{ value: fakerChecksummedAddress() }],
     }) as unknown as SafeOverview
 
-  const makeDeps = (overviews: SafeOverview[] = [], overrides: Partial<Deps> = {}): Deps => ({
-    overviewByKey: new Map(overviews.map((o) => [overviewKey(o.chainId, o.address.value), o])),
-    ...shared,
-    ...overrides,
-  })
+  const byKey = (...overviews: SafeOverview[]) =>
+    new Map(overviews.map((o) => [overviewKey(o.chainId, o.address.value), o]))
+
+  const shared: Shared = { safeSpaces: {}, undeployedSafes: {}, chainMap: {}, getHref: () => '/home' }
 
   const single = safeItemBuilder().with({ chainId: '1' }).build()
   const other = safeItemBuilder().with({ chainId: '1' }).build()
@@ -142,8 +140,8 @@ describe('buildAccountGroups', () => {
   const items = [single, other, multi]
 
   it('keeps a group when only another Safe gets its overview', () => {
-    const first = buildAccountGroups(items, makeDeps())
-    const next = buildAccountGroups(items, makeDeps([overview('1', other.address, '5')]), first.cache)
+    const first = buildAccountGroups(items, byKey(), shared)
+    const next = buildAccountGroups(items, byKey(overview('1', other.address, '5')), shared, first.cache)
 
     expect(next.groups[0]).toBe(first.groups[0])
     expect(next.groups[2]).toBe(first.groups[2])
@@ -153,24 +151,29 @@ describe('buildAccountGroups', () => {
   })
 
   it('rebuilds a multi-chain group when one of its chains gets an overview', () => {
-    const first = buildAccountGroups(items, makeDeps())
-    const next = buildAccountGroups(items, makeDeps([overview('137', multiAddress, '7')]), first.cache)
+    const first = buildAccountGroups(items, byKey(), shared)
+    const next = buildAccountGroups(items, byKey(overview('137', multiAddress, '7')), shared, first.cache)
 
     expect(next.groups[2]).not.toBe(first.groups[2])
     expect(next.groups[2].parent.balance).toBe('7')
   })
 
-  it('rebuilds every group when a shared input changes', () => {
-    const first = buildAccountGroups(items, makeDeps())
-    const next = buildAccountGroups(items, makeDeps([], { walletAddress: fakerChecksummedAddress() }), first.cache)
+  it('rebuilds every group when the shared inputs are a new object', () => {
+    const first = buildAccountGroups(items, byKey(), shared)
+    const next = buildAccountGroups(
+      items,
+      byKey(),
+      { ...shared, walletAddress: fakerChecksummedAddress() },
+      first.cache,
+    )
 
     next.groups.forEach((group, i) => expect(group).not.toBe(first.groups[i]))
   })
 
   it('rebuilds a group when its item is replaced', () => {
-    const first = buildAccountGroups(items, makeDeps())
+    const first = buildAccountGroups(items, byKey(), shared)
     const renamed = { ...single, name: 'Renamed' }
-    const next = buildAccountGroups([renamed, other, multi], makeDeps(), first.cache)
+    const next = buildAccountGroups([renamed, other, multi], byKey(), shared, first.cache)
 
     expect(next.groups[0]).not.toBe(first.groups[0])
     expect(next.groups[0].parent.displayName).toBe('Renamed')

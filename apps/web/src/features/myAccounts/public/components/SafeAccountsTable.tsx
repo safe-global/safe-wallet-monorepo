@@ -205,6 +205,7 @@ export default function SafeAccountsTable({
   const hasSelection = Boolean(selection)
 
   // Rows are memoized: give them callbacks with one identity that read the latest `selection` via a ref.
+  // Written in render so the stable callback never reads a stale selection, even in the same commit.
   const selectionRef = useRef(selection)
   selectionRef.current = selection
   const handleSelectToggle = useCallback(
@@ -361,6 +362,7 @@ export default function SafeAccountsTable({
               similarityGroups={similarityGroups}
               expanded={expanded}
               setExpanded={setExpanded}
+              onToggleExpand={handleToggleExpand}
               renderActions={renderActions}
               onRename={onRename}
               onLinkClick={onLinkClick}

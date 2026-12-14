@@ -8,7 +8,6 @@ import ConnectWalletHint from '@/features/spaces/public/components/ConnectWallet
 import SafeAccountsTable from '@/features/myAccounts/public/components/SafeAccountsTable'
 import type { AccountLine } from '@safe-global/views/features/myAccounts/components/SafeAccountsTable/types'
 import type { SafeAccountColumnId } from '@safe-global/views/features/myAccounts/components/SafeAccountsTable/columns'
-import type { AllSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import SafeListSortToggle from '@/components/common/SafeListSortToggle'
 import { ShadcnProvider } from '@safe-global/views/components/ui/ShadcnProvider'
 import { useDarkMode } from '@/hooks/useDarkMode'
@@ -97,8 +96,6 @@ const ManageTrustedSafesContent = ({ modal, secondaryLabel, onSecondary, onSaved
     ? visibleItems.find((s) => s.address.toLowerCase() === pendingConfirmation)
     : null
 
-  const items: AllSafeItems = visibleItems
-
   const selectedKeys = useMemo(() => {
     const keys = new Set<string>()
     for (const item of visibleItems) {
@@ -172,14 +169,14 @@ const ManageTrustedSafesContent = ({ modal, secondaryLabel, onSecondary, onSaved
           <div className="flex justify-center py-8">
             <Spinner />
           </div>
-        ) : items.length === 0 ? (
+        ) : visibleItems.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
             {searchQuery ? 'No safes found matching your search' : 'No safes available'}
           </div>
         ) : (
           <div className={SCROLL_AREA}>
             <SafeAccountsTable
-              items={items}
+              items={visibleItems}
               columns={MANAGE_COLUMNS}
               similarityGroups={similarityGroups}
               anchorAddresses={anchorAddresses}

@@ -37,8 +37,8 @@ export type {
 export const getContextMenuChainIds = (contextMenu: AccountContextMenu): string[] =>
   contextMenu.type === 'multi' ? contextMenu.chainIds : [contextMenu.chainId]
 
-type BuildDeps = {
-  overviewByKey: Map<string, SafeOverview>
+/** Inputs every row reads. A change to any of them rebuilds all rows. */
+type SharedDeps = {
   safeSpaces: SafeSpacesMap
   undeployedSafes: UndeployedSafesState
   chainMap: Record<string, Chain>
@@ -46,6 +46,8 @@ type BuildDeps = {
   /** Connected wallet — `awaitingConfirmation` is only surfaced when it's an owner of the Safe. */
   walletAddress?: string
 }
+
+type BuildDeps = SharedDeps & { overviewByKey: Map<string, SafeOverview> }
 
 export const overviewKey = (chainId: string, address: string) => `${chainId}:${address.toLowerCase()}`
 
@@ -205,24 +207,19 @@ const buildGroup = (item: AllSafeItems[number], deps: BuildDeps): AccountGroup =
 
 type GroupCacheEntry = { overviews: (SafeOverview | undefined)[]; group: AccountGroup }
 
-type GroupCache = { deps: BuildDeps; byItem: WeakMap<AllSafeItems[number], GroupCacheEntry> }
+type GroupCache = { shared: SharedDeps; byItem: WeakMap<AllSafeItems[number], GroupCacheEntry> }
 
 const isSameList = <T>(a: T[], b: T[]) => a.length === b.length && a.every((value, i) => value === b[i])
-
-const hasSameSharedDeps = (a: BuildDeps, b: BuildDeps) =>
-  a.safeSpaces === b.safeSpaces &&
-  a.undeployedSafes === b.undeployedSafes &&
-  a.chainMap === b.chainMap &&
-  a.getHref === b.getHref &&
-  a.walletAddress === b.walletAddress
 
 /** Reuses a group while its item and its own overviews are unchanged, so memoized rows skip the render. */
 export const buildAccountGroups = (
   items: AllSafeItems,
-  deps: BuildDeps,
+  overviewByKey: Map<string, SafeOverview>,
+  shared: SharedDeps,
   previous?: GroupCache,
 ): { groups: AccountGroup[]; cache: GroupCache } => {
-  const reusable = previous && hasSameSharedDeps(previous.deps, deps) ? previous.byItem : undefined
+  const deps: BuildDeps = { ...shared, overviewByKey }
+  const reusable = previous?.shared === shared ? previous.byItem : undefined
   const byItem: GroupCache['byItem'] = new WeakMap()
   const groups = items.map((item) => {
     const safes = isMultiChainSafeItem(item) ? item.safes : [item]
@@ -232,7 +229,7 @@ export const buildAccountGroups = (
     byItem.set(item, { overviews, group })
     return group
   })
-  return { groups, cache: { deps, byItem } }
+  return { groups, cache: { shared, byItem } }
 }
 
 /**
@@ -261,20 +258,18 @@ export function useSafeAccountRows(
     [configs],
   )
 
+  const shared = useMemo<SharedDeps>(
+    () => ({ safeSpaces, undeployedSafes, chainMap, getHref, walletAddress }),
+    [safeSpaces, undeployedSafes, chainMap, getHref, walletAddress],
+  )
+
   const cacheRef = useRef<GroupCache>(undefined)
   const groups = useMemo<AccountGroup[]>(() => {
-    const deps: BuildDeps = {
-      overviewByKey: overviewsByKey,
-      safeSpaces,
-      undeployedSafes,
-      chainMap,
-      getHref,
-      walletAddress,
-    }
-    const result = buildAccountGroups(items, deps, cacheRef.current)
+    // Safe side effect: each cache entry is valid for its own inputs, even from a render React discards.
+    const result = buildAccountGroups(items, overviewsByKey, shared, cacheRef.current)
     cacheRef.current = result.cache
     return result.groups
-  }, [items, overviewsByKey, safeSpaces, undeployedSafes, chainMap, getHref, walletAddress])
+  }, [items, overviewsByKey, shared])
 
   return { groups }
 }

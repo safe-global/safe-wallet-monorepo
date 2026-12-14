@@ -464,22 +464,20 @@ const SafeAccountTableRow = ({
   )
 }
 
+const haveSameKeyValues = <T extends object>(prev: T, next: T, isSameAt: (key: keyof T) => boolean): boolean => {
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof T>
+  return [...keys].every(isSameAt)
+}
+
 const isSameCheckbox = (prev?: RowCheckbox, next?: RowCheckbox): boolean =>
   prev === next ||
-  (prev !== undefined &&
-    next !== undefined &&
-    prev.checked === next.checked &&
-    prev.indeterminate === next.indeterminate &&
-    prev.disabled === next.disabled &&
-    prev.ariaLabel === next.ariaLabel)
+  (prev !== undefined && next !== undefined && haveSameKeyValues(prev, next, (key) => prev[key] === next[key]))
 
 // The table rebuilds each row's checkbox object on every selection change; compare it by value so
 // only the rows whose checkbox actually changed re-render. Every other prop is compared by identity.
-const areRowPropsEqual = (prev: SafeAccountTableRowProps, next: SafeAccountTableRowProps): boolean => {
-  const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof SafeAccountTableRowProps>
-  return [...keys].every((key) =>
+const areRowPropsEqual = (prev: SafeAccountTableRowProps, next: SafeAccountTableRowProps): boolean =>
+  haveSameKeyValues(prev, next, (key) =>
     key === 'checkbox' ? isSameCheckbox(prev.checkbox, next.checkbox) : Object.is(prev[key], next[key]),
   )
-}
 
 export default memo(SafeAccountTableRow, areRowPropsEqual)
