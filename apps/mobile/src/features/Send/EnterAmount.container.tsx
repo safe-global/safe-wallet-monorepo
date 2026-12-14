@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { Pressable, ScrollView, TextInput } from 'react-native'
+import { Pressable, ScrollView, TextInput, type TextInputInstance } from 'react-native'
 import { Text, View } from 'tamagui'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
@@ -45,7 +45,7 @@ function FiatToggleButton({ onToggle }: { onToggle: () => void }) {
 export function EnterAmountContainer() {
   const router = useRouter()
   const headerHeight = useHeaderHeight()
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInputInstance>(null)
   const params = useLocalSearchParams<{
     recipientAddress: string
     recipientName?: string

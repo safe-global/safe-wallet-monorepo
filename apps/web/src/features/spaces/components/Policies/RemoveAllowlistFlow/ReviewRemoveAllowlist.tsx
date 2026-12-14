@@ -1,4 +1,4 @@
-import { useContext, type ReactElement } from 'react'
+import { useContext, useMemo, type ReactElement } from 'react'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import {
@@ -19,8 +19,8 @@ import { useBuildRemoveAllowlistTransaction } from './useBuildRemoveAllowlistTra
 const ReviewRemoveAllowlist = ({ children, ...props }: ReviewTransactionProps): ReactElement => {
   const { data } = useContext<TxFlowContextType<RemoveAllowlistFlowData>>(TxFlowContext)
   const { safeTx } = useContext(SafeTxContext)
-  const requests = useBuildRemoveAllowlistTransaction(data?.guardAddress ?? '', data?.rules ?? [])
-  const handleSubmit = useContinueWithRequests(requests)
+  const request = useBuildRemoveAllowlistTransaction(data?.guardAddress ?? '', data?.rules ?? [])
+  const handleSubmit = useContinueWithRequests(useMemo(() => request && [request], [request]))
   const changeDelay = formatPolicyChangeDelay(usePolicyGuardDelay(data?.chainId ?? '', data?.guardAddress))
 
   return (
@@ -38,10 +38,7 @@ const ReviewRemoveAllowlist = ({ children, ...props }: ReviewTransactionProps): 
         data-testid="remove-allowlist-summary"
       />
       {children}
-      <AllowlistTransactionCalls
-        safeTx={safeTx}
-        requestedConfigurations={requests?.map(({ configurations }) => configurations)}
-      />
+      <AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={request?.configurations} />
     </ReviewTransaction>
   )
 }

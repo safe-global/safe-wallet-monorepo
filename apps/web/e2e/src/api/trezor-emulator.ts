@@ -1,13 +1,16 @@
 /**
  * Drives the emulated Trezor of the isolated stack through infra/scripts/trezor_emulator.py, as a user drives the
- * device. The wallet reaches the device through Trezor Connect's popup and Trezor Bridge.
+ * device. The wallet reaches the device through Trezor Suite Web, which Trezor Connect opens in a popup, and Trezor
+ * Bridge.
  */
 
-/** The label of the trezor-emulator service in infra/docker-compose.test.yml, which Trezor Connect's device list shows */
-export const TREZOR_LABEL = 'Safe E2E'
+/** The label of the trezor-emulator service in infra/docker-compose.test.yml, which its home screen shows */
+const TREZOR_LABEL = 'Safe E2E'
 const POLL_INTERVAL_MS = 200
-// A device screen changes within milliseconds of a press; a request arrives within seconds of a click in the popup.
+// A device screen changes within milliseconds of a press.
 const SCREEN_TIMEOUT_MS = 15_000
+// A request reaches the device only after Suite Web loads in the popup and the popup's questions are answered.
+const REQUEST_TIMEOUT_MS = 60_000
 
 export type TrezorScreen = { title: string; body: string }
 
@@ -32,10 +35,10 @@ export class TrezorEmulator {
     this.baseUrl = baseUrl
   }
 
-  /** Confirms each screen of the open review until the device returns home. Returns every screen of the review. */
+  /** Waits for a review, then confirms each screen of it until the device returns home. Returns every screen of it. */
   async approve(): Promise<TrezorScreen[]> {
     const reviewed: TrezorScreen[] = []
-    let screen = await this.waitForScreen((next) => !isHome(next) && !isTransition(next))
+    let screen = await this.waitForScreen((next) => !isHome(next) && !isTransition(next), REQUEST_TIMEOUT_MS)
     while (!isHome(screen)) {
       reviewed.push(screen)
       await this.request('POST', '/press-yes')
@@ -51,8 +54,11 @@ export class TrezorEmulator {
     return Buffer.from(png, 'base64')
   }
 
-  private async waitForScreen(isExpected: (screen: TrezorScreen) => boolean): Promise<TrezorScreen> {
-    const deadline = Date.now() + SCREEN_TIMEOUT_MS
+  private async waitForScreen(
+    isExpected: (screen: TrezorScreen) => boolean,
+    timeoutMs = SCREEN_TIMEOUT_MS,
+  ): Promise<TrezorScreen> {
+    const deadline = Date.now() + timeoutMs
     let screen = await this.readScreen()
     while (!isExpected(screen)) {
       if (Date.now() > deadline) throw new Error(`The Trezor screen stayed at "${describe(screen)}"`)

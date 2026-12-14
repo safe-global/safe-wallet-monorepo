@@ -20,7 +20,9 @@ const token = faker.finance.ethereumAddress()
 const recipients = [faker.finance.ethereumAddress(), faker.finance.ethereumAddress()]
 const nativeRecipient = faker.finance.ethereumAddress()
 
-const makeRequest = (overrides: Partial<PendingDelayedGuardPoliciesDto> = {}): PendingDelayedGuardPoliciesDto => ({
+type PendingDelayedGuardRequestDto = Parameters<typeof mapDelayedGuardRequest>[0]
+
+const makeRequest = (overrides: Partial<PendingDelayedGuardRequestDto> = {}): PendingDelayedGuardRequestDto => ({
   kind: 'delayed-guard-policies',
   status: 'pending-application',
   safe: { chainId: '11155111', address: faker.finance.ethereumAddress() },
@@ -46,6 +48,7 @@ const makeRequest = (overrides: Partial<PendingDelayedGuardPoliciesDto> = {}): P
   expiresAt: 1_800_604_800,
   transaction: null,
   createdAt: 1_799_900_000,
+  requestedAt: 1_799_913_600,
   ...overrides,
 })
 
@@ -171,7 +174,10 @@ describe('mapDelayedGuardRequest edits', () => {
 
 describe('mapDelayedGuardRequest', () => {
   it('maps a requested root to an allowlist waiting out or past its delay, with its apply window', () => {
-    const policy = mapDelayedGuardRequest(makeRequest(), { operation: 'create', resolveToken })
+    const policy = mapDelayedGuardRequest(makeRequest({ createdAt: 1_799_900_000, requestedAt: 1_799_913_600 }), {
+      operation: 'create',
+      resolveToken,
+    })
 
     expect(policy).toMatchObject({
       status: 'active',
@@ -179,9 +185,21 @@ describe('mapDelayedGuardRequest', () => {
         operation: 'create',
         appliesAt: 1_800_000_000,
         expiresAt: 1_800_604_800,
-        requestedAt: 1_799_900_000,
+        requestedAt: 1_799_913_600,
       },
     })
+  })
+
+  it.each([
+    ['null', { requestedAt: null }],
+    ['missing', { requestedAt: undefined }],
+  ])('shows no request time when requestedAt is %s, even with a createdAt', (_, overrides) => {
+    const policy = mapDelayedGuardRequest(makeRequest({ createdAt: 1_799_900_000, ...overrides }), {
+      operation: 'create',
+      resolveToken,
+    })
+
+    expect(policy).toMatchObject({ status: 'active', scheduledChange: { requestedAt: undefined } })
   })
 
   it('decodes the stored configurations into one entry per token, native included', () => {

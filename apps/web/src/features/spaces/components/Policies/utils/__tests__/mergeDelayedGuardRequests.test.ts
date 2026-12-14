@@ -5,9 +5,10 @@ import type {
   PolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
-import { getApplicableCleanup, mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
+import { mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
 import { toAllowlistChangeId } from '../mapAllowlists'
 
 const encodeErc20TransferPolicyData = (recipients: string[]): string =>
@@ -155,48 +156,30 @@ describe('mergeDelayedGuardRequests', () => {
     ])
   })
 
-  it("should, when a removal's cleanup root waits, leave the live row as it is and keep the root for the removal's guard removal", () => {
+  it('should, when a removal waits with its one root, show one removal row whose apply replays the deletes and the rules that let the guard come off', () => {
     const live = mockActiveAllowlist()
-    const request = makeRequest(live.safe, {
-      configurations: buildGuardRemovalCleanupConfigurations(live.safe.chainId, live.safe.address),
+    const configurations = buildAllowlistRemovalConfigurations({
+      chainId: '11155111',
+      safeAddress: live.safe.address,
+      rules: [
+        { tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] },
+        { tokenAddress: ZERO_ADDRESS, recipients: [faker.finance.ethereumAddress()] },
+      ],
     })
+    const request = makeRequest(live.safe, { configurations })
 
-    const { policies, applyRequests, guardRemovalCleanups } = mergeDelayedGuardRequests([request], [live], resolveToken)
+    const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
 
-    expect(policies).toEqual([live])
-    expect(applyRequests.size).toBe(0)
-    expect(guardRemovalCleanups.get(toAllowlistChangeId(live.safe))).toEqual({
-      configurations: request.configurations,
-      readyAt: 1_800_000_000,
-      expiresAt: 1_800_604_800,
-    })
-  })
-
-  it("should, when the applied removal waits for its guard removal, keep the cleanup root on the removal's row", () => {
-    const awaiting = mockAllowlistAwaitingGuardRemoval()
-    const request = makeRequest(awaiting.safe, {
-      configurations: buildGuardRemovalCleanupConfigurations(awaiting.safe.chainId, awaiting.safe.address),
-    })
-
-    const { policies, guardRemovalCleanups } = mergeDelayedGuardRequests([request], [awaiting], resolveToken)
-
-    expect(policies).toEqual([awaiting])
-    expect(guardRemovalCleanups.get(toAllowlistChangeId(awaiting.safe))).toMatchObject({
-      configurations: request.configurations,
-    })
-  })
-
-  it("should, when a removal's cleanup root has expired, keep neither a row nor the root", () => {
-    const live = mockActiveAllowlist()
-    const request = makeRequest(live.safe, {
-      status: 'expired',
-      configurations: buildGuardRemovalCleanupConfigurations(live.safe.chainId, live.safe.address),
-    })
-
-    const { policies, guardRemovalCleanups } = mergeDelayedGuardRequests([request], [live], resolveToken)
-
-    expect(policies).toEqual([live])
-    expect(guardRemovalCleanups.size).toBe(0)
+    expect(policies).toEqual([
+      live,
+      expect.objectContaining({
+        id: toAllowlistChangeId(live.safe),
+        data: { entries: [], baseline: live.data.entries },
+        scheduledChange: expect.objectContaining({ operation: 'remove', root: request.root }),
+      }),
+    ])
+    expect([...applyRequests.keys()]).toEqual([toAllowlistChangeId(live.safe)])
+    expect(applyRequests.get(toAllowlistChangeId(live.safe))?.configurations).toEqual(configurations)
   })
 
   it('should, when the Safe has no live allowlist, add a first allowlist as a row of its own', () => {
@@ -214,6 +197,21 @@ describe('mergeDelayedGuardRequests', () => {
     ])
     expect(policies[0].data).not.toHaveProperty('changes')
     expect(applyRequests.get(policies[0].id)).toBeDefined()
+  })
+
+  it('should, when the applied removal waits for its guard removal, add a new request as a first allowlist on a row of its own', () => {
+    const awaiting = mockAllowlistAwaitingGuardRemoval()
+    const request = makeRequest(awaiting.safe)
+
+    const { policies } = mergeDelayedGuardRequests([request], [awaiting], resolveToken)
+
+    expect(policies).toEqual([
+      awaiting,
+      expect.objectContaining({
+        id: `${awaiting.safe.chainId}:${awaiting.safe.address}:${request.root}`,
+        scheduledChange: expect.objectContaining({ operation: 'create' }),
+      }),
+    ])
   })
 
   it('should, when an expired request and a new one in signing wait on the same Safe, show the new one on the change row', () => {
@@ -306,46 +304,5 @@ describe('mergeDelayedGuardRequests', () => {
 
     expect(policies).toEqual([live])
     expect(applyRequests.size).toBe(0)
-  })
-})
-
-describe('getApplicableCleanup', () => {
-  it('should, when the cleanup root is in its apply window, return its configurations', () => {
-    const configurations = [
-      removalConfiguration(faker.finance.ethereumAddress(), '0x0000000000000000000000000000000000000000'),
-    ]
-
-    const applicable = getApplicableCleanup(
-      { configurations, readyAt: 1_800_000_000, expiresAt: 1_800_604_800 },
-      1_800_000_000 * 1_000,
-    )
-
-    expect(applicable).toBe(configurations)
-  })
-
-  it('should, when the cleanup root has expired, return nothing', () => {
-    const configurations = [
-      removalConfiguration(faker.finance.ethereumAddress(), '0x0000000000000000000000000000000000000000'),
-    ]
-
-    const applicable = getApplicableCleanup(
-      { configurations, readyAt: 1_800_000_000, expiresAt: 1_800_604_800 },
-      1_800_604_800 * 1_000,
-    )
-
-    expect(applicable).toBeUndefined()
-  })
-
-  it('should, when the delay of the cleanup root is not over, return nothing', () => {
-    const configurations = [
-      removalConfiguration(faker.finance.ethereumAddress(), '0x0000000000000000000000000000000000000000'),
-    ]
-
-    const applicable = getApplicableCleanup(
-      { configurations, readyAt: 1_800_000_000, expiresAt: 1_800_604_800 },
-      1_799_999_999 * 1_000,
-    )
-
-    expect(applicable).toBeUndefined()
   })
 })
