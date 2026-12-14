@@ -5,6 +5,7 @@ import { plugin as shadcn } from '@shadcn/lint'
 import { designSystemSyntaxRules } from './eslint-design-system.mjs'
 import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
 import cleanCodeLimits from '../../config/eslint/clean-code-limits.mjs'
+import jsdocRules from '../../config/eslint/jsdoc.mjs'
 import { noReexportRules } from '../../config/eslint/no-reexport.mjs'
 
 const TEST_FILES = ['**/*.test.{ts,tsx}', '**/__tests__/**/*.{ts,tsx}']
@@ -48,4 +49,5 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ...noReexportRules] },
   },
   ...cleanCodeLimits,
+  jsdocRules,
 )

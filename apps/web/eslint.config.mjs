@@ -8,6 +8,7 @@ import storybook from 'eslint-plugin-storybook'
 import { designSystemSyntaxRules } from '../../packages/views/eslint-design-system.mjs'
 import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
 import cleanCodeLimits from '../../config/eslint/clean-code-limits.mjs'
+import jsdocRules from '../../config/eslint/jsdoc.mjs'
 import { noReexportRules } from '../../config/eslint/no-reexport.mjs'
 import {
   crossFeatureImportExpressionRules,
@@ -207,6 +208,7 @@ const config = [
   },
   noExplicitAny,
   ...cleanCodeLimits,
+  jsdocRules,
   // Tests build router mocks with a bare `safe` query, so only the design-system guards apply there.
   {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/__tests__/**', '**/*.stories.tsx', 'src/tests/**', 'src/stories/**'],
