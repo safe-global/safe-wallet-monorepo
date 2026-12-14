@@ -116,7 +116,11 @@ describe('TxNote', () => {
 
   it.each([
     ['a Workspace note', workspaceNoteBuilder, 'A Safe Pro note. Only members of your Workspace can read it.'],
-    ['a hidden note', hiddenWorkspaceNoteBuilder, 'Notes are private and part of Safe Pro, for Safes in a Workspace.'],
+    [
+      'a hidden note',
+      hiddenWorkspaceNoteBuilder,
+      'Notes are now private and part of Safe Pro, for Safes in a Workspace. Public notes already written stay readable.',
+    ],
   ])(
     'says in the scope tooltip of %s that notes are private to the Workspace on Safe Pro',
     async (_n, builder, hint) => {
