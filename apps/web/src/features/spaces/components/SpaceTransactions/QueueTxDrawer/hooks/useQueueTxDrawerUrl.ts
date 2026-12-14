@@ -1,7 +1,15 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
-import { useRouter } from 'next/router'
+import { useRouter, type NextRouter } from 'next/router'
 
 export const TX_QUERY_PARAM = 'tx'
+
+const withoutTx = (query: NextRouter['query']): NextRouter['query'] => {
+  const { [TX_QUERY_PARAM]: _tx, ...rest } = query
+  return rest
+}
+
+const pageKey = (query: NextRouter['query']): string =>
+  JSON.stringify(Object.entries(withoutTx(query)).sort(([a], [b]) => a.localeCompare(b)))
 
 /** The open transaction lives in the URL, so a link opens it and closing leaves the rest of the page as it was */
 export const useQueueTxDrawerUrl = (): {
@@ -19,15 +27,15 @@ export const useQueueTxDrawerUrl = (): {
     routerRef.current = router
   }, [router])
 
-  // Whether the open drawer added its own history entry, which closing can then step back over
-  const pushedRef = useRef(false)
+  // The page's URL, without the tx param, when the drawer pushed its own history entry; undefined when it pushed none
+  const pushedFromRef = useRef<string>(undefined)
   useLayoutEffect(() => {
-    if (!txId) pushedRef.current = false
+    if (!txId) pushedFromRef.current = undefined
   }, [txId])
 
   const setTx = useCallback((next: string | undefined, navigate: 'push' | 'replace') => {
     const current = routerRef.current
-    const { [TX_QUERY_PARAM]: _current, ...query } = current.query
+    const query = withoutTx(current.query)
     void current[navigate](
       { pathname: current.pathname, query: next ? { ...query, [TX_QUERY_PARAM]: next } : query },
       undefined,
@@ -39,16 +47,18 @@ export const useQueueTxDrawerUrl = (): {
   const openTx = useCallback(
     (next: string) => {
       const isOpen = Boolean(routerRef.current.query[TX_QUERY_PARAM])
-      if (!isOpen) pushedRef.current = true
+      if (!isOpen) pushedFromRef.current = pageKey(routerRef.current.query)
       setTx(next, isOpen ? 'replace' : 'push')
     },
     [setTx],
   )
 
-  // Stepping back removes the entry opening pushed; a drawer opened by a link has none, so it replaces
+  // Steps back over the entry opening pushed, unless the page changed its URL since (a flow opening adds the Safe):
+  // Back would undo that, so it replaces, as it does for a drawer a link opened
   const closeTx = useCallback(() => {
-    if (!pushedRef.current) return setTx(undefined, 'replace')
-    pushedRef.current = false
+    const pushedFrom = pushedFromRef.current
+    pushedFromRef.current = undefined
+    if (pushedFrom !== pageKey(routerRef.current.query)) return setTx(undefined, 'replace')
     routerRef.current.back()
   }, [setTx])
 
