@@ -9,7 +9,7 @@ import type { VerifyVariant } from '../utils/verifyStatus'
 type Props = {
   title: string
   name?: string
-  // Where WalletConnect Verify saw the request come from; the dApp's metadata URL is only self-declared.
+  // Verify's attested origin when it resolved (VALID/INVALID); for UNKNOWN WalletConnect fills in the declared URL.
   origin?: string
   declaredUrl?: string
   iconUrl?: string

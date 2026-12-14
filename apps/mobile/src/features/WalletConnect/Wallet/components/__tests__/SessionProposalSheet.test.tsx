@@ -80,9 +80,9 @@ describe('SessionProposalSheet', () => {
     expect(queryByTestId('wc-declared-domain-text')).toBeNull()
   })
 
-  it('falls back to the declared URL when the request has no origin', () => {
+  it('shows the declared URL without a mismatch line when the domain could not be verified', () => {
     const { getByTestId, queryByTestId } = renderSheet(
-      makePending({ validation: 'UNKNOWN' }, { url: 'https://uniswap.org/' }),
+      makePending({ validation: 'UNKNOWN', origin: 'https://uniswap.org/' }, { url: 'https://uniswap.org/' }),
     )
 
     expect(getByTestId('wc-proposal-domain')).toHaveTextContent(/uniswap\.org/)

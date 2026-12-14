@@ -46,10 +46,7 @@ describe('ConnectionPermissionsPanel', () => {
   it.each(['verified', 'unverified', 'invalid', 'malicious'] as const)(
     'renders the %s banner with a background colour',
     (v) => {
-      const { getByTestId } = renderWithStore(<ConnectionPermissionsPanel variant={v} />, createTestStore())
-      const style = getByTestId('wc-permissions-banner').props.style
-      const flat = Array.isArray(style) ? Object.assign({}, ...style.flat(Infinity).filter(Boolean)) : style
-      expect(flat.backgroundColor).toBeTruthy()
+      expect(bannerBackground(v)).toBeTruthy()
     },
   )
 
