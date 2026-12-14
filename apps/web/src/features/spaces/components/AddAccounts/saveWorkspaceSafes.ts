@@ -45,7 +45,7 @@ const getAddErrorMessage = (error: MutationError): string => {
 const restoreRemovedSafes = async (args: SaveWorkspaceSafesArgs): Promise<boolean> => {
   const { error } = await args.addSafes({ safes: args.safesToRemove })
   if (!error) return true
-  logError(ErrorCodes._662, error)
+  logError(ErrorCodes._664, error)
   return false
 }
 

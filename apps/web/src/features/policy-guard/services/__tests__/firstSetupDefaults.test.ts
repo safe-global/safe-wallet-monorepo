@@ -60,6 +60,16 @@ const rejectAccess = (policy = ALLOW_POLICY): PolicyConfiguration => ({
   data: '0x',
 })
 
+const SETTER_SELECTORS = ['0xe19a9dd9', '0xe068df37', '0xf08a0323']
+
+const setterRule = (selector: string, policy = ZERO_ADDRESS): PolicyConfiguration => ({
+  target: SAFE,
+  selector,
+  operation: OperationType.Call,
+  policy,
+  data: '0x',
+})
+
 const fallback = (operation: OperationType, policy = DENY_POLICY): PolicyConfiguration => ({
   target: ZERO_ADDRESS,
   selector: '0x00000000',
@@ -99,10 +109,11 @@ describe('withFirstSetupDefaults', () => {
     jest.mocked(getMultiSendCallOnlyDeployments).mockImplementation(actual)
   })
 
-  it('appends the MultiSendPolicy of the 1.5.0 MultiSendCallOnly, the reject access, then the CALL and DELEGATECALL deny fallbacks', () => {
+  it('deletes the setGuard, setModuleGuard and setFallbackHandler rules first, then appends the MultiSendPolicy of the 1.5.0 MultiSendCallOnly, the reject access, and the CALL and DELEGATECALL deny fallbacks', () => {
     const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])
 
     expect(installed).toEqual([
+      ...SETTER_SELECTORS.map((selector) => setterRule(selector)),
       transfer,
       multiSendPolicy(MULTI_SEND_CALL_ONLY['1.5.0']),
       rejectAccess(),
@@ -143,9 +154,29 @@ describe('withFirstSetupDefaults', () => {
   it('should, when it is a first setup, let the Safe call itself with no data through the AllowPolicy, so the signers can reject', () => {
     const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])
 
-    expect(installed.filter(({ target }) => target === SAFE)).toEqual([
+    expect(installed.filter(({ target, selector }) => target === SAFE && selector === '0x00000000')).toEqual([
       { target: SAFE, selector: '0x00000000', operation: OperationType.Call, policy: ALLOW_POLICY, data: '0x' },
     ])
+  })
+
+  it.each(SETTER_SELECTORS)(
+    'should, when the caller allowed the Safe to call its setter %s, install only the delete of this rule',
+    (selector) => {
+      const own = setterRule(selector, ALLOW_POLICY)
+
+      const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer, own])
+
+      expect(installed.filter((configuration) => configuration.selector === selector)).toEqual([setterRule(selector)])
+    },
+  )
+
+  it('should, when the caller already deletes the setter rules, not delete them twice', () => {
+    const own = SETTER_SELECTORS.map((selector) => setterRule(selector))
+
+    const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [...own, transfer])
+
+    expect(installed.slice(0, 4)).toEqual([...own, transfer])
+    expect(installed.filter(({ selector }) => SETTER_SELECTORS.includes(selector))).toHaveLength(3)
   })
 
   it('should, when the caller configured the Safe calling itself with no data, install the reject access in its place', () => {
@@ -153,7 +184,9 @@ describe('withFirstSetupDefaults', () => {
 
     const installed = withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer, own])
 
-    expect(installed.filter(({ target }) => target === SAFE)).toEqual([rejectAccess()])
+    expect(installed.filter(({ target, selector }) => target === SAFE && selector === '0x00000000')).toEqual([
+      rejectAccess(),
+    ])
   })
 
   it('should, when the caller configured a fallback that allows, install the two deny fallbacks in its place', () => {

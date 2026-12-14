@@ -94,13 +94,32 @@ describe('SpaceTransactionsPage', () => {
     expect(screen.queryByTestId('unavailable-safes-alert')).not.toBeInTheDocument()
   })
 
-  describe('History tab', () => {
-    const openTab = (name: string) =>
-      act(async () => {
-        fireEvent.click(screen.getByRole('tab', { name }))
-        await new Promise((resolve) => requestAnimationFrame(resolve))
-      })
+  const openTab = (name: string) =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name }))
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    })
 
+  describe('page view', () => {
+    it('tracks once per Workspace, not again when switching tabs', async () => {
+      const spaceId = faker.string.uuid()
+      const { rerender } = render(<SpaceTransactionsPage spaceId={spaceId} />)
+
+      await openTab('History')
+      await openTab('Pending')
+
+      const otherSpaceId = faker.string.uuid()
+      rerender(<SpaceTransactionsPage spaceId={otherSpaceId} />)
+
+      const pageViews = mockTrackEvent.mock.calls.filter(([event]) => event === SPACE_EVENTS.TRANSACTIONS_PAGE_VIEWED)
+      expect(pageViews).toEqual([
+        [SPACE_EVENTS.TRANSACTIONS_PAGE_VIEWED, { workspace_id: spaceId }],
+        [SPACE_EVENTS.TRANSACTIONS_PAGE_VIEWED, { workspace_id: otherSpaceId }],
+      ])
+    })
+  })
+
+  describe('History tab', () => {
     it('comes after Pending, which is selected by default', () => {
       render(<SpaceTransactionsPage spaceId={faker.string.uuid()} />)
 
@@ -108,7 +127,7 @@ describe('SpaceTransactionsPage', () => {
       expect(screen.getByRole('tab', { name: 'Pending' })).toHaveAttribute('aria-selected', 'true')
       expect(screen.getByRole('searchbox', { name: 'Search transactions' })).toBeInTheDocument()
       expect(screen.queryByText(HISTORY_TITLE)).not.toBeInTheDocument()
-      expect(mockTrackEvent).not.toHaveBeenCalled()
+      expect(mockTrackEvent).not.toHaveBeenCalledWith(SPACE_EVENTS.TRANSACTIONS_HISTORY_TAB_OPENED, expect.anything())
     })
 
     it('says where the history is, without a search field, filters or list', async () => {
@@ -140,6 +159,7 @@ describe('SpaceTransactionsPage', () => {
     it('tracks once each time it is opened, with the Workspace', async () => {
       const spaceId = faker.string.uuid()
       render(<SpaceTransactionsPage spaceId={spaceId} />)
+      mockTrackEvent.mockClear()
 
       await openTab('History')
 

@@ -1,3 +1,4 @@
+import { skipToken } from '@reduxjs/toolkit/query'
 import { useMemo } from 'react'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import { useSafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
@@ -8,12 +9,12 @@ import useChains, { useChain } from '@/hooks/useChains'
 import { getLatestSafeVersion, isNonCriticalUpdate, hasFeature, FEATURES } from '@safe-global/utils/utils/chains'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import { getSafeSetups, getSharedSetup, getDeviatingSetups } from '@/features/multichain/public/utils/utils'
 import type { ScanContext } from '@/features/security/public/types'
 import type { SpaceSafeEntry, SelectedSafe } from '../components/SecurityHub'
 import type { OverviewData } from '@safe-global/views/features/spaces/components/SecurityHub/types'
+import useCurrency from '@/hooks/useCurrency'
 
 export type { OverviewData } from '@safe-global/views/features/spaces/components/SecurityHub/types'
 
@@ -58,7 +59,7 @@ const useSafeScanContext = (
   )
 
   // For multichain: fetch overviews for all chains to compare signer setup
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const undeployedSafes = useAppSelector(selectUndeployedSafes)
   const multichainSafeItems: SafeItem[] = useMemo(
     () =>
@@ -79,7 +80,7 @@ const useSafeScanContext = (
   // Use `currentData` (not `data`) — `data` can briefly return the PREVIOUS Safe's overview
   // when useAutoScan advances from one Safe to the next, before RTK Query resolves the new args.
   const { currentData: safeOverviews, isFetching: isOverviewsFetching } = useGetMultipleSafeOverviewsQuery(
-    { safes: multichainSafeItems, currency },
+    currency ? { safes: multichainSafeItems, currency } : skipToken,
     { skip: !isMultichain || multichainSafeItems.length === 0, refetchOnMountOrArgChange: forceRefetch },
   )
 
@@ -87,7 +88,7 @@ const useSafeScanContext = (
   // Skip when pre-fetched overviewData is provided (e.g. from the batch query in SecurityHub)
   // to avoid redundant per-Safe API requests during auto-scan.
   const { currentData: safeOverview, isFetching: isOverviewFetching } = useGetSafeOverviewQuery(
-    { chainId, safeAddress: address },
+    currency ? { chainId, safeAddress: address, currency } : skipToken,
     { skip: !selected || !isDeployed || !!overviewData, refetchOnMountOrArgChange: forceRefetch },
   )
 
@@ -108,7 +109,7 @@ const useSafeScanContext = (
     // handles missing data with `inconclusive`).
     if (!selected || !entry) return null
     if (isSafeFetching || !safeInfo) return null
-    if (!overviewData && isOverviewFetching) return null
+    if (!overviewData && (isOverviewFetching || !currency)) return null
     if (isMasterCopiesFetching || (!masterCopies && !isMasterCopiesError)) return null
     if (isCreationFetching || (!creationTx && !isCreationError)) return null
     if (isMultichain && (isOverviewsFetching || !safeOverviews)) return null
@@ -175,6 +176,7 @@ const useSafeScanContext = (
     return ctx
   }, [
     selected,
+    currency,
     entry,
     safeInfo,
     isSafeFetching,

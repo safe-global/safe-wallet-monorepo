@@ -3,6 +3,8 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import type { AddressInfo, SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { useSpaceSafeOverviews } from '../useSpaceSafeOverviews'
 
+jest.mock('@/hooks/useCurrency')
+
 const mockUseGetMultipleSafeOverviewsQuery = jest.fn()
 const mockUseWallet = jest.fn()
 let mockCurrency = 'usd'

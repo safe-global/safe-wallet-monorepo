@@ -35,11 +35,11 @@ import { FeePayerContext } from '@/components/tx-flow/FeePayerContext'
 import { mergePayFromSafeFeeParams } from '@/features/fee-payment/public/services/mergePayFromSafeFeeParams'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
-import { useAppDispatch, useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
+import { useAppDispatch } from '@/store'
 import type { SignerWallet } from '@/components/common/WalletProvider/WalletContext'
 import { supportsNestedTxEnvelope, type NestedTxEnvelope } from '@/services/tx/nestedTxEnvelope'
 import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
+import useCurrency from '@/hooks/useCurrency'
 
 // The in-app nested signer only ever proposes in its parent
 const executesImmediately = (signer: SignerWallet): boolean =>
@@ -81,7 +81,7 @@ export const useTxActions = (): TxActions => {
   const dispatch = useAppDispatch()
   const { feeGasToken } = useContext(SafeTxContext)
   const signStepPaysFromSafe = useContext(FeePayerContext)?.isPayFromSafe ?? false
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { data: flowData, declared } = useContext(TxFlowContext) as TxFlowContextType<{
     nestedChildTx?: NestedTxEnvelope
   }>

@@ -15,8 +15,8 @@ import AllowlistSetupActions from './AllowlistSetupActions'
 
 type AllowlistTransactionCallsProps = {
   safeTx?: SafeTransaction
-  /** What CGW stored for each request, whose calldata carries only its root; a set that matches none is warned about. */
-  requestedConfigurations?: PolicyConfiguration[][]
+  /** What CGW stored for the request, whose calldata carries only its root; a set that does not match is warned about. */
+  requestedConfigurations?: PolicyConfiguration[]
 }
 
 /** The create review's rule-by-rule calls, for a transaction built elsewhere: an apply, or a queued setup. */
@@ -36,9 +36,7 @@ const AllowlistTransactionCalls = ({
     return toTransactionCalls(chainId, { to, value, data, operation })
   }, [safeTx, chainId])
   const getConfigurations = useCallback(
-    (call: MetaTransactionData) =>
-      requestedConfigurations?.map((requested) => getCallConfigurations(call, requested)).find(Boolean) ??
-      getCallConfigurations(call),
+    (call: MetaTransactionData) => getCallConfigurations(call, requestedConfigurations),
     [requestedConfigurations],
   )
 

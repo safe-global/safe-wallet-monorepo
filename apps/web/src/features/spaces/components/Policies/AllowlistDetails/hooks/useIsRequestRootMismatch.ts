@@ -28,6 +28,6 @@ export const useIsRequestRootMismatch = (
       data: txData.hexData ?? '0x',
       operation: txData.operation,
     })
-    return isRequestedRootMismatch(chainId, calls, [configurations])
+    return isRequestedRootMismatch(chainId, calls, configurations)
   }, [isRequest, configurations, txData, chainId])
 }

@@ -258,9 +258,6 @@ class WalletConnectWallet {
     this.web3Wallet.events.emit('session_delete', session)
   }
 
-  /**
-   * Get active sessions
-   */
   public getActiveSessions(): SessionTypes.Struct[] {
     const sessionsMap = this.web3Wallet?.getActiveSessions() || {}
     return Object.values(sessionsMap)

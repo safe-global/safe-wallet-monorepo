@@ -39,7 +39,6 @@ const fallbackMulticall = async (provider: AbstractProvider, calls: { to: string
  * Execute multiple calls in a single RPC request using the multicall contract
  * @param provider The ethers provider to use
  * @param calls Array of calls to execute, each containing target address and call data
- * @param chainId The chain ID to execute the calls on
  * @returns Array of return data from each call
  */
 export const multicall = async (

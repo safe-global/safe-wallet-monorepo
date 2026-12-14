@@ -12,6 +12,8 @@ import { getStoreInstance } from '@/store'
 import { initialState as initialSettings, setCurrency, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import usePortfolioSummaries from '../usePortfolioSummaries'
 
+jest.mock('@/hooks/useCurrency')
+
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -171,6 +173,18 @@ describe('usePortfolioSummaries', () => {
     await waitFor(() =>
       expect(result.current.getSummary(SUMMARIES_CHAIN, safe)?.fiatTotal).toBe(expectedTotal(true, 'eur')),
     )
+  })
+
+  it('requests and reads the given currency instead of the user currency', async () => {
+    const requests = serveSummaries()
+    const safe = fakerChecksummedAddress()
+
+    const { result } = renderHook(() => usePortfolioSummaries([{ chainId: SUMMARIES_CHAIN, address: safe }], 'chf'))
+
+    await waitFor(() =>
+      expect(result.current.getSummary(SUMMARIES_CHAIN, safe)?.fiatTotal).toBe(expectedTotal(true, 'chf')),
+    )
+    expect(requests.map((request) => request.currency)).toEqual(['chf'])
   })
 
   it('is loading while a newly requested Safe loads, even with another Safe already loaded', async () => {

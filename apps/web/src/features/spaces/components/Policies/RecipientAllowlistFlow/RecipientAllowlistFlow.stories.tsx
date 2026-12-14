@@ -35,10 +35,8 @@ import { GUARD_STORAGE_SLOT, MODULE_GUARD_STORAGE_SLOT } from '@/features/policy
 import {
   buildAllowlistConfigurations,
   buildAllowlistRemovalConfigurations,
-  clearGuardExitConfigurations,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
   createRequestConfigurationTx,
@@ -52,6 +50,7 @@ import { mockAllowlistPolicy } from '../../../public/utils/allowlistPolicies'
 import { asActivePolicy } from '../../../public/utils/policies'
 import ApplyAllowlistFlow from '../ApplyAllowlistFlow'
 import ConfirmAllowlistFlow from '../ConfirmAllowlistFlow'
+import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import RecipientAllowlistFlow from '.'
 import EditRecipientAllowlistFlow from './EditFlow'
@@ -403,7 +402,7 @@ export const Create: Story = {
   play: ({ canvasElement }) => createAllowlist(canvasElement),
 }
 
-/** No guard yet: the review lists configureImmediately, with the MultiSend policy and fallbacks, then both setters. */
+/** No guard yet: the review lists configureImmediately, with the three setter deletes, the MultiSend policy and fallbacks, then both setters. */
 export const Review: Story = {
   play: async ({ canvasElement }) => {
     await createAllowlist(canvasElement)
@@ -641,6 +640,15 @@ export const ApplyReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
+/** The first transaction of a removal: one request, whose root deletes the rules and lets the guard be taken off. */
+export const RemoveReview: Story = {
+  render: () => (
+    <RemoveAllowlistFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} guardAddress={POLICY_GUARD} rules={allowlistRules} />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
 /** A removal's delay is over: applying it revokes every recipient and lets the guard be taken off. */
 export const ApplyRemovalReview: Story = {
   render: () => (
@@ -659,16 +667,9 @@ export const ApplyRemovalReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
-/** The last transaction of a removal: both guard slots emptied, the fallback handler set back and the clean-up applied. */
+/** The last transaction of a removal: both guard slots emptied and the fallback handler set back. */
 export const RemoveGuardReview: Story = {
-  render: () => (
-    <RemoveGuardFlow
-      chainId={CHAIN_ID}
-      safeAddress={EF_SAFE}
-      guardAddress={POLICY_GUARD}
-      cleanupConfigurations={buildGuardRemovalCleanupConfigurations(CHAIN_ID, EF_SAFE)}
-    />
-  ),
+  render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
   parameters: { msw: { handlers: guardInstalledHandlers } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
@@ -753,7 +754,7 @@ const firstSetup = createAllowlistSetupTxs({
   safeAddress: EF_SAFE,
   guardAddress: POLICY_GUARD,
   guardState: { status: 'none' },
-  configurations: [...clearGuardExitConfigurations(EF_SAFE), ...allowlistConfigurations],
+  configurations: allowlistConfigurations,
 })
 const firstSetupTx = new EthSafeTransaction({
   to: MULTI_SEND_CALL_ONLY,
@@ -770,7 +771,7 @@ const firstSetupTx = new EthSafeTransaction({
   nonce: 12,
 })
 
-/** The calls of a first setup, each expanded: the rules configureImmediately sets, then the setters. */
+/** The calls of a first setup, each expanded: the three setter deletes and the rules configureImmediately sets, then the setters. */
 export const TransactionCallsFirstSetup: Story = {
   render: () => (
     <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>

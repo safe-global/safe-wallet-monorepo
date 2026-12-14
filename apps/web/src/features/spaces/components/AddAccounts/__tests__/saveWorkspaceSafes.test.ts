@@ -109,7 +109,7 @@ describe('saveWorkspaceSafes', () => {
       status: 'failed',
       message: `Add failed ${getRestoreFailedMessage(args.safesToRemove)}`,
     })
-    expect(mockLogError).toHaveBeenCalledWith(ErrorCodes._662, restoreFailure.error)
+    expect(mockLogError).toHaveBeenCalledWith(ErrorCodes._664, restoreFailure.error)
   })
 
   it('says the Safes are gone when the restore also needs verification that was not completed', async () => {
@@ -121,7 +121,7 @@ describe('saveWorkspaceSafes', () => {
       message: `${VERIFICATION_CANCELLED_MESSAGE} ${getRestoreFailedMessage(args.safesToRemove)}`,
     })
     expect(addSafes).toHaveBeenCalledTimes(2)
-    expect(mockLogError).toHaveBeenCalledWith(ErrorCodes._662, elevationRequired.error)
+    expect(mockLogError).toHaveBeenCalledWith(ErrorCodes._664, elevationRequired.error)
   })
 })
 
