@@ -282,7 +282,6 @@ describe('mapDelayedGuardRequest', () => {
     ['applied', { status: 'active', scheduledChange: { closedAs: 'applied' } }],
     ['cancelled', { status: 'active', scheduledChange: { closedAs: 'cancelled' } }],
     ['processing', { status: 'activating', step: 'request' }],
-    ['failed', { status: 'failed', step: 'request' }],
     ['replaced', { status: 'failed', step: 'request', closedAs: 'replaced' }],
     ['rejected', { status: 'failed', step: 'request', closedAs: 'rejected' }],
   ] as const)('maps a %s request to its row', (status, expected) => {
@@ -291,6 +290,16 @@ describe('mapDelayedGuardRequest', () => {
     expect(mapDelayedGuardRequest(request, { operation: 'update', resolveToken })).toMatchObject({
       id: request.safeTxHash,
       ...expected,
+    })
+  })
+
+  it('maps a failed setup to its row', () => {
+    const setup = makeRequest({ kind: 'setup', status: 'failed', readyAt: null, expiresAt: null })
+
+    expect(mapDelayedGuardRequest(setup, { operation: 'create', resolveToken })).toMatchObject({
+      id: setup.safeTxHash,
+      status: 'failed',
+      step: 'request',
     })
   })
 
