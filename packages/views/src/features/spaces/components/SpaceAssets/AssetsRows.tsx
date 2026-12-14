@@ -77,8 +77,61 @@ type HolderRowProps = {
   isLast: boolean
 }
 
-const HolderRow = ({ holder, symbol, onOpen, isLast }: HolderRowProps) => {
+const HolderName = ({ holder }: { holder: AssetHolder }) => {
   const name = holder.name || shortenAddress(holder.address)
+
+  return (
+    <span className="flex min-w-0 flex-col">
+      {holder.href ? (
+        <NextLink
+          href={holder.href}
+          data-testid="space-assets-holder-link"
+          className="truncate rounded-sm font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {name}
+        </NextLink>
+      ) : (
+        <span className="truncate font-bold">{name}</span>
+      )}
+      {holder.name && <span className="truncate text-xs text-muted-foreground">{shortenAddress(holder.address)}</span>}
+    </span>
+  )
+}
+
+const HolderNetworkRow = ({
+  network,
+  symbol,
+  hasDivider,
+}: {
+  network: AssetHolderNetwork
+  symbol: string
+  hasDivider: boolean
+}) => (
+  <TableRow
+    data-testid="space-assets-holder-network"
+    data-no-divider={hasDivider ? undefined : ''}
+    data-no-hover
+    className="text-muted-foreground"
+  >
+    <TableCell data-pin="start">
+      <span className="flex min-w-0 items-center gap-2 pl-[6.5rem]">
+        <ChainLogo chain={network.chain} size="sm" />
+        <span className="truncate">{network.chain.chainName}</span>
+      </span>
+    </TableCell>
+    <TableCell />
+    <TableCell />
+    <TableCell className={AMOUNT_CELL}>
+      <span className="block truncate">{network.balance}</span>
+    </TableCell>
+    <TableCell className={AMOUNT_CELL}>
+      <Share share={network.share} symbol={symbol} />
+    </TableCell>
+    <TableCell className={AMOUNT_CELL}>{network.value}</TableCell>
+  </TableRow>
+)
+
+const HolderRow = ({ holder, symbol, onOpen, isLast }: HolderRowProps) => {
   const hasNetworks = holder.networks.length > 1
   const isNavigable = !!holder.href && !!onOpen
 
@@ -101,22 +154,7 @@ const HolderRow = ({ holder, symbol, onOpen, isLast }: HolderRowProps) => {
             <span className="flex shrink-0">
               <Identicon address={holder.address} size={24} />
             </span>
-            <span className="flex min-w-0 flex-col">
-              {holder.href ? (
-                <NextLink
-                  href={holder.href}
-                  data-testid="space-assets-holder-link"
-                  className="truncate rounded-sm font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  {name}
-                </NextLink>
-              ) : (
-                <span className="truncate font-bold">{name}</span>
-              )}
-              {holder.name && (
-                <span className="truncate text-xs text-muted-foreground">{shortenAddress(holder.address)}</span>
-              )}
-            </span>
+            <HolderName holder={holder} />
           </span>
         </TableCell>
         <TableCell>
@@ -134,29 +172,12 @@ const HolderRow = ({ holder, symbol, onOpen, isLast }: HolderRowProps) => {
 
       {hasNetworks &&
         holder.networks.map((network, index) => (
-          <TableRow
+          <HolderNetworkRow
             key={network.chain.chainId}
-            data-testid="space-assets-holder-network"
-            data-no-divider={!isLast || index < holder.networks.length - 1 ? '' : undefined}
-            data-no-hover
-            className="text-muted-foreground"
-          >
-            <TableCell data-pin="start">
-              <span className="flex min-w-0 items-center gap-2 pl-[6.5rem]">
-                <ChainLogo chain={network.chain} size="sm" />
-                <span className="truncate">{network.chain.chainName}</span>
-              </span>
-            </TableCell>
-            <TableCell />
-            <TableCell />
-            <TableCell className={AMOUNT_CELL}>
-              <span className="block truncate">{network.balance}</span>
-            </TableCell>
-            <TableCell className={AMOUNT_CELL}>
-              <Share share={network.share} symbol={symbol} />
-            </TableCell>
-            <TableCell className={AMOUNT_CELL}>{network.value}</TableCell>
-          </TableRow>
+            network={network}
+            symbol={symbol}
+            hasDivider={isLast && index === holder.networks.length - 1}
+          />
         ))}
     </>
   )
@@ -182,6 +203,42 @@ type AssetHoldingRowProps = {
   onOpenHolder?: (holder: AssetHolder) => void
 }
 
+const AssetLabel = ({
+  label,
+  isExpandable,
+  expanded,
+}: {
+  label: ReactNode
+  isExpandable: boolean
+  expanded: boolean
+}) =>
+  isExpandable ? (
+    // The row toggles on a click too; the button gives it a keyboard and a screen reader entry
+    <button
+      type="button"
+      aria-expanded={expanded}
+      className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <ChevronRight
+        aria-hidden="true"
+        className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')}
+      />
+      {label}
+    </button>
+  ) : (
+    label
+  )
+
+const toggleRowProps = (isExpandable: boolean, expanded: boolean, onToggle?: () => void) =>
+  isExpandable
+    ? {
+        'data-state': expanded ? 'open' : 'closed',
+        'data-no-divider': expanded ? '' : undefined,
+        onClick: onToggle,
+        className: 'cursor-pointer',
+      }
+    : {}
+
 /** One asset, summed across the Safes and networks holding it, that expands to list those Safes */
 export const AssetHoldingRow = ({
   logo,
@@ -194,40 +251,22 @@ export const AssetHoldingRow = ({
   weight,
   value,
   change,
-  holders,
+  holders = [],
   expanded = false,
   onToggle,
   onOpenHolder,
 }: AssetHoldingRowProps): ReactElement => {
-  const label = <Label logo={logo} title={title} subtitle={subtitle} />
-  const isExpandable = !!holders && holders.length > 0
+  const isExpandable = holders.length > 0
 
   return (
     <>
-      <TableRow
-        data-testid="space-assets-row"
-        data-state={isExpandable ? (expanded ? 'open' : 'closed') : undefined}
-        data-no-divider={isExpandable && expanded ? '' : undefined}
-        onClick={isExpandable ? onToggle : undefined}
-        className={cn(isExpandable && 'cursor-pointer')}
-      >
+      <TableRow data-testid="space-assets-row" {...toggleRowProps(isExpandable, expanded, onToggle)}>
         <TableCell data-pin="start">
-          {isExpandable ? (
-            // The row toggles on a click too; the button gives it a keyboard and a screen reader entry
-            <button
-              type="button"
-              aria-expanded={expanded}
-              className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <ChevronRight
-                aria-hidden="true"
-                className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')}
-              />
-              {label}
-            </button>
-          ) : (
-            label
-          )}
+          <AssetLabel
+            label={<Label logo={logo} title={title} subtitle={subtitle} />}
+            isExpandable={isExpandable}
+            expanded={expanded}
+          />
         </TableCell>
         <TableCell>
           <Networks chains={chains} />
@@ -243,8 +282,7 @@ export const AssetHoldingRow = ({
         </TableCell>
       </TableRow>
 
-      {isExpandable &&
-        expanded &&
+      {expanded &&
         holders.map((holder, index) => (
           <HolderRow
             key={holder.address}
