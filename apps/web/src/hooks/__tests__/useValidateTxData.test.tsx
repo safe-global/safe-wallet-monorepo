@@ -2,15 +2,25 @@ import type { ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { faker } from '@faker-js/faker'
-import { renderHook, waitFor } from '@/tests/test-utils'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { createMockSafeTransaction } from '@/tests/transactions'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import * as safeCoreSDK from '@/hooks/coreSDK/safeCoreSDK'
 import * as executionPreChecks from '@/services/tx/executionPreChecks'
+import { FEE_COLLECTORS } from '@/features/fee-payment/public/constants'
 import { useValidateTxData } from '../useValidateTxData'
 
 const SAFE_TX_HASH = `0x${'ab'.repeat(32)}`
+
+const refundingTx = (refundReceiver: string): SafeTransaction => {
+  const tx = createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: '0x' })
+  tx.data.gasPrice = '1'
+  tx.data.baseGas = '21000'
+  tx.data.refundReceiver = refundReceiver
+  return tx
+}
 
 const createWrapper = (safeTx?: SafeTransaction) => {
   const value: SafeTxContextParams = {
@@ -108,5 +118,39 @@ describe('useValidateTxData', () => {
       expect(result.current).toEqual([undefined, undefined, false])
     })
     expect(validateTxSignaturesSpy).toHaveBeenCalledWith(safeTx, SAFE_TX_HASH)
+  })
+
+  it('blocks a transaction that refunds gas to an address that is not a fee collector', async () => {
+    const receiver = fakerChecksummedAddress()
+
+    const { result } = renderHook(() => useValidateTxData(), { wrapper: createWrapper(refundingTx(receiver)) })
+
+    await waitFor(() => {
+      expect(result.current[0]).toBe(
+        `This transaction pays a gas refund from the Safe to ${receiver}. Only refunds to a Safe fee collector can be signed or executed.`,
+      )
+    })
+    expect(validateTxSignaturesSpy).not.toHaveBeenCalled()
+  })
+
+  it('blocks a transaction that refunds gas to the zero address, which pays whoever executes it', async () => {
+    const { result } = renderHook(() => useValidateTxData(), { wrapper: createWrapper(refundingTx(ZERO_ADDRESS)) })
+
+    await waitFor(() => {
+      expect(result.current[0]).toBe(
+        'This transaction pays a gas refund from the Safe to whoever executes it. Only refunds to a Safe fee collector can be signed or executed.',
+      )
+    })
+  })
+
+  it('validates signatures when the gas refund goes to a fee collector', async () => {
+    const tx = refundingTx(FEE_COLLECTORS[0])
+
+    const { result } = renderHook(() => useValidateTxData(), { wrapper: createWrapper(tx) })
+
+    await waitFor(() => {
+      expect(result.current).toEqual([undefined, undefined, false])
+    })
+    expect(validateTxSignaturesSpy).toHaveBeenCalledWith(tx, SAFE_TX_HASH)
   })
 })

@@ -26,6 +26,9 @@ import useBatchTxDetails, { type BatchTxDetailsStatus } from './useBatchTxDetail
 const ALL_SAFE_PAID_TOOLTIP =
   "Bulk execution is not available when all ready transactions pay fees from the Safe. You'd pay gas twice, once from the Safe and once from your signer wallet."
 
+const UNTRUSTED_REFUND_TOOLTIP =
+  "Bulk execution is not available: a ready transaction pays a gas refund from the Safe to an address that isn't a Safe fee collector. Open each transaction to see its refund receiver."
+
 const NOT_BATCHABLE_TOOLTIP =
   'Batch execution is only available for transactions that have been fully signed and are strictly sequential in Safe account nonce.'
 
@@ -40,17 +43,20 @@ const getTooltip = ({
   hasPendingTx,
   hasWallet,
   detailsStatus,
+  hasUntrustedRefund,
   allSafePaid,
 }: {
   isBatchable: boolean
   hasPendingTx: boolean
   hasWallet: boolean
   detailsStatus: BatchTxDetailsStatus
+  hasUntrustedRefund: boolean
   allSafePaid: boolean
 }): string => {
   if (!isBatchable || hasPendingTx || !hasWallet) return NOT_BATCHABLE_TOOLTIP
   if (detailsStatus === 'loading') return DETAILS_LOADING_TOOLTIP
   if (detailsStatus === 'error') return DETAILS_ERROR_TOOLTIP
+  if (hasUntrustedRefund) return UNTRUSTED_REFUND_TOOLTIP
   if (allSafePaid) return ALL_SAFE_PAID_TOOLTIP
   return BATCHABLE_TOOLTIP
 }
@@ -61,7 +67,7 @@ const BatchExecuteButton = () => {
   const hoverContext = useContext(BatchExecuteHoverContext)
   const { page } = useTxQueue()
   const batchableTransactions = useBatchedTxs(page?.results || [])
-  const wallet = useWallet()
+  const hasWallet = !!useWallet()
   const [showMixedWarning, setShowMixedWarning] = useState(false)
 
   const isBatchable = batchableTransactions.length > 1
@@ -70,6 +76,7 @@ const BatchExecuteButton = () => {
   const {
     status: detailsStatus,
     safePaidCount,
+    hasUntrustedRefund,
     retry: retryDetails,
   } = useBatchTxDetails(batchableTransactions, { skip: !isBatchable })
 
@@ -79,9 +86,9 @@ const BatchExecuteButton = () => {
   // A click before the details load could skip the all-Safe-paid block or the mixed-batch warning
   const isDetailsLoading = detailsStatus === 'loading'
 
-  const isDisabled = !isBatchable || hasPendingTx || !wallet || allSafePaid || isDetailsLoading
+  const isDisabled = !isBatchable || hasPendingTx || !hasWallet || allSafePaid || hasUntrustedRefund || isDetailsLoading
 
-  const tooltip = getTooltip({ isBatchable, hasPendingTx, hasWallet: !!wallet, detailsStatus, allSafePaid })
+  const tooltip = getTooltip({ isBatchable, hasPendingTx, hasWallet, detailsStatus, hasUntrustedRefund, allSafePaid })
 
   const handleOnMouseEnter = useCallback(() => {
     hoverContext.setActiveHover(batchableTransactions.map((tx) => tx.transaction.id))
