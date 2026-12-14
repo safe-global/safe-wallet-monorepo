@@ -6,7 +6,7 @@ describe('VerificationNotice', () => {
   it('renders nothing for a verified domain', () => {
     const { queryAllByTestId } = renderWithStore(<VerificationNotice variant="verified" />, createTestStore())
 
-    expect(queryAllByTestId(/^wc-verify-notice-/)).toHaveLength(0)
+    expect(queryAllByTestId(/^wc-verify-notice-.*-alert$/)).toHaveLength(0)
   })
 
   it.each([
@@ -16,7 +16,7 @@ describe('VerificationNotice', () => {
   ] as const)('shows the %s notice', (variant, message) => {
     const { getByTestId, getByText } = renderWithStore(<VerificationNotice variant={variant} />, createTestStore())
 
-    expect(getByTestId(`wc-verify-notice-${variant}`)).toBeTruthy()
+    expect(getByTestId(`wc-verify-notice-${variant}-alert`)).toBeTruthy()
     expect(getByText(message)).toBeTruthy()
   })
 })

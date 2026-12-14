@@ -23,7 +23,7 @@ tags:
 
 # The sheet itself shows the unverified notice; Connect stays available.
 - assertVisible:
-    id: 'wc-verify-notice-unverified'
+    id: 'wc-verify-notice-unverified-alert'
 - assertVisible:
     id: 'wc-proposal-connect'
     enabled: true

@@ -27,5 +27,7 @@ export const VerificationNotice: React.FC<{ variant: VerifyVariant }> = ({ varia
     return null
   }
   const { type, message, info } = NOTICES[variant]
-  return <Alert type={type} message={message} info={info} orientation="left" testID={`wc-verify-notice-${variant}`} />
+  return (
+    <Alert type={type} message={message} info={info} orientation="left" testID={`wc-verify-notice-${variant}-alert`} />
+  )
 }

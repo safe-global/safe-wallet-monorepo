@@ -59,7 +59,7 @@ describe('SendTransactionSheet', () => {
     const { getByTestId } = renderWithStore(<SendTransactionSheet pending={pending} />, store)
 
     expect(getByTestId('wc-tx-domain')).toHaveTextContent(/evil\.example/)
-    expect(getByTestId('wc-declared-domain')).toHaveTextContent(/The app claims to be uniswap\.org/)
+    expect(getByTestId('wc-declared-domain-text')).toHaveTextContent(/The app claims to be uniswap\.org/)
   })
 
   it('asks the host to open the permissions panel when the domain pill is pressed', () => {

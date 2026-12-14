@@ -49,7 +49,7 @@ export const SessionProposalSheet: React.FC<Props> = ({
           checked={riskAcknowledged}
           onToggle={onRiskAcknowledgedChange}
           label="I understand the risks of connecting to this app and would like to continue."
-          testID="wc-proposal-risk-acknowledgement"
+          testID="wc-proposal-risk-checkbox"
         />
       )}
     </YStack>

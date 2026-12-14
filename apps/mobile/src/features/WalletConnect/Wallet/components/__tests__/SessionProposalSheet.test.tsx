@@ -71,13 +71,13 @@ describe('SessionProposalSheet', () => {
 
     const { getByTestId } = renderSheet(pending)
 
-    expect(getByTestId('wc-declared-domain')).toHaveTextContent(/The app claims to be uniswap\.org/)
+    expect(getByTestId('wc-declared-domain-text')).toHaveTextContent(/The app claims to be uniswap\.org/)
   })
 
   it('does not flag the declared URL when it matches the verified origin', () => {
     const { queryByTestId } = renderSheet(makePending())
 
-    expect(queryByTestId('wc-declared-domain')).toBeNull()
+    expect(queryByTestId('wc-declared-domain-text')).toBeNull()
   })
 
   it('falls back to the declared URL when the request has no origin', () => {
@@ -86,7 +86,7 @@ describe('SessionProposalSheet', () => {
     )
 
     expect(getByTestId('wc-proposal-domain')).toHaveTextContent(/uniswap\.org/)
-    expect(queryByTestId('wc-declared-domain')).toBeNull()
+    expect(queryByTestId('wc-declared-domain-text')).toBeNull()
   })
 
   it('shows the verification notice in the sheet itself', () => {
@@ -94,19 +94,19 @@ describe('SessionProposalSheet', () => {
       makePending({ validation: 'VALID', origin: 'https://uniswap.org', isScam: true }),
     )
 
-    expect(getByTestId('wc-verify-notice-malicious')).toBeTruthy()
+    expect(getByTestId('wc-verify-notice-malicious-alert')).toBeTruthy()
   })
 
   it('asks for a risk acknowledgement when the domain does not match the dApp', () => {
     const { getByTestId } = renderSheet(makePending({ validation: 'INVALID', origin: 'https://evil.example' }))
 
-    expect(getByTestId('wc-proposal-risk-acknowledgement')).toBeTruthy()
+    expect(getByTestId('wc-proposal-risk-checkbox')).toBeTruthy()
   })
 
   it('does not ask for a risk acknowledgement when the domain could not be verified', () => {
     const { queryByTestId } = renderSheet(makePending({ validation: 'UNKNOWN', origin: 'https://uniswap.org' }))
 
-    expect(queryByTestId('wc-proposal-risk-acknowledgement')).toBeNull()
+    expect(queryByTestId('wc-proposal-risk-checkbox')).toBeNull()
   })
 
   it('reports the risk acknowledgement when the checkbox is ticked', () => {
@@ -115,7 +115,7 @@ describe('SessionProposalSheet', () => {
       onRiskAcknowledgedChange,
     })
 
-    fireEvent.press(getByTestId('wc-proposal-risk-acknowledgement'))
+    fireEvent.press(getByTestId('wc-proposal-risk-checkbox'))
 
     expect(onRiskAcknowledgedChange).toHaveBeenCalledWith(true)
   })

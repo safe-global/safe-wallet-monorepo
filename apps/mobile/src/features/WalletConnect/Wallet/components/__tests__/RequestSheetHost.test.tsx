@@ -212,7 +212,7 @@ describe('RequestSheetHost', () => {
 
     expect(getByTestId('wc-proposal-connect')).toBeDisabled()
 
-    fireEvent.press(getByTestId('wc-proposal-risk-acknowledgement'))
+    fireEvent.press(getByTestId('wc-proposal-risk-checkbox'))
 
     expect(getByTestId('wc-proposal-connect')).toBeEnabled()
   })
@@ -222,7 +222,7 @@ describe('RequestSheetHost', () => {
     const store = proposalStore(13, { validation: 'INVALID', origin: 'https://evil.example' })
     const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={walletKit} />, store)
 
-    fireEvent.press(getByTestId('wc-proposal-risk-acknowledgement'))
+    fireEvent.press(getByTestId('wc-proposal-risk-checkbox'))
     fireEvent.press(getByTestId('wc-proposal-connect'))
 
     await waitFor(() => expect(walletKit.approveSession).toHaveBeenCalledTimes(1))
@@ -232,7 +232,7 @@ describe('RequestSheetHost', () => {
     const store = proposalStore(14, { validation: 'INVALID', origin: 'https://evil.example' }, 15)
     const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={approvingWalletKit()} />, store)
 
-    fireEvent.press(getByTestId('wc-proposal-risk-acknowledgement'))
+    fireEvent.press(getByTestId('wc-proposal-risk-checkbox'))
     fireEvent.press(getByTestId('wc-proposal-connect'))
     await waitFor(() => expect(getPending(store)).toHaveLength(1))
 
@@ -244,7 +244,7 @@ describe('RequestSheetHost', () => {
     const { getByTestId, queryByTestId } = renderWithStore(<RequestSheetHost walletKit={fakeWalletKit} />, store)
 
     expect(getByTestId('wc-proposal-connect')).toBeEnabled()
-    expect(queryByTestId('wc-proposal-risk-acknowledgement')).toBeNull()
+    expect(queryByTestId('wc-proposal-risk-checkbox')).toBeNull()
   })
 
   it('does not reject the proposal on dismiss while a connect is in flight', async () => {

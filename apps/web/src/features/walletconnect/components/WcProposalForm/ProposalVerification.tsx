@@ -1,16 +1,10 @@
 import type { WalletKitTypes } from '@reown/walletkit'
-import { Alert, AlertDescription } from '@safe-global/views/components/ui/alert'
-import AlertIcon from '@/public/images/notifications/alert.svg'
+import { Alert, AlertDescription, AlertSeverityIcon } from '@safe-global/views/components/ui/alert'
 import type { ReactElement } from 'react'
 import { getPeerName } from '../../services/utils'
 import css from './styles.module.css'
 
 type Notice = { variant: 'warning' | 'destructive'; message: string }
-
-const ICON_FILL: Record<Notice['variant'], string> = {
-  warning: '[&_path]:fill-[var(--color-warning-main)]',
-  destructive: '[&_path]:fill-[var(--color-error-main)]',
-}
 
 const getNotice = (proposal: WalletKitTypes.SessionProposal): Notice | null => {
   const { isScam, validation } = proposal.verifyContext.verified
@@ -46,7 +40,7 @@ const ProposalVerification = ({ proposal }: { proposal: WalletKitTypes.SessionPr
 
   return (
     <Alert variant={notice.variant} className={css.alert}>
-      <AlertIcon className={`size-6 ${ICON_FILL[notice.variant]}`} />
+      <AlertSeverityIcon variant={notice.variant} />
       <AlertDescription>{notice.message}</AlertDescription>
     </Alert>
   )

@@ -23,7 +23,7 @@ tags:
 
 # Connecting to a known scam is blocked.
 - assertVisible:
-    id: 'wc-verify-notice-malicious'
+    id: 'wc-verify-notice-malicious-alert'
 - assertVisible:
     id: 'wc-proposal-connect'
     enabled: false

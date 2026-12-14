@@ -1,6 +1,14 @@
 import React from 'react'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { ConnectionPermissionsPanel } from '../ConnectionPermissionsPanel'
+import type { VerifyVariant } from '../../utils/verifyStatus'
+
+const bannerBackground = (variant: VerifyVariant) => {
+  const { getByTestId } = renderWithStore(<ConnectionPermissionsPanel variant={variant} />, createTestStore())
+  const style = getByTestId('wc-permissions-banner').props.style
+  const flat = Array.isArray(style) ? Object.assign({}, ...style.flat(Infinity).filter(Boolean)) : style
+  return flat.backgroundColor
+}
 
 describe('ConnectionPermissionsPanel', () => {
   it('shows the verified banner and hides the trust warning when verified', () => {
@@ -44,4 +52,15 @@ describe('ConnectionPermissionsPanel', () => {
       expect(flat.backgroundColor).toBeTruthy()
     },
   )
+
+  it('renders an unverified domain in a different colour from a mismatched one', () => {
+    const unverified = bannerBackground('unverified')
+    const invalid = bannerBackground('invalid')
+
+    expect(unverified).not.toEqual(invalid)
+  })
+
+  it('renders a mismatched domain in the same colour as a known scam', () => {
+    expect(bannerBackground('invalid')).toEqual(bannerBackground('malicious'))
+  })
 })

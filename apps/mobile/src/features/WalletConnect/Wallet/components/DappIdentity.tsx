@@ -93,7 +93,7 @@ export const DappIdentity: React.FC<Props> = ({
         )}
 
         {isDeclaredHostDifferent && (
-          <XStack gap="$1" alignItems="center" testID="wc-declared-domain">
+          <XStack gap="$1" alignItems="center" testID="wc-declared-domain-text">
             <SafeFontIcon name="alert-triangle" size={14} color="$warning" />
             <Text fontSize={13} color="$warning">
               The app claims to be {declaredHost}
