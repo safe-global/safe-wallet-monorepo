@@ -1553,9 +1553,6 @@
   "src/features/myAccounts/components/SafeAccountsTable/SafeAccountTableRow.tsx": {
     "complexity": {
       "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/features/myAccounts/components/SafesList/SafeListItem.tsx": {
@@ -1585,7 +1582,7 @@
   },
   "src/features/myAccounts/public/components/SafeAccountsTable.tsx": {
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "max-lines-per-function": {
       "count": 1
@@ -1957,9 +1954,6 @@
   "src/features/spaces/components/AddAccounts/index.tsx": {
     "complexity": {
       "count": 2
-    },
-    "max-depth": {
-      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
@@ -2554,11 +2548,6 @@
     },
     "max-depth": {
       "count": 4
-    }
-  },
-  "src/features/spaces/components/SelectSafesOnboarding/utils/selection.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "src/features/spaces/components/SetupWidget/index.tsx": {
