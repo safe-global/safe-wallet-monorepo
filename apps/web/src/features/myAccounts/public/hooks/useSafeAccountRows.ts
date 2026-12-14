@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useRouter } from 'next/router'
 import type { LinkProps } from 'next/link'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
@@ -38,7 +38,6 @@ export const getContextMenuChainIds = (contextMenu: AccountContextMenu): string[
   contextMenu.type === 'multi' ? contextMenu.chainIds : [contextMenu.chainId]
 
 type BuildDeps = {
-  overviews: SafeOverview[]
   overviewByKey: Map<string, SafeOverview>
   safeSpaces: SafeSpacesMap
   undeployedSafes: UndeployedSafesState
@@ -77,7 +76,7 @@ const buildSafeLine = (safe: SafeItem, deps: BuildDeps, variant: 'single' | 'chi
   const overview = deps.overviewByKey.get(overviewKey(chainId, address))
   const undeployed = deps.undeployedSafes[chainId]?.[address]
   const isActivating = undeployed ? undeployed.status.status !== 'AWAITING_EXECUTION' : false
-  const setup = getSharedSetup(getSafeSetups([safe], deps.overviews, deps.undeployedSafes))
+  const setup = getSharedSetup(getSafeSetups([safe], overview ? [overview] : [], deps.undeployedSafes))
   const isReplayable =
     hasMultiChainAddNetworkFeature(chain) && !isReadOnly && (!undeployed || !isPredictedSafeProps(undeployed.props))
 
@@ -129,8 +128,9 @@ const buildSingleGroup = (item: SafeItem, deps: BuildDeps): AccountGroup => {
 
 const buildMultiGroup = (item: MultiChainSafeItem, deps: BuildDeps): AccountGroup => {
   const { address, safes, name } = item
-  const shared = getSharedSetup(getSafeSetups(safes, deps.overviews, deps.undeployedSafes))
   const overviewsForItem = safes.map((s) => deps.overviewByKey.get(overviewKey(s.chainId, s.address)))
+  const loadedOverviews = overviewsForItem.filter((o): o is SafeOverview => Boolean(o))
+  const shared = getSharedSetup(getSafeSetups(safes, loadedOverviews, deps.undeployedSafes))
   const workspaces = unionWorkspaces(safes, deps.safeSpaces)
   const children = safes.map((s) => buildSafeLine(s, deps, 'child'))
 
@@ -139,7 +139,7 @@ const buildMultiGroup = (item: MultiChainSafeItem, deps: BuildDeps): AccountGrou
     (sum, o) => sum + getOwnerAwaitingConfirmations(o, deps.walletAddress),
     0,
   )
-  const fiatValues = overviewsForItem.filter((o): o is SafeOverview => Boolean(o)).map((o) => Number(o.fiatTotal))
+  const fiatValues = loadedOverviews.map((o) => Number(o.fiatTotal))
   const hasReplayableSafe = safes.some((s) => {
     const undeployed = deps.undeployedSafes[s.chainId]?.[s.address]
     return (
@@ -200,6 +200,41 @@ const buildMultiGroup = (item: MultiChainSafeItem, deps: BuildDeps): AccountGrou
   }
 }
 
+const buildGroup = (item: AllSafeItems[number], deps: BuildDeps): AccountGroup =>
+  isMultiChainSafeItem(item) ? buildMultiGroup(item, deps) : buildSingleGroup(item, deps)
+
+type GroupCacheEntry = { overviews: (SafeOverview | undefined)[]; group: AccountGroup }
+
+type GroupCache = { deps: BuildDeps; byItem: WeakMap<AllSafeItems[number], GroupCacheEntry> }
+
+const isSameList = <T>(a: T[], b: T[]) => a.length === b.length && a.every((value, i) => value === b[i])
+
+const hasSameSharedDeps = (a: BuildDeps, b: BuildDeps) =>
+  a.safeSpaces === b.safeSpaces &&
+  a.undeployedSafes === b.undeployedSafes &&
+  a.chainMap === b.chainMap &&
+  a.getHref === b.getHref &&
+  a.walletAddress === b.walletAddress
+
+/** Reuses a group while its item and its own overviews are unchanged, so memoized rows skip the render. */
+export const buildAccountGroups = (
+  items: AllSafeItems,
+  deps: BuildDeps,
+  previous?: GroupCache,
+): { groups: AccountGroup[]; cache: GroupCache } => {
+  const reusable = previous && hasSameSharedDeps(previous.deps, deps) ? previous.byItem : undefined
+  const byItem: GroupCache['byItem'] = new WeakMap()
+  const groups = items.map((item) => {
+    const safes = isMultiChainSafeItem(item) ? item.safes : [item]
+    const overviews = safes.map((s) => deps.overviewByKey.get(overviewKey(s.chainId, s.address)))
+    const cached = reusable?.get(item)
+    const group = cached && isSameList(cached.overviews, overviews) ? cached.group : buildGroup(item, deps)
+    byItem.set(item, { overviews, group })
+    return group
+  })
+  return { groups, cache: { deps, byItem } }
+}
+
 /**
  * Enriches grouped Safe items with the data the accounts table sorts and renders by: resolves
  * workspace membership and derives per-account threshold, networks, workspaces, pending and balance
@@ -226,10 +261,9 @@ export function useSafeAccountRows(
     [configs],
   )
 
+  const cacheRef = useRef<GroupCache>(undefined)
   const groups = useMemo<AccountGroup[]>(() => {
-    const overviewList = Array.from(overviewsByKey.values())
     const deps: BuildDeps = {
-      overviews: overviewList,
       overviewByKey: overviewsByKey,
       safeSpaces,
       undeployedSafes,
@@ -237,9 +271,9 @@ export function useSafeAccountRows(
       getHref,
       walletAddress,
     }
-    return items.map((item) =>
-      isMultiChainSafeItem(item) ? buildMultiGroup(item, deps) : buildSingleGroup(item, deps),
-    )
+    const result = buildAccountGroups(items, deps, cacheRef.current)
+    cacheRef.current = result.cache
+    return result.groups
   }, [items, overviewsByKey, safeSpaces, undeployedSafes, chainMap, getHref, walletAddress])
 
   return { groups }
