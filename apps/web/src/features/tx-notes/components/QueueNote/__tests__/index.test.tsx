@@ -69,6 +69,24 @@ describe('QueueNote', () => {
     expect(await screen.findByText(byline)).toBeInTheDocument()
   })
 
+  it('says in the tooltip that only Workspace members can read the note, on Safe Pro', async () => {
+    renderNote(workspaceNoteBuilder().build())
+
+    fireEvent.focus(screen.getByTestId('queue-note'))
+
+    expect(await screen.findByText('A Safe Pro note: only members of your Workspace can read it.')).toBeInTheDocument()
+  })
+
+  it('says in the tooltip of a hidden note that notes are part of Safe Pro', async () => {
+    renderNote(hiddenWorkspaceNoteBuilder().build())
+
+    fireEvent.focus(screen.getByTestId('queue-note'))
+
+    expect(
+      await screen.findByText('Notes are private and part of Safe Pro. Upgrade to Pro to read.'),
+    ).toBeInTheDocument()
+  })
+
   it('shows a lock for a hidden note, never its text, and links to the plans of the Workspace', () => {
     renderNote(hiddenWorkspaceNoteBuilder().build(), { showText: true })
 

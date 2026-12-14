@@ -114,6 +114,28 @@ describe('TxNote', () => {
     expect(screen.getByTestId('tx-note-scope')).toHaveTextContent('Members only')
   })
 
+  it.each([
+    ['a Workspace note', workspaceNoteBuilder, 'A Safe Pro note. Only members of your Workspace can read it.'],
+    ['a hidden note', hiddenWorkspaceNoteBuilder, 'Notes are private and part of Safe Pro, for Safes in a Workspace.'],
+  ])(
+    'says in the scope tooltip of %s that notes are private to the Workspace on Safe Pro',
+    async (_n, builder, hint) => {
+      withWorkspaceNote(builder().build())
+
+      render(<TxNote txDetails={noteByProposer(null, fakerChecksummedAddress())} />)
+      fireEvent.focus(screen.getByTestId('tx-note-scope'))
+
+      expect(await screen.findByText(new RegExp(hint))).toBeInTheDocument()
+    },
+  )
+
+  it('says in the scope tooltip of a public note that it stays readable', async () => {
+    render(<TxNote txDetails={noteByProposer(faker.lorem.sentence(), fakerChecksummedAddress())} />)
+    fireEvent.focus(screen.getByTestId('tx-note-scope'))
+
+    expect(await screen.findByText(/Public notes already written stay readable by anyone\./)).toBeInTheDocument()
+  })
+
   it('credits the caller as "You" on their own note', () => {
     withWorkspaceNote(workspaceNoteBuilder().with({ isMine: true }).build())
 
