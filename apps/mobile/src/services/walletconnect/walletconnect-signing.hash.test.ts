@@ -45,7 +45,12 @@ describe('signWithWalletConnect binds the signature to the reviewed chain', () =
   const safeAddress = generateChecksummedAddress()
   const safeVersion = '1.3.0'
   const safeTx = createMockSafeTx()
-  const reviewedOnEthereum = calculateSafeTransactionHash(safeAddress, safeTx.data, safeVersion, BigInt(1))
+  const reviewedOnEthereum = calculateSafeTransactionHash(
+    safeAddress,
+    safeTx.data,
+    safeVersion,
+    BigInt(ETHEREUM_CHAIN.chainId),
+  )
   const provider = { request: jest.fn().mockResolvedValue(generateSignature()) } as unknown as Provider & {
     request: jest.Mock
   }
