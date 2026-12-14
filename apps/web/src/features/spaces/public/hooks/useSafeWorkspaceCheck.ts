@@ -111,7 +111,7 @@ const useSafeWorkspaceState = (): SafeWorkspaceState => {
     isSafeRoute,
     isSessionPending,
     isSignedIn,
-    hasNoAccess: Boolean(isUnauthorized(spaceError)),
+    hasNoAccess: isUnauthorized(spaceError),
     membershipStatus,
     isSafeInSpace,
   }

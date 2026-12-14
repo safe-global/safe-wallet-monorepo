@@ -113,8 +113,11 @@ describe('isUnauthorized', () => {
     expect(isUnauthorized({ status, data: undefined })).toBe(false)
   })
 
-  it('does not treat a missing or network error as no access', () => {
-    expect(isUnauthorized(undefined)).toBeFalsy()
+  it('does not treat a missing error as no access', () => {
+    expect(isUnauthorized(undefined)).toBe(false)
+  })
+
+  it('does not treat a network error as no access', () => {
     expect(isUnauthorized({ status: 'FETCH_ERROR', error: faker.lorem.sentence() })).toBe(false)
   })
 })
