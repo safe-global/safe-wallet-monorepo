@@ -41,6 +41,15 @@ describe('generateCSSVars', () => {
     expect(cssOutput).toMatch(/\[data-theme="dark"\] \{[\s\S]*--color-text-primary: #ffffff/i)
   })
 
+  it('should emit the elevation colours in both modes', () => {
+    expect(cssOutput).toMatch(/:root \{[\s\S]*--color-elevation-highlight: rgba\(255, 255, 255, 0\.6\)/)
+    expect(cssOutput).toMatch(/:root \{[\s\S]*--color-elevation-shadow: rgba\(0, 0, 0, 0\.12\)/)
+    expect(cssOutput).toMatch(
+      /\[data-theme="dark"\] \{[\s\S]*--color-elevation-highlight: rgba\(255, 255, 255, 0\.04\)/,
+    )
+    expect(cssOutput).toMatch(/\[data-theme="dark"\] \{[\s\S]*--color-elevation-shadow: rgba\(0, 0, 0, 0\.6\)/)
+  })
+
   it('should convert camelCase palette keys to kebab-case CSS variables', () => {
     // Static colors with camelCase keys should be converted
     expect(cssOutput).toContain('--color-static-text-secondary:')

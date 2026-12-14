@@ -200,7 +200,7 @@ export const SeedPhraseAddressesContainer = () => {
           keyExtractor={(item) => item.address}
           ListHeaderComponent={renderListHeader}
           ListFooterComponent={renderListFooter}
-          ListEmptyComponent={addresses.length === 0 ? renderEmptyState : null}
+          ListEmptyComponent={addresses.length === 0 ? renderEmptyState : undefined}
           showsVerticalScrollIndicator={false}
         />
       </View>

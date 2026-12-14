@@ -243,7 +243,7 @@ export const LedgerAddressesContainer = () => {
           keyExtractor={(item) => item.address}
           ListHeaderComponent={renderListHeader}
           ListFooterComponent={renderListFooter}
-          ListEmptyComponent={addresses.length === 0 ? renderEmptyState : null}
+          ListEmptyComponent={addresses.length === 0 ? renderEmptyState : undefined}
           contentContainerStyle={{ paddingHorizontal: getTokenValue('$4') }}
           showsVerticalScrollIndicator={false}
         />

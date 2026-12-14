@@ -115,7 +115,7 @@ describe('createAllowlistSetupTxs', () => {
   })
 
   it('should refuse a first setup, when it needs more gas than one transaction holds', () => {
-    const recipients = Array.from({ length: 140 }, () => getAddress(faker.finance.ethereumAddress()))
+    const recipients = Array.from({ length: 143 }, () => getAddress(faker.finance.ethereumAddress()))
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
     expect(() => setup({ status: 'none' }, large)).toThrow(TRANSACTION_TOO_LARGE_ERROR)

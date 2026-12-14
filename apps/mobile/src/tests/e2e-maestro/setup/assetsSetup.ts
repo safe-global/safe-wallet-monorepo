@@ -1,5 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { addSafe } from '@/src/store/safesSlice'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
@@ -12,7 +12,7 @@ import { assetsTestData, mockedActiveAccount } from './mockData'
  * Setup for e2eOnboardedAccountTestAssets button
  * Creates multiple safes for asset testing and navigates to home
  */
-export const setupOnboardedAccountForAssets = (dispatch: Dispatch, router: Router) => {
+export const setupOnboardedAccountForAssets = (dispatch: Dispatch, router: ImperativeRouter) => {
   const keys = Object.keys(assetsTestData.safes)
   Object.values(assetsTestData.safes).forEach((safe: SafeOverview, index) => {
     dispatch(

@@ -200,11 +200,7 @@ export const NonceBottomSheet = forwardRef<BottomSheetModal, NonceBottomSheetPro
       footerComponent={renderFooter}
       onChange={onChange}
     >
-      <BottomSheetScrollView
-        contentContainerStyle={{ paddingBottom: footerHeight + 16 }}
-        onScroll={handleScroll}
-        scrollEventThrottle={200}
-      >
+      <BottomSheetScrollView contentContainerStyle={{ paddingBottom: footerHeight + 16 }} onScroll={handleScroll}>
         <View paddingTop="$3" paddingBottom="$4" alignItems="center">
           <H5 fontWeight={700}>Recommended nonce</H5>
         </View>

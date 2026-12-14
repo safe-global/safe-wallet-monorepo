@@ -43,12 +43,7 @@ const SET_FALLBACK_HANDLER = '0xf08a0323'
 const TRANSFER = '0xa9059cbb'
 const MULTI_SEND = '0x8d80ff0a'
 const NO_DATA = '0x00000000'
-const SEPOLIA_MULTI_SEND_CALL_ONLY = [
-  '0xA1dabEF33b3B82c7814B6D82A79e50F4AC44102B',
-  '0x40A2aCCbd92BCA938b02010E17A5b8929b49130D',
-  '0x9641d764fc13c8B624c04430C7356C1C7C8102e2',
-  '0xA83c336B20401Af773B6219BA5027174338D1836',
-]
+const MULTI_SEND_CALL_ONLY_150 = '0xA83c336B20401Af773B6219BA5027174338D1836'
 const USDC = getAddress(faker.finance.ethereumAddress())
 const ALICE = getAddress(faker.finance.ethereumAddress())
 const BOB = getAddress(faker.finance.ethereumAddress())
@@ -100,9 +95,7 @@ describe('buildAllowlistSetup', () => {
         encodeErc20TransferPolicyData([ALICE, BOB]),
       ),
       rule(TREASURY, NO_DATA, policy('NativeTransferPolicy')),
-      ...SEPOLIA_MULTI_SEND_CALL_ONLY.map((multiSend) =>
-        rule(multiSend, MULTI_SEND, policy('MultiSendPolicy'), OperationType.DelegateCall),
-      ),
+      rule(MULTI_SEND_CALL_ONLY_150, MULTI_SEND, policy('MultiSendPolicy'), OperationType.DelegateCall),
       rule(SAFE, NO_DATA, policy('AllowPolicy')),
       rule(ZERO_ADDRESS, NO_DATA, policy('DenyPolicy')),
       rule(ZERO_ADDRESS, NO_DATA, policy('DenyPolicy'), OperationType.DelegateCall),
