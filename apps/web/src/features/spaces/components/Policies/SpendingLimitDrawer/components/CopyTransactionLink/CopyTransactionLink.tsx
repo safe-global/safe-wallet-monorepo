@@ -15,14 +15,12 @@ const CopyTransactionLink = ({ transactionLink, children }: CopyTransactionLinkP
 
   return (
     <DrawerFooter>
-      <div className="flex flex-col gap-2">
-        <Button className="w-full" onClick={() => copy(transactionLink)}>
-          {copied && <Check data-icon="inline-start" className="text-green-600" />}
-          {copied ? 'Copied!' : 'Copy transaction link'}
-        </Button>
+      <Button className="w-full" onClick={() => copy(transactionLink)}>
+        {copied && <Check data-icon="inline-start" className="text-green-600" />}
+        {copied ? 'Copied!' : 'Copy transaction link'}
+      </Button>
 
-        {children}
-      </div>
+      {children}
     </DrawerFooter>
   )
 }
