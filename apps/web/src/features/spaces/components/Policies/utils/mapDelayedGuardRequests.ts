@@ -16,6 +16,7 @@ import {
   type PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
+import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
   decodeErc20TransferPolicyData,
@@ -33,10 +34,12 @@ type MapOptions = {
 
 /**
  * One entry per token, the way the drawer lists them. Accesses other than token and native transfers are skipped,
- * as are the guard's catch-all rules and unbound token or native rules, which name no recipient.
+ * as are the guard's catch-all rules, unbound token or native rules, which name no recipient, and the Safe's
+ * reject access, which shares the native transfer's empty selector.
  */
 export const toAllowlistData = (
   configurations: readonly PolicyConfigurationDto[],
+  safeAddress: string,
   resolveToken: MapOptions['resolveToken'],
 ): AllowlistPolicyData => {
   const entries: AllowlistEntry[] = []
@@ -48,7 +51,9 @@ export const toAllowlistData = (
     return entry
   }
 
-  for (const { target, selector, policy, data } of configurations) {
+  for (const configuration of configurations) {
+    const { target, selector, policy, data } = configuration
+    if (isRejectAccess(configuration, safeAddress)) continue
     if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0 || revoked.length === 0) entryFor(target).recipients.push(...recipients)
@@ -92,7 +97,7 @@ export const mapDelayedGuardRequest = (
     safe: dto.safe,
     enforcement: { via: 'guard', guardAddress },
     enabled: true,
-    data: toAllowlistData(dto.configurations, resolveToken),
+    data: toAllowlistData(dto.configurations, dto.safe.address, resolveToken),
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
     spendingLimitsCovered: true,
   } as const
