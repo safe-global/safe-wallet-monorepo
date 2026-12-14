@@ -1,0 +1,307 @@
+import { http, HttpResponse } from 'msw'
+import { GATEWAY_URL } from '@/config/gateway'
+import { server } from '@/tests/server'
+import { act, render, screen, waitFor, within } from '@/tests/test-utils'
+import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
+import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
+import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import { PendingStatus } from '@/store/pendingTxsSlice'
+import { Severity, StatusGroup, type ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
+import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
+import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
+import QueueTxDrawer from '@safe-global/views/features/spaces/components/QueueTxDrawer/QueueTxDrawer'
+import type { SectionsMode } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
+import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
+import type { QueueTxEntry } from '../types'
+import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { addressInfo, customTxInfo, queueTxEntry, txAtNonce } from '../utils/test-helpers'
+
+const SAFE_NONCE = 4
+const mockMembers: { active: MemberDto[] } = { active: [] }
+const mockHn = {
+  show: false,
+  authenticated: false,
+  assessment: undefined as AsyncResult<ThreatAnalysisResults> | undefined,
+  setTx: jest.fn(),
+}
+const CHAIN_ID = '1'
+
+jest.mock('@/hooks/useSafeInfo', () => ({
+  __esModule: true,
+  default: () => ({
+    safe: { chainId: '1', nonce: 4, version: '1.4.1', owners: [], address: { value: '0x1' } },
+    safeLoaded: true,
+  }),
+}))
+jest.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => false }))
+jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
+jest.mock('@/features/hypernative/public/hooks/useShowHypernativeAssessment', () => ({
+  useShowHypernativeAssessment: () => mockHn.show,
+}))
+jest.mock('@/features/hypernative/public/hooks/useHnQueueAssessmentResult', () => ({
+  useHnQueueAssessmentResult: () => mockHn.assessment,
+}))
+jest.mock('@/features/hypernative/public/hooks/useHypernativeOAuth', () => ({
+  useHypernativeOAuth: () => ({ isAuthenticated: mockHn.authenticated }),
+}))
+jest.mock('@/features/hypernative/public/hooks/useHnQueueAssessment', () => ({
+  useHnQueueAssessment: () => ({ setTx: mockHn.setTx }),
+}))
+jest.mock('@/features/hypernative/public/components/HnQueueAssessment', () => ({
+  __esModule: true,
+  default: ({ safeTxHash, isAuthenticated }: { safeTxHash: string; isAuthenticated: boolean }) => (
+    <span>
+      Hypernative scan of {safeTxHash} {isAuthenticated ? 'signed in' : 'signed out'}
+    </span>
+  ),
+}))
+jest.mock('../hooks/useDrawerSimulation', () => ({
+  ...jest.requireActual('../hooks/useDrawerSimulation'),
+  useDrawerSimulation: () => ({ kind: 'unavailable', reason: 'Only signers can simulate' }),
+}))
+jest.mock('../../../../public/hooks/useSpaceMembers', () => ({
+  ...jest.requireActual('../../../../public/hooks/useSpaceMembers'),
+  useSpaceMembersByStatus: () => ({ activeMembers: mockMembers.active, invitedMembers: [] }),
+}))
+jest.mock('../../PendingRowAction', () => ({ useIsNonceExecutingElsewhere: () => false }))
+jest.mock('../../RowActionsMenu', () => ({ __esModule: true, default: () => <button>More actions</button> }))
+jest.mock('../../QueueTxDetails', () => ({
+  __esModule: true,
+  default: {
+    Type: () => <span>Contract call</span>,
+    TypeIcon: () => <svg data-testid="type-icon" />,
+    Summary: () => <span>approve</span>,
+  },
+}))
+jest.mock('../components/DrawerPrimaryAction', () => ({
+  __esModule: true,
+  default: ({ action, onGoTo }: { action: { kind: string }; onGoTo?: () => void }) => (
+    <button onClick={onGoTo}>Primary {action.kind}</button>
+  ),
+}))
+
+const entryAt = (nonce: number, overrides: Partial<QueueTxEntry> = {}) =>
+  queueTxEntry(txAtNonce(nonce, { txInfo: customTxInfo({ methodName: 'approve' }) }), {
+    chainId: CHAIN_ID,
+    nextNonce: SAFE_NONCE,
+    ...overrides,
+  })
+
+const content = (entry: QueueTxEntry, all: QueueTxEntry[], mode: SectionsMode = 'default') => (
+  <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction">
+    <ScopedQueueTxDrawerContent
+      entry={entry}
+      all={all}
+      signers={new Set()}
+      onOpen={jest.fn()}
+      navigation={{ onPrevious: jest.fn(), onNext: jest.fn(), hasPrevious: false, hasNext: false }}
+      sections={{ mode, version: 0 }}
+      onToggleSections={jest.fn()}
+      linkCopied={false}
+      onCopyLink={jest.fn()}
+    />
+  </QueueTxDrawer>
+)
+
+const renderContent = (entry: QueueTxEntry, all: QueueTxEntry[], mode?: SectionsMode) =>
+  render(content(entry, all, mode))
+
+const okScan: AsyncResult<ThreatAnalysisResults> = [
+  {
+    [StatusGroup.THREAT]: [{ severity: Severity.OK, type: 'NO_THREAT', title: 'No threat', description: '' }],
+  } as unknown as ThreatAnalysisResults,
+  undefined,
+  false,
+]
+
+describe('ScopedQueueTxDrawerContent', () => {
+  beforeEach(() => {
+    mockHn.show = false
+    mockHn.authenticated = false
+    mockHn.assessment = undefined
+    mockHn.setTx.mockClear()
+    mockMembers.active = []
+    setBaseUrl(GATEWAY_URL)
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
+        HttpResponse.json({ message: 'down' }, { status: 500 }),
+      ),
+    )
+  })
+
+  it('offers to go to the loaded blocker, with why in the footer', async () => {
+    const entry = entryAt(5, { status: 'blocked', nextStatus: 'sign' })
+    renderContent(entry, [entryAt(SAFE_NONCE), entry])
+
+    expect(await screen.findByRole('button', { name: 'Primary goTo' })).toBeInTheDocument()
+    expect(screen.getByText('#4 needs your signature first.')).toBeInTheDocument()
+  })
+
+  it('has no main action when the blocker is not loaded', async () => {
+    const entry = entryAt(5, { status: 'blocked', nextStatus: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByText('#4 needs your signature first.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Primary/ })).not.toBeInTheDocument()
+  })
+
+  it('titles the header with what the transaction does, and names the Safe and its network in the subtitle', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByRole('heading', { name: 'Call approve' })).toBeInTheDocument()
+    expect(screen.getAllByText(/^Treasury/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Nonce #4/)).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('queue-tx-type-icon')).getByTestId('type-icon')).toBeInTheDocument()
+  })
+
+  it('offers to sign a transaction the user can sign, without a hint', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByRole('button', { name: 'Primary sign' })).toBeInTheDocument()
+  })
+
+  it('shows that the details failed and a Security verdict from no checks run', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByText("Some details couldn't load")).toBeInTheDocument()
+    expect(screen.getByText('Not run yet')).toBeInTheDocument()
+  })
+
+  it('leaves Hypernative out when the Safe is not eligible', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry], 'expanded')
+
+    expect(await screen.findByText('Not run yet')).toBeInTheDocument()
+    expect(screen.queryByText(/Hypernative scan/)).not.toBeInTheDocument()
+  })
+
+  it("counts the Hypernative scan of this transaction's hash in the Security verdict", async () => {
+    mockHn.show = true
+    mockHn.authenticated = true
+    mockHn.assessment = okScan
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry], 'expanded')
+
+    const safeTxHash = entry.item.transaction.id.split('_').pop()
+    expect(await screen.findByText(`Hypernative scan of ${safeTxHash} signed in`)).toBeInTheDocument()
+    expect(screen.getByText('1 of 2 passed')).toBeInTheDocument()
+  })
+
+  it('counts the scan as not run until the user signs in to Hypernative', async () => {
+    mockHn.show = true
+    mockHn.assessment = okScan
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry], 'expanded')
+
+    expect(await screen.findByText(/signed out/)).toBeInTheDocument()
+    expect(screen.getByText('Not run yet')).toBeInTheDocument()
+  })
+
+  it('registers the transaction for the Hypernative scan once its details load, and drops it on close', async () => {
+    mockHn.show = true
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    const details = transactionDetailsBuilder().with({ txId: entry.item.transaction.id }).build()
+    server.use(http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)))
+    const { unmount } = renderContent(entry, [entry], 'expanded')
+
+    await waitFor(() =>
+      expect(mockHn.setTx).toHaveBeenCalledWith(expect.objectContaining({ txId: details.txId }), 'queue-tx-drawer'),
+    )
+    unmount()
+    expect(mockHn.setTx).toHaveBeenLastCalledWith(undefined, 'queue-tx-drawer')
+  })
+
+  it('asks for the details again only when the row says someone signed', async () => {
+    let requests = 0
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => {
+        requests++
+        return HttpResponse.json({ message: 'down' }, { status: 500 })
+      }),
+    )
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    const { rerender } = renderContent(entry, [entry])
+    await waitFor(() => expect(requests).toBe(1))
+
+    rerender(content({ ...entry }, [entry]))
+    await act(() => Promise.resolve())
+    expect(requests).toBe(1)
+
+    const tx = entry.item.transaction
+    const signed = {
+      ...entry,
+      item: {
+        ...entry.item,
+        transaction: {
+          ...tx,
+          executionInfo: multisigExecutionInfoBuilder().with({ nonce: SAFE_NONCE, confirmationsSubmitted: 9 }).build(),
+        },
+      },
+    }
+    rerender(content(signed, [signed]))
+    await waitFor(() => expect(requests).toBe(2))
+  })
+
+  const serveDetails = (
+    entry: QueueTxEntry,
+    execution: Parameters<ReturnType<typeof multisigExecutionDetailsBuilder>['with']>[0],
+  ) =>
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
+        HttpResponse.json(
+          transactionDetailsBuilder()
+            .with({
+              txId: entry.item.transaction.id,
+              detailedExecutionInfo: multisigExecutionDetailsBuilder().with(execution).build(),
+            })
+            .build(),
+        ),
+      ),
+    )
+
+  it('offers Notify to a Workspace member who still has to sign, by email with a link to this transaction', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    const signer = addressInfo()
+    serveDetails(entry, { signers: [signer], confirmations: [], confirmationsRequired: 1 })
+    mockMembers.active = [
+      memberBuilder()
+        .with({
+          name: 'Max',
+          alias: null,
+          status: 'ACTIVE',
+          user: memberUserBuilder().with({ address: signer.value, email: 'max@example.com' }).build(),
+        })
+        .build(),
+    ]
+    renderContent(entry, [entry])
+    const url = new URL((await screen.findByRole('link', { name: /^Notify / })).getAttribute('href') ?? '')
+    expect(decodeURIComponent(url.pathname)).toBe('max@example.com')
+    expect(url.searchParams.get('body')).toContain(`tx=${entry.item.transaction.id}`)
+  })
+
+  it('hides "Untrusted transaction" while this browser signs or executes it', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    serveDetails(entry, { trusted: false })
+    const { unmount } = renderContent(entry, [entry])
+    expect(await screen.findByTestId('queue-tx-security-banner')).toHaveTextContent(/^Untrusted transaction/)
+    unmount()
+
+    const pendingTxs = {
+      [entry.item.transaction.id]: {
+        chainId: CHAIN_ID,
+        safeAddress: entry.safeAddress,
+        nonce: SAFE_NONCE,
+        status: PendingStatus.SUBMITTING as const,
+      },
+    }
+    render(content(entry, [entry]), { initialReduxState: { pendingTxs } })
+
+    expect(await screen.findByRole('heading', { name: 'Call approve' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText("Some details couldn't load")).not.toBeInTheDocument())
+    await act(() => Promise.resolve())
+    expect(screen.queryByTestId('queue-tx-security-banner')).not.toBeInTheDocument()
+  })
+})

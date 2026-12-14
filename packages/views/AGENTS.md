@@ -1,6 +1,6 @@
 # Views package guidelines
 
-`@safe-global/views` holds how the web app looks: the shadcn/ui primitives in `src/components/ui/`, the views that turn props into markup, and what they need to render. `apps/web` and `apps/web-tanstack` import them as `@safe-global/views/<path inside src>`. It is web only; mobile does not use it.
+`@safe-global/views` holds how the web app looks: the shadcn/ui primitives in `src/components/ui/` and the views that turn props into markup. `apps/web` and `apps/web-tanstack` import them as `@safe-global/views/<path inside src>`. Mobile does not use it.
 
 ## Rules
 

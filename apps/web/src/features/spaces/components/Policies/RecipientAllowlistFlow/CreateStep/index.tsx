@@ -35,11 +35,10 @@ import GuardStatusBanner, {
   type GuardStatus,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
-import {
-  NESTED_SAFES_NOTICE_TITLE,
-  getNestedSafesNoticeText,
-} from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/constants'
+import OpenApprovalsWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/OpenApprovalsWarning'
+import { NESTED_SAFES_NOTICE_TITLE } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/constants'
 import { NEXT_LABEL } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
+import NestedSafesNoticeDescription from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/NestedSafesNoticeDescription'
 import {
   NO_ELIGIBLE_SAFES_DESCRIPTION,
   NO_ELIGIBLE_SAFES_TITLE,
@@ -49,6 +48,8 @@ const renderGuardAddress = (address: string, name: string) => <SafeIdentity addr
 
 /** The guard states an allowlist can be set up on. */
 const READY_GUARD_STATES: GuardStatus['status'][] = ['none', 'known', 'partial']
+
+const REVOKE_CASH_APP_URL = 'https://revoke.cash'
 
 export type CreateRecipientAllowlistPolicyProps = {
   /** In a setup, called with the live allowlist of the Safe picked, which the flow then edits instead. */
@@ -123,6 +124,12 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
         spaceId,
       )
     : undefined
+  const revokeAppHref = selectedSafe?.chain
+    ? withSpaceIdInUrl(
+        `${AppRoutes.apps.open}?safe=${selectedSafe.chain.shortName}:${selectedSafe.address}&appUrl=${encodeURIComponent(REVOKE_CASH_APP_URL)}`,
+        spaceId,
+      )
+    : undefined
   const safeName = selectedSafe && spenderDisplayName(selectedSafe)
   const account =
     selectedSafe && target
@@ -153,7 +160,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             hasWallet={hasWallet}
             notice={{
               title: NESTED_SAFES_NOTICE_TITLE,
-              description: getNestedSafesNoticeText('recipient allowlists'),
+              description: <NestedSafesNoticeDescription />,
             }}
             readOnly={isEditMode}
             // The read-only field needs the Safe in `accounts`; a wallet switch can drop it, and the edit must keep it
@@ -190,6 +197,19 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
               }
               renderAddress={renderGuardAddress}
               onRetry={retry}
+            />
+          )}
+
+          {account && canContinue && (
+            <OpenApprovalsWarning
+              onRevoke={
+                revokeAppHref
+                  ? () => {
+                      setTxFlow(undefined)
+                      router.push(revokeAppHref)
+                    }
+                  : undefined
+              }
             />
           )}
         </RecipientAllowlistForm>

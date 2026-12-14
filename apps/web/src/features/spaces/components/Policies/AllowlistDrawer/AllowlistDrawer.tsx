@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { Drawer } from '@safe-global/views/components/common/Drawer/Drawer'
-import { DrawerBody } from '@/components/common/Drawer/components/DrawerBody'
+import { DrawerBody } from '@safe-global/views/components/common/Drawer/components/DrawerBody'
 import { useChain } from '@/hooks/useChains'
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
 import { getBlockExplorerLink } from '@/utils/chains'

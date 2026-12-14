@@ -40,6 +40,23 @@ type Story = StoryObj<typeof meta>
 /** The Workspace queue: two Safes, a conflict at nonce 57 on Ethereum and a second chain under the first Safe. */
 export const Default: Story = {}
 
+const drawerSetup = createMockStory({
+  scenario: 'efSafe',
+  wallet: 'owner',
+  authenticated: true,
+  pathname: '/spaces/transactions',
+  query: { spaceId: SPACE_ID, tx: 'a-1-57a' },
+  layout: 'paper',
+  shadcn: true,
+  handlers: [http.get(SPACE_QUEUE_URL, () => HttpResponse.json(toQueuePage(QUEUE_SECTIONS)))],
+})
+
+/** The queue with the drawer open on one of the two conflicting transactions at nonce 57. */
+export const WithDrawerOpen: Story = {
+  parameters: { ...drawerSetup.parameters, msw: { handlers: [TX_DETAILS_HANDLER, ...drawerSetup.handlers] } },
+  decorators: [drawerSetup.decorator],
+}
+
 /**
  * A search is loading: the last queue stays on screen, dimmed and inert, with an "Updating results…" status.
  * The searched queue never answers, so the screenshot holds this state.

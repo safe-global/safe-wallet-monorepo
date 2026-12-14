@@ -1,7 +1,32 @@
 {
+  "src/components/tx/ApprovalEditor/utils/approvals.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/components/tx/security/tenderly/__tests__/utils.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 10
+    }
+  },
+  "src/components/tx/security/tenderly/utils.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/features/multichain/hooks/useCompatibleNetworks.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/positions/utils/getReadablePositionType.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/builders/full-analysis.builder.ts": {
+    "complexity": {
+      "count": 2
     }
   },
   "src/features/safe-shield/hooks/__tests__/useCounterpartyAnalysis.test.ts": {
@@ -19,6 +44,39 @@
       "count": 6
     }
   },
+  "src/features/safe-shield/hooks/useCounterpartyAnalysis.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/hooks/useFinalizedThreatAnalysis.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/hooks/useGuardCheck.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/features/safe-shield/hooks/useThreatAnalysis.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/hooks/useThreatAnalysisHypernative.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/hooks/useThreatAnalysisHypernativeBatch.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/features/safe-shield/utils/__tests__/analysisUtils.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
@@ -32,11 +90,17 @@
   "src/features/safe-shield/utils/__tests__/mapConsolidatedAnalysisResults.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 8
+    },
+    "complexity": {
+      "count": 1
     }
   },
   "src/features/safe-shield/utils/__tests__/mapHypernativeResponse.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
+    },
+    "complexity": {
+      "count": 2
     }
   },
   "src/features/safe-shield/utils/__tests__/mapVisibleAnalysisResults.test.ts": {
@@ -44,8 +108,159 @@
       "count": 7
     }
   },
+  "src/features/safe-shield/utils/getOverallStatus.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 4
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/utils/mapConsolidatedAnalysisResults.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/utils/mapHypernativeResponse.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/utils/mapVisibleAnalysisResults.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/utils/mergeAnalysisResults.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/builders/rawLogs.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "src/features/safenet-checks/hooks/useSafenetCheck.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/features/safenet-checks/services/__tests__/rpcEndpoint.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/services/safenetReader.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/utils/computePollingInterval.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/utils/decodeLogs.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/utils/deriveCheckState.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/swap/helpers/fee.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/hooks/useAsync.ts": {
     "@eslint-community/eslint-comments/no-restricted-disable": {
+      "count": 1
+    }
+  },
+  "src/hooks/useDefaultGasLimit.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hooks/useDefaultGasPrice.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hooks/useTotalBalances.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/hooks/useTxTokenInfo.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/RelayTxWatcher.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/contracts/deployments.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/services/contracts/safeContracts.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/exceptions/utils.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/policy-guard/checkTransaction.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/quotaErrors.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/relayErrors.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/security/modules/BlockaidModule/index.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/utils/addressSimilarity.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/utils/safe-messages.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/utils/safeTransaction.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/validation/names.ts": {
+    "complexity": {
       "count": 1
     }
   }
