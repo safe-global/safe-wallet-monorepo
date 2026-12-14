@@ -40,6 +40,8 @@ export interface HashDisplayProps {
    * @default true
    */
   showVisualIdentifier?: boolean
+  chainId?: string
+  showFullAddress?: boolean
   showCopy?: boolean
   showExternalLink?: boolean
   /**
@@ -59,6 +61,8 @@ export interface HashDisplayProps {
 export function HashDisplay({
   value,
   showVisualIdentifier = true,
+  chainId,
+  showFullAddress = false,
   showCopy = true,
   showExternalLink = true,
   size = 'md',
@@ -72,13 +76,14 @@ export function HashDisplay({
     logoUri: resolvedLogoUri,
   } = useDisplayName({
     value,
+    chainId,
   })
 
   const sizeConfig = SIZE_CONFIGS[size]
 
   const isAddressValue = isAddress(addressValue)
 
-  const defaultViewOnExplorer = useOpenExplorer(addressValue)
+  const defaultViewOnExplorer = useOpenExplorer(addressValue, chainId)
   const handleExternalLinkPress = onExternalLinkPress || defaultViewOnExplorer
 
   return (
@@ -96,17 +101,23 @@ export function HashDisplay({
         )}
       </View>
 
-      {/* Display name or shortened address/hash */}
-      <View flexDirection="row" alignItems="center" gap="$1">
-        <Text
-          {...textProps}
-          maxWidth={150}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-          testID="hash-display-name-or-address"
-        >
-          {displayName || shortenAddress(addressValue)}
-        </Text>
+      <View flexDirection="row" alignItems="center" gap="$1" flexShrink={showFullAddress ? 1 : undefined}>
+        {showFullAddress ? (
+          <View flexShrink={1}>
+            {displayName && <Text {...textProps}>{displayName}</Text>}
+            <Text {...textProps}>{addressValue}</Text>
+          </View>
+        ) : (
+          <Text
+            {...textProps}
+            maxWidth={150}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            testID="hash-display-name-or-address"
+          >
+            {displayName || shortenAddress(addressValue)}
+          </Text>
+        )}
         {showCopy && <CopyButton value={addressValue} size={sizeConfig.icon} color={iconColor} />}
       </View>
 
