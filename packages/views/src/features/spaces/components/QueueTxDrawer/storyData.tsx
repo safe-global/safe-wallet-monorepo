@@ -5,7 +5,14 @@ import RowActionsMenuView from '@safe-global/views/features/spaces/components/Sp
 import PartyIdentity from './components/PartyIdentity/PartyIdentity'
 import PartyInline from './components/PartyInline/PartyInline'
 import type { RenderParty } from './components/RowValue/RowValue'
-import type { QueueTxDrawerModel, QueueTxParty, QueueTxSecurity, QueueTxSecurityIssue, SectionsState } from './types'
+import type {
+  QueueTxDrawerModel,
+  QueueTxParty,
+  QueueTxRow,
+  QueueTxSecurity,
+  QueueTxSecurityIssue,
+  SectionsState,
+} from './types'
 import { TypeSectionKind, type BatchAction, type TypeSectionProps } from './variants/types'
 
 const noop = () => {}
@@ -194,10 +201,25 @@ const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) => ({
   to: { address: USDC, name: 'USD Coin' },
   value: { kind: 'text', text: index % 3 ? '0 ETH' : '0.1 ETH' },
   parameters: [
-    { label: index % 2 ? 'spender' : 'to', value: { kind: 'mono', text: RECIPIENT } },
+    { label: index % 2 ? 'spender' : 'to', value: { kind: 'party', party: { address: RECIPIENT } } },
     { label: index % 2 ? 'amount' : 'value', value: { kind: 'mono', text: '1500000000' } },
   ],
 }))
+
+/** A call whose arguments include an `address` and an `address[]`, beside one that stays text */
+export const ADDRESS_ARGUMENT_ROWS: QueueTxRow[] = [
+  { label: 'Method', value: { kind: 'code', method: 'setup' } },
+  { id: 'parameter-0', label: 'fallbackHandler', value: { kind: 'party', party: { address: USDC, name: 'USD Coin' } } },
+  {
+    id: 'parameter-1',
+    label: '_owners',
+    value: {
+      kind: 'parties',
+      parties: [{ address: OWNER_A, name: 'Alice' }, { address: OWNER_B }, { address: OWNER_C, name: 'Carol' }],
+    },
+  },
+  { id: 'parameter-2', label: '_threshold', value: { kind: 'mono', text: '2' } },
+]
 
 export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE>, TypeSectionProps> = {
   [TypeSectionKind.BATCH]: {

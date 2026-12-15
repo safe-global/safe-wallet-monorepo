@@ -2,6 +2,7 @@ import type { MultiSend, Transaction, TransactionData } from '@safe-global/store
 import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { getMultiSendCalls, getOrderPrice, getTypeSection } from './typeSection'
 import {
@@ -317,7 +318,7 @@ describe('getTypeSection', () => {
               to: { address: token, name: 'USDC', logoUri: 'usdc.png' },
               value: plain('0 ETH'),
               parameters: [
-                { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: recipient } },
+                { id: 'parameter-0', label: 'to', value: { kind: 'party', party: { address: recipient } } },
                 { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000' } },
               ],
             },
@@ -383,9 +384,68 @@ describe('getTypeSection', () => {
           { label: 'Method', value: { kind: 'code', method: 'approve' } },
           { label: 'Value', value: plain('0.5 ETH') },
           { label: 'Contract verification', value: UNAVAILABLE },
-          { id: 'parameter-0', label: 'spender', value: { kind: 'mono', text: spender } },
+          {
+            id: 'parameter-0',
+            label: 'spender',
+            value: { kind: 'party', party: { address: spender, name: undefined, logoUri: undefined } },
+          },
           { id: 'parameter-1', label: 'uint256[]', value: { kind: 'mono', text: '[1, 2]' } },
         ],
+      })
+    })
+
+    it('shows an address argument as a party, named by the gateway when it knows it', () => {
+      const spender = fakerChecksummedAddress()
+      const details = detailsFor({
+        dataDecoded: { method: 'approve', parameters: [{ name: 'spender', type: 'address', value: spender }] },
+        addressInfoIndex: { [spender]: { value: spender, name: 'Uniswap Router', logoUri: 'uniswap.png' } },
+      })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            id: 'parameter-0',
+            label: 'spender',
+            value: { kind: 'party', party: { address: spender, name: 'Uniswap Router', logoUri: 'uniswap.png' } },
+          },
+        ]),
+      })
+    })
+
+    it('shows each item of an address[] argument as a party', () => {
+      const owners = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+      const details = detailsFor({
+        dataDecoded: { method: 'setup', parameters: [{ name: '_owners', type: 'address[]', value: owners }] },
+        addressInfoIndex: { [owners[1]]: { value: owners[1], name: 'Alice' } },
+      })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            id: 'parameter-0',
+            label: '_owners',
+            value: {
+              kind: 'parties',
+              parties: [
+                { address: owners[0], name: undefined },
+                { address: owners[1], name: 'Alice' },
+              ],
+            },
+          },
+        ]),
+      })
+    })
+
+    it.each([
+      ['a uint256', { name: 'amount', type: 'uint256', value: '1500000' }, '1500000'],
+      ['a bool', { name: 'approved', type: 'bool', value: 'true' }, 'true'],
+      ['a bytes32', { name: 'salt', type: 'bytes32', value: '0xabcd' }, '0xabcd'],
+      ['an empty address[]', { name: '_owners', type: 'address[]', value: [] }, '[]'],
+    ])('keeps %s argument as text', (_, parameter, text) => {
+      const details = detailsFor({ dataDecoded: { method: 'call', parameters: [parameter] } })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([{ id: 'parameter-0', label: parameter.name, value: { kind: 'mono', text } }]),
       })
     })
 

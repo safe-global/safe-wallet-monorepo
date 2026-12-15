@@ -12,7 +12,11 @@ import {
   type BatchActions,
   type TypeSectionProps,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
-import type { QueueTxRow } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
+import type {
+  QueueTxParty,
+  QueueTxRow,
+  QueueTxValue,
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
 import { safeFormatUnits } from '@safe-global/utils/utils/formatters'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
@@ -37,12 +41,38 @@ export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] 
 const formatParameter = (value: DataDecodedParameter['value']): string =>
   Array.isArray(value) ? `[${value.join(', ')}]` : value
 
+type AddressInfoIndex = TransactionData['addressInfoIndex']
+
+/** An address with the gateway's name and logo for it */
+const toAddressParty = (address: string, addressInfoIndex?: AddressInfoIndex): QueueTxParty => {
+  const known = addressInfoIndex?.[address]
+  return { address, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
+}
+
+const isAddressList = (value: DataDecodedParameter['value']): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string')
+
+/** An `address` as a party, an `address[]` as a list of them, like the transaction details; the rest as text */
+const toParameterValue = (parameter: DataDecodedParameter, addressInfoIndex?: AddressInfoIndex): QueueTxValue => {
+  const { type, value } = parameter
+  if (type === 'address' && typeof value === 'string') {
+    return { kind: 'party', party: toAddressParty(value, addressInfoIndex) }
+  }
+  if (/^address\[\d*\]$/.test(type) && isAddressList(value)) {
+    return { kind: 'parties', parties: value.map((address) => toAddressParty(address, addressInfoIndex)) }
+  }
+  return { kind: 'mono', text: formatParameter(value) }
+}
+
 /** The decoded arguments of a call, one row each */
-const toParameterRows = (parameters?: DataDecodedParameter[] | null): QueueTxRow[] =>
+const toParameterRows = (
+  parameters?: DataDecodedParameter[] | null,
+  addressInfoIndex?: AddressInfoIndex,
+): QueueTxRow[] =>
   (parameters ?? []).map((parameter, index) => ({
     id: `parameter-${index}`,
     label: parameter.name || parameter.type,
-    value: { kind: 'mono', text: formatParameter(parameter.value) },
+    value: toParameterValue(parameter, addressInfoIndex),
   }))
 
 const getCallMethod = (call: MultiSend): string => {
@@ -50,18 +80,13 @@ const getCallMethod = (call: MultiSend): string => {
   return call.dataDecoded?.method ?? (isTransfer ? 'Native transfer' : 'Unknown method')
 }
 
-const getCallTarget = (call: MultiSend, txData: TransactionData): BatchAction['to'] => {
-  const known = txData.addressInfoIndex?.[call.to]
-  return { address: call.to, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
-}
-
 const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
   calls.map((call, index) => ({
     id: String(index),
     method: getCallMethod(call),
-    to: getCallTarget(call, txData),
+    to: toAddressParty(call.to, txData.addressInfoIndex),
     value: nativeValue(call.value, native),
-    parameters: toParameterRows(call.dataDecoded?.parameters),
+    parameters: toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
   }))
 
 const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefined, failed: boolean): BatchActions => {
@@ -185,16 +210,19 @@ const getContractCallSection = (
   source: DrawerTxSource,
   txInfo: CustomTransactionInfo,
   native?: NativeCurrency,
-): TypeSectionProps => ({
-  kind: TypeSectionKind.CONTRACT_CALL,
-  rows: [
-    ...getOperationRow(source.details?.txData),
-    { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
-    { label: 'Value', value: nativeValue(txInfo.value, native) },
-    // The gateway says nothing that tells a verified contract apart; a name can be anyone's
-    { label: 'Contract verification', value: UNAVAILABLE },
-    ...(source.detailsLoading
-      ? [{ label: 'Arguments', value: LOADING }]
-      : toParameterRows(source.details?.txData?.dataDecoded?.parameters)),
-  ],
-})
+): TypeSectionProps => {
+  const txData = source.details?.txData
+  return {
+    kind: TypeSectionKind.CONTRACT_CALL,
+    rows: [
+      ...getOperationRow(txData),
+      { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
+      { label: 'Value', value: nativeValue(txInfo.value, native) },
+      // The gateway says nothing that tells a verified contract apart; a name can be anyone's
+      { label: 'Contract verification', value: UNAVAILABLE },
+      ...(source.detailsLoading
+        ? [{ label: 'Arguments', value: LOADING }]
+        : toParameterRows(txData?.dataDecoded?.parameters, txData?.addressInfoIndex)),
+    ],
+  }
+}

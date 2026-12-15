@@ -27,6 +27,15 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
   text: (value) => <span className={cn('break-words', value.tone && TONE_CLASSES[value.tone])}>{value.text}</span>,
   mono: (value) => <span className="block break-all font-mono text-xs">{value.text}</span>,
   party: (value, renderParty) => <>{renderParty(value.party, { inline: value.inline, tag: value.tag })}</>,
+  parties: (value, renderParty) => (
+    <span className="flex flex-col gap-2">
+      {value.parties.map((party, index) => (
+        <span key={`${party.address}-${index}`} className="flex w-full min-w-0 justify-end">
+          {renderParty(party)}
+        </span>
+      ))}
+    </span>
+  ),
   token: (value) => (
     <span className="flex min-w-0 items-center justify-end gap-2">
       <Logo src={value.logoUri} fallback={value.amount.replace(/[^a-z]/gi, '') || '?'} />

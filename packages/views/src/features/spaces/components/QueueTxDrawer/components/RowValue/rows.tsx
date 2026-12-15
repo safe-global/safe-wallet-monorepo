@@ -24,7 +24,7 @@ export const renderRows = (
       <PanelRow
         key={row.id ?? row.label}
         label={row.label}
-        stacked={row.value.kind === 'party' && !row.value.inline}
+        stacked={(row.value.kind === 'party' && !row.value.inline) || row.value.kind === 'parties'}
         leading={leading}
       >
         {issue ? (
