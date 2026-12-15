@@ -1,17 +1,22 @@
-import type {
-  AllowlistScheduledChange,
-  PendingAllowlistPolicy,
-  Policy,
+import {
+  isAllowlistPolicy,
+  isSamePolicySafe,
+  type AllowlistScheduledChange,
+  type PendingAllowlistPolicy,
+  type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   ALLOWLIST_STATUS,
   AWAITING_EXECUTION_TOOLTIP,
+  CANCEL_AWAITING_EXECUTION_TOOLTIP,
+  CANCEL_PROCESSING_TOOLTIP,
   EXPIRED_TOOLTIP,
   FAILED_TOOLTIP,
   GUARD_REMOVAL_TOOLTIP,
   PROCESSING_TOOLTIP,
   SIGNING_EXPIRED_TOOLTIP,
   awaitingSignaturesTooltip,
+  cancelAwaitingSignaturesTooltip,
   executeByTooltip,
   formatAllowlistStatus,
   inDelayTooltip,
@@ -25,6 +30,7 @@ import type {
   AllowlistTxOutcome,
   ApplyStage,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import { findCancelledChange, isCancelRow, type AllowlistCancelRow } from './allowlistCancel'
 
 export type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
 
@@ -55,8 +61,10 @@ const CHANGE_STATES: Record<'edit' | 'removal', ChangeStates> = {
   },
 }
 
-const delayedChangeOf = (operation: PendingAllowlistPolicy['operation']): 'edit' | 'removal' =>
+export const delayedChangeOf = (operation: PendingAllowlistPolicy['operation']): 'edit' | 'removal' =>
   operation === 'remove' ? 'removal' : 'edit'
+
+const CANCEL_CHANGE = { edit: 'cancel-edit', removal: 'cancel-removal' } as const
 
 export const cancellableChangeOf = (operation: PendingAllowlistPolicy['operation']): 'edit' | 'removal' | undefined =>
   operation === 'create' ? undefined : delayedChangeOf(operation)
@@ -64,7 +72,7 @@ export const cancellableChangeOf = (operation: PendingAllowlistPolicy['operation
 const changeStatesOf = (operation: PendingAllowlistPolicy['operation']): ChangeStates =>
   CHANGE_STATES[delayedChangeOf(operation)]
 
-const isFullySigned = (policy: PendingAllowlistPolicy): boolean =>
+export const isFullySigned = (policy: PendingAllowlistPolicy): boolean =>
   policy.confirmationsSubmitted >= policy.confirmationsRequired
 
 /** A queued request or apply whose window has closed: it can no longer be signed or executed. */
@@ -75,24 +83,24 @@ export const isQueuedTxExpired = (policy: AllowlistRow, nowMs: number): boolean 
   policy.expiresAt !== undefined &&
   policy.expiresAt * 1_000 <= nowMs
 
+const bySignatures = (
+  policy: PendingAllowlistPolicy,
+  pending: AllowlistState,
+  ready: AllowlistState,
+): AllowlistState => (isFullySigned(policy) ? ready : pending)
+
 const resolveQueued = (policy: PendingAllowlistPolicy, nowMs: number): AllowlistState => {
-  const isSigned = isFullySigned(policy)
-  if (policy.appliesOnExecution) {
-    return isSigned ? 'setup-ready-to-execute' : 'setup-pending'
-  }
+  if (policy.appliesOnExecution) return bySignatures(policy, 'setup-pending', 'setup-ready-to-execute')
   if (policy.step === 'remove-guard') {
-    return isSigned ? 'guard-removal-ready-to-execute' : 'guard-removal-pending'
+    return bySignatures(policy, 'guard-removal-pending', 'guard-removal-ready-to-execute')
   }
+  if (policy.step === 'cancel') return bySignatures(policy, 'cancel-pending', 'cancel-ready-to-execute')
 
   const states = changeStatesOf(policy.operation)
-  if (isQueuedTxExpired(policy, nowMs)) {
-    return states.expired
-  }
-  if (policy.step === 'apply') {
-    return isSigned ? states.applyReadyToExecute : states.applyPending
-  }
+  if (isQueuedTxExpired(policy, nowMs)) return states.expired
+  if (policy.step === 'apply') return bySignatures(policy, states.applyPending, states.applyReadyToExecute)
 
-  return isSigned ? states.readyToExecute : states.pending
+  return bySignatures(policy, states.pending, states.readyToExecute)
 }
 
 /** Whether a requested change waits out the delay, can be applied, or has expired. */
@@ -138,6 +146,31 @@ export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): Allo
   return policy.enabled ? 'active' : 'unenforced'
 }
 
+/** Whether the row shows an edit or a removal that can never be applied any more. */
+export const isExpiredChange = (policy: AllowlistRow, nowMs: number): boolean => {
+  const state = resolveAllowlistState(policy, nowMs)
+
+  return state === 'edit-expired' || state === 'removal-expired'
+}
+
+/**
+ * Whether the Safe of `inForce` has a change to its allowlist under way, so it can take no other. An expired change
+ * and the cancel of one block nothing: a new edit or removal starts beside them.
+ */
+export const hasChangeInProgress = (
+  policies: readonly Policy[],
+  inForce: Pick<Policy, 'id' | 'safe'>,
+  nowMs: number,
+): boolean =>
+  policies.some((other) => {
+    if (!isAllowlistPolicy(other) || other.id === inForce.id || !isSamePolicySafe(other.safe, inForce.safe)) {
+      return false
+    }
+    const change = isCancelRow(other) ? findCancelledChange(policies, other) : other
+
+    return !change || !isExpiredChange(change, nowMs)
+  })
+
 /** The change a queued, executing or requested transaction makes; unset while the allowlist is in none. */
 export const resolveAllowlistChange = (policy: AllowlistRow): AllowlistChange | undefined => {
   if (policy.status === 'active') {
@@ -153,7 +186,8 @@ export const resolveAllowlistChange = (policy: AllowlistRow): AllowlistChange | 
     return 'guard-removal'
   }
 
-  return delayedChangeOf(policy.operation)
+  const change = delayedChangeOf(policy.operation)
+  return policy.step === 'cancel' ? CANCEL_CHANGE[change] : change
 }
 
 // Executed reads Processing until CGW serves it; replaced and deleted can never execute, so they read Failed.
@@ -207,35 +241,33 @@ const getQueuedTooltip = (policy: PendingAllowlistPolicy, state: AllowlistState)
   return waitingFor
 }
 
-const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number): string | undefined => {
-  if (state === 'processing') {
-    return PROCESSING_TOOLTIP
-  }
-  if (state === 'failed') {
-    return FAILED_TOOLTIP
-  }
-  if (policy.status === 'pending') {
-    return getQueuedTooltip(policy, state)
-  }
-  if (policy.status !== 'active') {
-    return undefined
-  }
-  if (state === 'guard-removal-pending') {
-    return GUARD_REMOVAL_TOOLTIP
-  }
+const getCancelTooltip = (policy: AllowlistCancelRow, state: AllowlistState): string => {
+  if (state === 'processing') return CANCEL_PROCESSING_TOOLTIP
+  if (state === 'failed') return FAILED_TOOLTIP
 
-  const change = policy.scheduledChange
-  if (!change) {
-    return undefined
-  }
-  if (state === 'edit-expired' || state === 'removal-expired') {
-    return EXPIRED_TOOLTIP
-  }
+  return isFullySigned(policy)
+    ? CANCEL_AWAITING_EXECUTION_TOOLTIP
+    : cancelAwaitingSignaturesTooltip({ signed: policy.confirmationsSubmitted, required: policy.confirmationsRequired })
+}
+
+const getScheduledTooltip = (change: AllowlistScheduledChange, state: AllowlistState, nowMs: number): string => {
+  if (state === 'edit-expired' || state === 'removal-expired') return EXPIRED_TOOLTIP
   if (state === 'edit-ready-to-apply' || state === 'removal-ready-to-apply') {
     return readyToApplyTooltip(change.expiresAt)
   }
 
   return inDelayTooltip(change.appliesAt, change.expiresAt, nowMs)
+}
+
+const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number): string | undefined => {
+  if (isCancelRow(policy)) return getCancelTooltip(policy, state)
+  if (state === 'processing') return PROCESSING_TOOLTIP
+  if (state === 'failed') return FAILED_TOOLTIP
+  if (policy.status === 'pending') return getQueuedTooltip(policy, state)
+  if (policy.status !== 'active') return undefined
+  if (state === 'guard-removal-pending') return GUARD_REMOVAL_TOOLTIP
+
+  return policy.scheduledChange && getScheduledTooltip(policy.scheduledChange, state, nowMs)
 }
 
 /**

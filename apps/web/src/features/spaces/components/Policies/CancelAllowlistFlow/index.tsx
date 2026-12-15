@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { TxFlow } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback } from '@/components/tx-flow/TxFlow'
 import { TxFlowType } from '@/services/analytics/types'
 import { FLOW_SUBTITLE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import RecipientAllowlistIcon from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecipientAllowlistIcon'
@@ -11,7 +11,7 @@ export type { CancelAllowlistFlowData } from './types'
 
 type CancelAllowlistFlowProps = CancelAllowlistFlowData & {
   /** The cancel was signed, proposed or executed. */
-  onSubmit?: () => void
+  onSubmit?: SubmitCallback
 }
 
 /** Opened from the panel of a requested change. The Safe is fixed, so the flow starts at review. */

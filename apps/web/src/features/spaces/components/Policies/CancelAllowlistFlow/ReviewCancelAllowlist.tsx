@@ -1,4 +1,4 @@
-import { useCallback, useContext, type ReactElement } from 'react'
+import { useContext, useMemo, type ReactElement } from 'react'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { CANCEL_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
@@ -6,11 +6,11 @@ import {
   CANCEL_SAME_NONCE_NOTE,
   CANCEL_SUMMARY_DESCRIPTION,
   CANCEL_SUMMARY_TITLE,
-  INVALIDATED_ROOT_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import ReviewTransaction, { type ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import AllowlistTransactionCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls'
+import { describeCancelledRoot } from '../utils/cancelAllowlistRequest'
 import type { CancelAllowlistFlowData } from './types'
 import { useBuildCancelAllowlistTransaction } from './useBuildCancelAllowlistTransaction'
 
@@ -27,11 +27,7 @@ const ReviewCancelAllowlist = ({ children, ...props }: ReviewTransactionProps): 
   }: Partial<CancelAllowlistFlowData> = data ?? {}
   useBuildCancelAllowlistTransaction(guardAddress, root, nonce)
 
-  const describeRoot = useCallback(
-    (invalidated: string) =>
-      invalidated.toLowerCase() === root.toLowerCase() ? INVALIDATED_ROOT_LABEL[change] : undefined,
-    [root, change],
-  )
+  const describeRoot = useMemo(() => describeCancelledRoot({ root, change }), [root, change])
   const description =
     nonce === undefined
       ? CANCEL_SUMMARY_DESCRIPTION[change]
