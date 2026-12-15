@@ -28,8 +28,8 @@ const ActionTitle = ({ action, index }: { action: BatchAction; index: number }):
     {action.transfer ? (
       <>
         Send{' '}
-        <span className="inline-flex align-middle">
-          <Logo src={action.transfer.logoUri} fallback={action.transfer.amount.replace(/[^a-z]/gi, '') || '?'} />
+        <span aria-hidden className="inline-flex align-middle">
+          <Logo src={action.transfer.logoUri} fallback={action.transfer.symbol || '?'} />
         </span>{' '}
         <span className="font-medium">{action.transfer.amount}</span> to{' '}
         <span className="font-medium">{partyLabel(action.transfer.recipient)}</span>

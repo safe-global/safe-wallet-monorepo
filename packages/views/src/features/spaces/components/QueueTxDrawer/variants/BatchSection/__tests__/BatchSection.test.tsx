@@ -23,7 +23,7 @@ describe('BatchSection', () => {
     to: { address: token, name: 'USD Coin' },
     value: { kind: 'text', text: '0 ETH' },
     parameters: [{ id: 'parameter-0', label: 'to', value: { kind: 'mono', text: recipient } }],
-    transfer: { amount: '1.5 USDC', recipient: { address: recipient, name: 'Alice' } },
+    transfer: { amount: '1.5 USDC', symbol: 'USDC', recipient: { address: recipient, name: 'Alice' } },
   }
   const approve: BatchAction = {
     id: '1',
@@ -36,7 +36,7 @@ describe('BatchSection', () => {
   it('says what a transfer sends and to whom on its row, without expanding it', () => {
     renderBatch([transfer])
 
-    expect(screen.getByRole('button', { name: /^1\. Send .*1\.5 USDC to Alice$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1. Send 1.5 USDC to Alice' })).toBeInTheDocument()
   })
 
   it('names the method and contract of another call on its row', () => {
@@ -46,7 +46,7 @@ describe('BatchSection', () => {
   })
 
   it('falls back to the short address when the recipient has no name', () => {
-    renderBatch([{ ...transfer, transfer: { amount: '1.5 USDC', recipient: { address: recipient } } }])
+    renderBatch([{ ...transfer, transfer: { amount: '1.5 USDC', symbol: 'USDC', recipient: { address: recipient } } }])
 
     expect(screen.getByRole('button', { name: new RegExp(`to ${recipient.slice(0, 6)}`) })).toBeInTheDocument()
   })

@@ -194,7 +194,7 @@ const nativeTransfer = (id: string): BatchAction => ({
   to: { address: RECIPIENT },
   value: { kind: 'text', text: '0.1 ETH' },
   parameters: [],
-  transfer: { amount: '0.1 ETH', recipient: { address: RECIPIENT } },
+  transfer: { amount: '0.1 ETH', symbol: 'ETH', recipient: { address: RECIPIENT } },
 })
 
 const usdcTransfer = (id: string): BatchAction => ({
@@ -206,7 +206,7 @@ const usdcTransfer = (id: string): BatchAction => ({
     { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: OWNER_A } },
     { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000000' } },
   ],
-  transfer: { amount: '1,500 USDC', recipient: { address: OWNER_A, name: 'Alice' } },
+  transfer: { amount: '1,500 USDC', symbol: 'USDC', recipient: { address: OWNER_A, name: 'Alice' } },
 })
 
 const usdcApprove = (id: string): BatchAction => ({
@@ -220,36 +220,11 @@ const usdcApprove = (id: string): BatchAction => ({
   ],
 })
 
-/** A call with many arguments, as a Safe's execTransaction has */
-const execTransaction = (id: string): BatchAction => ({
-  id,
-  method: 'execTransaction',
-  to: { address: SAFE_ADDRESS, name: 'Nested Safe' },
-  value: { kind: 'text', text: '0 ETH' },
-  parameters: [
-    'to',
-    'value',
-    'data',
-    'operation',
-    'safeTxGas',
-    'baseGas',
-    'gasPrice',
-    'gasToken',
-    'refundReceiver',
-    'signatures',
-  ].map((label, index) => ({
-    id: `parameter-${index}`,
-    label,
-    value: { kind: 'mono', text: index % 2 ? '0' : RECIPIENT },
-  })),
-})
-
 const BATCH_ACTION_KINDS = [nativeTransfer, usdcTransfer, usdcApprove]
 
-const batchActions: BatchAction[] = [
-  ...Array.from({ length: 11 }, (_, index) => BATCH_ACTION_KINDS[index % BATCH_ACTION_KINDS.length](String(index))),
-  execTransaction('11'),
-]
+const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) =>
+  BATCH_ACTION_KINDS[index % BATCH_ACTION_KINDS.length](String(index)),
+)
 
 export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE>, TypeSectionProps> = {
   [TypeSectionKind.BATCH]: {

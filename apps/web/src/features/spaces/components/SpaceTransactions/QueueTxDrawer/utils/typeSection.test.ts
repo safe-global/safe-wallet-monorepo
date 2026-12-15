@@ -387,7 +387,12 @@ describe('getTypeSection', () => {
             items: [
               {
                 method: 'transfer',
-                transfer: { amount: '1.5 USDC', logoUri: 'usdc.png', recipient: { address: recipient, name: 'Alice' } },
+                transfer: {
+                  amount: '1.5 USDC',
+                  symbol: 'USDC',
+                  logoUri: 'usdc.png',
+                  recipient: { address: recipient, name: 'Alice' },
+                },
               },
             ],
           },
@@ -399,12 +404,21 @@ describe('getTypeSection', () => {
         const result = actionsFor([{ operation: 0, value: '1000000000000000000', to: recipient, data: '0x' }])
 
         expect(result).toMatchObject({
-          actions: { items: [{ transfer: { amount: '1 ETH', recipient: { address: recipient, name: undefined } } }] },
+          actions: {
+            items: [
+              { transfer: { amount: '1 ETH', symbol: 'ETH', recipient: { address: recipient, name: undefined } } },
+            ],
+          },
         })
       })
 
       it.each([
         ['a native call with no value', [{ operation: 0, value: '0', to: fakerChecksummedAddress(), data: '0x' }], {}],
+        [
+          'a call with a native value and call data',
+          [{ operation: 0, value: '1000000000000000000', to: fakerChecksummedAddress(), data: '0x12345678' }],
+          {},
+        ],
         [
           'a native transfer when the native currency is unknown',
           [{ operation: 0, value: '1', to: fakerChecksummedAddress(), data: null }],

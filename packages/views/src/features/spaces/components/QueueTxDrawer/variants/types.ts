@@ -7,8 +7,7 @@ export enum TypeSectionKind {
   CONTRACT_CALL = 'contractCall',
 }
 
-/** A token or native transfer, decoded so its row reads "Send 1.5 USDC to Alice" */
-export type BatchTransfer = { amount: string; logoUri?: string; recipient: QueueTxParty }
+export type BatchTransfer = { amount: string; symbol: string; logoUri?: string; recipient: QueueTxParty }
 
 export type BatchAction = {
   id: string

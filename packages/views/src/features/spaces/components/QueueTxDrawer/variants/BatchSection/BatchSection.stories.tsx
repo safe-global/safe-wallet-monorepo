@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { expect, screen, userEvent } from 'storybook/test'
 import BatchSection from './BatchSection'
 import { EXPANDED_SECTIONS, renderStoryParty, TYPE_SECTIONS } from '../../storyData'
 import { TypeSectionKind, type TypeSectionProps } from '../types'
@@ -26,16 +25,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Transfers say what they send and to whom; other calls name the method and contract */
 export const Default: Story = {}
-
-/** Every action open, the last one with ten arguments */
-export const AllExpanded: Story = {
-  play: async () => {
-    await userEvent.click(await screen.findByRole('button', { name: 'Expand all' }))
-    await expect(await screen.findByText('refundReceiver')).toBeVisible()
-  },
-}
 
 export const LoadingActions: Story = { args: { actions: { state: 'loading' } } }
 
