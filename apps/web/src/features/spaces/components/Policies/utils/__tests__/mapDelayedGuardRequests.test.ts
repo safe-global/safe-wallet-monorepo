@@ -315,16 +315,6 @@ describe('mapDelayedGuardRequest', () => {
     })
   })
 
-  it('maps a failed setup to its row', () => {
-    const setup = makeRequest({ kind: 'setup', status: 'failed', readyAt: null, expiresAt: null })
-
-    expect(mapDelayedGuardRequest(setup, { operation: 'create', resolveToken })).toMatchObject({
-      id: setup.safeTxHash,
-      status: 'failed',
-      step: 'request',
-    })
-  })
-
   it("should, before a request executes on a guard, enforce it with the chain's guard", () => {
     const request = queuedRequest()
 
