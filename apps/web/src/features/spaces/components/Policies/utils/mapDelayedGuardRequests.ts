@@ -5,10 +5,8 @@ import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GEN
 import type { ConfigurationRequestDto, LinkedTransactionDto } from '@/store/api/gateway/spacePolicies'
 import {
   isActiveAllowlistPolicy,
-  isSamePolicySafe,
   type AllowlistEntry,
   type AllowlistPolicyData,
-  type AllowlistQueuedClosure,
   type AllowlistScheduledChange,
   type AllowlistTransactionStep,
   type PendingAllowlistPolicy,
@@ -16,7 +14,7 @@ import {
   type PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
-import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
 import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
@@ -24,6 +22,7 @@ import {
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
+import { isSameAllowlistGuard } from './mapAllowlists'
 
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
@@ -33,10 +32,12 @@ type MapOptions = {
 
 /**
  * One entry per token, the way the drawer lists them. Accesses other than token and native transfers are skipped,
- * as are the guard's catch-all rules and unbound token or native rules, which name no recipient.
+ * as are the guard's catch-all rules, unbound token or native rules, which name no recipient, and the Safe's
+ * reject access, which shares the native transfer's empty selector.
  */
 export const toAllowlistData = (
   configurations: readonly PolicyConfigurationDto[],
+  safeAddress: string,
   resolveToken: MapOptions['resolveToken'],
 ): AllowlistPolicyData => {
   const entries: AllowlistEntry[] = []
@@ -48,7 +49,9 @@ export const toAllowlistData = (
     return entry
   }
 
-  for (const { target, selector, policy, data } of configurations) {
+  for (const configuration of configurations) {
+    const { target, selector, policy, data } = configuration
+    if (isRejectAccess(configuration, safeAddress)) continue
     if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0 || revoked.length === 0) entryFor(target).recipients.push(...recipients)
@@ -64,11 +67,6 @@ export const toAllowlistData = (
   return { entries }
 }
 
-const QUEUED_CLOSURE: Partial<Record<ConfigurationRequestDto['status'], AllowlistQueuedClosure>> = {
-  replaced: 'replaced',
-  rejected: 'rejected',
-}
-
 /** The apply that decides the row of a request in its window: one queued for signatures, or one executed. */
 const openApplyOf = (dto: ConfigurationRequestDto): LinkedTransactionDto | undefined =>
   dto.transactions.apply.find((tx) => tx.isExecuted) ?? dto.transactions.apply.find((tx) => tx.safeTxHash !== null)
@@ -81,20 +79,17 @@ export const mapDelayedGuardRequest = (
   dto: ConfigurationRequestDto,
   { operation, resolveToken }: MapOptions,
 ): ActiveAllowlistPolicy | PendingAllowlistPolicy | undefined => {
-  // CGW names the guard once the request executes on it; until then it can only be the chain's.
-  const guardAddress = dto.guard ?? getPolicyGuardAddress(dto.safe.chainId)
-  if (!guardAddress) return undefined
-
   const id = dto.safeTxHash
   const base = {
     id,
     type: 'allowlist',
     safe: dto.safe,
-    enforcement: { via: 'guard', guardAddress },
+    enforcement: { via: 'guard', guardAddress: dto.guard },
     enabled: true,
-    data: toAllowlistData(dto.configurations, resolveToken),
+    data: toAllowlistData(dto.configurations, dto.safe.address, resolveToken),
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
     spendingLimitsCovered: true,
+    ...(!dto.isGuardEnabled && { onFormerGuard: true }),
   } as const
   const scheduled = (closedAs?: AllowlistScheduledChange['closedAs']): ActiveAllowlistPolicy | undefined =>
     dto.readyAt === null
@@ -151,28 +146,22 @@ export const mapDelayedGuardRequest = (
     case 'cancelled':
       return scheduled(dto.status)
 
-    case 'failed':
     case 'replaced':
-    case 'rejected': {
-      const closedAs = QUEUED_CLOSURE[dto.status]
-      return { ...transaction(request, 'failed', 'request'), ...(closedAs ? { closedAs } : {}) }
-    }
+    case 'rejected':
+      return { ...transaction(request, 'failed', 'request'), closedAs: dto.status }
 
     default:
       return undefined
   }
 }
 
-/** What the apply flow needs to replay the request, once it is requested on a guard. */
-export const getApplyAllowlistRequest = (dto: ConfigurationRequestDto): ApplyAllowlistFlowData | undefined =>
-  dto.guard
-    ? {
-        chainId: dto.safe.chainId,
-        safeAddress: dto.safe.address,
-        guardAddress: dto.guard,
-        configurations: dto.configurations,
-      }
-    : undefined
+/** What the apply flow needs to replay the request on its guard. */
+export const getApplyAllowlistRequest = (dto: ConfigurationRequestDto): ApplyAllowlistFlowData => ({
+  chainId: dto.safe.chainId,
+  safeAddress: dto.safe.address,
+  guardAddress: dto.guard,
+  configurations: dto.configurations,
+})
 
 export type MergedDelayedGuardRequests = {
   /** The active rows, each live allowlist followed by the rows of the requests to change it, then the other requests. */
@@ -191,9 +180,10 @@ export const mergeDelayedGuardRequests = (
   const applyRequests = new Map<string, ApplyAllowlistFlowData>()
 
   for (const dto of dtos) {
+    const slot = { safe: dto.safe, enforcement: { via: 'guard', guardAddress: dto.guard } } as const
     const allowlist = active.find(
       (policy): policy is ActiveAllowlistPolicy =>
-        isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
+        isActiveAllowlistPolicy(policy) && isSameAllowlistGuard(policy, slot),
     )
     // An applied removal left no rule in force to change.
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
@@ -219,8 +209,7 @@ export const mergeDelayedGuardRequests = (
     if (live) requestRows.set(live.id, [...(requestRows.get(live.id) ?? []), shown])
     else added.push(shown)
 
-    const request = getApplyAllowlistRequest(dto)
-    if (request) applyRequests.set(shown.id, request)
+    applyRequests.set(shown.id, getApplyAllowlistRequest(dto))
   }
 
   return {

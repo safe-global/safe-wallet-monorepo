@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { Policy, PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
@@ -92,6 +93,24 @@ describe('withAllowlistBlocks', () => {
     const allowlist = asActivePolicy(mockAllowlistPolicy({ safe: MOCK_SAFES.payroll }))
 
     expect(blockOf([allowlist, spendingLimit], spendingLimit.id)).toBeUndefined()
+  })
+
+  it('should, when the Safe has allowlists on two guards, read the one whose guard also checks module transactions', () => {
+    const spendingLimit = asActivePolicy(mockMultiSpenderPolicy())
+    const allowlist = mockActiveAllowlist()
+    const transactionSlotOnly = {
+      ...allowlist,
+      id: 'transaction-slot-only',
+      spendingLimitsCovered: false,
+      data: { entries: [] },
+      enforcement: { via: 'guard', guardAddress: faker.finance.ethereumAddress() },
+    } satisfies Policy
+
+    expect(blockOf([transactionSlotOnly, allowlist, spendingLimit], spendingLimit.id)).toEqual({
+      allowlistId: allowlist.id,
+      tokens: [MOCK_TOKENS.unknown],
+      blocksAll: false,
+    })
   })
 
   it('should read the rules in force, not an edit beside them that would leave a token out', () => {

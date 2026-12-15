@@ -144,9 +144,12 @@ const CLOSED_STATES: ReadonlySet<AllowlistState> = new Set<AllowlistState>([
   'deleted',
 ])
 
-/** A request row that ended: it stays as a record and waits for nothing, so it holds no change in progress. */
+/**
+ * A request row that ended, or one on a guard the Safe no longer has: it stays as a record and waits for nothing, so it
+ * holds no change in progress.
+ */
 export const isClosedAllowlistRow = (policy: AllowlistRow, nowMs: number): boolean =>
-  CLOSED_STATES.has(resolveAllowlistState(policy, nowMs))
+  !!policy.onFormerGuard || CLOSED_STATES.has(resolveAllowlistState(policy, nowMs))
 
 /** Another row of the Safe holds a change that is still open, so no other change can be requested yet. */
 export const hasOpenAllowlistChange = (policies: readonly Policy[], row: AllowlistRow, nowMs: number): boolean =>

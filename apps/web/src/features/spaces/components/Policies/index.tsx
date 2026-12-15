@@ -28,7 +28,7 @@ import { PROPOSER_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/comp
 import AllowlistDetails from './AllowlistDetails'
 import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
-import { toAllowlistId } from './utils/mapAllowlists'
+import { isSameAllowlistGuard, toAllowlistId } from './utils/mapAllowlists'
 import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
 import { toQueuedRowKey } from './hooks/useActivatingPolicies'
 import { useOpenRequestedRow } from './hooks/useRequestedRowFocus'
@@ -53,6 +53,7 @@ import {
   isProposerPolicy,
   isSamePolicySafe,
   isSpendingLimitPolicy,
+  type AllowlistPolicy,
   type Policy,
   type PolicySafe,
   type SpendingLimitPolicy,
@@ -92,11 +93,14 @@ const findReplacement = (
   const isServed = isPendingPolicy(left) && servedRows.has(toQueuedRowKey(left))
 
   if (isAllowlistPolicy(left)) {
-    const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))
+    const inForce = policies.find(
+      (policy) =>
+        left.enforcement.via === 'guard' && policy.id === toAllowlistId(left.safe, left.enforcement.guardAddress),
+    )
     // A request's row comes back in delay or says why it left, unless CGW served it.
     if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) return inForce
     if (!isServed) return undefined
-    return policies.find((policy) => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, left.safe)) ?? null
+    return policies.find((policy) => isAllowlistPolicy(policy) && isSameAllowlistGuard(policy, left)) ?? null
   }
 
   if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') return undefined
@@ -213,8 +217,9 @@ const Policies = ({
 
   const startAllowlistFlow = useCallback(() => setTxFlow(<RecipientAllowlistFlow />), [setTxFlow])
 
-  const applyAllowlist = (policyId: string): (() => void) | undefined => {
-    const request = allowlistApplyRequests?.get(policyId)
+  // A request on a guard the Safe no longer has can't be applied there.
+  const applyAllowlist = (policy: AllowlistPolicy): (() => void) | undefined => {
+    const request = policy.onFormerGuard ? undefined : allowlistApplyRequests?.get(policy.id)
     return request ? () => setTxFlow(<ApplyAllowlistFlow {...request} />) : undefined
   }
 
@@ -352,7 +357,7 @@ const Policies = ({
           policies={policies}
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
-          onApply={applyAllowlist(openedPolicy.id)}
+          onApply={applyAllowlist(openedPolicy)}
           isLocked={isAllowlistLocked}
           onRequestAgain={requestAllowlistAgain(openedPolicy)}
         />

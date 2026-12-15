@@ -13,7 +13,8 @@ import { joinNames } from '../SpendingLimitFlow/Summary/describePolicy'
  */
 export const getPolicyStatusDetail = (policy: Policy, nowMs = Date.now()): string | undefined => {
   if (isActiveAllowlistPolicy(policy) && policy.scheduledChange) {
-    return formatAppliesAt(policy.scheduledChange.appliesAt, nowMs)
+    const { closedAs, appliesAt } = policy.scheduledChange
+    return closedAs ? undefined : formatAppliesAt(appliesAt, nowMs)
   }
   if (policy.type === 'spending-limit' && policy.status === 'active' && policy.allowlistBlock) {
     const { tokens, blocksAll } = policy.allowlistBlock

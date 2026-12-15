@@ -5,12 +5,14 @@ import type {
   GuardSlotsDto,
   PolicyAccessDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type {
-  AllowlistEntry,
-  AllowlistPolicy,
-  AllowlistRecipient,
-  PolicySafe,
-  PolicyTokenInfo,
+import {
+  isSamePolicySafe,
+  type AllowlistEntry,
+  type AllowlistPolicy,
+  type AllowlistRecipient,
+  type PolicyEnforcement,
+  type PolicySafe,
+  type PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
@@ -22,12 +24,22 @@ export type NativeTokenResolver = (chainId: string) => PolicyTokenInfo | undefin
 
 const toChainAddressKey = (chainId: string, address: string): string => `${chainId}:${address.toLowerCase()}`
 
-/** The row of the allowlist in force on a Safe. */
-export const toAllowlistId = ({ chainId, address }: PolicySafe): string =>
-  `allowlist:${toChainAddressKey(chainId, address)}`
+/** The row of the allowlist a guard enforces on a Safe: each guard of a Safe has its own. */
+export const toAllowlistId = ({ chainId, address }: PolicySafe, guardAddress: string): string =>
+  `allowlist:${toChainAddressKey(chainId, address)}:${guardAddress.toLowerCase()}`
 
 /** The row of a change to the Safe's allowlist, beside the row of the rules in force; the guard removal ends it. */
-export const toAllowlistChangeId = (safe: PolicySafe): string => `${toAllowlistId(safe)}:change`
+export const toAllowlistChangeId = (safe: PolicySafe, guardAddress: string): string =>
+  `${toAllowlistId(safe, guardAddress)}:change`
+
+type AllowlistSlot = { safe: PolicySafe; enforcement: PolicyEnforcement }
+
+/** Whether two rows are of the same Safe and guard: each guard of a Safe enforces its own allowlist. */
+export const isSameAllowlistGuard = (a: AllowlistSlot, b: AllowlistSlot): boolean =>
+  isSamePolicySafe(a.safe, b.safe) &&
+  a.enforcement.via === 'guard' &&
+  b.enforcement.via === 'guard' &&
+  sameAddress(a.enforcement.guardAddress, b.enforcement.guardAddress)
 
 type GuardEnforcement = Extract<ActivePolicyDto['enforcement'], { via: 'guard' }>
 
@@ -43,7 +55,7 @@ type AllowlistGroup = {
   safe: PolicySafe
   enabled: boolean
   spendingLimitsCovered: boolean
-  guardAddress?: string
+  guardAddress: string
   tokens: Map<string, AllowlistEntry>
   nativeRecipients: AllowlistRecipient[]
   awaitingGuardRemoval: boolean
@@ -101,15 +113,13 @@ const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResol
   // A removal deleted every rule, but its row stays to offer taking the guard off.
   if (entries.length === 0 && !group.awaitingGuardRemoval) return []
 
+  const { safe, guardAddress } = group
   return [
     {
-      id: group.awaitingGuardRemoval ? toAllowlistChangeId(group.safe) : toAllowlistId(group.safe),
+      id: group.awaitingGuardRemoval ? toAllowlistChangeId(safe, guardAddress) : toAllowlistId(safe, guardAddress),
       type: 'allowlist',
-      safe: group.safe,
-      enforcement: {
-        via: 'guard',
-        guardAddress: group.guardAddress ?? getPolicyGuardAddress(group.safe.chainId) ?? '',
-      },
+      safe,
+      enforcement: { via: 'guard', guardAddress },
       enabled: group.enabled,
       spendingLimitsCovered: group.spendingLimitsCovered,
       data: { entries },
@@ -118,17 +128,23 @@ const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResol
   ]
 }
 
-/** CGW sends one policy per token and per ETH recipient; the table shows one allowlist per Safe. */
+/** The guard that enforces the policy; CGW names it in each slot that holds it. */
+const guardOf = ({ guards }: GuardEnforcement, chainId: string): string =>
+  (guards.transactionGuard ?? guards.moduleGuard)?.safePolicyGuard ?? getPolicyGuardAddress(chainId) ?? ''
+
+/** CGW sends one policy per token and per ETH recipient; the table shows one allowlist per Safe and guard. */
 export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: NativeTokenResolver): AllowlistPolicy[] => {
-  const bySafe = new Map<string, AllowlistGroup>()
+  const byGuard = new Map<string, AllowlistGroup>()
 
   const groupFor = (dto: ActivePolicyDto & { enforcement: GuardEnforcement }): AllowlistGroup => {
-    const key = toChainAddressKey(dto.safe.chainId, dto.safe.address)
+    const guardAddress = guardOf(dto.enforcement, dto.safe.chainId)
+    const key = toAllowlistId(dto.safe, guardAddress)
     const { guards } = dto.enforcement
-    const group: AllowlistGroup = bySafe.get(key) ?? {
+    const group: AllowlistGroup = byGuard.get(key) ?? {
       safe: dto.safe,
       enabled: true,
       spendingLimitsCovered: true,
+      guardAddress,
       tokens: new Map(),
       nativeRecipients: [],
       awaitingGuardRemoval: false,
@@ -136,8 +152,7 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
 
     group.enabled = group.enabled && isEnforced(guards)
     group.spendingLimitsCovered = group.spendingLimitsCovered && !!guards.moduleGuard
-    group.guardAddress ??= (guards.transactionGuard ?? guards.moduleGuard)?.safePolicyGuard
-    bySafe.set(key, group)
+    byGuard.set(key, group)
     return group
   }
 
@@ -146,5 +161,5 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
     else if (isAllowlistDto(dto)) addToGroup(groupFor(dto), dto)
   }
 
-  return [...bySafe.values()].flatMap((group) => toAllowlist(group, resolveNativeToken))
+  return [...byGuard.values()].flatMap((group) => toAllowlist(group, resolveNativeToken))
 }

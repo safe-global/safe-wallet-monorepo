@@ -2,15 +2,15 @@ import { useCallback, useContext } from 'react'
 import {
   isActiveAllowlistPolicy,
   isAllowlistPolicy,
-  isSamePolicySafe,
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import RecipientAllowlistFlow from '../RecipientAllowlistFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
+import { isSameAllowlistGuard } from '../utils/mapAllowlists'
 import { removeAllowlistFlowOf } from '../RemoveAllowlistFlow/removeAllowlistFlowOf'
-import { hasOpenAllowlistChange } from '../utils/allowlistStatus'
+import { hasOpenAllowlistChange, type AllowlistRow } from '../utils/allowlistStatus'
 import { usePoliciesClock } from './usePoliciesClock'
 
 const findLiveAllowlist = (row: Policy, policies: readonly Policy[]): ActiveAllowlistPolicy | undefined =>
@@ -19,15 +19,18 @@ const findLiveAllowlist = (row: Policy, policies: readonly Policy[]): ActiveAllo
       isActiveAllowlistPolicy(policy) &&
       !policy.scheduledChange &&
       !policy.awaitingGuardRemoval &&
-      isSamePolicySafe(policy.safe, row.safe),
+      isSameAllowlistGuard(policy, row),
   )
 
-const requestedOperation = (row: Extract<Policy, { type: 'allowlist' }>) =>
+const isRequestableAgain = (row: Policy, policies: readonly Policy[], nowMs: number): row is AllowlistRow =>
+  isAllowlistPolicy(row) && !row.onFormerGuard && !hasOpenAllowlistChange(policies, row, nowMs)
+
+const requestedOperation = (row: AllowlistRow) =>
   row.status === 'active' ? row.scheduledChange?.operation : row.operation
 
 /**
- * Starts the flow that requests an ended change again, from the rules in force; undefined when none can be built or
- * another change of the Safe is still open.
+ * Starts the flow that requests an ended change again, from the rules in force; undefined when none can be built, when
+ * the row is on a guard the Safe no longer has, or while another change of the Safe is still open.
  */
 export const useRequestAllowlistAgain = (policies: readonly Policy[]): ((row: Policy) => (() => void) | undefined) => {
   const { setTxFlow } = useContext(TxModalContext)
@@ -35,7 +38,7 @@ export const useRequestAllowlistAgain = (policies: readonly Policy[]): ((row: Po
 
   return useCallback(
     (row: Policy) => {
-      if (!isAllowlistPolicy(row) || hasOpenAllowlistChange(policies, row, now)) return undefined
+      if (!isRequestableAgain(row, policies, now)) return undefined
       const operation = requestedOperation(row)
       if (operation === 'create') return () => setTxFlow(<RecipientAllowlistFlow />)
 

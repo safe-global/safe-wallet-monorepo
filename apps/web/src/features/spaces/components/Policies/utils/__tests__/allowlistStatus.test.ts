@@ -462,6 +462,15 @@ describe('isClosedAllowlistRow', () => {
     ],
     ['a failed request', mockFailedAllowlist()],
     ['a rejected request', { ...mockFailedAllowlist(), closedAs: 'rejected' }],
+    [
+      'a change in delay on a guard the Safe no longer has',
+      {
+        ...mockActiveAllowlist(),
+        scheduledChange: { operation: 'update', appliesAt: NOW_SECONDS + HOUR },
+        onFormerGuard: true,
+      },
+    ],
+    ['a queued request on a guard the Safe no longer has', { ...mockPendingAllowlist(), onFormerGuard: true }],
   ] as const)('should count %s as closed', (_, policy) => {
     expect(isClosedAllowlistRow(policy, NOW_MS)).toBe(true)
   })

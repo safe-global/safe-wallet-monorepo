@@ -3,7 +3,6 @@ import { AbiCoder, getAddress } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { ConfigurationRequestDto } from '@/store/api/gateway/spacePolicies'
-import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getApplyAllowlistRequest, mapDelayedGuardRequest } from '../mapDelayedGuardRequests'
 import {
@@ -48,7 +47,6 @@ const makeRequest = (overrides: Partial<ConfigurationRequestDto> = {}): Configur
 const queuedRequest = (overrides: Partial<ConfigurationRequestDto> = {}): ConfigurationRequestDto =>
   makeRequest({
     status: 'queued',
-    guard: null,
     requestedAt: null,
     readyAt: null,
     expiresAt: null,
@@ -113,6 +111,28 @@ describe('mapDelayedGuardRequest removals', () => {
     )
 
     expect(policy?.data.entries).toEqual([{ token: resolveToken(token), recipients: [] }])
+  })
+})
+
+describe('mapDelayedGuardRequest recipients', () => {
+  it('should not list the Safe as a recipient of its own reject access', () => {
+    const request = makeRequest()
+    const rejectAccess: PolicyConfigurationDto = {
+      target: request.safe.address,
+      selector: '0x00000000',
+      operation: 0,
+      policy: faker.finance.ethereumAddress(),
+      data: '0x',
+    }
+
+    const row = mapDelayedGuardRequest(
+      { ...request, configurations: [...request.configurations, rejectAccess] },
+      { operation: 'create', resolveToken },
+    )
+
+    const listed = row?.data.entries.flatMap((entry) => entry.recipients.map(({ account }) => account))
+    expect(listed).toContain(nativeRecipient)
+    expect(listed).not.toContain(request.safe.address)
   })
 })
 
@@ -293,28 +313,33 @@ describe('mapDelayedGuardRequest', () => {
     })
   })
 
-  it('maps a failed setup to its row', () => {
-    const setup = makeRequest({ kind: 'setup', status: 'failed', readyAt: null, expiresAt: null })
+  it.each([
+    ['ready', { status: 'active', scheduledChange: expect.not.objectContaining({ closedAs: expect.anything() }) }],
+    ['applied', { status: 'active', scheduledChange: expect.objectContaining({ closedAs: 'applied' }) }],
+  ] as const)(
+    'should, when a %s request is on a guard the Safe no longer has, keep its status and mark it as a record only',
+    (status, expected) => {
+      const request = makeRequest({ status, isGuardEnabled: false })
 
-    expect(mapDelayedGuardRequest(setup, { operation: 'create', resolveToken })).toMatchObject({
-      id: setup.safeTxHash,
-      status: 'failed',
-      step: 'request',
-    })
+      expect(mapDelayedGuardRequest(request, { operation: 'update', resolveToken })).toMatchObject({
+        ...expected,
+        onFormerGuard: true,
+      })
+    },
+  )
+
+  it('should not mark a request on a guard the Safe still has as a record only', () => {
+    expect(mapDelayedGuardRequest(makeRequest(), { operation: 'update', resolveToken })).not.toHaveProperty(
+      'onFormerGuard',
+    )
   })
 
-  it("should, before a request executes on a guard, enforce it with the chain's guard", () => {
+  it('should, before a request executes, enforce it with the guard its own requestConfiguration call targets', () => {
     const request = queuedRequest()
 
     expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toMatchObject({
-      enforcement: { via: 'guard', guardAddress: getPolicyGuardAddress(request.safe.chainId) },
+      enforcement: { via: 'guard', guardAddress: request.guard },
     })
-  })
-
-  it('skips a queued request on a chain with no guard deployed', () => {
-    const request = queuedRequest({ safe: { chainId: '999999999', address: faker.finance.ethereumAddress() } })
-
-    expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toBeUndefined()
   })
 })
 
@@ -328,9 +353,5 @@ describe('getApplyAllowlistRequest', () => {
       guardAddress: request.guard,
       configurations: request.configurations,
     })
-  })
-
-  it('returns nothing before the request executes on a guard', () => {
-    expect(getApplyAllowlistRequest(queuedRequest())).toBeUndefined()
   })
 })

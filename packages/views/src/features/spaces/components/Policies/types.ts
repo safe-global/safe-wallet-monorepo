@@ -171,6 +171,8 @@ export type AllowlistPolicy = PolicyBase & {
   scheduledChange?: AllowlistScheduledChange
   /** An applied removal deleted every rule; the guard is still on and only lets itself be taken off. */
   awaitingGuardRemoval?: boolean
+  /** The request is on a guard the Safe no longer has: a record only, with no apply, cancel or request again. */
+  onFormerGuard?: boolean
 }
 
 export type ActivePolicy = SpendingLimitPolicy | RecoveryPolicy | ProposerPolicy | AllowlistPolicy
@@ -214,6 +216,8 @@ export type PendingAllowlistPolicy = Omit<PendingPolicyBase, 'status'> & {
   root?: string
   /** With status `failed`: the transaction was not executed but lost its nonce, or was deleted from the queue. */
   closedAs?: AllowlistQueuedClosure
+  /** The request is on a guard the Safe no longer has: a record only, with no apply, cancel or request again. */
+  onFormerGuard?: boolean
 }
 export type PendingPolicy = PendingSpendingLimitPolicy | PendingRecoveryPolicy | PendingAllowlistPolicy
 

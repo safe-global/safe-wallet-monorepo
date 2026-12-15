@@ -23,7 +23,9 @@ import {
   mockNativeTransferDto,
   mockProposerDto,
   mockSpendingLimitDto,
+  MOCK_POLICY_GUARD,
 } from '../../mocks/activePolicies'
+import { toAllowlistId } from '../../utils/mapAllowlists'
 import { mockPendingDto } from '../../mocks/pendingPolicies'
 import {
   mockConfigurationRequest,
@@ -123,13 +125,13 @@ const mockQueuedGuardSetup = (
   },
 })
 
-const ALLOWLIST_ID = `allowlist:${MOCK_SAFES.grants.chainId}:${MOCK_SAFES.grants.address.toLowerCase()}`
+const ALLOWLIST_ID = toAllowlistId(MOCK_SAFES.grants, MOCK_POLICY_GUARD)
 
 const mockQueuedEditRequest = (overrides: Partial<ConfigurationRequestDto> = {}): ConfigurationRequestDto =>
   mockConfigurationRequest({
     status: 'queued',
     safe: MOCK_SAFES.grants,
-    guard: null,
+    guard: MOCK_POLICY_GUARD,
     configurations: [
       {
         target: MOCK_TOKENS.usdc.address,

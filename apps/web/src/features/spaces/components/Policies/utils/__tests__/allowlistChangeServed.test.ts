@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   mockActiveAllowlist,
@@ -20,6 +21,17 @@ describe('isAllowlistChangeServed', () => {
     const setup = mockPendingAllowlist({ appliesOnExecution: true, safe: live.safe })
 
     expect(isAllowlistChangeServed(setup, [live])).toBe(true)
+  })
+
+  it('should, when the only live allowlist of the Safe is on another guard, say an executed setup is not served', () => {
+    const live = mockActiveAllowlist()
+    const setup = mockPendingAllowlist({
+      appliesOnExecution: true,
+      safe: live.safe,
+      enforcement: { via: 'guard', guardAddress: faker.finance.ethereumAddress() },
+    })
+
+    expect(isAllowlistChangeServed(setup, [live])).toBe(false)
   })
 
   it('should, when the row of an executed request shows no waiting change yet, say it is not served', () => {
