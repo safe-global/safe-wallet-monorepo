@@ -9,7 +9,6 @@ import { getStoreInstance } from '@/store'
  *
  * @param chainId - The chain ID where the transaction exists
  * @param txId - The transaction ID (safe transaction hash or multisig transaction ID)
- * @returns The transaction details
  * @throws Error if the store is not initialized or if the request fails
  */
 export const getTransactionDetails = async (chainId: string, txId: string): Promise<TransactionDetails> => {

@@ -19,12 +19,6 @@ import { ErrorType, getErrorInfo } from '../utils/errors'
  * Performs backend API calls and local checks (ADDRESS_BOOK, RECIPIENT_ACTIVITY) for recipients
  * Returns separate results for recipients and contracts
  *
- * @param safeAddress - The Safe contract address
- * @param chainId - The chain ID where the Safe is deployed
- * @param safeTx - SafeTransaction object containing transaction data
- * @param isInAddressBook - Function to check if address is in address book
- * @param ownedSafes - Array of Safe addresses owned by the user
- * @param web3ReadOnly - Read-only web3 provider for on-chain checks
  * @returns Object containing recipient and contract analysis results with loading and error states
  */
 export function useCounterpartyAnalysis({

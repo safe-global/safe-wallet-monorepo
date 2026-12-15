@@ -24,7 +24,6 @@ const MULTI_CALL_INTERFACE = new Interface(MULTICALL_ABI)
  * }]
  * ```
  * @param resolveName mock ens resolveName implementation
- * @param chainId mock chainId
  * @returns web3provider jest spy
  */
 export const createMockWeb3Provider = (

@@ -19,6 +19,7 @@ import {
   History,
   Landmark,
   ListChecks,
+  ChartColumn,
 } from 'lucide-react'
 import { AppRoutes } from '@/config/routes'
 import type { SidebarItemConfig, SidebarGroupConfig } from '@safe-global/views/features/spaces/components/Sidebar/types'
@@ -61,6 +62,12 @@ export const spacesMainNavigation: SidebarItemConfig[] = [
     icon: History,
     label: 'Activity',
     href: AppRoutes.spaces.activity,
+    activeMemberOnly: true,
+  },
+  {
+    icon: ChartColumn,
+    label: 'Reports',
+    href: AppRoutes.spaces.reports,
     activeMemberOnly: true,
   },
 ]

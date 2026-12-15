@@ -8,6 +8,7 @@ import prettier from 'eslint-config-prettier'
 import js from '@eslint/js'
 import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
 import cleanCodeLimits from '../../config/eslint/clean-code-limits.mjs'
+import jsdocRules from '../../config/eslint/jsdoc.mjs'
 import {
   featurePublicImportExpressionRules,
   featurePublicImportPatterns,
@@ -70,4 +71,5 @@ export default [
   },
   noExplicitAny,
   ...cleanCodeLimits,
+  jsdocRules,
 ]

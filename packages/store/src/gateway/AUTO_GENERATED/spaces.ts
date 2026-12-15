@@ -187,6 +187,18 @@ const injectedRtkApi = api
         query: () => ({ url: `/v1/spaces/safes` }),
         providesTags: ['spaces'],
       }),
+      spaceSettingsGetV1: build.query<SpaceSettingsGetV1ApiResponse, SpaceSettingsGetV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/settings` }),
+        providesTags: ['spaces'],
+      }),
+      spaceSettingsUpdateV1: build.mutation<SpaceSettingsUpdateV1ApiResponse, SpaceSettingsUpdateV1ApiArg>({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/settings`,
+          method: 'PATCH',
+          body: queryArg.updateSpaceSettingsDto,
+        }),
+        invalidatesTags: ['spaces'],
+      }),
       membersInviteUserV1: build.mutation<MembersInviteUserV1ApiResponse, MembersInviteUserV1ApiArg>({
         query: (queryArg) => ({
           url: `/v1/spaces/${queryArg.spaceId}/members/invite`,
@@ -352,6 +364,18 @@ const injectedRtkApi = api
             include_guard_installation: queryArg.includeGuardInstallation,
           },
         }),
+        providesTags: ['spaces'],
+      }),
+      reportsGetReportsV1: build.query<ReportsGetReportsV1ApiResponse, ReportsGetReportsV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports` }),
+        providesTags: ['spaces'],
+      }),
+      reportsGetReportV1: build.query<ReportsGetReportV1ApiResponse, ReportsGetReportV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports/${queryArg.period}` }),
+        providesTags: ['spaces'],
+      }),
+      reportsGetStatementV1: build.query<ReportsGetStatementV1ApiResponse, ReportsGetStatementV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports/${queryArg.period}/statement` }),
         providesTags: ['spaces'],
       }),
     }),
@@ -521,6 +545,17 @@ export type SpaceSafesDeleteV1ApiArg = {
 export type SpaceSafesGetAllV1ApiResponse =
   /** status 200 Safes of all spaces retrieved successfully */ GetSpacesSafesResponse[]
 export type SpaceSafesGetAllV1ApiArg = void
+export type SpaceSettingsGetV1ApiResponse = /** status 200  */ SpaceSettingsDto
+export type SpaceSettingsGetV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+}
+export type SpaceSettingsUpdateV1ApiResponse = /** status 200  */ SpaceSettingsDto
+export type SpaceSettingsUpdateV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+  updateSpaceSettingsDto: UpdateSpaceSettingsDto
+}
 export type MembersInviteUserV1ApiResponse = /** status 200 Users invited successfully */ Invitation[]
 export type MembersInviteUserV1ApiArg = {
   /** Space UUID to invite users to */
@@ -681,16 +716,38 @@ export type SpacePoliciesGetPendingPoliciesV1ApiResponse = /** status 200  */ (
   | ({
       kind: 'delayed-guard-policies'
     } & PendingDelayedGuardPoliciesDto)
+  | ({
+      kind: 'guard-policies-cancellation'
+    } & PendingGuardPoliciesCancellationDto)
 )[]
 export type SpacePoliciesGetPendingPoliciesV1ApiArg = {
   /** Space UUID */
   spaceId: string
-  /** The policy types to report, comma-separated. `spending-limit` returns queued AllowanceModule changes. A guard type (`allow`, `deny`, `cosigner`, `erc20-transfer`, `multisend`, `native-transfer`) returns the delayed `SafePolicyGuard` configurations that may set a policy of that type. `proposer` and `recovery` return none. */
+  /** The policy types to report, comma-separated. `spending-limit` returns queued AllowanceModule changes. A guard type (`allow`, `deny`, `cosigner`, `erc20-transfer`, `multisend`, `native-transfer`) returns the delayed `SafePolicyGuard` configurations that may set a policy of that type, each followed by its queued cancel if there is one. `proposer` and `recovery` return none. */
   types: string[]
   /** Narrow the read to a subset of the Space's Safes, comma-separated as `{chainId}:{safeAddress}` */
   safes?: string[]
   /** Also report the queued `setGuard` and `setModuleGuard` calls that install, replace or remove a `SafePolicyGuard` on each Safe, as `guard-installation` items. */
   includeGuardInstallation?: boolean
+}
+export type ReportsGetReportsV1ApiResponse = /** status 200  */ ReportsDto
+export type ReportsGetReportsV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+}
+export type ReportsGetReportV1ApiResponse = /** status 200  */ ReportDto
+export type ReportsGetReportV1ApiArg = {
+  /** A month that ended, as YYYY-MM, or `now` for the live balances */
+  period: string
+  /** Space UUID */
+  spaceId: string
+}
+export type ReportsGetStatementV1ApiResponse = /** status 200  */ ReportStatementDto
+export type ReportsGetStatementV1ApiArg = {
+  /** A month that ended, as YYYY-MM, or `now` for the live balances */
+  period: string
+  /** Space UUID */
+  spaceId: string
 }
 export type SpaceAddressBookItemDto = {
   name: string
@@ -943,6 +1000,14 @@ export type GetSpacesSafesResponse = {
   }
   /** Space UUID */
   spaceUuid: string
+}
+export type SpaceSettingsDto = {
+  /** Currency of all values of the Workspace. USD when not set */
+  currency: string
+}
+export type UpdateSpaceSettingsDto = {
+  /** Currency of all values of the Workspace. One of GET /v1/balances/supported-fiat-codes */
+  currency?: string
 }
 export type Invitation = {
   userId: number
@@ -2134,6 +2199,159 @@ export type PendingDelayedGuardPoliciesDto = {
   /** Unix seconds the change was first seen: when CGW stored its configurations, else when its queued transaction was proposed. Null for a root requested outside the wallet. */
   createdAt: number | null
 }
+export type PendingGuardPoliciesCancellationDto = {
+  kind: 'guard-policies-cancellation'
+  /** in-signing: invalidateRoot is queued and collecting signatures. ready: invalidateRoot is signed and can execute; no delay applies. */
+  status: 'in-signing' | 'ready'
+  /** The Safe the transaction is queued on */
+  safe: SafeRefDto
+  /** The SafePolicyGuard of the root */
+  guard: string
+  /** The root being cancelled. The change it stops is the delayed-guard-policies item with the same guard and root; compare the nonces of both transactions to tell which can execute. */
+  root: string
+  /** The queued cancel transaction. One cancel can cover several roots, so items can share it. */
+  transaction: PendingTransactionDto
+}
+export type ReportSummaryDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the fetched Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live fetch */
+  capturedAt: string
+  closedAt: string | null
+  /** The period the change is against */
+  previousPeriod: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type ReportsDto = {
+  /** The live balances */
+  now: ReportSummaryDto
+  /** The newest month ends, newest first */
+  periods: ReportSummaryDto[]
+}
+export type SafeBreakdownDto = {
+  chainId: string
+  address: string
+  /** Name in the Workspace address book */
+  name: string | null
+  /** `removed` for a Safe of the period before that is not in this one */
+  status: 'pending' | 'ok' | 'unavailable' | 'removed'
+  /** `tx_service` values tokens only, without positions */
+  source: ('zerion' | 'tx_service') | null
+  fetchedAt: string | null
+  /** A decimal string */
+  total: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type NetworkBreakdownDto = {
+  chainId: string
+  /** A decimal string */
+  total: string
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type AssetBreakdownDto = {
+  /** The ID of the asset on every network, such as `eth` for ether, else `{chainId}:{tokenAddress}` or `{chainId}:native` */
+  assetId: string
+  symbol: string
+  name: string
+  /** `wallet` for a token, else the position type */
+  type: string
+  protocol: string | null
+  chainIds: string[]
+  /** Negative for debt */
+  quantity: string
+  /** Negative for debt; null when no holding has a price */
+  value: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  quantityChange: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  valueChange: string | null
+}
+export type ReportDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the fetched Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live fetch */
+  capturedAt: string
+  closedAt: string | null
+  /** The period the change is against */
+  previousPeriod: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+  /** Whether both periods are complete and in the same currency; the changes are null otherwise */
+  comparable: boolean
+  bySafe: SafeBreakdownDto[]
+  byNetwork: NetworkBreakdownDto[]
+  byAsset: AssetBreakdownDto[]
+}
+export type HoldingDto = {
+  chainId: string
+  /** Null for the native token */
+  tokenAddress: string | null
+  /** The ID of the asset on every network; null when the Transaction Service valued the Safe */
+  fungibleId: string | null
+  type: string
+  protocol: string | null
+  symbol: string
+  name: string
+  /** Negative for debt */
+  quantity: string
+  /** Unit price; null when the source gives none, as for every DeFi position, whose value is still set */
+  price: string | null
+  /** Negative for debt */
+  value: string | null
+}
+export type StatementSafeDto = {
+  chainId: string
+  address: string
+  /** Name in the Workspace address book */
+  name: string | null
+  /** `removed` for a Safe of the period before that is not in this one */
+  status: 'pending' | 'ok' | 'unavailable' | 'removed'
+  /** `tx_service` values tokens only, without positions */
+  source: ('zerion' | 'tx_service') | null
+  fetchedAt: string | null
+  /** A decimal string */
+  total: string | null
+  /** Empty when the Safe was not fetched */
+  holdings: HoldingDto[]
+}
+export type ReportStatementDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the fetched Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live fetch */
+  capturedAt: string
+  closedAt: string | null
+  safes: StatementSafeDto[]
+}
 export const {
   useAddressBooksGetAddressBookItemsV1Query,
   useLazyAddressBooksGetAddressBookItemsV1Query,
@@ -2169,6 +2387,9 @@ export const {
   useSpaceSafesDeleteV1Mutation,
   useSpaceSafesGetAllV1Query,
   useLazySpaceSafesGetAllV1Query,
+  useSpaceSettingsGetV1Query,
+  useLazySpaceSettingsGetV1Query,
+  useSpaceSettingsUpdateV1Mutation,
   useMembersInviteUserV1Mutation,
   useMembersAcceptInviteV1Mutation,
   useMembersDeclineInviteV1Mutation,
@@ -2195,4 +2416,10 @@ export const {
   useLazySpacePoliciesGetActivePoliciesV1Query,
   useSpacePoliciesGetPendingPoliciesV1Query,
   useLazySpacePoliciesGetPendingPoliciesV1Query,
+  useReportsGetReportsV1Query,
+  useLazyReportsGetReportsV1Query,
+  useReportsGetReportV1Query,
+  useLazyReportsGetReportV1Query,
+  useReportsGetStatementV1Query,
+  useLazyReportsGetStatementV1Query,
 } = injectedRtkApi

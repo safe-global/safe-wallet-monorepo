@@ -58,14 +58,13 @@ export const formatAmount = (number: string | number, precision = 5, maxLength =
   return getNumberFormatter(2, true).format(float)
 }
 
-/**
- * Returns a formatted number with a defined precision not adhering to our style guide compact notation
- * @param number Number to format
- * @param precision Fraction digits to show
- */
 // A string that `Intl.NumberFormat.format` can consume while preserving full precision.
 const isNumericString = (value: string): value is `${number}` => value.trim() !== '' && !Number.isNaN(Number(value))
 
+/**
+ * Returns a formatted number with a defined precision not adhering to our style guide compact notation
+ * @param precision Fraction digits to show
+ */
 export const formatAmountPrecise = (number: string | number, precision?: number): string => {
   const formatter = getNumberFormatter(precision)
   // Pass the numeric string straight to Intl to keep full precision — converting to a JS
@@ -119,6 +118,36 @@ export const formatCurrencyPrecise = (number: string | number, currency: string)
   const precision = getPrecision(currency)
   const result = getCurrencyFormatter(currency, false, precision, precision).format(Number(number))
   return result.replace(/^(\D+)/, '$1 ')
+}
+
+const _getExactCurrencyFormatter = (currency: string, signed: boolean) => {
+  const precision = getPrecision(currency)
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: precision,
+    maximumFractionDigits: precision,
+    signDisplay: signed ? 'exceptZero' : 'auto',
+  })
+}
+const getExactCurrencyFormatter = memoize(
+  _getExactCurrencyFormatter,
+  (...args: Parameters<typeof _getExactCurrencyFormatter>) => args.join(''),
+)
+
+/**
+ * Formats money from a decimal string without passing it through a JS number, so no digit is lost.
+ *
+ * @param value A decimal string, e.g. "18558546.5", or a number
+ * @param currency ISO 4217 code
+ * @param signed Whether a positive value gets a "+"
+ * @returns "$18,558,546.50", or "NaN" when the value is not numeric
+ */
+export const formatCurrencyExact = (value: string | number, currency: string, signed = false): string => {
+  const formatter = getExactCurrencyFormatter(currency, signed)
+  if (typeof value === 'number' || isNumericString(value)) return formatter.format(value)
+  return NaN.toString()
 }
 
 /**

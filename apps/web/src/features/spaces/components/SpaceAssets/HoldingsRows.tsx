@@ -1,17 +1,21 @@
-import type { ReactElement } from 'react'
-import { formatPercentage, shortenAddress } from '@safe-global/utils/utils/formatters'
-import { formatAmount, formatCurrency } from '@safe-global/utils/utils/formatNumber'
+import { useState, type ReactElement } from 'react'
+import { useRouter } from 'next/router'
+import { formatPercentage } from '@safe-global/utils/utils/formatters'
+import { formatAmount } from '@safe-global/utils/utils/formatNumber'
+import { upgradeCoinGeckoThumbToQuality } from '@safe-global/utils/utils/image'
 import AssetLogo from '@safe-global/views/features/spaces/components/SpaceAssets/AssetLogo'
-import { AssetHoldingRow } from '@safe-global/views/features/spaces/components/SpaceAssets/AssetsRows'
-import SignersList from '@safe-global/views/features/spaces/components/SpaceQueue/SignersList'
+import {
+  AssetHoldingRow,
+  type AssetHolder,
+  type AssetShare,
+} from '@safe-global/views/features/spaces/components/SpaceAssets/AssetsRows'
 import { FiatChange } from '@safe-global/views/components/balances/AssetsTable/FiatChange'
 import FiatValue from '@/components/common/FiatValue'
-import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useChains from '@/hooks/useChains'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
+import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { toChainInfos } from '../../utils'
-import type { HoldingsRow } from './utils'
+import { buildSafeHomeUrl } from '../../utils/safeHref'
+import type { HoldingsRow, SafeShare } from './utils'
 
 // Weights are shares of what is held, so they add up to 100% and a debt shows as a negative share
 const positiveTotal = (values: number[]) => values.reduce((sum, value) => sum + Math.max(value, 0), 0)
@@ -22,52 +26,77 @@ const weightOf = (fiat: number, base: number) => {
   return fiat < 0 && share !== formatPercentage(0) ? `-${share}` : share
 }
 
-const holdersLabel = (row: HoldingsRow) =>
-  `Held by ${row.safes.length} Safe ${row.safes.length === 1 ? 'account' : 'accounts'}`
+const toShare = (ratio: number | undefined): AssetShare | undefined =>
+  ratio === undefined ? undefined : { label: formatPercentage(ratio), ratio }
 
-/** A row per asset, summed across Safes and networks, with the Safes holding it on hover */
-const HoldingsRows = ({ rows }: { rows: HoldingsRow[] }): ReactElement => {
+const safesLabel = (count: number) => `${count} ${count === 1 ? 'Safe' : 'Safes'}`
+
+const subtitleOf = (row: HoldingsRow) =>
+  [row.symbol, row.protocol, row.type === 'Token' ? undefined : row.type, safesLabel(row.safes.length)]
+    .filter(Boolean)
+    .join(' · ')
+
+type HoldingsRowsProps = {
+  rows: HoldingsRow[]
+  /** Safe names by lowercased address */
+  safeNames: Record<string, string>
+  /** Rows the search kept for their Safes or networks, open until toggled */
+  expandedRowIds?: Set<string>
+}
+
+/** A row per asset, summed across Safes and networks, that expands to the Safes and networks holding it */
+const HoldingsRows = ({ rows, safeNames, expandedRowIds }: HoldingsRowsProps): ReactElement => {
   const { configs } = useChains()
-  const currency = useAppSelector(selectCurrency)
-  const getName = useSafeNameResolver()
+  const spaceId = useUrlSpaceId()
+  const router = useRouter()
+  const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const base = positiveTotal(rows.map(({ fiat }) => fiat))
 
-  const subtitleOf = (row: HoldingsRow) =>
-    [row.symbol, row.protocol, row.type === 'Token' ? undefined : row.type].filter(Boolean).join(' · ')
+  const isExpanded = (row: HoldingsRow) => toggled[row.id] ?? !!expandedRowIds?.has(row.id)
 
-  const ownersOf = (row: HoldingsRow) => (
-    <SignersList
-      header={holdersLabel(row)}
-      isLoading={false}
-      hideStatus
-      signers={row.safes.map((share) => ({
-        address: share.safeAddress,
-        signed: true,
-        name: [
-          getName(share.safeAddress, share.chainIds[0]) || shortenAddress(share.safeAddress),
-          `${formatAmount(share.amount)} ${row.symbol}`,
-          formatCurrency(share.fiat, currency),
-        ].join(' · '),
-      }))}
-    />
-  )
+  const hrefOf = (share: SafeShare) => {
+    const shortName = share.chainIds
+      .map((chainId) => configs.find((chain) => chain.chainId === chainId)?.shortName)
+      .find(Boolean)
+    return buildSafeHomeUrl(shortName, share.safeAddress, spaceId)
+  }
+
+  const holdersOf = (row: HoldingsRow): AssetHolder[] =>
+    row.safes.map((share) => ({
+      address: share.safeAddress,
+      name: safeNames[share.safeAddress.toLowerCase()],
+      href: hrefOf(share),
+      chains: toChainInfos(share.chainIds, configs),
+      balance: `${formatAmount(share.amount)} ${row.symbol}`,
+      share: toShare(share.share),
+      value: <FiatValue value={share.fiat} precise />,
+      networks: share.networks.map((network) => ({
+        chain: toChainInfos([network.chainId], configs)[0],
+        balance: `${formatAmount(network.amount)} ${row.symbol}`,
+        share: toShare(network.share),
+        value: <FiatValue value={network.fiat} precise />,
+      })),
+    }))
 
   return (
     <>
       {rows.map((row) => (
         <AssetHoldingRow
           key={row.id}
-          logo={<AssetLogo src={row.logoUri} label={row.symbol} />}
+          logo={<AssetLogo src={upgradeCoinGeckoThumbToQuality(row.logoUri, 'small')} />}
           title={row.name}
           subtitle={subtitleOf(row)}
+          symbol={row.symbol}
           chains={toChainInfos(row.chainIds, configs)}
           price={<FiatValue value={row.price ?? null} precise />}
           balance={`${formatAmount(row.amount)} ${row.symbol}`}
           weight={weightOf(row.fiat, base)}
           value={<FiatValue value={row.fiat} precise />}
           change={row.change === undefined ? undefined : <FiatChange change={String(row.change)} inline />}
-          owners={ownersOf(row)}
-          ownersLabel={`${row.name}: held by ${row.safes.length} Safe ${row.safes.length === 1 ? 'account' : 'accounts'}`}
+          holders={holdersOf(row)}
+          expanded={isExpanded(row)}
+          onToggle={() => setToggled((current) => ({ ...current, [row.id]: !isExpanded(row) }))}
+          onOpenHolder={(holder) => holder.href && router.push(holder.href)}
         />
       ))}
     </>
