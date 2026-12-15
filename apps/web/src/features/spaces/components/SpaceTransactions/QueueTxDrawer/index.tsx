@@ -18,6 +18,8 @@ import { COPIED_TOOLTIP_MS } from '@/components/common/AuditLog'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { HnQueueAssessmentProvider } from '@/features/hypernative/public/components/HnQueueAssessmentProvider'
 import useCopyToClipboard from '@/hooks/useCopyToClipboard'
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { useSignerWallets } from '../../../hooks/useSignerWallets'
 import { useSpaceQueue, type SpaceQueue } from '../../../hooks/useSpaceQueue'
 import { AddToAddressBookProvider } from '../QueueParty/AddToAddressBook'
@@ -51,7 +53,7 @@ type SpaceQueueTxDrawerProps = {
 }
 
 /** Each opening starts from the default sections; stepping keeps the choice */
-const useDrawerSections = (open: boolean) => {
+const useDrawerSections = (open: boolean, spaceId: string) => {
   const [sectionsState, setSectionsState] = useState(DEFAULT_SECTIONS)
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
@@ -59,16 +61,11 @@ const useDrawerSections = (open: boolean) => {
     if (open) setSectionsState(DEFAULT_SECTIONS)
   }
   // A transition: opening every section is a large render, and the button should answer at once
-  const onToggleSections = useCallback(
-    () =>
-      startTransition(() =>
-        setSectionsState((prev) => ({
-          mode: prev.mode === 'expanded' ? 'collapsed' : 'expanded',
-          version: prev.version + 1,
-        })),
-      ),
-    [],
-  )
+  const onToggleSections = useCallback(() => {
+    const mode = sectionsState.mode === 'expanded' ? 'collapsed' : 'expanded'
+    trackEvent(SPACE_EVENTS.QUEUE_DRAWER_SECTIONS_TOGGLED, { workspace_id: spaceId, mode })
+    startTransition(() => setSectionsState((prev) => ({ mode, version: prev.version + 1 })))
+  }, [spaceId, sectionsState.mode])
   return { sectionsState, onToggleSections }
 }
 
@@ -108,10 +105,23 @@ const useDrawerEntry = (queue: SpaceQueue | undefined, shownId: string | undefin
 }
 
 /** Stepping through the transactions the table shows */
-const useDrawerNavigation = (visibleIds: string[], shownId: string | undefined, openTx: (txId: string) => void) => {
+const useDrawerNavigation = (
+  visibleIds: string[],
+  shownId: string | undefined,
+  openTx: (txId: string) => void,
+  spaceId: string,
+) => {
   const { index, count, previousId, nextId } = getNavigation(visibleIds, shownId)
-  const onPrevious = useCallback(() => previousId && openTx(previousId), [previousId, openTx])
-  const onNext = useCallback(() => nextId && openTx(nextId), [nextId, openTx])
+  const stepTo = useCallback(
+    (txId: string | undefined, direction: 'previous' | 'next') => {
+      if (!txId) return
+      trackEvent(SPACE_EVENTS.QUEUE_DRAWER_NAVIGATED, { workspace_id: spaceId, direction })
+      openTx(txId)
+    },
+    [openTx, spaceId],
+  )
+  const onPrevious = useCallback(() => stepTo(previousId, 'previous'), [stepTo, previousId])
+  const onNext = useCallback(() => stepTo(nextId, 'next'), [stepTo, nextId])
   const navigation = useMemo(
     () => ({
       onPrevious,
@@ -161,14 +171,18 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
   const [shownId, setShownId] = useState(txId)
   if (txId && txId !== shownId) setShownId(txId)
 
-  const { sectionsState, onToggleSections } = useDrawerSections(open)
+  const { sectionsState, onToggleSections } = useDrawerSections(open, spaceId)
   const { queue, isError, refetch } = useDrawerQueue(spaceId, open)
   const { signers, entry, all, visibleIds, revealRow } = useDrawerEntry(queue, shownId)
-  const { navigation, onPrevious, onNext } = useDrawerNavigation(visibleIds, shownId, openTx)
+  const { navigation, onPrevious, onNext } = useDrawerNavigation(visibleIds, shownId, openTx, spaceId)
   useQueueTxDrawerKeys(open, { onPrevious, onNext, onToggleSections })
 
   const { copied, copy } = useCopyToClipboard(COPIED_TOOLTIP_MS)
-  const onCopyLink = useCallback(() => shownId && copy(getDrawerLink(window.location.href, shownId)), [copy, shownId])
+  const onCopyLink = useCallback(() => {
+    if (!shownId) return
+    trackEvent(SPACE_EVENTS.QUEUE_DRAWER_LINK_COPIED, { workspace_id: spaceId })
+    copy(getDrawerLink(window.location.href, shownId))
+  }, [copy, shownId, spaceId])
 
   useRevealEntry(open, entry, revealRow)
 

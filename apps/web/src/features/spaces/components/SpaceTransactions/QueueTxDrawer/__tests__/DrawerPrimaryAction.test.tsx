@@ -8,6 +8,16 @@ import type { QueueTxEntry } from '../types'
 import type { DrawerAction } from '../utils/actions'
 
 const mockSetTxFlow = jest.fn()
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
+
+jest.mock('@/services/analytics', () =>
+  (
+    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+  ).createAnalyticsMock(),
+)
+const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+
 jest.mock('@/components/tx-flow/safe-scope/useSetScopedTxFlow', () => ({
   __esModule: true,
   default: () => mockSetTxFlow,
@@ -71,7 +81,24 @@ const renderAction = (action: DrawerAction, txStatus: Transaction['txStatus'] = 
 }
 
 describe('DrawerPrimaryAction', () => {
-  beforeEach(() => mockSetTxFlow.mockReset())
+  beforeEach(() => {
+    mockSetTxFlow.mockReset()
+    mockTrackEvent.mockClear()
+  })
+
+  it.each([
+    ['confirm', { kind: 'sign' } as const, 'AWAITING_CONFIRMATIONS', 'Sign'],
+    ['execute', { kind: 'execute' } as const, 'AWAITING_EXECUTION', 'Execute'],
+  ] as const)('tracks a %s started from the drawer', async (action, drawerAction, txStatus, name) => {
+    const { user } = renderAction(drawerAction, txStatus)
+
+    await user.click(screen.getByRole('button', { name }))
+
+    expect(mockTrackEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action: SPACE_EVENTS.TRANSACTION_INITIATED.action }),
+      expect.objectContaining({ action, entry_point: 'queue_drawer' }),
+    )
+  })
 
   it('opens the confirmation flow the row opens, to sign, labelled Sign as in the row', async () => {
     const { user, id } = renderAction({ kind: 'sign' })

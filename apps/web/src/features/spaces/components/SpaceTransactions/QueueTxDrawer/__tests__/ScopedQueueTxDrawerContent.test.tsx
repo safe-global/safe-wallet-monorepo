@@ -10,6 +10,8 @@ import { Severity, StatusGroup, type ThreatAnalysisResults } from '@safe-global/
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import QueueTxDrawer from '@safe-global/views/features/spaces/components/QueueTxDrawer/QueueTxDrawer'
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import type { SectionsMode } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
 import type { QueueTxEntry } from '../types'
@@ -25,6 +27,13 @@ const mockHn = {
   setTx: jest.fn(),
 }
 const CHAIN_ID = '1'
+
+jest.mock('@/services/analytics', () =>
+  (
+    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+  ).createAnalyticsMock(),
+)
+const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
 
 jest.mock('@/hooks/useSafeInfo', () => ({
   __esModule: true,
@@ -153,6 +162,17 @@ describe('ScopedQueueTxDrawerContent', () => {
     expect(screen.getAllByText(/^Treasury/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Nonce #4/)).not.toBeInTheDocument()
     expect(within(screen.getByTestId('queue-tx-type-icon')).getByTestId('type-icon')).toBeInTheDocument()
+  })
+
+  it('tracks the transaction as viewed once, with its type', async () => {
+    mockTrackEvent.mockClear()
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    const { rerender } = renderContent(entry, [entry])
+    rerender(content(entry, [entry], 'expanded'))
+    await screen.findByRole('button', { name: 'Primary sign' })
+
+    const views = mockTrackEvent.mock.calls.filter(([event]) => event === SPACE_EVENTS.QUEUE_DRAWER_VIEWED)
+    expect(views).toEqual([[SPACE_EVENTS.QUEUE_DRAWER_VIEWED, expect.objectContaining({ tx_type: 'Custom' })]])
   })
 
   it('offers to sign a transaction the user can sign, without a hint', async () => {
