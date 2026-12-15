@@ -191,8 +191,6 @@ const getContractCallSection = (
     ...getOperationRow(source.details?.txData),
     { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
     { label: 'Value', value: nativeValue(txInfo.value, native) },
-    // The gateway says nothing that tells a verified contract apart; a name can be anyone's
-    { label: 'Contract verification', value: UNAVAILABLE },
     ...(source.detailsLoading
       ? [{ label: 'Arguments', value: LOADING }]
       : toParameterRows(source.details?.txData?.dataDecoded?.parameters)),

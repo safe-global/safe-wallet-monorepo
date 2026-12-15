@@ -355,14 +355,11 @@ describe('getTypeSection', () => {
         .with({ txData: transactionDataBuilder().with(txData).build() })
         .build()
 
-    it('says contract verification is not available yet, even for a named contract', () => {
+    it('shows no contract verification row, even for a named contract', () => {
       const details = detailsFor({ to: addressInfo('Uniswap Router') })
+      const { rows } = section(call(), { details }) as { rows: { label: string }[] }
 
-      expect(section(call(), { details })).toMatchObject({
-        kind: TypeSectionKind.CONTRACT_CALL,
-        rows: expect.arrayContaining([{ label: 'Contract verification', value: UNAVAILABLE }]),
-      })
-      expect(section(call(), { details })).not.toHaveProperty('verified')
+      expect(rows.map((row) => row.label)).not.toContain('Contract verification')
     })
 
     it('shows the method, value and decoded arguments', () => {
@@ -382,7 +379,6 @@ describe('getTypeSection', () => {
         rows: [
           { label: 'Method', value: { kind: 'code', method: 'approve' } },
           { label: 'Value', value: plain('0.5 ETH') },
-          { label: 'Contract verification', value: UNAVAILABLE },
           { id: 'parameter-0', label: 'spender', value: { kind: 'mono', text: spender } },
           { id: 'parameter-1', label: 'uint256[]', value: { kind: 'mono', text: '[1, 2]' } },
         ],
