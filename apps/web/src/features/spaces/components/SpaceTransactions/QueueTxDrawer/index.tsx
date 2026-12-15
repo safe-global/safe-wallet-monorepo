@@ -53,9 +53,9 @@ type SpaceQueueTxDrawerProps = {
   closeTx: () => void
 }
 
-/** Each opening starts from the default sections; stepping keeps the choice */
 const toggledMode = (mode: SectionsMode): SectionsMode => (mode === 'expanded' ? 'collapsed' : 'expanded')
 
+/** Each opening starts from the default sections; stepping keeps the choice */
 const useDrawerSections = (open: boolean, spaceId: string) => {
   const [sectionsState, setSectionsState] = useState(DEFAULT_SECTIONS)
   const [wasOpen, setWasOpen] = useState(open)
