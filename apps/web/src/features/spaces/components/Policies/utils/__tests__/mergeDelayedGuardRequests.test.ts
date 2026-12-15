@@ -309,6 +309,41 @@ describe('mergeDelayedGuardRequests', () => {
     ])
   })
 
+  it('should date each request of a Safe from its own fields, not from another request of that Safe', () => {
+    const live = mockActiveAllowlist()
+    const first = makeRequest(live, {
+      requestedAt: 1_799_000_000,
+      readyAt: 1_799_086_400,
+      expiresAt: 1_799_691_200,
+    })
+    const second = makeRequest(live, {
+      requestedAt: 1_799_500_000,
+      readyAt: 1_799_586_400,
+      expiresAt: 1_800_191_200,
+    })
+
+    const { policies } = mergeDelayedGuardRequests([first, second], [live], resolveToken)
+
+    expect(policies.slice(1)).toEqual([
+      expect.objectContaining({
+        id: first.safeTxHash,
+        scheduledChange: expect.objectContaining({
+          requestedAt: 1_799_000_000,
+          appliesAt: 1_799_086_400,
+          expiresAt: 1_799_691_200,
+        }),
+      }),
+      expect.objectContaining({
+        id: second.safeTxHash,
+        scheduledChange: expect.objectContaining({
+          requestedAt: 1_799_500_000,
+          appliesAt: 1_799_586_400,
+          expiresAt: 1_800_191_200,
+        }),
+      }),
+    ])
+  })
+
   it('should, when no request is waiting, return the active rows as they are', () => {
     const live = mockActiveAllowlist()
 

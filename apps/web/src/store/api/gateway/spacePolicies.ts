@@ -2,7 +2,7 @@ import { cgwApi, type PolicyConfigurationDto, type SafeRefDto } from '@safe-glob
 
 // Type these from codegen once CGW's per-request endpoint (cgw#3933) is in the generated types.
 export type ConfigurationRequestStatus =
-  'queued' | 'processing' | 'delay' | 'ready' | 'applied' | 'cancelled' | 'expired' | 'failed' | 'replaced' | 'rejected'
+  'queued' | 'processing' | 'delay' | 'ready' | 'applied' | 'cancelled' | 'expired' | 'replaced' | 'rejected'
 
 export type LinkedTransactionDto = {
   /** `null` for an apply or a cancel known only from its event. */
@@ -22,8 +22,7 @@ export type ConfigurationRequestDto = {
   safe: SafeRefDto
   /** The Safe transaction the request was stored for, which identifies it. */
   safeTxHash: string
-  /** `setup`: a first setup, whose `configureImmediately` applies the root at once. */
-  kind: 'request' | 'setup'
+  kind: 'request'
   /** The guard the request's own `requestConfiguration` call targets. */
   guard: string
   /** Whether that guard is still the Safe's guard or module guard. */

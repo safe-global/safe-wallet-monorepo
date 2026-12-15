@@ -114,6 +114,28 @@ describe('mapDelayedGuardRequest removals', () => {
   })
 })
 
+describe('mapDelayedGuardRequest recipients', () => {
+  it('should not list the Safe as a recipient of its own reject access', () => {
+    const request = makeRequest()
+    const rejectAccess: PolicyConfigurationDto = {
+      target: request.safe.address,
+      selector: '0x00000000',
+      operation: 0,
+      policy: faker.finance.ethereumAddress(),
+      data: '0x',
+    }
+
+    const row = mapDelayedGuardRequest(
+      { ...request, configurations: [...request.configurations, rejectAccess] },
+      { operation: 'create', resolveToken },
+    )
+
+    const listed = row?.data.entries.flatMap((entry) => entry.recipients.map(({ account }) => account))
+    expect(listed).toContain(nativeRecipient)
+    expect(listed).not.toContain(request.safe.address)
+  })
+})
+
 describe('mapDelayedGuardRequest edits', () => {
   const [kept, revoked] = recipients
   const erc20Config = (entries: Array<[string, number]>): PolicyConfigurationDto => ({
@@ -288,16 +310,6 @@ describe('mapDelayedGuardRequest', () => {
     expect(mapDelayedGuardRequest(request, { operation: 'update', resolveToken })).toMatchObject({
       id: request.safeTxHash,
       ...expected,
-    })
-  })
-
-  it('maps a failed setup to its row', () => {
-    const setup = makeRequest({ kind: 'setup', status: 'failed', readyAt: null, expiresAt: null })
-
-    expect(mapDelayedGuardRequest(setup, { operation: 'create', resolveToken })).toMatchObject({
-      id: setup.safeTxHash,
-      status: 'failed',
-      step: 'request',
     })
   })
 

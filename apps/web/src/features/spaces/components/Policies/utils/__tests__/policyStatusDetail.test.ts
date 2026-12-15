@@ -37,6 +37,14 @@ describe('getPolicyStatusDetail', () => {
     expect(getPolicyStatusDetail(mockAllowlistChangePending())).toMatch(/^Applies in (1 day|23 hours 5[89] minutes) · /)
   })
 
+  it.each(['applied', 'cancelled'] as const)('should give a change that was %s no date to apply at', (closedAs) => {
+    const policy = mockAllowlistChangePending()
+
+    expect(
+      getPolicyStatusDetail({ ...policy, scheduledChange: { ...policy.scheduledChange!, closedAs } }),
+    ).toBeUndefined()
+  })
+
   it('should, when the allowlist blocks every token of a spending limit, name them all', () => {
     expect(getPolicyStatusDetail(mockBlockedSpendingLimit())).toBe(
       'The recipient allowlist blocks every token of this spending limit: UNKNOWN.',
