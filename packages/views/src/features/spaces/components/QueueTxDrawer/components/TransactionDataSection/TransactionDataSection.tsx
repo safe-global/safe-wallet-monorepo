@@ -29,7 +29,6 @@ const toItems = (fields: QueueTxDataField[], renderHexData?: RenderHexData) =>
       ),
   }))
 
-// Each hash shows in full with a copy control after it, like the Safe transaction details' Hashes view
 const toHashItems = (hashes: QueueTxDataField[], renderCopy?: RenderCopy) =>
   hashes.map(({ label, value }) => ({
     label,

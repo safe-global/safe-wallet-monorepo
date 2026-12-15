@@ -53,7 +53,6 @@ const longJson = JSON.stringify(
   2,
 )
 
-// Stands in for the app's copy button
 const renderCopy = () => (
   <Button variant="ghost" size="icon-xs" aria-label="Copy to clipboard">
     <Copy />

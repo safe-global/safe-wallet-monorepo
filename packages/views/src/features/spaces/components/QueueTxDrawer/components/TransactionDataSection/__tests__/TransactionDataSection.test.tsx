@@ -4,10 +4,10 @@ import { EXPANDED_SECTIONS, readyTechnical } from '../../../storyData'
 
 const json = JSON.stringify({ to: fakerChecksummedAddress(), nonce: 34 }, null, 2)
 const technical = { ...readyTechnical, json }
+const renderCopy = jest.fn((text: string) => <button aria-label="Copy to clipboard" data-text={text} />)
 
 describe('TransactionDataSection', () => {
   it('gives the JSON view a copy control for the whole JSON', async () => {
-    const renderCopy = jest.fn((text: string) => <button aria-label="Copy to clipboard" data-text={text} />)
     const { user } = renderWithUserEvent(
       <TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} renderCopy={renderCopy} />,
     )
@@ -30,7 +30,6 @@ describe('TransactionDataSection', () => {
   it('gives each hash a copy control that copies the full hash', async () => {
     const longHash = `0x${'ab'.repeat(80)}`
     const hashes = [...readyTechnical.hashes, { label: 'Long hash', value: longHash, mono: true }]
-    const renderCopy = jest.fn((text: string) => <button aria-label="Copy to clipboard" data-text={text} />)
     const { user } = renderWithUserEvent(
       <TransactionDataSection
         technical={{ ...technical, hashes }}
@@ -47,7 +46,6 @@ describe('TransactionDataSection', () => {
   })
 
   it('leaves the Data view without copy controls', () => {
-    const renderCopy = jest.fn((text: string) => <button aria-label="Copy to clipboard" data-text={text} />)
     renderWithUserEvent(
       <TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} renderCopy={renderCopy} />,
     )
