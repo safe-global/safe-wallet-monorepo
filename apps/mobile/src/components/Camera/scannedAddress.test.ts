@@ -23,6 +23,19 @@ describe('resolveScannedAddress', () => {
     })
   })
 
+  it('recognises an all-uppercase EIP-681 address and checksums it', () => {
+    expect(resolveScannedAddress(`ethereum:0x${VALID_ADDRESS.slice(2).toUpperCase()}@1`)).toEqual({
+      address: VALID_ADDRESS,
+      chainId: '1',
+    })
+  })
+
+  it('returns null for a mixed-case EIP-681 address with a wrong checksum', () => {
+    const wrongChecksum = VALID_ADDRESS.replace('d8dA', 'd8Da')
+
+    expect(resolveScannedAddress(`ethereum:${wrongChecksum}@1`)).toBeNull()
+  })
+
   it('recognises an EIP-681 address without a chain ID as having no network', () => {
     expect(resolveScannedAddress(`ethereum:${VALID_ADDRESS}`)).toEqual({ address: VALID_ADDRESS, chainId: undefined })
   })

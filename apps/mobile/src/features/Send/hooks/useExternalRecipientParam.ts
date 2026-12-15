@@ -18,7 +18,8 @@ export function useExternalRecipientParam(
   const activeChain = useAppSelector(selectActiveChain)
   const [externalAddress, setExternalAddress] = useState<string>()
   const [error, setError] = useState<string>()
-  const acceptedScan = useRef<string | undefined>(undefined)
+  const settledScan = useRef<string | undefined>(undefined)
+  const scan = scannedAddress && `${scanNonce}:${scannedAddress}`
   const chainId = activeChain?.chainId
   const shortName = activeChain?.shortName
   const chainName = activeChain?.chainName
@@ -28,8 +29,7 @@ export function useExternalRecipientParam(
   )
 
   useEffect(() => {
-    const scan = scannedAddress && `${scanNonce}:${scannedAddress}`
-    if (!scan || acceptedScan.current === scan) {
+    if (!scannedAddress || settledScan.current === scan) {
       return
     }
     const recipient = resolveScannedRecipient(scannedAddress, chain) ?? NOT_AN_ADDRESS
@@ -37,13 +37,16 @@ export function useExternalRecipientParam(
       setError(recipient.error)
       return
     }
-    acceptedScan.current = scan
+    settledScan.current = scan
     setError(undefined)
     setExternalAddress(recipient.address)
     onAccept(recipient.address)
-  }, [scannedAddress, scanNonce, chain, onAccept])
+  }, [scan, scannedAddress, chain, onAccept])
 
-  const clearError = useCallback(() => setError(undefined), [])
+  const clearError = useCallback(() => {
+    settledScan.current = scan
+    setError(undefined)
+  }, [scan])
 
   return { externalAddress, error, clearError }
 }

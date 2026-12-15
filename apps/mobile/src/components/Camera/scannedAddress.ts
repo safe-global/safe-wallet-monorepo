@@ -7,7 +7,7 @@ export type ScannedAddress = { address: string; prefix?: string; chainId?: strin
 // uses its own "Unrecognised QR code" message since it also accepts wc: URIs.
 export const INVALID_ADDRESS_MESSAGE = 'Not a valid address'
 
-// Plain EIP-681 address form only; often lowercase, so it is checksummed rather than checksum-checked.
+// Plain EIP-681 address form only; often single-case, so only a mixed-case address is checksum-checked.
 const EIP681_ADDRESS = /^ethereum:(?:pay-)?(0x[0-9a-f]{40})(?:@(\d+))?$/i
 
 const resolveEip681Address = (raw: string): ScannedAddress | null => {
@@ -16,7 +16,9 @@ const resolveEip681Address = (raw: string): ScannedAddress | null => {
     return null
   }
   const [, rawAddress, chainId] = match
-  const address = checksumAddress(rawAddress)
+  const hex = rawAddress.slice(2)
+  const hasNoChecksum = hex === hex.toLowerCase() || hex === hex.toUpperCase()
+  const address = hasNoChecksum ? checksumAddress(rawAddress) : rawAddress
   return isValidAddress(address) ? { address, chainId } : null
 }
 

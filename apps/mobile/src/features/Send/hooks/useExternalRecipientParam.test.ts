@@ -93,4 +93,16 @@ describe('useExternalRecipientParam', () => {
     expect(onAccept).toHaveBeenCalledWith(VALID_ADDRESS)
     expect(result.current.error).toBeUndefined()
   })
+  it('does not prefill a rejected address once the user has dismissed its error', () => {
+    mockActiveChain.mockReturnValue(undefined)
+    const onAccept = jest.fn()
+    const { result, rerender } = renderHook(() => useExternalRecipientParam(`eth:${VALID_ADDRESS}`, '1', onAccept))
+
+    act(() => result.current.clearError())
+    mockActiveChain.mockReturnValue({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' })
+    rerender({})
+
+    expect(onAccept).not.toHaveBeenCalled()
+    expect(result.current.error).toBeUndefined()
+  })
 })

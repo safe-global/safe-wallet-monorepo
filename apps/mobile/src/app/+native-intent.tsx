@@ -35,7 +35,7 @@ const isNonNavigationalDeepLink = (path: string): boolean => {
   return authority === '' || authority === 'wc' || firstSegment === 'wc'
 }
 
-// Steps after the recipient step trust their route params; a link may only start Send at the recipient.
+// Send steps after the recipient trust their params, so a link to any `token` or `amount` segment goes home.
 const sendFlowStepsAfterRecipient = new Set(['token', 'amount'])
 
 const stripQuery = (path: string): string => path.split(/[?#]/)[0]
