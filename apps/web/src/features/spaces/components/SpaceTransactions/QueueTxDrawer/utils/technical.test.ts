@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker'
 import type {
+  Erc20Token,
   MultisigExecutionDetails,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -167,14 +168,27 @@ describe('getTechnical', () => {
 
     const known = (address: string) => ({ value: address, name: faker.company.name(), logoUri: faker.image.url() })
 
-    it('names To, GasToken and RefundReceiver from the gateway address index', () => {
+    const tokenInfo = (address: string): Erc20Token => ({
+      address,
+      decimals: 18,
+      logoUri: faker.image.url(),
+      name: faker.finance.currencyName(),
+      symbol: faker.finance.currencyCode(),
+      type: 'ERC20',
+    })
+
+    it('names To, GasToken and RefundReceiver from the gateway address index first', () => {
       const to = known(fakerChecksummedAddress())
       const gasToken = known(fakerChecksummedAddress())
       const refundReceiver = known(fakerChecksummedAddress())
       const details = transactionDetailsBuilder()
         .with({
           detailedExecutionInfo: multisigExecutionDetailsBuilder()
-            .with({ gasToken: gasToken.value, refundReceiver: { value: refundReceiver.value } })
+            .with({
+              gasToken: gasToken.value,
+              gasTokenInfo: tokenInfo(gasToken.value),
+              refundReceiver: { value: refundReceiver.value, name: faker.person.fullName() },
+            })
             .build(),
           txData: transactionDataBuilder()
             .with({
@@ -234,11 +248,32 @@ describe('getTechnical', () => {
       })
     })
 
+    it("names GasToken after its token when the address index doesn't list it", () => {
+      const gasToken = fakerChecksummedAddress()
+      const gasTokenInfo = tokenInfo(gasToken)
+      const details = transactionDetailsBuilder()
+        .with({
+          detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ gasToken, gasTokenInfo }).build(),
+          txData: transactionDataBuilder().with({ addressInfoIndex: null }).build(),
+        })
+        .build()
+
+      expect(party(technical({ details }), 'GasToken')).toEqual({
+        address: gasToken,
+        name: gasTokenInfo.name,
+        logoUri: gasTokenInfo.logoUri,
+      })
+    })
+
     it('shows the zero address as an address, as for a GasToken paid in the native token', () => {
       const details = transactionDetailsBuilder()
         .with({
           detailedExecutionInfo: multisigExecutionDetailsBuilder()
-            .with({ gasToken: ZERO_ADDRESS, refundReceiver: { value: ZERO_ADDRESS } })
+            .with({
+              gasToken: ZERO_ADDRESS,
+              gasTokenInfo: { ...tokenInfo(ZERO_ADDRESS), type: 'NATIVE_TOKEN' },
+              refundReceiver: { value: ZERO_ADDRESS },
+            })
             .build(),
         })
         .build()

@@ -80,8 +80,10 @@ export type QueueTxSecurity = {
 
 export type QueueTxNote = { text: string; author?: string; date?: string }
 
-/** `hex` renders through the app's hex data view, with show more and copy */
-/** `party` marks an address, shown with its name, copy and explorer link */
+/**
+ * `hex` renders through the app's hex data view, with show more and copy.
+ * `party` marks an address, shown with its name, copy and explorer link.
+ */
 export type QueueTxDataField = { label: string; value: string; mono?: boolean; hex?: boolean; party?: QueueTxParty }
 
 export type QueueTxTechnical =

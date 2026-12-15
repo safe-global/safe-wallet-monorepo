@@ -9,6 +9,8 @@ import type {
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import type { SafeVersion } from '@safe-global/types-kit'
 import { getDomainHash, getSafeTxMessageHash } from '@safe-global/utils/utils/safe-hashes'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { isCustomTxInfo, isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
 import { toParty } from './format'
 
@@ -65,6 +67,12 @@ const getKnownAddresses = ({ txInfo, txData }: TransactionDetails): KnownAddress
   return { to: to ?? undefined, index }
 }
 
+// At the zero address gasTokenInfo is the native token, whose name would misname the address
+const getGasTokenInfo = ({ gasToken, gasTokenInfo }: MultisigExecutionDetails): AddressInfo | undefined =>
+  gasTokenInfo && !sameAddress(gasToken, ZERO_ADDRESS)
+    ? { value: gasToken, name: gasTokenInfo.name, logoUri: gasTokenInfo.logoUri }
+    : undefined
+
 const addressField = (label: string, address: string, known?: AddressInfo): QueueTxDataField => ({
   label,
   value: address,
@@ -90,7 +98,7 @@ const getDataFields = (
           { label: 'SafeTxGas', value: execution.safeTxGas, mono: true },
           { label: 'BaseGas', value: execution.baseGas, mono: true },
           { label: 'GasPrice', value: execution.gasPrice, mono: true },
-          addressField('GasToken', execution.gasToken, known.index[execution.gasToken]),
+          addressField('GasToken', execution.gasToken, known.index[execution.gasToken] ?? getGasTokenInfo(execution)),
           addressField(
             'RefundReceiver',
             execution.refundReceiver.value,
