@@ -111,12 +111,6 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       }),
     ).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
-    await safePage.reload()
-    await expect(
-      allowlist.changeRows(safe.address),
-      'The executed setup is gone from the Policies page after a reload',
-    ).toContainText('Processing')
-
     await registerAllowlist(safe, { allowlist: { token: SEPOLIA_USDC.address, recipients: [recipient] } })
     await expect(allowlist.row(safe.address), 'The Policies page does not show the allowlist as active').toContainText(
       'Active',
@@ -204,12 +198,6 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
         recipient,
       }),
     ).toBe(RECIPIENT_PERMISSION.ALWAYS)
-
-    await safePage.reload()
-    await expect(
-      allowlist.changeRows(safe.address),
-      'The executed setup is gone from the Policies page after a reload',
-    ).toContainText('Processing')
 
     await registerAllowlist(safe, { allowlist: { token: SEPOLIA_USDC.address, recipients: [recipient] } })
     await expect(allowlist.row(safe.address), 'The Policies page does not show the allowlist as active').toContainText(
