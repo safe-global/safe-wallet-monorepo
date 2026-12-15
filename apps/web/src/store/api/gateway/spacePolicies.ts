@@ -23,7 +23,8 @@ export type ConfigurationRequestDto = {
   /** The Safe transaction the request was stored for, which identifies it. */
   safeTxHash: string
   kind: 'request'
-  guard: string | null
+  /** The guard the request's own `requestConfiguration` call targets. */
+  guard: string
   root: string
   configurations: PolicyConfigurationDto[]
   status: ConfigurationRequestStatus

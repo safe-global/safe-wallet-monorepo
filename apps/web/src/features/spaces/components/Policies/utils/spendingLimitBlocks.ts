@@ -11,11 +11,17 @@ import {
   type SpendingLimitPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 
-/** The rules the guard enforces on a Safe now: the live allowlist, or none once an applied removal deleted them. */
+/**
+ * The rules the guard in the Safe's module slot enforces now: the live allowlist of that guard, or none once an applied
+ * removal deleted them.
+ */
 const findAllowlistInForce = (policies: readonly Policy[], safe: PolicySafe): AllowlistPolicy | undefined =>
   policies.find(
     (policy): policy is AllowlistPolicy & { status: 'active' } =>
-      isActiveAllowlistPolicy(policy) && !policy.scheduledChange && isSamePolicySafe(policy.safe, safe),
+      isActiveAllowlistPolicy(policy) &&
+      !policy.scheduledChange &&
+      policy.spendingLimitsCovered &&
+      isSamePolicySafe(policy.safe, safe),
   )
 
 /** The tokens of a spending limit that are not tokens of the allowlist, which its guard refuses to let a spender send. */

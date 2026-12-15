@@ -3,7 +3,6 @@ import { AbiCoder, getAddress } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { ConfigurationRequestDto } from '@/store/api/gateway/spacePolicies'
-import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getApplyAllowlistRequest, mapDelayedGuardRequest } from '../mapDelayedGuardRequests'
 import {
@@ -48,7 +47,6 @@ const makeRequest = (overrides: Partial<ConfigurationRequestDto> = {}): Configur
 const queuedRequest = (overrides: Partial<ConfigurationRequestDto> = {}): ConfigurationRequestDto =>
   makeRequest({
     status: 'queued',
-    guard: null,
     requestedAt: null,
     readyAt: null,
     expiresAt: null,
@@ -315,18 +313,12 @@ describe('mapDelayedGuardRequest', () => {
     })
   })
 
-  it("should, before a request executes on a guard, enforce it with the chain's guard", () => {
+  it('should, before a request executes, enforce it with the guard its own requestConfiguration call targets', () => {
     const request = queuedRequest()
 
     expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toMatchObject({
-      enforcement: { via: 'guard', guardAddress: getPolicyGuardAddress(request.safe.chainId) },
+      enforcement: { via: 'guard', guardAddress: request.guard },
     })
-  })
-
-  it('skips a queued request on a chain with no guard deployed', () => {
-    const request = queuedRequest({ safe: { chainId: '999999999', address: faker.finance.ethereumAddress() } })
-
-    expect(mapDelayedGuardRequest(request, { operation: 'create', resolveToken })).toBeUndefined()
   })
 })
 
@@ -340,9 +332,5 @@ describe('getApplyAllowlistRequest', () => {
       guardAddress: request.guard,
       configurations: request.configurations,
     })
-  })
-
-  it('returns nothing before the request executes on a guard', () => {
-    expect(getApplyAllowlistRequest(queuedRequest())).toBeUndefined()
   })
 })

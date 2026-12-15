@@ -65,7 +65,7 @@ describe('spacePoliciesGetConfigurationRequestsV1', () => {
         safe: { chainId: '11155111', address: fakerChecksummedAddress() },
         safeTxHash,
         kind: 'request',
-        guard: null,
+        guard: fakerChecksummedAddress(),
         root: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
         configurations: [],
         status: 'queued',

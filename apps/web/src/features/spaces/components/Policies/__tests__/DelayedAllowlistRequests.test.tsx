@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
-import { mockErc20TransferDto } from '../mocks/activePolicies'
+import { mockErc20TransferDto, onPolicyGuard } from '../mocks/activePolicies'
 import {
   buildAllowlistWorkspace,
   configurationRequestOn,
@@ -64,10 +64,13 @@ const openRowWithStatus = async (
 }
 
 const liveAllowlistDto = (workspace: AllowlistWorkspace, recipient: string) =>
-  mockErc20TransferDto({
-    safe: { chainId: workspace.safe.chainId, address: workspace.safe.address.value },
-    data: { tokenAddress: fakerChecksummedAddress(), recipients: [{ account: recipient, permission: 'ALWAYS' }] },
-  })
+  onPolicyGuard(
+    mockErc20TransferDto({
+      safe: { chainId: workspace.safe.chainId, address: workspace.safe.address.value },
+      data: { tokenAddress: fakerChecksummedAddress(), recipients: [{ account: recipient, permission: 'ALWAYS' }] },
+    }),
+    workspace.guardAddress,
+  )
 
 describe('Policies page with delayed allowlist requests', () => {
   let workspace: AllowlistWorkspace

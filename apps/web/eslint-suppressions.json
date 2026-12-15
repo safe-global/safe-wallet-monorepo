@@ -2373,11 +2373,6 @@
       "count": 2
     }
   },
-  "src/features/spaces/components/Policies/utils/mapAllowlists.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/features/spaces/components/Policies/utils/mapDelayedGuardRequests.ts": {
     "complexity": {
       "count": 3

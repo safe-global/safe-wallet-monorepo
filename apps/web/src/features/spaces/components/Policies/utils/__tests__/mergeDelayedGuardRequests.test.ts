@@ -1,7 +1,11 @@
 import { faker } from '@faker-js/faker'
 import { AbiCoder, getAddress } from 'ethers'
 import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
+import type {
+  PolicyEnforcement,
+  PolicySafe,
+  PolicyTokenInfo,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
@@ -26,12 +30,14 @@ const resolveToken = (_: string, address: string): PolicyTokenInfo => ({
   logoUri: null,
 })
 
+/** A request on the guard of `row`, so it changes that guard's allowlist. */
 const makeRequest = (
-  safe: { chainId: string; address: string },
+  { safe, enforcement }: { safe: PolicySafe; enforcement?: PolicyEnforcement },
   overrides: Partial<ConfigurationRequestDto> = {},
 ): ConfigurationRequestDto =>
   mockConfigurationRequest({
     safe,
+    ...(enforcement?.via === 'guard' && { guard: enforcement.guardAddress }),
     configurations: [
       {
         target: faker.finance.ethereumAddress(),
@@ -66,7 +72,7 @@ describe('mergeDelayedGuardRequests', () => {
     const live = mockActiveAllowlist()
     const recipient = faker.finance.ethereumAddress()
     const token = faker.finance.ethereumAddress()
-    const request = makeRequest(live.safe, {
+    const request = makeRequest(live, {
       configurations: [
         {
           target: token,
@@ -105,7 +111,7 @@ describe('mergeDelayedGuardRequests', () => {
 
   it("should, when a waiting request binds the Safe's setGuard, show the removal on a row of its own that leaves no entry of the live ones", () => {
     const live = mockActiveAllowlist()
-    const request = makeRequest(live.safe, {
+    const request = makeRequest(live, {
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
     })
 
@@ -130,7 +136,7 @@ describe('mergeDelayedGuardRequests', () => {
 
   it('should, when a removal is still in signing, show it as a queued request on a row of its own that leaves no entry of the live ones', () => {
     const live = mockActiveAllowlist()
-    const request = makeRequest(live.safe, {
+    const request = makeRequest(live, {
       ...queued(),
       configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
     })
@@ -160,7 +166,7 @@ describe('mergeDelayedGuardRequests', () => {
         { tokenAddress: ZERO_ADDRESS, recipients: [faker.finance.ethereumAddress()] },
       ],
     })
-    const request = makeRequest(live.safe, { configurations })
+    const request = makeRequest(live, { configurations })
 
     const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveToken)
 
@@ -176,9 +182,26 @@ describe('mergeDelayedGuardRequests', () => {
     expect(applyRequests.get(request.safeTxHash)?.configurations).toEqual(configurations)
   })
 
+  it('should, when a request is on another guard of the Safe, add it as a first allowlist after the rows, apart from the live one', () => {
+    const live = mockActiveAllowlist()
+    const request = makeRequest({ safe: live.safe })
+
+    const { policies } = mergeDelayedGuardRequests([request], [live], resolveToken)
+
+    expect(policies).toEqual([
+      live,
+      expect.objectContaining({
+        id: request.safeTxHash,
+        enforcement: { via: 'guard', guardAddress: request.guard },
+        scheduledChange: expect.objectContaining({ operation: 'create' }),
+      }),
+    ])
+    expect(policies[1].data).not.toHaveProperty('baseline')
+  })
+
   it('should, when the Safe has no live allowlist, add a first allowlist as a row of its own', () => {
     const safe = { chainId: '11155111', address: faker.finance.ethereumAddress() }
-    const request = makeRequest(safe)
+    const request = makeRequest({ safe })
 
     const { policies, applyRequests } = mergeDelayedGuardRequests([request], [], resolveToken)
 
@@ -195,7 +218,7 @@ describe('mergeDelayedGuardRequests', () => {
 
   it('should, when the applied removal waits for its guard removal, add a new request as a first allowlist on a row of its own', () => {
     const awaiting = mockAllowlistAwaitingGuardRemoval()
-    const request = makeRequest(awaiting.safe)
+    const request = makeRequest(awaiting)
 
     const { policies } = mergeDelayedGuardRequests([request], [awaiting], resolveToken)
 
@@ -210,8 +233,8 @@ describe('mergeDelayedGuardRequests', () => {
 
   it('should, when an expired request and a new one in signing wait on the same Safe, list each on a row of its own', () => {
     const live = mockActiveAllowlist()
-    const expired = makeRequest(live.safe, { status: 'expired', readyAt: 1_700_000_000, expiresAt: 1_700_604_800 })
-    const requestedAgain = makeRequest(live.safe, queued())
+    const expired = makeRequest(live, { status: 'expired', readyAt: 1_700_000_000, expiresAt: 1_700_604_800 })
+    const requestedAgain = makeRequest(live, queued())
 
     const { policies } = mergeDelayedGuardRequests([expired, requestedAgain], [live], resolveToken)
 
@@ -230,7 +253,7 @@ describe('mergeDelayedGuardRequests', () => {
   it('should, when a queued update unbinds a token of the live allowlist, leave it out of the entries and keep it in the baseline', () => {
     const live = mockActiveAllowlist()
     const [usdc, usdt] = live.data.entries
-    const request = makeRequest(live.safe, {
+    const request = makeRequest(live, {
       ...queued(),
       configurations: [
         {
@@ -268,7 +291,7 @@ describe('mergeDelayedGuardRequests', () => {
 
   it('should, when the Safe has a live allowlist, show a queued apply as a pending update on the row of its request', () => {
     const live = mockActiveAllowlist()
-    const request = makeRequest(live.safe, {
+    const request = makeRequest(live, {
       status: 'ready',
       transactions: { request: mockExecutedTransaction(), apply: [mockLinkedTransaction()], cancel: [] },
     })
@@ -288,12 +311,12 @@ describe('mergeDelayedGuardRequests', () => {
 
   it('should date each request of a Safe from its own fields, not from another request of that Safe', () => {
     const live = mockActiveAllowlist()
-    const first = makeRequest(live.safe, {
+    const first = makeRequest(live, {
       requestedAt: 1_799_000_000,
       readyAt: 1_799_086_400,
       expiresAt: 1_799_691_200,
     })
-    const second = makeRequest(live.safe, {
+    const second = makeRequest(live, {
       requestedAt: 1_799_500_000,
       readyAt: 1_799_586_400,
       expiresAt: 1_800_191_200,

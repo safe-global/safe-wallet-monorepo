@@ -5,7 +5,6 @@ import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GEN
 import type { ConfigurationRequestDto, LinkedTransactionDto } from '@/store/api/gateway/spacePolicies'
 import {
   isActiveAllowlistPolicy,
-  isSamePolicySafe,
   type AllowlistEntry,
   type AllowlistPolicyData,
   type AllowlistScheduledChange,
@@ -16,7 +15,6 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
 import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
-import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
@@ -24,6 +22,7 @@ import {
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
+import { isSameAllowlistGuard } from './mapAllowlists'
 
 type MapOptions = {
   /** `update` when the Safe already enforces an allowlist, so the request changes it; `remove` when it deletes it. */
@@ -80,16 +79,12 @@ export const mapDelayedGuardRequest = (
   dto: ConfigurationRequestDto,
   { operation, resolveToken }: MapOptions,
 ): ActiveAllowlistPolicy | PendingAllowlistPolicy | undefined => {
-  // CGW names the guard once the request executes on it; until then it can only be the chain's.
-  const guardAddress = dto.guard ?? getPolicyGuardAddress(dto.safe.chainId)
-  if (!guardAddress) return undefined
-
   const id = dto.safeTxHash
   const base = {
     id,
     type: 'allowlist',
     safe: dto.safe,
-    enforcement: { via: 'guard', guardAddress },
+    enforcement: { via: 'guard', guardAddress: dto.guard },
     enabled: true,
     data: toAllowlistData(dto.configurations, dto.safe.address, resolveToken),
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
@@ -159,16 +154,13 @@ export const mapDelayedGuardRequest = (
   }
 }
 
-/** What the apply flow needs to replay the request, once it is requested on a guard. */
-export const getApplyAllowlistRequest = (dto: ConfigurationRequestDto): ApplyAllowlistFlowData | undefined =>
-  dto.guard
-    ? {
-        chainId: dto.safe.chainId,
-        safeAddress: dto.safe.address,
-        guardAddress: dto.guard,
-        configurations: dto.configurations,
-      }
-    : undefined
+/** What the apply flow needs to replay the request on its guard. */
+export const getApplyAllowlistRequest = (dto: ConfigurationRequestDto): ApplyAllowlistFlowData => ({
+  chainId: dto.safe.chainId,
+  safeAddress: dto.safe.address,
+  guardAddress: dto.guard,
+  configurations: dto.configurations,
+})
 
 export type MergedDelayedGuardRequests = {
   /** The active rows, each live allowlist followed by the rows of the requests to change it, then the other requests. */
@@ -187,9 +179,10 @@ export const mergeDelayedGuardRequests = (
   const applyRequests = new Map<string, ApplyAllowlistFlowData>()
 
   for (const dto of dtos) {
+    const slot = { safe: dto.safe, enforcement: { via: 'guard', guardAddress: dto.guard } } as const
     const allowlist = active.find(
       (policy): policy is ActiveAllowlistPolicy =>
-        isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
+        isActiveAllowlistPolicy(policy) && isSameAllowlistGuard(policy, slot),
     )
     // An applied removal left no rule in force to change.
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
@@ -215,8 +208,7 @@ export const mergeDelayedGuardRequests = (
     if (live) requestRows.set(live.id, [...(requestRows.get(live.id) ?? []), shown])
     else added.push(shown)
 
-    const request = getApplyAllowlistRequest(dto)
-    if (request) applyRequests.set(shown.id, request)
+    applyRequests.set(shown.id, getApplyAllowlistRequest(dto))
   }
 
   return {

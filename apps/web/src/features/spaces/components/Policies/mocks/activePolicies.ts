@@ -51,9 +51,12 @@ export const mockProposerDto = (overrides: Partial<ActivePolicyDto> = {}): Activ
   ...overrides,
 })
 
+/** The guard the mock policies are enforced by. */
+export const MOCK_POLICY_GUARD = '0x5202B1ebE100812437d47eae769e155945fbba6a'
+
 const POLICY_CONTRACTS = {
   policyContract: '0x25DDa3b8974a10E93ca188F9C149A42F938Bd187',
-  safePolicyGuard: '0x5202B1ebE100812437d47eae769e155945fbba6a',
+  safePolicyGuard: MOCK_POLICY_GUARD,
 }
 
 const GUARD_SLOTS = { transactionGuard: POLICY_CONTRACTS, moduleGuard: POLICY_CONTRACTS }
@@ -119,6 +122,12 @@ export const MODULE_GUARD_ONLY: GuardSlotsDto = { moduleGuard: POLICY_CONTRACTS 
 
 const withGuards = (dto: ActivePolicyDto, guards: GuardSlotsDto): ActivePolicyDto =>
   dto.enforcement.via === 'guard' ? { ...dto, enforcement: { ...dto.enforcement, guards } } : dto
+
+/** `dto` enforced by `safePolicyGuard` in both slots. */
+export const onPolicyGuard = (dto: ActivePolicyDto, safePolicyGuard: string): ActivePolicyDto => {
+  const contracts = { ...POLICY_CONTRACTS, safePolicyGuard }
+  return withGuards(dto, { transactionGuard: contracts, moduleGuard: contracts })
+}
 
 /** The treasury's allowlist: USDC and USDT, plus two ETH recipients. */
 export const mockTreasuryAllowlistDtos = (guards: GuardSlotsDto = GUARD_SLOTS): ActivePolicyDto[] =>
