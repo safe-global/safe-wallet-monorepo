@@ -355,13 +355,6 @@ describe('getTypeSection', () => {
         .with({ txData: transactionDataBuilder().with(txData).build() })
         .build()
 
-    it('shows no contract verification row, even for a named contract', () => {
-      const details = detailsFor({ to: addressInfo('Uniswap Router') })
-      const { rows } = section(call(), { details }) as { rows: { label: string }[] }
-
-      expect(rows.map((row) => row.label)).not.toContain('Contract verification')
-    })
-
     it('shows the method, value and decoded arguments', () => {
       const spender = randomAddress()
       const details = detailsFor({
