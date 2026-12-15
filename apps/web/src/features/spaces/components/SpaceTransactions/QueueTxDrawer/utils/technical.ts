@@ -67,11 +67,8 @@ const getKnownAddresses = ({ txInfo, txData }: TransactionDetails): KnownAddress
   return { to: to ?? undefined, index }
 }
 
-// At the zero address gasTokenInfo is the native token, whose name would misname the address
 const getGasTokenInfo = ({ gasToken, gasTokenInfo }: MultisigExecutionDetails): AddressInfo | undefined =>
-  gasTokenInfo && !sameAddress(gasToken, ZERO_ADDRESS)
-    ? { value: gasToken, name: gasTokenInfo.name, logoUri: gasTokenInfo.logoUri }
-    : undefined
+  gasTokenInfo ? { value: gasToken, name: gasTokenInfo.name, logoUri: gasTokenInfo.logoUri } : undefined
 
 const addressField = (label: string, address: string, known?: AddressInfo): QueueTxDataField => ({
   label,
@@ -79,6 +76,10 @@ const addressField = (label: string, address: string, known?: AddressInfo): Queu
   mono: true,
   party: address ? toParty({ ...known, value: address }) : undefined,
 })
+
+// A zero GasToken or RefundReceiver means "none": nothing to copy, open or save
+const optionalAddressField = (label: string, address: string, known?: AddressInfo): QueueTxDataField =>
+  sameAddress(address, ZERO_ADDRESS) ? { label, value: address, mono: true } : addressField(label, address, known)
 
 const getDataFields = (
   call: CallFields,
@@ -98,8 +99,12 @@ const getDataFields = (
           { label: 'SafeTxGas', value: execution.safeTxGas, mono: true },
           { label: 'BaseGas', value: execution.baseGas, mono: true },
           { label: 'GasPrice', value: execution.gasPrice, mono: true },
-          addressField('GasToken', execution.gasToken, known.index[execution.gasToken] ?? getGasTokenInfo(execution)),
-          addressField(
+          optionalAddressField(
+            'GasToken',
+            execution.gasToken,
+            known.index[execution.gasToken] ?? getGasTokenInfo(execution),
+          ),
+          optionalAddressField(
             'RefundReceiver',
             execution.refundReceiver.value,
             known.index[execution.refundReceiver.value] ?? execution.refundReceiver,

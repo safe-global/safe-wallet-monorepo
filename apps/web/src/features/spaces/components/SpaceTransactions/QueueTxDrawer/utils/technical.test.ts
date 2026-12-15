@@ -62,6 +62,7 @@ describe('getTechnical', () => {
         safeTxGas: '0',
         baseGas: '0',
         gasPrice: '0',
+        gasToken: ZERO_ADDRESS,
         refundReceiver: { value: randomAddress() },
         confirmations: [
           multisigConfirmationBuilder().with({ signer, signature }).build(),
@@ -99,7 +100,7 @@ describe('getTechnical', () => {
         { label: 'SafeTxGas', value: '0', mono: true },
         { label: 'BaseGas', value: '0', mono: true },
         { label: 'GasPrice', value: '0', mono: true },
-        { label: 'GasToken', value: execution.gasToken, mono: true, party: { address: execution.gasToken } },
+        { label: 'GasToken', value: ZERO_ADDRESS, mono: true },
         {
           label: 'RefundReceiver',
           value: execution.refundReceiver.value,
@@ -265,7 +266,7 @@ describe('getTechnical', () => {
       })
     })
 
-    it('shows the zero address as an address, as for a GasToken paid in the native token', () => {
+    it('shows a zero GasToken and RefundReceiver as plain text, even with native gasTokenInfo', () => {
       const details = transactionDetailsBuilder()
         .with({
           detailedExecutionInfo: multisigExecutionDetailsBuilder()
@@ -280,8 +281,10 @@ describe('getTechnical', () => {
 
       const result = technical({ details })
 
-      expect(party(result, 'GasToken')).toEqual({ address: ZERO_ADDRESS })
-      expect(party(result, 'RefundReceiver')).toEqual({ address: ZERO_ADDRESS })
+      expect(field(result, 'GasToken')).toBe(ZERO_ADDRESS)
+      expect(party(result, 'GasToken')).toBeUndefined()
+      expect(field(result, 'RefundReceiver')).toBe(ZERO_ADDRESS)
+      expect(party(result, 'RefundReceiver')).toBeUndefined()
     })
 
     it('keeps To as text when there is no transaction data', () => {
