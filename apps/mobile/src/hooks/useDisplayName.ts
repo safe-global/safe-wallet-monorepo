@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useAppSelector } from '../store/hooks'
-import { selectContactByAddress } from '../store/addressBookSlice'
+import { selectContactOnActiveSafeChain } from '../store/addressBookSlice'
 import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 export interface UseDisplayNameOptions {
@@ -31,7 +31,7 @@ export interface UseDisplayNameResult {
 
 /**
  * Custom hook to resolve display names for addresses with the following priority:
- * 1. Address book name (local contacts)
+ * 1. Address book name (local contacts saved for the active Safe's chain)
  * 2. CGW provided name (from AddressInfo)
  * 3. null (fallback to address display)
  */
@@ -44,8 +44,7 @@ export const useDisplayName = ({ value }: UseDisplayNameOptions): UseDisplayName
     return value.value
   }, [value])
 
-  // Get contact from address book
-  const contact = useAppSelector(selectContactByAddress(address))
+  const contact = useAppSelector(selectContactOnActiveSafeChain(address))
 
   // Determine the display name with priority and source tracking
   const result = useMemo((): Omit<UseDisplayNameResult, 'address'> => {

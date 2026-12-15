@@ -1,17 +1,21 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useState } from 'react'
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native'
 import { Text, View, getTokenValue } from 'tamagui'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SafeButton } from '@/src/components/SafeButton'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
+import { Alert } from '@/src/components/Alert'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { RecipientInput } from './components/RecipientInput'
 import { RecipientSections } from './components/RecipientSections'
 import { AddToAddressBookModal } from './components/AddToAddressBookModal'
 import { SuspiciousAddressComparison } from './components/SuspiciousAddressComparison'
 import { KnownOtherChainWarning } from './components/KnownOtherChainWarning'
+import { ExternalRecipientSheet } from './components/ExternalRecipientSheet'
 import { useRecipientValidation } from './hooks/useRecipientValidation'
 import { useRecipientSearch } from './hooks/useRecipientSearch'
+import { useExternalRecipientParam } from './hooks/useExternalRecipientParam'
 import { useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { selectChainById } from '@/src/store/chains'
@@ -49,6 +53,11 @@ function IconRow({
   )
 }
 
+interface PendingRecipient {
+  address: string
+  name?: string
+}
+
 export function SelectRecipientContainer() {
   const router = useRouter()
   const { bottom } = useSafeAreaInsets()
@@ -57,23 +66,21 @@ export function SelectRecipientContainer() {
   const chain = useAppSelector((state) => selectChainById(state, activeSafe.chainId))
   const chainName = chain?.chainName ?? 'this network'
   const [address, setAddress] = useState('')
-  const [recipientName, setRecipientName] = useState<string>()
   const [showAddContact, setShowAddContact] = useState(false)
-
-  useEffect(() => {
-    if (scannedAddress) {
-      setAddress(scannedAddress)
-      setRecipientName(undefined)
-    }
-  }, [scannedAddress, scanNonce])
+  const [pendingConfirmation, setPendingConfirmation] = useState<PendingRecipient>()
+  const externalRecipient = useExternalRecipientParam(scannedAddress, scanNonce, setAddress)
+  const { clearError: clearExternalRecipientError } = externalRecipient
 
   const validation = useRecipientValidation(address)
   const searchResults = useRecipientSearch(address)
 
-  const handleAddressChange = useCallback((text: string) => {
-    setAddress(text)
-    setRecipientName(undefined)
-  }, [])
+  const handleAddressChange = useCallback(
+    (text: string) => {
+      setAddress(text)
+      clearExternalRecipientError()
+    },
+    [clearExternalRecipientError],
+  )
 
   const handleSelect = useCallback(
     (selectedAddress: string, name?: string) => {
@@ -88,43 +95,41 @@ export function SelectRecipientContainer() {
     [router],
   )
 
+  const proceedWithRecipient = useCallback(
+    (selectedAddress: string, name?: string) => {
+      if (sameAddress(selectedAddress, externalRecipient.externalAddress)) {
+        setPendingConfirmation({ address: selectedAddress, name })
+        return
+      }
+      handleSelect(selectedAddress, name)
+    },
+    [externalRecipient.externalAddress, handleSelect],
+  )
+
   const handleClear = useCallback(() => {
     setAddress('')
-    setRecipientName(undefined)
-  }, [])
+    clearExternalRecipientError()
+  }, [clearExternalRecipientError])
 
   const handleQrPress = useCallback(() => {
     router.push('/(send)/scan-qr')
   }, [router])
 
-  const displayName = recipientName ?? validation.contactName
+  const displayName = validation.state === 'known' ? validation.contactName : undefined
 
   const handleContinue = useCallback(() => {
     if (!validation.canContinue) {
       return
     }
 
-    router.push({
-      pathname: '/(send)/token',
-      params: {
-        recipientAddress: address.trim(),
-        ...(displayName ? { recipientName: displayName } : {}),
-      },
-    })
-  }, [address, displayName, validation.canContinue, router])
+    proceedWithRecipient(address.trim(), displayName)
+  }, [address, displayName, validation.canContinue, proceedWithRecipient])
 
-  const handleSuspiciousSelect = useCallback(
-    (selectedAddress: string, name?: string) => {
-      router.push({
-        pathname: '/(send)/token',
-        params: {
-          recipientAddress: selectedAddress.trim(),
-          ...(name ? { recipientName: name } : {}),
-        },
-      })
-    },
-    [router],
-  )
+  const handleConfirmExternalRecipient = useCallback(() => {
+    if (pendingConfirmation) {
+      handleSelect(pendingConfirmation.address, pendingConfirmation.name)
+    }
+  }, [pendingConfirmation, handleSelect])
 
   const handleContactSaved = useCallback(() => {
     setShowAddContact(false)
@@ -153,10 +158,14 @@ export function SelectRecipientContainer() {
               suspiciousAddress={address}
               knownAddress={validation.suspiciousMatch.knownAddress}
               knownName={validation.suspiciousMatch.knownName}
-              onSelect={handleSuspiciousSelect}
+              onSelect={proceedWithRecipient}
             />
           ) : (
             <View gap="$2">
+              {externalRecipient.error && (
+                <Alert type="error" message={externalRecipient.error} testID="external-recipient-error" />
+              )}
+
               <RecipientInput
                 value={address}
                 onChangeText={handleAddressChange}
@@ -208,6 +217,17 @@ export function SelectRecipientContainer() {
           </View>
         )}
       </View>
+
+      {pendingConfirmation && (
+        <ExternalRecipientSheet
+          address={pendingConfirmation.address}
+          name={pendingConfirmation.name}
+          chainName={chainName}
+          chainLogoUri={chain?.chainLogoUri}
+          onConfirm={handleConfirmExternalRecipient}
+          onDismiss={() => setPendingConfirmation(undefined)}
+        />
+      )}
 
       <AddToAddressBookModal
         visible={showAddContact}

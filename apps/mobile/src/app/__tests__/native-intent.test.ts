@@ -1,4 +1,5 @@
 import { redirectSystemPath } from '../+native-intent'
+import { createProtectedRouteAttemptEvent } from '@/src/services/analytics/events/nativeIntent'
 
 jest.mock('@/src/services/analytics', () => ({ trackEvent: jest.fn() }))
 jest.mock('@/src/services/analytics/events/nativeIntent', () => ({
@@ -58,6 +59,35 @@ describe('redirectSystemPath', () => {
 
   it('redirects protected routes to home', () => {
     expect(redirectSystemPath({ path: '/sign-transaction', initial: false })).toBe('/')
+  })
+
+  it.each([
+    'safe://token?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045&recipientName=Alice',
+    'safe://amount?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045&tokenAddress=0x0',
+    'safe://(send)/amount?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+    'https://app.safe.global/token?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+    '/(send)/token?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+  ])('redirects a link into a Send step after the recipient step to home: %s', (path) => {
+    expect(redirectSystemPath({ path, initial: false })).toBe('/')
+  })
+
+  it('reports a blocked Send step link without its query parameters', () => {
+    redirectSystemPath({
+      path: 'safe://token?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+      initial: false,
+    })
+
+    expect(createProtectedRouteAttemptEvent).toHaveBeenCalledWith('safe://token')
+  })
+
+  it('lets a link open the Send recipient step so it goes through the recipient checks', () => {
+    const path = 'safe://recipient?scannedAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'
+    expect(redirectSystemPath({ path, initial: false })).toBe(path)
+  })
+
+  it('does not block a route whose query merely mentions a token', () => {
+    const path = 'safe://manage-tokens-sheet?filter=token'
+    expect(redirectSystemPath({ path, initial: false })).toBe(path)
   })
 
   it('passes through a regular route unchanged', () => {

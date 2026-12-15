@@ -15,4 +15,23 @@ describe('resolveScannedAddress', () => {
     expect(resolveScannedAddress('https://example.com')).toBeNull()
     expect(resolveScannedAddress('wc:topic@2?relay-protocol=irn')).toBeNull()
   })
+
+  it('recognises an EIP-681 address with a chain ID and checksums it', () => {
+    expect(resolveScannedAddress(`ethereum:${VALID_ADDRESS.toLowerCase()}@100`)).toEqual({
+      address: VALID_ADDRESS,
+      chainId: '100',
+    })
+  })
+
+  it('recognises an EIP-681 address without a chain ID as having no network', () => {
+    expect(resolveScannedAddress(`ethereum:${VALID_ADDRESS}`)).toEqual({ address: VALID_ADDRESS, chainId: undefined })
+  })
+
+  it('recognises an EIP-681 pay- address', () => {
+    expect(resolveScannedAddress(`ethereum:pay-${VALID_ADDRESS}@1`)).toEqual({ address: VALID_ADDRESS, chainId: '1' })
+  })
+
+  it('returns null for an EIP-681 function call', () => {
+    expect(resolveScannedAddress(`ethereum:${VALID_ADDRESS}@1/transfer?address=${VALID_ADDRESS}`)).toBeNull()
+  })
 })

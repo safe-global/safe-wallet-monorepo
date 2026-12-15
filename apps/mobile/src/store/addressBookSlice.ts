@@ -107,6 +107,19 @@ export const selectAllContacts = createSelector(selectAddressBookState, (address
 export const selectContactByAddress = (address: string) =>
   createSelector(selectAddressBookState, (addressBook): Contact | null => addressBook.contacts[address] || null)
 
+// A contact saved without networks applies to every network.
+export const isContactOnChain = (contact: Contact, chainId: string | undefined): boolean =>
+  contact.chainIds.length === 0 || (!!chainId && contact.chainIds.includes(chainId))
+
+export const selectContactOnActiveSafeChain = (address: string) =>
+  createSelector(
+    [selectAddressBookState, (state: RootState) => state.activeSafe?.chainId],
+    (addressBook, chainId): Contact | null => {
+      const contact = addressBook.contacts[address]
+      return contact && isContactOnChain(contact, chainId) ? contact : null
+    },
+  )
+
 export const selectTotalContactCount = (state: RootState) => Object.keys(state.addressBook.contacts).length
 
 export default addressBookSlice.reducer
