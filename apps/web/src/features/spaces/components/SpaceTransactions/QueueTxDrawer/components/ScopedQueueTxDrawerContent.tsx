@@ -24,6 +24,7 @@ import { getDrawerLink } from '../utils/link'
 import { getNotify, withNotify } from '../utils/notify'
 import { getHypernativeCheck, getSecurityVerdict, type CheckState } from '../utils/security'
 import DrawerHypernative from './DrawerHypernative'
+import { getNestedTxSlot } from './DrawerNestedTx'
 import DrawerParty from './DrawerParty'
 import DrawerPrimaryAction from './DrawerPrimaryAction'
 import DrawerSimulation from './DrawerSimulation'
@@ -121,6 +122,7 @@ const ScopedQueueTxDrawerContent = ({
       renderHexData={renderHexData}
       slots={{
         typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
+        nested: getNestedTxSlot(tx, details, !!model.detailsError),
         security: {
           hypernative:
             showHypernative && safeTxHash ? (

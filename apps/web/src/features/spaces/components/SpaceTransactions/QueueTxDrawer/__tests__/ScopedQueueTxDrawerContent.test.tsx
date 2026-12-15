@@ -1,10 +1,16 @@
+import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
+import { Safe__factory } from '@safe-global/utils/types/contracts'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { act, render, screen, waitFor, within } from '@/tests/test-utils'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
 import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
-import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import {
+  multisigExecutionDetailsBuilder,
+  transactionDataBuilder,
+  transactionDetailsBuilder,
+} from '@/tests/builders/transactionDetails'
 import { PendingStatus } from '@/store/pendingTxsSlice'
 import { Severity, StatusGroup, type ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
@@ -72,6 +78,9 @@ jest.mock('../../QueueTxDetails', () => ({
     TypeIcon: () => <svg data-testid="type-icon" />,
     Summary: () => <span>approve</span>,
   },
+}))
+jest.mock('@/components/transactions/TxDetails/TxData/NestedTransaction/OnChainConfirmation', () => ({
+  OnChainConfirmation: () => <span>Approved child transaction</span>,
 }))
 jest.mock('../components/DrawerPrimaryAction', () => ({
   __esModule: true,
@@ -303,5 +312,37 @@ describe('ScopedQueueTxDrawerContent', () => {
     await waitFor(() => expect(screen.queryByText("Some details couldn't load")).not.toBeInTheDocument())
     await act(() => Promise.resolve())
     expect(screen.queryByTestId('queue-tx-security-banner')).not.toBeInTheDocument()
+  })
+
+  describe('nested Safe approval', () => {
+    const approveHashEntry = () =>
+      queueTxEntry(txAtNonce(SAFE_NONCE, { txInfo: customTxInfo({ methodName: 'approveHash', dataSize: '36' }) }), {
+        chainId: CHAIN_ID,
+        nextNonce: SAFE_NONCE,
+        status: 'sign',
+      })
+
+    it('shows the original transaction the hash approves once the details load', async () => {
+      const entry = approveHashEntry()
+      const hexData = Safe__factory.createInterface().encodeFunctionData('approveHash', [
+        faker.string.hexadecimal({ length: 64 }),
+      ])
+      const details = transactionDetailsBuilder()
+        .with({ txId: entry.item.transaction.id, txData: transactionDataBuilder().with({ hexData }).build() })
+        .build()
+      server.use(http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)))
+      renderContent(entry, [entry])
+
+      expect(await screen.findByText('Approved child transaction')).toBeVisible()
+      expect(screen.getByRole('button', { name: /^Original transaction/ })).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('leaves the original transaction out when the details failed to load', async () => {
+      const entry = approveHashEntry()
+      renderContent(entry, [entry])
+
+      expect(await screen.findByText("Some details couldn't load")).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Original transaction/ })).not.toBeInTheDocument()
+    })
   })
 })
