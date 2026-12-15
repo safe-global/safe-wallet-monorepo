@@ -7,6 +7,9 @@ export enum TypeSectionKind {
   CONTRACT_CALL = 'contractCall',
 }
 
+/** A token or native transfer, decoded so its row reads "Send 1.5 USDC to Alice" */
+export type BatchTransfer = { amount: string; logoUri?: string; recipient: QueueTxParty }
+
 export type BatchAction = {
   id: string
   method: string
@@ -14,6 +17,8 @@ export type BatchAction = {
   value: QueueTxValue
   /** The call's decoded arguments; empty for a transfer or a call that couldn't be decoded */
   parameters: QueueTxRow[]
+  /** Set when the call is a token or native transfer, so its row can say what it sends and to whom */
+  transfer?: BatchTransfer
 }
 
 /** The decoded calls: loading with the details, failed with them, or ready (empty when they couldn't be decoded) */
