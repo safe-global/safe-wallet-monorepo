@@ -1,8 +1,8 @@
 import { useCallback } from 'react'
 import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
+import useChainId from '@/hooks/useChainId'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { findTokenOption, tokenOptionLabel } from '@/utils/tokenOptions'
 
@@ -16,7 +16,7 @@ const NONE: readonly NamedAddress[] = []
 export const useAllowlistAddressInfo = (
   named: readonly NamedAddress[] = NONE,
 ): ((address: string) => AllowlistAddressInfo) => {
-  const chainId = useSafeScope()?.chainId
+  const chainId = useChainId()
   const { options } = useSpendingLimitTokenOptions()
   const resolveName = useSafeNameResolver()
 

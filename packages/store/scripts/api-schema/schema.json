@@ -4769,6 +4769,78 @@
       }
     },
     "/v1/spaces/{spaceId}/chains/{chainId}/safes/{safeAddress}/policies/requests/{root}": {
+      "get": {
+        "description": "Returns the `Configuration[]` stored behind a root for this Safe in this Space. The calldata of `requestConfiguration(root)` and `applyConfiguration` carries only the hash, so a client reviewing such a transaction reads the configurations here and recomputes the root from them. Read-only: nothing is stored, deleted or sent upstream.",
+        "operationId": "policiesGetConfigurationRequestV1",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID the Safe belongs to",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "chainId",
+            "required": true,
+            "in": "path",
+            "description": "Chain ID where the Safe is deployed",
+            "schema": {
+              "example": "11155111",
+              "type": "string"
+            }
+          },
+          {
+            "name": "safeAddress",
+            "required": true,
+            "in": "path",
+            "description": "Safe contract address, must be registered to the Space",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "root",
+            "required": true,
+            "in": "path",
+            "description": "The stored configuration root, a 32-byte hex",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyConfigurationRequestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "403": {
+            "description": "Access forbidden - authentication missing or invalid, user is not a member of this space, or the Safe is not in it"
+          },
+          "404": {
+            "description": "No configuration request is stored for this root, for this Safe in this Space"
+          },
+          "422": {
+            "description": "Invalid chain ID, Safe address or root"
+          }
+        },
+        "summary": "Get the configurations of a stored configuration request",
+        "tags": [
+          "spaces"
+        ]
+      },
       "delete": {
         "description": "Deletes the configurations stored behind a root, in any state. A root already requested on-chain stays there until invalidated.",
         "operationId": "policiesDeleteConfigurationRequestV1",
@@ -16560,6 +16632,27 @@
         },
         "required": [
           "root"
+        ]
+      },
+      "PolicyConfigurationRequestDto": {
+        "type": "object",
+        "properties": {
+          "root": {
+            "type": "string",
+            "description": "The stored configuration root, keccak256(abi.encode(Configuration[]))"
+          },
+          "configurations": {
+            "minItems": 1,
+            "description": "The configurations behind the root, in the order the root hashes them",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PolicyConfigurationDto"
+            }
+          }
+        },
+        "required": [
+          "root",
+          "configurations"
         ]
       },
       "PolicyConfigurationRequestErrorResponse": {

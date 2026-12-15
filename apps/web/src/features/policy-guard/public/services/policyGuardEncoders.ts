@@ -159,6 +159,19 @@ export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): s
   }
 }
 
+const isPolicyGuardCall = (chainId: string, call: MetaTransactionData): boolean =>
+  (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
+
+export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
+  calls.some((call) => isPolicyGuardCall(chainId, call))
+
+/** The roots that the calls request from a known guard, lower-cased and in call order. */
+export const getRequestedRoots = (chainId: string, calls: MetaTransactionData[]): string[] =>
+  calls.flatMap((call) => {
+    const root = isPolicyGuardCall(chainId, call) ? getRequestedRoot(call) : undefined
+    return root ? [root] : []
+  })
+
 /**
  * Whether the configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules
  * are not the ones a signer approves.
@@ -167,13 +180,4 @@ export const isRequestedRootMismatch = (
   chainId: string,
   calls: MetaTransactionData[],
   configurations: PolicyConfiguration[],
-): boolean => {
-  const roots = calls.flatMap((call) => {
-    const isGuardCall =
-      (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
-    const root = isGuardCall ? getRequestedRoot(call) : undefined
-    return root ? [root] : []
-  })
-
-  return !roots.includes(getConfigurationRoot(configurations))
-}
+): boolean => !getRequestedRoots(chainId, calls).includes(getConfigurationRoot(configurations))

@@ -1,6 +1,5 @@
-import { useCallback, useMemo, type ReactElement } from 'react'
+import { useCallback, type ReactElement } from 'react'
 import type { MetaTransactionData, SafeTransaction } from '@safe-global/types-kit'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationMismatchAlert'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
@@ -8,9 +7,11 @@ import {
   getCallConfigurations,
   isRequestedRootMismatch,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import useChainId from '@/hooks/useChainId'
 import { useHasFeature } from '@/hooks/useChains'
+import useSafeInfo from '@/hooks/useSafeInfo'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
-import { toTransactionCalls } from '../utils/transactionCalls'
+import { useTransactionCalls } from '../hooks/useTransactionCalls'
 import AllowlistSetupActions from './AllowlistSetupActions'
 
 type AllowlistTransactionCallsProps = {
@@ -26,15 +27,9 @@ const AllowlistTransactionCalls = ({
 }: AllowlistTransactionCallsProps): ReactElement | null => {
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
   const getAddressInfo = useAllowlistAddressInfo()
-  const scope = useSafeScope()
-  const chainId = scope?.chainId
-  const safeAddress = scope?.safeAddress
-
-  const calls = useMemo(() => {
-    if (!safeTx || !chainId) return undefined
-    const { to, value, data, operation } = safeTx.data
-    return toTransactionCalls(chainId, { to, value, data, operation })
-  }, [safeTx, chainId])
+  const chainId = useChainId()
+  const { safeAddress } = useSafeInfo()
+  const calls = useTransactionCalls(safeTx)
   const getConfigurations = useCallback(
     (call: MetaTransactionData) => getCallConfigurations(call, requestedConfigurations),
     [requestedConfigurations],
