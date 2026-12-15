@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { act, render, screen, waitFor, within } from '@/tests/test-utils'
+import { act, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
 import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
 import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
@@ -300,6 +300,18 @@ describe('ScopedQueueTxDrawerContent', () => {
     const url = new URL((await screen.findByRole('link', { name: /^Notify / })).getAttribute('href') ?? '')
     expect(decodeURIComponent(url.pathname)).toBe('max@example.com')
     expect(url.searchParams.get('body')).toContain(`tx=${entry.item.transaction.id}`)
+  })
+
+  it('tracks copying the transaction JSON', async () => {
+    mockTrackEvent.mockClear()
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    serveDetails(entry, {})
+    const { user } = renderWithUserEvent(content(entry, [entry], 'expanded'))
+
+    await user.click(await screen.findByRole('tab', { name: 'JSON' }))
+    await user.click(screen.getByRole('button', { name: 'Copy to clipboard' }))
+
+    expect(mockTrackEvent).toHaveBeenCalledWith(SPACE_EVENTS.QUEUE_DRAWER_DATA_COPIED, expect.anything())
   })
 
   it('hides "Untrusted transaction" while this browser signs or executes it', async () => {

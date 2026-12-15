@@ -6,10 +6,10 @@ import { PendingStatus, type PendingTx } from '@/store/pendingTxsSlice'
 import DrawerPrimaryAction from '../components/DrawerPrimaryAction'
 import type { QueueTxEntry } from '../types'
 import type { DrawerAction } from '../utils/actions'
-
-const mockSetTxFlow = jest.fn()
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
+
+const mockSetTxFlow = jest.fn()
 
 jest.mock('@/services/analytics', () =>
   (

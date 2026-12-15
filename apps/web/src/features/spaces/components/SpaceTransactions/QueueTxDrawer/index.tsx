@@ -5,6 +5,7 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState,
   type ReactElement,
 } from 'react'
@@ -13,7 +14,7 @@ import QueueTxDrawer, {
   QueueTxDrawerLoading,
   QueueTxDrawerNotFound,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/QueueTxDrawer'
-import type { SectionsState } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
+import type { SectionsMode, SectionsState } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { COPIED_TOOLTIP_MS } from '@/components/common/AuditLog'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { HnQueueAssessmentProvider } from '@/features/hypernative/public/components/HnQueueAssessmentProvider'
@@ -53,6 +54,8 @@ type SpaceQueueTxDrawerProps = {
 }
 
 /** Each opening starts from the default sections; stepping keeps the choice */
+const toggledMode = (mode: SectionsMode): SectionsMode => (mode === 'expanded' ? 'collapsed' : 'expanded')
+
 const useDrawerSections = (open: boolean, spaceId: string) => {
   const [sectionsState, setSectionsState] = useState(DEFAULT_SECTIONS)
   const [wasOpen, setWasOpen] = useState(open)
@@ -60,12 +63,17 @@ const useDrawerSections = (open: boolean, spaceId: string) => {
     setWasOpen(open)
     if (open) setSectionsState(DEFAULT_SECTIONS)
   }
+  // Tracks the mode each press asks for: the state lags while a toggle's transition is pending
+  const requestedMode = useRef(DEFAULT_SECTIONS.mode)
+  useEffect(() => {
+    if (open) requestedMode.current = DEFAULT_SECTIONS.mode
+  }, [open])
   // A transition: opening every section is a large render, and the button should answer at once
   const onToggleSections = useCallback(() => {
-    const mode = sectionsState.mode === 'expanded' ? 'collapsed' : 'expanded'
-    trackEvent(SPACE_EVENTS.QUEUE_DRAWER_SECTIONS_TOGGLED, { workspace_id: spaceId, mode })
-    startTransition(() => setSectionsState((prev) => ({ mode, version: prev.version + 1 })))
-  }, [spaceId, sectionsState.mode])
+    requestedMode.current = toggledMode(requestedMode.current)
+    trackEvent(SPACE_EVENTS.QUEUE_DRAWER_SECTIONS_TOGGLED, { workspace_id: spaceId, mode: requestedMode.current })
+    startTransition(() => setSectionsState((prev) => ({ mode: toggledMode(prev.mode), version: prev.version + 1 })))
+  }, [spaceId])
   return { sectionsState, onToggleSections }
 }
 
