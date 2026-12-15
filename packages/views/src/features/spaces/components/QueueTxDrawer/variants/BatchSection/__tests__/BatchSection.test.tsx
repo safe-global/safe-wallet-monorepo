@@ -1,4 +1,5 @@
 import { fakerChecksummedAddress, renderWithUserEvent, screen } from '@/tests/test-utils'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import BatchSection from '../BatchSection'
 import { EXPANDED_SECTIONS, renderStoryParty } from '../../../storyData'
 import type { BatchAction } from '../../types'
@@ -36,7 +37,9 @@ describe('BatchSection', () => {
   it('says what a transfer sends and to whom on its row, without expanding it', () => {
     renderBatch([transfer])
 
-    expect(screen.getByRole('button', { name: '1. Send 1.5 USDC to Alice' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: `1. Send 1.5 USDC to Alice ${shortenAddress(recipient)}` }),
+    ).toBeInTheDocument()
   })
 
   it('names the method and contract of another call on its row', () => {
@@ -48,7 +51,7 @@ describe('BatchSection', () => {
   it('falls back to the short address when the recipient has no name', () => {
     renderBatch([{ ...transfer, transfer: { amount: '1.5 USDC', symbol: 'USDC', recipient: { address: recipient } } }])
 
-    expect(screen.getByRole('button', { name: new RegExp(`to ${recipient.slice(0, 6)}`) })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `1. Send 1.5 USDC to ${shortenAddress(recipient)}` })).toBeInTheDocument()
   })
 
   it("doesn't repeat the method inside the expanded action", async () => {

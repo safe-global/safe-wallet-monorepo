@@ -27,7 +27,7 @@ import {
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
-import { formatNativeValue, formatTokenAmount, LOADING, nativeValue, text, UNAVAILABLE } from './format'
+import { formatNativeValue, formatTokenAmount, LOADING, nativeValue, text, toParty, UNAVAILABLE } from './format'
 
 /** A multiSend's calls, from the decoded call data; undefined when the gateway couldn't decode it */
 export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] | undefined => {
@@ -51,10 +51,8 @@ const isNativeCall = (call: MultiSend): boolean => !call.data || call.data === '
 const getCallMethod = (call: MultiSend): string =>
   call.dataDecoded?.method ?? (isNativeCall(call) ? 'Native transfer' : 'Unknown method')
 
-const getParty = (address: string, txData: TransactionData): BatchAction['to'] => {
-  const known = txData.addressInfoIndex?.[address]
-  return { address, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
-}
+const getParty = (address: string, txData: TransactionData): BatchAction['to'] =>
+  toParty(txData.addressInfoIndex?.[address] ?? { value: address })
 
 const getNativeTransfer = (
   call: MultiSend,
@@ -100,8 +98,11 @@ const getCallTransfer = (
   call: MultiSend,
   txData: TransactionData,
   native?: NativeCurrency,
-): BatchTransfer | undefined =>
-  isNativeCall(call) ? getNativeTransfer(call, txData, native) : getTokenTransfer(call, txData)
+): BatchTransfer | undefined => {
+  // A delegate call runs the target's code in the Safe's own context, so it is never a plain transfer
+  if (call.operation !== Operation.CALL) return undefined
+  return isNativeCall(call) ? getNativeTransfer(call, txData, native) : getTokenTransfer(call, txData)
+}
 
 const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
   calls.map((call, index) => ({

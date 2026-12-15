@@ -435,6 +435,31 @@ describe('getTypeSection', () => {
         expect(result).toMatchObject({ actions: { items: [{ transfer: undefined }] } })
       })
 
+      it.each([
+        ['an ERC-20 transfer', (token: string, recipient: string) => erc20Transfer(token, recipient)],
+        [
+          'a native transfer',
+          (_: string, recipient: string) => ({ operation: 0, value: '1000000000000000000', to: recipient, data: null }),
+        ],
+      ] as const)('has no transfer for %s made as a delegate call', (_, buildCall) => {
+        const token = fakerChecksummedAddress()
+        const call: MultiSend = { ...buildCall(token, fakerChecksummedAddress()), operation: 1 }
+        const result = actionsFor([call], {
+          tokenInfoIndex: {
+            [token]: {
+              type: 'ERC20',
+              address: token,
+              decimals: 6,
+              symbol: 'USDC',
+              name: 'USD Coin',
+              logoUri: 'usdc.png',
+            },
+          },
+        })
+
+        expect(result).toMatchObject({ actions: { items: [{ transfer: undefined }] } })
+      })
+
       it('has no transfer for a call to a non-ERC-20 token', () => {
         const token = fakerChecksummedAddress()
         const result = actionsFor([erc20Transfer(token, fakerChecksummedAddress())], {

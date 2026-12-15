@@ -21,6 +21,14 @@ const INITIAL_ACTIONS = 10
 
 const partyLabel = (party: QueueTxParty): string => party.name ?? shortenAddress(party.address)
 
+/** A gateway name can be anyone's, so a named recipient keeps its short address beside it */
+const RecipientLabel = ({ recipient }: { recipient: QueueTxParty }): ReactElement => (
+  <>
+    <span className="font-medium">{partyLabel(recipient)}</span>
+    {recipient.name && <span className="text-muted-foreground"> {shortenAddress(recipient.address)}</span>}
+  </>
+)
+
 /** Plain text, not renderParty: the trigger is a button and can't hold a party's copy button */
 const ActionTitle = ({ action, index }: { action: BatchAction; index: number }): ReactElement => (
   <span className="min-w-0 truncate">
@@ -32,7 +40,7 @@ const ActionTitle = ({ action, index }: { action: BatchAction; index: number }):
           <Logo src={action.transfer.logoUri} fallback={action.transfer.symbol || '?'} />
         </span>{' '}
         <span className="font-medium">{action.transfer.amount}</span> to{' '}
-        <span className="font-medium">{partyLabel(action.transfer.recipient)}</span>
+        <RecipientLabel recipient={action.transfer.recipient} />
       </>
     ) : (
       <>
