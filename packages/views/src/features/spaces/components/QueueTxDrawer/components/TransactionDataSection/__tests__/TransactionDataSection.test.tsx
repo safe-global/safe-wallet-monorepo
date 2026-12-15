@@ -1,12 +1,9 @@
-import { renderWithUserEvent, screen } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderWithUserEvent, screen } from '@/tests/test-utils'
 import TransactionDataSection from '../TransactionDataSection'
-import { baseModel, EXPANDED_SECTIONS } from '../../../storyData'
-import type { QueueTxTechnical } from '../../../types'
+import { EXPANDED_SECTIONS, readyTechnical } from '../../../storyData'
 
-type ReadyTechnical = Extract<QueueTxTechnical, { state: 'ready' }>
-
-const json = JSON.stringify({ to: '0xef21B4c19a188B18Bc6dF2CEAc786aCa86d41559', nonce: 34 }, null, 2)
-const technical = { ...(baseModel.technical as ReadyTechnical), json }
+const json = JSON.stringify({ to: fakerChecksummedAddress(), nonce: 34 }, null, 2)
+const technical = { ...readyTechnical, json }
 
 describe('TransactionDataSection', () => {
   it('gives the JSON view a copy control for the whole JSON', async () => {

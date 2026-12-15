@@ -3,10 +3,7 @@ import { Copy } from 'lucide-react'
 import { fn, screen, userEvent } from 'storybook/test'
 import { Button } from '@safe-global/views/components/ui/button'
 import TransactionDataSection from './TransactionDataSection'
-import { baseModel, EXPANDED_SECTIONS } from '../../storyData'
-import type { QueueTxTechnical } from '../../types'
-
-type ReadyTechnical = Extract<QueueTxTechnical, { state: 'ready' }>
+import { EXPANDED_SECTIONS, OWNER_A, readyTechnical, USDC } from '../../storyData'
 
 const meta = {
   title: 'Features/Spaces/Transactions/QueueTxDrawer/TransactionDataSection',
@@ -19,7 +16,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { technical: baseModel.technical, sections: EXPANDED_SECTIONS },
+  args: { technical: readyTechnical, sections: EXPANDED_SECTIONS },
 } satisfies Meta<typeof TransactionDataSection>
 
 export default meta
@@ -33,7 +30,7 @@ export const Failed: Story = { args: { technical: { state: 'error', onRetry: fn(
 
 const longJson = JSON.stringify(
   {
-    to: '0xef21B4c19a188B18Bc6dF2CEAc786aCa86d41559',
+    to: USDC,
     value: '100000000000000',
     data: '0x',
     operation: 0,
@@ -45,7 +42,7 @@ const longJson = JSON.stringify(
     nonce: 34,
     signatures: [
       {
-        signer: '0x75F32154B378f1eB541D5A5181ab56aa27D0E3E9',
+        signer: OWNER_A,
         signature:
           '0x8442f2d3e9ff70bc632a4ed624897ac3c1d5e2f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f1f',
       },
@@ -59,7 +56,7 @@ const longJson = JSON.stringify(
 /** The JSON view wraps long values and has a copy control; the app passes its own copy button */
 export const Json: Story = {
   args: {
-    technical: { ...(baseModel.technical as ReadyTechnical), json: longJson },
+    technical: { ...readyTechnical, json: longJson },
     renderCopy: () => (
       <Button variant="ghost" size="icon-xs" aria-label="Copy to clipboard">
         <Copy />
