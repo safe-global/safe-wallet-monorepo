@@ -241,7 +241,6 @@ export const loadingModel: QueueTxDrawerModel = {
 
 export const EXPANDED_SECTIONS: SectionsState = { mode: 'expanded', version: 0 }
 
-/** Stands in for the app's Safe-level nested transaction card */
 export const storyNestedTx: ReactElement = (
   <Card variant="outlined" surface="sunken" size="none" radius="lg">
     <div className="border-b p-4">

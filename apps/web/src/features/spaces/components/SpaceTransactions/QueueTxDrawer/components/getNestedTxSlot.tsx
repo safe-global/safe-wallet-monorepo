@@ -5,21 +5,20 @@ import { ExecTransaction } from '@/components/transactions/TxDetails/TxData/Nest
 import { OnChainConfirmation } from '@/components/transactions/TxDetails/TxData/NestedTransaction/OnChainConfirmation'
 import { isExecTxData, isNestedConfirmationTxInfo, isOnChainConfirmationTxData } from '@/utils/transaction-guards'
 
-/** The child Safe's transaction behind a nested approval or execution, as the Safe-level details show it */
-const DrawerNestedTx = ({ details }: { details?: TransactionDetails }): ReactElement | null => {
-  if (!details) return <Skeleton className="h-24 w-full" />
-  const { txData } = details
-  if (isOnChainConfirmationTxData(txData)) return <OnChainConfirmation data={txData} isConfirmationView />
-  if (isExecTxData(txData)) return <ExecTransaction data={txData} isConfirmationView />
-  return null
-}
-
-/** The drawer's nested slot: only for a nested approval or execution whose details haven't failed to load */
+/**
+ * The drawer's nested slot: the child Safe's transaction behind a nested approval or execution, a skeleton while
+ * the details load, and undefined (no section) when they failed or their call data is neither of the two.
+ */
 export const getNestedTxSlot = (
   tx: Transaction,
   details: TransactionDetails | undefined,
   detailsFailed: boolean,
-): ReactElement | undefined =>
-  isNestedConfirmationTxInfo(tx.txInfo) && !detailsFailed ? <DrawerNestedTx details={details} /> : undefined
-
-export default DrawerNestedTx
+): ReactElement | undefined => {
+  if (!isNestedConfirmationTxInfo(tx.txInfo) || detailsFailed) return undefined
+  if (!details) return <Skeleton className="h-24 w-full" />
+  const { txData } = details
+  // isConfirmationView only hides the call header: Summary and Transaction data already show the call
+  if (isOnChainConfirmationTxData(txData)) return <OnChainConfirmation data={txData} isConfirmationView />
+  if (isExecTxData(txData)) return <ExecTransaction data={txData} isConfirmationView />
+  return undefined
+}

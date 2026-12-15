@@ -3,7 +3,6 @@ import { DrawerSection } from '@safe-global/views/components/common/Drawer/compo
 import type { SectionsState } from '../../types'
 import { useSectionOpen } from '../Panel/useSectionOpen'
 
-/** What a nested Safe approval or execution runs on the child Safe, decoded by the app */
 const NestedTxSection = ({
   nested,
   sections,
