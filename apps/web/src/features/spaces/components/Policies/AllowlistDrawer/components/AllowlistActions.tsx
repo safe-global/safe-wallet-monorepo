@@ -9,13 +9,18 @@ import {
   APPLY_OR_CANCEL_LOCKED_HELPER,
   CANCEL_LABEL,
   CANCEL_LOCKED_HELPER,
-  DISCARD_LABEL,
   MANAGE_LOCKED_HELPER,
   NONCE_CHECK_NOTE,
+  REJECT_TRANSACTION_LABEL,
   REMOVE_GUARD_LABEL,
   REMOVE_GUARD_LOCKED_HELPER,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
-import type { AllowlistDrawerState, CancelAction, ReadyToApplyDrawerState } from '../resolveState'
+import type {
+  AllowlistDrawerState,
+  AllowlistPendingDrawerState,
+  CancelAction,
+  ReadyToApplyDrawerState,
+} from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
 import CopyTransactionLink from '../../SpendingLimitDrawer/components/CopyTransactionLink/CopyTransactionLink'
 
@@ -30,8 +35,8 @@ export type AllowlistActionsProps = {
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
   onApply?: () => void
-  /** Drops an expired request; without it the button stays disabled. */
-  onDiscard?: () => void
+  /** Opens the reject flow of the single Safe for the transaction to clean up; without it the button stays disabled. */
+  onReject?: () => void
   /** Opens the cancel flow of a requested change; without it the cancel is not offered. */
   onCancel?: () => void
   /** The disabled apply button's label while the delay runs, e.g. `Apply in 23 hours 59 minutes`. */
@@ -114,7 +119,7 @@ const AllowlistActions = ({
   onRemove,
   onRemoveGuard,
   onApply,
-  onDiscard,
+  onReject,
   onCancel,
   applyLaterLabel,
   transactionLink,
@@ -135,6 +140,14 @@ const AllowlistActions = ({
       />
     )
   }
+
+  // A queued transaction offers at most one of the two: the cancel of its change, or its own clean-up.
+  const renderSecondAction = (pending: AllowlistPendingDrawerState): ReactElement | undefined =>
+    pending.reject ? (
+      <CancelChangeAction label={REJECT_TRANSACTION_LABEL} onClick={onReject} disabled={!onReject} />
+    ) : (
+      renderCancel(pending.cancel)
+    )
 
   switch (state.action) {
     case 'connect':
@@ -158,13 +171,13 @@ const AllowlistActions = ({
         />
       )
 
-    case 'discard':
+    case 'reject':
       return (
         <PolicyDrawerActions
-          actionLabel={DISCARD_LABEL}
-          onClick={onDiscard}
+          actionLabel={REJECT_TRANSACTION_LABEL}
+          onClick={onReject}
           hint={state.helper}
-          disabled={!onDiscard}
+          disabled={state.disabled || !onReject}
         />
       )
 
@@ -185,19 +198,17 @@ const AllowlistActions = ({
           onClick={onReviewTransaction}
           hint={state.helper}
           note={state.nonceUnknown && NONCE_CHECK_NOTE[state.nonceUnknown]}
-          disabled={state.waitsForLowerNonce || !!state.nonceUnknown || !onReviewTransaction}
+          disabled={state.disabled || state.waitsForLowerNonce || !!state.nonceUnknown || !onReviewTransaction}
         >
-          {renderCancel(state.cancel)}
+          {renderSecondAction(state)}
         </PolicyDrawerActions>
       )
 
     case 'copy-link': {
-      const cancel = renderCancel(state.cancel)
-      if (transactionLink) {
-        return <CopyTransactionLink transactionLink={transactionLink}>{cancel}</CopyTransactionLink>
-      }
+      const second = renderSecondAction(state)
+      if (transactionLink) return <CopyTransactionLink transactionLink={transactionLink}>{second}</CopyTransactionLink>
 
-      return cancel ? <DrawerFooter>{cancel}</DrawerFooter> : null
+      return second ? <DrawerFooter>{second}</DrawerFooter> : null
     }
 
     case 'none':

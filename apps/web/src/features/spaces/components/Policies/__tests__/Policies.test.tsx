@@ -1,9 +1,13 @@
+import { faker } from '@faker-js/faker'
+import type { ComponentProps, ReactElement } from 'react'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import useLocalStorage from '@/services/local-storage/useLocalStorage'
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { advanceClock, fireEvent, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
+import { act, advanceClock, fireEvent, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
+import type { SubmitCallback, SubmitCallbackProps } from '@safe-global/views/components/tx-flow/types'
+import type { Policy, QueuedAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   REQUEST_POLICY_FORM_HEIGHT,
   REQUEST_POLICY_FORM_URL,
@@ -25,19 +29,31 @@ import {
   mockUnenforcedPolicy,
 } from '../../../public/utils/policies'
 import {
+  POLICY_GUARD,
   asAllowlistChangeRow,
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
   mockAllowlistRemovalScheduled,
+  mockAllowlistCancel,
+  mockAllowlistChangePending,
   mockBlockedSpendingLimit,
   mockPendingAllowlist,
+  mockPendingAllowlistRemoval,
+  mockReadyToApplyAllowlist,
+  withChangeRoot,
 } from '../../../public/utils/allowlistPolicies'
 import { toAllowlistId } from '../utils/mapAllowlists'
+import { toQueuedRowKey } from '../hooks/useActivatingPolicies'
+import * as allowlistDetailsModule from '../AllowlistDetails'
+import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from '../ApplyAllowlistFlow'
+import ConfirmAllowlistFlow, { type ConfirmAllowlistFlowProps } from '../ConfirmAllowlistFlow'
+import { erc20TransferConfiguration } from '../mocks/allowlistWorkspace'
 import { usePendingPolicyTransaction } from '../SpendingLimitDetails/hooks/usePendingPolicyTransaction'
 import ProposerRoleFlow from '../ProposerRoleFlow'
 import { mockWallet } from '@/tests/mocks/hooks'
 import { useSpaceSafes } from '../../../public/hooks/useSpaceSafes'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
+import { safeTxSummaryBuilder } from '@/tests/builders/safeTx'
 import EditSpendingLimitFlow from '../SpendingLimitFlow/EditFlow'
 import Policies from '../index'
 import SpendingLimitFlow from '../SpendingLimitFlow'
@@ -107,11 +123,9 @@ jest.mock('../../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: jest.fn
 const mockUseLocalStorage = jest.mocked(useLocalStorage)
 const mockUseSpaceSafes = useSpaceSafes as jest.MockedFunction<typeof useSpaceSafes>
 
-const mockSignerOf = (policy: ReturnType<typeof mockActiveSpendingLimit>) =>
+const mockSignerOf = ({ safe }: Pick<Policy, 'safe'>) =>
   mockUseSpaceSafes.mockReturnValue({
-    allSafes: [
-      safeItemBuilder().with({ chainId: policy.safe.chainId, address: policy.safe.address, isReadOnly: false }).build(),
-    ],
+    allSafes: [safeItemBuilder().with({ chainId: safe.chainId, address: safe.address, isReadOnly: false }).build()],
     isLoading: false,
     isError: false,
     error: undefined,
@@ -131,23 +145,25 @@ const renderWithTxModal = () => {
   return { ...utils, setTxFlow }
 }
 
-describe('Policies', () => {
-  beforeEach(() => {
-    mockHasSeenSpendingLimitIntro = false
-    mockHasSeenProposerIntro = false
-    mockHasSeenAllowlistIntro = false
-    mockIsAllowlistAvailable = false
-    jest.clearAllMocks()
-    mockUseWallet.mockReturnValue(null)
-    mockUseSpaceSafes.mockReturnValue({
-      allSafes: [],
-      isLoading: false,
-      isError: false,
-      error: undefined,
-      refetch: jest.fn(),
-      isUninitialized: false,
-    })
+const resetPageMocks = () => {
+  mockHasSeenSpendingLimitIntro = false
+  mockHasSeenProposerIntro = false
+  mockHasSeenAllowlistIntro = false
+  mockIsAllowlistAvailable = false
+  jest.clearAllMocks()
+  mockUseWallet.mockReturnValue(null)
+  mockUseSpaceSafes.mockReturnValue({
+    allSafes: [],
+    isLoading: false,
+    isError: false,
+    error: undefined,
+    refetch: jest.fn(),
+    isUninitialized: false,
   })
+}
+
+describe('Policies', () => {
+  beforeEach(resetPageMocks)
 
   it('renders the page title', () => {
     render(<Policies />)
@@ -1138,5 +1154,382 @@ describe('Policies', () => {
 
       expect(screen.queryByRole('dialog', { name: 'Allowlist' })).not.toBeInTheDocument()
     })
+  })
+})
+
+type PageProps = ComponentProps<typeof Policies>
+type Allowlist = ReturnType<typeof mockActiveAllowlist>
+type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
+
+const renderPolicies = (props: PageProps) => {
+  const setTxFlow = jest.fn()
+  const page = (pageProps: PageProps) => (
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+      <Policies {...pageProps} />
+    </TxModalContext.Provider>
+  )
+  const view = renderWithUserEvent(page(props))
+
+  return { ...view, setTxFlow, refetchWith: (next: Partial<PageProps>) => view.rerender(page({ ...props, ...next })) }
+}
+
+const randomHash = () => faker.string.hexadecimal({ length: 64, casing: 'lower' })
+
+const txIdOf = ({ safe }: Pick<Policy, 'safe'>, safeTxHash: string) => `multisig_${safe.address}_${safeTxHash}`
+
+const liveAllowlist = (): Allowlist => ({ ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe) })
+
+const editInDelay = (live: Allowlist) => withChangeRoot(asAllowlistChangeRow(live, mockAllowlistChangePending()))
+
+const editReadyToApply = (live: Allowlist) =>
+  withChangeRoot(asAllowlistChangeRow(live, mockReadyToApplyAllowlist('update')))
+
+const queuedChange = (live: Allowlist, overrides: Partial<QueuedAllowlistPolicy>) =>
+  asAllowlistChangeRow(live, mockPendingAllowlist(overrides))
+
+const applyRequestOf = (
+  change: Policy,
+  configurations: ApplyAllowlistFlowData['configurations'] = [],
+): ReadonlyMap<string, ApplyAllowlistFlowData> =>
+  new Map([
+    [
+      change.id,
+      { chainId: change.safe.chainId, safeAddress: change.safe.address, guardAddress: POLICY_GUARD, configurations },
+    ],
+  ])
+
+const ROW = {
+  inForce: /^Open Allowlist for/,
+  edit: /^Open Allowlist edit/,
+  cancel: /^Open Allowlist cancel edit/,
+  guardRemoval: /^Open Allowlist guard removal/,
+}
+
+const openPanelOf = (row: RegExp) => fireEvent.click(screen.getByRole('button', { name: row }))
+
+const allowlistPanel = () => screen.getByRole('dialog', { name: 'Allowlist' })
+
+const panelTags = () => within(allowlistPanel()).getByTestId('allowlist-status-tags')
+
+const openedFlow = <Props,>(setTxFlow: jest.Mock): ReactElement<Props> => setTxFlow.mock.lastCall?.[0]
+
+const submitOpenedFlow = (setTxFlow: jest.Mock, submitted: SubmitCallbackProps) =>
+  act(() => openedFlow<{ onSubmit: SubmitCallback }>(setTxFlow).props.onSubmit(submitted))
+
+const connectSignerOf = (policy: Pick<Policy, 'safe'>) => {
+  resetPageMocks()
+  mockWallet()
+  mockSignerOf(policy)
+  mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [] })
+  server.use(http.get(`${GATEWAY_URL}/v2/chains/:chainId/delegates`, () => HttpResponse.json({ results: [] })))
+}
+
+type FlowFromPanel = {
+  props: PageProps
+  row: RegExp
+  action: string
+  listedWith: (safeTxHash: string) => Policy[]
+  tags: RegExp
+}
+
+const FLOWS_FROM_A_PANEL: Array<[string, (live: Allowlist) => FlowFromPanel]> = [
+  [
+    'the request of an edit',
+    (live) => ({
+      props: { policies: [live] },
+      row: ROW.inForce,
+      action: 'Edit',
+      listedWith: (safeTxHash) => [live, queuedChange(live, { operation: 'update', step: 'request', safeTxHash })],
+      tags: /^EditPending · 1\/2$/,
+    }),
+  ],
+  [
+    'the request of a removal',
+    (live) => ({
+      props: { policies: [live] },
+      row: ROW.inForce,
+      action: 'Remove',
+      listedWith: (safeTxHash) => [
+        live,
+        queuedChange(live, { ...mockPendingAllowlistRemoval(), step: 'request', safeTxHash }),
+      ],
+      tags: /^RemovalPending · 1\/2$/,
+    }),
+  ],
+  [
+    'the apply of an edit',
+    (live) => {
+      const edit = editReadyToApply(live)
+      return {
+        props: { policies: [live, edit], allowlistApplyRequests: applyRequestOf(edit) },
+        row: ROW.edit,
+        action: 'Review transaction',
+        listedWith: (safeTxHash) => [live, queuedChange(live, { operation: 'update', step: 'apply', safeTxHash })],
+        tags: /^EditApply pending · 1\/2$/,
+      }
+    },
+  ],
+  [
+    'the cancel of an edit',
+    (live) => {
+      const edit = editInDelay(live)
+      return {
+        props: { policies: [live, edit] },
+        row: ROW.edit,
+        action: 'Cancel edit',
+        listedWith: (safeTxHash) => [live, edit, mockAllowlistCancel(edit, { safeTxHash })],
+        tags: /^Cancel editPending · 1\/2$/,
+      }
+    },
+  ],
+  [
+    'the removal of the guard',
+    (live) => ({
+      props: { policies: [{ ...mockAllowlistAwaitingGuardRemoval(), id: live.id }] },
+      row: ROW.guardRemoval,
+      action: 'Remove guard',
+      listedWith: (safeTxHash) => [queuedChange(live, { step: 'remove-guard', data: { entries: [] }, safeTxHash })],
+      tags: /^Guard removalPending · 1\/2$/,
+    }),
+  ],
+]
+
+describe('Policies, after a signer of the Safe submits an allowlist transaction', () => {
+  beforeEach(() => connectSignerOf(liveAllowlist()))
+
+  it.each(FLOWS_FROM_A_PANEL)('should, when %s is submitted from a panel, close that panel', async (_, build) => {
+    const live = liveAllowlist()
+    const { props, row, action } = build(live)
+    const { user, setTxFlow } = renderPolicies(props)
+    openPanelOf(row)
+    await user.click(within(allowlistPanel()).getByRole('button', { name: action }))
+
+    submitOpenedFlow(setTxFlow, { txId: txIdOf(live, randomHash()) })
+
+    expect(screen.queryByRole('dialog', { name: 'Allowlist' })).not.toBeInTheDocument()
+  })
+
+  it.each(FLOWS_FROM_A_PANEL)(
+    'should, when %s is submitted from a panel, open the panel of the row of that transaction once the table lists it',
+    async (_, build) => {
+      const live = liveAllowlist()
+      const safeTxHash = randomHash()
+      const { props, row, action, listedWith, tags } = build(live)
+      const { user, setTxFlow, refetchWith } = renderPolicies(props)
+      openPanelOf(row)
+      await user.click(within(allowlistPanel()).getByRole('button', { name: action }))
+      submitOpenedFlow(setTxFlow, { txId: txIdOf(live, safeTxHash) })
+
+      refetchWith({ policies: listedWith(safeTxHash) })
+
+      expect(panelTags()).toHaveTextContent(tags)
+    },
+  )
+
+  it('should, when the setup of an allowlist is submitted, open the panel of the setup once the table lists it', async () => {
+    mockIsAllowlistAvailable = true
+    mockUseWallet.mockReturnValue(null)
+    const safeTxHash = randomHash()
+    const setup = mockPendingAllowlist({ appliesOnExecution: true, safeTxHash })
+    const { user, setTxFlow, refetchWith } = renderPolicies({ policies: mockPolicies() })
+    await user.click(screen.getByTestId('add-policy-button'))
+    await user.click(screen.getByTestId('add-policy-option-recipient-allowlist'))
+    await user.click(await screen.findByRole('checkbox', { name: /I understand that anything not allowed/ }))
+    await user.click(screen.getByRole('button', { name: 'Set up allowlist' }))
+    submitOpenedFlow(setTxFlow, { txId: txIdOf(setup, safeTxHash) })
+
+    refetchWith({ policies: [...mockPolicies(), setup] })
+
+    expect(panelTags()).toHaveTextContent(/^SetupPending · 1\/2$/)
+  })
+
+  it('should, when the cancel of an edit is submitted and the table lists neither the cancel nor the edit any more, show no panel', async () => {
+    const live = liveAllowlist()
+    const { user, setTxFlow, refetchWith } = renderPolicies({ policies: [live, editInDelay(live)] })
+    openPanelOf(ROW.edit)
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Cancel edit' }))
+    submitOpenedFlow(setTxFlow, { txId: txIdOf(live, randomHash()) })
+
+    refetchWith({ policies: [live] })
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('should, when the panel of the row of the transaction was closed, leave it closed when the table is refetched', async () => {
+    const live = liveAllowlist()
+    const safeTxHash = randomHash()
+    const edit = queuedChange(live, { operation: 'update', step: 'request', safeTxHash })
+    const { user, setTxFlow, refetchWith } = renderPolicies({ policies: [live] })
+    openPanelOf(ROW.inForce)
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Edit' }))
+    submitOpenedFlow(setTxFlow, { txId: txIdOf(live, safeTxHash) })
+    refetchWith({ policies: [live, edit] })
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Close' }))
+
+    refetchWith({ policies: [live, { ...edit }] })
+
+    expect(screen.queryByRole('dialog', { name: 'Allowlist' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['no transaction id', {}],
+    ['the id of a module transaction', { txId: `module_${faker.finance.ethereumAddress()}_i${randomHash()}` }],
+  ])('should, when a flow is submitted with %s, keep the open panel as it is', async (_, submitted) => {
+    const live = liveAllowlist()
+    const { user, setTxFlow } = renderPolicies({ policies: [live] })
+    openPanelOf(ROW.inForce)
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Edit' }))
+
+    submitOpenedFlow(setTxFlow, submitted)
+
+    expect(panelTags()).toHaveTextContent(/^Active$/)
+  })
+})
+
+describe('Policies, for a signer of the Safe, with the cancel of an allowlist edit in the table', () => {
+  beforeEach(() => connectSignerOf(liveAllowlist()))
+
+  it('should, when the row of an executed cancel leaves the list because CGW served it, close its panel', () => {
+    const live = liveAllowlist()
+    const edit = editInDelay(live)
+    const cancel = { ...mockAllowlistCancel(edit), status: 'activating' as const }
+    const { refetchWith } = renderPolicies({ policies: [live, edit, cancel] })
+    openPanelOf(ROW.cancel)
+
+    refetchWith({ policies: [live], servedRows: new Set([toQueuedRowKey(cancel)]) })
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('should, when the row of a deleted cancel leaves the list, keep its panel to say why', () => {
+    const live = liveAllowlist()
+    const edit = editInDelay(live)
+    const { refetchWith } = renderPolicies({ policies: [live, edit, mockAllowlistCancel(edit)] })
+    openPanelOf(ROW.cancel)
+
+    mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], outcome: 'deleted' })
+    refetchWith({ policies: [live, edit] })
+
+    expect(within(allowlistPanel()).getByText('The transaction was deleted.')).toBeInTheDocument()
+    expect(panelTags()).toHaveTextContent(/^Cancel edit/)
+  })
+
+  it.each<[string, (live: Allowlist) => AllowlistRow]>([
+    ['an edit in delay', editInDelay],
+    [
+      'the queued apply of an edit',
+      (live) => withChangeRoot(queuedChange(live, { operation: 'update', step: 'apply' })),
+    ],
+  ])('should, when View cancel is clicked in the panel of %s, open the panel of its cancel', async (_, build) => {
+    const live = liveAllowlist()
+    const edit = build(live)
+    const { user } = renderPolicies({ policies: [live, edit, mockAllowlistCancel(edit)] })
+    openPanelOf(ROW.edit)
+
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'View cancel' }))
+
+    expect(panelTags()).toHaveTextContent(/^Cancel editPending · 1\/2$/)
+  })
+
+  it('should, when a signer reviews the cancel, give the review the rules that CGW stored for the edit it stops', async () => {
+    const live = liveAllowlist()
+    const edit = editInDelay(live)
+    const storedForEdit = [
+      erc20TransferConfiguration(faker.finance.ethereumAddress(), [faker.finance.ethereumAddress()]),
+    ]
+    mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], txSummary: safeTxSummaryBuilder().build() })
+    const { user, setTxFlow } = renderPolicies({
+      policies: [live, edit, mockAllowlistCancel(edit)],
+      allowlistApplyRequests: applyRequestOf(edit, storedForEdit),
+    })
+    openPanelOf(ROW.cancel)
+
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Review transaction' }))
+
+    const review = openedFlow<ConfirmAllowlistFlowProps>(setTxFlow)
+    expect(review.type).toBe(ConfirmAllowlistFlow)
+    expect(review.props.cancelled?.configurations).toBe(storedForEdit)
+  })
+
+  it('should, when the edit that the cancel stops has left the table, review the cancel without stored rules', async () => {
+    const live = liveAllowlist()
+    const edit = editInDelay(live)
+    mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], txSummary: safeTxSummaryBuilder().build() })
+    const { user, setTxFlow } = renderPolicies({
+      policies: [live, mockAllowlistCancel(edit)],
+      allowlistApplyRequests: applyRequestOf(edit, [erc20TransferConfiguration(faker.finance.ethereumAddress(), [])]),
+    })
+    openPanelOf(ROW.cancel)
+
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Review transaction' }))
+
+    expect(openedFlow<ConfirmAllowlistFlowProps>(setTxFlow).props.cancelled?.configurations).toBeUndefined()
+  })
+})
+
+describe('Policies, when a signer of the Safe starts the apply of an allowlist edit', () => {
+  const QUEUED_CANCEL_NONCE = 57
+
+  beforeEach(() => connectSignerOf(liveAllowlist()))
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  const startApply = async (cancelOf: (edit: AllowlistRow) => Policy[]) => {
+    const live = liveAllowlist()
+    const edit = editReadyToApply(live)
+    const { user, setTxFlow } = renderPolicies({
+      policies: [live, edit, ...cancelOf(edit)],
+      allowlistApplyRequests: applyRequestOf(edit),
+    })
+    openPanelOf(ROW.edit)
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Review transaction' }))
+
+    return openedFlow<ApplyAllowlistFlowData>(setTxFlow)
+  }
+
+  it('should, when the cancel of the edit is queued, start the apply at the nonce of the cancel', async () => {
+    const apply = await startApply((edit) => [mockAllowlistCancel(edit, { nonce: QUEUED_CANCEL_NONCE })])
+
+    expect(apply.type).toBe(ApplyAllowlistFlow)
+    expect(apply.props.nonce).toBe(QUEUED_CANCEL_NONCE)
+  })
+
+  it('should, when no cancel of the edit is queued, start the apply without a nonce', async () => {
+    const apply = await startApply(() => [])
+
+    expect(apply.type).toBe(ApplyAllowlistFlow)
+    expect(apply.props.nonce).toBeUndefined()
+  })
+
+  it('should, when the cancel of the edit failed, start the apply without a nonce', async () => {
+    const apply = await startApply((edit) => [
+      { ...mockAllowlistCancel(edit, { nonce: QUEUED_CANCEL_NONCE }), status: 'failed' as const },
+    ])
+
+    expect(apply.type).toBe(ApplyAllowlistFlow)
+    expect(apply.props.nonce).toBeUndefined()
+  })
+
+  it('should, when the cancel of the edit is executed and not served yet, give the panel an apply without a nonce', () => {
+    const details = jest.spyOn(allowlistDetailsModule, 'default')
+    const live = liveAllowlist()
+    const edit = editReadyToApply(live)
+    const executedCancel = {
+      ...mockAllowlistCancel(edit, { nonce: QUEUED_CANCEL_NONCE }),
+      status: 'activating' as const,
+    }
+    const { setTxFlow } = renderPolicies({
+      policies: [live, edit, executedCancel],
+      allowlistApplyRequests: applyRequestOf(edit),
+    })
+    openPanelOf(ROW.edit)
+
+    act(() => details.mock.lastCall?.[0].onApply?.())
+
+    const apply = openedFlow<ApplyAllowlistFlowData>(setTxFlow)
+    expect(apply.type).toBe(ApplyAllowlistFlow)
+    expect(apply.props.nonce).toBeUndefined()
   })
 })

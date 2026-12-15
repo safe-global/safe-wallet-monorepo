@@ -191,6 +191,11 @@ export const APPLY_SIGNER_HELPER = 'Any signer or proposer can start this transa
 
 export const APPLY_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can apply this allowlist.'
 
+/** While a cancel is queued for the change, so the panel offers no second one. */
+export const APPLY_ONLY_CONNECT_HELPER = 'Connect a signer or proposer wallet to apply this change.'
+
+export const APPLY_ONLY_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can apply this change.'
+
 export const APPLY_CONNECT_HELPER: Record<ApplyOperation, string> = {
   create: 'Connect a signer or proposer wallet to apply the allowlist.',
   update: 'Connect a signer or proposer wallet to apply or cancel the edit.',
@@ -203,15 +208,18 @@ export const APPLY_OR_CANCEL_SIGNER_HELPER = 'Any signer or proposer can apply o
 export const APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER =
   'Only signers and proposers of this Safe account can apply or cancel this change.'
 
-export const DISCARD_LABEL = 'Discard'
+/** Opens the reject flow of the single Safe: replace the transaction, reject it on chain or delete it from the queue. */
+export const REJECT_TRANSACTION_LABEL = 'Reject transaction'
 
-export const DISCARD_ERROR = "Couldn't discard the request. Try again."
+/** The apply of an expired change is still in the Safe's queue. */
+export const EXPIRED_APPLY_QUEUED_HELPER =
+  'The apply transaction is still in the queue and can no longer be executed. Reject it to clean up the queue.'
 
-export const EXPIRED_HELPER: Record<ApplyOperation, string> = {
-  create: 'To use an allowlist, set it up again.',
-  update: 'To make these changes, edit the allowlist again.',
-  remove: 'To remove the allowlist, remove it again.',
-}
+export const EXPIRED_APPLY_CONNECT_HELPER =
+  'The apply transaction is still in the queue. Connect a signer or proposer wallet to reject it.'
+
+export const EXPIRED_APPLY_NOT_A_SIGNER_HELPER =
+  'The apply transaction is still in the queue. Only signers and proposers of this Safe account can reject it.'
 
 export const GUARD_REMOVAL_BANNER_TITLE = 'Your allowlist is removed'
 
@@ -253,6 +261,51 @@ export const CANCEL_NOT_A_SIGNER_HELPER: Record<CancellableChange, string> = {
 export const CANCEL_LOCKED_HELPER: Record<CancellableChange, string> = {
   edit: 'Upgrade to Business to cancel the edit.',
   removal: 'Upgrade to Business to cancel the removal.',
+}
+
+/** On the panel of a queued cancel: what is in force, and the change the cancel stops. */
+export const CANCEL_BANNER_TITLE: Record<CancellableChange, string> = {
+  edit: 'The current rules still apply. The edit is cancelled once this transaction is executed.',
+  removal: 'The current rules still apply. The removal is cancelled once this transaction is executed.',
+}
+
+export const CANCEL_SIGN_AND_EXECUTE_LINE: Record<CancellableChange, string> = {
+  edit: 'Sign and execute the transaction to cancel the edit.',
+  removal: 'Sign and execute the transaction to cancel the removal.',
+}
+
+export const CANCEL_EXECUTE_LINE: Record<CancellableChange, string> = {
+  edit: 'Execute the transaction to cancel the edit.',
+  removal: 'Execute the transaction to cancel the removal.',
+}
+
+export const CANCEL_EXECUTED_LINE: Record<CancellableChange, string> = {
+  edit: 'The edit is cancelled. It can take a moment to show here.',
+  removal: 'The removal is cancelled. It can take a moment to show here.',
+}
+
+/** On the panel of a change, in place of a second cancel. */
+export const CANCEL_QUEUED_NOTICE: Record<CancellableChange, string> = {
+  edit: 'A cancel of this edit is queued.',
+  removal: 'A cancel of this removal is queued.',
+}
+
+export const CANCEL_LINK_LABEL = 'View cancel'
+
+/** On the panel of a change whose cancel is executed, until CGW serves it. */
+export const CANCEL_EXECUTED_NOTICE: Record<CancellableChange, string> = {
+  edit: 'The cancel of this edit is executed, so it can no longer be applied. It can take a moment to show here.',
+  removal: 'The cancel of this removal is executed, so it can no longer be applied. It can take a moment to show here.',
+}
+
+/** On the panel of a cancel while the apply it competes with is ready to execute. */
+export const APPLY_BEFORE_CANCEL_NOTE = 'The apply can still be executed before this cancel has all its signatures.'
+
+/** On the panel of a cancel whose change has expired. */
+export const CANCEL_OF_EXPIRED_NOTE: Record<CancellableChange, string> = {
+  edit: 'The edit expired and can no longer be applied. Signers can clean up this cancel: delete it, reject it on chain or replace it.',
+  removal:
+    'The removal expired and can no longer be applied. Signers can clean up this cancel: delete it, reject it on chain or replace it.',
 }
 
 const isLastDay = (until: number, nowMs: number): boolean => differenceInDays(until * MS_PER_SECOND, nowMs, IN_UTC) < 1

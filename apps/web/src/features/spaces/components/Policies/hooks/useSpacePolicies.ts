@@ -9,6 +9,7 @@ import type {
   ActivePolicyDto,
   PendingDelayedGuardPoliciesDto,
   PendingGuardInstallationDto,
+  PendingGuardPoliciesCancellationDto,
   PendingImmediateGuardPoliciesDto,
   PendingPolicyDto,
   SpacePoliciesGetActivePoliciesV1ApiArg,
@@ -28,6 +29,7 @@ import { getPendingTxId, mapPendingPolicies } from '../utils/mapPendingPolicies'
 import { mergeDelayedGuardRequests } from '../utils/mapDelayedGuardRequests'
 import { mapImmediateGuardPolicies } from '../utils/mapImmediateGuardPolicies'
 import { mergeGuardRemovals } from '../utils/mapGuardRemovals'
+import { mergeGuardCancellations } from '../utils/mapGuardCancellations'
 import { applyTxOutcome } from '../utils/allowlistStatus'
 import { withAllowlistBlocks } from '../utils/spendingLimitBlocks'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
@@ -78,6 +80,7 @@ const NO_PENDING: PendingPolicyDto[] = []
 const NO_DELAYED: PendingDelayedGuardPoliciesDto[] = []
 const NO_IMMEDIATE: PendingImmediateGuardPoliciesDto[] = []
 const NO_GUARD_INSTALLATIONS: PendingGuardInstallationDto[] = []
+const NO_CANCELLATIONS: PendingGuardPoliciesCancellationDto[] = []
 
 const isQueuedAllowlist = (policy: Policy): policy is QueuedAllowlistPolicy =>
   isAllowlistPolicy(policy) && policy.status === 'pending'
@@ -200,14 +203,24 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     [pending.currentData],
   )
 
+  const cancellationDtos = useMemo(
+    () =>
+      pending.currentData?.filter(
+        (dto): dto is PendingGuardPoliciesCancellationDto & { kind: 'guard-policies-cancellation' } =>
+          dto.kind === 'guard-policies-cancellation',
+      ) ?? NO_CANCELLATIONS,
+    [pending.currentData],
+  )
+
   useEffect(() => {
     setHasExecutable(
       pendingDtos.some((dto) => dto.confirmations >= dto.confirmationsRequired) ||
         immediateDtos.some((dto) => dto.status === 'ready') ||
         delayedDtos.some((dto) => dto.status === 'application-ready') ||
-        guardInstallationDtos.some((dto) => dto.status === 'ready'),
+        guardInstallationDtos.some((dto) => dto.status === 'ready') ||
+        cancellationDtos.some((dto) => dto.status === 'ready'),
     )
-  }, [pendingDtos, immediateDtos, delayedDtos, guardInstallationDtos])
+  }, [pendingDtos, immediateDtos, delayedDtos, guardInstallationDtos, cancellationDtos])
 
   const activeRows = useMemo(() => toActiveRows(dtos, chains), [dtos, chains])
   const resolveNativeToken = useMemo(() => {
@@ -225,8 +238,8 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     [delayedDtos, activeRows, resolveNativeToken],
   )
   const allowlistRows = useMemo(
-    () => mergeGuardRemovals(guardInstallationDtos, delayed.policies),
-    [guardInstallationDtos, delayed.policies],
+    () => mergeGuardCancellations(cancellationDtos, mergeGuardRemovals(guardInstallationDtos, delayed.policies)),
+    [cancellationDtos, guardInstallationDtos, delayed.policies],
   )
   const setupRows = useMemo(
     () =>
