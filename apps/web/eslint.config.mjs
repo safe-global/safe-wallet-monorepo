@@ -2,7 +2,12 @@ import unusedImports from 'eslint-plugin-unused-imports'
 import typescriptEslint from '@typescript-eslint/eslint-plugin'
 import noOnlyTests from 'eslint-plugin-no-only-tests'
 import tsParser from '@typescript-eslint/parser'
-import next from 'eslint-config-next'
+import nextPlugin from '@next/eslint-plugin-next'
+import react from 'eslint-plugin-react'
+import reactHooks from 'eslint-plugin-react-hooks'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
+import importPlugin from 'eslint-plugin-import'
+import globals from 'globals'
 import prettier from 'eslint-config-prettier'
 import storybook from 'eslint-plugin-storybook'
 import { designSystemSyntaxRules } from '../../packages/views/eslint-design-system.mjs'
@@ -64,13 +69,47 @@ const config = [
       '**/.storybook/mocks/*.js',
       '**/public/mockServiceWorker.js',
       '**/public/step-up-complete.js',
+      'out/',
+      'build/',
+      'next-env.d.ts',
     ],
   },
-  ...next,
+  {
+    // The rules of eslint-config-next, without the package: it loads next at import time.
+    files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
+    plugins: {
+      react,
+      'react-hooks': reactHooks,
+      import: importPlugin,
+      'jsx-a11y': jsxA11y,
+      '@next/next': nextPlugin,
+    },
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
+    settings: {
+      react: { version: 'detect' },
+    },
+    rules: {
+      ...react.configs.recommended.rules,
+      ...reactHooks.configs.recommended.rules,
+      ...nextPlugin.configs.recommended.rules,
+      'import/no-anonymous-default-export': 'warn',
+      'react/no-unknown-property': 'off',
+      'react/react-in-jsx-scope': 'off',
+      'react/prop-types': 'off',
+      'react/jsx-no-target-blank': 'off',
+      'jsx-a11y/alt-text': ['warn', { elements: ['img'], img: ['Image'] }],
+      'jsx-a11y/aria-props': 'warn',
+      'jsx-a11y/aria-proptypes': 'warn',
+      'jsx-a11y/aria-unsupported-elements': 'warn',
+      'jsx-a11y/role-has-required-aria-props': 'warn',
+      'jsx-a11y/role-supports-aria-props': 'warn',
+    },
+  },
   prettier,
   ...storybook.configs['flat/recommended'],
   {
-    // Same files as eslint-config-next, which registers the react-hooks plugin only for these.
     files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
     plugins: {
       'unused-imports': unusedImports,
@@ -81,7 +120,7 @@ const config = [
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 5,
-      sourceType: 'script',
+      sourceType: 'module',
 
       parserOptions: {
         project: ['./tsconfig.json'],
