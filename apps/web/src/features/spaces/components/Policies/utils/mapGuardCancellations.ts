@@ -6,8 +6,7 @@ import {
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { changeOperationOf, changeRootOf, toAllowlistCancelId, type AllowlistCancelRow } from './allowlistCancel'
-
-type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
+import type { AllowlistRow } from './allowlistStatus'
 
 // When a change has several cancels queued, its cancel row shows the one closest to running on chain.
 const STATUS_RANK: Record<PendingGuardPoliciesCancellationDto['status'], number> = { ready: 1, 'in-signing': 0 }

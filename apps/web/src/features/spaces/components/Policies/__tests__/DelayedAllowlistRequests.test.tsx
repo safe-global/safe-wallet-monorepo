@@ -206,7 +206,7 @@ describe('Policies page with delayed allowlist requests', () => {
     await waitFor(() => expect(screen.queryByText('Your allowlist is ready to apply')).not.toBeInTheDocument())
   })
 
-  it('should, when a request was never applied in time, report it as expired and offer no action on it', async () => {
+  it('should, when a first setup was never applied in time, report it as expired and offer only to discard it', async () => {
     serveAllowlistWorkspace(workspace, {
       pending: [
         delayedGuardRequest(workspace, {
@@ -222,7 +222,8 @@ describe('Policies page with delayed allowlist requests', () => {
 
     expect(within(drawer).getByText('Your allowlist expired')).toBeInTheDocument()
     expect(within(drawer).getByText('Request')).toBeInTheDocument()
-    expect(within(drawer).queryByRole('button', { name: /Apply|Review transaction|Discard/ })).not.toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: 'Discard' })).toBeInTheDocument()
+    expect(within(drawer).queryByRole('button', { name: /Apply|Review transaction/ })).not.toBeInTheDocument()
   })
 
   it('should, when the apply of an edit waits for signatures, show edit and apply pending with its signatures, and its panel counts them', async () => {

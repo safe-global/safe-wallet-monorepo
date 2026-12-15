@@ -24,6 +24,7 @@ const ReviewApplyAllowlist = ({ children, ...props }: ReviewTransactionProps): R
   useBuildApplyAllowlistTransaction(data?.guardAddress ?? '', data?.configurations ?? [], data?.nonce)
   const isRemoval = !!data && isAllowlistRemoval(data.configurations, data.safeAddress)
   const summary = isRemoval ? APPLY_REMOVAL_SUMMARY_DESCRIPTION : APPLY_SUMMARY_DESCRIPTION
+  const description = data?.nonce === undefined ? summary : `${summary} ${CANCEL_SAME_NONCE_NOTE}`
 
   return (
     <ReviewTransaction
@@ -35,7 +36,7 @@ const ReviewApplyAllowlist = ({ children, ...props }: ReviewTransactionProps): R
       <StatusAlert
         tone={isRemoval ? 'warning' : 'info'}
         title={isRemoval ? APPLY_REMOVAL_SUMMARY_TITLE : APPLY_SUMMARY_TITLE}
-        description={data?.nonce === undefined ? summary : `${summary} ${CANCEL_SAME_NONCE_NOTE}`}
+        description={description}
         data-testid="apply-allowlist-summary"
       />
       {children}

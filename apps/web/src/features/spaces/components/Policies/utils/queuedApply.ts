@@ -6,13 +6,13 @@ import type {
 import { OperationType } from '@safe-global/types-kit'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { getAppliedRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { toMetaTransactionData, toTransactionCalls } from '@/features/policy-guard/public/services/transactionCalls'
 import {
   isCustomTxInfo,
   isMultiSendTxInfo,
   isMultisigDetailedExecutionInfo,
   isTransactionQueuedItem,
 } from '@/utils/transaction-guards'
-import { toTransactionCalls } from '../RecipientAllowlistFlow/utils/transactionCalls'
 
 /** A queued `applyConfiguration`, as the reject flow of its Safe needs it. */
 export type QueuedApply = {
@@ -39,13 +39,7 @@ export const toQueuedApply = (
 ): QueuedApply | undefined => {
   if (!txData || !isMultisigDetailedExecutionInfo(detailedExecutionInfo)) return undefined
 
-  const calls = toTransactionCalls(chainId, {
-    to: txData.to.value,
-    value: txData.value ?? '0',
-    data: txData.hexData ?? '0x',
-    operation: txData.operation,
-  })
-  const appliesRoot = calls.some(
+  const appliesRoot = toTransactionCalls(chainId, toMetaTransactionData(txData)).some(
     (call) =>
       (call.operation ?? OperationType.Call) === OperationType.Call &&
       sameAddress(call.to, guardAddress) &&

@@ -208,6 +208,13 @@ export const APPLY_OR_CANCEL_SIGNER_HELPER = 'Any signer or proposer can apply o
 export const APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER =
   'Only signers and proposers of this Safe account can apply or cancel this change.'
 
+/** Only an expired first setup offers it: no allowlist is in force yet, and its row blocks a new setup of the Safe. */
+export const DISCARD_LABEL = 'Discard'
+
+export const DISCARD_ERROR = "Couldn't discard the request. Try again."
+
+export const EXPIRED_SETUP_HELPER = 'To use an allowlist, set it up again.'
+
 /** Opens the reject flow of the single Safe: replace the transaction, reject it on chain or delete it from the queue. */
 export const REJECT_TRANSACTION_LABEL = 'Reject transaction'
 

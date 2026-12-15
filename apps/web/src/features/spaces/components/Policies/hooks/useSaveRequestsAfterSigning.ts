@@ -4,10 +4,7 @@ import { getSafeTxHashFromTxId } from '@/utils/transactions'
 import type { WithConfigurationRequests } from './useContinueWithRequests'
 import { useSaveAllowlistConfiguration } from './useSaveAllowlistConfiguration'
 
-/**
- * The flow's submit: once its transaction is proposed or executed, CGW stores the configurations it requests. The
- * submit then goes on to `onSubmitted`.
- */
+/** The flow's submit: CGW stores the configurations its transaction requests, then `onSubmitted` runs. */
 export const useSaveRequestsAfterSigning = <T extends WithConfigurationRequests>(
   onSubmitted?: SubmitCallback,
 ): SubmitCallbackWithData<T> => {

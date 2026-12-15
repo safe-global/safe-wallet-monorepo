@@ -20,6 +20,7 @@ import {
   APPLIED_ON_EXECUTION_LINE,
   CHANGE_IN_PROGRESS_HELPER,
   EDIT_CONNECT_HELPER,
+  EXPIRED_SETUP_HELPER,
   LOWER_NONCE_HELPER,
   NOT_A_SIGNER_EDIT_HELPER,
   OUTCOME_TITLE,
@@ -50,7 +51,13 @@ import {
   type CancellableChange,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { POLICY_CHANGE_DELAY } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { cancellableChangeOf, delayedChangeOf, getAllowlistOutcome, getApplyStage } from '../utils/allowlistStatus'
+import {
+  cancellableChangeOf,
+  delayedChangeOf,
+  getAllowlistOutcome,
+  getApplyStage,
+  isFullySigned,
+} from '../utils/allowlistStatus'
 
 /** The cancel of a requested change (`invalidateRoot`), offered under the panel's own action. */
 export type CancelAction = {
@@ -90,12 +97,12 @@ export type ReadyToApplyDrawerState = {
   notice?: CancelNotice
 }
 
-/** The apply window closed: the requested root can no longer be applied. The row stays, and no action removes it. */
+/** The apply window closed: the requested root can no longer be applied. */
 export type ExpiredRequestDrawerState = {
   kind: 'expired-request'
   operation: AllowlistScheduledChange['operation']
-  /** `reject`: the apply of the change is still in the Safe's queue, where the reject flow cleans it up. */
-  action: 'none' | 'reject' | 'connect'
+  /** `discard` drops an expired first setup; `reject` cleans up the apply an expired edit or removal left queued. */
+  action: 'none' | 'discard' | 'reject' | 'connect'
   disabled?: boolean
   helper?: string
   notice?: CancelNotice
@@ -256,6 +263,11 @@ const resolveReadyToApply = (
   }
 }
 
+const resolveExpired = (operation: AllowlistScheduledChange['operation']): ExpiredRequestDrawerState =>
+  operation === 'create'
+    ? { kind: 'expired-request', operation, action: 'discard', helper: EXPIRED_SETUP_HELPER }
+    : { kind: 'expired-request', operation, action: 'none' }
+
 const resolveScheduled = (
   change: AllowlistScheduledChange,
   viewer: Viewer,
@@ -263,7 +275,7 @@ const resolveScheduled = (
 ): ScheduledDrawerState | ReadyToApplyDrawerState | ExpiredRequestDrawerState => {
   const { operation } = change
   const stage = getApplyStage(change, nowMs)
-  if (stage === 'expired') return { kind: 'expired-request', operation, action: 'none' }
+  if (stage === 'expired') return resolveExpired(operation)
   if (stage === 'ready') return resolveReadyToApply(operation, viewer)
 
   const cancel = resolveCancel(operation, viewer)
@@ -291,10 +303,10 @@ const resolvePending = (
   safeName: string,
   isBehindLowerNonce: LowerNonceCheck | undefined,
 ): AllowlistPendingDrawerState => {
-  const isFullySigned = policy.confirmationsSubmitted >= policy.confirmationsRequired
-  const waitsForLowerNonce = isFullySigned && isBehindLowerNonce === true
+  const hasAllSignatures = isFullySigned(policy)
+  const waitsForLowerNonce = hasAllSignatures && isBehindLowerNonce === true
   const nonceUnknown =
-    isFullySigned && typeof isBehindLowerNonce !== 'boolean' ? (isBehindLowerNonce ?? 'loading') : undefined
+    hasAllSignatures && typeof isBehindLowerNonce !== 'boolean' ? (isBehindLowerNonce ?? 'loading') : undefined
   const base = {
     kind: 'pending',
     operation: policy.operation,
@@ -315,7 +327,7 @@ const resolvePending = (
   }
 
   // Anyone can execute a fully signed Safe transaction, so this outranks the signer checks below.
-  if (isFullySigned) {
+  if (hasAllSignatures) {
     if (waitsForLowerNonce) {
       return { ...base, action: 'review', bannerLine2: lowerNonceLine(safeName), helper: LOWER_NONCE_HELPER }
     }

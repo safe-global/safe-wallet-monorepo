@@ -15,21 +15,17 @@ const findQueuedApply = async (
   txIds: string[],
   readApply: (txId: string) => Promise<QueuedApply | undefined>,
 ): Promise<QueuedApply | undefined> => {
-  try {
-    for (const txId of txIds) {
-      const apply = await readApply(txId)
-      if (apply) return apply
-    }
-  } catch (error) {
-    logError(Errors._603, error)
+  for (const txId of txIds) {
+    const apply = await readApply(txId).catch((error: unknown) => {
+      logError(Errors._603, error)
+      return undefined
+    })
+    if (apply) return apply
   }
   return undefined
 }
 
-/**
- * The apply of an expired change that still sits in the Safe's queue, where nobody can execute it any more. CGW does
- * not report it, so it is read from the first page of the queue; only asked once `isExpired`.
- */
+/** The queued apply of an expired change, which CGW does not report: read from the first page of the Safe's queue. */
 export const useQueuedApplyOfExpiredChange = (policy: AllowlistRow, isExpired: boolean): QueuedApply | undefined => {
   const { chainId, address: safeAddress } = policy.safe
   const guardAddress = policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : undefined
@@ -46,15 +42,23 @@ export const useQueuedApplyOfExpiredChange = (policy: AllowlistRow, isExpired: b
   )
   const candidatesKey = candidateIds.join()
 
-  const [queuedApply] = useAsync(() => {
-    if (!isAsked || !guardAddress || !root) return undefined
+  const changeKey = `${chainId}:${safeAddress}:${root}`
 
-    return findQueuedApply(candidateIds, async (id) => {
-      const details = await fetchDetails({ chainId, id }, true).unwrap()
-      return toQueuedApply({ chainId, guardAddress, root }, details)
-    })
+  // The last result stays while the queue is read again, tagged so that it never answers for another change.
+  const [found] = useAsync(
+    async () => {
+      if (!isAsked || !guardAddress || !root) return undefined
+
+      const apply = await findQueuedApply(candidateIds, async (id) => {
+        const details = await fetchDetails({ chainId, id }, true).unwrap()
+        return toQueuedApply({ chainId, guardAddress, root }, details)
+      })
+      return { changeKey, apply }
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `candidateIds` is a new array on every poll
-  }, [isAsked, chainId, guardAddress, root, candidatesKey, fetchDetails])
+    [isAsked, chainId, guardAddress, changeKey, candidatesKey, fetchDetails],
+    false,
+  )
 
-  return isAsked ? queuedApply : undefined
+  return isAsked && found?.changeKey === changeKey ? found.apply : undefined
 }

@@ -14,6 +14,7 @@ import { useOpenRejectTransaction } from '../hooks/useOpenRejectTransaction'
 import { findCancelRow } from '../utils/allowlistCancel'
 import { hasChangeInProgress, isExpiredChange } from '../utils/allowlistStatus'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
+import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
 import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
 import { useQueuedApplyOfExpiredChange } from './hooks/useQueuedApplyOfExpiredChange'
 
@@ -51,8 +52,10 @@ const AllowlistDetails = ({
   const now = usePoliciesClock()
   const isChangeInProgress = useMemo(() => hasChangeInProgress(policies, policy, now), [policies, policy, now])
   const cancel = useMemo(() => findCancelRow(policies, policy), [policies, policy])
-  const queuedApply = useQueuedApplyOfExpiredChange(policy, isExpiredChange(policy, now))
+  const isExpiredEditOrRemoval = isExpiredChange(policy, now) && policy.scheduledChange?.operation !== 'create'
+  const queuedApply = useQueuedApplyOfExpiredChange(policy, isExpiredEditOrRemoval)
   const onReject = useOpenRejectTransaction(policy.safe, queuedApply)
+  const onDiscard = useDiscardAllowlistRequest(policy)
   const related = useMemo(() => ({ cancel, hasQueuedApply: !!queuedApply }), [cancel, queuedApply])
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const { chainId, address: safeAddress } = policy.safe
@@ -88,6 +91,7 @@ const AllowlistDetails = ({
       related={related}
       onOpenCancel={cancel && onOpenPolicy ? () => onOpenPolicy(cancel) : undefined}
       onReject={onReject}
+      onDiscard={onDiscard}
       onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} onSubmit={onTxSubmit} />)}
       onRemove={onRemove}
       onRemoveGuard={

@@ -7,10 +7,7 @@ import { getSafeTxHashFromTxId } from '@/utils/transactions'
 export const findRowOfTransaction = (policies: readonly Policy[], safeTxHash: string): Policy | undefined =>
   policies.find((policy) => isPendingPolicy(policy) && policy.safeTxHash === safeTxHash)
 
-/**
- * The submit of a flow started on this page: the open panel closes, and the row of the flow's transaction opens once
- * the table lists it. A transaction that never gets a row leaves the table with no panel.
- */
+/** A flow's submit: closes the open panel, then opens the row of the flow's transaction once the table lists it. */
 export const useOpenRowAfterTx = (
   policies: readonly Policy[],
   { close, open }: { close: () => void; open: (policy: Policy) => void },
