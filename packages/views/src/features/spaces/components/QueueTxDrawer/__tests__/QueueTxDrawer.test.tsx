@@ -276,6 +276,28 @@ describe('QueueTxDrawerContent', () => {
     expect(screen.getByText("The actions couldn't load.")).toBeInTheDocument()
   })
 
+  it('shows a Value row only for the batch actions that send a value', async () => {
+    const to = { address: SAFE_ADDRESS }
+    const items = [
+      { id: '0', method: 'changeMasterCopy', to, parameters: [] },
+      { id: '1', method: 'Native transfer', to, value: { kind: 'text' as const, text: '1 ETH' }, parameters: [] },
+    ]
+    const batch = { kind: TypeSectionKind.BATCH as const, summary: '2 actions', rows: [] }
+    const { user } = renderContent(
+      { ...baseModel, technical: { state: 'loading' }, typeSection: { ...batch, actions: { state: 'ready', items } } },
+      {},
+      { mode: 'expanded', version: 1 },
+    )
+
+    await user.click(screen.getByRole('button', { name: /changeMasterCopy/ }))
+    expect(screen.getByText('Method')).toBeInTheDocument()
+    expect(screen.queryByText('Value')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Native transfer/ }))
+    expect(screen.getByText('Value')).toBeInTheDocument()
+    expect(screen.getByText('1 ETH')).toBeInTheDocument()
+  })
+
   it('shows the footer hint', () => {
     renderContent(baseModel)
 

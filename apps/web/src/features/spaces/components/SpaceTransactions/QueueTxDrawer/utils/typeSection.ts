@@ -55,12 +55,21 @@ const getCallTarget = (call: MultiSend, txData: TransactionData): BatchAction['t
   return { address: call.to, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
 }
 
+/** A call with no value or a zero value sends nothing, as the Safe's own transaction details treat it */
+const sendsNoValue = (value?: string | null): boolean => {
+  try {
+    return BigInt(value || '0') === 0n
+  } catch {
+    return false
+  }
+}
+
 const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
   calls.map((call, index) => ({
     id: String(index),
     method: getCallMethod(call),
     to: getCallTarget(call, txData),
-    value: nativeValue(call.value, native),
+    value: sendsNoValue(call.value) ? undefined : nativeValue(call.value, native),
     parameters: toParameterRows(call.dataDecoded?.parameters),
   }))
 
@@ -190,7 +199,7 @@ const getContractCallSection = (
   rows: [
     ...getOperationRow(source.details?.txData),
     { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
-    { label: 'Value', value: nativeValue(txInfo.value, native) },
+    ...(sendsNoValue(txInfo.value) ? [] : [{ label: 'Value', value: nativeValue(txInfo.value, native) }]),
     // The gateway says nothing that tells a verified contract apart; a name can be anyone's
     { label: 'Contract verification', value: UNAVAILABLE },
     ...(source.detailsLoading
