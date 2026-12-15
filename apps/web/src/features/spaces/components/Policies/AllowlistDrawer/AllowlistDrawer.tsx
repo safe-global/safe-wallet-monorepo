@@ -19,8 +19,10 @@ import PendingBanner from '@safe-global/views/features/spaces/components/Policie
 import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationMismatchAlert'
 import type { PendingAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
+import CancelNotice from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/CancelNotice'
 import {
   ACTIVATED_BANNER_TITLE,
+  CANCEL_LINK_LABEL,
   QUEUE_LINK_LABEL,
   TOKENS_AND_RECIPIENTS_TITLE,
   activatedBannerLine,
@@ -43,6 +45,7 @@ import {
   type AllowlistDrawerState,
   type LowerNonceCheck,
 } from './resolveState'
+import { withRelatedTransactions, type RelatedTransactions } from './relatedTransactions'
 import { toAllowlistIslands } from '../utils/allowlistIslands'
 import AccountIdentity from '../components/AccountIdentity/AccountIdentity'
 import AllowlistActions from './components/AllowlistActions'
@@ -64,6 +67,12 @@ type AllowlistDrawerBaseProps = {
   onConnectWallet: () => void
   /** Opens the cancel flow (`invalidateRoot`) of the change the row requests or applies. */
   onCancel?: () => void
+  /** The Safe's other queued transactions that change what the panel says and offers. */
+  related?: RelatedTransactions
+  /** Opens the panel of the cancel that is queued for the row's change. */
+  onOpenCancel?: () => void
+  /** Opens the reject flow of the single Safe for the transaction the panel asks to clean up. */
+  onReject?: () => void
   /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
   isLocked?: boolean
 }
@@ -76,8 +85,6 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   onRemove?: () => void
   /** Takes the guard off once the removal is applied. */
   onRemoveGuard?: () => void
-  /** Drops an expired request. */
-  onDiscard?: () => void
   /** The Safe's threshold and owner count, which the ready-to-apply banner names. */
   signatures?: ApplyBannerDetails['signatures']
   /** Opens the apply flow (`applyConfiguration`) once the guard's delay is over. */
@@ -109,6 +116,8 @@ export type AllowlistDrawerProps = ActiveAllowlistDrawerProps | PendingAllowlist
 const isPendingDrawer = (props: AllowlistDrawerProps): props is PendingAllowlistDrawerProps =>
   props.policy.status !== 'active'
 
+const NO_RELATED: RelatedTransactions = {}
+
 const APPLY_STAGE: Partial<Record<AllowlistDrawerState['kind'], ApplyStage>> = {
   scheduled: 'waiting',
   'ready-to-apply': 'ready',
@@ -128,7 +137,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const now = usePoliciesClock()
   const status = useAllowlistStatus(policy)
   const outcome = pendingProps && getAllowlistOutcome(pendingProps.policy, now, pendingProps.failureReason)
-  const state = resolveAllowlistDrawerState(
+  const ownState = resolveAllowlistDrawerState(
     policy,
     viewer,
     safe.name ?? 'this Safe account',
@@ -138,6 +147,8 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     pendingProps?.isBehindLowerNonce,
     activeProps?.isChangeInProgress,
   )
+  const state = withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now)
+  const notice = 'notice' in state ? state.notice : undefined
   const Icon = getPolicyIcon(policy.type)
   const scheduledChange = policy.status === 'active' ? policy.scheduledChange : undefined
   const applyStage = scheduledChange ? APPLY_STAGE[state.kind] : undefined
@@ -157,7 +168,6 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onRemove: activeProps.onRemove,
         onRemoveGuard: activeProps.onRemoveGuard,
         onApply: activeProps.onApply,
-        onDiscard: activeProps.onDiscard,
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
       }
     : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }
@@ -202,6 +212,16 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
               safe={safe}
               signatures={activeProps?.signatures}
               nowMs={now}
+            />
+          )}
+          {notice && (
+            <CancelNotice
+              lines={notice.lines}
+              link={
+                notice.linksToCancel && props.onOpenCancel
+                  ? { label: CANCEL_LINK_LABEL, onClick: props.onOpenCancel }
+                  : undefined
+              }
             />
           )}
           {state.kind === 'closed' &&
@@ -258,6 +278,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         state={state}
         onConnectWallet={onConnectWallet}
         onCancel={props.onCancel}
+        onReject={props.onReject}
         isLocked={props.isLocked}
         {...actions}
       />

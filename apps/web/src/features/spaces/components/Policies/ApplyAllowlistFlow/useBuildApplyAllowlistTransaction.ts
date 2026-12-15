@@ -10,18 +10,26 @@ import { createApplyConfigurationTx } from '@/features/policy-guard/public/servi
 import { useHasFeature } from '@/hooks/useChains'
 import { createTx } from '@/services/tx/tx-sender/create'
 
-/** Sets the `applyConfiguration` call that commits a requested root, replaying the configurations CGW stored for it. */
+/**
+ * Sets the `applyConfiguration` call that commits a requested root, replaying the configurations CGW stored for it. A
+ * `nonce` pins it to the queued cancel it replaces.
+ */
 export const useBuildApplyAllowlistTransaction = (
   guardAddress: string,
   configurations: PolicyConfiguration[],
+  nonce?: number,
 ): void => {
-  const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const { setSafeTx, setSafeTxError, setNonce } = useContext(SafeTxContext)
   const scope = useSafeScope()
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
   const sdk = scope?.sdk
   const chainId = scope?.chainId
   // Keyed by value so an equal but re-created array does not rebuild the transaction.
   const configurationsKey = JSON.stringify(configurations)
+
+  useEffect(() => {
+    if (nonce !== undefined) setNonce(nonce)
+  }, [nonce, setNonce])
 
   useEffect(() => {
     setSafeTx(undefined)
@@ -39,7 +47,7 @@ export const useBuildApplyAllowlistTransaction = (
     }
 
     let isStale = false
-    createTx(createApplyConfigurationTx(guardAddress, JSON.parse(configurationsKey)), undefined, scope)
+    createTx(createApplyConfigurationTx(guardAddress, JSON.parse(configurationsKey)), nonce, scope)
       .then((tx) => {
         if (!isStale) {
           setSafeTx(tx)
@@ -54,5 +62,5 @@ export const useBuildApplyAllowlistTransaction = (
       isStale = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `scope` is a new object on every Safe poll
-  }, [chainId, guardAddress, configurationsKey, sdk, isAllowlistEnabled, setSafeTx, setSafeTxError])
+  }, [chainId, guardAddress, configurationsKey, nonce, sdk, isAllowlistEnabled, setSafeTx, setSafeTxError])
 }

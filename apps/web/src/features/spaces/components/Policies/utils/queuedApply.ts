@@ -1,0 +1,58 @@
+import type {
+  QueuedItemPage,
+  Transaction,
+  TransactionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { OperationType } from '@safe-global/types-kit'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { getAppliedRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import {
+  isCustomTxInfo,
+  isMultiSendTxInfo,
+  isMultisigDetailedExecutionInfo,
+  isTransactionQueuedItem,
+} from '@/utils/transaction-guards'
+import { toTransactionCalls } from '../RecipientAllowlistFlow/utils/transactionCalls'
+
+/** A queued `applyConfiguration`, as the reject flow of its Safe needs it. */
+export type QueuedApply = {
+  safeTxHash: string
+  nonce: number
+  /** Only the proposer can delete the transaction from the queue. */
+  proposer?: string
+}
+
+/** The queued transactions that can carry an `applyConfiguration` of the guard: a call to it, or a batch. */
+export const getApplyCandidates = (page: QueuedItemPage | undefined, guardAddress: string): Transaction[] =>
+  (page?.results ?? [])
+    .filter(isTransactionQueuedItem)
+    .map((item) => item.transaction)
+    .filter(
+      ({ txInfo }) =>
+        isCustomTxInfo(txInfo) && (isMultiSendTxInfo(txInfo) || sameAddress(txInfo.to.value, guardAddress)),
+    )
+
+/** The transaction as the apply of `root`: it calls `applyConfiguration` on the guard with rules that hash to the root. */
+export const toQueuedApply = (
+  { chainId, guardAddress, root }: { chainId: string; guardAddress: string; root: string },
+  { txData, detailedExecutionInfo }: TransactionDetails,
+): QueuedApply | undefined => {
+  if (!txData || !isMultisigDetailedExecutionInfo(detailedExecutionInfo)) return undefined
+
+  const calls = toTransactionCalls(chainId, {
+    to: txData.to.value,
+    value: txData.value ?? '0',
+    data: txData.hexData ?? '0x',
+    operation: txData.operation,
+  })
+  const appliesRoot = calls.some(
+    (call) =>
+      (call.operation ?? OperationType.Call) === OperationType.Call &&
+      sameAddress(call.to, guardAddress) &&
+      getAppliedRoot(call) === root.toLowerCase(),
+  )
+  if (!appliesRoot) return undefined
+
+  const { safeTxHash, nonce, proposer } = detailedExecutionInfo
+  return { safeTxHash, nonce, ...(proposer && { proposer: proposer.value }) }
+}

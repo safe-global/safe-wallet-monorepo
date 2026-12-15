@@ -72,3 +72,54 @@ describe('useSaveRequestsAfterSigning', () => {
     expect(fail).not.toHaveBeenCalled()
   })
 })
+
+describe('useSaveRequestsAfterSigning with a callback for the submit', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    ;(useSaveAllowlistConfiguration as jest.Mock).mockReturnValue({ save, fail })
+  })
+
+  it('passes the transaction id and whether it executed on, without the data of the flow', () => {
+    const txId = txIdOf(hash())
+    const onSubmitted = jest.fn()
+    const { result } = renderHook(() => useSaveRequestsAfterSigning(onSubmitted))
+
+    result.current({ txId, isExecuted: true, data: { configurationRequests: [request()] } })
+
+    expect(onSubmitted).toHaveBeenCalledTimes(1)
+    expect(onSubmitted).toHaveBeenCalledWith({ txId, isExecuted: true })
+  })
+
+  it('passes the submit on after it has started the save', () => {
+    const onSubmitted = jest.fn()
+    const { result } = renderHook(() => useSaveRequestsAfterSigning(onSubmitted))
+
+    result.current({ txId: txIdOf(hash()), isExecuted: false, data: { configurationRequests: [request()] } })
+
+    expect(save.mock.invocationCallOrder[0]).toBeLessThan(onSubmitted.mock.invocationCallOrder[0])
+  })
+
+  it('passes the submit on when the flow requested no configurations', () => {
+    const txId = txIdOf(hash())
+    const onSubmitted = jest.fn()
+    const { result } = renderHook(() => useSaveRequestsAfterSigning(onSubmitted))
+
+    result.current({ txId, isExecuted: false, data: { configurationRequests: [] } })
+
+    expect(save).not.toHaveBeenCalled()
+    expect(onSubmitted).toHaveBeenCalledWith({ txId, isExecuted: false })
+  })
+
+  it.each([
+    ['a module transaction id', `module_${faker.finance.ethereumAddress()}_i${hash()}`],
+    ['no transaction id', undefined],
+  ])('passes the submit on when the save cannot run for %s', (_, txId) => {
+    const onSubmitted = jest.fn()
+    const { result } = renderHook(() => useSaveRequestsAfterSigning(onSubmitted))
+
+    result.current({ txId, isExecuted: true, data: { configurationRequests: [request()] } })
+
+    expect(fail).toHaveBeenCalledTimes(1)
+    expect(onSubmitted).toHaveBeenCalledWith({ txId, isExecuted: true })
+  })
+})

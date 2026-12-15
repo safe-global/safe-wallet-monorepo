@@ -1,6 +1,8 @@
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { CancellableChange } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
-import { cancellableChangeOf, type AllowlistRow } from './allowlistStatus'
+import { INVALIDATED_ROOT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import type { AllowlistCancelRow } from './allowlistCancel'
+import { cancellableChangeOf, delayedChangeOf, type AllowlistRow } from './allowlistStatus'
 
 export type CancelAllowlistRequest = {
   change: CancellableChange
@@ -38,3 +40,16 @@ export const getCancelAllowlistRequest = (
 
   return { change, root: requested.root, configurations, nonce: requested.nonce }
 }
+
+/** What the queued cancel of the row withdraws, for the review a signer confirms it in. */
+export const getQueuedCancelRequest = (
+  cancel: AllowlistCancelRow,
+  configurations?: PolicyConfiguration[],
+): CancelAllowlistRequest | undefined =>
+  cancel.root ? { change: delayedChangeOf(cancel.operation), root: cancel.root, configurations } : undefined
+
+/** Names a root in the review of a cancel: only the root of the change that the cancel stops has a name. */
+export const describeCancelledRoot =
+  ({ root, change }: Pick<CancelAllowlistRequest, 'root' | 'change'>) =>
+  (invalidated: string): string | undefined =>
+    invalidated.toLowerCase() === root.toLowerCase() ? INVALIDATED_ROOT_LABEL[change] : undefined

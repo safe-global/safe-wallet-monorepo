@@ -1,14 +1,19 @@
 import { useCallback } from 'react'
-import type { SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
+import type { SubmitCallback, SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
 import type { WithConfigurationRequests } from './useContinueWithRequests'
 import { useSaveAllowlistConfiguration } from './useSaveAllowlistConfiguration'
 
-/** The flow's submit: once its transaction is proposed or executed, CGW stores the configurations it requests. */
-export const useSaveRequestsAfterSigning = <T extends WithConfigurationRequests>(): SubmitCallbackWithData<T> => {
+/**
+ * The flow's submit: once its transaction is proposed or executed, CGW stores the configurations it requests. The
+ * submit then goes on to `onSubmitted`.
+ */
+export const useSaveRequestsAfterSigning = <T extends WithConfigurationRequests>(
+  onSubmitted?: SubmitCallback,
+): SubmitCallbackWithData<T> => {
   const { save, fail } = useSaveAllowlistConfiguration()
 
-  return useCallback<SubmitCallbackWithData<T>>(
+  const saveRequests = useCallback<SubmitCallbackWithData<T>>(
     ({ txId, data } = {}) => {
       const requests = data?.configurationRequests ?? []
       if (requests.length === 0) {
@@ -25,5 +30,13 @@ export const useSaveRequestsAfterSigning = <T extends WithConfigurationRequests>
       }
     },
     [save, fail],
+  )
+
+  return useCallback<SubmitCallbackWithData<T>>(
+    (submitted) => {
+      saveRequests(submitted)
+      onSubmitted?.({ txId: submitted.txId, isExecuted: submitted.isExecuted })
+    },
+    [saveRequests, onSubmitted],
   )
 }

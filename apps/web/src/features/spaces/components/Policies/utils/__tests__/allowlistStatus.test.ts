@@ -1,17 +1,38 @@
+import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { MOCK_SAFES, mockPendingPolicy } from '../../../../public/utils/policies'
 import {
+  MOCK_CHANGE_ROOT,
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
+  mockAllowlistCancel,
+  mockAllowlistChangePending,
   mockFailedAllowlist,
   mockPendingAllowlist,
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
-import { applyTxOutcome, getAllowlistOutcome, getAllowlistStatus, getApplyStage } from '../allowlistStatus'
+import {
+  applyTxOutcome,
+  getAllowlistOutcome,
+  getAllowlistStatus,
+  getApplyStage,
+  hasChangeInProgress,
+  isExpiredChange,
+} from '../allowlistStatus'
 
 const NOW_SECONDS = 1_800_000_000
 const NOW_MS = NOW_SECONDS * 1_000
 const HOUR = 3_600
 const DAY = 24 * HOUR
+
+const scheduledEdit = (window: { appliesAt: number; expiresAt: number }) => ({
+  ...mockAllowlistChangePending(),
+  scheduledChange: { operation: 'update' as const, root: MOCK_CHANGE_ROOT, ...window },
+})
+
+const editInDelay = () => scheduledEdit({ appliesAt: NOW_SECONDS + HOUR, expiresAt: NOW_SECONDS + 7 * DAY })
+
+const expiredEdit = () => scheduledEdit({ appliesAt: NOW_SECONDS - 8 * DAY, expiresAt: NOW_SECONDS - DAY })
 
 describe('getAllowlistStatus', () => {
   it('should, when a setup waits for signatures, read setup and pending with the signatures it has', () => {
@@ -474,5 +495,202 @@ describe('getApplyStage', () => {
 
   it('should, when the change has no end to its apply window, stay ready', () => {
     expect(getApplyStage({ appliesAt: NOW_SECONDS }, (NOW_SECONDS + 365 * DAY) * 1_000)).toBe('ready')
+  })
+})
+
+describe('getAllowlistStatus of a cancel row', () => {
+  it('should, when the cancel of an edit waits for signatures, read cancel edit and pending with the signatures it has', () => {
+    const cancel = mockAllowlistCancel(editInDelay(), {
+      operation: 'update',
+      confirmationsSubmitted: 1,
+      confirmationsRequired: 2,
+    })
+
+    const status = getAllowlistStatus(cancel, NOW_MS)
+
+    expect(status).toEqual({
+      state: 'cancel-pending',
+      change: 'cancel-edit',
+      label: 'Pending · 1/2',
+      variant: 'warning',
+      tooltip: 'Cancel waiting for signatures: 1 of 2.',
+    })
+  })
+
+  it('should, when a proposer queued the cancel and no signer signed it yet, read pending with none of the signatures', () => {
+    const cancel = mockAllowlistCancel(editInDelay(), { confirmationsSubmitted: 0, confirmationsRequired: 2 })
+
+    const status = getAllowlistStatus(cancel, NOW_MS)
+
+    expect(status).toMatchObject({
+      state: 'cancel-pending',
+      label: 'Pending · 0/2',
+      tooltip: 'Cancel waiting for signatures: 0 of 2.',
+    })
+  })
+
+  it('should, when the cancel has every signature, read ready to execute and say it waits for execution', () => {
+    const cancel = mockAllowlistCancel(editInDelay(), {
+      operation: 'update',
+      confirmationsSubmitted: 2,
+      confirmationsRequired: 2,
+    })
+
+    const status = getAllowlistStatus(cancel, NOW_MS)
+
+    expect(status).toEqual({
+      state: 'cancel-ready-to-execute',
+      change: 'cancel-edit',
+      label: 'Ready to execute',
+      variant: 'info',
+      tooltip: 'Cancel waiting for execution.',
+    })
+  })
+
+  it('should, when the executed cancel is not served yet, read processing and say the cancel is executed', () => {
+    const executed = { ...mockAllowlistCancel(editInDelay(), { operation: 'update' }), status: 'activating' } as const
+
+    const status = getAllowlistStatus(executed, NOW_MS)
+
+    expect(status).toEqual({
+      state: 'processing',
+      change: 'cancel-edit',
+      label: 'Processing',
+      variant: 'warning',
+      tooltip: 'The cancel is executed. It can take a moment to show here.',
+    })
+  })
+
+  it('should, when the cancel transaction failed, read failed and say nothing changed', () => {
+    const failed = { ...mockAllowlistCancel(editInDelay(), { operation: 'remove' }), status: 'failed' } as const
+
+    const status = getAllowlistStatus(failed, NOW_MS)
+
+    expect(status).toEqual({
+      state: 'failed',
+      change: 'cancel-removal',
+      label: 'Failed',
+      variant: 'destructive',
+      tooltip: 'The transaction failed. Nothing changed on this account.',
+    })
+  })
+
+  it.each([
+    ['an edit', 'update', 'cancel-edit'],
+    ['a first allowlist', 'create', 'cancel-edit'],
+    ['a removal', 'remove', 'cancel-removal'],
+  ] as const)('should, when the cancel stops %s (%s), tag the row %s', (_, operation, change) => {
+    const cancel = mockAllowlistCancel(editInDelay(), { operation })
+
+    expect(getAllowlistStatus(cancel, NOW_MS).change).toBe(change)
+  })
+
+  it('should, when the row carries a signing window that closed, still read pending, as a cancel never expires', () => {
+    const cancel = mockAllowlistCancel(expiredEdit(), {
+      confirmationsSubmitted: 1,
+      confirmationsRequired: 2,
+      expiresAt: NOW_SECONDS - HOUR,
+    })
+
+    const status = getAllowlistStatus(cancel, NOW_MS)
+
+    expect(status).toMatchObject({
+      state: 'cancel-pending',
+      label: 'Pending · 1/2',
+      tooltip: 'Cancel waiting for signatures: 1 of 2.',
+    })
+  })
+})
+
+describe('isExpiredChange', () => {
+  it('should, when a requested edit was not applied in time, say the change expired', () => {
+    expect(isExpiredChange(expiredEdit(), NOW_MS)).toBe(true)
+  })
+
+  it('should, when the signing window of a queued removal request closed, say the change expired', () => {
+    const removal = mockPendingAllowlist({ operation: 'remove', step: 'request', expiresAt: NOW_SECONDS - HOUR })
+
+    expect(isExpiredChange(removal, NOW_MS)).toBe(true)
+  })
+
+  it('should, while a requested edit waits out the delay, say the change has not expired', () => {
+    expect(isExpiredChange(editInDelay(), NOW_MS)).toBe(false)
+  })
+
+  it('should, when the row shows the rules in force alone, say no change expired', () => {
+    expect(isExpiredChange(mockActiveAllowlist(), NOW_MS)).toBe(false)
+  })
+
+  it('should, when the row is the cancel of an expired edit, say the cancel itself has not expired', () => {
+    expect(isExpiredChange(mockAllowlistCancel(expiredEdit()), NOW_MS)).toBe(false)
+  })
+})
+
+describe('hasChangeInProgress', () => {
+  it('should, when the Safe lists only the allowlist in force, find no change in progress', () => {
+    const inForce = mockActiveAllowlist()
+
+    expect(hasChangeInProgress([inForce], inForce, NOW_MS)).toBe(false)
+  })
+
+  it('should, when another row of the Safe shows an edit that waits out the delay, find a change in progress', () => {
+    const inForce = mockActiveAllowlist()
+
+    expect(hasChangeInProgress([inForce, editInDelay()], inForce, NOW_MS)).toBe(true)
+  })
+
+  it('should, when another row of the Safe shows a queued request, find a change in progress', () => {
+    const inForce = mockActiveAllowlist()
+    const request = mockPendingAllowlist({
+      safe: inForce.safe,
+      operation: 'update',
+      step: 'request',
+      expiresAt: NOW_SECONDS + DAY,
+    })
+
+    expect(hasChangeInProgress([inForce, request], inForce, NOW_MS)).toBe(true)
+  })
+
+  it('should, when the only other row of the Safe shows an expired edit, find no change in progress', () => {
+    const inForce = mockActiveAllowlist()
+
+    expect(hasChangeInProgress([inForce, expiredEdit()], inForce, NOW_MS)).toBe(false)
+  })
+
+  it('should, when the Safe lists an expired edit and the cancel queued for it, find no change in progress', () => {
+    const inForce = mockActiveAllowlist()
+    const expired = expiredEdit()
+    const policies: Policy[] = [inForce, expired, mockAllowlistCancel(expired)]
+
+    expect(hasChangeInProgress(policies, inForce, NOW_MS)).toBe(false)
+  })
+
+  it('should, when the Safe lists an edit that waits out the delay and the cancel queued for it, find a change in progress', () => {
+    const inForce = mockActiveAllowlist()
+    const waiting = editInDelay()
+    const policies: Policy[] = [inForce, waiting, mockAllowlistCancel(waiting)]
+
+    expect(hasChangeInProgress(policies, inForce, NOW_MS)).toBe(true)
+  })
+
+  it('should, when the changes and their cancel belong to another Safe, find no change in progress', () => {
+    const inForce = mockActiveAllowlist()
+    const elsewhere = { ...editInDelay(), safe: MOCK_SAFES.payroll }
+    const policies: Policy[] = [inForce, elsewhere, mockAllowlistCancel(elsewhere)]
+
+    expect(hasChangeInProgress(policies, inForce, NOW_MS)).toBe(false)
+  })
+
+  it('should, when the same address on another chain has a change that waits, find no change in progress', () => {
+    const inForce = mockActiveAllowlist()
+    const otherChain = { ...editInDelay(), safe: { ...inForce.safe, chainId: MOCK_SAFES.payroll.chainId } }
+
+    expect(hasChangeInProgress([inForce, otherChain], inForce, NOW_MS)).toBe(false)
+  })
+
+  it('should, when the only other row of the Safe is a queued spending limit, find no change in progress', () => {
+    const inForce = mockActiveAllowlist()
+
+    expect(hasChangeInProgress([inForce, mockPendingPolicy({ safe: inForce.safe })], inForce, NOW_MS)).toBe(false)
   })
 })

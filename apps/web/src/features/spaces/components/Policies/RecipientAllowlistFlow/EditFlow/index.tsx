@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react'
 import { useSafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
-import { TxFlow } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback } from '@/components/tx-flow/TxFlow'
 import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
 import TxLayoutBase from '@/components/tx-flow/common/TxLayoutBase'
 import TxCard from '@safe-global/views/components/tx-flow/common/TxCard'
@@ -24,6 +24,12 @@ import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { useSaveRequestsAfterSigning } from '../../hooks/useSaveRequestsAfterSigning'
 import { toAllowlistEditValues } from '../utils/allowlistEdit'
 import type { RecipientAllowlistFlowData } from '../types'
+
+type EditRecipientAllowlistFlowProps = {
+  policy: ActiveAllowlistPolicy
+  /** The request of the edit was signed, proposed or executed. */
+  onSubmit?: SubmitCallback
+}
 
 /** `TxFlow` is not mounted yet, so the wait wears its chrome. */
 const Chrome = ({ children }: { children: ReactElement }): ReactElement => (
@@ -51,8 +57,14 @@ const FormSkeleton = (): ReactElement => (
   </div>
 )
 
-const EditTxFlow = ({ initialData }: { initialData: RecipientAllowlistFlowData }): ReactElement => {
-  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>()
+const EditTxFlow = ({
+  initialData,
+  onSubmit,
+}: {
+  initialData: RecipientAllowlistFlowData
+  onSubmit?: SubmitCallback
+}): ReactElement => {
+  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>(onSubmit)
 
   return (
     <TxFlow<RecipientAllowlistFlowData>
@@ -72,7 +84,7 @@ const EditTxFlow = ({ initialData }: { initialData: RecipientAllowlistFlowData }
 }
 
 /** The form is seeded once, since `TxFlow` reads `initialData` only at mount; it waits for the tokens the form lists. */
-const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => {
+const EditFlowBody = ({ policy, onSubmit }: EditRecipientAllowlistFlowProps): ReactElement => {
   const scope = useSafeScope()
   const heldTokens = useHeldTokenAddresses()
   // Shares the scope's own query, so a retry reloads the Safe the scope reads.
@@ -95,9 +107,7 @@ const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactEleme
     })
   }
 
-  if (initialData) {
-    return <EditTxFlow initialData={initialData} />
-  }
+  if (initialData) return <EditTxFlow initialData={initialData} onSubmit={onSubmit} />
 
   return (
     <Chrome>
@@ -113,15 +123,15 @@ const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactEleme
 }
 
 /** The edit inside a scope already on the policy's Safe, as the setup has once it picks a Safe with an allowlist. */
-export const EditRecipientAllowlistInScope = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => (
+export const EditRecipientAllowlistInScope = (props: EditRecipientAllowlistFlowProps): ReactElement => (
   <EditModeProvider>
-    <EditFlowBody policy={policy} />
+    <EditFlowBody {...props} />
   </EditModeProvider>
 )
 
-const EditRecipientAllowlistFlow = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => (
+const EditRecipientAllowlistFlow = ({ policy, onSubmit }: EditRecipientAllowlistFlowProps): ReactElement => (
   <SafeScopeProvider initial={{ chainId: policy.safe.chainId, safeAddress: policy.safe.address }}>
-    <EditRecipientAllowlistInScope policy={policy} />
+    <EditRecipientAllowlistInScope policy={policy} onSubmit={onSubmit} />
   </SafeScopeProvider>
 )
 

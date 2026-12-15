@@ -15,6 +15,7 @@ import {
   createSetGuardTx,
   createSetModuleGuardTx,
   describeSetupCall,
+  getAppliedRoot,
   getCallConfigurations,
   getConfigurationRoot,
   getInvalidatedRoot,
@@ -409,6 +410,39 @@ describe('getInvalidatedRoot', () => {
     const { data } = createInvalidateRootTx(guardAddress, getConfigurationRoot(configurations))
 
     expect(getInvalidatedRoot({ data: data.slice(0, 20) })).toBeUndefined()
+  })
+})
+
+describe('getAppliedRoot', () => {
+  it('should hash the applied configurations to their root, when the call applies a configuration', () => {
+    const root = getAppliedRoot(createApplyConfigurationTx(guardAddress, configurations))
+
+    expect(root).toBe(getConfigurationRoot(configurations))
+    expect(root).toMatch(/^0x[0-9a-f]{64}$/)
+  })
+
+  it('should return nothing, when the call requests or invalidates the root instead of applying it', () => {
+    const root = getConfigurationRoot(configurations)
+
+    expect(getAppliedRoot(createRequestConfigurationTx(guardAddress, root))).toBeUndefined()
+    expect(getAppliedRoot(createInvalidateRootTx(guardAddress, root))).toBeUndefined()
+  })
+
+  it('should return nothing, when the call configures the same rules immediately', () => {
+    const [configure] = createFirstSetupTxs({ safeAddress, guardAddress, configurations })
+
+    expect(getAppliedRoot(configure)).toBeUndefined()
+  })
+
+  it('should return nothing, when the call is not a call of the guard', () => {
+    expect(getAppliedRoot(createSetGuardTx(safeAddress, guardAddress))).toBeUndefined()
+    expect(getAppliedRoot({ data: '0x' })).toBeUndefined()
+  })
+
+  it('should return nothing, when the calldata of the apply is cut off', () => {
+    const { data } = createApplyConfigurationTx(guardAddress, configurations)
+
+    expect(getAppliedRoot({ data: data.slice(0, 20) })).toBeUndefined()
   })
 })
 
