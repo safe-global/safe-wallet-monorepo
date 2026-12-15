@@ -389,14 +389,17 @@ describe('getTypeSection', () => {
       })
     })
 
-    it.each([
-      ['zero', '0'],
-      ['missing', null],
-    ])('leaves out the Value row when the value is %s', (_, value) => {
-      const result = section(call({ value }))
+    it('leaves out the Value row when the call sends a zero value', () => {
+      const result = section(call({ value: '0' }))
 
       expect(result).toMatchObject({ kind: TypeSectionKind.CONTRACT_CALL })
       expect(result).not.toMatchObject({ rows: expect.arrayContaining([expect.objectContaining({ label: 'Value' })]) })
+    })
+
+    it('shows a missing value as unavailable', () => {
+      expect(section(call({ value: null }))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),
+      })
     })
 
     it('shows a value it cannot read, or an unknown native currency, as unavailable', () => {
