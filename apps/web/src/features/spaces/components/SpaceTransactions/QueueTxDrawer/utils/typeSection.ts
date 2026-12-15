@@ -21,12 +21,15 @@ import { formatDateTime } from '@safe-global/utils/utils/date'
 import { safeFormatUnits } from '@safe-global/utils/utils/formatters'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
 import {
+  isAddress,
+  isArrayParameter,
   isCustomTxInfo,
   isMultiSendTxInfo,
   isOrderTxInfo,
   isSwapOrderTxInfo,
   isTwapOrderTxInfo,
 } from '@/utils/transaction-guards'
+import { isList, parseDecodedValue } from '@/components/transactions/TxDetails/TxData/DecodedData/decodedValue'
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
@@ -43,23 +46,24 @@ const formatParameter = (value: DataDecodedParameter['value']): string =>
 
 type AddressInfoIndex = TransactionData['addressInfoIndex']
 
-/** An address with the gateway's name and logo for it */
 const toAddressParty = (address: string, addressInfoIndex?: AddressInfoIndex): QueueTxParty => {
   const known = addressInfoIndex?.[address]
   return { address, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
 }
 
-const isAddressList = (value: DataDecodedParameter['value']): value is string[] =>
-  Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string')
+const isAddressList = (value: unknown): value is string[] =>
+  isList(value) && value.length > 0 && value.every((item) => typeof item === 'string')
 
-/** An `address` as a party, an `address[]` as a list of them, like the transaction details; the rest as text */
 const toParameterValue = (parameter: DataDecodedParameter, addressInfoIndex?: AddressInfoIndex): QueueTxValue => {
   const { type, value } = parameter
-  if (type === 'address' && typeof value === 'string') {
+  if (!isAddress(type)) return { kind: 'mono', text: formatParameter(value) }
+  if (!isArrayParameter(type) && typeof value === 'string') {
     return { kind: 'party', party: toAddressParty(value, addressInfoIndex) }
   }
-  if (/^address\[\d*\]$/.test(type) && isAddressList(value)) {
-    return { kind: 'parties', parties: value.map((address) => toAddressParty(address, addressInfoIndex)) }
+  // Some dApps send arrays as strings; a nested list stays text
+  const list = parseDecodedValue(value)
+  if (isArrayParameter(type) && isAddressList(list)) {
+    return { kind: 'parties', parties: list.map((address) => toAddressParty(address, addressInfoIndex)) }
   }
   return { kind: 'mono', text: formatParameter(value) }
 }

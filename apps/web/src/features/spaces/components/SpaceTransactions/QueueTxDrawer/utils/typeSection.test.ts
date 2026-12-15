@@ -336,6 +336,43 @@ describe('getTypeSection', () => {
       })
     })
 
+    it('names the items of an address[] argument of a call from the address index', () => {
+      const owners = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+      const calls: MultiSend[] = [
+        {
+          operation: 0,
+          value: '0',
+          to: fakerChecksummedAddress(),
+          data: '0x12345678',
+          dataDecoded: { method: 'addOwners', parameters: [{ name: 'owners', type: 'address[]', value: owners }] },
+        },
+      ]
+      const txData = multiSendData(calls, {
+        addressInfoIndex: { [owners[0]]: { value: owners[0], name: 'Alice', logoUri: 'alice.png' } },
+      })
+      const details = transactionDetailsBuilder().with({ txData }).build()
+
+      expect(section(batchTx(), { details })).toMatchObject({
+        actions: {
+          state: 'ready',
+          items: [
+            {
+              parameters: [
+                {
+                  id: 'parameter-0',
+                  label: 'owners',
+                  value: {
+                    kind: 'parties',
+                    parties: [{ address: owners[0], name: 'Alice', logoUri: 'alice.png' }, { address: owners[1] }],
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      })
+    })
+
     it('says a call value is unavailable when the native currency is unknown', () => {
       const calls: MultiSend[] = [{ operation: 0, value: '1', to: randomAddress(), data: null }]
       const details = transactionDetailsBuilder()
@@ -384,11 +421,7 @@ describe('getTypeSection', () => {
           { label: 'Method', value: { kind: 'code', method: 'approve' } },
           { label: 'Value', value: plain('0.5 ETH') },
           { label: 'Contract verification', value: UNAVAILABLE },
-          {
-            id: 'parameter-0',
-            label: 'spender',
-            value: { kind: 'party', party: { address: spender, name: undefined, logoUri: undefined } },
-          },
+          { id: 'parameter-0', label: 'spender', value: { kind: 'party', party: { address: spender } } },
           { id: 'parameter-1', label: 'uint256[]', value: { kind: 'mono', text: '[1, 2]' } },
         ],
       })
@@ -426,11 +459,45 @@ describe('getTypeSection', () => {
             label: '_owners',
             value: {
               kind: 'parties',
-              parties: [
-                { address: owners[0], name: undefined },
-                { address: owners[1], name: 'Alice' },
-              ],
+              parties: [{ address: owners[0] }, { address: owners[1], name: 'Alice' }],
             },
+          },
+        ]),
+      })
+    })
+
+    it('shows each item of an address[] argument sent as a JSON string as a party', () => {
+      const owners = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+      const details = detailsFor({
+        dataDecoded: {
+          method: 'setup',
+          parameters: [{ name: '_owners', type: 'address[]', value: JSON.stringify(owners) }],
+        },
+      })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            id: 'parameter-0',
+            label: '_owners',
+            value: { kind: 'parties', parties: [{ address: owners[0] }, { address: owners[1] }] },
+          },
+        ]),
+      })
+    })
+
+    it('shows each item of a fixed-size address[2] argument as a party', () => {
+      const pair = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+      const details = detailsFor({
+        dataDecoded: { method: 'swap', parameters: [{ name: 'path', type: 'address[2]', value: pair }] },
+      })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            id: 'parameter-0',
+            label: 'path',
+            value: { kind: 'parties', parties: [{ address: pair[0] }, { address: pair[1] }] },
           },
         ]),
       })
@@ -441,6 +508,11 @@ describe('getTypeSection', () => {
       ['a bool', { name: 'approved', type: 'bool', value: 'true' }, 'true'],
       ['a bytes32', { name: 'salt', type: 'bytes32', value: '0xabcd' }, '0xabcd'],
       ['an empty address[]', { name: '_owners', type: 'address[]', value: [] }, '[]'],
+      [
+        'a nested address[][]',
+        { name: 'routes', type: 'address[][]', value: '[["0x1"],["0x2"]]' },
+        '[["0x1"],["0x2"]]',
+      ],
     ])('keeps %s argument as text', (_, parameter, text) => {
       const details = detailsFor({ dataDecoded: { method: 'call', parameters: [parameter] } })
 
