@@ -38,24 +38,6 @@ const USDC_TRANSFER = '1'
 const ETH_TRANSFER = '0.001'
 const CGW_POLICY_CACHE_TIMEOUT_MS = 90_000
 
-// The video marks each action and holds the test for `duration` before it, so that a person can follow it
-test.use({
-  video: {
-    mode: 'on',
-    size: { width: 1280, height: 720 },
-    show: {
-      actions: {
-        duration: 800,
-        position: 'bottom',
-        style: {
-          highlight: 'outline: 2px solid #1c7ed6; background: rgba(28, 126, 214, 0.15)',
-          title: 'font-size: 16px',
-        },
-      },
-    },
-  },
-})
-
 test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
   test('should enforce the allowlist on the Safe when an owner sets it up', async ({ safePage, journey }) => {
     test.slow()
