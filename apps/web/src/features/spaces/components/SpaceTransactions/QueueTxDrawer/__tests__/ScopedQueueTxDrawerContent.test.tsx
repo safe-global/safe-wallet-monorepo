@@ -14,14 +14,17 @@ import type { SectionsMode } from '@safe-global/views/features/spaces/components
 import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
 import type { QueueTxEntry } from '../types'
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import { addressInfo, customTxInfo, queueTxEntry, txAtNonce } from '../utils/test-helpers'
 import {
+  addressInfo,
   approveHashHexData,
   approveHashTxInfo,
+  customTxInfo,
   detailsWithHexData,
   execTransactionHexData,
   execTransactionTxInfo,
-} from '../utils/nestedTxTestData'
+  queueTxEntry,
+  txAtNonce,
+} from '../utils/test-helpers'
 import type { CustomTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 const SAFE_NONCE = 4
@@ -350,7 +353,6 @@ describe('ScopedQueueTxDrawerContent', () => {
       serveDetails(entry, '0xa9059cbb')
       renderContent(entry, [entry])
 
-      // Shown with a placeholder while the details load, then dropped once they say it isn't nested
       expect(await screen.findByRole('button', { name: /^Original transaction/ })).toBeInTheDocument()
       await waitFor(() =>
         expect(screen.queryByRole('button', { name: /^Original transaction/ })).not.toBeInTheDocument(),

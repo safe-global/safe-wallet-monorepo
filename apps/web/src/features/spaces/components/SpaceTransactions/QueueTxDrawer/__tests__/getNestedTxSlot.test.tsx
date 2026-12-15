@@ -1,13 +1,14 @@
 import { render, screen } from '@/tests/test-utils'
 import { getNestedTxSlot } from '../components/getNestedTxSlot'
-import { customTxInfo, txAtNonce } from '../utils/test-helpers'
 import {
   approveHashHexData,
   approveHashTxInfo,
+  customTxInfo,
   detailsWithHexData,
   execTransactionHexData,
   execTransactionTxInfo,
-} from '../utils/nestedTxTestData'
+  txAtNonce,
+} from '../utils/test-helpers'
 
 jest.mock('@/components/transactions/TxDetails/TxData/NestedTransaction/OnChainConfirmation', () => ({
   OnChainConfirmation: ({ isConfirmationView }: { isConfirmationView?: boolean }) => (

@@ -5,10 +5,6 @@ import { ExecTransaction } from '@/components/transactions/TxDetails/TxData/Nest
 import { OnChainConfirmation } from '@/components/transactions/TxDetails/TxData/NestedTransaction/OnChainConfirmation'
 import { isExecTxData, isNestedConfirmationTxInfo, isOnChainConfirmationTxData } from '@/utils/transaction-guards'
 
-/**
- * The drawer's nested slot: the child Safe's transaction behind a nested approval or execution, a skeleton while
- * the details load, and undefined (no section) when they failed or their call data is neither of the two.
- */
 export const getNestedTxSlot = (
   tx: Transaction,
   details: TransactionDetails | undefined,
