@@ -49,8 +49,9 @@ const decodeSafely = (value: string): string => {
 }
 
 const opensSendFlowAfterRecipient = (path: string): boolean => {
-  const withoutScheme = path.includes('://') ? path.slice(path.indexOf('://') + 3) : path
-  return decodeSafely(stripQuery(withoutScheme))
+  const route = stripQuery(path)
+  const withoutScheme = route.includes('://') ? route.slice(route.indexOf('://') + 3) : route
+  return decodeSafely(withoutScheme)
     .toLowerCase()
     .split('/')
     .some((segment) => sendFlowStepsAfterRecipient.has(segment))

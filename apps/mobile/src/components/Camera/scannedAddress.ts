@@ -8,7 +8,7 @@ export type ScannedAddress = { address: string; prefix?: string; chainId?: strin
 export const INVALID_ADDRESS_MESSAGE = 'Not a valid address'
 
 // Plain EIP-681 address form only; often single-case, so only a mixed-case address is checksum-checked.
-const EIP681_ADDRESS = /^ethereum:(?:pay-)?(0x[0-9a-f]{40})(?:@(\d+))?$/i
+const EIP681_ADDRESS = /^ethereum:(?:pay-)?(0x[0-9a-f]{40})(?:@([1-9]\d*))?$/i
 
 const resolveEip681Address = (raw: string): ScannedAddress | null => {
   const match = raw.match(EIP681_ADDRESS)

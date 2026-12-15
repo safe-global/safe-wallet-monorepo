@@ -80,26 +80,26 @@ describe('useExternalRecipientParam', () => {
     expect(onAccept).toHaveBeenCalledTimes(1)
   })
 
-  it('checks a rejected address again once the network has loaded', () => {
+  it('waits for the network to load before checking a linked address', () => {
     mockActiveChain.mockReturnValue(undefined)
     const onAccept = jest.fn()
     const { result, rerender } = renderHook(() => useExternalRecipientParam(`eth:${VALID_ADDRESS}`, '1', onAccept))
 
-    expect(result.current.error).toBe("Couldn't check the network of this address. Try again.")
+    expect(onAccept).not.toHaveBeenCalled()
+    expect(result.current.error).toBeUndefined()
 
     mockActiveChain.mockReturnValue({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' })
     rerender({})
 
     expect(onAccept).toHaveBeenCalledWith(VALID_ADDRESS)
-    expect(result.current.error).toBeUndefined()
   })
+
   it('does not prefill a rejected address once the user has dismissed its error', () => {
-    mockActiveChain.mockReturnValue(undefined)
     const onAccept = jest.fn()
-    const { result, rerender } = renderHook(() => useExternalRecipientParam(`eth:${VALID_ADDRESS}`, '1', onAccept))
+    const { result, rerender } = renderHook(() => useExternalRecipientParam(`gno:${VALID_ADDRESS}`, '1', onAccept))
 
     act(() => result.current.clearError())
-    mockActiveChain.mockReturnValue({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' })
+    mockActiveChain.mockReturnValue({ chainId: '100', shortName: 'gno', chainName: 'Gnosis Chain' })
     rerender({})
 
     expect(onAccept).not.toHaveBeenCalled()

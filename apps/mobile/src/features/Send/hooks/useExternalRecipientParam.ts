@@ -29,7 +29,7 @@ export function useExternalRecipientParam(
   )
 
   useEffect(() => {
-    if (!scannedAddress || settledScan.current === scan) {
+    if (!scannedAddress || !chain || settledScan.current === scan) {
       return
     }
     const recipient = resolveScannedRecipient(scannedAddress, chain) ?? NOT_AN_ADDRESS

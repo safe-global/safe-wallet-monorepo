@@ -44,6 +44,10 @@ describe('resolveScannedAddress', () => {
     expect(resolveScannedAddress(`ethereum:pay-${VALID_ADDRESS}@1`)).toEqual({ address: VALID_ADDRESS, chainId: '1' })
   })
 
+  it('returns null for an EIP-681 address with a zero-padded chain ID', () => {
+    expect(resolveScannedAddress(`ethereum:${VALID_ADDRESS}@01`)).toBeNull()
+  })
+
   it('returns null for an EIP-681 function call', () => {
     expect(resolveScannedAddress(`ethereum:${VALID_ADDRESS}@1/transfer?address=${VALID_ADDRESS}`)).toBeNull()
   })
