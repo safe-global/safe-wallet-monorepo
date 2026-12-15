@@ -40,7 +40,7 @@ describe('getContractVerification', () => {
         [analysisOf(ContractStatus.NOT_VERIFIED_BY_SAFE, contract, Severity.INFO), undefined, false],
         contract,
       ),
-    ).toEqual({ kind: 'text', text: 'New to Safe{Wallet}', tone: 'muted' })
+    ).toEqual({ kind: 'text', text: 'New contract', tone: 'muted' })
   })
 
   it('finds the contract whatever the address case', () => {

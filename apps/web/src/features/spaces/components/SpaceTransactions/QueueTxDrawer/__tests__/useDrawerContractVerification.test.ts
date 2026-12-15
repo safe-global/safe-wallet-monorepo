@@ -25,12 +25,12 @@ const verifiedResponse = {
   },
 }
 
-const contractCallSource = (overrides: Partial<DrawerTxSource> = {}): DrawerTxSource =>
+const contractCallSource = (overrides: Partial<DrawerTxSource> = {}, to = contract): DrawerTxSource =>
   drawerSource(queuedTx(customTxInfo({ methodName: 'approve' })), {
     details: transactionDetailsBuilder()
       .with({
         txData: transactionDataBuilder()
-          .with({ to: { value: contract }, value: '0', hexData, operation: 0 })
+          .with({ to: { value: to }, value: '0', hexData, operation: 0 })
           .build(),
       })
       .build(),
@@ -59,6 +59,18 @@ describe('useDrawerContractVerification', () => {
 
     await waitFor(() => expect(result.current).toEqual([verifiedResponse.contract, undefined, false]))
     expect(requests).toEqual([{ to: contract, value: '0', data: hexData, operation: 0 }])
+  })
+
+  it('analyses again when the drawer switches to another transaction', async () => {
+    const other = fakerChecksummedAddress()
+    const { result, rerender } = renderHook(({ source }) => useDrawerContractVerification(source), {
+      initialProps: { source: contractCallSource() },
+    })
+    await waitFor(() => expect(result.current?.[2]).toBe(false))
+
+    rerender({ source: contractCallSource({}, other) })
+
+    await waitFor(() => expect(requests.map(({ to }) => to)).toEqual([contract, other]))
   })
 
   it('is loading until the analysis answers', () => {
