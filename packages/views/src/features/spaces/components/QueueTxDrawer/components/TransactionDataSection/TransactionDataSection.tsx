@@ -14,6 +14,7 @@ const SAFE_UTILS_URL = 'https://safeutils.openzeppelin.com'
 const TX_DECODER_URL = 'https://transaction-decoder.pages.dev'
 
 export type RenderHexData = (hex: string) => ReactNode
+export type RenderCopy = (text: string) => ReactNode
 
 const toItems = (fields: QueueTxDataField[], renderHexData?: RenderHexData) =>
   fields.map(({ label, value, mono, hex }) => ({
@@ -31,9 +32,11 @@ const toItems = (fields: QueueTxDataField[], renderHexData?: RenderHexData) =>
 const TechnicalContent = ({
   technical,
   renderHexData,
+  renderCopy,
 }: {
   technical: QueueTxTechnical
   renderHexData?: RenderHexData
+  renderCopy?: RenderCopy
 }): ReactElement => {
   if (technical.state === 'loading') {
     return (
@@ -68,7 +71,10 @@ const TechnicalContent = ({
         <DrawerList mobileStack items={toItems(technical.hashes)} />
       </TabsContent>
       <TabsContent value="json">
-        <pre className="max-w-full overflow-auto rounded-lg bg-muted p-3 text-xs">{technical.json}</pre>
+        <div className="flex flex-col rounded-lg bg-muted p-3">
+          {renderCopy && <div className="-m-1 self-end">{renderCopy(technical.json)}</div>}
+          <code className="min-w-0 font-mono text-xs leading-4 break-words whitespace-pre-wrap">{technical.json}</code>
+        </div>
       </TabsContent>
     </Tabs>
   )
@@ -78,11 +84,14 @@ const TransactionDataSection = ({
   technical,
   sections,
   renderHexData,
+  renderCopy,
 }: {
   technical: QueueTxTechnical
   sections: SectionsState
   /** Without it, hex data shows shortened */
   renderHexData?: RenderHexData
+  /** The copy control for the JSON view; without it the JSON has none */
+  renderCopy?: RenderCopy
 }): ReactElement => {
   const section = useSectionOpen(sections)
   const method = technical.state === 'ready' ? technical.method : undefined
@@ -97,7 +106,7 @@ const TransactionDataSection = ({
           Cross-verify your transaction data with <ExternalLink href={SAFE_UTILS_URL}>Safe Utils</ExternalLink> and{' '}
           <ExternalLink href={TX_DECODER_URL}>Transaction Decoder</ExternalLink>.
         </p>
-        <TechnicalContent technical={technical} renderHexData={renderHexData} />
+        <TechnicalContent technical={technical} renderHexData={renderHexData} renderCopy={renderCopy} />
       </div>
     </PanelSection>
   )
