@@ -10,6 +10,8 @@ import TxModalDialog from '@safe-global/views/components/common/TxModalDialog'
 import { http, HttpResponse } from 'msw'
 import { RecipientAnalysisBuilder } from '@safe-global/utils/features/safe-shield/builders'
 import { ThreatAnalysisBuilder } from '@safe-global/utils/features/safe-shield/builders/threat-analysis.builder'
+import { ThreatAnalysisResultBuilder } from '@safe-global/utils/features/safe-shield/builders/threat-analysis-result.builder'
+import { Severity, ThreatStatus } from '@safe-global/utils/features/safe-shield/types'
 import { createMockStory } from '@/stories/mocks'
 import { SAFE_ADDRESSES } from '../../../../../../../config/test/msw/fixtures'
 import { NestedPrototypeTxFlow } from './NestedPrototypeTxFlow'
@@ -24,7 +26,11 @@ const setup = createMockStory({
   scenario: 'efSafe',
   wallet: 'owner',
   shadcn: true,
-  store: { addedSafes: { [CHAIN_ID]: { [SAFE_ADDRESS]: { owners: [], threshold: 1 } } } },
+  store: {
+    addedSafes: { [CHAIN_ID]: { [SAFE_ADDRESS]: { owners: [], threshold: 1 } } },
+    // In the address book, so Copilot passes the recipient check and turns green
+    addressBook: { [CHAIN_ID]: { [RECIPIENT]: 'Vendor' } },
+  },
   handlers: [
     http.post('*/v1/chains/:chainId/security/:safeAddress/counterparty-analysis', () =>
       HttpResponse.json({ recipient: RecipientAnalysisBuilder.knownRecipient(RECIPIENT).build()[0], contract: {} }),
@@ -115,4 +121,26 @@ type Story = StoryObj<typeof meta>
 export const BrowserWallet: Story = { args: { ideal: true } }
 
 /** The wallet request doesn't match the transaction: signing is blocked. */
-export const BrowserWalletMismatch: Story = { args: { ideal: true, hashMismatch: true } }
+export const BrowserWalletMismatch: Story = {
+  args: { ideal: true, hashMismatch: true },
+  parameters: {
+    msw: {
+      handlers: [
+        http.post('*/v1/chains/:chainId/security/:safeAddress/threat-analysis', () =>
+          HttpResponse.json({
+            THREAT: [
+              new ThreatAnalysisResultBuilder()
+                .type(ThreatStatus.MALICIOUS)
+                .severity(Severity.CRITICAL)
+                .title("Approval details don't match")
+                .description("What your signer wallet would sign isn't this transaction. Don't sign it.")
+                .build(),
+            ],
+            BALANCE_CHANGE: [{ asset: { type: 'NATIVE', symbol: 'ETH' }, in: [], out: [{ value: '0.1' }] }],
+          }),
+        ),
+        ...setup.parameters.msw.handlers,
+      ],
+    },
+  },
+}

@@ -9,6 +9,8 @@ import { SlotProvider } from '@/components/tx-flow/slots'
 import { SafeShieldProvider } from '@/features/safe-shield/SafeShieldContext'
 import { MOCK_SAFE_TX_DATA, NestedConfirmTxReceipt, PrototypeOptions } from './NestedConfirmTxReceipt'
 import { NestedIdealReceipt } from './NestedIdealReceipt'
+import { SignerSelect, BalanceChanges, RiskConfirmation } from '@/components/tx-flow/features'
+import { PrototypeFees, PrototypeWorkspaceNote } from './NestedConfirmExtras'
 
 // Stands in for the send form, which would have built this transaction
 const SeedSafeTx = () => {
@@ -35,11 +37,18 @@ export const NestedPrototypeTxFlow = (txLayoutProps: TxFlowContextType['txLayout
               nextStep={nextStep}
               prevStep={prevStep}
               progress={100}
-              txLayoutProps={txLayoutProps}
+              txLayoutProps={{ ...txLayoutProps, hideProgress: true }}
             >
               {ideal && <SeedSafeTx />}
               {ideal ? (
                 <TxFlowContent>
+                  <NestedIdealReceipt step="confirm">
+                    <PrototypeWorkspaceNote />
+                    <BalanceChanges />
+                    <PrototypeFees />
+                    <SignerSelect />
+                    <RiskConfirmation />
+                  </NestedIdealReceipt>
                   <NestedIdealReceipt />
                 </TxFlowContent>
               ) : (

@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-syntax -- Storybook prototype: one-off layout overrides on shadcn primitives */
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Info } from 'lucide-react'
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import type { SafeTransaction, SafeTransactionData, SafeVersion } from '@safe-global/types-kit'
 import TxCard, { TxCardActions } from '@safe-global/views/components/tx-flow/common/TxCard'
@@ -23,11 +23,18 @@ import { getDomainHash, getSafeTxMessageHash } from '@safe-global/utils/utils/sa
 import { useSafeShield } from '@/features/safe-shield/SafeShieldContext'
 import { SafeTxContext } from '@/components/tx-flow/SafeTxProvider'
 import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
+import { TxFlowContext } from '@/components/tx-flow/TxFlowProvider'
+import { Slot, SlotName } from '@/components/tx-flow/slots'
 import useTxPreview from '@/components/tx/confirmation-views/useTxPreview'
 import TxData from '@/components/transactions/TxDetails/TxData'
 import DecodedData from '@/components/transactions/TxDetails/TxData/DecodedData'
 import { JsonView } from '@/components/tx/ConfirmTxDetails/JsonView'
-import { isCustomTxInfo } from '@/utils/transaction-guards'
+import { isCustomTxInfo, isERC20Transfer, isNativeTokenTransfer, isTransferTxInfo } from '@/utils/transaction-guards'
+import { useCurrentChain } from '@/hooks/useChains'
+import type { TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { TransferTx } from '@/components/transactions/TxInfo'
+import FiatValue from '@/components/common/FiatValue'
+import useTransferFiatValue from '@/components/transactions/TxDetails/TxData/Transfer/useTransferFiatValue'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { AddressIdentity } from './NestedAddress'
 import { MatchMark, ThinMark } from './NestedReceipt'
@@ -65,6 +72,45 @@ const Address = ({ address, name }: { address: string; name?: string }) => (
   <AddressIdentity address={address} name={name} full />
 )
 
+const TOKEN_LOGO_SIZE = 14
+
+// Production's Send and To rows, with the recipient in the same address style as the boxes below
+const TransferSummary = ({ txInfo }: { txInfo: TransferTransactionInfo }) => {
+  const fiatValue = useTransferFiatValue(txInfo.transferInfo, true)
+  const chain = useCurrentChain()
+  const { transferInfo } = txInfo
+  const logoUri = isNativeTokenTransfer(transferInfo)
+    ? chain?.nativeCurrency.logoUri
+    : isERC20Transfer(transferInfo)
+      ? transferInfo.logoUri
+      : undefined
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-row items-center gap-2 [&_b]:font-normal">
+        <Typography variant="paragraph-small-bold" className="min-w-10">
+          Send
+        </Typography>
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted">
+          {logoUri && <img src={logoUri} alt="" style={{ width: TOKEN_LOGO_SIZE, height: TOKEN_LOGO_SIZE }} />}
+        </span>
+        <TransferTx info={txInfo} omitSign preciseAmount withLogo={false} />
+        {fiatValue != null && (
+          <Typography variant="paragraph-small" className="text-muted-foreground">
+            (<FiatValue value={fiatValue} />)
+          </Typography>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <Typography variant="paragraph-small-bold" className="min-w-10">
+          To
+        </Typography>
+        <AddressIdentity address={txInfo.recipient.value} name={txInfo.recipient.name ?? undefined} full />
+      </div>
+    </div>
+  )
+}
+
 const Mono = ({ children }: { children: ReactNode }) => (
   <span className="block break-all font-mono text-xs">{children}</span>
 )
@@ -77,7 +123,7 @@ const Hash = ({ value, wrongTail }: { value: string; wrongTail?: boolean }) => (
     {wrongTail ? (
       <>
         {value.slice(33, -4)}
-        <span className="font-bold text-destructive">{value.slice(-4)}</span>
+        <span className="font-bold text-[var(--color-error-main)]">{value.slice(-4)}</span>
       </>
     ) : (
       value.slice(33)
@@ -187,16 +233,16 @@ const DetailViews = ({
   </Tabs>
 )
 
-const BoxIntro = ({ title, children }: { title?: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-1">
-    {title && <Typography variant="paragraph-small-bold">{title}</Typography>}
-    <Typography variant="paragraph-small" color="muted">
-      {children}
-    </Typography>
-  </div>
-)
-
-export const NestedIdealReceipt = () => {
+// step "confirm" is the screen before: the same Send/To and Transaction details, then the confirm sections and Continue
+export const NestedIdealReceipt = ({
+  step = 'review',
+  children,
+}: {
+  step?: 'confirm' | 'review'
+  children?: ReactNode
+}) => {
+  const isConfirm = step === 'confirm'
+  const { onNext } = useContext(TxFlowContext)
   const { safeTx } = useContext(SafeTxContext)
   const safeTxData = safeTx?.data ?? MOCK_SAFE_TX_DATA
   const mockSafeTx = { data: MOCK_SAFE_TX_DATA, signatures: new Map() } as unknown as SafeTransaction
@@ -213,6 +259,8 @@ export const NestedIdealReceipt = () => {
   const approval = useParentApproval(safeTxData, hashMismatch)
   const matches = !hashMismatch
   const [walletOpen, setWalletOpen] = useState(false)
+  const [txDetailsOpen, setTxDetailsOpen] = useState(false)
+  const [approvalOpen, setApprovalOpen] = useState(true)
   const approvedHash = approval ? '0x' + approval.parentTxData.data.slice(10) : ''
   const nestedGas = useGasItems(safeTxData, false)
   const parentGas = useGasItems(approval?.parentTxData ?? safeTxData, false)
@@ -220,7 +268,7 @@ export const NestedIdealReceipt = () => {
   const safeVersion = (safe.version || '1.3.0').split('+')[0] as SafeVersion
   const nestedDomainHash = getDomainHash({ chainId: safe.chainId, safeAddress, safeVersion })
   const nestedMessageHash = getSafeTxMessageHash({ safeVersion, safeTxData })
-  const hashCheck = (
+  const hashCheck = isConfirm ? undefined : (
     <CheckBadge matches={matches}>
       {matches ? 'Same as the data hash in Approval details' : "Doesn't match the data hash in Approval details"}
     </CheckBadge>
@@ -353,15 +401,20 @@ export const NestedIdealReceipt = () => {
     : []
 
   return (
-    <TxFlowStep title="Review details" fixedNonce>
+    <TxFlowStep title={isConfirm ? 'Confirm transaction' : 'Review details'} fixedNonce={!isConfirm}>
       <TxCard>
-        {txPreview && (
-          <TxData txData={txPreview.txData} txInfo={txPreview.txInfo} imitation={false} trusted>
-            <DecodedData
-              txData={txPreview.txData}
-              toInfo={isCustomTxInfo(txPreview.txInfo) ? txPreview.txInfo.to : txPreview.txData?.to}
-            />
-          </TxData>
+        {children}
+        {txPreview && isTransferTxInfo(txPreview.txInfo) ? (
+          <TransferSummary txInfo={txPreview.txInfo} />
+        ) : (
+          txPreview && (
+            <TxData txData={txPreview.txData} txInfo={txPreview.txInfo} imitation={false} trusted>
+              <DecodedData
+                txData={txPreview.txData}
+                toInfo={isCustomTxInfo(txPreview.txInfo) ? txPreview.txInfo.to : txPreview.txData?.to}
+              />
+            </TxData>
+          )
         )}
 
         {/* Production's Transaction details, without the green fill when open */}
@@ -370,62 +423,138 @@ export const NestedIdealReceipt = () => {
           radius="lg"
           className="gap-0 overflow-hidden border border-[var(--color-border-light)] shadow-none"
         >
-          <Accordion>
+          <Accordion
+            value={txDetailsOpen ? ['tx-details'] : []}
+            onValueChange={(value) => {
+              const opening = value.includes('tx-details')
+              setTxDetailsOpen(opening)
+              if (opening) setApprovalOpen(false)
+            }}
+          >
             <AccordionItem value="tx-details" className="border-0">
               <AccordionTrigger className="min-h-14 items-center px-4 hover:no-underline">
-                <div className="flex w-full flex-row items-center justify-between">
-                  <Typography variant="paragraph-small-bold">Transaction details</Typography>
-                  <Badge variant={matches ? 'success' : 'destructive'}>
-                    <ThinMark matches={matches} />
-                    {matches ? 'Matches approval details' : "Doesn't match approval details"}
-                  </Badge>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <Typography variant="paragraph-small-bold">Transaction details</Typography>
+                    {!isConfirm && (
+                      <Badge
+                        variant={matches ? 'success' : 'destructive'}
+                        className={
+                          matches
+                            ? 'pl-px'
+                            : 'bg-[var(--color-error-background)] text-[var(--color-error-dark)] [&_svg]:text-[var(--color-error-dark)]'
+                        }
+                      >
+                        {matches ? <MatchMark matches /> : <ThinMark matches={false} />}
+                        {matches ? 'Matches approval details' : "Doesn't match approval details"}
+                      </Badge>
+                    )}
+                  </div>
+                  <Typography variant="paragraph-small" color="muted" className="truncate">
+                    The transaction the current Safe account runs once {PARENT_NAME} approves it.
+                  </Typography>
                 </div>
               </AccordionTrigger>
               <AccordionContent className="flex flex-col gap-3 px-4 pb-4">
-                <BoxIntro>The transaction the current Safe account runs once {PARENT_NAME} approves it.</BoxIntro>
-                <DetailViews data={nestedData} hashes={nestedHashes} json={safeTxData} hashesMatches={matches} />
+                <DetailViews
+                  data={nestedData}
+                  hashes={nestedHashes}
+                  json={safeTxData}
+                  hashesMatches={isConfirm ? undefined : matches}
+                />
               </AccordionContent>
             </AccordionItem>
           </Accordion>
         </Card>
 
-        <Card size="none" radius="lg" className="gap-3 border border-[var(--color-border-light)] p-4 shadow-none">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <Typography variant="paragraph-small-bold">Approval details</Typography>
-              <Typography variant="paragraph-small" color="muted">
-                Your signer wallet signs through {PARENT_NAME}, the Safe account that owns the current Safe account.
-              </Typography>
+        {isConfirm ? (
+          <>
+            <Slot name={SlotName.Main} />
+            <div>
+              <Separator bleed="6" />
+              <TxCardActions>
+                <Button size="submit" onClick={() => onNext(undefined)}>
+                  Continue
+                </Button>
+              </TxCardActions>
             </div>
-          </div>
+          </>
+        ) : (
+          <>
+            <Card
+              size="none"
+              radius="lg"
+              className="gap-0 overflow-hidden border border-[var(--color-border-light)] shadow-none"
+            >
+              <Accordion
+                value={approvalOpen ? ['approval-details'] : []}
+                onValueChange={(value) => setApprovalOpen(value.includes('approval-details'))}
+              >
+                <AccordionItem value="approval-details" className="border-0">
+                  <AccordionTrigger className="items-center px-4 hover:no-underline">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <div className="flex items-center gap-1">
+                        <Typography variant="paragraph-small-bold">Approval details</Typography>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <span
+                                className="inline-flex cursor-default text-muted-foreground"
+                                onClick={(event) => event.stopPropagation()}
+                              />
+                            }
+                          >
+                            <Info className="size-4" />
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-64">
+                            Your signer wallet signs through {PARENT_NAME}, the Safe account that owns the current Safe
+                            account.
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                      <Typography variant="paragraph-small" color="muted" className="truncate">
+                        Check these match what your signer wallet shows before you sign.
+                      </Typography>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="flex flex-col gap-3 px-4 pb-4">
+                    {approval && (
+                      <DetailViews
+                        data={parentData}
+                        hashes={parentHashes}
+                        json={approval.parentTxData}
+                        dataMatches={matches}
+                      />
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </Card>
 
-          {approval && (
-            <DetailViews data={parentData} hashes={parentHashes} json={approval.parentTxData} dataMatches={matches} />
-          )}
-        </Card>
+            <div className="[&_p]:mb-0">
+              <DecoderLinks />
+            </div>
 
-        <div className="[&_p]:mb-0">
-          <DecoderLinks />
-        </div>
+            <div>
+              <Separator bleed="6" />
+              <TxCardActions>
+                <Button size="submit" disabled={!matches} onClick={() => setWalletOpen(true)}>
+                  Sign
+                </Button>
+              </TxCardActions>
+            </div>
 
-        <div>
-          <Separator bleed="6" />
-          <TxCardActions>
-            <Button size="submit" disabled={!matches} onClick={() => setWalletOpen(true)}>
-              Sign
-            </Button>
-          </TxCardActions>
-        </div>
-
-        {approval && (
-          <WalletRequestDialog
-            open={walletOpen}
-            onOpenChange={setWalletOpen}
-            approval={approval}
-            safeAddress={safeAddress}
-            hardwareWallet={false}
-            onConfirm={onSigned}
-          />
+            {approval && (
+              <WalletRequestDialog
+                open={walletOpen}
+                onOpenChange={setWalletOpen}
+                approval={approval}
+                safeAddress={safeAddress}
+                hardwareWallet={false}
+                onConfirm={onSigned}
+              />
+            )}
+          </>
         )}
       </TxCard>
     </TxFlowStep>

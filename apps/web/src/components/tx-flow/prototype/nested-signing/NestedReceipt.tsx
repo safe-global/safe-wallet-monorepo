@@ -54,7 +54,7 @@ export const MatchMark = ({ matches }: { matches: boolean }) => (
     aria-label={matches ? 'Matches' : "Doesn't match"}
     className={cn(
       'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-white',
-      matches ? 'bg-[var(--color-success-main)]' : 'bg-destructive',
+      matches ? 'bg-[var(--color-success-main)]' : 'bg-[var(--color-error-main)]',
     )}
   >
     {matches ? <Check className="size-2.5!" strokeWidth={3} /> : <X className="size-2.5!" strokeWidth={3} />}
@@ -66,7 +66,7 @@ export const ThinMark = ({ matches }: { matches: boolean }) =>
   matches ? (
     <Check aria-label="Matches" className="size-4 shrink-0 text-[var(--color-success-main)]" />
   ) : (
-    <X aria-label="Doesn't match" className="size-4 shrink-0 text-destructive" />
+    <X aria-label="Doesn't match" className="size-4 shrink-0 text-[var(--color-error-main)]" />
   )
 
 // Prototype copy of the production Receipt, with the nested Safe hash match marked
