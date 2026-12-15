@@ -1,6 +1,9 @@
 import type { MultiSend, Transaction, TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
+import { ContractStatus, Severity, StatusGroup } from '@safe-global/utils/features/safe-shield/types'
+import type { ContractAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
+import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { getMultiSendCalls, getOrderPrice, getTypeSection } from './typeSection'
@@ -36,12 +39,18 @@ const multiSendData = (calls: MultiSend[], overrides: Partial<TransactionData> =
 const section = (
   tx: Transaction,
   sourceOverrides: Parameters<typeof drawerSource>[1] = {},
-  options: { expired?: boolean; detailsError?: boolean; native?: typeof NATIVE } = {},
+  options: {
+    expired?: boolean
+    detailsError?: boolean
+    native?: typeof NATIVE
+    contractVerification?: AsyncResult<ContractAnalysisResults>
+  } = {},
 ) =>
   getTypeSection(drawerSource(tx, sourceOverrides), {
     native: 'native' in options ? options.native : NATIVE,
     expired: options.expired ?? false,
     detailsError: options.detailsError ?? false,
+    contractVerification: options.contractVerification,
   })
 
 describe('getMultiSendCalls', () => {
@@ -355,14 +364,33 @@ describe('getTypeSection', () => {
         .with({ txData: transactionDataBuilder().with(txData).build() })
         .build()
 
-    it('says contract verification is not available yet, even for a named contract', () => {
-      const details = detailsFor({ to: addressInfo('Uniswap Router') })
+    it('shows the called contract as verified when Safe Shield verified it', () => {
+      const to = addressInfo('Wrapped POL')
+      const contractVerification: AsyncResult<ContractAnalysisResults> = [
+        {
+          [to.value]: {
+            [StatusGroup.CONTRACT_VERIFICATION]: [
+              { type: ContractStatus.VERIFIED, severity: Severity.OK, title: '', description: '' },
+            ],
+          },
+        },
+        undefined,
+        false,
+      ]
 
-      expect(section(call(), { details })).toMatchObject({
+      expect(section(call({ to }), {}, { contractVerification })).toMatchObject({
+        kind: TypeSectionKind.CONTRACT_CALL,
+        rows: expect.arrayContaining([
+          { label: 'Contract verification', value: { kind: 'text', text: 'Verified', tone: 'success' } },
+        ]),
+      })
+    })
+
+    it('says contract verification is not available yet when the analysis did not run, even for a named contract', () => {
+      expect(section(call({ to: addressInfo('Uniswap Router') }))).toMatchObject({
         kind: TypeSectionKind.CONTRACT_CALL,
         rows: expect.arrayContaining([{ label: 'Contract verification', value: UNAVAILABLE }]),
       })
-      expect(section(call(), { details })).not.toHaveProperty('verified')
     })
 
     it('shows the method, value and decoded arguments', () => {

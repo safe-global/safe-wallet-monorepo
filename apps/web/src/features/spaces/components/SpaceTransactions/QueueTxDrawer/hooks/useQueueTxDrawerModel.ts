@@ -34,6 +34,7 @@ import {
   getScopeSafeVersion,
   getSummaryKey,
 } from '../utils/modelSections'
+import { useDrawerContractVerification } from './useDrawerContractVerification'
 
 type ModelArgs = {
   entry: QueueTxEntry
@@ -100,6 +101,7 @@ export const useQueueTxDrawerModel = ({
 
   const retry = () => void refetch()
   const source: DrawerTxSource = { tx, details, detailsLoading, safeAddress, chainId, chain, chains }
+  const contractVerification = useDrawerContractVerification(source)
   const native = chain?.nativeCurrency
   const warnings = getDrawerWarnings({ tx, safeAddress, chain, chains, expired })
   const resolveName = (address: string) => resolveSafeName(address, chainId) || undefined
@@ -134,7 +136,7 @@ export const useQueueTxDrawerModel = ({
     issues,
     securityOpen: isSecurityOpen(issues),
     note: getNote({ tx, chain, execution: getMultisigExecution(details), resolveName }),
-    typeSection: getTypeSection(source, { native, expired, detailsError }),
+    typeSection: getTypeSection(source, { native, expired, detailsError, contractVerification }),
     technical: getTechnical({
       details,
       isLoading: isFetching,

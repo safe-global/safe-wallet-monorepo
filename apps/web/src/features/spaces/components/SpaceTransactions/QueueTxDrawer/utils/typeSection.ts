@@ -13,6 +13,8 @@ import {
   type TypeSectionProps,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import type { QueueTxRow } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
+import type { ContractAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
+import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { formatDateTime } from '@safe-global/utils/utils/date'
 import { safeFormatUnits } from '@safe-global/utils/utils/formatters'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
@@ -25,6 +27,7 @@ import {
 } from '@/utils/transaction-guards'
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
+import { getContractVerification } from './contractVerification'
 import { hasOwnSection } from './summary'
 import { formatTokenAmount, LOADING, nativeValue, text, UNAVAILABLE } from './format'
 
@@ -153,7 +156,17 @@ const getSwapRows = (info: OrderTransactionInfo, expired: boolean): QueueTxRow[]
 /** The section after Security: Batch, Swap order or Contract call, or none for the types that fit in Summary */
 export const getTypeSection = (
   source: DrawerTxSource,
-  { native, expired, detailsError }: { native?: NativeCurrency; expired: boolean; detailsError: boolean },
+  {
+    native,
+    expired,
+    detailsError,
+    contractVerification,
+  }: {
+    native?: NativeCurrency
+    expired: boolean
+    detailsError: boolean
+    contractVerification?: AsyncResult<ContractAnalysisResults>
+  },
 ): TypeSectionProps => {
   const { txInfo } = source.tx
   if (!hasOwnSection(source.tx)) return { kind: TypeSectionKind.NONE }
@@ -162,7 +175,7 @@ export const getTypeSection = (
   }
   if (isMultiSendTxInfo(txInfo)) return getBatchSection(source, txInfo, native, detailsError)
   if (!isCustomTxInfo(txInfo)) return { kind: TypeSectionKind.NONE }
-  return getContractCallSection(source, txInfo, native)
+  return getContractCallSection(source, txInfo, native, contractVerification)
 }
 
 const getBatchSection = (
@@ -185,14 +198,14 @@ const getContractCallSection = (
   source: DrawerTxSource,
   txInfo: CustomTransactionInfo,
   native?: NativeCurrency,
+  contractVerification?: AsyncResult<ContractAnalysisResults>,
 ): TypeSectionProps => ({
   kind: TypeSectionKind.CONTRACT_CALL,
   rows: [
     ...getOperationRow(source.details?.txData),
     { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
     { label: 'Value', value: nativeValue(txInfo.value, native) },
-    // The gateway says nothing that tells a verified contract apart; a name can be anyone's
-    { label: 'Contract verification', value: UNAVAILABLE },
+    { label: 'Contract verification', value: getContractVerification(contractVerification, txInfo.to.value) },
     ...(source.detailsLoading
       ? [{ label: 'Arguments', value: LOADING }]
       : toParameterRows(source.details?.txData?.dataDecoded?.parameters)),
