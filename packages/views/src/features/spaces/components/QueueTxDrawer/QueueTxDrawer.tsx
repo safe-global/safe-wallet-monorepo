@@ -172,7 +172,12 @@ export const QueueTxDrawerContent = ({
             reviewRequest={reviewRequest}
           />
           <TypeSection {...model.typeSection} sections={sections} renderParty={renderParty} />
-          <TransactionDataSection technical={model.technical} sections={sections} renderHexData={renderHexData} />
+          <TransactionDataSection
+            technical={model.technical}
+            sections={sections}
+            renderParty={renderParty}
+            renderHexData={renderHexData}
+          />
         </div>
       </DrawerBody>
       <QueueTxDrawerFooter

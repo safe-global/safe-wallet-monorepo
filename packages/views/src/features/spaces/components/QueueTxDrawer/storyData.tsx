@@ -17,6 +17,7 @@ const OWNER_B = '0x283eCAf60dbB3Df501C5E4f1eD19DAfc6B4a8997'
 const OWNER_C = '0x8A12D7493d0d4470e117C36Eb7dD95B6AaC66F84'
 const MULTISEND = '0x85dCB0430c57C097783eF5a71f42CB59a41272b0'
 const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
 
 export const DEFAULT_SECTIONS: SectionsState = { mode: 'default', version: 0 }
 
@@ -83,7 +84,7 @@ export const baseModel: QueueTxDrawerModel = {
     state: 'ready',
     method: 'transfer',
     data: [
-      { label: 'To', value: USDC, mono: true },
+      { label: 'To', value: USDC, mono: true, party: { address: USDC, name: 'USD Coin' } },
       { label: 'Value', value: '0', mono: true },
       {
         label: 'Data',
@@ -91,6 +92,8 @@ export const baseModel: QueueTxDrawerModel = {
         mono: true,
       },
       { label: 'Operation', value: '0 (call)' },
+      { label: 'GasToken', value: ZERO_ADDRESS, mono: true, party: { address: ZERO_ADDRESS } },
+      { label: 'RefundReceiver', value: ZERO_ADDRESS, mono: true, party: { address: ZERO_ADDRESS } },
     ],
     hashes: [
       { label: 'Domain hash', value: '0x1c2b3a4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809', mono: true },

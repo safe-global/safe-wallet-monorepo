@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { fn } from 'storybook/test'
 import TransactionDataSection from './TransactionDataSection'
-import { baseModel, EXPANDED_SECTIONS } from '../../storyData'
+import { baseModel, EXPANDED_SECTIONS, renderStoryParty } from '../../storyData'
 
 const meta = {
   title: 'Features/Spaces/Transactions/QueueTxDrawer/TransactionDataSection',
@@ -14,7 +14,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { technical: baseModel.technical, sections: EXPANDED_SECTIONS },
+  args: { technical: baseModel.technical, sections: EXPANDED_SECTIONS, renderParty: renderStoryParty },
 } satisfies Meta<typeof TransactionDataSection>
 
 export default meta
