@@ -32,7 +32,7 @@ import DrawerSimulation from './DrawerSimulation'
 const renderHexData = (hex: string) => <HexEncodedData hexData={hex} />
 const renderCopy = (text: string) => <CopyButton text={text} />
 
-/** The checks that count toward the Security verdict. Safenet isn't counted: it has no result yet */
+/** The checks that count toward the Security verdict */
 const getSecurityChecks = ({
   showHypernative,
   isAuthenticated,

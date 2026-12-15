@@ -1,18 +1,13 @@
 import { useEffect, useRef, type ReactElement } from 'react'
-import { Info, ShieldAlert, ShieldCheck, ShieldEllipsis, type LucideIcon } from 'lucide-react'
+import { ShieldAlert, ShieldCheck, ShieldEllipsis, type LucideIcon } from 'lucide-react'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
-import SafenetLogo from '@safe-global/views/assets/images/safenet/safenet-logo.svg'
 import { maybePlural } from '@safe-global/utils/utils/formatters'
 import { cn } from '@safe-global/views/utils/cn'
-import { NOT_AVAILABLE, SEVERITY_STYLES } from '../../utils'
+import { SEVERITY_STYLES } from '../../utils'
 import type { QueueTxSecurity, QueueTxSecurityIssue, QueueTxSecurityVerdict, SectionsState } from '../../types'
 import { PanelRow, PanelSection } from '../Panel/Panel'
 import { useSectionOpen } from '../Panel/useSectionOpen'
-
-// Same as SAFENET_DOCS_URL in apps/web features/safenet-checks/statusPresentation.ts, which public/ doesn't export
-const SAFENET_DOCS_URL = 'https://docs.safefoundation.org/safenet'
 
 const VERDICTS: Record<QueueTxSecurityVerdict['state'], { icon: LucideIcon; tone: string }> = {
   issues: { icon: ShieldAlert, tone: 'text-warning-strong' },
@@ -41,26 +36,6 @@ const Verdict = ({
     </span>
   )
 }
-
-const SafenetLabel = (): ReactElement => (
-  <span className="flex items-center gap-1.5">
-    <SafenetLogo role="img" aria-label="Safenet" className="h-2.5 w-auto text-foreground" />
-    <Tooltip>
-      <TooltipTrigger
-        aria-label="About Safenet"
-        className="flex cursor-default text-muted-foreground hover:text-foreground"
-      >
-        <Info className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64 whitespace-normal">
-        Independent checks by Safenet validators ·{' '}
-        <ExternalLink href={SAFENET_DOCS_URL} noIcon className="text-background underline">
-          Learn more
-        </ExternalLink>
-      </TooltipContent>
-    </Tooltip>
-  </span>
-)
 
 const IssueRow = ({ issue }: { issue: QueueTxSecurityIssue }): ReactElement => {
   const { icon: Icon, tone } = SEVERITY_STYLES[issue.severity]
@@ -95,7 +70,6 @@ type SecuritySectionProps = {
   reviewRequest: number
 }
 
-/** Safenet has no data source yet */
 const SecuritySection = ({
   security,
   issues,
@@ -133,9 +107,6 @@ const SecuritySection = ({
         )}
         <PanelRow label="Simulation">
           <span className="flex justify-end">{security.simulation}</span>
-        </PanelRow>
-        <PanelRow label={<SafenetLabel />}>
-          <span className="text-muted-foreground">{NOT_AVAILABLE}</span>
         </PanelRow>
       </PanelSection>
     </div>
