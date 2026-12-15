@@ -33,7 +33,7 @@ import { isList, parseDecodedValue } from '@/components/transactions/TxDetails/T
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
-import { formatTokenAmount, LOADING, nativeValue, text, UNAVAILABLE } from './format'
+import { formatTokenAmount, LOADING, nativeValue, text, toParty, UNAVAILABLE } from './format'
 
 /** A multiSend's calls, from the decoded call data; undefined when the gateway couldn't decode it */
 export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] | undefined => {
@@ -46,10 +46,8 @@ const formatParameter = (value: DataDecodedParameter['value']): string =>
 
 type AddressInfoIndex = TransactionData['addressInfoIndex']
 
-const toAddressParty = (address: string, addressInfoIndex?: AddressInfoIndex): QueueTxParty => {
-  const known = addressInfoIndex?.[address]
-  return { address, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
-}
+const toAddressParty = (address: string, addressInfoIndex?: AddressInfoIndex): QueueTxParty =>
+  toParty(addressInfoIndex?.[address] ?? { value: address })
 
 const isAddressList = (value: unknown): value is string[] =>
   isList(value) && value.length > 0 && value.every((item) => typeof item === 'string')
