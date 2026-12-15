@@ -1,6 +1,7 @@
 import type { SwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { DataDecoded, TwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { OnTradeParamsPayload } from '@cowprotocol/events'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
 import { UiOrderType } from '@safe-global/utils/features/swap/types'
 import {
   getExecutionPrice,
@@ -341,8 +342,7 @@ describe('Swap helpers', () => {
   })
 
   describe('getOrderSurplus', () => {
-    // Loose overrides: a TWAP order may come without executed amounts
-    const order = (overrides: Record<string, unknown>) =>
+    const order = (overrides: Partial<OrderTransactionInfo>) =>
       ({
         status: 'fulfilled',
         kind: 'sell',
@@ -353,7 +353,7 @@ describe('Swap helpers', () => {
         sellToken: { decimals: 18, symbol: 'WETH' },
         buyToken: { decimals: 6, symbol: 'USDC' },
         ...overrides,
-      }) as SwapOrderTransactionInfo
+      }) as OrderTransactionInfo
 
     it('gives a filled sell order its surplus in the buy token', () => {
       expect(getOrderSurplus(order({}))).toEqual({ amount: 12.5, token: expect.objectContaining({ symbol: 'USDC' }) })
