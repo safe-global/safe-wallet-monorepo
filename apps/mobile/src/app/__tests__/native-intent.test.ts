@@ -67,6 +67,8 @@ describe('redirectSystemPath', () => {
     'safe://(send)/amount?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
     'https://app.safe.global/token?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
     '/(send)/token?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+    'safe://Token?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+    'safe://%74oken?recipientAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
   ])('redirects a link into a Send step after the recipient step to home: %s', (path) => {
     expect(redirectSystemPath({ path, initial: false })).toBe('/')
   })

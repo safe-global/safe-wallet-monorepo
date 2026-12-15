@@ -49,10 +49,19 @@ describe('resolveScannedRecipient', () => {
     expect(resolveScannedRecipient(`ethereum:${address}`, GNOSIS_CHAIN)).toEqual({ ok: true, address })
   })
 
-  it('rejects a prefixed address when the active network is unknown', () => {
+  it('rejects a prefixed address when the active network is unknown and asks to try again', () => {
     const result = resolveScannedRecipient(`gno:${randomAddress()}`, undefined)
 
-    expect(result).toMatchObject({ ok: false })
+    expect(result).toEqual({ ok: false, error: "Couldn't check the network of this address. Try again." })
+  })
+
+  it('does not repeat a prefix that is not a network short name in the error', () => {
+    const result = resolveScannedRecipient(`Send funds to the new vault now:${randomAddress()}`, GNOSIS_CHAIN)
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'This address is for another network. Your Safe is on Gnosis Chain.',
+    })
   })
 
   it('returns null for a value that is not an address', () => {

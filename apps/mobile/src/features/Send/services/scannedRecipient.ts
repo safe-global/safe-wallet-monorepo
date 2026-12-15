@@ -21,10 +21,20 @@ const isOnActiveChain = ({ prefix, chainId }: ScannedAddress, activeChain: Activ
   return chainId ? chainId === activeChain.chainId : prefix === activeChain.shortName
 }
 
-const wrongNetworkMessage = ({ prefix, chainId }: ScannedAddress, activeChain: ActiveChain | null | undefined) => {
-  const scannedNetwork = prefix ?? `chain ID ${chainId}`
-  const activeNetwork = activeChain?.chainName ?? 'a network that could not be loaded'
-  return `This address is for another network (${scannedNetwork}). Your Safe is on ${activeNetwork}.`
+const SHORT_NAME = /^[a-z0-9-]{1,20}$/i
+
+const scannedNetworkName = ({ prefix, chainId }: ScannedAddress): string => {
+  if (chainId) {
+    return ` (chain ID ${chainId})`
+  }
+  return prefix && SHORT_NAME.test(prefix) ? ` (${prefix})` : ''
+}
+
+const wrongNetworkMessage = (scanned: ScannedAddress, activeChain: ActiveChain | null | undefined): string => {
+  if (!activeChain) {
+    return "Couldn't check the network of this address. Try again."
+  }
+  return `This address is for another network${scannedNetworkName(scanned)}. Your Safe is on ${activeChain.chainName}.`
 }
 
 // Returns null when the value is not an address at all, so each caller can show its own fallback.

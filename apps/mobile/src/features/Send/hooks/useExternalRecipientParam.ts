@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectActiveChain } from '@/src/store/chains'
 import { NOT_AN_ADDRESS, resolveScannedRecipient } from '../services/scannedRecipient'
@@ -18,24 +18,30 @@ export function useExternalRecipientParam(
   const activeChain = useAppSelector(selectActiveChain)
   const [externalAddress, setExternalAddress] = useState<string>()
   const [error, setError] = useState<string>()
+  const acceptedScan = useRef<string | undefined>(undefined)
   const chainId = activeChain?.chainId
   const shortName = activeChain?.shortName
   const chainName = activeChain?.chainName
+  const chain = useMemo(
+    () => (chainId && shortName && chainName ? { chainId, shortName, chainName } : undefined),
+    [chainId, shortName, chainName],
+  )
 
   useEffect(() => {
-    if (!scannedAddress) {
+    const scan = scannedAddress && `${scanNonce}:${scannedAddress}`
+    if (!scan || acceptedScan.current === scan) {
       return
     }
-    const chain = chainId && shortName && chainName ? { chainId, shortName, chainName } : undefined
     const recipient = resolveScannedRecipient(scannedAddress, chain) ?? NOT_AN_ADDRESS
     if (!recipient.ok) {
       setError(recipient.error)
       return
     }
+    acceptedScan.current = scan
     setError(undefined)
     setExternalAddress(recipient.address)
     onAccept(recipient.address)
-  }, [scannedAddress, scanNonce, chainId, shortName, chainName, onAccept])
+  }, [scannedAddress, scanNonce, chain, onAccept])
 
   const clearError = useCallback(() => setError(undefined), [])
 

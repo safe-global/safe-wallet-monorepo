@@ -12,9 +12,7 @@ type NavigateMode = 'dismissTo' | 'replace'
 // unmounts on navigation, so a per-instance ref would reset to 0 and break cross-mount uniqueness.
 let scanSeq = 0
 
-// Shared address-to-Send logic for both QR scanners: the in-Send scanner (`/(send)/scan-qr`) and the
-// header scanner (`/wallet-connect-scan`). Owns the network check and navigation into the Send flow
-// with the recipient prefilled. The camera lifecycle and error display stay with each scanner.
+// Network check and navigation into Send shared by the in-Send and header QR scanners.
 export const useScannedAddressToSend = () => {
   const router = useRouter()
   const activeChain = useAppSelector(selectActiveChain)

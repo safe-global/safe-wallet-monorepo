@@ -40,9 +40,18 @@ const sendFlowStepsAfterRecipient = new Set(['token', 'amount'])
 
 const stripQuery = (path: string): string => path.split(/[?#]/)[0]
 
+const decodeSafely = (value: string): string => {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 const opensSendFlowAfterRecipient = (path: string): boolean => {
   const withoutScheme = path.includes('://') ? path.slice(path.indexOf('://') + 3) : path
-  return stripQuery(withoutScheme)
+  return decodeSafely(stripQuery(withoutScheme))
+    .toLowerCase()
     .split('/')
     .some((segment) => sendFlowStepsAfterRecipient.has(segment))
 }

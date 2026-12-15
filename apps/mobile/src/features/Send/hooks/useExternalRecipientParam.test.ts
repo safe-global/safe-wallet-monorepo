@@ -69,4 +69,28 @@ describe('useExternalRecipientParam', () => {
 
     expect(onAccept).toHaveBeenCalledTimes(2)
   })
+
+  it('keeps the accepted address when the network data reloads', () => {
+    const onAccept = jest.fn()
+    const { rerender } = renderHook(() => useExternalRecipientParam(VALID_ADDRESS, '1', onAccept))
+
+    mockActiveChain.mockReturnValue({ chainId: '1', shortName: 'eth', chainName: 'Ethereum mainnet' })
+    rerender({})
+
+    expect(onAccept).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks a rejected address again once the network has loaded', () => {
+    mockActiveChain.mockReturnValue(undefined)
+    const onAccept = jest.fn()
+    const { result, rerender } = renderHook(() => useExternalRecipientParam(`eth:${VALID_ADDRESS}`, '1', onAccept))
+
+    expect(result.current.error).toBe("Couldn't check the network of this address. Try again.")
+
+    mockActiveChain.mockReturnValue({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' })
+    rerender({})
+
+    expect(onAccept).toHaveBeenCalledWith(VALID_ADDRESS)
+    expect(result.current.error).toBeUndefined()
+  })
 })
