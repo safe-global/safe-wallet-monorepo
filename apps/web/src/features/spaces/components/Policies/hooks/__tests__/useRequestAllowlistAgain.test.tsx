@@ -119,6 +119,15 @@ describe('useRequestAllowlistAgain', () => {
     expect(requestAgain(expiredChange('remove'))).toBeUndefined()
   })
 
+  it.each(['create', 'update'] as const)(
+    'should, when an ended %s is on a guard the Safe no longer has, offer no flow',
+    (operation) => {
+      const { requestAgain } = renderRequestAgain([live])
+
+      expect(requestAgain({ ...expiredChange(operation), onFormerGuard: true })).toBeUndefined()
+    },
+  )
+
   it('should, when the Safe has no rules in force left to change, offer no flow for an ended edit', () => {
     const { requestAgain } = renderRequestAgain([])
 

@@ -313,6 +313,27 @@ describe('mapDelayedGuardRequest', () => {
     })
   })
 
+  it.each([
+    ['ready', { status: 'active', scheduledChange: expect.not.objectContaining({ closedAs: expect.anything() }) }],
+    ['applied', { status: 'active', scheduledChange: expect.objectContaining({ closedAs: 'applied' }) }],
+  ] as const)(
+    'should, when a %s request is on a guard the Safe no longer has, keep its status and mark it as a record only',
+    (status, expected) => {
+      const request = makeRequest({ status, isGuardEnabled: false })
+
+      expect(mapDelayedGuardRequest(request, { operation: 'update', resolveToken })).toMatchObject({
+        ...expected,
+        onFormerGuard: true,
+      })
+    },
+  )
+
+  it('should not mark a request on a guard the Safe still has as a record only', () => {
+    expect(mapDelayedGuardRequest(makeRequest(), { operation: 'update', resolveToken })).not.toHaveProperty(
+      'onFormerGuard',
+    )
+  })
+
   it('should, before a request executes, enforce it with the guard its own requestConfiguration call targets', () => {
     const request = queuedRequest()
 
