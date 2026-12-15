@@ -10,6 +10,7 @@ import {
   TypeSectionKind,
   type BatchAction,
   type BatchActions,
+  type SwapOrderStatus,
   type TypeSectionProps,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import type { QueueTxRow } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
@@ -23,6 +24,12 @@ import {
   isSwapOrderTxInfo,
   isTwapOrderTxInfo,
 } from '@/utils/transaction-guards'
+import {
+  getPartiallyFilledSurplus,
+  getSurplusPrice,
+  isOrderPartiallyFilled,
+  OrderKind,
+} from '@/features/swap/public/utils'
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
@@ -101,19 +108,46 @@ const ORDER_STATUSES: Record<OrderTransactionInfo['status'], string> = {
   unknown: 'Unknown',
 }
 
-const hasFilledSome = (info: OrderTransactionInfo): boolean => {
+/** Whether the order has filled some but not all of it, as the swap feature says; false for amounts it can't read */
+const isPartlyFilled = (info: OrderTransactionInfo): boolean => {
   try {
-    return BigInt(info.executedSellAmount ?? '0') > 0n
+    return isOrderPartiallyFilled(info)
   } catch {
     return false
   }
 }
 
-/** The order's status, partly filled when an open order has already sold some: it matches the Filled row */
-const getOrderStatus = (info: OrderTransactionInfo): string =>
-  info.status === 'open' && hasFilledSome(info)
+const getOrderStatusLabel = (info: OrderTransactionInfo): string =>
+  info.status === 'open' && isPartlyFilled(info)
     ? 'Partly filled'
     : (ORDER_STATUSES[info.status] ?? ORDER_STATUSES.unknown)
+
+/** The order's status, warning toned when it expired whatever the gateway says, partly filled as its Filled row shows */
+export const getOrderStatus = (info: OrderTransactionInfo, expired: boolean): SwapOrderStatus =>
+  expired ? { label: 'Expired', tone: 'warning' } : { label: getOrderStatusLabel(info) }
+
+/**
+ * "12.5 USDC" the order got beyond its limit price, as the swap order details work it out: in the buy token for a
+ * sell order, in the sell token for a buy order. Undefined until the order has filled some, as there is no surplus yet.
+ */
+export const getOrderSurplus = (info: OrderTransactionInfo): string | undefined => {
+  if (info.kind !== OrderKind.SELL && info.kind !== OrderKind.BUY) return undefined
+  const surplus = computeSurplus(info)
+  if (surplus === undefined || !Number.isFinite(surplus)) return undefined
+  const token = info.kind === OrderKind.SELL ? info.buyToken : info.sellToken
+  return `${formatAmount(surplus)} ${token.symbol}`
+}
+
+/** The swap feature's surplus, the partly filled one for a partly filled order; undefined before any fill */
+const computeSurplus = (info: OrderTransactionInfo): number | undefined => {
+  const partlyFilled = isPartlyFilled(info)
+  if (info.status !== 'fulfilled' && !partlyFilled) return undefined
+  try {
+    return partlyFilled ? getPartiallyFilledSurplus(info) : getSurplusPrice(info)
+  } catch {
+    return undefined
+  }
+}
 
 /** What the order has filled, from the gateway's executed amounts; unavailable where it leaves them out */
 const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {
@@ -124,10 +158,10 @@ const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {
           `${formatTokenAmount(executedSellAmount, info.sellToken)} → ${formatTokenAmount(executedBuyAmount, info.buyToken)}`,
         )
       : UNAVAILABLE
+  const surplus = getOrderSurplus(info)
   return [
     { label: 'Filled', value: filled },
-    // Nothing in the order reports its surplus
-    { label: 'Surplus', value: UNAVAILABLE },
+    ...(surplus ? [{ label: 'Surplus', value: text(surplus) }] : []),
     {
       label: 'Total fees',
       value: executedFee != null ? text(formatTokenAmount(executedFee, info.executedFeeToken)) : UNAVAILABLE,
@@ -135,14 +169,14 @@ const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {
   ]
 }
 
-const getSwapRows = (info: OrderTransactionInfo, expired: boolean): QueueTxRow[] => {
+const getSwapRows = (info: OrderTransactionInfo, status: SwapOrderStatus): QueueTxRow[] => {
   const price = getOrderPrice(info)
   const isMarket = isSwapOrderTxInfo(info) && info.orderClass === 'market'
   return [
     { label: 'Order', value: text(getOrderLabel(info)) },
     ...(price ? [{ label: isMarket ? 'Price' : 'Limit price', value: text(price) }] : []),
     { label: 'Expiry', value: text(formatDateTime(info.validUntil * 1000)) },
-    { label: 'Status', value: expired ? text('Expired', 'warning') : text(getOrderStatus(info)) },
+    { label: 'Status', value: text(status.label, status.tone) },
     ...(isTwapOrderTxInfo(info) ? [{ label: 'Parts', value: text(info.numberOfParts) }] : []),
     { label: 'Via', value: text('CoW Protocol') },
     ...getFillRows(info),
@@ -158,7 +192,8 @@ export const getTypeSection = (
   const { txInfo } = source.tx
   if (!hasOwnSection(source.tx)) return { kind: TypeSectionKind.NONE }
   if (isOrderTxInfo(txInfo)) {
-    return { kind: TypeSectionKind.SWAP_ORDER, expired, rows: getSwapRows(txInfo, expired) }
+    const status = getOrderStatus(txInfo, expired)
+    return { kind: TypeSectionKind.SWAP_ORDER, status, rows: getSwapRows(txInfo, status) }
   }
   if (isMultiSendTxInfo(txInfo)) return getBatchSection(source, txInfo, native, detailsError)
   if (!isCustomTxInfo(txInfo)) return { kind: TypeSectionKind.NONE }
