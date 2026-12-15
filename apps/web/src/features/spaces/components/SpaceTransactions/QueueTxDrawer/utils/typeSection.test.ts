@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import type { MultiSend, Transaction, TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
@@ -234,7 +235,7 @@ describe('getTypeSection', () => {
       const to = {
         value: fakerChecksummedAddress(),
         name: 'Safe: MultiSendCallOnly 1.4.1',
-        logoUri: 'https://logo.test/safe.png',
+        logoUri: faker.image.url(),
       }
 
       expect(section(queuedTx({ ...multiSendTxInfo(2), to }))).toMatchObject({
