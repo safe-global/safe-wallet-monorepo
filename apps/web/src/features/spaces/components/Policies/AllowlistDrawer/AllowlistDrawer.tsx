@@ -85,6 +85,8 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   onRemove?: () => void
   /** Takes the guard off once the removal is applied. */
   onRemoveGuard?: () => void
+  /** Drops an expired first setup. */
+  onDiscard?: () => void
   /** The Safe's threshold and owner count, which the ready-to-apply banner names. */
   signatures?: ApplyBannerDetails['signatures']
   /** Opens the apply flow (`applyConfiguration`) once the guard's delay is over. */
@@ -149,6 +151,8 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   )
   const state = withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now)
   const notice = 'notice' in state ? state.notice : undefined
+  const cancelLink =
+    notice?.linksToCancel && props.onOpenCancel ? { label: CANCEL_LINK_LABEL, onClick: props.onOpenCancel } : undefined
   const Icon = getPolicyIcon(policy.type)
   const scheduledChange = policy.status === 'active' ? policy.scheduledChange : undefined
   const applyStage = scheduledChange ? APPLY_STAGE[state.kind] : undefined
@@ -168,6 +172,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onRemove: activeProps.onRemove,
         onRemoveGuard: activeProps.onRemoveGuard,
         onApply: activeProps.onApply,
+        onDiscard: activeProps.onDiscard,
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
       }
     : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }
@@ -214,16 +219,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
               nowMs={now}
             />
           )}
-          {notice && (
-            <CancelNotice
-              lines={notice.lines}
-              link={
-                notice.linksToCancel && props.onOpenCancel
-                  ? { label: CANCEL_LINK_LABEL, onClick: props.onOpenCancel }
-                  : undefined
-              }
-            />
-          )}
+          {notice && <CancelNotice lines={notice.lines} link={cancelLink} />}
           {state.kind === 'closed' &&
             (status.state === 'failed' ? (
               <FailedBanner title={state.bannerTitle} line2={state.bannerLine2} />

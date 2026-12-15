@@ -1,6 +1,9 @@
 import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
-import { fakerChecksummedAddress, renderWithUserEvent, screen } from '@/tests/test-utils'
+import { http, HttpResponse } from 'msw'
+import { GATEWAY_URL } from '@/config/gateway'
+import { server } from '@/tests/server'
+import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
 import { ReplaceTxFlow } from '@/components/tx-flow/flows/ReplaceTxFlow'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
@@ -32,6 +35,7 @@ type MockDrawerProps = {
   onCancel?: () => void
   onOpenCancel?: () => void
   onReject?: () => void
+  onDiscard?: () => void
   isChangeInProgress?: boolean
   related?: RelatedTransactions
 }
@@ -48,7 +52,7 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
   __esModule: true,
   default: (props: MockDrawerProps) => {
     mockDrawer(props)
-    const { onEdit, onRemove, onRemoveGuard, onCancel, onOpenCancel, onReject, isChangeInProgress } = props
+    const { onEdit, onRemove, onRemoveGuard, onCancel, onOpenCancel, onReject, onDiscard, isChangeInProgress } = props
 
     return (
       <>
@@ -69,6 +73,9 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
         </button>
         <button type="button" onClick={onReject} disabled={!onReject}>
           Reject transaction
+        </button>
+        <button type="button" onClick={onDiscard} disabled={!onDiscard}>
+          Discard
         </button>
       </>
     )
@@ -246,7 +253,9 @@ describe('AllowlistDetails of an expired change', () => {
   })
 
   it.each([
-    ['look for the queued apply of a change that has expired', mockExpiredRequestAllowlist('update'), true],
+    ['look for the queued apply of an edit that has expired', mockExpiredRequestAllowlist('update'), true],
+    ['look for the queued apply of a removal that has expired', mockExpiredRequestAllowlist('remove'), true],
+    ['not look for a queued apply of a first setup that has expired', mockExpiredRequestAllowlist('create'), false],
     ['not look for a queued apply of a change that can still be applied', mockReadyToApplyAllowlist('update'), false],
   ])('should %s', (_, policy, isExpired) => {
     renderDetails({ policy })
@@ -288,5 +297,41 @@ describe('AllowlistDetails of an expired change', () => {
 
     expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
     expect(drawerRelated()).toEqual({ cancel: undefined, hasQueuedApply: false })
+  })
+})
+
+describe('AllowlistDetails of an expired first setup', () => {
+  const SPACE_ID = '7'
+
+  it('should, when Discard is clicked, delete its one stored request in CGW', async () => {
+    const policy = withChangeRoot(mockExpiredRequestAllowlist('create'))
+    const deleted = jest.fn()
+    server.use(
+      http.delete(
+        `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests/:root`,
+        ({ params }) => {
+          deleted(params)
+          return new HttpResponse(null, { status: 204 })
+        },
+      ),
+    )
+    const { user } = renderWithUserEvent(
+      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
+        <AllowlistDetails policy={policy} policies={[]} onClose={jest.fn()} />
+      </TxModalContext.Provider>,
+      { routerProps: { query: { spaceId: SPACE_ID } } },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }))
+
+    await waitFor(() =>
+      expect(deleted).toHaveBeenCalledWith({
+        spaceId: SPACE_ID,
+        chainId: policy.safe.chainId,
+        safeAddress: policy.safe.address,
+        root: policy.scheduledChange?.root,
+      }),
+    )
+    expect(deleted).toHaveBeenCalledTimes(1)
   })
 })

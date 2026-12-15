@@ -14,7 +14,7 @@ import { useIsRequestRootMismatch } from './hooks/useIsRequestRootMismatch'
 import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
 import { useQueuedRowRelations } from './hooks/useQueuedRowRelations'
 import { isCancelRow } from '../utils/allowlistCancel'
-import { applyTxOutcome } from '../utils/allowlistStatus'
+import { applyTxOutcome, isFullySigned } from '../utils/allowlistStatus'
 import { getQueuedCancelRequest } from '../utils/cancelAllowlistRequest'
 import { getAllowlistRowRecipients } from '../utils/allowlistIslands'
 
@@ -65,7 +65,7 @@ const PendingAllowlistDetails = ({
     : policy
   const isBehindLowerNonce = useIsBehindLowerNonce(
     drawerPolicy,
-    drawerPolicy.status === 'pending' && drawerPolicy.confirmationsSubmitted >= drawerPolicy.confirmationsRequired,
+    drawerPolicy.status === 'pending' && isFullySigned(drawerPolicy),
   )
   // Only a request carries just a root; an apply carries its rules in the calldata.
   const requestConfigurations = policy.step === 'request' ? requestedConfigurations : undefined

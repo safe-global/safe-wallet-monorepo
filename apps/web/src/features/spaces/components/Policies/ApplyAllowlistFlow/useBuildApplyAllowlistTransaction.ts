@@ -10,10 +10,7 @@ import { createApplyConfigurationTx } from '@/features/policy-guard/public/servi
 import { useHasFeature } from '@/hooks/useChains'
 import { createTx } from '@/services/tx/tx-sender/create'
 
-/**
- * Sets the `applyConfiguration` call that commits a requested root, replaying the configurations CGW stored for it. A
- * `nonce` pins it to the queued cancel it replaces.
- */
+/** Sets the `applyConfiguration` call of a requested root; `nonce` is that of a queued cancel it must share. */
 export const useBuildApplyAllowlistTransaction = (
   guardAddress: string,
   configurations: PolicyConfiguration[],

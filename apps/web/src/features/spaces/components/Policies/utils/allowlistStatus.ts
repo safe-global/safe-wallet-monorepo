@@ -4,6 +4,7 @@ import {
   type AllowlistScheduledChange,
   type PendingAllowlistPolicy,
   type Policy,
+  type QueuedAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   ALLOWLIST_STATUS,
@@ -74,6 +75,9 @@ const changeStatesOf = (operation: PendingAllowlistPolicy['operation']): ChangeS
 
 export const isFullySigned = (policy: PendingAllowlistPolicy): boolean =>
   policy.confirmationsSubmitted >= policy.confirmationsRequired
+
+export const isQueuedApply = (policy: AllowlistRow): policy is QueuedAllowlistPolicy =>
+  policy.status === 'pending' && policy.step === 'apply'
 
 /** A queued request or apply whose window has closed: it can no longer be signed or executed. */
 export const isQueuedTxExpired = (policy: AllowlistRow, nowMs: number): boolean =>
@@ -146,17 +150,13 @@ export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): Allo
   return policy.enabled ? 'active' : 'unenforced'
 }
 
-/** Whether the row shows an edit or a removal that can never be applied any more. */
-export const isExpiredChange = (policy: AllowlistRow, nowMs: number): boolean => {
-  const state = resolveAllowlistState(policy, nowMs)
+const isExpiredState = (state: AllowlistState): boolean => state === 'edit-expired' || state === 'removal-expired'
 
-  return state === 'edit-expired' || state === 'removal-expired'
-}
+/** Whether the row shows a change that can never be applied any more. */
+export const isExpiredChange = (policy: AllowlistRow, nowMs: number): boolean =>
+  isExpiredState(resolveAllowlistState(policy, nowMs))
 
-/**
- * Whether the Safe of `inForce` has a change to its allowlist under way, so it can take no other. An expired change
- * and the cancel of one block nothing: a new edit or removal starts beside them.
- */
+/** Whether another change of the Safe's allowlist is under way; an expired one and its cancel block nothing. */
 export const hasChangeInProgress = (
   policies: readonly Policy[],
   inForce: Pick<Policy, 'id' | 'safe'>,
@@ -227,9 +227,7 @@ export const getAllowlistOutcome = (
 }
 
 const getQueuedTooltip = (policy: PendingAllowlistPolicy, state: AllowlistState): string => {
-  if (state === 'edit-expired' || state === 'removal-expired') {
-    return SIGNING_EXPIRED_TOOLTIP
-  }
+  if (isExpiredState(state)) return SIGNING_EXPIRED_TOOLTIP
 
   const waitingFor = isFullySigned(policy)
     ? AWAITING_EXECUTION_TOOLTIP
@@ -251,7 +249,7 @@ const getCancelTooltip = (policy: AllowlistCancelRow, state: AllowlistState): st
 }
 
 const getScheduledTooltip = (change: AllowlistScheduledChange, state: AllowlistState, nowMs: number): string => {
-  if (state === 'edit-expired' || state === 'removal-expired') return EXPIRED_TOOLTIP
+  if (isExpiredState(state)) return EXPIRED_TOOLTIP
   if (state === 'edit-ready-to-apply' || state === 'removal-ready-to-apply') {
     return readyToApplyTooltip(change.expiresAt)
   }

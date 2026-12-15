@@ -9,6 +9,7 @@ import {
   APPLY_OR_CANCEL_LOCKED_HELPER,
   CANCEL_LABEL,
   CANCEL_LOCKED_HELPER,
+  DISCARD_LABEL,
   MANAGE_LOCKED_HELPER,
   NONCE_CHECK_NOTE,
   REJECT_TRANSACTION_LABEL,
@@ -35,6 +36,8 @@ export type AllowlistActionsProps = {
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
   onApply?: () => void
+  /** Drops an expired first setup; without it the button stays disabled. */
+  onDiscard?: () => void
   /** Opens the reject flow of the single Safe for the transaction to clean up; without it the button stays disabled. */
   onReject?: () => void
   /** Opens the cancel flow of a requested change; without it the cancel is not offered. */
@@ -119,6 +122,7 @@ const AllowlistActions = ({
   onRemove,
   onRemoveGuard,
   onApply,
+  onDiscard,
   onReject,
   onCancel,
   applyLaterLabel,
@@ -168,6 +172,16 @@ const AllowlistActions = ({
           onClick={onRemoveGuard}
           hint={isLocked && !state.disabled ? REMOVE_GUARD_LOCKED_HELPER : state.helper}
           disabled={state.disabled || isLocked || !onRemoveGuard}
+        />
+      )
+
+    case 'discard':
+      return (
+        <PolicyDrawerActions
+          actionLabel={DISCARD_LABEL}
+          onClick={onDiscard}
+          hint={state.helper}
+          disabled={!onDiscard}
         />
       )
 
