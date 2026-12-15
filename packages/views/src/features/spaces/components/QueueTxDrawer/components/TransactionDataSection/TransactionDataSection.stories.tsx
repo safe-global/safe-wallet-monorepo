@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { fn } from 'storybook/test'
+import { Copy } from 'lucide-react'
+import { fn, screen, userEvent } from 'storybook/test'
+import { Button } from '@safe-global/views/components/ui/button'
 import TransactionDataSection from './TransactionDataSection'
-import { baseModel, EXPANDED_SECTIONS, renderStoryParty } from '../../storyData'
+import { EXPANDED_SECTIONS, OWNER_A, readyTechnical, renderStoryParty, USDC } from '../../storyData'
 
 const meta = {
   title: 'Features/Spaces/Transactions/QueueTxDrawer/TransactionDataSection',
@@ -14,7 +16,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { technical: baseModel.technical, sections: EXPANDED_SECTIONS, renderParty: renderStoryParty },
+  args: { technical: readyTechnical, sections: EXPANDED_SECTIONS, renderParty: renderStoryParty },
 } satisfies Meta<typeof TransactionDataSection>
 
 export default meta
@@ -25,3 +27,43 @@ export const Default: Story = {}
 export const Loading: Story = { args: { technical: { state: 'loading' } } }
 
 export const Failed: Story = { args: { technical: { state: 'error', onRetry: fn() } } }
+
+const longJson = JSON.stringify(
+  {
+    to: USDC,
+    value: '100000000000000',
+    data: '0x',
+    operation: 0,
+    safeTxGas: '0',
+    baseGas: '0',
+    gasPrice: '0',
+    gasToken: '0x0000000000000000000000000000000000000000',
+    refundReceiver: '0x0000000000000000000000000000000000000000',
+    nonce: 34,
+    signatures: [
+      {
+        signer: OWNER_A,
+        signature:
+          '0x8442f2d3e9ff70bc632a4ed624897ac3c1d5e2f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f1f',
+      },
+    ],
+    safeTxHash: '0xbdfd2ccd8665c7ec10a0aa62b94e4e6335c7a1b2c3d4e5f60718293a4b5c6d7e',
+  },
+  null,
+  2,
+)
+
+/** The JSON view wraps long values and has a copy control; the app passes its own copy button */
+export const Json: Story = {
+  args: {
+    technical: { ...readyTechnical, json: longJson },
+    renderCopy: () => (
+      <Button variant="ghost" size="icon-xs" aria-label="Copy to clipboard">
+        <Copy />
+      </Button>
+    ),
+  },
+  play: async () => {
+    await userEvent.click(await screen.findByRole('tab', { name: 'JSON' }))
+  },
+}
