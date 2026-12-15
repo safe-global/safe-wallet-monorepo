@@ -17,7 +17,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
-import GasPayerSelector, { ProUpsell } from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
+import GasPayerSelector from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@safe-global/views/components/ui/hover-card'
 import type { FeePayerView } from '@safe-global/views/features/fee-payment/types'
 import { withMockProvider } from '@/storybook/decorators'
@@ -65,6 +65,24 @@ const ProTag = ({ className = 'h-5 w-8' }: { className?: string }) => (
   </HoverCard>
 )
 
+/** A Pro feature's name with the PRO tag right after it, the same in every part of the transaction flow. */
+const ProLabel = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <Typography variant="paragraph-small-bold" className={cn('flex items-center gap-2 tracking-[0.1px]', className)}>
+    {children}
+    <ProTag />
+  </Typography>
+)
+
+/** The fees card's upsell strip, with the PRO tag after its label instead of at the far end of the row. */
+const SponsoredUpsell = () => (
+  <div className="flex flex-col gap-1 px-4 py-3" data-testid="fee-payer-upsell">
+    <ProLabel>Sponsored transactions</ProLabel>
+    <Typography variant="paragraph-small" color="muted">
+      Don&apos;t pay gas fees.
+    </Typography>
+  </div>
+)
+
 const Frame = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex flex-col gap-2">
     <Typography variant="paragraph-small" color="muted">
@@ -110,7 +128,7 @@ const TxFlowFees = () => (
         sponsored: false,
         sponsorKind: 'plan',
       })}
-      footer={<ProUpsell upgradeButton={<ProTag />} />}
+      footer={<SponsoredUpsell />}
     />
   </Frame>
 )
@@ -159,9 +177,7 @@ const SafeShieldPanel = () => (
         <ChevronDown className="size-4 text-muted-foreground" />
       </div>
       <div className="flex flex-col gap-1 rounded-xl bg-muted p-1">
-        <div className="flex min-h-11 items-center p-1.5">
-          <ProTag />
-        </div>
+        <ProLabel className="px-3 py-2.5">{PRO_CHECKS.length} more checks</ProLabel>
         {PRO_CHECKS.map((check) => (
           <div key={check} className="flex items-center gap-2 rounded-lg bg-card/60 px-3 py-2.5">
             <Lock className="size-4 text-muted-foreground" />
@@ -183,23 +199,21 @@ const SafeShieldProChecks = () => (
 
 const TxNoteField = () => (
   <div className="flex w-full flex-col gap-2">
-    <Typography variant="paragraph-small-bold" className="flex items-center gap-2 tracking-[0.1px]">
-      Workspace note
-      <ProTag />
-    </Typography>
+    <ProLabel>Transaction note</ProLabel>
     <InputGroup inputSize="hero">
       <InputGroupAddon align="inline-start" className="pl-0 pr-2">
         <Lock className="size-4 text-muted-foreground opacity-50" />
       </InputGroupAddon>
       <InputGroupInput
         disabled
-        aria-label="Workspace note"
+        aria-label="Transaction note"
         placeholder="Tell your signers why this transaction exists"
         className="text-sm"
       />
     </InputGroup>
     <Typography variant="paragraph-small" color="muted">
-      Notes are now private and part of Safe Pro, for Safe accounts in a Workspace.
+      Notes are now private and part of Safe Pro, for Safes in a Workspace.
+      <span className="block">Public notes already written stay readable.</span>
     </Typography>
   </div>
 )
@@ -224,7 +238,7 @@ const ConfirmScreen = () => (
           onChoiceChange={() => {}}
           currency="usd"
           renderTokenIcon={({ logoUri, symbol }) => <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />}
-          footer={<ProUpsell upgradeButton={<ProTag />} />}
+          footer={<SponsoredUpsell />}
         />
       </div>
       <div className="flex justify-end">
