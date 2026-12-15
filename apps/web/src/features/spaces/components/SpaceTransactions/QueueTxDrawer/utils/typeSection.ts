@@ -24,12 +24,7 @@ import {
   isSwapOrderTxInfo,
   isTwapOrderTxInfo,
 } from '@/utils/transaction-guards'
-import {
-  getPartiallyFilledSurplus,
-  getSurplusPrice,
-  isOrderPartiallyFilled,
-  OrderKind,
-} from '@/features/swap/public/utils'
+import { getOrderSurplus, isOrderPartiallyFilled } from '@/features/swap/public/utils'
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
@@ -108,7 +103,6 @@ const ORDER_STATUSES: Record<OrderTransactionInfo['status'], string> = {
   unknown: 'Unknown',
 }
 
-/** Whether the order has filled some but not all of it, as the swap feature says; false for amounts it can't read */
 const isPartlyFilled = (info: OrderTransactionInfo): boolean => {
   try {
     return isOrderPartiallyFilled(info)
@@ -122,31 +116,18 @@ const getOrderStatusLabel = (info: OrderTransactionInfo): string =>
     ? 'Partly filled'
     : (ORDER_STATUSES[info.status] ?? ORDER_STATUSES.unknown)
 
-/** The order's status, warning toned when it expired whatever the gateway says, partly filled as its Filled row shows */
 export const getOrderStatus = (info: OrderTransactionInfo, expired: boolean): SwapOrderStatus =>
-  expired ? { label: 'Expired', tone: 'warning' } : { label: getOrderStatusLabel(info) }
+  expired || info.status === 'expired' ? { label: 'Expired', tone: 'warning' } : { label: getOrderStatusLabel(info) }
 
-/**
- * "12.5 USDC" the order got beyond its limit price, as the swap order details work it out: in the buy token for a
- * sell order, in the sell token for a buy order. Undefined until the order has filled some, as there is no surplus yet.
- */
-export const getOrderSurplus = (info: OrderTransactionInfo): string | undefined => {
-  if (info.kind !== OrderKind.SELL && info.kind !== OrderKind.BUY) return undefined
-  const surplus = computeSurplus(info)
-  if (surplus === undefined || !Number.isFinite(surplus)) return undefined
-  const token = info.kind === OrderKind.SELL ? info.buyToken : info.sellToken
-  return `${formatAmount(surplus)} ${token.symbol}`
-}
-
-/** The swap feature's surplus, the partly filled one for a partly filled order; undefined before any fill */
-const computeSurplus = (info: OrderTransactionInfo): number | undefined => {
-  const partlyFilled = isPartlyFilled(info)
-  if (info.status !== 'fulfilled' && !partlyFilled) return undefined
+export const formatOrderSurplus = (info: OrderTransactionInfo): string | undefined => {
+  let surplus: ReturnType<typeof getOrderSurplus>
   try {
-    return partlyFilled ? getPartiallyFilledSurplus(info) : getSurplusPrice(info)
+    surplus = getOrderSurplus(info)
   } catch {
     return undefined
   }
+  if (!surplus || !Number.isFinite(surplus.amount)) return undefined
+  return `${formatAmount(surplus.amount)} ${surplus.token.symbol}`
 }
 
 /** What the order has filled, from the gateway's executed amounts; unavailable where it leaves them out */
@@ -158,7 +139,7 @@ const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {
           `${formatTokenAmount(executedSellAmount, info.sellToken)} → ${formatTokenAmount(executedBuyAmount, info.buyToken)}`,
         )
       : UNAVAILABLE
-  const surplus = getOrderSurplus(info)
+  const surplus = formatOrderSurplus(info)
   return [
     { label: 'Filled', value: filled },
     ...(surplus ? [{ label: 'Surplus', value: text(surplus) }] : []),

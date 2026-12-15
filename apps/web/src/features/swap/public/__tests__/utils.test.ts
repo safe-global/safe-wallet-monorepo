@@ -6,6 +6,7 @@ import {
   getExecutionPrice,
   getFilledPercentage,
   getLimitPrice,
+  getOrderSurplus,
   getPartiallyFilledSurplus,
   getSurplusPrice,
   isOrderPartiallyFilled,
@@ -336,6 +337,52 @@ describe('Swap helpers', () => {
       const result = getPartiallyFilledSurplus(mockOrder)
 
       expect(result).toEqual(5)
+    })
+  })
+
+  describe('getOrderSurplus', () => {
+    // Loose overrides: a TWAP order may come without executed amounts
+    const order = (overrides: Record<string, unknown>) =>
+      ({
+        status: 'fulfilled',
+        kind: 'sell',
+        sellAmount: '1000000000000000000',
+        buyAmount: '3000000000',
+        executedSellAmount: '1000000000000000000',
+        executedBuyAmount: '3012500000',
+        sellToken: { decimals: 18, symbol: 'WETH' },
+        buyToken: { decimals: 6, symbol: 'USDC' },
+        ...overrides,
+      }) as SwapOrderTransactionInfo
+
+    it('gives a filled sell order its surplus in the buy token', () => {
+      expect(getOrderSurplus(order({}))).toEqual({ amount: 12.5, token: expect.objectContaining({ symbol: 'USDC' }) })
+    })
+
+    it('gives a filled buy order its surplus in the sell token', () => {
+      const result = getOrderSurplus(
+        order({ kind: 'buy', executedSellAmount: '900000000000000000', executedBuyAmount: '3000000000' }),
+      )
+
+      expect(result?.token.symbol).toBe('WETH')
+      expect(result?.amount).toBeCloseTo(0.1)
+    })
+
+    it('works out a partly filled order against its limit price', () => {
+      const result = getOrderSurplus(
+        order({ status: 'open', executedSellAmount: '500000000000000000', executedBuyAmount: '1520000000' }),
+      )
+
+      expect(result?.amount).toBeCloseTo(20)
+    })
+
+    it.each([
+      ['an open order with no fill', { status: 'open' as const, executedSellAmount: '0', executedBuyAmount: '0' }],
+      ['a filled order without executed amounts', { executedSellAmount: null, executedBuyAmount: null }],
+      ['a filled order missing its executed buy amount', { executedBuyAmount: null }],
+      ['an order of an unknown side', { kind: 'unknown' as const }],
+    ])('is undefined for %s', (_, overrides) => {
+      expect(getOrderSurplus(order(overrides))).toBeUndefined()
     })
   })
 

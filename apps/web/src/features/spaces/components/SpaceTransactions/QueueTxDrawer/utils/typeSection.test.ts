@@ -3,7 +3,7 @@ import { TypeSectionKind } from '@safe-global/views/features/spaces/components/Q
 import { formatDateTime } from '@safe-global/utils/utils/date'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { getMultiSendCalls, getOrderPrice, getOrderStatus, getOrderSurplus, getTypeSection } from './typeSection'
+import { getMultiSendCalls, getOrderPrice, formatOrderSurplus, getOrderStatus, getTypeSection } from './typeSection'
 import {
   addressInfo,
   approveHashTxInfo,
@@ -92,6 +92,10 @@ describe('getOrderStatus', () => {
     expect(getOrderStatus(order, false)).toEqual({ label: 'Partly filled' })
   })
 
+  it('says expired in the warning tone when the gateway reports the order expired', () => {
+    expect(getOrderStatus(twapOrderTxInfo({ status: 'expired' }), false)).toEqual({ label: 'Expired', tone: 'warning' })
+  })
+
   it('says open for an open order whose executed amounts it cannot read', () => {
     expect(getOrderStatus(swapOrderTxInfo({ status: 'open', executedSellAmount: 'n/a' }), false)).toEqual({
       label: 'Open',
@@ -99,7 +103,7 @@ describe('getOrderStatus', () => {
   })
 })
 
-describe('getOrderSurplus', () => {
+describe('formatOrderSurplus', () => {
   it('gives a filled sell order the buy tokens it got beyond its minimum', () => {
     const order = swapOrderTxInfo({
       kind: 'sell',
@@ -108,7 +112,7 @@ describe('getOrderSurplus', () => {
       executedBuyAmount: '3012500000',
     })
 
-    expect(getOrderSurplus(order)).toBe('12.5 USDC')
+    expect(formatOrderSurplus(order)).toBe('12.5 USDC')
   })
 
   it('gives a filled buy order the sell tokens it kept below its maximum', () => {
@@ -119,7 +123,7 @@ describe('getOrderSurplus', () => {
       executedBuyAmount: '3000000000',
     })
 
-    expect(getOrderSurplus(order)).toBe('0.1 WETH')
+    expect(formatOrderSurplus(order)).toBe('0.1 WETH')
   })
 
   it('works out a partly filled order against its limit price', () => {
@@ -130,7 +134,7 @@ describe('getOrderSurplus', () => {
       executedBuyAmount: '1520000000',
     })
 
-    expect(getOrderSurplus(order)).toBe('20 USDC')
+    expect(formatOrderSurplus(order)).toBe('20 USDC')
   })
 
   it.each([
@@ -138,9 +142,14 @@ describe('getOrderSurplus', () => {
     ['an open order the gateway reports no fill for', { status: 'open' as const }],
     ['a cancelled order', { status: 'cancelled' as const }],
     ['an order of an unknown side', { status: 'fulfilled' as const, kind: 'unknown' as const }],
-    ['amounts it cannot read', { status: 'fulfilled' as const, executedBuyAmount: 'n/a' }],
+    ['amounts it cannot read', { status: 'fulfilled' as const, executedSellAmount: '1', executedBuyAmount: 'n/a' }],
+    ['a filled order without executed amounts', { status: 'fulfilled' as const }],
+    [
+      'a filled order with one executed amount missing',
+      { status: 'fulfilled' as const, executedBuyAmount: '3000000000' },
+    ],
   ])('is undefined for %s', (_, overrides) => {
-    expect(getOrderSurplus(swapOrderTxInfo(overrides))).toBeUndefined()
+    expect(formatOrderSurplus(swapOrderTxInfo(overrides))).toBeUndefined()
   })
 
   it('is a row of the section once the order filled', () => {
@@ -215,7 +224,6 @@ describe('getTypeSection', () => {
       ['presignaturePending', 'Open'],
       ['fulfilled', 'Filled'],
       ['cancelled', 'Cancelled'],
-      ['expired', 'Expired'],
       ['unknown', 'Unknown'],
       ['somethingNew', 'Unknown'],
     ])('shows the %s status as %s', (status, label) => {
