@@ -1,5 +1,0 @@
-{
-  "typescript.tsdk": "node_modules/@typescript/old/lib",
-  "typescript.enablePromptUseWorkspaceTsdk": true,
-  "editor.formatOnSave": true
-}
