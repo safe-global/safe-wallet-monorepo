@@ -50,7 +50,7 @@ const meta = {
     onRemove: fn(),
     onRemoveGuard: fn(),
     onApply: fn(),
-    onDiscard: fn(),
+    onRequestAgain: fn(),
     onConnectWallet: fn(),
     policy: mockCgwAllowlist(),
     viewer: MOCK_VIEWERS.signer,
@@ -223,3 +223,23 @@ export const ExpiredRequestChange: Story = { args: { policy: mockExpiredRequestA
 
 /** The removal was not applied in time, so the rules in force stay, none of them marked as removed. */
 export const ExpiredRemoval: Story = { args: { policy: mockExpiredRequestAllowlist('remove') } }
+
+const settled = (
+  operation: 'update' | 'remove',
+  closedAs: 'applied' | 'cancelled',
+): ReturnType<typeof mockExpiredRequestAllowlist> => {
+  const row = mockExpiredRequestAllowlist(operation)
+  return { ...row, scheduledChange: { ...row.scheduledChange!, expiresAt: undefined, closedAs } }
+}
+
+/** The request was applied: the row stays as its record. */
+export const AppliedRequest: Story = { args: { policy: settled('update', 'applied') } }
+
+export const CancelledRequest: Story = { args: { policy: settled('update', 'cancelled') } }
+
+/** A cancelled removal keeps the rules in force, none of them marked as removed. */
+export const CancelledRemoval: Story = { args: { policy: settled('remove', 'cancelled') } }
+
+export const PendingRejected: Story = {
+  args: { ...PENDING_ARGS, policy: { ...mockFailedAllowlist(), closedAs: 'rejected' }, viewer: MOCK_VIEWERS.signer },
+}

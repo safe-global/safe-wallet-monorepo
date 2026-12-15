@@ -1,18 +1,14 @@
 import { useContext, useMemo, type ReactElement } from 'react'
-import {
-  isAllowlistPolicy,
-  isSamePolicySafe,
-  type Policy,
-} from '@safe-global/views/features/spaces/components/Policies/types'
+import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
-import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
+import { removeAllowlistFlowOf } from '../RemoveAllowlistFlow/removeAllowlistFlowOf'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
-import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
-import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
+import { usePoliciesClock } from '../hooks/usePoliciesClock'
+import { hasOpenAllowlistChange } from '../utils/allowlistStatus'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
@@ -24,6 +20,8 @@ export type AllowlistDetailsProps = {
   onApply?: () => void
   /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
   isLocked?: boolean
+  /** Opens the flow that requests this row's ended change again. */
+  onRequestAgain?: () => void
 }
 
 /** Active allowlists only: pending ones are not wired to CGW yet. */
@@ -34,32 +32,15 @@ const AllowlistDetails = ({
   justActivated,
   onApply,
   isLocked,
+  onRequestAgain,
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
-  const isChangeInProgress = useMemo(
-    () =>
-      policies.some(
-        (other) => isAllowlistPolicy(other) && other.id !== policy.id && isSamePolicySafe(other.safe, policy.safe),
-      ),
-    [policies, policy.id, policy.safe],
-  )
-  const onDiscard = useDiscardAllowlistRequest(policy)
+  const now = usePoliciesClock()
+  const isChangeInProgress = useMemo(() => hasOpenAllowlistChange(policies, policy, now), [policies, policy, now])
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const { chainId, address: safeAddress } = policy.safe
-  const { enforcement } = policy
-
-  const onRemove =
-    enforcement.via === 'guard'
-      ? () =>
-          setTxFlow(
-            <RemoveAllowlistFlow
-              chainId={chainId}
-              safeAddress={safeAddress}
-              guardAddress={enforcement.guardAddress}
-              rules={toAllowlistRules(policy.data.entries)}
-            />,
-          )
-      : undefined
+  const removeFlow = removeAllowlistFlowOf(policy)
+  const onRemove = removeFlow ? () => setTxFlow(removeFlow) : undefined
 
   return (
     <AllowlistDrawer
@@ -73,9 +54,9 @@ const AllowlistDetails = ({
       onApply={onApply}
       onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} />)}
       onRemove={onRemove}
-      onDiscard={onDiscard}
+      onRequestAgain={onRequestAgain}
       onRemoveGuard={
-        enforcement.via === 'guard'
+        policy.enforcement.via === 'guard'
           ? () => setTxFlow(<RemoveGuardFlow chainId={chainId} safeAddress={safeAddress} />)
           : undefined
       }

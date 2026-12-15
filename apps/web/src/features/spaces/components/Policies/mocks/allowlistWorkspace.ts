@@ -7,7 +7,6 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { SafeOverview, SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type {
   ActivePolicyDto,
-  PendingDelayedGuardPoliciesDto,
   SpaceAddressBookItemDto,
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -16,11 +15,13 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import type { RootState } from '@/store'
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import type { ConfigurationRequestDto, LinkedTransactionDto } from '@/store/api/gateway/spacePolicies'
 import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { GATEWAY_URL } from '@/config/gateway'
+import { mockConfigurationRequest, mockExecutedTransaction, mockLinkedTransaction } from './configurationRequests'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { chainBuilder } from '@/tests/builders/chains'
@@ -114,6 +115,7 @@ type ServeOptions = {
   contacts?: Record<string, string>
   active?: ActivePolicyDto[]
   pending?: SpacePoliciesGetPendingPoliciesV1ApiResponse
+  requests?: ConfigurationRequestDto[]
 }
 
 /** Answers every CGW request the Policies page and the allowlist flows send for `workspace`. */
@@ -184,6 +186,7 @@ export const serveAllowlistWorkspace = (
     ),
     http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/active`, () => HttpResponse.json(options.active ?? [])),
     http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/pending`, () => HttpResponse.json(options.pending ?? [])),
+    http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/requests`, () => HttpResponse.json(options.requests ?? [])),
   )
 }
 
@@ -201,25 +204,31 @@ export const erc20TransferConfiguration = (token: string, recipients: string[]):
 
 const DAY_SECONDS = 86_400
 
-/** A delayed allowlist request on `workspace`'s Safe, as `policies/pending` lists it. */
-export const delayedGuardRequest = (
+/** A request whose apply is queued, as `apply` describes it. */
+export const withQueuedApply = (
+  apply: Partial<LinkedTransactionDto>,
+): Pick<ConfigurationRequestDto, 'transactions'> => ({
+  transactions: { request: mockExecutedTransaction(), apply: [mockLinkedTransaction(apply)], cancel: [] },
+})
+
+/** An allowlist request on `workspace`'s Safe, as `policies/requests` lists it: executed and in its delay. */
+export const configurationRequestOn = (
   { safe, guardAddress }: AllowlistWorkspace,
-  overrides: Partial<PendingDelayedGuardPoliciesDto> = {},
-): PendingDelayedGuardPoliciesDto & { kind: 'delayed-guard-policies' } => {
+  overrides: Partial<ConfigurationRequestDto> = {},
+): ConfigurationRequestDto => {
   const now = Math.floor(Date.now() / 1000)
-  return {
-    kind: 'delayed-guard-policies',
-    status: 'pending-application',
+  const readyAt = overrides.readyAt ?? now + DAY_SECONDS
+  return mockConfigurationRequest({
     safe: { chainId: safe.chainId, address: safe.address.value },
     guard: guardAddress,
-    root: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     configurations: [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])],
-    readyAt: now + DAY_SECONDS,
+    status: readyAt <= now ? 'ready' : 'delay',
+    requestedAt: now,
+    readyAt,
     expiresAt: now + 7 * DAY_SECONDS,
-    transaction: null,
     createdAt: now,
     ...overrides,
-  }
+  })
 }
 
 const policyGuardInterface = new Interface([

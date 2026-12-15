@@ -1,11 +1,11 @@
 import { differenceInDays, formatDistanceStrict } from 'date-fns'
 import { IN_UTC, MS_PER_SECOND, formatTimeUntil, formatUtcDate } from '@safe-global/utils/utils/date'
-import type { AllowlistScheduledChange, PendingPolicyOperation } from '../types'
+import type { AllowlistScheduledChange, AllowlistScheduledClosure, PendingPolicyOperation } from '../types'
 import type { PendingTxOutcome } from '../SpendingLimitDrawer/resolveState'
 import { PENDING_OUTCOME_TITLE } from '../SpendingLimitDrawer/messages'
 
-/** `expired`: the signing window closed before the transaction executed. */
-export type AllowlistTxOutcome = PendingTxOutcome | 'expired'
+/** `expired`: the signing window closed before the transaction executed. `rejected`: a rejection took its nonce. */
+export type AllowlistTxOutcome = PendingTxOutcome | 'expired' | 'rejected'
 
 export const PENDING_BANNER_TITLE: Record<PendingPolicyOperation, string> = {
   create: 'The allowlist is not active as the transaction is not yet executed.',
@@ -50,6 +50,7 @@ export const GUARD_REMOVED_LINE = 'The guard is removed. It can take a moment to
 export const OUTCOME_TITLE: Record<AllowlistTxOutcome, string> = {
   ...PENDING_OUTCOME_TITLE,
   expired: 'Transaction expired',
+  rejected: 'The signers rejected the transaction, so it can no longer be executed.',
 }
 
 const EXPIRED_LINE = 'It can no longer be signed. Set up the allowlist again to retry.'
@@ -191,14 +192,18 @@ export const APPLY_CONNECT_HELPER = 'Connect a signer or proposer wallet to appl
 
 export const APPLY_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can apply this allowlist.'
 
-export const DISCARD_LABEL = 'Discard'
+export const REQUEST_AGAIN_LABEL = 'Request again'
 
-export const DISCARD_ERROR = "Couldn't discard the request. Try again."
+export const REQUEST_AGAIN_HELPER: Record<ApplyOperation, string> = {
+  create: 'To use this allowlist, request it again.',
+  update: 'To make these changes, request them again.',
+  remove: 'To remove the allowlist, request the removal again.',
+}
 
-export const EXPIRED_HELPER: Record<ApplyOperation, string> = {
-  create: 'To use an allowlist, set it up again.',
-  update: 'To make these changes, edit the allowlist again.',
-  remove: 'To remove the allowlist, remove it again.',
+/** The banner of a request that ended after it executed. */
+export const SETTLED_REQUEST_TITLE: Record<AllowlistScheduledClosure, string> = {
+  applied: 'The change was applied.',
+  cancelled: 'The change was cancelled. The current rules stay in force.',
 }
 
 export const GUARD_REMOVAL_BANNER_TITLE = 'Your allowlist is removed'

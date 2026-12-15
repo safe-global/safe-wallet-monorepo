@@ -7,7 +7,9 @@ import type { ActivePolicyDto } from '@safe-global/store/gateway/AUTO_GENERATED/
 import {
   usePoliciesCreateConfigurationRequestV1Mutation,
   useSpacePoliciesGetActivePoliciesV1Query,
+  useSpacePoliciesGetConfigurationRequestsV1Query,
   useSpacePoliciesGetPendingPoliciesV1Query,
+  type ConfigurationRequestDto,
 } from '../spacePolicies'
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
@@ -55,11 +57,68 @@ describe('spacePoliciesGetActivePoliciesV1', () => {
   })
 })
 
+describe('spacePoliciesGetConfigurationRequestsV1', () => {
+  it('should, when asked for some Safes of a space, request their configuration requests', async () => {
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const requests: ConfigurationRequestDto[] = [
+      {
+        safe: { chainId: '11155111', address: fakerChecksummedAddress() },
+        safeTxHash,
+        kind: 'request',
+        guard: null,
+        root: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+        configurations: [],
+        status: 'queued',
+        requestedAt: null,
+        readyAt: null,
+        expiresAt: null,
+        createdAt: 1_800_000_000,
+        transactions: {
+          request: {
+            safeTxHash,
+            transactionHash: null,
+            nonce: 4,
+            confirmations: 1,
+            confirmationsRequired: 2,
+            isExecuted: false,
+            canRunNow: true,
+            executedAt: null,
+          },
+          apply: [],
+          cancel: [],
+        },
+      },
+    ]
+    let url: URL | undefined
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/requests`, ({ request }) => {
+        url = new URL(request.url)
+        return HttpResponse.json(requests)
+      }),
+    )
+    const safe = `11155111:${fakerChecksummedAddress()}`
+
+    const { result } = renderHook(() =>
+      useSpacePoliciesGetConfigurationRequestsV1Query({ spaceId: SPACE_ID, safes: [safe] }),
+    )
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(url?.pathname).toBe(`/v1/spaces/${SPACE_ID}/policies/requests`)
+    expect(url?.searchParams.get('safes')).toBe(safe)
+    expect(result.current.data).toEqual(requests)
+  })
+})
+
 describe('policiesCreateConfigurationRequestV1', () => {
-  it('should, once a request is stored, refetch the pending policies but not the active ones', async () => {
+  it('should, once a request is stored, refetch the pending policies and the requests but not the active policies', async () => {
     let pendingReads = 0
+    let requestReads = 0
     let activeReads = 0
     server.use(
+      http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/requests`, () => {
+        requestReads++
+        return HttpResponse.json([])
+      }),
       http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/pending`, () => {
         pendingReads++
         return HttpResponse.json([])
@@ -75,10 +134,15 @@ describe('policiesCreateConfigurationRequestV1', () => {
 
     const { result } = renderHook(() => ({
       pending: useSpacePoliciesGetPendingPoliciesV1Query({ spaceId: SPACE_ID, types: ['allow'] }),
+      requests: useSpacePoliciesGetConfigurationRequestsV1Query({ spaceId: SPACE_ID }),
       active: useSpacePoliciesGetActivePoliciesV1Query({ spaceId: SPACE_ID, types: ['allow'] }),
       create: usePoliciesCreateConfigurationRequestV1Mutation(),
     }))
-    await waitFor(() => expect(result.current.pending.isSuccess && result.current.active.isSuccess).toBe(true))
+    await waitFor(() =>
+      expect(
+        result.current.pending.isSuccess && result.current.requests.isSuccess && result.current.active.isSuccess,
+      ).toBe(true),
+    )
 
     await act(() =>
       result.current.create[0]({
@@ -93,6 +157,7 @@ describe('policiesCreateConfigurationRequestV1', () => {
     )
 
     await waitFor(() => expect(pendingReads).toBe(2))
+    await waitFor(() => expect(requestReads).toBe(2))
     expect(activeReads).toBe(1)
   })
 })

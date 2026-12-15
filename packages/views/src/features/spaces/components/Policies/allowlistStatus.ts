@@ -25,6 +25,11 @@ export type AllowlistState =
   | 'guard-removal-ready-to-execute'
   | 'unenforced'
   | 'failed'
+  | 'applied'
+  | 'cancelled'
+  | 'replaced'
+  | 'rejected'
+  | 'deleted'
 
 /** The change the allowlist is in: the first of the two tags of its status. */
 export type AllowlistChange = 'setup' | 'edit' | 'removal' | 'guard-removal'
@@ -74,7 +79,12 @@ export const ALLOWLIST_STATUS: Record<AllowlistState, AllowlistStatusCopy> = {
   'guard-removal-pending': PENDING,
   'guard-removal-ready-to-execute': READY_TO_EXECUTE,
   unenforced: { label: 'Not enforced', variant: 'secondary' },
-  failed: { label: 'Failed', variant: 'destructive' },
+  failed: { label: 'Failed', variant: 'secondary' },
+  applied: { label: 'Applied', variant: 'secondary' },
+  cancelled: { label: 'Cancelled', variant: 'secondary' },
+  replaced: { label: 'Replaced', variant: 'secondary' },
+  rejected: { label: 'Rejected', variant: 'secondary' },
+  deleted: { label: 'Deleted', variant: 'secondary' },
 }
 
 export type AllowlistSignatures = { signed: number; required: number }
@@ -127,3 +137,13 @@ export const GUARD_REMOVAL_TOOLTIP =
 export const PROCESSING_TOOLTIP = 'The transaction is executed. It can take a moment to show here.'
 
 export const FAILED_TOOLTIP = 'The transaction failed. Nothing changed on this account.'
+
+export const APPLIED_TOOLTIP = 'The change was applied.'
+
+export const CANCELLED_TOOLTIP = 'It was cancelled before it was applied. The current rules stay in force.'
+
+export const REPLACED_TOOLTIP = 'Another transaction used its nonce. Nothing changed on this account.'
+
+export const REJECTED_TOOLTIP = 'The signers rejected it. Nothing changed on this account.'
+
+export const DELETED_TOOLTIP = 'It was deleted from the queue. Nothing changed on this account.'

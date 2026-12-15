@@ -3,7 +3,6 @@ import { faker } from '@faker-js/faker'
 import { AbiCoder } from 'ethers'
 import type {
   ActivePolicyDto,
-  PendingDelayedGuardPoliciesDto,
   PendingGuardInstallationDto,
   PendingImmediateGuardPoliciesDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -26,6 +25,12 @@ import {
   mockSpendingLimitDto,
 } from '../../mocks/activePolicies'
 import { mockPendingDto } from '../../mocks/pendingPolicies'
+import {
+  mockConfigurationRequest,
+  mockExecutedTransaction,
+  mockLinkedTransaction,
+} from '../../mocks/configurationRequests'
+import type { ConfigurationRequestDto } from '@/store/api/gateway/spacePolicies'
 import { MOCK_SAFES, MOCK_TOKENS, mockActivatingPolicy } from '../../../../public/utils/policies'
 import { getPendingTxId } from '../../utils/mapPendingPolicies'
 import type { QueuedTxSignals } from '../useQueuedTxSignals'
@@ -36,6 +41,7 @@ const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 const mockUseCurrentSpaceId = jest.fn()
 const mockPoliciesQuery = jest.fn()
 const mockPendingQuery = jest.fn()
+const mockRequestsQuery = jest.fn()
 const mockUseActivatingPolicies = jest.fn()
 const mockUseQueuedTxSignals = jest.fn()
 let mockIsAuthenticated = true
@@ -65,6 +71,7 @@ jest.mock('@/store/authSlice', () => ({
 jest.mock('@/store/api/gateway/spacePolicies', () => ({
   useSpacePoliciesGetActivePoliciesV1Query: (...args: unknown[]) => mockPoliciesQuery(...args),
   useSpacePoliciesGetPendingPoliciesV1Query: (...args: unknown[]) => mockPendingQuery(...args),
+  useSpacePoliciesGetConfigurationRequestsV1Query: (...args: unknown[]) => mockRequestsQuery(...args),
 }))
 
 jest.mock('@/hooks/useChains', () => ({
@@ -118,36 +125,29 @@ const mockQueuedGuardSetup = (
 
 const ALLOWLIST_ID = `allowlist:${MOCK_SAFES.grants.chainId}:${MOCK_SAFES.grants.address.toLowerCase()}`
 
-const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'delayed-guard-policies' } => ({
-  kind: 'delayed-guard-policies',
-  status: 'configuration-in-signing',
-  safe: MOCK_SAFES.grants,
-  guard: faker.finance.ethereumAddress(),
-  root: faker.string.hexadecimal({ length: 64 }),
-  configurations: [
-    {
-      target: MOCK_TOKENS.usdc.address,
-      selector: '0xa9059cbb',
-      operation: 0,
-      policy: faker.finance.ethereumAddress(),
-      data: AbiCoder.defaultAbiCoder().encode(
-        ['tuple(address recipient, uint8 permission)[]'],
-        [[[faker.finance.ethereumAddress(), 2]]],
-      ),
-    },
-  ],
-  readyAt: null,
-  expiresAt: null,
-  createdAt: null,
-  transaction: {
-    safeTxHash: faker.string.hexadecimal({ length: 64 }),
-    nonce: 3,
-    confirmations: 1,
-    confirmationsRequired: 2,
-    proposedAt: 1_800_000_000,
-    proposer: null,
-  },
-})
+const mockQueuedEditRequest = (overrides: Partial<ConfigurationRequestDto> = {}): ConfigurationRequestDto =>
+  mockConfigurationRequest({
+    status: 'queued',
+    safe: MOCK_SAFES.grants,
+    guard: null,
+    configurations: [
+      {
+        target: MOCK_TOKENS.usdc.address,
+        selector: '0xa9059cbb',
+        operation: 0,
+        policy: faker.finance.ethereumAddress(),
+        data: AbiCoder.defaultAbiCoder().encode(
+          ['tuple(address recipient, uint8 permission)[]'],
+          [[[faker.finance.ethereumAddress(), 2]]],
+        ),
+      },
+    ],
+    requestedAt: null,
+    readyAt: null,
+    expiresAt: null,
+    transactions: { request: mockLinkedTransaction(), apply: [], cancel: [] },
+    ...overrides,
+  })
 
 /** The rule an applied removal leaves on the Safe's own setGuard. */
 const guardExitOnGrants = (): ActivePolicyDto => {
@@ -174,6 +174,7 @@ describe('useSpacePolicies', () => {
     mockUseCurrentSpaceId.mockReturnValue(SPACE_ID)
     mockPoliciesQuery.mockReturnValue(idle)
     mockPendingQuery.mockReturnValue(idle)
+    mockRequestsQuery.mockReturnValue(idle)
     mockUseActivatingPolicies.mockReturnValue({ activating: [], served: new Set() })
     mockUseQueuedTxSignals.mockReturnValue(NO_SIGNALS)
   })
@@ -269,6 +270,77 @@ describe('useSpacePolicies', () => {
       { spaceId: SPACE_ID, types: PENDING_POLICY_TYPES, includeGuardInstallation: true },
       { skip: false, ...SPACE_REFRESH_OPTIONS, pollingInterval: 0, skipPollingIfUnfocused: true },
     )
+  })
+
+  it('should ask for the configuration requests of the space', () => {
+    renderHook(() => useSpacePolicies())
+
+    expect(mockRequestsQuery).toHaveBeenCalledWith(
+      { spaceId: SPACE_ID },
+      { skip: false, ...SPACE_REFRESH_OPTIONS, pollingInterval: 0, skipPollingIfUnfocused: true },
+    )
+  })
+
+  it.each([
+    [
+      'is processing',
+      () =>
+        mockQueuedEditRequest({
+          status: 'processing',
+          transactions: { request: mockExecutedTransaction(), apply: [], cancel: [] },
+        }),
+    ],
+    [
+      'has all its signatures',
+      () =>
+        mockQueuedEditRequest({
+          transactions: { request: mockLinkedTransaction({ confirmations: 2 }), apply: [], cancel: [] },
+        }),
+    ],
+    [
+      'has an apply with all its signatures',
+      () =>
+        mockConfigurationRequest({
+          status: 'ready',
+          transactions: {
+            request: mockExecutedTransaction(),
+            apply: [mockLinkedTransaction({ confirmations: 2 })],
+            cancel: [],
+          },
+        }),
+    ],
+  ])('should, while a request %s, poll the requests and the pending policies', (_, request) => {
+    mockRequestsQuery.mockReturnValue({ ...idle, currentData: [request()] })
+
+    renderHook(() => useSpacePolicies())
+
+    for (const query of [mockRequestsQuery, mockPendingQuery]) {
+      expect(query).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ pollingInterval: POLLING_INTERVAL }),
+      )
+    }
+  })
+
+  it('should, while every request still needs signatures, not poll the requests', () => {
+    mockRequestsQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
+
+    renderHook(() => useSpacePolicies())
+
+    expect(mockRequestsQuery).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ pollingInterval: 0 }),
+    )
+  })
+
+  it('should, when the configuration requests fail, keep the active rows and report no error', () => {
+    mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockSpendingLimitDto()] })
+    mockRequestsQuery.mockReturnValue({ ...idle, isError: true })
+
+    const { result } = renderHook(() => useSpacePolicies())
+
+    expect(result.current.isError).toBe(false)
+    expect(result.current.policies).toHaveLength(1)
   })
 
   it('should, while a queued change has all its signatures, poll for it leaving the queue', () => {
@@ -413,11 +485,13 @@ describe('useSpacePolicies', () => {
     expect(result.current.policies).toEqual([expect.objectContaining({ confirmationsSubmitted: 2 })])
   })
 
-  it('should, while rows are held, refetch both the active and the pending policies', () => {
+  it('should, while rows are held, refetch the active policies, the pending policies and the requests', () => {
     const refetchActive = jest.fn()
     const refetchPending = jest.fn()
+    const refetchRequests = jest.fn()
     mockPoliciesQuery.mockReturnValue({ ...idle, refetch: refetchActive })
     mockPendingQuery.mockReturnValue({ ...idle, refetch: refetchPending })
+    mockRequestsQuery.mockReturnValue({ ...idle, refetch: refetchRequests })
     renderHook(() => useSpacePolicies())
     const [, , { refetch }] = mockUseActivatingPolicies.mock.lastCall
 
@@ -425,6 +499,17 @@ describe('useSpacePolicies', () => {
 
     expect(refetchActive).toHaveBeenCalledTimes(1)
     expect(refetchPending).toHaveBeenCalledTimes(1)
+    expect(refetchRequests).toHaveBeenCalledTimes(1)
+  })
+
+  it('should, when a Safe transaction is proposed, refetch the requests', () => {
+    const refetchRequests = jest.fn()
+    mockRequestsQuery.mockReturnValue({ ...idle, currentData: [], refetch: refetchRequests })
+    renderHook(() => useSpacePolicies())
+
+    txDispatch(TxEvent.PROPOSED, { txId: 'multisig_0x1_0xabc', nonce: 1, chainId: '1', safeAddress: '0x1' })
+
+    expect(refetchRequests).toHaveBeenCalled()
   })
 
   it('should, when a Safe transaction is proposed, refetch the pending rows', () => {
@@ -577,20 +662,21 @@ describe('useSpacePolicies', () => {
 
     it('should, when an edit of a live allowlist waits for signatures, show it on a row of its own after the rules in force', () => {
       mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
-      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
+      const request = mockQueuedEditRequest()
+      mockRequestsQuery.mockReturnValue({ ...idle, currentData: [request] })
 
       const { result } = renderHook(() => useSpacePolicies())
 
       expect(result.current.policies).toEqual([
         expect.objectContaining({ id: ALLOWLIST_ID, status: 'active' }),
-        expect.objectContaining({ id: `${ALLOWLIST_ID}:change`, status: 'pending', operation: 'update' }),
+        expect.objectContaining({ id: request.safeTxHash, status: 'pending', operation: 'update' }),
       ])
       expect(result.current.policies[0]).not.toHaveProperty('scheduledChange')
     })
 
     it('should, while an executed edit is processed, show its held row in place of the row of the edit, beside the rules in force', () => {
       mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
-      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
+      mockRequestsQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
       const { result: before } = renderHook(() => useSpacePolicies())
       const [live, edit] = before.current.policies
       const held = { ...edit, status: 'activating' }
