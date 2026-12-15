@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@safe-global/views/componen
 import { Button } from '@safe-global/views/components/ui/button'
 import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
 import { Card } from '@safe-global/views/components/ui/card'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@safe-global/views/components/ui/input-group'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +18,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/comp
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
 import GasPayerSelector, { ProUpsell } from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@safe-global/views/components/ui/hover-card'
 import type { FeePayerView } from '@safe-global/views/features/fee-payment/types'
 import { withMockProvider } from '@/storybook/decorators'
 import { getDeterministicColor } from '@/utils/colors'
@@ -42,20 +44,25 @@ const TryForFree = ({ className, size }: { className?: string; size?: 'action' }
   </Button>
 )
 
-const newTab = <a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" />
-
-// The xs button has no trailing-icon padding, so the arrow side gets the same tightening the other sizes use.
-const HINT_BUTTON = 'shrink-0 gap-1.5 px-3'
-
-/** Small hint button: outline, extra small, PRO tag, opens in a new tab. */
-const UpgradeToPro = () => (
-  <Button variant="outline" size="xs" className={HINT_BUTTON} render={newTab}>
-    Upgrade to
-    <span className="block h-4 w-6" aria-label="Safe Pro">
+// In the transaction flow Pro is only tagged; hovering the tag explains it, with no button inside the flow itself.
+const ProTag = ({ className = 'h-5 w-8' }: { className?: string }) => (
+  <HoverCard>
+    <HoverCardTrigger
+      delay={100}
+      render={<span className={cn('block shrink-0 cursor-default', className)} aria-label="Safe Pro" />}
+    >
       <ProChip className="size-full" />
-    </span>
-    <ArrowUpRight data-icon="inline-end" className="text-badge-dot-success" />
-  </Button>
+    </HoverCardTrigger>
+    <HoverCardContent side="bottom" align="start" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
+      <div className="flex flex-col gap-1">
+        <Typography variant="paragraph-small-bold">Not available on the free plan</Typography>
+        <Typography variant="paragraph-small" color="muted">
+          Try Safe Pro free for 14 days to use this feature.
+        </Typography>
+      </div>
+      <TryForFree className="w-full" />
+    </HoverCardContent>
+  </HoverCard>
 )
 
 const Frame = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -84,7 +91,7 @@ const feesView = (view: Pick<FeePayerView, 'payer' | 'sponsored' | 'sponsorKind'
 })
 
 const FeesCard = ({ view, footer }: { view: FeePayerView; footer: ReactNode }) => (
-  <div className="w-[600px]">
+  <div className="w-[600px] [&_.lucide-lock]:hidden">
     <GasPayerSelector
       view={view}
       onChoiceChange={() => {}}
@@ -103,47 +110,135 @@ const TxFlowFees = () => (
         sponsored: false,
         sponsorKind: 'plan',
       })}
-      footer={<ProUpsell upgradeButton={<UpgradeToPro />} />}
+      footer={<ProUpsell upgradeButton={<ProTag />} />}
     />
   </Frame>
 )
 
-const SponsoredCounter = () => (
-  <Frame label="Fees card with free daily sponsored transactions">
+const SponsoredCounter = ({ left = 1 }: { left?: number }) => (
+  <Frame label={`Fees card with free daily sponsored transactions, ${left} left`}>
     <FeesCard
       view={feesView({
-        payer: { kind: 'choice', value: 'SPONSORED', options: ['SPONSORED', 'WALLET'] },
-        sponsored: true,
+        payer:
+          left > 0
+            ? { kind: 'choice', value: 'SPONSORED', options: ['SPONSORED', 'WALLET'] }
+            : { kind: 'choice', value: 'WALLET', options: ['PAY_FROM_SAFE', 'WALLET'] },
+        sponsored: left > 0,
         sponsorKind: 'free',
       })}
       footer={
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <Typography variant="paragraph-small" className="inline-flex items-center gap-1">
             <span>
-              <span className="font-semibold">1</span> sponsored transaction left today
+              <span className="font-semibold">{left}</span> sponsored {left === 1 ? 'transaction' : 'transactions'} left
+              today
             </span>
             <Info className="size-4 text-muted-foreground" />
           </Typography>
-          <UpgradeToPro />
         </div>
       }
     />
   </Frame>
 )
 
-// Exception: Safe Shield keeps its PRO tag on the left, so its button just says "Upgrade".
+const PRO_CHECKS = ['Known recipient', 'Transaction simulation', 'Safenet check']
+
+const SafeShieldPanel = () => (
+  <div className="flex w-[320px] flex-col gap-2">
+    <div className="flex flex-col gap-1 rounded-2xl bg-card p-1">
+      <div className="rounded-xl bg-success-subtle px-3 py-2.5">
+        <Typography variant="paragraph-small-bold" className="uppercase text-success-strong">
+          1 of 4 checks passed
+        </Typography>
+      </div>
+      <div className="flex items-center justify-between px-3 py-2.5">
+        <Typography variant="paragraph-small" color="muted" className="inline-flex items-center gap-2">
+          <CircleCheck className="size-4 text-success-strong" />
+          No threat detected
+        </Typography>
+        <ChevronDown className="size-4 text-muted-foreground" />
+      </div>
+      <div className="flex flex-col gap-1 rounded-xl bg-muted p-1">
+        <div className="flex min-h-11 items-center p-1.5">
+          <ProTag />
+        </div>
+        {PRO_CHECKS.map((check) => (
+          <div key={check} className="flex items-center gap-2 rounded-lg bg-card/60 px-3 py-2.5">
+            <Lock className="size-4 text-muted-foreground" />
+            <Typography variant="paragraph-small" color="muted">
+              {check}
+            </Typography>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+)
+
 const SafeShieldProChecks = () => (
   <Frame label="Safe Shield, Pro checks for a free Safe">
-    <div className="w-[360px] rounded-md bg-muted">
-      <div className="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2">
-        <span className="block h-5 w-8" aria-label="Safe Pro">
-          <ProChip className="size-full" />
-        </span>
-        <Button variant="outline" size="xs" className={HINT_BUTTON} render={newTab}>
-          Upgrade
-          <ArrowUpRight data-icon="inline-end" className="text-badge-dot-success" />
-        </Button>
+    <SafeShieldPanel />
+  </Frame>
+)
+
+const TxNoteField = () => (
+  <div className="flex w-full flex-col gap-2">
+    <Typography variant="paragraph-small-bold" className="flex items-center gap-2 tracking-[0.1px]">
+      Workspace note
+      <ProTag />
+    </Typography>
+    <InputGroup inputSize="hero">
+      <InputGroupAddon align="inline-start" className="pl-0 pr-2">
+        <Lock className="size-4 text-muted-foreground opacity-50" />
+      </InputGroupAddon>
+      <InputGroupInput
+        disabled
+        aria-label="Workspace note"
+        placeholder="Tell your signers why this transaction exists"
+        className="text-sm"
+      />
+    </InputGroup>
+    <Typography variant="paragraph-small" color="muted">
+      Notes are now private and part of Safe Pro, for Safe accounts in a Workspace.
+    </Typography>
+  </div>
+)
+
+const ConfirmScreen = () => (
+  <div className="flex items-start gap-6 rounded-2xl bg-muted p-6">
+    <Card className="flex w-[648px] flex-col gap-6 p-6">
+      <div className="flex flex-col gap-1">
+        <Typography variant="h4">Confirm transaction</Typography>
+        <Typography variant="paragraph-small" color="muted">
+          Send 0.5462 ETH to 0x8a3f…92c1
+        </Typography>
       </div>
+      <TxNoteField />
+      <div className="[&_.lucide-lock]:hidden">
+        <GasPayerSelector
+          view={feesView({
+            payer: { kind: 'choice', value: 'WALLET', options: ['PAY_FROM_SAFE', 'WALLET'] },
+            sponsored: false,
+            sponsorKind: 'plan',
+          })}
+          onChoiceChange={() => {}}
+          currency="usd"
+          renderTokenIcon={({ logoUri, symbol }) => <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />}
+          footer={<ProUpsell upgradeButton={<ProTag />} />}
+        />
+      </div>
+      <div className="flex justify-end">
+        <Button>Sign</Button>
+      </div>
+    </Card>
+    <SafeShieldPanel />
+  </div>
+)
+
+const TxNoteLocked = () => (
+  <Frame label="Workspace note in the transaction flow, Safe not in a Workspace">
+    <div className="w-[600px]">
+      <TxNoteField />
     </div>
   </Frame>
 )
@@ -153,7 +248,9 @@ const SettingsLock = () => (
     <Alert variant="subtle">
       <Lock />
       <AlertTitle>
-        <Typography variant="paragraph-bold">{highlightSafePro('Adding proposers requires Safe Pro')}</Typography>
+        <Typography variant="paragraph-bold" className="[&_span]:inline-block">
+          {highlightSafePro('Adding proposers requires Safe Pro')}
+        </Typography>
       </AlertTitle>
       <AlertDescription>
         <Typography>Existing ones stay active.</Typography>
@@ -257,7 +354,9 @@ const ProposersSection = ({ defaultOpen, startAdded }: { defaultOpen?: boolean; 
         <Alert variant="subtle">
           <Lock />
           <AlertTitle>
-            <Typography variant="paragraph-bold">{highlightSafePro('Adding proposers requires Safe Pro')}</Typography>
+            <Typography variant="paragraph-bold" className="[&_span]:inline-block">
+              {highlightSafePro('Adding proposers requires Safe Pro')}
+            </Typography>
           </AlertTitle>
           <AlertDescription>
             <Typography>Existing ones stay active.</Typography>
@@ -315,6 +414,7 @@ const AllPrompts = () => (
     <TxFlowFees />
     <SponsoredCounter />
     <SafeShieldProChecks />
+    <TxNoteLocked />
     <SettingsLock />
     <MyAccountsBanner />
   </div>
@@ -332,9 +432,11 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const All: Story = {}
+export const ConfirmTransactionScreen: Story = { render: () => <ConfirmScreen /> }
 export const TransactionFlowFees: Story = { render: () => <TxFlowFees /> }
 export const SponsoredTransactionsCounter: Story = { render: () => <SponsoredCounter /> }
 export const SafeShield: Story = { render: () => <SafeShieldProChecks /> }
+export const TransactionNote: Story = { render: () => <TxNoteLocked /> }
 export const SettingsProposers: Story = { render: () => <SettingsLock /> }
 export const SettingsProposersSignedIn: Story = {
   name: 'Proposers and spending limits, signed in with a Workspace',
