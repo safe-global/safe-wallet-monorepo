@@ -43,6 +43,12 @@ export type ConfigurationRequestDto = {
   }
 }
 
+/** How many requests the Workspace stores, against how many it may store. */
+export type ConfigurationRequestsUsageDto = {
+  stored: number
+  limit: number
+}
+
 export type SpacePoliciesGetConfigurationRequestsV1ApiArg = {
   spaceId: string
   /** CAIP-10 Safes; every Safe of the Space when unset. */
@@ -69,6 +75,10 @@ const spacePoliciesApi = cgwApi
         query: ({ spaceId, safes }) => ({ url: `/v1/spaces/${spaceId}/policies/requests`, params: { safes } }),
         providesTags: ['spaces', 'pendingPolicies'],
       }),
+      spacePoliciesGetConfigurationRequestsUsageV1: build.query<ConfigurationRequestsUsageDto, { spaceId: string }>({
+        query: ({ spaceId }) => ({ url: `/v1/spaces/${spaceId}/policies/requests/usage` }),
+        providesTags: ['spaces', 'pendingPolicies'],
+      }),
     }),
   })
 
@@ -76,5 +86,6 @@ export const {
   useSpacePoliciesGetActivePoliciesV1Query,
   useSpacePoliciesGetPendingPoliciesV1Query,
   useSpacePoliciesGetConfigurationRequestsV1Query,
+  useSpacePoliciesGetConfigurationRequestsUsageV1Query,
   usePoliciesCreateConfigurationRequestV1Mutation,
 } = spacePoliciesApi

@@ -21,6 +21,7 @@ import type {
   ActivePolicyDto,
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { ConfigurationRequestsUsageDto } from '@/store/api/gateway/spacePolicies'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -98,11 +99,16 @@ const spaceSafesHandler = http.get(/\/v1\/spaces\/[^/]+\/safes$/, () =>
   HttpResponse.json({ safes: { [CHAIN_ID]: [EF_SAFE] } }),
 )
 
-type SpacePolicies = { active?: ActivePolicyDto[]; pending?: SpacePoliciesGetPendingPoliciesV1ApiResponse }
+type SpacePolicies = {
+  active?: ActivePolicyDto[]
+  pending?: SpacePoliciesGetPendingPoliciesV1ApiResponse
+  usage?: ConfigurationRequestsUsageDto
+}
 
-const spacePoliciesHandlers = ({ active = [], pending = [] }: SpacePolicies) => [
+const spacePoliciesHandlers = ({ active = [], pending = [], usage = { stored: 0, limit: 10_000 } }: SpacePolicies) => [
   http.get(/\/v1\/spaces\/[^/]+\/policies\/active$/, () => HttpResponse.json(active)),
   http.get(/\/v1\/spaces\/[^/]+\/policies\/pending$/, () => HttpResponse.json(pending)),
+  http.get(/\/v1\/spaces\/[^/]+\/policies\/requests\/usage$/, () => HttpResponse.json(usage)),
 ]
 
 const owner = (value: string) => ({ value, name: null, logoUri: null })
@@ -407,6 +413,16 @@ export const Review: Story = {
   play: async ({ canvasElement }) => {
     await createAllowlist(canvasElement)
     await goToReview(canvasElement)
+  },
+}
+
+/** The Workspace stores as many requests as it may: the review says so, and the transaction can't be signed. */
+export const ReviewRequestLimitReached: Story = {
+  parameters: { msw: { handlers: handlers({ policies: { usage: { stored: 10_000, limit: 10_000 } } }) } },
+  play: async ({ canvasElement }) => {
+    await createAllowlist(canvasElement)
+    await goToReview(canvasElement)
+    await expect(await within(canvasElement).findByTestId('allowlist-request-limit-reached', {}, LOAD)).toBeVisible()
   },
 }
 

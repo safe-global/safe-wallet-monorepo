@@ -134,6 +134,12 @@ export const APPLY_REMOVAL_SUMMARY_DESCRIPTION =
 export const UNKNOWN_FALLBACK_HANDLER_TITLE = 'The setup replaces the fallback handler'
 export const getUnknownFallbackHandlerDescription = (fallbackHandler: string): string =>
   `This Safe account uses the fallback handler ${fallbackHandler}, which we don't know. The setup replaces it with the TokenCallbackHandler.`
+export const REQUEST_LIMIT_REACHED_TITLE = 'This Workspace has reached its limit of allowlist changes'
+export const getRequestLimitReachedDescription = (limit: number): string =>
+  `A Workspace can store up to ${limit.toLocaleString('en-US')} allowlist changes. You can't set up or edit an allowlist until there is room again.`
+export const REQUEST_LIMIT_ERROR_TITLE = "Couldn't check the Workspace's allowlist limit"
+export const REQUEST_LIMIT_ERROR_DESCRIPTION =
+  'Try again in a moment. The transaction can only be signed once the check succeeds.'
 export const REMOVE_GUARD_REVIEW_STEP_TITLE = 'Remove guard'
 export const REMOVE_GUARD_SUMMARY_TITLE = 'Take the Safe policy guard off.'
 export const REMOVE_GUARD_SUMMARY_DESCRIPTION =
