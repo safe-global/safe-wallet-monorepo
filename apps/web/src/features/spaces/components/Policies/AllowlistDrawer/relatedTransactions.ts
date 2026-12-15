@@ -1,4 +1,3 @@
-import type { QueuedAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import {
   APPLY_BEFORE_CANCEL_NOTE,
@@ -14,7 +13,13 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { CANCEL_SAME_NONCE_NOTE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { isCancelRow, type AllowlistCancelRow } from '../utils/allowlistCancel'
-import { delayedChangeOf, isExpiredChange, isFullySigned, type AllowlistRow } from '../utils/allowlistStatus'
+import {
+  delayedChangeOf,
+  isExpiredChange,
+  isFullySigned,
+  isQueuedApply,
+  type AllowlistRow,
+} from '../utils/allowlistStatus'
 import {
   cannotStartTransaction,
   reasonOnceKnown,
@@ -51,9 +56,6 @@ const CHANGE_KINDS: ReadonlySet<AllowlistDrawerState['kind']> = new Set([
 ])
 
 const showsChange = (state: AllowlistDrawerState): state is ChangeDrawerState => CHANGE_KINDS.has(state.kind)
-
-const isQueuedApply = (policy: AllowlistRow): policy is QueuedAllowlistPolicy =>
-  policy.status === 'pending' && policy.step === 'apply'
 
 const sharesNonce = (cancel: AllowlistCancelRow, change: AllowlistRow): boolean =>
   isQueuedApply(change) && change.nonce === cancel.nonce
@@ -115,7 +117,7 @@ const withQueuedApply = (state: ExpiredRequestDrawerState, viewer: Viewer): Expi
   return { ...state, action: 'reject', disabled: false, helper: EXPIRED_APPLY_QUEUED_HELPER }
 }
 
-// S15 and S23: the apply has every signature and no lower nonce before it, the cancel is still collecting its own.
+// The apply has every signature and no lower nonce before it, while the cancel still collects its own.
 const canApplyRunFirst = (
   cancel: AllowlistCancelRow,
   change: AllowlistRow,
@@ -146,10 +148,7 @@ const withCancelledChange = (
   return lines.length > 0 ? { ...state, notice: { lines } } : state
 }
 
-/**
- * The state of a row's panel as the Safe's other queued transactions change it: the cancel of the row's change, the
- * change a cancel stops, or the apply an expired change left in the queue.
- */
+/** The panel's state once the Safe's other queued transactions are taken into account. */
 export const withRelatedTransactions = (
   state: AllowlistDrawerState,
   policy: AllowlistDrawerPolicy,

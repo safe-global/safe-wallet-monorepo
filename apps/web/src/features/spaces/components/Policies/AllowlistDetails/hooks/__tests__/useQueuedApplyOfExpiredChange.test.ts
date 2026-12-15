@@ -10,6 +10,7 @@ import {
 import { GATEWAY_URL } from '@/config/gateway'
 import { Errors, logError } from '@/services/exceptions'
 import { server } from '@/tests/server'
+import { getStoreInstance } from '@/store'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { multisigTransactionBuilder, queuedTransactionItem } from '@/tests/builders/queuedTransaction'
 import {
@@ -189,5 +190,81 @@ describe('useQueuedApplyOfExpiredChange', () => {
 
     await waitFor(() => expect(logError).toHaveBeenCalledWith(Errors._603, expect.objectContaining({ status: 500 })))
     expect(result.current.queuedApply).toBeUndefined()
+  })
+
+  it('should, when the details of one queued transaction cannot be read, still find the apply behind it', async () => {
+    const expiredConfigurations = configurationsOf()
+    const unreadable = queuedCallToGuard()
+    const applyOfExpiredRoot = queuedCallToGuard()
+    const execution = executionOf()
+    serveQueue([unreadable, applyOfExpiredRoot])
+    server.use(
+      http.get(DETAILS_URL, ({ params }) =>
+        params.id === unreadable.id
+          ? HttpResponse.json(null, { status: 500 })
+          : HttpResponse.json(applyDetailsOf(expiredConfigurations, execution)),
+      ),
+    )
+
+    const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(expiredConfigurations)), true)
+
+    await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
+    expect(logError).toHaveBeenCalledWith(Errors._603, expect.objectContaining({ status: 500 }))
+  })
+
+  it('should, when the row changes to another expired change, not answer with the apply of the first', async () => {
+    const expiredConfigurations = configurationsOf()
+    const applyOfExpiredRoot = queuedCallToGuard()
+    const execution = executionOf()
+    serveQueue([applyOfExpiredRoot])
+    serveDetails({ [applyOfExpiredRoot.id]: applyDetailsOf(expiredConfigurations, execution) })
+    const first = changeOfRoot(getConfigurationRoot(expiredConfigurations))
+    const second = { ...changeOfRoot(getConfigurationRoot(configurationsOf())), safe: first.safe }
+    const { result, rerender } = renderHook(({ policy }) => useQueuedApplyOfExpiredChange(policy, true), {
+      initialProps: { policy: first },
+    })
+    await waitFor(() => expect(result.current).toEqual(execution))
+
+    rerender({ policy: second })
+
+    expect(result.current).toBeUndefined()
+    await act(async () => {})
+    expect(result.current).toBeUndefined()
+  })
+
+  it('should, while the queue of the Safe is read again, keep the apply it found', async () => {
+    const expiredConfigurations = configurationsOf()
+    const applyOfExpiredRoot = queuedCallToGuard()
+    const execution = executionOf()
+    const policy = changeOfRoot(getConfigurationRoot(expiredConfigurations))
+    const { chainId, address: safeAddress } = policy.safe
+    serveQueue([applyOfExpiredRoot])
+    serveDetails({ [applyOfExpiredRoot.id]: applyDetailsOf(expiredConfigurations, execution) })
+    const seen: unknown[] = []
+    const { result } = renderHook(() => {
+      const queuedApply = useQueuedApplyOfExpiredChange(policy, true)
+      seen.push(queuedApply)
+      return queuedApply
+    })
+    await waitFor(() => expect(result.current).toEqual(execution))
+    const rendersUntilFound = seen.length
+    const later = queuedCallToGuard()
+    const readIds: string[] = []
+    serveQueue([later, applyOfExpiredRoot])
+    server.use(
+      http.get(DETAILS_URL, ({ params }) => {
+        readIds.push(String(params.id))
+        return HttpResponse.json(applyDetailsOf(configurationsOf(), executionOf()))
+      }),
+    )
+
+    await act(async () => {
+      await getStoreInstance().dispatch(queueEndpoint.initiate({ chainId, safeAddress }, { forceRefetch: true }))
+    })
+    await waitFor(() => expect(readIds).toContain(later.id))
+    await act(async () => {})
+
+    expect(seen.length).toBeGreaterThan(rendersUntilFound)
+    expect(seen.slice(rendersUntilFound)).toEqual(seen.slice(rendersUntilFound).map(() => execution))
   })
 })

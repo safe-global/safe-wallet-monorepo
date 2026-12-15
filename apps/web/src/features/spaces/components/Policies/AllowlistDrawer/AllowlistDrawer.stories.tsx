@@ -60,6 +60,7 @@ const meta = {
     onRemove: fn(),
     onRemoveGuard: fn(),
     onApply: fn(),
+    onDiscard: fn(),
     onReject: fn(),
     onOpenCancel: fn(),
     onCancel: fn(),
@@ -270,7 +271,7 @@ export const ReadyToApplyChangeLocked: Story = {
 /** The Safe's setup has not loaded, so the banner cannot count the signatures yet. */
 export const ReadyToApplySignaturesLoading: Story = { args: { policy: mockReadyToApplyAllowlist() } }
 
-/** Nobody applied the request before its window closed. */
+/** Nobody applied the first setup before its window closed: it can only be discarded. */
 export const ExpiredRequest: Story = { args: { policy: mockExpiredRequestAllowlist() } }
 
 export const ExpiredRequestChange: Story = { args: { policy: mockExpiredRequestAllowlist('update') } }

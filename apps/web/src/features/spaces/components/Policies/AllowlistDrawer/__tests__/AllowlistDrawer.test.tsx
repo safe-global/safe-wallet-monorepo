@@ -806,6 +806,33 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Your changes expired')
     })
 
+    it('should, when a first setup expired, let the viewer discard it and say how to go on', async () => {
+      const onDiscard = jest.fn()
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockExpiredRequestAllowlist('create')}
+          viewer={MOCK_VIEWERS.signer}
+          onDiscard={onDiscard}
+        />,
+      )
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Your allowlist expired')
+      expect(screen.getByText('To use an allowlist, set it up again.')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Discard' }))
+
+      expect(onDiscard).toHaveBeenCalledTimes(1)
+    })
+
+    it('should disable Discard on an expired first setup until a discard is passed in', () => {
+      render(
+        <AllowlistDrawer {...SHARED} policy={mockExpiredRequestAllowlist('create')} viewer={MOCK_VIEWERS.signer} />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
+    })
+
     it('leaves the Requested row out when the request time is unknown', () => {
       const policy = mockAllowlistPolicyWithChange({ operation: 'update', appliesAt: at(5), expiresAt: at(173) })
       render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)
@@ -1820,7 +1847,6 @@ describe('AllowlistDrawer on an expired change', () => {
   const QUEUED_APPLY = { hasQueuedApply: true }
 
   it.each([
-    ['a new allowlist', 'create', 'Your allowlist expired'],
     ['an edit', 'update', 'Your changes expired'],
     ['a removal', 'remove', 'Your removal expired'],
   ] as const)(

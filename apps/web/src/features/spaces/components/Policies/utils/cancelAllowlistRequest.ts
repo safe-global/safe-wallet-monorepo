@@ -2,7 +2,7 @@ import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { CancellableChange } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { INVALIDATED_ROOT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistCancelRow } from './allowlistCancel'
-import { cancellableChangeOf, delayedChangeOf, type AllowlistRow } from './allowlistStatus'
+import { cancellableChangeOf, delayedChangeOf, isQueuedApply, type AllowlistRow } from './allowlistStatus'
 
 export type CancelAllowlistRequest = {
   change: CancellableChange
@@ -17,12 +17,8 @@ export type CancelAllowlistRequest = {
 const getRequestedChange = (
   policy: AllowlistRow,
 ): { operation: 'create' | 'update' | 'remove'; root?: string; nonce?: number } | undefined => {
-  if (policy.status === 'active') {
-    return policy.scheduledChange
-  }
-  if (policy.status === 'pending' && policy.step === 'apply') {
-    return policy
-  }
+  if (policy.status === 'active') return policy.scheduledChange
+  if (isQueuedApply(policy)) return policy
 
   return undefined
 }
