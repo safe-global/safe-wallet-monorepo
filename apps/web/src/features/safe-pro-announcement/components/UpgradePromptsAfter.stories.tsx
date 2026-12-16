@@ -1,12 +1,26 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import TxModalDialog from '@safe-global/views/components/common/TxModalDialog'
+import TxCard, { TxCardActions } from '@safe-global/views/components/tx-flow/common/TxCard'
+import AssetsIcon from '@safe-global/views/assets/images/sidebar/assets.svg'
+import TxLayoutBase from '@/components/tx-flow/common/TxLayoutBase'
 import type { Meta, StoryObj } from '@storybook/react'
-import { ArrowUpRight, ChevronDown, CircleCheck, Info, LayoutGrid, Loader2, Lock, Plus } from 'lucide-react'
+import {
+  ArrowUpRight,
+  ChevronDown,
+  CircleCheck,
+  Info,
+  LayoutGrid,
+  Loader2,
+  Lock,
+  LockKeyhole,
+  Plus,
+} from 'lucide-react'
 import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Alert, AlertDescription, AlertTitle } from '@safe-global/views/components/ui/alert'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
 import { Card } from '@safe-global/views/components/ui/card'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@safe-global/views/components/ui/input-group'
+import { InputGroup, InputGroupInput } from '@safe-global/views/components/ui/input-group'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,15 +59,24 @@ const TryForFree = ({ className, size }: { className?: string; size?: 'action' }
 )
 
 // In the transaction flow Pro is only tagged; hovering the tag explains it, with no button inside the flow itself.
-const ProTag = ({ className = 'h-5 w-8' }: { className?: string }) => (
+const ProTag = ({ className }: { className?: string }) => (
   <HoverCard>
     <HoverCardTrigger
       delay={100}
-      render={<span className={cn('block shrink-0 cursor-default', className)} aria-label="Safe Pro" />}
+      render={
+        <span
+          className={cn(
+            'group/pro inline-flex h-5 shrink-0 cursor-default items-center rounded-[5px] bg-neutral-300 pl-1.5 hover:pl-0 data-[popup-open]:pl-0 text-[#1F2937] transition-colors hover:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,white)] data-[popup-open]:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,white)] [&_rect]:fill-transparent',
+            className,
+          )}
+          aria-label="Safe Pro"
+        />
+      }
     >
-      <ProChip className="size-full" />
+      <LockKeyhole className="size-3 text-muted-foreground group-hover/pro:hidden group-data-[popup-open]/pro:hidden" />
+      <ProChip className="-ml-0.5 h-5 w-[30px] group-hover/pro:ml-0 group-data-[popup-open]/pro:ml-0" />
     </HoverCardTrigger>
-    <HoverCardContent side="bottom" align="start" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
+    <HoverCardContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
       <div className="flex flex-col gap-1">
         <Typography variant="paragraph-small-bold">Not available on the free plan</Typography>
         <Typography variant="paragraph-small" color="muted">
@@ -164,10 +187,10 @@ const SafeShieldPanel = () => (
         </div>
         {PRO_CHECKS.map((check) => (
           <div key={check} className="flex items-center gap-2 rounded-lg bg-card/60 px-3 py-2.5">
-            <Lock className="size-4 text-muted-foreground" />
             <Typography variant="paragraph-small" color="muted">
               {check}
             </Typography>
+            {check === 'Safenet check' && <Info className="size-4 text-muted-foreground" />}
           </div>
         ))}
       </div>
@@ -188,9 +211,6 @@ const TxNoteField = () => (
       <ProTag />
     </Typography>
     <InputGroup inputSize="hero">
-      <InputGroupAddon align="inline-start" className="pl-0 pr-2">
-        <Lock className="size-4 text-muted-foreground opacity-50" />
-      </InputGroupAddon>
       <InputGroupInput
         disabled
         aria-label="Workspace note"
@@ -234,6 +254,64 @@ const ConfirmScreen = () => (
     <SafeShieldPanel />
   </div>
 )
+
+const FullConfirmScreen = () => {
+  // No top bar in Storybook, so the window starts at the top instead of under an empty strip
+  useEffect(() => {
+    document.documentElement.style.setProperty('--topbar-height', '0px')
+    return () => document.documentElement.style.removeProperty('--topbar-height')
+  }, [])
+
+  return (
+    <TxModalDialog open fullWidth>
+      <div className="min-[900px]:[&_.flex-wrap.justify-center]:pr-[344px]">
+        <TxLayoutBase
+          title="New transaction"
+          subtitle="Send tokens"
+          icon={AssetsIcon}
+          step={1}
+          stepCount={2}
+          progress={100}
+          hideSafeShield
+          hideNonce
+        >
+          <TxCard>
+            <div className="flex flex-col gap-6">
+              <div className="flex items-center justify-between rounded-lg bg-muted px-4 py-3">
+                <Typography variant="paragraph-small" color="muted">
+                  Send
+                </Typography>
+                <Typography variant="paragraph-small-bold">0.5462 ETH to 0x8a3f…92c1</Typography>
+              </div>
+              <TxNoteField />
+              <div className="[&_.lucide-lock]:hidden">
+                <GasPayerSelector
+                  view={feesView({
+                    payer: { kind: 'choice', value: 'WALLET', options: ['PAY_FROM_SAFE', 'WALLET'] },
+                    sponsored: false,
+                    sponsorKind: 'plan',
+                  })}
+                  onChoiceChange={() => {}}
+                  currency="usd"
+                  renderTokenIcon={({ logoUri, symbol }) => (
+                    <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />
+                  )}
+                  footer={<ProUpsell upgradeButton={<ProTag />} />}
+                />
+              </div>
+            </div>
+            <TxCardActions>
+              <Button>Sign</Button>
+            </TxCardActions>
+          </TxCard>
+          <div className="absolute top-[-87px] left-[calc(100%+24px)] hidden min-[900px]:block" data-prototype-shield>
+            <SafeShieldPanel />
+          </div>
+        </TxLayoutBase>
+      </div>
+    </TxModalDialog>
+  )
+}
 
 const TxNoteLocked = () => (
   <Frame label="Workspace note in the transaction flow, Safe not in a Workspace">
@@ -433,6 +511,10 @@ type Story = StoryObj<typeof meta>
 
 export const All: Story = {}
 export const ConfirmTransactionScreen: Story = { render: () => <ConfirmScreen /> }
+export const ConfirmTransactionFullScreen: Story = {
+  render: () => <FullConfirmScreen />,
+  parameters: { layout: 'fullscreen' },
+}
 export const TransactionFlowFees: Story = { render: () => <TxFlowFees /> }
 export const SponsoredTransactionsCounter: Story = { render: () => <SponsoredCounter /> }
 export const SafeShield: Story = { render: () => <SafeShieldProChecks /> }
