@@ -37,7 +37,10 @@ export type GasPaymentInputs = {
   walletCanRelay: boolean
   campaign: { isEligible: boolean; remaining: number; limit: number; isGasTooHigh: boolean }
   daily: RelaysRemaining | undefined
-  pro: Pick<SafeSponsoredTxs, 'isEnabled' | 'isPro' | 'isLoading' | 'isError' | 'left' | 'meter' | 'spaceId'>
+  pro: Pick<
+    SafeSponsoredTxs,
+    'isEnabled' | 'isPro' | 'isTrialing' | 'isLoading' | 'isError' | 'left' | 'meter' | 'spaceId'
+  >
   excluded: ReadonlySet<SponsoredOption>
 }
 
@@ -76,8 +79,8 @@ export const selectSponsoredOffer = (
   if (inputs.isRefundTx || !inputs.walletCanRelay) return { offer: null, showsProUpsell: false }
 
   const { pro, chainOptions, daily } = inputs
-  // A Safe on a plan spends only its plan, even once the plan is spent or refused.
-  const isPlanSponsored = chainOptions.includes('SUBSCRIPTION') && pro.isPro
+  // A Safe on a plan spends only its plan, even once the plan is spent or refused; a trial's plan sponsors nothing yet.
+  const isPlanSponsored = chainOptions.includes('SUBSCRIPTION') && pro.isPro && !pro.isTrialing
   const offer = isPlanSponsored ? getSubscriptionOffer(inputs) : (getCampaignOffer(inputs) ?? getDailyOffer(inputs))
   const showsProUpsell =
     !offer &&
