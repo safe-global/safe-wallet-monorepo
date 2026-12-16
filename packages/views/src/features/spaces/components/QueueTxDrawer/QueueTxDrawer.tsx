@@ -12,19 +12,25 @@ import {
 } from '@safe-global/views/components/common/Drawer/components/DrawerHeader'
 import type { QueueTxDrawerModel, QueueTxSecurity, SectionsState } from './types'
 import type { RenderParty } from './components/RowValue/RowValue'
+import NestedTxSection from './components/NestedTxSection/NestedTxSection'
 import NoteSection from './components/NoteSection/NoteSection'
 import QueueTxDrawerFooter from './components/QueueTxDrawerFooter/QueueTxDrawerFooter'
 import SecurityBanner from './components/SecurityBanner/SecurityBanner'
 import SecuritySection from './components/SecuritySection/SecuritySection'
 import StatusAlerts from './components/StatusAlerts/StatusAlerts'
 import SummarySection from './components/SummarySection/SummarySection'
-import TransactionDataSection, { type RenderHexData } from './components/TransactionDataSection/TransactionDataSection'
+import TransactionDataSection, {
+  type RenderCopy,
+  type RenderHexData,
+} from './components/TransactionDataSection/TransactionDataSection'
 import { TypeSection } from './variants'
 
 type QueueTxDrawerSlots = {
   security: QueueTxSecurity
   /** The transaction type's icon, e.g. an arrow for a send. Without it the header shows the Safe's identicon. */
   typeIcon?: ReactNode
+  /** The decoded transaction a nested Safe approval or execution runs on the child Safe */
+  nested?: ReactNode
   primary?: ReactNode
   menu?: ReactNode
 }
@@ -37,6 +43,7 @@ export type QueueTxDrawerContentProps = {
   onToggleSections: () => void
   renderParty: RenderParty
   renderHexData?: RenderHexData
+  renderCopy?: RenderCopy
   linkCopied: boolean
   onCopyLink: () => void
 }
@@ -106,6 +113,7 @@ export const QueueTxDrawerContent = ({
   onToggleSections,
   renderParty,
   renderHexData,
+  renderCopy,
   linkCopied,
   onCopyLink,
 }: QueueTxDrawerContentProps): ReactElement => {
@@ -172,7 +180,13 @@ export const QueueTxDrawerContent = ({
             reviewRequest={reviewRequest}
           />
           <TypeSection {...model.typeSection} sections={sections} renderParty={renderParty} />
-          <TransactionDataSection technical={model.technical} sections={sections} renderHexData={renderHexData} />
+          <NestedTxSection nested={slots.nested} sections={sections} />
+          <TransactionDataSection
+            technical={model.technical}
+            sections={sections}
+            renderHexData={renderHexData}
+            renderCopy={renderCopy}
+          />
         </div>
       </DrawerBody>
       <QueueTxDrawerFooter

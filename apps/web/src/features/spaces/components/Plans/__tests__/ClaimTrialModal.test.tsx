@@ -112,7 +112,7 @@ describe('ClaimTrialModal', () => {
     render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
     const rowCount = screen.getAllByRole('listitem').length
     expect(screen.getAllByTestId('feature-excluded')).toHaveLength(4)
-    expect(screen.getByText('10 sponsored txs/month')).toBeInTheDocument()
+    expect(screen.getByText('10 sponsored txs/month once paid')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: '20 Safes' }))
 
@@ -120,7 +120,7 @@ describe('ClaimTrialModal', () => {
     expect(screen.getByText(/Business subtitle/)).toBeInTheDocument()
     expect(screen.getByTestId('trial-price')).toHaveTextContent('€1,669/mo Free for 30 days')
     expect(screen.queryAllByTestId('feature-excluded')).toHaveLength(0)
-    expect(screen.getByText('50 sponsored txs/month')).toBeInTheDocument()
+    expect(screen.getByText('50 sponsored txs/month once paid')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(rowCount)
   })
 

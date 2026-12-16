@@ -14,7 +14,18 @@ import type { SectionsMode } from '@safe-global/views/features/spaces/components
 import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
 import type { QueueTxEntry } from '../types'
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import { addressInfo, customTxInfo, queueTxEntry, txAtNonce } from '../utils/test-helpers'
+import {
+  addressInfo,
+  approveHashHexData,
+  approveHashTxInfo,
+  customTxInfo,
+  detailsWithHexData,
+  execTransactionHexData,
+  execTransactionTxInfo,
+  queueTxEntry,
+  txAtNonce,
+} from '../utils/test-helpers'
+import type { CustomTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 const SAFE_NONCE = 4
 const mockMembers: { active: MemberDto[] } = { active: [] }
@@ -72,6 +83,12 @@ jest.mock('../../QueueTxDetails', () => ({
     TypeIcon: () => <svg data-testid="type-icon" />,
     Summary: () => <span>approve</span>,
   },
+}))
+jest.mock('@/components/transactions/TxDetails/TxData/NestedTransaction/OnChainConfirmation', () => ({
+  OnChainConfirmation: () => <span>Approved child transaction</span>,
+}))
+jest.mock('@/components/transactions/TxDetails/TxData/NestedTransaction/ExecTransaction', () => ({
+  ExecTransaction: () => <span>Executed child transaction</span>,
 }))
 jest.mock('../components/DrawerPrimaryAction', () => ({
   __esModule: true,
@@ -303,5 +320,51 @@ describe('ScopedQueueTxDrawerContent', () => {
     await waitFor(() => expect(screen.queryByText("Some details couldn't load")).not.toBeInTheDocument())
     await act(() => Promise.resolve())
     expect(screen.queryByTestId('queue-tx-security-banner')).not.toBeInTheDocument()
+  })
+
+  describe('nested Safe transactions', () => {
+    const nestedEntry = (txInfo: CustomTransactionInfo) =>
+      queueTxEntry(txAtNonce(SAFE_NONCE, { txInfo }), { chainId: CHAIN_ID, nextNonce: SAFE_NONCE, status: 'sign' })
+
+    const serveDetails = (entry: QueueTxEntry, hexData: string) => {
+      const details = detailsWithHexData(hexData, entry.item.transaction.id)
+      server.use(http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)))
+    }
+
+    it('shows the original transaction the hash approves once the details load', async () => {
+      const entry = nestedEntry(approveHashTxInfo())
+      serveDetails(entry, approveHashHexData())
+      renderContent(entry, [entry])
+
+      expect(await screen.findByText('Approved child transaction')).toBeVisible()
+      expect(screen.getByRole('button', { name: /^Original transaction/ })).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('shows the original transaction an execTransaction runs once the details load', async () => {
+      const entry = nestedEntry(execTransactionTxInfo())
+      serveDetails(entry, execTransactionHexData())
+      renderContent(entry, [entry])
+
+      expect(await screen.findByText('Executed child transaction')).toBeVisible()
+    })
+
+    it('leaves the original transaction out when the call data is neither an approval nor an execution', async () => {
+      const entry = nestedEntry(approveHashTxInfo())
+      serveDetails(entry, '0xa9059cbb')
+      renderContent(entry, [entry])
+
+      expect(await screen.findByRole('button', { name: /^Original transaction/ })).toBeInTheDocument()
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: /^Original transaction/ })).not.toBeInTheDocument(),
+      )
+    })
+
+    it('leaves the original transaction out when the details failed to load', async () => {
+      const entry = nestedEntry(approveHashTxInfo())
+      renderContent(entry, [entry])
+
+      expect(await screen.findByText("Some details couldn't load")).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Original transaction/ })).not.toBeInTheDocument()
+    })
   })
 })

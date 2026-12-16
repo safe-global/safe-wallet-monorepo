@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
+import { act, fireEvent, render, screen, waitFor, within } from '@/tests/test-utils'
 import AddAccounts from '../index'
 
 jest.mock('@/features/address-poisoning/public/hooks/useSimilarityClusters', () => ({
@@ -8,8 +8,20 @@ jest.mock('@/features/address-poisoning/public/hooks/useSimilarityClusters', () 
 
 jest.mock('../AddManually', () => ({
   __esModule: true,
-  default: ({ disabled }: { disabled?: boolean }) => (
-    <div data-testid="add-manually" data-disabled={String(!!disabled)} />
+  default: ({
+    disabled,
+    handleAddSafe,
+  }: {
+    disabled?: boolean
+    handleAddSafe: (data: { address: string; chainId: string }) => void
+  }) => (
+    <div data-testid="add-manually" data-disabled={String(!!disabled)}>
+      <button
+        type="button"
+        data-testid="add-manually-polygon"
+        onClick={() => handleAddSafe({ address: '0x0000000000000000000000000000000000001234', chainId: '137' })}
+      />
+    </div>
   ),
 }))
 
@@ -19,17 +31,34 @@ jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   default: (props: {
     items: Array<{ chainId: string; address: string; safes?: unknown[] }>
     selection?: { onToggle: (line: unknown, next: boolean) => void; isAtLimit?: boolean }
+    'data-testid'?: string
   }) => (
     <div
-      data-testid="safe-accounts-table"
+      data-testid={props['data-testid']}
       data-count={props.items.length}
+      data-leaves={props.items.flatMap((item) => item.safes ?? [item]).length}
       data-locked={String(Boolean(props.selection?.isAtLimit))}
       onClick={() => {
         const [item] = props.items
         const variant = item.safes ? 'group' : 'single'
         props.selection?.onToggle({ key: `${item.chainId}:${item.address}`, variant, source: item }, true)
       }}
-    />
+    >
+      {props.items.map((item) => {
+        const key = `${item.chainId}:${item.address}`
+        return (
+          <button
+            key={key}
+            type="button"
+            data-testid={`uncheck-${key}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              props.selection?.onToggle({ key, variant: 'single', source: item }, false)
+            }}
+          />
+        )
+      })}
+    </div>
   ),
 }))
 
@@ -81,7 +110,13 @@ jest.mock('@/hooks/safes/useAllOwnedSafes', () => ({
   default: (address: string) => mockUseAllOwnedSafes(address),
 }))
 jest.mock('@/hooks/safes/useSafesSearch', () => ({
-  useSafesSearch: (safes: unknown) => safes,
+  useSafesSearch: (safes: Array<{ address: string }>, query: string) =>
+    query ? safes.filter((safe) => safe.address.includes(query)) : safes,
+}))
+
+const mockRefreshSpaceEntitlements = jest.fn()
+jest.mock('@/services/entitlements/refreshSpaceEntitlements', () => ({
+  refreshSpaceEntitlements: (...args: unknown[]) => mockRefreshSpaceEntitlements(...args),
 }))
 
 let mockIsAdmin = true
@@ -100,8 +135,9 @@ let mockSpaceAddressBook: Array<{ address: string; name: string; chainIds: strin
 let mockAddressBookError = false
 const mockUpsertWorkspaceNames = jest.fn().mockResolvedValue({})
 const mockPrepareNames = jest.fn<{ items?: unknown[]; error?: string }, [unknown[]]>((items) => ({ items }))
+let mockSpaceId: string | null = '1'
 jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: () => '1',
+  useCurrentSpaceId: () => mockSpaceId,
 }))
 jest.mock('../../../public/hooks/useSpaceMembers', () => ({
   get MemberStatus() {
@@ -188,6 +224,7 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
 }))
 
 const TRUSTED_ADDRESS = '0x0000000000000000000000000000000000001234'
+const OTHER_ADMIN_ADDRESS = '0x0000000000000000000000000000000000005678'
 const withTrusted = {
   initialReduxState: {
     addedSafes: { '1': { [TRUSTED_ADDRESS]: { owners: [], threshold: 1 } } },
@@ -197,6 +234,7 @@ const withTrusted = {
 describe('AddAccounts — wallet connection state', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockChainConfigs = [{ chainId: '1' }]
     mockWalletValue = { address: '0xWallet' }
     mockAllOwned = {}
     mockIsAdmin = true
@@ -206,7 +244,7 @@ describe('AddAccounts — wallet connection state', () => {
 
   it('shows trusted safes in the list', () => {
     render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
-    expect(screen.getByTestId('safe-accounts-table')).toHaveAttribute('data-count', '1')
+    expect(screen.getByTestId('add-accounts-safes-table')).toHaveAttribute('data-count', '1')
   })
 
   // Owned-safes enumeration (the captcha-protected owners endpoint) is deferred until the modal
@@ -224,19 +262,70 @@ describe('AddAccounts — wallet connection state', () => {
     expect(mockUseAllOwnedSafes).toHaveBeenCalledWith('0xWallet')
   })
 
-  it('renders the "What are trusted Safe accounts?" info banner with a Manage list action', () => {
-    render(<AddAccounts externalOpen onExternalClose={() => {}} />)
+  it('explains My accounts and offers Manage list inside the "Add from My accounts" section', () => {
+    render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
 
-    expect(screen.getByText('What are my accounts?')).toBeInTheDocument()
-    expect(screen.getByText(/This list protects you from impersonation\./)).toBeInTheDocument()
-    expect(screen.getByTestId('open-manage-trusted-safes')).toHaveTextContent('Manage list')
+    const section = screen.getByRole('region', { name: 'Add from My accounts' })
+    expect(within(section).getByText(/Only Safe accounts you confirmed appear here/)).toBeInTheDocument()
+    expect(within(section).getByTestId('open-manage-trusted-safes')).toHaveTextContent('Manage list')
   })
 
-  it('keeps trusted safes that are already in the workspace in the list (shown pre-checked)', () => {
-    // The trusted safe is also already part of the current space — it must still appear (not filtered out).
+  it('says every trusted Safe is already in the Workspace when there is nothing left to add', () => {
     mockSpaceSafes = [{ chainId: '1', address: TRUSTED_ADDRESS }]
     render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
-    expect(screen.getByTestId('safe-accounts-table')).toHaveAttribute('data-count', '1')
+
+    const section = screen.getByRole('region', { name: 'Add from My accounts' })
+    expect(within(section).getByTestId('open-manage-trusted-safes')).toBeInTheDocument()
+    expect(within(section).getByText('All your accounts are already in this Workspace.')).toBeInTheDocument()
+  })
+
+  it('points to Manage list when there are no trusted Safes', () => {
+    mockSpaceSafes = [{ chainId: '1', address: OTHER_ADMIN_ADDRESS }]
+    render(<AddAccounts externalOpen onExternalClose={() => {}} />)
+
+    const section = screen.getByRole('region', { name: 'Add from My accounts' })
+    expect(within(section).getByText(/No accounts yet/)).toBeInTheDocument()
+  })
+
+  it('lists a Safe added by address on a new chain of a listed address', () => {
+    mockChainConfigs = [{ chainId: '1' }, { chainId: '137' }]
+    render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
+
+    fireEvent.click(screen.getByTestId('add-manually-polygon'))
+
+    expect(screen.getByTestId('add-accounts-safes-table')).toHaveAttribute('data-leaves', '2')
+  })
+
+  it('searches both sections and hides a section with no match', () => {
+    mockSpaceSafes = [{ chainId: '1', address: OTHER_ADMIN_ADDRESS }]
+    render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
+
+    fireEvent.change(screen.getByTestId('add-accounts-search-input'), { target: { value: '5678' } })
+    act(() => jest.advanceTimersByTime(300))
+
+    expect(screen.getByTestId('add-accounts-workspace-table')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Add from My accounts' })).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByTestId('add-accounts-search-input'), { target: { value: 'ffff' } })
+    act(() => jest.advanceTimersByTime(300))
+
+    expect(screen.getByText('No safes match your search')).toBeInTheDocument()
+  })
+
+  it('lists a trusted Safe that is already in the Workspace only in the Workspace section', () => {
+    mockSpaceSafes = [{ chainId: '1', address: TRUSTED_ADDRESS }]
+    render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
+
+    expect(screen.getByTestId('add-accounts-workspace-table')).toHaveAttribute('data-count', '1')
+    expect(screen.queryByTestId('add-accounts-safes-table')).not.toBeInTheDocument()
+  })
+
+  it('lists a Workspace Safe that is not in My accounts', () => {
+    mockSpaceSafes = [{ chainId: '1', address: OTHER_ADMIN_ADDRESS }]
+    render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
+
+    expect(screen.getByTestId('add-accounts-workspace-table')).toHaveAttribute('data-count', '1')
+    expect(screen.getByTestId('add-accounts-safes-table')).toHaveAttribute('data-count', '1')
   })
 
   it('keeps the manual add affordance available', () => {
@@ -255,6 +344,7 @@ describe('AddAccounts — Safe account limit', () => {
     mockSpaceSafesLoading = false
     mockSafeLimit = { limit: 40, isError: false }
     mockChainConfigs = [{ chainId: '1' }]
+    mockSpaceAddressBook = []
   })
 
   it('counts a Safe on several networks as one account', () => {
@@ -264,17 +354,17 @@ describe('AddAccounts — Safe account limit', () => {
       initialReduxState: { addedSafes: { '1': { [TRUSTED_ADDRESS]: safe }, '137': { [TRUSTED_ADDRESS]: safe } } },
     })
 
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
 
-    expect(screen.getByTestId('selected-count')).toHaveTextContent('1 of 40 selected')
+    expect(screen.getByTestId('selected-count')).toHaveTextContent('1 of 40 in Workspace')
     expect(screen.getByTestId('add-accounts-button')).toHaveTextContent('Save')
   })
 
   it('counts against a known limit and leaves picking open below it', () => {
     render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
 
-    expect(screen.getByTestId('selected-count')).toHaveTextContent('0 of 40 selected')
-    expect(screen.getByTestId('safe-accounts-table')).toHaveAttribute('data-locked', 'false')
+    expect(screen.getByTestId('selected-count')).toHaveTextContent('0 of 40 in Workspace')
+    expect(screen.getByTestId('add-accounts-safes-table')).toHaveAttribute('data-locked', 'false')
     expect(screen.getByTestId('add-manually')).toHaveAttribute('data-disabled', 'false')
   })
 
@@ -282,10 +372,79 @@ describe('AddAccounts — Safe account limit', () => {
     mockSafeLimit = { limit: undefined, isError: false }
     render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
 
-    expect(screen.getByTestId('selected-count')).toHaveTextContent(/^\s*0 selected$/)
-    expect(screen.getByTestId('safe-accounts-table')).toHaveAttribute('data-locked', 'true')
+    expect(screen.getByTestId('selected-count')).toHaveTextContent(/^\s*0 in Workspace$/)
+    expect(screen.getByTestId('add-accounts-safes-table')).toHaveAttribute('data-locked', 'true')
     expect(screen.getByTestId('add-manually')).toHaveAttribute('data-disabled', 'true')
     expect(screen.queryByTestId('safe-limit-error')).not.toBeInTheDocument()
+  })
+
+  const renderAtLimitWithOneWorkspaceSafe = () => {
+    mockSafeLimit = { limit: 1, isError: false }
+    mockSpaceSafes = [{ chainId: '1', address: OTHER_ADMIN_ADDRESS }]
+    mockSpaceAddressBook = [{ address: TRUSTED_ADDRESS, name: 'Named', chainIds: ['1'] }]
+    mockRemoveSafesFromSpace.mockResolvedValue({ data: {} })
+    render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
+  }
+
+  const swapAndSave = () => {
+    fireEvent.click(screen.getByTestId(`uncheck-1:${OTHER_ADMIN_ADDRESS}`))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
+    fireEvent.submit(screen.getByTestId('add-accounts-button').closest('form')!)
+  }
+
+  it('unlocks picking when a Workspace Safe is unchecked at the limit', () => {
+    renderAtLimitWithOneWorkspaceSafe()
+
+    expect(screen.getByTestId('selected-count')).toHaveTextContent('1 of 1 in Workspace')
+    expect(screen.getByTestId('add-accounts-safes-table')).toHaveAttribute('data-locked', 'true')
+
+    fireEvent.click(screen.getByTestId(`uncheck-1:${OTHER_ADMIN_ADDRESS}`))
+
+    expect(screen.getByTestId('selected-count')).toHaveTextContent('0 of 1 in Workspace')
+    expect(screen.getByTestId('add-accounts-safes-table')).toHaveAttribute('data-locked', 'false')
+  })
+
+  it('saves a swap by removing the unchecked Safe and adding the checked one', async () => {
+    mockAddSafesToSpace.mockResolvedValue({ data: {} })
+    renderAtLimitWithOneWorkspaceSafe()
+    swapAndSave()
+
+    await waitFor(() =>
+      expect(mockAddSafesToSpace).toHaveBeenCalledWith(
+        expect.objectContaining({
+          createSpaceSafesDto: expect.objectContaining({ safes: [{ chainId: '1', address: TRUSTED_ADDRESS }] }),
+        }),
+      ),
+    )
+    expect(mockRemoveSafesFromSpace).toHaveBeenCalledWith(
+      expect.objectContaining({ deleteSpaceSafesDto: { safes: [{ chainId: '1', address: OTHER_ADMIN_ADDRESS }] } }),
+    )
+  })
+
+  it('adds the removed Safe back and shows the error when the add fails', async () => {
+    mockAddSafesToSpace
+      .mockResolvedValueOnce({ error: { status: 500, data: { message: 'Add failed' } } })
+      .mockResolvedValueOnce({ data: {} })
+    renderAtLimitWithOneWorkspaceSafe()
+    swapAndSave()
+
+    expect(await screen.findByText('Add failed')).toBeInTheDocument()
+    expect(mockAddSafesToSpace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ createSpaceSafesDto: { safes: [{ chainId: '1', address: OTHER_ADMIN_ADDRESS }] } }),
+    )
+  })
+
+  it('refreshes the plan usage when the add hits the quota after a remove', async () => {
+    mockAddSafesToSpace
+      .mockResolvedValueOnce({
+        error: { status: 403, data: { code: 'QUOTA_EXCEEDED', message: 'Plan limit reached' } },
+      })
+      .mockResolvedValueOnce({ data: {} })
+    renderAtLimitWithOneWorkspaceSafe()
+    swapAndSave()
+
+    expect(await screen.findByText('Plan limit reached')).toBeInTheDocument()
+    expect(mockRefreshSpaceEntitlements).toHaveBeenCalledWith(expect.anything(), '1')
   })
 
   it('offers a retry when the limit fails to load', () => {
@@ -311,7 +470,7 @@ describe('AddAccounts — manage trusted safes view switch', () => {
     render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
 
     // Starts on the picker
-    expect(screen.getByText('My accounts')).toBeInTheDocument()
+    expect(screen.getByText('Workspace accounts')).toBeInTheDocument()
     expect(screen.queryByTestId('manage-trusted-content')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('open-manage-trusted-safes'))
@@ -324,7 +483,7 @@ describe('AddAccounts — manage trusted safes view switch', () => {
     fireEvent.click(screen.getByTestId('manage-trusted-back'))
     expect(mockTrustedClose).toHaveBeenCalled()
     expect(screen.queryByTestId('manage-trusted-content')).not.toBeInTheDocument()
-    expect(screen.getByTestId('safe-accounts-table')).toBeInTheDocument()
+    expect(screen.getByTestId('add-accounts-safes-table')).toBeInTheDocument()
   })
 
   it('returns to the picker after saving in the manage view', () => {
@@ -334,11 +493,15 @@ describe('AddAccounts — manage trusted safes view switch', () => {
     fireEvent.click(screen.getByTestId('manage-content-save'))
 
     expect(screen.queryByTestId('manage-trusted-content')).not.toBeInTheDocument()
-    expect(screen.getByTestId('safe-accounts-table')).toBeInTheDocument()
+    expect(screen.getByTestId('add-accounts-safes-table')).toBeInTheDocument()
   })
 })
 
 describe('AddAccounts — admin guard on submit', () => {
+  afterEach(() => {
+    mockSpaceId = '1'
+  })
+
   beforeEach(() => {
     jest.clearAllMocks()
     mockWalletValue = { address: '0xWallet' }
@@ -358,6 +521,18 @@ describe('AddAccounts — admin guard on submit', () => {
 
     expect(await screen.findByText('Only admins can add or remove Safe accounts in this Workspace')).toBeInTheDocument()
     expect(mockAddSafesToSpace).not.toHaveBeenCalled()
+    expect(mockRemoveSafesFromSpace).not.toHaveBeenCalled()
+  })
+
+  it('blocks submission and sends nothing when no Workspace is selected', async () => {
+    mockSpaceId = null
+    mockSpaceSafes = [{ chainId: '1', address: OTHER_ADMIN_ADDRESS }]
+    render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
+
+    fireEvent.click(screen.getByTestId(`uncheck-1:${OTHER_ADMIN_ADDRESS}`))
+    fireEvent.submit(screen.getByTestId('add-accounts-button').closest('form')!)
+
+    expect(await screen.findByText('No Workspace is selected. Reload the page and try again.')).toBeInTheDocument()
     expect(mockRemoveSafesFromSpace).not.toHaveBeenCalled()
   })
 
@@ -432,7 +607,7 @@ describe('AddAccounts — naming step', () => {
   ])('keeps submit enabled but does not submit while a name is %s', async (_, name) => {
     mockEnteredName = name
     const form = selectTrusted()
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
     fireEvent.submit(form)
     await screen.findByText('Name your Safe accounts')
 
@@ -446,7 +621,7 @@ describe('AddAccounts — naming step', () => {
   it('blocks submit while the address book could not be read', async () => {
     mockAddressBookError = true
     render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
 
     await waitFor(() => expect(screen.getByTestId('add-accounts-button')).toBeDisabled())
     expect(mockAddSafesToSpace).not.toHaveBeenCalled()
@@ -454,18 +629,18 @@ describe('AddAccounts — naming step', () => {
 
   it('opens the naming view instead of submitting when a selected Safe has no workspace name', async () => {
     const form = selectTrusted()
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
     fireEvent.submit(form)
 
     expect(await screen.findByText('Name your Safe accounts')).toBeInTheDocument()
     expect(screen.getByTestId('name-accounts-fields')).toHaveAttribute('data-count', '1')
-    expect(screen.queryByTestId('safe-accounts-table')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('add-accounts-safes-table')).not.toBeInTheDocument()
     expect(mockAddSafesToSpace).not.toHaveBeenCalled()
   })
 
   it('sends the names with the Safes on submit from the naming view', async () => {
     const form = selectTrusted()
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
     fireEvent.submit(form)
     await screen.findByText('Name your Safe accounts')
 
@@ -486,7 +661,7 @@ describe('AddAccounts — naming step', () => {
   it('sends nothing when the names cannot be written', async () => {
     mockPrepareNames.mockReturnValueOnce({ error: 'Unavailable' })
     const form = selectTrusted()
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
     fireEvent.submit(form)
     await screen.findByText('Name your Safe accounts')
 
@@ -499,7 +674,7 @@ describe('AddAccounts — naming step', () => {
   it('submits directly when the workspace already names the selected Safe', async () => {
     mockSpaceAddressBook = [{ address: TRUSTED_ADDRESS, name: 'Named', chainIds: ['1'] }]
     const form = selectTrusted()
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockAddSafesToSpace).toHaveBeenCalled())
@@ -509,7 +684,7 @@ describe('AddAccounts — naming step', () => {
   it('surfaces a failed write and keeps the dialog on the naming view', async () => {
     mockAddSafesToSpace.mockResolvedValue({ error: { status: 500, data: { message: 'Forbidden' } } })
     const form = selectTrusted()
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
     fireEvent.submit(form)
     await screen.findByText('Name your Safe accounts')
 
@@ -521,13 +696,13 @@ describe('AddAccounts — naming step', () => {
 
   it('returns to the picker from the naming view', async () => {
     const form = selectTrusted()
-    fireEvent.click(screen.getByTestId('safe-accounts-table'))
+    fireEvent.click(screen.getByTestId('add-accounts-safes-table'))
     fireEvent.submit(form)
     await screen.findByText('Name your Safe accounts')
 
     fireEvent.click(screen.getByTestId('name-accounts-back'))
 
-    expect(screen.getByText('My accounts')).toBeInTheDocument()
-    expect(screen.getByTestId('safe-accounts-table')).toBeInTheDocument()
+    expect(screen.getByText('Workspace accounts')).toBeInTheDocument()
+    expect(screen.getByTestId('add-accounts-safes-table')).toBeInTheDocument()
   })
 })

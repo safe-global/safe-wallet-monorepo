@@ -26,7 +26,7 @@ import {
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
-import { formatTokenAmount, isZeroValue, LOADING, nativeValue, text, UNAVAILABLE } from './format'
+import { formatTokenAmount, isZeroValue, LOADING, nativeValue, text, toParty, UNAVAILABLE } from './format'
 
 /** A multiSend's calls, from the decoded call data; undefined when the gateway couldn't decode it */
 export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] | undefined => {
@@ -175,7 +175,7 @@ const getBatchSection = (
   summary: getActionCount(txInfo.actionCount),
   rows: [
     ...getOperationRow(source.details?.txData),
-    { label: 'Call', value: { kind: 'code', method: 'multiSend', target: txInfo.to.name ?? undefined } },
+    { label: 'Call', value: { kind: 'code', method: 'multiSend', target: toParty(txInfo.to) } },
     { label: 'Total value', value: nativeValue(txInfo.value, native) },
   ],
   actions: getBatchActions(source, native, detailsError),

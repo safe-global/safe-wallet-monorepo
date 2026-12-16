@@ -11,6 +11,7 @@ import { useAppSelector } from '@/store'
 import { selectPendingTxById } from '@/store/pendingTxsSlice'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
 import { HexEncodedData } from '@/components/transactions/HexEncodedData'
+import CopyButton from '@/components/common/CopyButton'
 import { useSpaceMembersByStatus } from '../../../../public/hooks/useSpaceMembers'
 import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
@@ -24,11 +25,13 @@ import { getDrawerLink } from '../utils/link'
 import { getNotify, withNotify } from '../utils/notify'
 import { getHypernativeCheck, getSecurityVerdict, type CheckState } from '../utils/security'
 import DrawerHypernative from './DrawerHypernative'
+import { getNestedTxSlot } from './getNestedTxSlot'
 import DrawerParty from './DrawerParty'
 import DrawerPrimaryAction from './DrawerPrimaryAction'
 import DrawerSimulation from './DrawerSimulation'
 
 const renderHexData = (hex: string) => <HexEncodedData hexData={hex} />
+const renderCopy = (text: string) => <CopyButton text={text} />
 
 /** The checks that count toward the Security verdict. Safenet isn't counted: it has no result yet */
 const getSecurityChecks = ({
@@ -119,8 +122,10 @@ const ScopedQueueTxDrawerContent = ({
       }}
       renderParty={renderParty}
       renderHexData={renderHexData}
+      renderCopy={renderCopy}
       slots={{
         typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
+        nested: getNestedTxSlot(tx, details, !!model.detailsError),
         security: {
           hypernative:
             showHypernative && safeTxHash ? (
