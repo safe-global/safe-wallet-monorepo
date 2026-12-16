@@ -79,6 +79,7 @@ type HolderRowProps = {
 
 const HolderName = ({ holder }: { holder: AssetHolder }) => {
   const name = holder.name || shortenAddress(holder.address)
+  const fullName = holder.name || holder.address
 
   return (
     <span className="flex min-w-0 flex-col">
@@ -86,12 +87,15 @@ const HolderName = ({ holder }: { holder: AssetHolder }) => {
         <NextLink
           href={holder.href}
           data-testid="space-assets-holder-link"
+          title={fullName}
           className="truncate rounded-sm font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           {name}
         </NextLink>
       ) : (
-        <span className="truncate font-bold">{name}</span>
+        <span className="truncate font-bold" title={fullName}>
+          {name}
+        </span>
       )}
       {holder.name && <span className="truncate text-xs text-muted-foreground">{shortenAddress(holder.address)}</span>}
     </span>
