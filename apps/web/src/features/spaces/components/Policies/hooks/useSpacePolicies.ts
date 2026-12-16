@@ -7,13 +7,9 @@ import { TxEvent } from '@/services/tx/txEvents'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type {
   ActivePolicyDto,
-  PendingDelayedGuardPoliciesDto,
-  PendingGuardInstallationDto,
-  PendingGuardPoliciesCancellationDto,
-  PendingImmediateGuardPoliciesDto,
-  PendingPolicyDto,
   SpacePoliciesGetActivePoliciesV1ApiArg,
   SpacePoliciesGetPendingPoliciesV1ApiArg,
+  SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   useSpacePoliciesGetActivePoliciesV1Query,
@@ -76,11 +72,21 @@ const ACTIVE_REFETCH_EVENTS = [TxEvent.SUCCESS]
 const POLL_EVENTS = [TxEvent.PROCESSED, TxEvent.SUCCESS]
 
 const NO_POLICIES: ActivePolicyDto[] = []
-const NO_PENDING: PendingPolicyDto[] = []
-const NO_DELAYED: PendingDelayedGuardPoliciesDto[] = []
-const NO_IMMEDIATE: PendingImmediateGuardPoliciesDto[] = []
-const NO_GUARD_INSTALLATIONS: PendingGuardInstallationDto[] = []
-const NO_CANCELLATIONS: PendingGuardPoliciesCancellationDto[] = []
+
+type PendingItem = SpacePoliciesGetPendingPoliciesV1ApiResponse[number]
+
+const NO_PENDING_ITEMS: PendingItem[] = []
+
+const ofKind = <K extends PendingItem['kind']>(items: readonly PendingItem[], kind: K) =>
+  items.filter((item): item is Extract<PendingItem, { kind: K }> => item.kind === kind)
+
+const groupPendingByKind = (items: readonly PendingItem[]) => ({
+  pendingDtos: ofKind(items, 'queued-transaction'),
+  delayedDtos: ofKind(items, 'delayed-guard-policies'),
+  immediateDtos: ofKind(items, 'immediate-guard-policies'),
+  guardInstallationDtos: ofKind(items, 'guard-installation'),
+  cancellationDtos: ofKind(items, 'guard-policies-cancellation'),
+})
 
 const isQueuedAllowlist = (policy: Policy): policy is QueuedAllowlistPolicy =>
   isAllowlistPolicy(policy) && policy.status === 'pending'
@@ -169,46 +175,8 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
 
   const dtos = active.currentData ?? NO_POLICIES
   // Queued changes are extra information: without them the table still shows what is enforced.
-  const pendingDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingPolicyDto & { kind: 'queued-transaction' } => dto.kind === 'queued-transaction',
-      ) ?? NO_PENDING,
-    [pending.currentData],
-  )
-
-  const delayedDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingDelayedGuardPoliciesDto & { kind: 'delayed-guard-policies' } =>
-          dto.kind === 'delayed-guard-policies',
-      ) ?? NO_DELAYED,
-    [pending.currentData],
-  )
-
-  const immediateDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingImmediateGuardPoliciesDto & { kind: 'immediate-guard-policies' } =>
-          dto.kind === 'immediate-guard-policies',
-      ) ?? NO_IMMEDIATE,
-    [pending.currentData],
-  )
-
-  const guardInstallationDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingGuardInstallationDto & { kind: 'guard-installation' } => dto.kind === 'guard-installation',
-      ) ?? NO_GUARD_INSTALLATIONS,
-    [pending.currentData],
-  )
-
-  const cancellationDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingGuardPoliciesCancellationDto & { kind: 'guard-policies-cancellation' } =>
-          dto.kind === 'guard-policies-cancellation',
-      ) ?? NO_CANCELLATIONS,
+  const { pendingDtos, delayedDtos, immediateDtos, guardInstallationDtos, cancellationDtos } = useMemo(
+    () => groupPendingByKind(pending.currentData ?? NO_PENDING_ITEMS),
     [pending.currentData],
   )
 
