@@ -23,8 +23,8 @@
     "@safe-global/safe-apps-react-sdk": "^4.7.2",
     "@safe-global/safe-apps-sdk": "^9.1.0",
     "@safe-global/theme": "workspace:^",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "viem": "^2.21.55"
   },
   "devDependencies": {
