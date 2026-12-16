@@ -175,14 +175,15 @@ describe('mergeDelayedGuardRequests', () => {
 
   it('should, when a removal waits with its one root, show one removal row whose apply replays the deletes and the rules that let the guard come off', () => {
     const live = mockActiveAllowlist()
-    const configurations = buildAllowlistRemovalConfigurations({
+    const guardConfigurations = buildAllowlistRemovalConfigurations({
       chainId: '11155111',
       safeAddress: live.safe.address,
       rules: [
         { tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] },
         { tokenAddress: ZERO_ADDRESS, recipients: [faker.finance.ethereumAddress()] },
       ],
-    }).map((configuration) => ({ ...configuration, tokenMetadata: null }))
+    })
+    const configurations = guardConfigurations.map((configuration) => ({ ...configuration, tokenMetadata: null }))
     const request = makeRequest(live.safe, { configurations })
 
     const { policies, applyRequests } = mergeDelayedGuardRequests([request], [live], resolveNativeToken)
@@ -196,7 +197,7 @@ describe('mergeDelayedGuardRequests', () => {
       }),
     ])
     expect([...applyRequests.keys()]).toEqual([toAllowlistChangeId(live.safe)])
-    expect(applyRequests.get(toAllowlistChangeId(live.safe))?.configurations).toEqual(configurations)
+    expect(applyRequests.get(toAllowlistChangeId(live.safe))?.configurations).toEqual(guardConfigurations)
   })
 
   it('should, when the Safe has no live allowlist, add a first allowlist as a row of its own', () => {
