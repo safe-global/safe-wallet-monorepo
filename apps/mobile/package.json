@@ -190,7 +190,7 @@
     "babel-preset-expo": "~58.0.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react": "^7.37.1",
-    "glob": "^14.0.8",
+    "glob": "^14.0.9",
     "globals": "^15.14.0",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.16",
