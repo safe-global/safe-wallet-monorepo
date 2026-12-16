@@ -12,10 +12,14 @@ import { selectPendingTxById } from '@/store/pendingTxsSlice'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
 import { HexEncodedData } from '@/components/transactions/HexEncodedData'
 import CopyButton from '@/components/common/CopyButton'
+import Track from '@/components/common/Track'
+import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
+import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import { useSpaceMembersByStatus } from '../../../../public/hooks/useSpaceMembers'
 import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
-import { getNonce, type SignerWallets } from '../../utils'
+import { getNonce, QUEUE_DRAWER_ENTRY_POINT, type SignerWallets } from '../../utils'
 import { useIsNonceExecutingElsewhere } from '../../PendingRowAction'
 import { getSimulationCheck, useDrawerSimulation, type DrawerSimulationState } from '../hooks/useDrawerSimulation'
 import { useQueueTxDrawerModel } from '../hooks/useQueueTxDrawerModel'
@@ -31,7 +35,6 @@ import DrawerPrimaryAction from './DrawerPrimaryAction'
 import DrawerSimulation from './DrawerSimulation'
 
 const renderHexData = (hex: string) => <HexEncodedData hexData={hex} />
-const renderCopy = (text: string) => <CopyButton text={text} />
 
 /** The checks that count toward the Security verdict. Safenet isn't counted: it has no result yet */
 const getSecurityChecks = ({
@@ -73,6 +76,8 @@ const ScopedQueueTxDrawerContent = ({
 }: ScopedQueueTxDrawerContentProps): ReactElement => {
   const { chainId, safeAddress } = entry
   const tx = entry.item.transaction
+  const spaceId = useUrlSpaceId()
+  useTrackOnce(SPACE_EVENTS.QUEUE_DRAWER_VIEWED, { workspace_id: spaceId, tx_type: tx.txInfo.type })
   const { model, details, expired } = useQueueTxDrawerModel({ entry, all, signers, onOpen })
   const pendingTx = useAppSelector((state) => selectPendingTxById(state, tx.id))
   const { activeMembers } = useSpaceMembersByStatus()
@@ -103,6 +108,15 @@ const ScopedQueueTxDrawerContent = ({
       <DrawerParty party={party} chainId={chainId} inline={options?.inline} tag={options?.tag} />
     ),
     [chainId],
+  )
+
+  const renderCopy = useCallback(
+    (text: string) => (
+      <Track {...SPACE_EVENTS.QUEUE_DRAWER_DATA_COPIED} mixpanelParams={{ workspace_id: spaceId }}>
+        <CopyButton text={text} />
+      </Track>
+    ),
+    [spaceId],
   )
 
   return (
@@ -148,6 +162,7 @@ const ScopedQueueTxDrawerContent = ({
             canReject={entry.canReject}
             nonceTaken={nonceTaken}
             labelled={{ variant: hasPrimary ? 'ghost' : 'outline' }}
+            entryPoint={QUEUE_DRAWER_ENTRY_POINT}
           />
         ),
       }}

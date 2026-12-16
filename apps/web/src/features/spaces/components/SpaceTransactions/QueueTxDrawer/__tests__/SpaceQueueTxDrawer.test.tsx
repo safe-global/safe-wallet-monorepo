@@ -9,6 +9,15 @@ import { createQueueDrawerBridge, QueueDrawerContext } from '../../SpaceQueueTab
 import { isTxEntry } from '../utils/navigation'
 import SpaceQueueTxDrawer from '..'
 import { getDrawerLink } from '../utils/link'
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
+
+jest.mock('@/services/analytics', () =>
+  (
+    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+  ).createAnalyticsMock(),
+)
+const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
 
 const mockContent = jest.fn()
 jest.mock('../components/ScopedQueueTxDrawerContent', () => ({
@@ -17,6 +26,7 @@ jest.mock('../components/ScopedQueueTxDrawerContent', () => ({
     entry: { item: { transaction: { id: string } } }
     navigation: { position?: string; onNext: () => void; onPrevious: () => void }
     sections: { mode: string }
+    onCopyLink: () => void
   }) {
     mockContent(props)
     // Stands in for the simulation the content owns
@@ -27,6 +37,7 @@ jest.mock('../components/ScopedQueueTxDrawerContent', () => ({
         <span>{props.navigation.position}</span>
         <span>Sections {props.sections.mode}</span>
         <button onClick={() => setSimulated(true)}>Simulation {simulated ? 'successful' : 'not run'}</button>
+        <button onClick={props.onCopyLink}>Copy link</button>
         <input aria-label="Search" />
       </div>
     )
@@ -208,6 +219,44 @@ describe('SpaceQueueTxDrawer', () => {
 
     pressInDrawer({ key: 'K' })
     expect(openTx).toHaveBeenLastCalledWith(first)
+  })
+
+  it('tracks each step with its direction, and no step past the ends', async () => {
+    mockTrackEvent.mockClear()
+    renderDrawer(first)
+    await screen.findByText(`Showing ${first}`)
+
+    pressInDrawer({ key: 'k' })
+    pressInDrawer({ key: 'j' })
+
+    expect(mockTrackEvent.mock.calls).toEqual([
+      [SPACE_EVENTS.QUEUE_DRAWER_NAVIGATED, { workspace_id: SPACE_ID, direction: 'next' }],
+    ])
+  })
+
+  it('tracks expanding and collapsing every section', async () => {
+    mockTrackEvent.mockClear()
+    renderDrawer(second)
+    await screen.findByText('Sections default')
+
+    pressInDrawer({ key: 'e' })
+    await screen.findByText('Sections expanded')
+    pressInDrawer({ key: 'e' })
+    await screen.findByText('Sections collapsed')
+
+    expect(mockTrackEvent.mock.calls).toEqual([
+      [SPACE_EVENTS.QUEUE_DRAWER_SECTIONS_TOGGLED, { workspace_id: SPACE_ID, mode: 'expanded' }],
+      [SPACE_EVENTS.QUEUE_DRAWER_SECTIONS_TOGGLED, { workspace_id: SPACE_ID, mode: 'collapsed' }],
+    ])
+  })
+
+  it('tracks copying the link to the transaction', async () => {
+    mockTrackEvent.mockClear()
+    const { user } = renderDrawer(second)
+
+    await user.click(await screen.findByRole('button', { name: 'Copy link' }))
+
+    expect(mockTrackEvent).toHaveBeenCalledWith(SPACE_EVENTS.QUEUE_DRAWER_LINK_COPIED, { workspace_id: SPACE_ID })
   })
 
   it('does not step past the first or the last row', async () => {
