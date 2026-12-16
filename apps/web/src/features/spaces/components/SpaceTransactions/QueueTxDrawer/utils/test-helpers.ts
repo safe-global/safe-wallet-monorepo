@@ -1,6 +1,8 @@
 import { faker } from '@faker-js/faker'
+import { ZeroAddress } from 'ethers'
 import { getSafeToL2MigrationDeployment } from '@safe-global/safe-deployments'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import { Safe__factory } from '@safe-global/utils/types/contracts'
 import type {
   AddressInfo,
   BridgeAndSwapTransactionInfo,
@@ -20,6 +22,7 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { erc20TokenBuilder } from '@/tests/builders/balances'
 import { multisigExecutionInfoBuilder, multisigTransactionBuilder } from '@/tests/builders/queuedTransaction'
+import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import type { DrawerTxSource, NativeCurrency, QueueTxEntry } from '../types'
 
 export const NATIVE: NativeCurrency = { decimals: 18, symbol: 'ETH', logoUri: faker.image.url() }
@@ -74,6 +77,30 @@ export const approveHashTxInfo = (to: AddressInfo = addressInfo()): CustomTransa
 
 export const execTransactionTxInfo = (to: AddressInfo = addressInfo()): CustomTransactionInfo =>
   customTxInfo({ to, methodName: 'execTransaction' })
+
+const safeInterface = Safe__factory.createInterface()
+
+export const approveHashHexData = (hash: string = faker.string.hexadecimal({ length: 64 })): string =>
+  safeInterface.encodeFunctionData('approveHash', [hash])
+
+export const execTransactionHexData = (): string =>
+  safeInterface.encodeFunctionData('execTransaction', [
+    randomAddress(),
+    0,
+    '0x',
+    0,
+    0,
+    0,
+    0,
+    ZeroAddress,
+    ZeroAddress,
+    '0x',
+  ])
+
+export const detailsWithHexData = (hexData: string, txId?: string) =>
+  transactionDetailsBuilder()
+    .with({ ...(txId && { txId }), txData: transactionDataBuilder().with({ hexData }).build() })
+    .build()
 
 export const migrateTxInfo = (): CustomTransactionInfo =>
   customTxInfo({ to: { value: checksumAddress(getSafeToL2MigrationDeployment()!.defaultAddress) } })
