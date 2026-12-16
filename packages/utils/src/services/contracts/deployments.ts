@@ -29,7 +29,7 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { type SafeVersion } from '@safe-global/types-kit'
 import { getLatestSafeVersion } from '@safe-global/utils/utils/chains'
-import { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 const toNetworkAddressList = (addresses: string | string[]) => (Array.isArray(addresses) ? addresses : [addresses])
 
 export type DeploymentType = 'canonical' | 'eip155' | 'zksync'

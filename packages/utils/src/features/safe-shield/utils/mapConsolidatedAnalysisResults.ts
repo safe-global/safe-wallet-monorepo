@@ -8,7 +8,7 @@ import type {
 import { CommonSharedStatus, ContractStatus, StatusGroup } from '../types'
 import { MULTI_RESULT_DESCRIPTION } from '../constants'
 import { getPrimaryResult, sortBySeverity } from './analysisUtils'
-import { RecipientAnalysisResults, ContractAnalysisResults, ThreatAnalysisResults } from '../types'
+import type { RecipientAnalysisResults, ContractAnalysisResults, ThreatAnalysisResults } from '../types'
 
 interface ConsolidatedAnalysisResult<T extends AnyStatus = AnyStatus> extends Omit<AnalysisResult<T>, 'addresses'> {
   addresses: string[]

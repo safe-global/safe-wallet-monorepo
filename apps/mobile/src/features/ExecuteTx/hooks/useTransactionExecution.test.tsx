@@ -1,6 +1,6 @@
 import { renderHook, act, waitFor } from '@testing-library/react-native'
 import { Provider } from 'react-redux'
-import React from 'react'
+import type React from 'react'
 import { RelaySimulationError } from '@safe-global/utils/services/relayErrors'
 
 const mockExecuteRelayTx = jest.fn()

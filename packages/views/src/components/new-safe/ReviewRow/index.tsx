@@ -1,4 +1,4 @@
-import React, { type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
 const ReviewRow = ({ name, value }: { name?: string; value: ReactElement }) => {

@@ -1,5 +1,6 @@
-import { ReactElement } from 'react'
-import TextFieldMui, { TextFieldProps } from '@mui/material/TextField'
+import type { ReactElement } from 'react'
+import type { TextFieldProps } from '@mui/material/TextField'
+import TextFieldMui from '@mui/material/TextField'
 import styled from 'styled-components'
 import { errorStyles, inputLabelStyles, inputStyles } from './styles'
 

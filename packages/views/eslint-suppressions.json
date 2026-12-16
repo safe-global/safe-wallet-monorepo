@@ -35,6 +35,11 @@
       "count": 1
     }
   },
+  "src/components/common/PaginatedDataTable/index.test.tsx": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
   "src/components/common/PaginatedDataTable/index.tsx": {
     "complexity": {
       "count": 3
@@ -112,6 +117,9 @@
     },
     "max-lines-per-function": {
       "count": 1
+    },
+    "react/no-unescaped-entities": {
+      "count": 1
     }
   },
   "src/features/spaces/components/AddressBookV2/tags/TagMenu.tsx": {
@@ -137,6 +145,11 @@
       "count": 1
     }
   },
+  "src/features/spaces/components/QueueTxDrawer/__tests__/QueueTxDrawer.test.tsx": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
   "src/features/spaces/components/SafeProModals/SafeProNoticeModal/index.tsx": {
     "complexity": {
       "count": 1
@@ -145,6 +158,11 @@
   "src/features/spaces/components/SafeWidget/WidgetFooter.tsx": {
     "complexity": {
       "count": 1
+    }
+  },
+  "src/features/spaces/components/SpaceActivityLog/__tests__/dateFilters.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
     }
   },
   "src/features/spaces/components/SpaceActivityLog/auditEventCopy.tsx": {

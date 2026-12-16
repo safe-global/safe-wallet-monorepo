@@ -1,14 +1,11 @@
-import {
-  type AnalysisResult,
-  type GroupedAnalysisResults,
-  ThreatStatus,
+import type {
   MasterCopyChangeThreatAnalysisResult,
   ThreatAnalysisResult,
   ThreatAnalysisResults,
   ContractAnalysisResults,
   RecipientAnalysisResults,
-  StatusGroup,
 } from '../types'
+import { type AnalysisResult, type GroupedAnalysisResults, ThreatStatus, StatusGroup } from '../types'
 import { getPrimaryResult, sortBySeverity } from './analysisUtils'
 import { mapConsolidatedAnalysisResults } from './mapConsolidatedAnalysisResults'
 

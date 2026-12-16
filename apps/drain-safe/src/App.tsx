@@ -21,7 +21,7 @@ function App() {
 
       {assets.length > 0 && <DrainForm assets={assets} />}
 
-      {!error && assets.length === 0 && <Typography>{"You don't have any transferable assets"}</Typography>}
+      {!error && assets.length === 0 && <Typography>You don't have any transferable assets</Typography>}
     </Stack>
   )
 }

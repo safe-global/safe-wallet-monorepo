@@ -1,8 +1,9 @@
-import { Camera, useCodeScanner, useCameraDevice, Code, CameraPermissionStatus } from 'react-native-vision-camera'
+import type { Code, CameraPermissionStatus } from 'react-native-vision-camera'
+import { Camera, useCodeScanner, useCameraDevice } from 'react-native-vision-camera'
 import { View, Theme, H3, getTokenValue } from 'tamagui'
 import { Dimensions, Pressable, StyleSheet, useWindowDimensions } from 'react-native'
 import { useTheme } from '@/src/theme/hooks/useTheme'
-import React from 'react'
+import type React from 'react'
 import { useRouter } from 'expo-router'
 
 const { width } = Dimensions.get('window')
@@ -85,7 +86,7 @@ function CameraHeader({ heading }: { heading: React.ReactNode }) {
         </Pressable>
       </View>
 
-      <View flex={1} justifyContent={'flex-end'} alignItems={'center'} marginBottom={'$8'}>
+      <View flex={1} justifyContent="flex-end" alignItems="center" marginBottom="$8">
         {typeof heading === 'string' ? <H3>{heading}</H3> : heading}
       </View>
     </View>
@@ -94,7 +95,7 @@ function CameraHeader({ heading }: { heading: React.ReactNode }) {
 
 function CameraFooter(props: { footer: React.ReactNode }) {
   return (
-    <View style={styles.text} paddingVertical={'$8'}>
+    <View style={styles.text} paddingVertical="$8">
       {props.footer}
     </View>
   )
@@ -156,7 +157,7 @@ function CameraLens({
       ) : (
         button && (
           <View style={styles.deniedCameraContainer}>
-            <SafeFontIcon name={'camera'} size={40} color={denied ? '$error' : color} />
+            <SafeFontIcon name="camera" size={40} color={denied ? '$error' : color} />
             <SafeButton rounded secondary onPress={button.onPress} marginTop={20} testID={button.testID}>
               {button.label}
             </SafeButton>
@@ -193,7 +194,7 @@ export const QrCamera = ({
   const cornerColor = TONE_CORNER_COLOR[denied ? 'error' : lensTone]
 
   return (
-    <Theme name={'dark'}>
+    <Theme name="dark">
       <View style={styles.container}>
         {device && granted && (
           <Camera style={StyleSheet.absoluteFill} device={device} isActive={isCameraActive} codeScanner={codeScanner} />
@@ -204,7 +205,7 @@ export const QrCamera = ({
             <BlurView
               style={[styles.blurTop, dim && styles.deniedCameraBlur, { height: height * 0.3 }]}
               intensity={30}
-              tint={'systemUltraThinMaterialDark'}
+              tint="systemUltraThinMaterialDark"
             >
               <CameraHeader heading={heading} />
             </BlurView>
@@ -213,7 +214,7 @@ export const QrCamera = ({
               <BlurView
                 style={[styles.sideBlur, dim && styles.deniedCameraBlur]}
                 intensity={30}
-                tint={'systemUltraThinMaterialDark'}
+                tint="systemUltraThinMaterialDark"
               />
 
               <CameraLens
@@ -229,14 +230,14 @@ export const QrCamera = ({
               <BlurView
                 style={[styles.sideBlur, dim && styles.deniedCameraBlur]}
                 intensity={30}
-                tint={'systemUltraThinMaterialDark'}
+                tint="systemUltraThinMaterialDark"
               />
             </View>
 
             <BlurView
               style={[styles.blur, dim && styles.deniedCameraBlur]}
               intensity={30}
-              tint={'systemUltraThinMaterialDark'}
+              tint="systemUltraThinMaterialDark"
             >
               <CameraFooter footer={footer} />
             </BlurView>

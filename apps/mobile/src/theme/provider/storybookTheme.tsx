@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { ThemeProvider } from 'expo-router/react-navigation'
 import { TamaguiProvider } from '@tamagui/core'
 import { config } from '@/src/theme/tamagui.config'

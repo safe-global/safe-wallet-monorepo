@@ -1,13 +1,12 @@
 import { SafeBottomSheet } from '@/src/components/SafeBottomSheet'
-import React from 'react'
 import { Text, View, ScrollView } from 'tamagui'
 import { Container } from '@/src/components/Container'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SignersCard } from '@/src/components/transactions-list/Card/SignersCard'
-import { Address } from 'blo'
-import { SignerInfo } from '@/src/types/address'
+import type { Address } from 'blo'
+import type { SignerInfo } from '@/src/types/address'
 import { useAppSelector } from '@/src/store/hooks'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectActiveSigner } from '@/src/store/activeSignerSlice'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { selectChainById } from '@/src/store/chains'
@@ -19,7 +18,7 @@ import { useTransactionData } from '@/src/features/ConfirmTx/hooks/useTransactio
 import useGasFee from '@/src/features/ExecuteTx/hooks/useGasFee'
 import { selectEstimatedFee } from '@/src/store/estimatedFeeSlice'
 import { setExecutionMethod, selectExecutionMethod } from '@/src/store/executionMethodSlice'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { getTotalFee } from '@safe-global/utils/hooks/useDefaultGasPrice'
 import { toBigInt } from 'ethers'
 import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
@@ -150,7 +149,7 @@ export const HowToExecuteSheetContainer = () => {
                   <View
                     key={item.value}
                     width="100%"
-                    borderRadius={'$4'}
+                    borderRadius="$4"
                     backgroundColor={isSelected ? '$backgroundSecondary' : 'transparent'}
                   >
                     <SignersCard

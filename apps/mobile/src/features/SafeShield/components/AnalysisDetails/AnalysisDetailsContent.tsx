@@ -1,16 +1,17 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { styled, View } from 'tamagui'
 import { AnalysisGroup } from '../AnalysisGroup'
-import { ContractAnalysisResults, Severity } from '@safe-global/utils/features/safe-shield/types'
-import { RecipientAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
-import { ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
+import type { ContractAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
+import { Severity } from '@safe-global/utils/features/safe-shield/types'
+import type { RecipientAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
+import type { ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
 import {
   getOverallStatus,
   getSeverity,
   mapVisibleAnalysisResults,
   normalizeThreatData,
 } from '@safe-global/utils/features/safe-shield/utils'
-import { AsyncResult } from '@safe-global/utils/hooks/useAsync'
+import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { TransactionSimulation } from '../TransactionSimulation'
 import { useTransactionSimulation } from '../TransactionSimulation/hooks/useTransactionSimulation'
 import { isEmpty } from 'lodash'

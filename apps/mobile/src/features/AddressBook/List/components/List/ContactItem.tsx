@@ -1,6 +1,8 @@
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import React, { useMemo } from 'react'
-import { MenuView, NativeActionEvent } from '@react-native-menu/menu'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type React from 'react'
+import { useMemo } from 'react'
+import type { NativeActionEvent } from '@react-native-menu/menu'
+import { MenuView } from '@react-native-menu/menu'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
 import { Identicon } from '@/src/components/Identicon'
 import { Pressable } from 'react-native'
@@ -70,7 +72,7 @@ export const ContactItem: React.FC<ContactItemProps> = ({ contact, onPress, onMe
         position="absolute"
         right={0}
         top={0}
-        height={'100%'}
+        height="100%"
         display="flex"
         alignItems="center"
         justifyContent="center"
@@ -87,7 +89,7 @@ export const ContactItem: React.FC<ContactItemProps> = ({ contact, onPress, onMe
           }}
           testID="contact-item-menu"
         >
-          <SafeFontIcon name={'options-horizontal'} />
+          <SafeFontIcon name="options-horizontal" />
         </MenuView>
       </View>
     </View>

@@ -1,10 +1,7 @@
-import unusedImports from 'eslint-plugin-unused-imports'
-import noOnlyTests from 'eslint-plugin-no-only-tests'
 import nextPlugin from '@next/eslint-plugin-next'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import importPlugin from 'eslint-plugin-import'
 import globals from 'globals'
-import prettier from 'eslint-config-prettier'
 import storybook from 'eslint-plugin-storybook'
 import { designSystemSyntaxRules } from '../../packages/views/eslint-design-system.mjs'
 import baseConfig from '../../config/eslint/base.mjs'
@@ -93,15 +90,9 @@ const config = [
       'jsx-a11y/role-supports-aria-props': 'warn',
     },
   },
-  prettier,
   ...storybook.configs['flat/recommended'],
   {
     files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
-    plugins: {
-      'unused-imports': unusedImports,
-      'no-only-tests': noOnlyTests,
-    },
-
     languageOptions: {
       sourceType: 'module',
 
@@ -116,32 +107,7 @@ const config = [
       '@next/next/google-font-display': 'off',
       '@next/next/google-font-preconnect': 'off',
       '@next/next/no-page-custom-font': 'off',
-      'unused-imports/no-unused-imports': 'error',
-      '@typescript-eslint/no-unused-vars': 'off',
-      '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/await-thenable': 'error',
-      'no-constant-condition': 'warn',
-
-      'unused-imports/no-unused-vars': [
-        'error',
-        {
-          varsIgnorePattern: '^_',
-          ignoreRestSiblings: true,
-          caughtErrors: 'none',
-        },
-      ],
-
-      'no-only-tests/no-only-tests': 'error',
-      'object-shorthand': ['error', 'properties'],
-      'jsx-quotes': ['error', 'prefer-double'],
-
-      'react/jsx-curly-brace-presence': [
-        'error',
-        {
-          props: 'never',
-          children: 'never',
-        },
-      ],
 
       'no-restricted-imports': [
         'error',

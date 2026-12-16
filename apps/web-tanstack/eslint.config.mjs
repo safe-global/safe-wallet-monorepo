@@ -1,6 +1,3 @@
-import unusedImports from 'eslint-plugin-unused-imports'
-import noOnlyTests from 'eslint-plugin-no-only-tests'
-import prettier from 'eslint-config-prettier'
 import baseConfig from '../../config/eslint/base.mjs'
 import {
   featurePublicImportExpressionRules,
@@ -13,19 +10,15 @@ export default [
     ignores: ['**/node_modules/', '**/dist/'],
   },
   ...baseConfig,
-  prettier,
   {
     files: ['**/*.{ts,tsx}'],
-    plugins: {
-      'unused-imports': unusedImports,
-      'no-only-tests': noOnlyTests,
-    },
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
       parserOptions: {
         ecmaFeatures: { jsx: true },
-        project: ['./tsconfig.json'],
+        // Lints the test setup and the Vite plugin tests too, which tsconfig.json does not include.
+        projectService: { allowDefaultProject: ['jest.setup.ts', 'plugins/*.test.ts'] },
         tsconfigRootDir: import.meta.dirname,
       },
       globals: {
@@ -39,18 +32,9 @@ export default [
       },
     },
     rules: {
-      '@typescript-eslint/no-unused-vars': 'off',
-      'unused-imports/no-unused-imports': 'error',
-      'unused-imports/no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }],
-      '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/await-thenable': 'error',
-      'no-constant-condition': 'warn',
-      'no-only-tests/no-only-tests': 'error',
       'no-restricted-imports': ['error', { patterns: featurePublicImportPatterns }],
       'no-restricted-syntax': ['error', ...featurePublicImportExpressionRules],
-      'object-shorthand': ['error', 'properties'],
-      'jsx-quotes': ['error', 'prefer-double'],
-      'react/jsx-curly-brace-presence': ['error', { props: 'never', children: 'never' }],
     },
   },
 ]

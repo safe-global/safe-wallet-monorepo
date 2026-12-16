@@ -1,4 +1,3 @@
-import React from 'react'
 import { ScrollView, View, Text, YStack } from 'tamagui'
 import { Container } from '@/src/components/Container'
 import { CopyButton } from '@/src/components/CopyButton'
@@ -34,8 +33,8 @@ export const PrivateKeyView = ({
   return (
     <YStack flex={1}>
       <ScrollView flex={1} contentContainerStyle={{ paddingHorizontal: '$4' }}>
-        <Container marginTop={'$4'} rowGap={'$1'}>
-          <Text color={'$colorSecondary'}>Private Key</Text>
+        <Container marginTop="$4" rowGap="$1">
+          <Text color="$colorSecondary">Private Key</Text>
           <SafeInput
             value={displayKey}
             editable={false}
@@ -44,13 +43,13 @@ export const PrivateKeyView = ({
             style={styles.input}
             right={
               isKeyVisible && privateKey ? (
-                <CopyButton value={privateKey} color={'$colorSecondary'} hitSlop={2} text={'Private key copied'} />
+                <CopyButton value={privateKey} color="$colorSecondary" hitSlop={2} text="Private key copied" />
               ) : null
             }
           />
         </Container>
 
-        <View marginTop={'$4'} gap={'$3'}>
+        <View marginTop="$4" gap="$3">
           {isLoading ? (
             <SafeButton disabled>
               <ActivityIndicator color="white" />
@@ -64,7 +63,7 @@ export const PrivateKeyView = ({
       </ScrollView>
 
       <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top + bottom}>
-        <View paddingHorizontal={'$4'} paddingTop={'$2'} paddingBottom={bottom ?? 60}>
+        <View paddingHorizontal="$4" paddingTop="$2" paddingBottom={bottom ?? 60}>
           <SafeButton danger={true} onPress={onDeletePrivateKey} disabled={isLoading}>
             Delete private key
           </SafeButton>

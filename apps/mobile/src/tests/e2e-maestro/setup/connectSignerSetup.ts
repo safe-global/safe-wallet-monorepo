@@ -1,12 +1,11 @@
 import type { Dispatch } from '@reduxjs/toolkit'
 import type { ImperativeRouter } from 'expo-router'
-import { addSigner, Signer } from '@/src/store/signersSlice'
+import type { Signer } from '@/src/store/signersSlice'
+import { addSigner } from '@/src/store/signersSlice'
 import { setExecutionMethod } from '@/src/store/executionMethodSlice'
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
-import {
-  walletConnectE2eState,
-  WalletConnectE2eState,
-} from '@/src/features/WalletConnect/Signer/context/walletConnectE2eState'
+import type { WalletConnectE2eState } from '@/src/features/WalletConnect/Signer/context/walletConnectE2eState'
+import { walletConnectE2eState } from '@/src/features/WalletConnect/Signer/context/walletConnectE2eState'
 import {
   mockedActiveSafeInfo,
   pendingTxSafe1,

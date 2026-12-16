@@ -1,5 +1,5 @@
-import { IconName } from '@/src/types/iconTypes'
-import { AlertType } from '@/src/components/Alert'
+import type { IconName } from '@/src/types/iconTypes'
+import type { AlertType } from '@/src/components/Alert'
 
 export interface SecurityState {
   enabled: boolean

@@ -1,4 +1,5 @@
-import { styled, Theme, ThemeName, YStack, YStackProps } from 'tamagui'
+import type { ThemeName, YStackProps } from 'tamagui'
+import { styled, Theme, YStack } from 'tamagui'
 
 const StyledYStack = styled(YStack, {
   variants: {
@@ -29,9 +30,9 @@ export const Container = (
     <Theme name={themeName}>
       <StyledYStack
         bordered={!!bordered}
-        borderRadius={'$3'}
+        borderRadius="$3"
         paddingHorizontal={spaced ? '$3' : 0}
-        paddingVertical={'$4'}
+        paddingVertical="$4"
         {...rest}
       >
         {children}

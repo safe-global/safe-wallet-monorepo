@@ -2,7 +2,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { render, screen } from '../test-utils'
 import App from '../App'
 import { addChecksum } from '../lib/checksum'
-import { BatchFile, ContractMethod } from '../typings/models'
+import type { BatchFile, ContractMethod } from '../typings/models'
 import { CHAIN_INFO, SAFE_INFO } from './sdk'
 
 export const TEST_CONTRACT = '0x11AB70A4564C62F567B92868Cb5e69b50c5434aF'

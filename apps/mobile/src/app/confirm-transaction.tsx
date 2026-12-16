@@ -1,4 +1,3 @@
-import React from 'react'
 import { ConfirmTxContainer } from '@/src/features/ConfirmTx'
 import { View } from 'tamagui'
 

@@ -24,14 +24,7 @@
  * })
  * ```
  */
-import React, {
-  createContext,
-  type ReactNode,
-  type ComponentType,
-  useState,
-  useCallback,
-  type PropsWithChildren,
-} from 'react'
+import { createContext, type ReactNode, type ComponentType, useState, useCallback, type PropsWithChildren } from 'react'
 import type { SubmitCallback } from '@safe-global/views/components/tx-flow/types'
 import type { TransactionPreview } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 

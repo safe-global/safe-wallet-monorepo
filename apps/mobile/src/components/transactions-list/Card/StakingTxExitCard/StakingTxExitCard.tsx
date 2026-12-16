@@ -3,7 +3,7 @@ import { SafeListItem } from '@/src/components/SafeListItem'
 import { TokenIcon } from '@/src/components/TokenIcon'
 import { maybePlural } from '@safe-global/utils/utils/formatters'
 import { Text } from 'tamagui'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 
 type StakingTxExitCardProps = {
   info: NativeStakingValidatorsExitTransactionInfo
@@ -13,9 +13,9 @@ type StakingTxExitCardProps = {
 export const StakingTxExitCard = ({ info, onPress, ...rest }: StakingTxExitCardProps) => {
   return (
     <SafeListItem
-      label={`Withdraw`}
+      label="Withdraw"
       icon="transaction-stake"
-      type={'Stake'}
+      type="Stake"
       onPress={onPress}
       {...rest}
       rightNode={

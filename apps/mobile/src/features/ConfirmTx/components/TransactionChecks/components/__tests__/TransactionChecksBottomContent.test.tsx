@@ -1,8 +1,7 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { TransactionChecksBottomContent } from '../TransactionChecksBottomContent'
-import { SecurityState } from '../../utils/transactionChecksUtils'
-import { AlertType } from '@/src/components/Alert'
+import type { SecurityState } from '../../utils/transactionChecksUtils'
+import type { AlertType } from '@/src/components/Alert'
 
 interface MockAlertProps {
   type: AlertType

@@ -1,4 +1,3 @@
-import React from 'react'
 import { H4, View } from 'tamagui'
 
 import { Loader } from '@/src/components/Loader'

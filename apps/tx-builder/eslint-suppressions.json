@@ -10,6 +10,9 @@
     },
     "max-lines-per-function": {
       "count": 1
+    },
+    "react/display-name": {
+      "count": 1
     }
   },
   "src/components/TransactionsBatchList.tsx": {
@@ -17,6 +20,11 @@
       "count": 1
     },
     "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/VirtualizedList.tsx": {
+    "react/display-name": {
       "count": 1
     }
   },
@@ -62,6 +70,9 @@
     },
     "max-lines-per-function": {
       "count": 1
+    },
+    "react/no-unescaped-entities": {
+      "count": 1
     }
   },
   "src/pages/ReviewAndConfirm.tsx": {
@@ -74,6 +85,9 @@
   },
   "src/pages/TransactionLibrary.tsx": {
     "max-lines-per-function": {
+      "count": 1
+    },
+    "react/no-unescaped-entities": {
       "count": 1
     }
   },

@@ -1,6 +1,5 @@
-import React from 'react'
 import { View, Text } from 'tamagui'
-import { RelaysRemaining } from '@safe-global/store/gateway/AUTO_GENERATED/relay'
+import type { RelaysRemaining } from '@safe-global/store/gateway/AUTO_GENERATED/relay'
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { SafeSkeleton } from '@/src/components/SafeSkeleton'

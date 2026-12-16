@@ -2,18 +2,16 @@ import { isValidElement, useMemo, useState } from 'react'
 
 import IconButton from '@mui/material/IconButton'
 import styled from 'styled-components'
-import {
-  DragDropContext,
-  Droppable,
+import type {
   DroppableProvided,
   DragStart,
   DragUpdate,
   DropResult,
-  Draggable,
   DraggableProvided,
   DraggableStateSnapshot,
 } from '@hello-pangea/dnd'
-import { ProposedTransaction } from '../typings/models'
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
+import type { ProposedTransaction } from '../typings/models'
 import useModal from '../hooks/useModal/useModal'
 import DeleteTransactionModal from './modals/DeleteTransactionModal'
 import DeleteBatchModal from './modals/DeleteBatchModal'
@@ -23,7 +21,7 @@ import { useNetwork, useTransactionLibrary } from '../store'
 import Item from './TransactionBatchListItem'
 import VirtualizedList from './VirtualizedList'
 import { getTransactionText } from '../utils'
-import { EditableLabelProps } from './EditableLabel'
+import type { EditableLabelProps } from './EditableLabel'
 import Text from './Text'
 import { Tooltip } from './Tooltip'
 import { Icon } from './Icon'
@@ -168,7 +166,7 @@ const TransactionsBatchList = ({
         {/* Standard Transactions List */}
         {transactions.length <= 20 && (
           <DragDropContext onDragStart={onDragStart} onDragUpdate={onDragUpdate} onDragEnd={onDragEnd}>
-            <Droppable mode={'standard'} droppableId={TRANSACTION_LIST_DROPPABLE_ID}>
+            <Droppable mode="standard" droppableId={TRANSACTION_LIST_DROPPABLE_ID}>
               {(provided: DroppableProvided) => (
                 <TransactionList {...provided.droppableProps} ref={provided.innerRef}>
                   {transactions.map((transaction: ProposedTransaction, index: number) => (
@@ -212,7 +210,7 @@ const TransactionsBatchList = ({
         {transactions.length > 20 && (
           <DragDropContext onDragStart={onDragStart} onDragUpdate={onDragUpdate} onDragEnd={onDragEnd}>
             <Droppable
-              mode={'virtual'}
+              mode="virtual"
               droppableId={TRANSACTION_LIST_DROPPABLE_ID}
               renderClone={(provided: DraggableProvided, snapshot: DraggableStateSnapshot, rubric) => (
                 <Item
