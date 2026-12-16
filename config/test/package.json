@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "jest-transform-stub": "2.0.0",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "license": "MIT",
