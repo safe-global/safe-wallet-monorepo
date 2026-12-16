@@ -37,6 +37,7 @@ import {
   buildAllowlistWorkspace,
   delayedGuardRequest,
   erc20TransferConfiguration,
+  pendingConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -175,7 +176,7 @@ const queuedSetup = (workspace: AllowlistWorkspace, transaction: PendingTransact
   safe: safeOf(workspace),
   guard: workspace.guardAddress,
   configurations: [
-    { ...erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()]), tokenMetadata: null },
+    pendingConfiguration(erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])),
   ],
   transaction,
 })

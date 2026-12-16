@@ -17,6 +17,7 @@ import { mockErc20TransferDto, mockSpendingLimitDto } from '../../mocks/activePo
 import {
   buildAllowlistWorkspace,
   erc20TransferConfiguration,
+  pendingConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -93,7 +94,7 @@ const queuedSetupOn = (
   status: 'in-signing',
   safe: { chainId: safe.chainId, address: safe.address.value },
   guard: guardAddress,
-  configurations: [{ ...erc20TransferConfiguration(token.address, [fakerChecksummedAddress()]), tokenMetadata: null }],
+  configurations: [pendingConfiguration(erc20TransferConfiguration(token.address, [fakerChecksummedAddress()]))],
   transaction: {
     safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     nonce: safe.nonce,

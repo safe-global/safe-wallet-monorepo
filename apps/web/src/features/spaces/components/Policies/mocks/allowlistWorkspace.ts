@@ -8,6 +8,7 @@ import type { SafeOverview, SafeState } from '@safe-global/store/gateway/AUTO_GE
 import type {
   ActivePolicyDto,
   PendingDelayedGuardPoliciesDto,
+  PendingPolicyConfigurationDto,
   SpaceAddressBookItemDto,
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -199,6 +200,12 @@ export const erc20TransferConfiguration = (token: string, recipients: string[]):
   ),
 })
 
+/** `configuration` as `policies/pending` lists it, with the metadata CGW resolved for its token. */
+export const pendingConfiguration = (
+  configuration: PolicyConfiguration,
+  tokenMetadata: PendingPolicyConfigurationDto['tokenMetadata'] = null,
+): PendingPolicyConfigurationDto => ({ ...configuration, tokenMetadata })
+
 const DAY_SECONDS = 86_400
 
 /** A delayed allowlist request on `workspace`'s Safe, as `policies/pending` lists it. */
@@ -214,7 +221,7 @@ export const delayedGuardRequest = (
     guard: guardAddress,
     root: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     configurations: [
-      { ...erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()]), tokenMetadata: null },
+      pendingConfiguration(erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])),
     ],
     readyAt: now + DAY_SECONDS,
     expiresAt: now + 7 * DAY_SECONDS,
