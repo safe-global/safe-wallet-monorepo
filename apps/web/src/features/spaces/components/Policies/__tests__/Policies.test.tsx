@@ -1283,6 +1283,19 @@ const FLOWS_FROM_A_PANEL: Array<[string, (live: Allowlist) => FlowFromPanel]> = 
     },
   ],
   [
+    'the cancel of a queued apply',
+    (live) => {
+      const apply = withChangeRoot(queuedChange(live, { operation: 'update', step: 'apply' }))
+      return {
+        props: { policies: [live, apply] },
+        row: ROW.edit,
+        action: 'Cancel edit',
+        listedWith: (safeTxHash) => [live, apply, mockAllowlistCancel(apply, { safeTxHash })],
+        tags: /^Cancel editPending · 1\/2$/,
+      }
+    },
+  ],
+  [
     'the removal of the guard',
     (live) => ({
       props: { policies: [{ ...mockAllowlistAwaitingGuardRemoval(), id: live.id }] },
