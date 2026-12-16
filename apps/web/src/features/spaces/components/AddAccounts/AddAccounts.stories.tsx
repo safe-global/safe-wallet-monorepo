@@ -9,32 +9,49 @@ import AddAccounts from '.'
 const CHAIN_ID = '1'
 const MY_ACCOUNTS_COUNT = 4
 
-const makeAddress = (seed: number) => getAddress(`0x${id(`safe-${seed}`).slice(-40)}`)
+type MockSafe = { address: string; threshold: number; fiatTotal: string; queued: number }
 
-const makeAddresses = (count: number, offset = 0) =>
-  Array.from({ length: count }, (_, i) => makeAddress(i + 1 + offset))
-
-const overviewHandler = http.get(/\/v[12]\/safes$/, ({ request }) => {
-  const safes = new URL(request.url).searchParams.get('safes')?.split(',') ?? []
-  return HttpResponse.json(
-    safes.map((key, i) => {
-      const [chainId, address] = key.split(':')
-      return {
-        address: { value: address, name: null, logoUri: null },
-        chainId,
-        threshold: (i % 3) + 1,
-        owners: [{ value: address, name: null, logoUri: null }],
-        fiatTotal: String((i + 1) * 1250.5),
-        queued: i % 4 === 0 ? 1 : 0,
-        awaitingConfirmation: null,
-      }
-    }),
-  )
+// Values depend on the seed only, so a Safe's data does not change with the request order
+const makeSafe = (seed: number): MockSafe => ({
+  address: getAddress(`0x${id(`safe-${seed}`).slice(-40)}`),
+  threshold: (seed % 3) + 1,
+  fiatTotal: String(seed * 1250.5),
+  queued: seed % 4 === 0 ? 1 : 0,
 })
 
+const makeSafes = (count: number, offset = 0) => Array.from({ length: count }, (_, i) => makeSafe(i + 1 + offset))
+
+const makeOverviewHandler = (mockSafes: MockSafe[]) => {
+  const safesByAddress = new Map(mockSafes.map((safe) => [safe.address.toLowerCase(), safe]))
+
+  return http.get(/\/v[12]\/safes$/, ({ request }) => {
+    const keys = new URL(request.url).searchParams.get('safes')?.split(',') ?? []
+    return HttpResponse.json(
+      keys.map((key) => {
+        const [chainId, address] = key.split(':')
+        const safe = safesByAddress.get(address.toLowerCase())
+        if (!safe) {
+          throw new Error(`AddAccounts story: no mock Safe for ${key}. Add it to createSetup.`)
+        }
+        return {
+          address: { value: address, name: null, logoUri: null },
+          chainId,
+          threshold: safe.threshold,
+          owners: [{ value: address, name: null, logoUri: null }],
+          fiatTotal: safe.fiatTotal,
+          queued: safe.queued,
+          awaitingConfirmation: null,
+        }
+      }),
+    )
+  })
+}
+
 const createSetup = (workspaceCount: number) => {
-  const workspaceAddresses = makeAddresses(workspaceCount)
-  const myAddresses = makeAddresses(MY_ACCOUNTS_COUNT, 1000)
+  const workspaceSafes = makeSafes(workspaceCount)
+  const mySafes = makeSafes(MY_ACCOUNTS_COUNT, 1000)
+  const workspaceAddresses = workspaceSafes.map((safe) => safe.address)
+  const myAddresses = mySafes.map((safe) => safe.address)
 
   const setup = createMockStory({
     scenario: 'efSafe',
@@ -49,7 +66,7 @@ const createSetup = (workspaceCount: number) => {
     },
   })
   const handlers = [
-    overviewHandler,
+    makeOverviewHandler([...workspaceSafes, ...mySafes]),
     http.get(/\/v1\/spaces\/[^/]+\/safes$/, () => HttpResponse.json({ safes: { [CHAIN_ID]: workspaceAddresses } })),
     http.get(/\/v1\/spaces\/[^/]+\/address-book$/, () =>
       HttpResponse.json({
