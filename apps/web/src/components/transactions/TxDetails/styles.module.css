@@ -86,9 +86,17 @@
   display: none;
 }
 
+.policyGuardRules {
+  padding: 0 var(--space-2) var(--space-2);
+}
+
 .txSummary,
 .advancedDetails {
   height: 100%;
+}
+
+.txSummary:has(+ .policyGuardRules) {
+  height: auto;
 }
 
 .txSigners {
@@ -141,7 +149,8 @@
   .txData,
   .txSummary,
   .advancedDetails,
-  .txModule {
+  .txModule,
+  .policyGuardRules {
     padding-right: calc(var(--space-2) + var(--tx-details-edge-inset, 0px));
   }
 

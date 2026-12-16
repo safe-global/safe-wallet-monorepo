@@ -19,7 +19,7 @@ const ReviewQueuedAllowlist = ({
   const { safeTx } = useContext(SafeTxContext)
 
   return (
-    <ConfirmProposedTx {...props}>
+    <ConfirmProposedTx {...props} withMultisend={false}>
       {children}
       <AllowlistTransactionCalls safeTx={safeTx} requestedConfigurations={requestedConfigurations} />
     </ConfirmProposedTx>

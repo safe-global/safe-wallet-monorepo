@@ -49,6 +49,9 @@ import { useIsSafenetChecksEnabled } from '@/features/safenet-checks/public/hook
 import TxNote from '@/features/tx-notes/public/components/TxNote'
 import SafenetDetailsCard from '@/features/safenet-checks/public/components/SafenetDetailsCard'
 import HnSecuritySection from '@/features/hypernative/public/components/HnSecuritySection'
+import { useHasPolicyGuardCall } from '@/features/policy-guard/public/hooks/useHasPolicyGuardCall'
+import { toMetaTransactionData } from '@/features/policy-guard/public/services/transactionCalls'
+import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
 
 export const NOT_AVAILABLE = 'n/a'
 
@@ -108,6 +111,17 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
   const moduleAddressInfo = moduleAddress ? txDetails.txData?.addressInfoIndex?.[moduleAddress.value] : undefined
 
   const { safe } = useSafeInfo()
+
+  const policyGuardTransaction = useMemo(
+    () => (txDetails.txData ? toMetaTransactionData(txDetails.txData) : undefined),
+    [txDetails.txData],
+  )
+  const isPolicyGuardTx = useHasPolicyGuardCall(policyGuardTransaction)
+  const hasActionsList =
+    isMultiSendTxInfo(txDetails.txInfo) ||
+    isOrderTxInfo(txDetails.txInfo) ||
+    isBridgeOrderTxInfo(txDetails.txInfo) ||
+    isLifiSwapTxInfo(txDetails.txInfo)
 
   const isModuleExecution = isModuleDetailedExecutionInfo(txDetails.detailedExecutionInfo)
   const isSafenetEnabled = useIsSafenetChecksEnabled()
@@ -195,10 +209,15 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
           </ParsingErrorBoundary>
         </div>
 
-        {(isMultiSendTxInfo(txDetails.txInfo) ||
-          isOrderTxInfo(txDetails.txInfo) ||
-          isBridgeOrderTxInfo(txDetails.txInfo) ||
-          isLifiSwapTxInfo(txDetails.txInfo)) && (
+        {isPolicyGuardTx && (
+          <div className={css.policyGuardRules} data-testid="tx-policy-guard-rules">
+            <ParsingErrorBoundary>
+              <PolicyGuardRules transaction={policyGuardTransaction} isExecuted={!!txDetails.executedAt} />
+            </ParsingErrorBoundary>
+          </div>
+        )}
+
+        {hasActionsList && !isPolicyGuardTx && (
           <div className={css.multiSend}>
             <ParsingErrorBoundary>
               <Multisend txData={txDetails.txData} isExecuted={!!txDetails.executedAt} />
