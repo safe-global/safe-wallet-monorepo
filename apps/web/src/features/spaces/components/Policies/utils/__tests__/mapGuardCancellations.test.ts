@@ -146,12 +146,28 @@ describe('mergeGuardCancellations', () => {
     expect(policies).toEqual([live])
   })
 
-  it('should, when two cancels are queued for the same change, show the one that is ready to execute', () => {
+  it('should, when two cancels are queued for the same change, show the one with the lower nonce even if the other is ready', () => {
     const change = withChangeRoot(mockAllowlistChangePending())
-    const inSigning = cancellationOf(change, { status: 'in-signing' })
+    const lowerInSigning = cancellationOf(change, { status: 'in-signing', transaction: queuedCancelTx({ nonce: 7 }) })
+    const higherReady = cancellationOf(change, {
+      status: 'ready',
+      transaction: queuedCancelTx({ nonce: 8, confirmations: 2, confirmationsRequired: 2 }),
+    })
+
+    const policies = mergeGuardCancellations([higherReady, lowerInSigning], [change])
+
+    expect(policies).toEqual([
+      change,
+      expect.objectContaining({ safeTxHash: lowerInSigning.transaction.safeTxHash, nonce: 7 }),
+    ])
+  })
+
+  it('should, when two cancels of the same change share a nonce, show the one that is ready to execute', () => {
+    const change = withChangeRoot(mockAllowlistChangePending())
+    const inSigning = cancellationOf(change, { status: 'in-signing', transaction: queuedCancelTx({ nonce: 7 }) })
     const ready = cancellationOf(change, {
       status: 'ready',
-      transaction: queuedCancelTx({ confirmations: 2, confirmationsRequired: 2 }),
+      transaction: queuedCancelTx({ nonce: 7, confirmations: 2, confirmationsRequired: 2 }),
     })
 
     const policies = mergeGuardCancellations([inSigning, ready], [change])

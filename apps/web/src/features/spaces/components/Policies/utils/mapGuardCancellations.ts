@@ -8,8 +8,11 @@ import {
 import { changeOperationOf, changeRootOf, toAllowlistCancelId, type AllowlistCancelRow } from './allowlistCancel'
 import type { AllowlistRow } from './allowlistStatus'
 
-// When a change has several cancels queued, its cancel row shows the one closest to running on chain.
 const STATUS_RANK: Record<PendingGuardPoliciesCancellationDto['status'], number> = { ready: 1, 'in-signing': 0 }
+
+// When a change has several cancels queued, its cancel row shows the one that runs first: the lowest nonce, a signed one on a tie.
+const byExecutionOrder = (a: PendingGuardPoliciesCancellationDto, b: PendingGuardPoliciesCancellationDto): number =>
+  a.transaction.nonce - b.transaction.nonce || STATUS_RANK[b.status] - STATUS_RANK[a.status]
 
 const stops = (dto: PendingGuardPoliciesCancellationDto, change: AllowlistRow): boolean =>
   change.enforcement.via === 'guard' &&
@@ -52,7 +55,7 @@ export const mergeGuardCancellations = (
   policies: Policy[],
 ): Policy[] => {
   if (dtos.length === 0) return policies
-  const ranked = [...dtos].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status])
+  const ranked = [...dtos].sort(byExecutionOrder)
 
   return policies.flatMap((policy): Policy[] => {
     if (!isAllowlistPolicy(policy)) return [policy]
