@@ -144,7 +144,13 @@ export const getCallConfigurations = (
   const [arg] = decoded
   if (fragment.name === 'invalidateRoot') return undefined
   if (fragment.name !== 'requestConfiguration') return Array.from(arg, toPolicyConfiguration)
-  return requested && getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
+  if (!requested) return undefined
+  try {
+    return getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
+  } catch {
+    // A set that cannot be hashed is not the requested one
+    return undefined
+  }
 }
 
 /** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */

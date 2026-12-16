@@ -292,6 +292,12 @@ describe('getCallConfigurations', () => {
     expect(getCallConfigurations(request)).toBeUndefined()
   })
 
+  it('should return nothing, when the requested configurations cannot be hashed', () => {
+    const request = createRequestConfigurationTx(guardAddress, getConfigurationRoot(configurations))
+
+    expect(getCallConfigurations(request, [{ ...configurations[0], target: 'not an address' }])).toBeUndefined()
+  })
+
   it('should return nothing, when the call is not a configuring call', () => {
     expect(getCallConfigurations(createSetGuardTx(safeAddress, guardAddress))).toBeUndefined()
     expect(getCallConfigurations({ data: '0x' })).toBeUndefined()

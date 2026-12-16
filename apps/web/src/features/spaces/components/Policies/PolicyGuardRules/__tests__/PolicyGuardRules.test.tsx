@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
@@ -128,6 +128,45 @@ describe('PolicyGuardRules', () => {
     )
     fireEvent.click(screen.getByTestId('action-item'))
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['answers with a server error', () => HttpResponse.json({ message: 'Unavailable' }, { status: 503 })],
+    ['cannot be reached', () => HttpResponse.error()],
+    [
+      'answers with rules that are not configurations',
+      () => HttpResponse.json({ root: STORED_ROOT, configurations: [{ target: 'not an address' }] }),
+    ],
+  ])('lists the action and warns that the rules cannot be shown when CGW %s', async (_, respond) => {
+    server.use(
+      http.get(
+        `${GATEWAY_URL}/v1/spaces/${SPACE_ID}/chains/${CHAIN_ID}/safes/${SAFE}/policies/requests/${STORED_ROOT}`,
+        respond,
+      ),
+    )
+
+    renderRules(requestOf(STORED_ROOT))
+
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
+    expect(screen.getByTestId('action-item')).toBeInTheDocument()
+  })
+
+  it('lists the action without rules or a warning while CGW has not answered', async () => {
+    server.use(
+      http.get(
+        `${GATEWAY_URL}/v1/spaces/${SPACE_ID}/chains/${CHAIN_ID}/safes/${SAFE}/policies/requests/${STORED_ROOT}`,
+        async () => {
+          await delay('infinite')
+          return HttpResponse.json(null)
+        },
+      ),
+    )
+
+    renderRules(requestOf(STORED_ROOT))
+    fireEvent.click(await screen.findByTestId('action-item'))
+
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 
   it('lists the actions without a warning when the transaction is executed and CGW stores no rules for its root', async () => {
