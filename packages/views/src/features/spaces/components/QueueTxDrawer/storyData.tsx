@@ -213,7 +213,14 @@ export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE
     kind: TypeSectionKind.BATCH,
     summary: '12 actions',
     rows: [
-      { label: 'Via', value: { kind: 'party', party: { address: MULTISEND, name: 'MultiSendCallOnly' } } },
+      {
+        label: 'Call',
+        value: {
+          kind: 'code',
+          method: 'multiSend',
+          target: { address: MULTISEND, name: 'Safe: MultiSendCallOnly 1.4.1' },
+        },
+      },
       { label: 'Total value', value: { kind: 'text', text: '0.4 ETH' } },
     ],
     actions: { state: 'ready', items: batchActions },
