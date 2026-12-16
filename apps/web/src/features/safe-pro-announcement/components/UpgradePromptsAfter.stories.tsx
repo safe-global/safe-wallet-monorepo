@@ -207,13 +207,13 @@ const SafeShieldProChecks = () => (
 const TxNoteField = () => (
   <div className="flex w-full flex-col gap-2">
     <Typography variant="paragraph-small-bold" className="flex items-center gap-2 tracking-[0.1px]">
-      Workspace note
+      Transaction note
       <ProTag />
     </Typography>
     <InputGroup inputSize="hero">
       <InputGroupInput
         disabled
-        aria-label="Workspace note"
+        aria-label="Transaction note"
         placeholder="Tell your signers why this transaction exists"
         className="text-sm"
       />
@@ -314,7 +314,7 @@ const FullConfirmScreen = () => {
 }
 
 const TxNoteLocked = () => (
-  <Frame label="Workspace note in the transaction flow, Safe not in a Workspace">
+  <Frame label="Transaction note in the transaction flow, Safe not in a Workspace">
     <div className="w-[600px]">
       <TxNoteField />
     </div>
