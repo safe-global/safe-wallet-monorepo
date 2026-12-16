@@ -43,6 +43,30 @@ const findSignInTitle = () =>
     (h) => h.dataset.signInTitle !== undefined || h.textContent === SIGN_IN_TITLE,
   ) ?? null
 
+const hideSignInBanner = (column: HTMLElement) => {
+  const banner = column.firstElementChild as HTMLElement | null
+  if (banner && !banner.classList.contains('relative')) banner.style.display = 'none'
+}
+
+// One card: the pitch on the muted left half, the unchanged sign-in on the white right half.
+const restyleAsUpsellCard = (title: HTMLElement, row: HTMLElement) => {
+  title.dataset.signInTitle = ''
+  if (title.textContent !== UPSELL_TITLE) title.textContent = UPSELL_TITLE
+  const card = title.closest<HTMLElement>('.bg-card')
+  if (card) Object.assign(card.style, { boxShadow: 'none', background: 'transparent' })
+  Object.assign(row.style, {
+    width: 'fit-content',
+    margin: '24px auto 40px',
+    padding: '0',
+    gap: '0',
+    alignItems: 'stretch',
+    overflow: 'hidden',
+    background: 'var(--card)',
+    borderRadius: '24px',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)',
+  })
+}
+
 // The sign-in card is the live one, so the prototype restyles it in place instead of copying it.
 const useSignInLayout = (fromUpsell: boolean) => {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -53,25 +77,9 @@ const useSignInLayout = (fromUpsell: boolean) => {
       const title = findSignInTitle()
       const column = title?.closest<HTMLElement>('.max-w-116')
       if (!title || !column?.parentElement) return
-      const banner = column.firstElementChild as HTMLElement | null
-      if (banner && !banner.classList.contains('relative')) banner.style.display = 'none'
+      hideSignInBanner(column)
       if (!fromUpsell) return
-      title.dataset.signInTitle = ''
-      if (title.textContent !== UPSELL_TITLE) title.textContent = UPSELL_TITLE
-      const card = title.closest<HTMLElement>('.bg-card')
-      if (card) Object.assign(card.style, { boxShadow: 'none', background: 'transparent' })
-      // One card: the pitch on the muted left half, the unchanged sign-in on the white right half.
-      Object.assign(column.parentElement.style, {
-        width: 'fit-content',
-        margin: '24px auto 40px',
-        padding: '0',
-        gap: '0',
-        alignItems: 'stretch',
-        overflow: 'hidden',
-        background: 'var(--card)',
-        borderRadius: '24px',
-        boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)',
-      })
+      restyleAsUpsellCard(title, column.parentElement)
       if (column.previousElementSibling !== el) {
         column.before(el)
         setSlot(el)
