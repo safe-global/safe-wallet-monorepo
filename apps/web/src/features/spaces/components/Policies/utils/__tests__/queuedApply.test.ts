@@ -166,6 +166,23 @@ describe('toQueuedApply', () => {
     expect(apply).toEqual({ safeTxHash, nonce: 58, proposer })
   })
 
+  it('should, when a proposer of the Safe proposed the apply, give that proposer rather than the owner it acts for', () => {
+    const guardAddress = fakerChecksummedAddress()
+    const configurations = configurationsOf()
+    const delegate = fakerChecksummedAddress()
+    const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations), {
+      proposer: { value: fakerChecksummedAddress() },
+      proposedByDelegate: { value: delegate },
+    })
+
+    const apply = toQueuedApply(
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
+      details,
+    )
+
+    expect(apply).toEqual(expect.objectContaining({ proposer: delegate }))
+  })
+
   it('should, when the proposer of the apply is not known, leave it out', () => {
     const guardAddress = fakerChecksummedAddress()
     const configurations = configurationsOf()
