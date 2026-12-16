@@ -47,7 +47,7 @@ export type AllowlistActionsProps = {
   transactionLink?: string
   /** Opens the queued transaction's review; absent until the transaction has loaded. */
   onReviewTransaction?: () => void
-  /** The Workspace's plan does not include policies: no button starts a transaction, and a line asks for the upgrade. */
+  /** The Workspace's plan does not include policies: only Reject, which removes a queued transaction, starts one, and a line asks for the upgrade. */
   isLocked?: boolean
 }
 

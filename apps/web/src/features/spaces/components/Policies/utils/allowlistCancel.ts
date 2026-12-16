@@ -8,7 +8,7 @@ type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
 
 export type AllowlistCancelRow = PendingAllowlistPolicy & { step: 'cancel' }
 
-/** The row of the cancel queued for a change, beside the row of that change. */
+/** The id of the cancel row queued for a change, which sits beside the row of that change. */
 export const toAllowlistCancelId = (changeRowId: string): string => `${changeRowId}:cancel`
 
 export const isCancelRow = (policy: Policy): policy is AllowlistCancelRow =>
