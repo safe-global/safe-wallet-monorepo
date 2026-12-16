@@ -1339,6 +1339,20 @@ describe('Policies, after a signer of the Safe submits an allowlist transaction'
     },
   )
 
+  it('should, when an edit is submitted from the panel of a just activated allowlist, not confirm the allowlist again', async () => {
+    const live = liveAllowlist()
+    const { user, setTxFlow, refetchWith } = renderPolicies({ policies: [] })
+    refetchWith({ policies: [live] })
+    openPanelOf(ROW.inForce)
+    expect(screen.getByText('Your allowlist is now active')).toBeInTheDocument()
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Edit' }))
+    submitOpenedFlow(setTxFlow, { txId: txIdOf(live, randomHash()) })
+
+    openPanelOf(ROW.inForce)
+
+    expect(screen.queryByText('Your allowlist is now active')).not.toBeInTheDocument()
+  })
+
   it('should, when the setup of an allowlist is submitted, open the panel of the setup once the table lists it', async () => {
     mockIsAllowlistAvailable = true
     mockUseWallet.mockReturnValue(null)
