@@ -21,7 +21,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Plans/TrialPlanParts'
 import { trialFeaturesOf, trialSizes } from './planTiers'
 import SelectAccountsStep from './SelectAccountsStep'
-import { InfoTip } from './PlanStatusCard'
+import { InfoTip } from '@safe-global/views/features/spaces/components/Plans/InfoTip'
 import type { SafeRef } from '@safe-global/views/features/spaces/components/Plans/types'
 
 // The CGW grants the 60-day grace only to Workspaces that predate enforcement; anything else is a new Workspace.

@@ -31,6 +31,17 @@ const toItems = (fields: QueueTxDataField[], renderParty: RenderParty, renderHex
     ),
   }))
 
+const toHashItems = (hashes: QueueTxDataField[], renderCopy?: RenderCopy) =>
+  hashes.map(({ label, value }) => ({
+    label,
+    content: (
+      <span className="flex items-center justify-end gap-1">
+        <span className="min-w-0 break-all text-right font-mono text-xs">{truncateHex(value)}</span>
+        {renderCopy && <span className="shrink-0">{renderCopy(value)}</span>}
+      </span>
+    ),
+  }))
+
 const TechnicalContent = ({
   technical,
   renderParty,
@@ -72,7 +83,7 @@ const TechnicalContent = ({
         <DrawerList mobileStack items={toItems(technical.data, renderParty, renderHexData)} />
       </TabsContent>
       <TabsContent value="hashes">
-        <DrawerList mobileStack items={toItems(technical.hashes, renderParty)} />
+        <DrawerList mobileStack items={toHashItems(technical.hashes, renderCopy)} />
       </TabsContent>
       <TabsContent value="json">
         <div className="flex flex-col rounded-lg bg-muted p-3">
@@ -96,7 +107,7 @@ const TransactionDataSection = ({
   renderParty: RenderParty
   /** Without it, hex data shows shortened */
   renderHexData?: RenderHexData
-  /** The copy control for the JSON view; without it the JSON has none */
+  /** The copy control for the JSON view and each hash; without it they have none */
   renderCopy?: RenderCopy
 }): ReactElement => {
   const section = useSectionOpen(sections)

@@ -25,7 +25,6 @@ import { useCurrentSpaceId } from '../../../public/hooks/useCurrentSpaceId'
 import { SPACE_REFRESH_OPTIONS } from '../../../hooks/refreshOptions'
 import { mapActivePolicies, type NativeTokenResolver } from '../utils/mapActivePolicies'
 import { getPendingTxId, mapPendingPolicies } from '../utils/mapPendingPolicies'
-import { toPolicyToken } from '../utils/toPolicyToken'
 import { mergeDelayedGuardRequests } from '../utils/mapDelayedGuardRequests'
 import { mapImmediateGuardPolicies } from '../utils/mapImmediateGuardPolicies'
 import { mergeGuardRemovals } from '../utils/mapGuardRemovals'
@@ -209,32 +208,19 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   }, [pendingDtos, immediateDtos, delayedDtos, guardInstallationDtos])
 
   const activeRows = useMemo(() => toActiveRows(dtos, chains), [dtos, chains])
-  const resolveGuardToken = useMemo(() => {
+  const resolveNativeToken = useMemo(() => {
     const resolveNative = toNativeTokenResolver(chains)
-    const erc20Tokens = new Map(
-      dtos.flatMap((dto) =>
-        dto.type === 'erc20-transfer' && 'tokenAddress' in dto.data
-          ? [
-              [
-                `${dto.safe.chainId}:${dto.data.tokenAddress.toLowerCase()}`,
-                toPolicyToken(dto.data.tokenAddress, dto.data.tokenMetadata),
-              ] as const,
-            ]
-          : [],
-      ),
-    )
-    // A token the active policies never named has no metadata, so its address stands in for the symbol.
-    return (chainId: string, address: string) =>
-      (address === ZERO_ADDRESS ? resolveNative(chainId) : erc20Tokens.get(`${chainId}:${address.toLowerCase()}`)) ?? {
-        address,
-        symbol: shortenAddress(address),
+    return (chainId: string) =>
+      resolveNative(chainId) ?? {
+        address: ZERO_ADDRESS,
+        symbol: shortenAddress(ZERO_ADDRESS),
         decimals: 18,
         logoUri: null,
       }
-  }, [chains, dtos])
+  }, [chains])
   const delayed = useMemo(
-    () => mergeDelayedGuardRequests(delayedDtos, activeRows, resolveGuardToken),
-    [delayedDtos, activeRows, resolveGuardToken],
+    () => mergeDelayedGuardRequests(delayedDtos, activeRows, resolveNativeToken),
+    [delayedDtos, activeRows, resolveNativeToken],
   )
   const allowlistRows = useMemo(
     () => mergeGuardRemovals(guardInstallationDtos, delayed.policies),
@@ -243,10 +229,10 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   const setupRows = useMemo(
     () =>
       immediateDtos.flatMap((dto) => {
-        const row = mapImmediateGuardPolicies(dto, (address) => resolveGuardToken(dto.safe.chainId, address))
+        const row = mapImmediateGuardPolicies(dto, resolveNativeToken(dto.safe.chainId))
         return row ? [row] : []
       }),
-    [immediateDtos, resolveGuardToken],
+    [immediateDtos, resolveNativeToken],
   )
   const pendingRows = useMemo(() => mapPendingPolicies(pendingDtos, activeRows), [pendingDtos, activeRows])
   const listed = useMemo(

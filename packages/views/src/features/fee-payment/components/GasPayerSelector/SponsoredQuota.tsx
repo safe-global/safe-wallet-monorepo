@@ -15,6 +15,15 @@ export const SponsoredQuota = ({ left, resetsAt }: { left: number; resetsAt?: st
   </div>
 )
 
+export const TrialSponsoringNotice = (): ReactElement => (
+  <div className="flex flex-col gap-0.5 px-4 py-2" data-testid="trial-sponsoring-notice">
+    <Typography variant="paragraph-small">Sponsored transactions start with your paid plan</Typography>
+    <Typography variant="paragraph-small" color="muted">
+      Pay the gas with your connected wallet instead.
+    </Typography>
+  </div>
+)
+
 /** A gas campaign's sponsored transactions left in the Fees card footer. */
 export const CampaignQuota = ({ left, limit }: { left: number; limit: number }): ReactElement => (
   <div className="flex items-center justify-between gap-3 px-4 py-2" data-testid="campaign-quota">
