@@ -52,7 +52,7 @@ describe('TransactionDataSection', () => {
     )
   })
 
-  it('leaves the Data view without copy controls', () => {
+  it('keeps the hash and JSON copy controls out of the Data view', () => {
     renderWithUserEvent(
       <TransactionDataSection
         technical={technical}
