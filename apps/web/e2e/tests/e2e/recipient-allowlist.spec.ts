@@ -4,10 +4,11 @@ import { balanceOf, tokenBalanceOf } from '../../src/chain/balances'
 import {
   RECIPIENT_PERMISSION,
   expireConfigurationRequest,
-  mineBlockAt,
   readConfigurationRequest,
   readGuardSlots,
-  readRecipientPermission,
+  readUsdcPermission,
+  skipDelayUntil,
+  waitForConfigurationRequest,
 } from '../../src/chain/policy-guard'
 import { test, expect } from '../../src/fixtures/journey.fixture'
 import { HomePage } from '../../src/pages/home.page'
@@ -18,35 +19,43 @@ import { SendTokensPage } from '../../src/pages/send-tokens.page'
 import { TxQueuePage } from '../../src/pages/tx-queue.page'
 import { TxReviewPage } from '../../src/pages/tx-review.page'
 import {
-  ERC20_TRANSFER_POLICY,
   POLICY_GUARD,
+  POLICY_SAFE_USDC_BALANCE,
   changeRootOf,
-  installPolicyEngine,
   registerAllowlist,
   registerAppliedRemoval,
   removalRootOf,
   seedAllowlist,
+  seedPolicySafe,
 } from '../../src/seed/policy-guard'
-import { seedQueuedTransfer, seedSafe } from '../../src/seed/safe'
+import { seedQueuedTransfer } from '../../src/seed/safe'
 import { short } from '../../environment/scenarios/chain.mjs'
-import { SEPOLIA_USDC, seedTokenBalance, waitForNativeBalance } from '../../src/seed/tokens'
+import { SEPOLIA_USDC } from '../../src/seed/tokens'
 import { seedBusinessWorkspace } from '../../src/seed/workspace'
 
 const SAFE_NAME = 'Treasury'
-const USDC_BALANCE = '10'
 const USDC_TRANSFER = '1'
 const ETH_TRANSFER = '0.001'
 const CGW_POLICY_CACHE_TIMEOUT_MS = 90_000
+const FIRST_SETUP_CALLS = [/configureImmediately/, /setGuard/, /setModuleGuard/, /setFallbackHandler/]
+const REQUEST_CALLS = [/requestConfiguration/]
+const APPLY_CALLS = [/applyConfiguration/]
+const REMOVE_GUARD_CALLS = [/setGuard/, /setModuleGuard/, /setFallbackHandler/]
+// A removal revokes and deletes the token rule, then allows setGuard, setModuleGuard and setFallbackHandler
+const REMOVAL_RULES = [
+  /Rule 1 of 5.*Token withdraw allowlist.*Removed recipients/,
+  /Rule 2 of 5.*None, the rule is deleted/,
+  /Rule 3 of 5.*Always allowed.*0xe19a9dd9/,
+  /Rule 4 of 5.*Always allowed.*0xe068df37/,
+  /Rule 5 of 5.*Always allowed.*0xf08a0323/,
+]
 
 test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
   test('should enforce the allowlist on the Safe when an owner sets it up', async ({ safePage, journey }) => {
     test.slow()
     const { env } = journey
     const recipient = Wallet.createRandom().address
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
 
     const policies = new PoliciesPage(safePage)
@@ -60,13 +69,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.addRecipient(SEPOLIA_USDC.symbol, recipient)
     await allowlist.nextButton.click()
 
-    await expect(allowlist.setupCalls).toHaveText([
-      /configureImmediately/,
-      /setGuard/,
-      /setModuleGuard/,
-      /setFallbackHandler/,
-    ])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(FIRST_SETUP_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.signAndExecute()
     await review.finishButton.click()
@@ -83,15 +87,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect
       .poll(() => readGuardSlots(env, safe.address))
       .toEqual({ transactionGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD })
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readUsdcPermission(env, safe.address, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
     await registerAllowlist(safe, { allowlist: { token: SEPOLIA_USDC.address, recipients: [recipient] } })
     await expect(allowlist.row(safe.address), 'The Policies page does not show the allowlist as active').toContainText(
@@ -113,10 +109,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     test.slow()
     const { env } = journey
     const recipient = Wallet.createRandom().address
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2 })
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
 
     const policies = new PoliciesPage(safePage)
@@ -130,13 +123,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.addRecipient(SEPOLIA_USDC.symbol, recipient)
     await allowlist.nextButton.click()
 
-    await expect(allowlist.setupCalls).toHaveText([
-      /configureImmediately/,
-      /setGuard/,
-      /setModuleGuard/,
-      /setFallbackHandler/,
-    ])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(FIRST_SETUP_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.sign()
     await expect(
@@ -148,13 +136,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.openPanel(safe.address, 'setup')
     await expect(allowlist.panel).toContainText('1 of 2 signatures')
     await allowlist.reviewTransactionButton.click()
-    await expect(allowlist.setupCalls).toHaveText([
-      /configureImmediately/,
-      /setGuard/,
-      /setModuleGuard/,
-      /setFallbackHandler/,
-    ])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(FIRST_SETUP_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.continueAndExecute()
     await review.waitForExecution()
@@ -171,15 +154,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect
       .poll(() => readGuardSlots(env, safe.address))
       .toEqual({ transactionGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD })
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readUsdcPermission(env, safe.address, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
     await registerAllowlist(safe, { allowlist: { token: SEPOLIA_USDC.address, recipients: [recipient] } })
     await expect(allowlist.row(safe.address), 'The Policies page does not show the allowlist as active').toContainText(
@@ -203,10 +178,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const added = Wallet.createRandom().address
     const inForce = { token: SEPOLIA_USDC.address, recipients: [current] }
     const changed = { token: SEPOLIA_USDC.address, recipients: [current, added] }
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
     await seedAllowlist(journey, safe, inForce)
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
 
@@ -221,8 +193,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.allowChip(SEPOLIA_USDC.symbol)).toHaveAttribute('aria-pressed', 'true')
     await allowlist.addRecipient(SEPOLIA_USDC.symbol, added)
     await allowlist.nextButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/requestConfiguration/])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.signAndExecute()
     await review.finishButton.click()
@@ -233,8 +205,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
 
     const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added] })
     const request = { guard: POLICY_GUARD, safe: safe.address, root }
-    await expect.poll(() => readConfigurationRequest(env, request)).toBeGreaterThan(0)
-    const readyAt = await readConfigurationRequest(env, request)
+    const readyAt = await waitForConfigurationRequest(env, request)
     await registerAllowlist(safe, { allowlist: inForce, roots: [{ root: request.root, readyAt, status: 'PENDING' }] })
 
     await expect(
@@ -245,31 +216,22 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
-    await mineBlockAt(env, readyAt)
-    await safePage.clock.setSystemTime(new Date((readyAt + 1) * 1000))
+    await skipDelayUntil(env, safePage, readyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()
     await expect(allowlist.disabledPanelAction).toHaveCount(0)
 
     await allowlist.reviewTransactionButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/applyConfiguration/])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     // CGW's clock is behind the mined block, so it never lists this fully signed apply as queued
     await review.signAndExecute()
     await review.finishButton.click()
 
     await expect.poll(() => readConfigurationRequest(env, request)).toBe(0)
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient: added,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readUsdcPermission(env, safe.address, added)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
     await registerAllowlist(safe, { allowlist: changed, roots: [{ root: request.root, readyAt, status: 'APPLIED' }] })
     await expect(allowlist.panelStatus, 'The panel does not show the applied allowlist as active').toContainText(
@@ -294,10 +256,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const added = Wallet.createRandom().address
     const inForce = { token: SEPOLIA_USDC.address, recipients: [current] }
     const changed = { token: SEPOLIA_USDC.address, recipients: [current, added] }
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2 })
     await seedAllowlist(journey, safe, inForce, { cosigners: ['bob'] })
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
 
@@ -312,8 +271,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.allowChip(SEPOLIA_USDC.symbol)).toHaveAttribute('aria-pressed', 'true')
     await allowlist.addRecipient(SEPOLIA_USDC.symbol, added)
     await allowlist.nextButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/requestConfiguration/])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.sign()
     await expect(
@@ -325,8 +284,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.panel).toContainText('1 of 2 signatures')
     await allowlist.reviewTransactionButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/requestConfiguration/])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.continueAndExecute()
     await review.waitForExecution()
@@ -342,8 +301,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
 
     const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added] })
     const request = { guard: POLICY_GUARD, safe: safe.address, root }
-    await expect.poll(() => readConfigurationRequest(env, request)).toBeGreaterThan(0)
-    const readyAt = await readConfigurationRequest(env, request)
+    const readyAt = await waitForConfigurationRequest(env, request)
     await registerAllowlist(safe, { allowlist: inForce, roots: [{ root: request.root, readyAt, status: 'PENDING' }] })
 
     await expect(
@@ -355,16 +313,15 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
-    await mineBlockAt(env, readyAt)
-    await safePage.clock.setSystemTime(new Date((readyAt + 1) * 1000))
+    await skipDelayUntil(env, safePage, readyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()
     await expect(allowlist.disabledPanelAction).toHaveCount(0)
 
     await allowlist.reviewTransactionButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/applyConfiguration/])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.sign()
     await expect(allowlist.panel, 'The panel does not show the apply that the first owner signed').toContainText(
@@ -375,8 +332,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.panel).toContainText('1 of 2 signatures')
     await allowlist.reviewTransactionButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/applyConfiguration/])
-    await allowlist.setupCalls.first().click()
+    await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
+    await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.continueAndExecute()
     await review.waitForExecution()
@@ -386,15 +343,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     )
 
     await expect.poll(() => readConfigurationRequest(env, request)).toBe(0)
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient: added,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readUsdcPermission(env, safe.address, added)).toBe(RECIPIENT_PERMISSION.ALWAYS)
 
     await registerAllowlist(safe, { allowlist: changed, roots: [{ root: request.root, readyAt, status: 'APPLIED' }] })
     await expect(allowlist.panelStatus, 'The panel does not show the applied allowlist as active').toContainText(
@@ -416,14 +365,10 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     test.slow()
     const { env } = journey
     const allowed = journey.newAddress()
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
     await seedAllowlist(journey, safe, { token: SEPOLIA_USDC.address, recipients: [allowed] })
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
     const notListed = journey.newAddress()
-    const seeded = parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals)
     const sent = parseUnits(USDC_TRANSFER, SEPOLIA_USDC.decimals)
 
     const sendTokens = new SendTokensPage(safePage)
@@ -464,7 +409,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     expect(
       await tokenBalanceOf(env, { token: SEPOLIA_USDC.address, holder: safe.address }),
       'The Safe did not keep the tokens of the refused transfer',
-    ).toBe(seeded - sent)
+    ).toBe(POLICY_SAFE_USDC_BALANCE - sent)
   })
 
   test('should, when an owner requests the removal, applies it after the delay and removes the guard, leave the Safe without a guard and the Workspace without a policy', async ({
@@ -475,10 +420,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const { env } = journey
     const recipient = Wallet.createRandom().address
     const inForce = { token: SEPOLIA_USDC.address, recipients: [recipient] }
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
     await seedAllowlist(journey, safe, inForce)
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
     const removal = { guard: POLICY_GUARD, safe: safe.address, root: removalRootOf(safe.address, inForce) }
@@ -489,7 +431,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await policies.goto(workspaceId)
     await allowlist.openPanel(safe.address)
     await allowlist.removeButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/requestConfiguration/])
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
     await expect(
@@ -502,10 +444,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       'The Policies page does not show the executed removal request as processing',
     ).toContainText('Processing')
 
-    await expect
-      .poll(() => readConfigurationRequest(env, removal), { message: 'The guard holds no request of the removal' })
-      .toBeGreaterThan(0)
-    const readyAt = await readConfigurationRequest(env, removal)
+    const readyAt = await waitForConfigurationRequest(env, removal)
 
     await registerAllowlist(safe, { allowlist: inForce, roots: [{ root: removal.root, readyAt, status: 'PENDING' }] })
     await expect(
@@ -516,21 +455,13 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
-    await mineBlockAt(env, readyAt)
-    await safePage.clock.setSystemTime(new Date((readyAt + 1) * 1000))
+    await skipDelayUntil(env, safePage, readyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'removal')
     await allowlist.reviewTransactionButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/applyConfiguration/])
-    await allowlist.setupCalls.first().click()
-    // A removal revokes and deletes the token rule, then allows setGuard, setModuleGuard and setFallbackHandler
-    await expect(allowlist.rules).toHaveText([
-      /Rule 1 of 5.*Token withdraw allowlist.*Removed recipients/,
-      /Rule 2 of 5.*None, the rule is deleted/,
-      /Rule 3 of 5.*Always allowed.*0xe19a9dd9/,
-      /Rule 4 of 5.*Always allowed.*0xe068df37/,
-      /Rule 5 of 5.*Always allowed.*0xf08a0323/,
-    ])
+    await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
+    await allowlist.showRules()
+    await expect(allowlist.rules).toHaveText(REMOVAL_RULES)
     // Rests on the rules, so that the video shows what the owner signs
     await allowlist.rules.first().hover()
     await allowlist.rules.last().hover()
@@ -541,15 +472,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect
       .poll(() => readConfigurationRequest(env, removal), { message: 'The guard did not apply the removal' })
       .toBe(0)
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.NONE)
+    expect(await readUsdcPermission(env, safe.address, recipient)).toBe(RECIPIENT_PERMISSION.NONE)
 
     await registerAppliedRemoval(safe, { roots: [{ root: removal.root, readyAt, status: 'APPLIED' }] })
     await expect(
@@ -559,7 +482,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.panel).toContainText("this Safe account can't send anything")
 
     await allowlist.removeGuardButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/setGuard/, /setModuleGuard/, /setFallbackHandler/])
+    await expect(allowlist.setupCalls).toHaveText(REMOVE_GUARD_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
 
@@ -583,10 +506,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const current = Wallet.createRandom().address
     const added = Wallet.createRandom().address
     const inForce = { token: SEPOLIA_USDC.address, recipients: [current] }
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
     await seedAllowlist(journey, safe, inForce)
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
     const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added] })
@@ -602,16 +522,14 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.allowChip(SEPOLIA_USDC.symbol)).toHaveAttribute('aria-pressed', 'true')
     await allowlist.addRecipient(SEPOLIA_USDC.symbol, added)
     await allowlist.nextButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/requestConfiguration/])
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
     await expect(
       allowlist.changeRows(safe.address),
       'The Policies page does not show the executed request as processing',
     ).toContainText('Processing')
-    await expect
-      .poll(() => readConfigurationRequest(env, request), { message: 'The guard holds no request of the edit' })
-      .toBeGreaterThan(0)
+    await waitForConfigurationRequest(env, request)
 
     const readyAt = await expireConfigurationRequest(env, request)
     await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt, status: 'PENDING' }] })
@@ -625,24 +543,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.panel).toContainText('The current rules stay in place.')
     await expect(allowlist.discardButton).toBeEnabled()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient: added,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.NONE)
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient: current,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readUsdcPermission(env, safe.address, added)).toBe(RECIPIENT_PERMISSION.NONE)
+    expect(await readUsdcPermission(env, safe.address, current)).toBe(RECIPIENT_PERMISSION.ALWAYS)
   })
 
   test('should, when a requested removal is not applied before it expires, show it as expired and keep the allowlist active', async ({
@@ -653,10 +555,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const { env } = journey
     const recipient = Wallet.createRandom().address
     const inForce = { token: SEPOLIA_USDC.address, recipients: [recipient] }
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
     await seedAllowlist(journey, safe, inForce)
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
     const removal = { guard: POLICY_GUARD, safe: safe.address, root: removalRootOf(safe.address, inForce) }
@@ -667,7 +566,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await policies.goto(workspaceId)
     await allowlist.openPanel(safe.address)
     await allowlist.removeButton.click()
-    await expect(allowlist.setupCalls).toHaveText([/requestConfiguration/])
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
     await expect(
@@ -679,9 +578,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       allowlist.changeRows(safe.address),
       'The Policies page does not show the executed removal request as processing',
     ).toContainText('Processing')
-    await expect
-      .poll(() => readConfigurationRequest(env, removal), { message: 'The guard holds no request of the removal' })
-      .toBeGreaterThan(0)
+    await waitForConfigurationRequest(env, removal)
 
     const readyAt = await expireConfigurationRequest(env, removal)
     await registerAllowlist(safe, { allowlist: inForce, roots: [{ root: removal.root, readyAt, status: 'PENDING' }] })
@@ -699,15 +596,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       transactionGuard: POLICY_GUARD,
       moduleGuard: POLICY_GUARD,
     })
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readUsdcPermission(env, safe.address, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
   })
 
   test('should, when a transfer with a lower nonce is in the queue, keep the fully signed setup from being executed until the transfer is executed', async ({
@@ -718,10 +607,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     test.slow()
     const { env } = journey
     const recipient = Wallet.createRandom().address
-    await installPolicyEngine(env)
-    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1, safeVersion: '1.5.0' })
-    await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: parseUnits(USDC_BALANCE, SEPOLIA_USDC.decimals) })
-    await waitForNativeBalance(safe)
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
     const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
     const payee = journey.newAddress()
     await seedQueuedTransfer(safe, { nonce: 0, recipient: payee, amount: ETH_TRANSFER })
@@ -736,12 +622,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.pickToken(SEPOLIA_USDC.symbol)
     await allowlist.addRecipient(SEPOLIA_USDC.symbol, recipient)
     await allowlist.nextButton.click()
-    await expect(allowlist.setupCalls).toHaveText([
-      /configureImmediately/,
-      /setGuard/,
-      /setModuleGuard/,
-      /setFallbackHandler/,
-    ])
+    await expect(allowlist.setupCalls).toHaveText(FIRST_SETUP_CALLS)
     await review.sign()
     await expect(allowlist.changeRows(safe.address), 'The Policies page does not list the signed setup').toContainText(
       'Ready to execute',
@@ -789,14 +670,6 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect
       .poll(() => readGuardSlots(env, safe.address), { message: 'The setup did not install the guard' })
       .toEqual({ transactionGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD })
-    expect(
-      await readRecipientPermission(env, {
-        policy: ERC20_TRANSFER_POLICY,
-        guard: POLICY_GUARD,
-        safe: safe.address,
-        token: SEPOLIA_USDC.address,
-        recipient,
-      }),
-    ).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readUsdcPermission(env, safe.address, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
   })
 })

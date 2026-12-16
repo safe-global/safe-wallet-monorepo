@@ -1,5 +1,9 @@
+import type { Page } from '@playwright/test'
 import { AbiCoder, Contract, getAddress, keccak256, toBeHex, zeroPadValue } from 'ethers'
 import type { JourneyEnvironment } from '../fixtures/journey.fixture'
+import { expect } from '../fixtures/test.fixture'
+import { ERC20_TRANSFER_POLICY, POLICY_GUARD } from '../seed/policy-guard'
+import { SEPOLIA_USDC } from '../seed/tokens'
 import { readChain } from './local-provider'
 
 // keccak256("guard_manager.guard.address") and keccak256("module_manager.module_guard.address") of Safe v1.5.0
@@ -17,6 +21,8 @@ const ERC20_TRANSFER_POLICY_ABI = [
 ]
 
 export type GuardSlots = { transactionGuard: string; moduleGuard: string }
+
+type ConfigurationRequest = { guard: string; safe: string; root: string }
 
 /** ERC20TransferPolicy's `Permission` enum */
 export const RECIPIENT_PERMISSION = { NONE: 0, ONCE: 1, ALWAYS: 2 } as const
@@ -37,7 +43,7 @@ export function readGuardSlots(env: JourneyEnvironment, safe: string): Promise<G
 /** In unix seconds; zero when `root` was never requested, or once it is applied or invalidated. */
 export function readConfigurationRequest(
   env: JourneyEnvironment,
-  { guard, safe, root }: { guard: string; safe: string; root: string },
+  { guard, safe, root }: ConfigurationRequest,
 ): Promise<number> {
   return readChain(env, async (provider) => {
     const readyAt: bigint = await new Contract(guard, GUARD_ABI, provider).getFunction('rootConfigured')(safe, root)
@@ -45,10 +51,21 @@ export function readConfigurationRequest(
   })
 }
 
+/** Waits until the guard holds the request of `root`; returns its ready time. */
+export async function waitForConfigurationRequest(
+  env: JourneyEnvironment,
+  request: ConfigurationRequest,
+): Promise<number> {
+  await expect
+    .poll(() => readConfigurationRequest(env, request), { message: `The guard holds no request of ${request.root}` })
+    .toBeGreaterThan(0)
+  return readConfigurationRequest(env, request)
+}
+
 /** Dates the request of `root` back until it expired an hour ago, as every worker shares the fork's clock; returns its ready time. */
 export function expireConfigurationRequest(
   env: JourneyEnvironment,
-  { guard, safe, root }: { guard: string; safe: string; root: string },
+  { guard, safe, root }: ConfigurationRequest,
 ): Promise<number> {
   return readChain(env, async (provider) => {
     const contract = new Contract(guard, GUARD_ABI, provider)
@@ -67,7 +84,7 @@ export function expireConfigurationRequest(
 }
 
 /** What the guard's ERC20TransferPolicy lets the Safe do when it sends `token` to `recipient`. */
-export function readRecipientPermission(
+function readRecipientPermission(
   env: JourneyEnvironment,
   {
     policy,
@@ -84,12 +101,29 @@ export function readRecipientPermission(
   })
 }
 
+/** What the guard's ERC20TransferPolicy lets the Safe do when it sends USDC to `recipient`. */
+export function readUsdcPermission(env: JourneyEnvironment, safe: string, recipient: string): Promise<number> {
+  return readRecipientPermission(env, {
+    policy: ERC20_TRANSFER_POLICY,
+    guard: POLICY_GUARD,
+    token: SEPOLIA_USDC.address,
+    safe,
+    recipient,
+  })
+}
+
 /** Every worker shares the fork, so this only ever moves its clock forward. */
-export function mineBlockAt(env: JourneyEnvironment, timestamp: number): Promise<void> {
+function mineBlockAt(env: JourneyEnvironment, timestamp: number): Promise<void> {
   return readChain(env, async (provider) => {
     const latest = await provider.getBlock('latest')
     if (latest && latest.timestamp >= timestamp) return
     await provider.send('evm_setNextBlockTimestamp', [timestamp])
     await provider.send('evm_mine', [])
   })
+}
+
+/** Ends the guard's delay on the fork and in the app: mines a block at `readyAt` and sets the page's clock past it. */
+export async function skipDelayUntil(env: JourneyEnvironment, page: Page, readyAt: number): Promise<void> {
+  await mineBlockAt(env, readyAt)
+  await page.clock.setSystemTime(new Date((readyAt + 1) * 1000))
 }

@@ -1,6 +1,6 @@
 // The policy engine postdates the fork block and the indexer mock reads no chain, so journeys install and register both
 import { readFileSync } from 'node:fs'
-import { AbiCoder, Interface, ZeroAddress, getAddress, keccak256 } from 'ethers'
+import { AbiCoder, FunctionFragment, Interface, ZeroAddress, getAddress, keccak256, parseUnits } from 'ethers'
 import { getMultiSendCallOnlyDeployments, getTokenCallbackHandlerDeployment } from '@safe-global/safe-deployments'
 import { POLICY_CONFIGURATION_TUPLE } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import { registerGuardPolicies } from '../../environment/scenarios/policy-indexer.mjs'
@@ -8,7 +8,8 @@ import { executeTransaction, openSafe } from '../../environment/scenarios/safe.m
 import { readChain } from '../chain/local-provider'
 import { CHAIN_IDS } from '../data/constants'
 import type { Journey, JourneyEnvironment, OwnerName } from '../fixtures/journey.fixture'
-import type { SeededSafe } from './safe'
+import { seedSafe, type SeededSafe } from './safe'
+import { SEPOLIA_USDC, seedTokenBalance, waitForNativeBalance } from './tokens'
 
 type ContractName =
   'SafePolicyGuard' | 'ERC20TransferPolicy' | 'ERC20ApprovePolicy' | 'AllowPolicy' | 'DenyPolicy' | 'MultiSendPolicy'
@@ -40,31 +41,28 @@ const REJECT_SELECTOR = '0x00000000'
 const FALLBACK_SELECTOR = REJECT_SELECTOR
 const MULTI_SEND_SELECTOR = '0x8d80ff0a'
 /** `setGuard`, `setModuleGuard` and `setFallbackHandler` of the Safe, in the wallet's order */
-const SAFE_SETTER_SELECTORS = ['0xe19a9dd9', '0xe068df37', '0xf08a0323']
+const SAFE_SETTERS = [
+  FunctionFragment.from('function setGuard(address guard)'),
+  FunctionFragment.from('function setModuleGuard(address moduleGuard)'),
+  FunctionFragment.from('function setFallbackHandler(address handler)'),
+]
+const SAFE_SETTER_SELECTORS = SAFE_SETTERS.map((setter) => setter.selector)
 const CALL = 0
 const DELEGATE_CALL = 1
 const PERMISSION_NONE = 0
 const PERMISSION_ALWAYS = 2
 const guardInterface = new Interface([`function configureImmediately(${POLICY_CONFIGURATION_TUPLE}[] configurations)`])
-const safeInterface = new Interface([
-  'function setGuard(address guard)',
-  'function setModuleGuard(address moduleGuard)',
-  'function setFallbackHandler(address handler)',
-])
+const safeInterface = new Interface(SAFE_SETTERS)
+
+const multiSendCallOnly = getMultiSendCallOnlyDeployments({ version: '1.5.0', network: CHAIN_IDS.sepolia })
+  ?.networkAddresses[CHAIN_IDS.sepolia]
+if (!multiSendCallOnly) throw new Error('No MultiSendCallOnly 1.5.0 deployment on Sepolia')
 
 /** The MultiSendCallOnly of Safe 1.5.0 on Sepolia, the only one the wallet's first setup binds */
-const MULTI_SEND_CALL_ONLY = [
-  ...new Set(
-    ['1.5.0']
-      .flatMap(
-        (version) =>
-          getMultiSendCallOnlyDeployments({ version, network: CHAIN_IDS.sepolia })?.networkAddresses[
-            CHAIN_IDS.sepolia
-          ] ?? [],
-      )
-      .map((address) => getAddress(address)),
-  ),
-]
+const MULTI_SEND_CALL_ONLY = [multiSendCallOnly].flat().map((address) => getAddress(address))
+
+/** The USDC that `seedPolicySafe` sends to the Safe */
+export const POLICY_SAFE_USDC_BALANCE = parseUnits('10', SEPOLIA_USDC.decimals)
 
 export type TokenAllowlist = { token: string; recipients: string[] }
 
@@ -141,13 +139,25 @@ export function removalRootOf(safe: string, allowlist: TokenAllowlist): string {
 }
 
 /** Writes the guard and policy code on the fork where it is missing; parallel workers write the same code. */
-export async function installPolicyEngine(env: JourneyEnvironment): Promise<void> {
+async function installPolicyEngine(env: JourneyEnvironment): Promise<void> {
   await readChain(env, async (provider) => {
     for (const { address, code } of fixture.contracts) {
       if ((await provider.getCode(address)) === code) continue
       await provider.send('anvil_setCode', [address, code])
     }
   })
+}
+
+/** A Safe 1.5.0 with USDC and ETH, on a fork that has the guard and its policies */
+export async function seedPolicySafe(
+  journey: Journey,
+  { owners, threshold }: { owners: OwnerName[]; threshold: number },
+): Promise<SeededSafe> {
+  await installPolicyEngine(journey.env)
+  const safe = await seedSafe(journey, { owners, threshold, safeVersion: '1.5.0' })
+  await seedTokenBalance(safe, { token: SEPOLIA_USDC, amount: POLICY_SAFE_USDC_BALANCE })
+  await waitForNativeBalance(safe)
+  return safe
 }
 
 /** The wallet's first setup in one Safe transaction; `cosigners` sign before the context signer executes it. */

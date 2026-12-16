@@ -118,6 +118,11 @@ export class RecipientAllowlistPage {
     await search.press('Escape')
   }
 
+  /** Expands the configuring call, the first of the review, so that it lists its rules */
+  async showRules(): Promise<void> {
+    await this.setupCalls.first().click()
+  }
+
   /** The rows of the Safe's allowlist, found by the Safe's short address that they show */
   private rowsOf(safeAddress: string): Locator {
     return this.page
