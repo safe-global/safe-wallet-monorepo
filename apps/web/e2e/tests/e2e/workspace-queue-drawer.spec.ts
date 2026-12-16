@@ -33,7 +33,7 @@ test.describe('Workspace queue drawer', { tag: '@e2e' }, () => {
     await expect(drawer.signButton).toBeEnabled()
   })
 
-  test('should update the signature count in the drawer and on the row of a transfer that a second signer signs from the drawer', async ({
+  test('should close the drawer for the review, and show the new signature in the reopened drawer and on the row, when a second signer signs from the drawer', async ({
     safePage,
     safeApiClient,
     journey,
@@ -52,7 +52,11 @@ test.describe('Workspace queue drawer', { tag: '@e2e' }, () => {
     await drawer.signButton.click()
     await review.sign()
 
+    await expect(drawer.drawer).toBeHidden()
     await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([2])
+
+    await drawer.openFrom(queue.row(0))
+
     await expect(drawer.signatures).toContainText('2/3')
     await expect(queue.signatures(queue.row(0))).toHaveAccessibleName('Waiting on others. 2 of 3 signatures')
   })
@@ -110,6 +114,7 @@ test.describe('Workspace queue drawer', { tag: '@e2e' }, () => {
     await expect(drawer.dataTab('Hashes')).toBeVisible()
     await expect(drawer.dataTab('JSON')).toBeVisible()
 
+    await safePage.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await drawer.copyHash('safeTxHash')
 
     await expect.poll(() => drawer.clipboardText()).toBe(safeTxHash)

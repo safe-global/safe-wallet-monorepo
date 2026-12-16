@@ -56,7 +56,6 @@ export class WorkspaceQueueDrawerPage {
 
   /** In the Hashes tab, copy the hash labelled `label`, e.g. "safeTxHash", to the clipboard */
   async copyHash(label: string): Promise<void> {
-    await this.page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await this.dataTab('Hashes').click()
     const hash = this.transactionData.locator('dl > div').filter({ hasText: label })
     await hash.getByRole('button', { name: 'Copy to clipboard' }).click()
