@@ -3,6 +3,18 @@ import type { AppsView } from './context'
 
 export const APPS_V1_COPY = {
   title: 'Apps',
+  tabs: { apps: 'Apps', custom: 'My custom apps' },
+  sellingPoints: [
+    { key: 'private', text: 'Your address stays off third-party servers' },
+    { key: 'safe', text: 'Protection from malicious apps' },
+    { key: 'direct', text: 'Connect without pairing a wallet' },
+  ],
+  featured: { title: 'Featured', eyebrow: { safe: 'Built by Safe', partner: 'Partner' } },
+  open: 'Open',
+  noCustom: {
+    title: 'No custom apps yet',
+    body: 'Add any app that supports the Safe Apps SDK by its URL.',
+  },
   addCustom: 'Add custom app',
   new: 'New',
   searchLabel: 'Search apps',
@@ -28,8 +40,8 @@ export const APPS_V1_COPY = {
   usersHint: 'Relative use in the last 90 days',
   badges: { safe: 'Safe' },
   builtIn: {
-    badge: { treasury: 'Stake and earn on Safe', swap: 'Swap on Safe', bridge: 'Bridge on Safe' },
-    cta: { treasury: 'Treasury and opportunities', swap: 'Swap', bridge: 'Bridge' },
+    badge: { treasury: 'Earn on Safe', swap: 'Swap on Safe', bridge: 'Bridge on Safe' },
+    cta: { treasury: 'Deposit', swap: 'Swap', bridge: 'Bridge' },
   } satisfies Record<'badge' | 'cta', Record<BuiltIn, string>>,
   openApp: 'Open Safe App',
   preview: {
@@ -45,6 +57,10 @@ export const APPS_V1_COPY = {
     share: 'Copy share link',
     copied: 'Link copied',
     openHint: 'Runs inside your Safe. You review every transaction before it’s signed.',
+    noSafeHint: 'You need a Safe account to use this app.',
+    createSafe: 'Create Safe account',
+    tryDemo: 'Try demo',
+    unavailable: (network: string) => `Not available on ${network}`,
   },
   pin: (name: string) => `Pin ${name}`,
   unpin: (name: string) => `Unpin ${name}`,

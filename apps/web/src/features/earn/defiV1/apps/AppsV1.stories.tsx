@@ -9,7 +9,7 @@ import { jobOf, type Job } from './catalogue'
 import { DefiV1Context } from '../context'
 import { AppsV1Context, type AppsView } from './context'
 
-type Args = { view: AppsView }
+type Args = { view: AppsView; noSafe: boolean }
 
 const MOCK_TAGS: Record<Job, string[]> = {
   grow: ['DeFi', 'Yield'],
@@ -36,27 +36,36 @@ const CUSTOM_APP = {
   features: [],
 } as SafeApp
 
-const setup = createMockStory({
-  scenario: 'efSafe',
-  wallet: 'owner',
-  layout: 'fullPage',
-  pathname: '/apps',
-  features: { earn: true },
-  shadcn: true,
-  store: { safeApps: { '1': { pinned: [24, 1, 58], opened: [24, 1] } } },
-})
+const mockStory = (query: Record<string, string> = {}) =>
+  createMockStory({
+    scenario: 'efSafe',
+    wallet: 'owner',
+    layout: 'fullPage',
+    pathname: '/apps',
+    query,
+    features: { earn: true },
+    shadcn: true,
+    store: { safeApps: { '1': { pinned: [24, 1, 58], opened: [24, 1] } } },
+  })
+
+const setup = mockStory()
+const sharedSetup = mockStory({ app: '24', chain: 'eth' })
+const sharedParameters = {
+  ...sharedSetup.parameters,
+  msw: { handlers: [...safeAppsHandlers(SAFE_APPS), ...sharedSetup.parameters.msw.handlers] },
+}
 
 const withPrototype: Decorator<Args> = (Story, { args }) => (
   <DefiV1Context.Provider value={{ framing: 'treasury', nudge: 'off', plan: 'free', scope: 'safe' }}>
-    <AppsV1Context.Provider value={{ view: args.view, customApps: [CUSTOM_APP] }}>
+    <AppsV1Context.Provider value={{ view: args.view, customApps: [CUSTOM_APP], noSafe: args.noSafe }}>
       <Story />
     </AppsV1Context.Provider>
   </DefiV1Context.Provider>
 )
 
 /**
- * DES-201 prototype: the production Apps page on the Treasury table. Apps are grouped by job, with the
- * built-in Treasury, Swap and Bridge listed first. Popularity numbers and one-liners are mock data.
+ * DES-201 prototype: the production Apps page as cards. Deposit, Swap and Bridge and the featured apps sit on
+ * top, apps open in a drawer, and custom apps get their own tab. Popularity numbers and one-liners are mock data.
  */
 const meta = {
   title: 'Prototypes/Apps V1',
@@ -66,19 +75,58 @@ const meta = {
     msw: { handlers: [...safeAppsHandlers(SAFE_APPS), ...setup.parameters.msw.handlers] },
   },
   decorators: [setup.decorator, withPrototype],
-  args: { view: 'table' },
-  argTypes: { view: { control: 'inline-radio', options: ['table', 'grid'] } },
+  args: { view: 'grid', noSafe: false },
+  argTypes: { view: { control: 'inline-radio', options: ['grid', 'table'] } },
   render: () => <SafeApps />,
 } satisfies Meta<Args>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Table: Story = {
+export const Cards: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByTestId('app-card-built-in-treasury')
-    await canvas.findByText('Grow idle funds')
+    await canvas.findByTestId('featured-24')
+    await canvas.findByTestId('app-tile-1')
+  },
+}
+
+export const Table: Story = {
+  args: { view: 'table' },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('Grow idle funds')
+  },
+}
+
+export const CustomAppsTab: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('apps-tab-custom'))
+    await canvas.findByTestId('app-tile--1')
+  },
+}
+
+/** A shared link, /apps?app=24&chain=eth, lands on the Apps page with the app's drawer open. */
+export const SharedLink: Story = {
+  parameters: sharedParameters,
+  decorators: [sharedSetup.decorator],
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByTestId('app-preview')
+    await body.findByTestId('preview-open-app')
+  },
+}
+
+/** The same link for someone without a Safe: create one or try the demo instead of opening the app. */
+export const SharedLinkNoSafe: Story = {
+  args: { noSafe: true },
+  parameters: sharedParameters,
+  decorators: [sharedSetup.decorator],
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByTestId('preview-create-safe')
+    await body.findByTestId('preview-try-demo')
   },
 }
 
@@ -88,12 +136,5 @@ export const SwapOpensHub: Story = {
     await userEvent.click(await canvas.findByTestId('app-card-built-in-swap'))
     const dialog = await within(canvasElement.ownerDocument.body).findByTestId('move-funds-dialog')
     await expect(dialog).toBeVisible()
-  },
-}
-
-export const Grid: Story = {
-  args: { view: 'grid' },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByTestId('app-card-built-in-swap')
   },
 }

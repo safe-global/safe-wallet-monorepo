@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { AppRoutes } from '@/config/routes'
+import { useCurrentChain } from '@/hooks/useChains'
 import { ArrowUpRight, Check, Share2 } from 'lucide-react'
 import { Drawer } from '@safe-global/views/components/common/Drawer/Drawer'
 import { DrawerActions } from '@safe-global/views/components/common/Drawer/components/DrawerActions'
@@ -12,11 +14,10 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import BookmarkIcon from '@/public/images/apps/bookmark.svg'
 import BookmarkedIcon from '@/public/images/apps/bookmarked.svg'
-import { useShareSafeAppUrl } from '@/components/safe-apps/hooks/useShareSafeAppUrl'
 import { isOptimizedForBatchTransactions } from '@/components/safe-apps/utils'
 import { trackSafeAppEvent } from '@/services/analytics'
 import { SAFE_APPS_EVENTS } from '@/services/analytics/events/safeApps'
-import type { AppRow } from '../catalogue'
+import { shareParam, type AppRow } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
 import { AppIcon, NetworkLogos } from './AppParts'
 
@@ -32,8 +33,17 @@ const hostOf = (url: string) => {
   }
 }
 
-const PreviewBody = ({ row, chainName }: { row: AppRow; chainName: (chainId: string) => string }) => {
+const PreviewBody = ({
+  row,
+  chainName,
+  currentChainId,
+}: {
+  row: AppRow
+  chainName: (chainId: string) => string
+  currentChainId: string
+}) => {
   const app = row.app
+  const isAvailable = row.chainIds.includes(currentChainId)
   const links = app?.socialProfiles ?? []
   const details = [
     {
@@ -65,6 +75,11 @@ const PreviewBody = ({ row, chainName }: { row: AppRow; chainName: (chainId: str
 
   return (
     <div className="flex flex-col gap-6 pb-6" data-testid="app-preview">
+      {!isAvailable && (
+        <Badge variant="warning" data-testid="app-unavailable">
+          {PREVIEW.unavailable(chainName(currentChainId))}
+        </Badge>
+      )}
       <Typography variant="paragraph-small" color="muted">
         {app?.description || row.does}
       </Typography>
@@ -105,13 +120,14 @@ const PreviewBody = ({ row, chainName }: { row: AppRow; chainName: (chainId: str
 }
 
 const useShareAction = (row: AppRow) => {
-  const shareUrl = useShareSafeAppUrl(row.app?.url ?? '')
+  const chain = useCurrentChain()
   const [copied, setCopied] = useState(false)
   return {
     label: copied ? PREVIEW.copied : PREVIEW.share,
     icon: copied ? <Check /> : <Share2 />,
     onClick: () => {
-      void navigator.clipboard?.writeText(shareUrl)
+      const query = new URLSearchParams({ app: shareParam(row), ...(chain ? { chain: chain.shortName } : {}) })
+      void navigator.clipboard?.writeText(`${window.location.origin}${AppRoutes.apps.index}?${query}`)
       trackSafeAppEvent(SAFE_APPS_EVENTS.COPY_SHARE_URL, row.custom ? row.app?.url : row.name)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
@@ -175,6 +191,10 @@ export const AppPreviewDrawer = ({
   onOpen,
   onClose,
   chainName,
+  currentChainId,
+  hasSafe,
+  onCreateSafe,
+  onTryDemo,
 }: {
   row: AppRow | null
   list: AppRow[]
@@ -184,6 +204,10 @@ export const AppPreviewDrawer = ({
   onOpen: (row: AppRow) => void
   onClose: () => void
   chainName: (chainId: string) => string
+  currentChainId: string
+  hasSafe: boolean
+  onCreateSafe: () => void
+  onTryDemo?: (row: AppRow) => void
 }) => (
   <Drawer open={row !== null} onClose={onClose} ariaLabel={row?.name} resizable expandable>
     {row && (
@@ -196,18 +220,42 @@ export const AppPreviewDrawer = ({
           onNavigate={onNavigate}
         />
         <DrawerBody>
-          <PreviewBody row={row} chainName={chainName} />
+          <PreviewBody row={row} chainName={chainName} currentChainId={currentChainId} />
         </DrawerBody>
-        <DrawerFooter hint={PREVIEW.openHint}>
-          <DrawerActions
-            primary={
-              <Button size="lg" onClick={() => onOpen(row)} data-testid="preview-open-app">
-                {COPY.openApp}
-                <ArrowUpRight />
-              </Button>
-            }
-          />
-        </DrawerFooter>
+        {hasSafe ? (
+          <DrawerFooter hint={PREVIEW.openHint}>
+            <DrawerActions
+              primary={
+                <Button
+                  size="lg"
+                  onClick={() => onOpen(row)}
+                  disabled={!row.chainIds.includes(currentChainId)}
+                  data-testid="preview-open-app"
+                >
+                  {COPY.openApp}
+                  <ArrowUpRight />
+                </Button>
+              }
+            />
+          </DrawerFooter>
+        ) : (
+          <DrawerFooter hint={PREVIEW.noSafeHint}>
+            <DrawerActions
+              secondary={
+                onTryDemo && (
+                  <Button size="lg" variant="outline" onClick={() => onTryDemo(row)} data-testid="preview-try-demo">
+                    {PREVIEW.tryDemo}
+                  </Button>
+                )
+              }
+              primary={
+                <Button size="lg" onClick={onCreateSafe} data-testid="preview-create-safe">
+                  {PREVIEW.createSafe}
+                </Button>
+              }
+            />
+          </DrawerFooter>
+        )}
       </>
     )}
   </Drawer>

@@ -1,5 +1,15 @@
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
-import { buildRows, groupApps, jobOf, type AppRow, type AppsGroupBy } from './catalogue'
+import {
+  buildRows,
+  findShared,
+  groupApps,
+  jobOf,
+  pickFeatured,
+  shareParam,
+  toRow,
+  type AppRow,
+  type AppsGroupBy,
+} from './catalogue'
 
 const app = (id: number, name: string, overrides: Partial<SafeApp> = {}): SafeApp =>
   ({
@@ -91,5 +101,36 @@ describe('groupApps', () => {
     const groups = group(rows(), 'pinned', [58])
     expect(groups.map((item) => item.key)).toEqual(['pinned', 'others', 'custom'])
     expect(names(groups[0].rows)).toEqual(['CowSwap'])
+  })
+})
+
+describe('pickFeatured', () => {
+  it('puts Safe apps before featured partners and stops at three', () => {
+    const partner = (id: number, name: string) => app(id, name, { featured: true } as Partial<SafeApp>)
+    const picked = pickFeatured([partner(26, 'Curve'), AAVE, BUILDER, app(33, 'CSV Airdrop'), partner(10, 'Idle')])
+    expect(picked.map(({ row, source }) => `${row.name}:${source}`)).toEqual([
+      'Transaction Builder:safe',
+      'CSV Airdrop:safe',
+      'Curve:partner',
+    ])
+  })
+
+  it('returns nothing when no app qualifies', () => {
+    expect(pickFeatured([AAVE, COW])).toEqual([])
+  })
+})
+
+describe('share links', () => {
+  it('shares listed apps by id and custom apps by URL', () => {
+    expect(shareParam(toRow(BUILDER))).toBe('24')
+    expect(shareParam(toRow(CUSTOM, true))).toBe('https://-1.example')
+  })
+
+  it('finds the shared app by id or URL', () => {
+    const list = [toRow(AAVE), toRow(BUILDER), toRow(CUSTOM, true)]
+    expect(findShared(list, '24')?.name).toBe('Transaction Builder')
+    expect(findShared(list, 'https://-1.example')?.name).toBe('My app')
+    expect(findShared(list, '-1')).toBeUndefined()
+    expect(findShared(list, '999')).toBeUndefined()
   })
 })

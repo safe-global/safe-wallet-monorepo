@@ -159,6 +159,7 @@ export const AppsToolbar = ({
   view,
   onView,
   onNew,
+  showGroupBy = true,
   ...filters
 }: FilterProps & {
   onQuery: (value: string) => void
@@ -167,6 +168,7 @@ export const AppsToolbar = ({
   view: AppsView
   onView: (value: AppsView) => void
   onNew: () => void
+  showGroupBy?: boolean
 }) => (
   <div className="@container flex flex-col gap-3" data-testid="apps-toolbar">
     <div className="flex flex-wrap items-center gap-3">
@@ -186,24 +188,26 @@ export const AppsToolbar = ({
             </Toggle>
           ))}
         </ButtonGroup>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" data-testid="apps-group-by" />}>
-            <Rows3 />
-            {`${COPY.groupBy}: ${COPY.groupByOption[groupBy]}`}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>{COPY.groupBy}</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={groupBy} onValueChange={(value) => onGroupBy(value as AppsGroupBy)}>
-                {GROUP_OPTIONS.map((option) => (
-                  <DropdownMenuRadioItem key={option} value={option}>
-                    {COPY.groupByOption[option]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {showGroupBy && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" data-testid="apps-group-by" />}>
+              <Rows3 />
+              {`${COPY.groupBy}: ${COPY.groupByOption[groupBy]}`}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>{COPY.groupBy}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={groupBy} onValueChange={(value) => onGroupBy(value as AppsGroupBy)}>
+                  {GROUP_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem key={option} value={option}>
+                      {COPY.groupByOption[option]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         <FilterMenu {...filters} />
         <Tooltip delay={150}>
           <TooltipTrigger render={<Button size="action" onClick={onNew} data-testid="add-custom-app" />}>

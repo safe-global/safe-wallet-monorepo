@@ -89,8 +89,8 @@ export const BUILT_INS: AppRow[] = [
   {
     id: 'built-in-treasury',
     builtIn: 'treasury',
-    name: 'Invest',
-    does: 'Stake or lend idle funds and track positions in Treasury',
+    name: 'Deposit',
+    does: 'Put idle funds to work and track them in Treasury',
     job: 'grow',
     chainIds: BUILT_IN_CHAINS,
   },
@@ -205,3 +205,26 @@ export const groupApps = (
     .filter((group) => group.rows.length > 0)
     .map((group) => ({ ...group, rows: [...group.rows].sort(byRank) }))
 }
+
+export type Featured = { row: AppRow; source: 'safe' | 'partner' }
+
+const SAFE_BUILT = ['Transaction Builder', 'CSV Airdrop', 'SafeNet Staking']
+const MAX_FEATURED = 3
+
+/** Safe's own apps first, then apps the backend marks as featured partners. */
+export const pickFeatured = (apps: SafeApp[]): Featured[] => {
+  const safe = SAFE_BUILT.flatMap((name) => apps.filter((app) => app.name === name))
+  const partners = apps.filter(
+    (app) => (app as SafeApp & { featured?: boolean }).featured && !SAFE_BUILT.includes(app.name),
+  )
+  return [
+    ...safe.map((app) => ({ row: toRow(app), source: 'safe' as const })),
+    ...partners.map((app) => ({ row: toRow(app), source: 'partner' as const })),
+  ].slice(0, MAX_FEATURED)
+}
+
+/** Listed apps are shared by id; custom apps have no stable id, so they travel by URL. */
+export const shareParam = (row: AppRow): string => (row.custom ? (row.app?.url ?? '') : row.id)
+
+export const findShared = (rows: AppRow[], param: string): AppRow | undefined =>
+  rows.find((row) => row.id === param && !row.custom) ?? rows.find((row) => row.app?.url === param)

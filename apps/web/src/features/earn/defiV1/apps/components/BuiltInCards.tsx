@@ -8,12 +8,12 @@ export const BuiltInCards = ({ onOpen }: { onOpen: (row: AppRow) => void }) => (
   <ul className="grid grid-cols-1 gap-3 md:grid-cols-3" data-testid="built-in-cards">
     {BUILT_INS.map((row) => (
       <li key={row.id}>
-        <Card radius="xl" size="none">
+        <Card radius="xl" size="none" variant="brand">
           <CardContent>
             <button
               type="button"
               onClick={() => onOpen(row)}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-xl p-4 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl p-4 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
               aria-label={row.builtIn && APPS_V1_COPY.builtIn.cta[row.builtIn]}
               data-testid={`app-card-${row.id}`}
             >
