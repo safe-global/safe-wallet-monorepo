@@ -215,7 +215,6 @@ const usdcTransfer = (id: string): BatchAction => ({
   id,
   method: 'transfer',
   to: { address: USDC, name: 'USD Coin' },
-  value: { kind: 'text', text: '0 ETH' },
   parameters: [
     { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: OWNER_A } },
     { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000000' } },
@@ -227,7 +226,6 @@ const usdcApprove = (id: string): BatchAction => ({
   id,
   method: 'approve',
   to: { address: USDC, name: 'USD Coin' },
-  value: { kind: 'text', text: '0 ETH' },
   parameters: [
     { id: 'parameter-0', label: 'spender', value: { kind: 'mono', text: RECIPIENT } },
     { id: 'parameter-1', label: 'amount', value: { kind: 'mono', text: '1500000000' } },
