@@ -14266,7 +14266,7 @@ __metadata:
     eslint: "npm:^9.39.4"
     eslint-config-prettier: "npm:^9.1.0"
     eslint-plugin-react: "npm:^7.37.5"
-    eslint-plugin-react-hooks: "npm:^5.2.0"
+    eslint-plugin-react-hooks: "npm:^7.1.1"
     jest: "npm:^30.5.2"
     jest-environment-jsdom: "npm:^30.5.2"
     jest-fixed-jsdom: "npm:^0.0.11"
@@ -14613,7 +14613,7 @@ __metadata:
     "@types/node": "npm:^22.13.1"
     eslint: "npm:^9.39.4"
     eslint-plugin-react: "npm:^7.37.5"
-    eslint-plugin-react-hooks: "npm:^5.2.0"
+    eslint-plugin-react-hooks: "npm:^7.1.1"
     jest: "npm:^30.5.2"
     jest-environment-jsdom: "npm:^30.5.2"
     jest-fixed-jsdom: "npm:^0.0.11"
@@ -14654,7 +14654,7 @@ __metadata:
     "@types/react": "npm:~19.3.0"
     eslint: "npm:^9.39.4"
     eslint-plugin-react: "npm:^7.37.5"
-    eslint-plugin-react-hooks: "npm:^5.2.0"
+    eslint-plugin-react-hooks: "npm:^7.1.1"
     jest: "npm:^30.5.2"
     jest-environment-jsdom: "npm:^30.5.2"
     jest-fixed-jsdom: "npm:^0.0.11"
@@ -14717,7 +14717,7 @@ __metadata:
     eslint: "npm:^9.39.4"
     eslint-config-prettier: "npm:^9.1.0"
     eslint-plugin-react: "npm:^7.37.5"
-    eslint-plugin-react-hooks: "npm:^5.2.0"
+    eslint-plugin-react-hooks: "npm:^7.1.1"
     ethereum-blockies-base64: "npm:^1.0.2"
     ethers: "npm:6.17.0"
     evm-proxy-detection: "npm:^1.0.0"
@@ -14770,7 +14770,7 @@ __metadata:
     date-fns: "npm:^4.1.0"
     eslint: "npm:^9.39.4"
     eslint-plugin-react: "npm:^7.37.5"
-    eslint-plugin-react-hooks: "npm:^5.2.0"
+    eslint-plugin-react-hooks: "npm:^7.1.1"
     ethers: "npm:6.17.0"
     jest: "npm:^30.5.2"
     jest-environment-jsdom: "npm:^30.5.2"
@@ -14806,7 +14806,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     date-fns: "npm:^4.1.0"
     eslint: "npm:^9.39.4"
-    eslint-plugin-react-hooks: "npm:^5.2.0"
+    eslint-plugin-react-hooks: "npm:^7.1.1"
     ethers: "npm:6.17.0"
     input-otp: "npm:^1.4.2"
     lucide-react: "npm:^0.563.0"
@@ -14893,6 +14893,7 @@ __metadata:
     "@cowprotocol/widget-react": "npm:3.2.2"
     "@datadog/browser-rum": "npm:^7.9.0"
     "@date-fns/tz": "npm:^1.4.1"
+    "@eslint/js": "npm:^9.18.0"
     "@faker-js/faker": "npm:^10.5.0"
     "@gnosis.pm/zodiac": "npm:^4.0.3"
     "@hello-pangea/dnd": "npm:^18.0.1"
@@ -14955,8 +14956,6 @@ __metadata:
     "@types/react": "npm:~19.3.0"
     "@types/react-dom": "npm:~19.3.0"
     "@types/semver": "npm:^7.3.10"
-    "@typescript-eslint/eslint-plugin": "npm:^8.72.1"
-    "@typescript-eslint/parser": "npm:^8.72.1"
     "@walletconnect/core": "npm:^2.21.10"
     "@walletconnect/sign-client": "npm:2.26.0"
     "@walletconnect/utils": "npm:^2.21.10"
@@ -15035,6 +15034,7 @@ __metadata:
     tw-animate-css: "npm:^1.4.0"
     typechain: "npm:^8.3.2"
     typescript: "npm:@typescript/typescript6@^6.0.2"
+    typescript-eslint: "npm:^8.72.1"
     typescript-plugin-css-modules: "npm:^4.2.2"
     viem: "npm:^2.21.55"
     vite: "npm:8.3.7"
@@ -26784,15 +26784,6 @@ __metadata:
   version: 3.4.0
   resolution: "eslint-plugin-no-only-tests@npm:3.4.0"
   checksum: 10/6b5468ea06ac2637fb193d6df5ac54c816236f8a4b4e9a224943db0fe1ac6f8ab8e18bdc3ecb64d510ec9e905b58c2ab941ce50c4641eb04a38f5214bf9abbdb
-  languageName: node
-  linkType: hard
-
-"eslint-plugin-react-hooks@npm:^5.2.0":
-  version: 5.2.0
-  resolution: "eslint-plugin-react-hooks@npm:5.2.0"
-  peerDependencies:
-    eslint: ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 || ^9.0.0
-  checksum: 10/ebb79e9cf69ae06e3a7876536653c5e556b5fd8cd9dc49577f10a6e728360e7b6f5ce91f4339b33e93b26e3bb23805418f8b5e75db80baddd617b1dffe73bed1
   languageName: node
   linkType: hard
 

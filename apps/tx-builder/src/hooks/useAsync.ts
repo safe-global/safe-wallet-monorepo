@@ -28,18 +28,18 @@ const useAsync = <T>(
     }
 
     let isCurrent = true
-    clearData && setData(undefined)
+    if (clearData) setData(undefined)
     setLoading(true)
 
     promise
       .then((val: T) => {
-        isCurrent && setData(val)
+        if (isCurrent) setData(val)
       })
       .catch((err) => {
-        isCurrent && setError(err as Error)
+        if (isCurrent) setError(err as Error)
       })
       .finally(() => {
-        isCurrent && setLoading(false)
+        if (isCurrent) setLoading(false)
       })
 
     return () => {

@@ -101,7 +101,7 @@ class SafeOverviewFetcher {
   }
 
   private async processQueuedItems() {
-    this.fetchTimeout && clearTimeout(this.fetchTimeout)
+    if (this.fetchTimeout) clearTimeout(this.fetchTimeout)
     this.fetchTimeout = null
 
     // Take ALL items from the queue - the store handles chunking internally

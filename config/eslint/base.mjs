@@ -1,3 +1,4 @@
+import globals from 'globals'
 import pluginJs from '@eslint/js'
 import tseslint from 'typescript-eslint'
 import pluginReact from 'eslint-plugin-react'
@@ -7,30 +8,36 @@ import cleanCodeLimits from './clean-code-limits.mjs'
 import jsdocRules from './jsdoc.mjs'
 
 /**
- * Shared ESLint base config for packages that use React + TypeScript
- * but do not need Next.js-specific rules.
+ * Shared ESLint base config for every workspace. A workspace adds only its platform rules on top.
  */
 export default [
   pluginJs.configs.recommended,
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.strict,
   pluginReact.configs.flat.recommended,
   pluginReact.configs.flat['jsx-runtime'],
-  reactHooks.configs['recommended-latest'],
   {
+    // Only the classic hook rules: the React Compiler rules of react-hooks 7 need the compiler, which no app uses yet.
+    plugins: { 'react-hooks': reactHooks },
     settings: { react: { version: 'detect' } },
     rules: {
-      // Disable prop-types — TypeScript handles type checking
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': ['warn', { additionalHooks: 'useAsync' }],
       'react/prop-types': 'off',
-      // Match previous eslint-config-next leniency for these rules
-      '@typescript-eslint/no-unused-vars': 'warn',
-      '@typescript-eslint/ban-ts-comment': 'warn',
-      '@typescript-eslint/no-unused-expressions': 'off',
-      '@typescript-eslint/no-empty-object-type': 'warn',
-      '@typescript-eslint/no-namespace': 'warn',
-      '@typescript-eslint/no-non-null-asserted-optional-chain': 'warn',
-      '@typescript-eslint/no-unnecessary-type-constraint': 'warn',
-      'no-useless-escape': 'warn',
     },
+  },
+  {
+    files: ['*.{js,cjs,mjs}', 'scripts/**/*.{js,cjs,mjs}', 'e2e/**/*.{js,cjs,mjs}'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['jest.*.{js,cjs,mjs}'],
+    languageOptions: { globals: { ...globals.node, ...globals.jest } },
+  },
+  {
+    // CommonJS can only load modules with require().
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   noExplicitAny,
   ...cleanCodeLimits,

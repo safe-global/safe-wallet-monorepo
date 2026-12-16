@@ -68,7 +68,7 @@ const isPredictedRevert = (code: number, message: string): boolean =>
  */
 const forget = (key: string): void => {
   const state = sentErrors.get(key)
-  state?.flushTimer && clearTimeout(state.flushTimer)
+  if (state?.flushTimer) clearTimeout(state.flushTimer)
   sentErrors.delete(key)
 }
 
@@ -130,7 +130,7 @@ const claimOccurrences = (key: string, properties: EventProperties, now: number)
 
   // Re-inserted rather than mutated so Map insertion order stays send-recency
   // order, which is what `pruneSentErrors` evicts by.
-  state?.flushTimer && clearTimeout(state.flushTimer)
+  if (state?.flushTimer) clearTimeout(state.flushTimer)
   sentErrors.delete(key)
   sentErrors.set(key, { lastSentAt: now, suppressed: 0, properties, flushTimer: scheduleFlush(key) })
 
@@ -184,7 +184,7 @@ export const trackErrorSurfaced = ({ code, message, isUserFacing, context }: Sur
 /** Test-only: clears the dedupe map between unit tests. */
 export const __resetErrorSurfacedDedupeForTests = (): void => {
   for (const state of sentErrors.values()) {
-    state.flushTimer && clearTimeout(state.flushTimer)
+    if (state.flushTimer) clearTimeout(state.flushTimer)
   }
   sentErrors.clear()
 }

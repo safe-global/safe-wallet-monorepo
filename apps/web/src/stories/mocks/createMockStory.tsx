@@ -1,4 +1,3 @@
-import React from 'react'
 import type { Decorator, StoryContext } from '@storybook/react'
 import { HttpHandler, matchRequestUrl, type RequestHandler } from 'msw'
 import { SAFE_ADDRESSES } from '../../../../../config/test/msw/fixtures'

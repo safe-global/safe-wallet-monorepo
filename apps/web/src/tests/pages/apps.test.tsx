@@ -1,5 +1,5 @@
 import { userEvent } from '@testing-library/user-event'
-import React, { act } from 'react'
+import { act } from 'react'
 import { http, HttpResponse } from 'msw'
 import { SafeAppAccessPolicyTypes } from '@safe-global/store/gateway/types'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'

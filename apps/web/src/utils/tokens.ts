@@ -18,7 +18,7 @@ export const getERC20TokenInfoOnChain = async (
 ): Promise<Omit<Erc20Token, 'name' | 'logoUri'>[] | undefined> => {
   if (!provider) return
 
-  let tokenAddresses = Array.isArray(address) ? address : [address]
+  const tokenAddresses = Array.isArray(address) ? address : [address]
 
   const erc20_interface = ERC20__factory.createInterface()
 

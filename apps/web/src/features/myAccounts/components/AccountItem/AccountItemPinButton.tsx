@@ -67,7 +67,8 @@ function AccountItemPinButton(props: AccountItemPinButtonProps) {
     if (isSingleChain) {
       singleChainActions.handlePinClick(e)
     } else {
-      isPinned ? multiChainActions.removeFromPinnedList() : multiChainActions.addToPinnedList()
+      if (isPinned) multiChainActions.removeFromPinnedList()
+      else multiChainActions.addToPinnedList()
     }
   }
 

@@ -73,7 +73,7 @@ const BatchErrorMessages = ({
   estimationError: unknown
   submitError: Error | undefined
   refusalMessage?: string
-  isRejectedByUser: Boolean
+  isRejectedByUser: boolean
 }) => (
   <>
     {estimationError && <TxCheckError error={asError(estimationError)} context="estimation" />}
@@ -87,7 +87,7 @@ export const ReviewBatch = ({ params }: { params: ExecuteBatchFlowProps }) => {
   const [isSubmittable, setIsSubmittable] = useState<boolean>(true)
   const [submitError, setSubmitError] = useState<Error | undefined>()
   const [refusalMessage, setRefusalMessage] = useState<string>()
-  const [isRejectedByUser, setIsRejectedByUser] = useState<Boolean>(false)
+  const [isRejectedByUser, setIsRejectedByUser] = useState<boolean>(false)
   const [executionMethod, setExecutionMethod] = useState(ExecutionMethod.RELAY)
   const chain = useCurrentChain()
   const { safe } = useSafeInfo()

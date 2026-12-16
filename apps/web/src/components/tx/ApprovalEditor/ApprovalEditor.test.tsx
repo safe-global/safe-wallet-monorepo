@@ -120,7 +120,7 @@ describe('ApprovalEditor', () => {
 
     const amountInput1 = result.container.querySelector('input[name="approvals.0"]') as HTMLInputElement
 
-    expect(amountInput1).toBeInTheDocument
+    expect(amountInput1).toBeInTheDocument()
 
     expect(amountInput1).toHaveValue('987645635420.0')
     expect(result.getByText('TST', { exact: false }))
@@ -202,7 +202,7 @@ describe('ApprovalEditor', () => {
       fireEvent.change(amountInput1!, { target: { value: '100' } })
     })
 
-    let saveButton = result.getByTitle('Save')
+    const saveButton = result.getByTitle('Save')
     await waitFor(() => {
       expect(saveButton).toBeEnabled()
     })
@@ -309,7 +309,7 @@ describe('ApprovalEditor', () => {
       fireEvent.change(amountInput2!, { target: { value: '300' } })
     })
 
-    let saveButton = result.getByTitle('Save')
+    const saveButton = result.getByTitle('Save')
     await waitFor(() => {
       expect(saveButton).toBeEnabled()
     })

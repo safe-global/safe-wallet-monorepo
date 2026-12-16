@@ -565,7 +565,7 @@ export const dispatchBatchExecution = async (
   let result: TransactionResponse
   const txIds = txs.map((tx) => tx.txId)
   let signerNonce = overrides.nonce
-  let txData = multiSendContract.encode('multiSend', [multiSendTxData])
+  const txData = multiSendContract.encode('multiSend', [multiSendTxData])
 
   try {
     if (signerNonce === undefined || signerNonce === null) {
@@ -713,7 +713,7 @@ export const dispatchTxRelay = async (
   const safeSDK = getAndValidateSafeSDK(scope)
   const safeTxHash = await safeSDK.getTransactionHash(safeTx)
 
-  let transactionToRelay = safeTx
+  const transactionToRelay = safeTx
   const data = readOnlySafeContract.encode('execTransaction', [
     transactionToRelay.data.to,
     transactionToRelay.data.value,
