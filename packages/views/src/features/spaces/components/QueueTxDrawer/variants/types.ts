@@ -15,7 +15,8 @@ export type BatchAction = {
   /** The contract method the call runs on `to`; unset for a plain transfer or a call that couldn't be decoded */
   call?: string
   to: QueueTxParty
-  value: QueueTxValue
+  /** The native value the call sends; undefined when it sends none */
+  value?: QueueTxValue
   /** The call's decoded arguments; empty for a transfer or a call that couldn't be decoded */
   parameters: QueueTxRow[]
   /** Set when the call is a token or native transfer, so its row can say what it sends and to whom */

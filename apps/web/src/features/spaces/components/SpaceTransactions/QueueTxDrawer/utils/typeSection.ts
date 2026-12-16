@@ -29,7 +29,16 @@ import { getOrderSurplus, isOrderPartiallyFilled } from '@/features/swap/public/
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
-import { formatNativeValue, formatTokenAmount, LOADING, nativeValue, text, toParty, UNAVAILABLE } from './format'
+import {
+  formatNativeValue,
+  formatTokenAmount,
+  isZeroValue,
+  LOADING,
+  nativeValue,
+  text,
+  toParty,
+  UNAVAILABLE,
+} from './format'
 
 /** A multiSend's calls, from the decoded call data; undefined when the gateway couldn't decode it */
 export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] | undefined => {
@@ -112,7 +121,7 @@ const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: Na
     method: getCallMethod(call),
     call: call.dataDecoded?.method,
     to: getParty(call.to, txData),
-    value: nativeValue(call.value, native),
+    value: isZeroValue(call.value) ? undefined : nativeValue(call.value, native),
     parameters: toParameterRows(call.dataDecoded?.parameters),
     transfer: getCallTransfer(call, txData, native),
   }))
@@ -257,7 +266,7 @@ const getContractCallSection = (
   rows: [
     ...getOperationRow(source.details?.txData),
     { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
-    { label: 'Value', value: nativeValue(txInfo.value, native) },
+    ...(isZeroValue(txInfo.value) ? [] : [{ label: 'Value', value: nativeValue(txInfo.value, native) }]),
     // The gateway says nothing that tells a verified contract apart; a name can be anyone's
     { label: 'Contract verification', value: UNAVAILABLE },
     ...(source.detailsLoading

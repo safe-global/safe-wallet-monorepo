@@ -93,7 +93,9 @@ const BatchActions = ({ actions, renderParty }: { actions: BatchAction[]; render
                         ),
                       }
                     : { label: 'To', content: renderParty(action.to) },
-                  { label: 'Value', content: <RowValue value={action.value} renderParty={renderParty} /> },
+                  ...(action.value
+                    ? [{ label: 'Value', content: <RowValue value={action.value} renderParty={renderParty} /> }]
+                    : []),
                   ...action.parameters.map((parameter) => ({
                     label: parameter.label,
                     content: <RowValue value={parameter.value} renderParty={renderParty} />,

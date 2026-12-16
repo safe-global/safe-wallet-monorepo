@@ -414,7 +414,7 @@ describe('getTypeSection', () => {
       expect(section(batchTx(), { details })).toMatchObject({ actions: { state: 'ready', items: [] } })
     })
 
-    it('lists each decoded call with its method, target, value and parameters', () => {
+    it('lists each decoded call with its method, target, value and parameters, leaving out a zero value', () => {
       const token = randomAddress()
       const recipient = randomAddress()
       const unknown = randomAddress()
@@ -449,7 +449,7 @@ describe('getTypeSection', () => {
               id: '0',
               method: 'transfer',
               to: { address: token, name: 'USDC', logoUri: 'usdc.png' },
-              value: plain('0 ETH'),
+              value: undefined,
               parameters: [
                 { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: recipient } },
                 { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000' } },
@@ -462,8 +462,8 @@ describe('getTypeSection', () => {
               value: plain('1 ETH'),
               parameters: [],
             },
-            { id: '2', method: 'Native transfer', to: { address: recipient }, value: plain('0 ETH') },
-            { id: '3', method: 'Unknown method', to: { address: unknown }, value: plain('0 ETH') },
+            { id: '2', method: 'Native transfer', to: { address: recipient }, value: undefined },
+            { id: '3', method: 'Unknown method', to: { address: unknown }, value: undefined },
           ],
         },
       })
@@ -684,9 +684,22 @@ describe('getTypeSection', () => {
       })
     })
 
-    it('shows a zero value as 0, and an unknown native currency as unavailable', () => {
-      expect(section(call({ value: '0' }))).toMatchObject({
-        rows: expect.arrayContaining([{ label: 'Value', value: plain('0 ETH') }]),
+    it('leaves out the Value row when the call sends a zero value', () => {
+      const result = section(call({ value: '0' }))
+
+      expect(result).toMatchObject({ kind: TypeSectionKind.CONTRACT_CALL })
+      expect(result).not.toMatchObject({ rows: expect.arrayContaining([expect.objectContaining({ label: 'Value' })]) })
+    })
+
+    it('shows a missing value as unavailable', () => {
+      expect(section(call({ value: null }))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),
+      })
+    })
+
+    it('shows a value it cannot read, or an unknown native currency, as unavailable', () => {
+      expect(section(call({ value: 'not-a-number' }))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),
       })
       expect(section(call({ value: '1' }), {}, { native: undefined })).toMatchObject({
         rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),
