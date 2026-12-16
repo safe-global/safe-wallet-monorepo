@@ -1,0 +1,87 @@
+import { faker } from '@faker-js/faker'
+import { act, fireEvent, render, screen } from '@/tests/test-utils'
+import { trackEvent } from '@/services/analytics'
+import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
+import type { FeePayerFooter, FeePayerView } from '@safe-global/views/features/fee-payment/types'
+import type { GasPayerSelection } from '../../public/hooks/useGasPayerSelection'
+import GasPayerSelector from '.'
+
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: jest.fn(),
+}))
+
+jest.mock('@/hooks/useCurrency', () => () => 'usd')
+
+const mockTrackPlanSelectionStarted = jest.fn()
+jest.mock('@/features/spaces/public/services/planSelection', () => ({
+  ...jest.requireActual('@/features/spaces/public/services/planSelection'),
+  trackPlanSelectionStarted: (props: unknown) => mockTrackPlanSelectionStarted(props),
+}))
+
+const selectionWith = (footer: FeePayerFooter): GasPayerSelection => {
+  const token = faker.finance.ethereumAddress()
+  const view: FeePayerView = {
+    payer: { kind: 'choice', value: 'WALLET', options: ['PAY_FROM_SAFE', 'WALLET'] },
+    gasToken: { tokens: [{ address: token, symbol: 'ETH', logoUri: '' }], selected: token, locked: true },
+    executionFee: {},
+    gasFee: {},
+    sponsored: false,
+    sponsorKind: 'plan',
+    footer,
+  }
+  return {
+    view,
+    choice: 'WALLET',
+    setChoice: jest.fn(),
+    isLocked: false,
+    isPayFromSafe: false,
+    isQuoteLoading: false,
+    hasQuoteError: false,
+    safeCannotCoverFee: false,
+    planState: 'FREE',
+    fees: {
+      canCoverFees: true,
+      executionFee: { label: 'Execution fee', isFree: true },
+      gasFee: { label: 'Network fee', isFree: false },
+    },
+  }
+}
+
+const openTryForFree = async () => {
+  fireEvent.focus(screen.getByTestId('pro-tag'))
+  await act(() => jest.advanceTimersByTimeAsync(500))
+  return screen.findByRole('link', { name: 'Try for free' })
+}
+
+const PROMPT = { Feature: 'sponsored_tx', Location: 'tx_flow_gas' }
+
+describe('GasPayerSelector', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('offers the free trial from the PRO tag of the upsell, opening the Workspaces sign-in in a new tab', async () => {
+    render(<GasPayerSelector selection={selectionWith({ kind: 'upsell' })} />)
+
+    const tryForFree = await openTryForFree()
+
+    expect(tryForFree).toHaveAttribute('href', '/welcome/spaces')
+    expect(tryForFree).toHaveAttribute('target', '_blank')
+  })
+
+  it('tracks the upsell once and the start of plan selection from "Try for free"', async () => {
+    render(<GasPayerSelector selection={selectionWith({ kind: 'upsell' })} />)
+
+    fireEvent.click(await openTryForFree())
+
+    expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, PROMPT)
+    expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ 'Entry Point': 'upgrade_prompt', ...PROMPT })
+  })
+
+  it('shows no PRO tag without the upsell', () => {
+    render(<GasPayerSelector selection={selectionWith({ kind: 'trial' })} />)
+
+    expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
+  })
+})
