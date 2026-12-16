@@ -62,9 +62,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-        with:
-          turbo-token: ${{ secrets.TURBO_TOKEN }}
-          turbo-team: ${{ vars.TURBO_TEAM }}
       - run: yarn workspace @safe-global/web-tanstack build
       # Assert every emitted JS/CSS chunk matches its recorded sha384 integrity
       # (re-hash after build; fails on tamper or gaps).
@@ -88,9 +85,6 @@ jobs:
         with:
           fetch-depth: 0
       - uses: $/.github/actions/yarn
-        with:
-          turbo-token: ${{ secrets.TURBO_TOKEN }}
-          turbo-team: ${{ vars.TURBO_TEAM }}
       - run: node scripts/verify.mjs --changed --workspace=web-tanstack
 
   result:

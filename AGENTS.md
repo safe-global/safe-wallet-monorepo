@@ -29,7 +29,7 @@ Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) wi
 
 ## Turborepo
 
-Root `lint`, `type-check` and `test` run through Turborepo and are cached (remote cache setup: [docs/turbo-remote-cache.md](docs/turbo-remote-cache.md)).
+Root `lint`, `type-check` and `test` run through Turborepo and are cached on the local disk only.
 
 ```bash
 yarn type-check                                        # all workspaces (cached)

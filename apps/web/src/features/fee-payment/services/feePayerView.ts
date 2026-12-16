@@ -109,6 +109,7 @@ export const buildFooter = ({
   if (offer?.option === 'NO_FEE_CAMPAIGN') {
     return { kind: 'campaign', left: offer.remaining, limit: offer.limit }
   }
+  if (planState === 'PRO_TRIALING') return { kind: 'trial' }
   if (!chainSponsorsPlans) return { kind: 'none' }
   if (planState === 'FREE') return { kind: 'upsell' }
   return { kind: 'counter', left, quota: meter?.quota ?? null, resetsAt: meter?.resetsAt ?? null, isSubscription: true }
