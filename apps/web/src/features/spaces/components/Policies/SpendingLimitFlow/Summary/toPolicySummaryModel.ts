@@ -1,6 +1,6 @@
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope'
+import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
 import {
   isSafeAccountGroup,
   type SafeAccountEntry,

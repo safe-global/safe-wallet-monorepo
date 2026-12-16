@@ -1,10 +1,11 @@
 /**
- * Serves recorded Sepolia CoW Protocol orders to the gateway in place of https://api.cow.fi.
+ * Serves recorded Sepolia CoW Protocol orders to the gateway in place of https://partners.cow.fi (the CoW Partner
+ * API) and https://api.cow.fi (the public API that older gateway images call). Both have the same paths.
  *
  * Scenarios replay the staging transactions from new Safes, so an order is found by its validTo
  * (the last four bytes of its UID) and returned with the staging owner replaced by the requested one.
  * Requests without a recording return 404 when COW_API_OFFLINE is true, as in the stack; otherwise
- * they go to the real API, which helps capture new recordings locally.
+ * they go to the real public API, which needs no API key, and this helps capture new recordings locally.
  * Scenarios register replayed settlements (`register-settlement <tx hash> <order uid>...`), because
  * the gateway looks up the orders of a settlement by its local transaction hash.
  */

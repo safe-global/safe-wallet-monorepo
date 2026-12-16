@@ -5,6 +5,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { createTx } from '@/services/tx/tx-sender/create'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { useSafeSDK, useSafeSDKInitError } from '@/hooks/coreSDK/safeCoreSDK'
 import { useRecommendedNonce, useSafeTxGas } from '@/components/tx/shared/hooks'
 import { Errors, logError } from '@/services/exceptions'
 import { getTxOrigin } from '@/utils/transactions'
@@ -12,8 +13,10 @@ import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 
 export type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 
-const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => {
+const SafeTxProvider = ({ children, txId }: { children: ReactNode; txId?: string }): ReactElement => {
   const scope = useSafeScope()
+  const safeSDK = useSafeSDK()
+  const sdkInitError = useSafeSDKInitError()
   const [safeTx, setSafeTx] = useState<SafeTransaction>()
   const [safeMessage, setSafeMessage] = useState<TypedData>()
   const [safeMessageHash, setSafeMessageHash] = useState<`0x${string}`>()
@@ -32,16 +35,17 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
     setSafeTxErrorState(error)
   }, [])
 
-  // Signed txs cannot be updated
+  // Flows never build without an SDK, so show why instead of loading forever
+  const sdkUnavailableError = !scope && !safeSDK ? sdkInitError : undefined
+
   const isSigned = Boolean(safeTx && safeTx.signatures.size > 0)
 
   // Recommended nonce and safeTxGas
   const recommendedNonce = useRecommendedNonce()
   const recommendedSafeTxGas = useSafeTxGas(safeTx)
 
-  // A payload the Safe pays for carries a fee quoted for its safeTxGas and nonce: changing either breaks the
-  // quote and the hash a proposer already signed.
-  const canEdit = !isSigned && !(safeTx && isPaidFromSafe(safeTx.data))
+  // A queued proposal has a fixed hash even before the first owner signs it.
+  const canEdit = !txId && !isSigned && !(safeTx && isPaidFromSafe(safeTx.data))
   const isReadOnly = !canEdit
 
   // Priority to external nonce, then to the recommended one
@@ -55,23 +59,30 @@ const SafeTxProvider = ({ children }: { children: ReactNode }): ReactElement => 
     if (!canEdit) return
     if (!safeTx?.data) return
     if (safeTx.data.nonce === finalNonce && safeTx.data.safeTxGas === finalSafeTxGas) return
-    // A Space-level scope drops its SDK while it is recreated; building without it fails.
-    if (scope && !scope.sdk) return
+    // An SDK is dropped while it is recreated; building without it fails.
+    if (scope ? !scope.sdk : !safeSDK) return
 
     setSafeTxError(undefined)
 
+    // A flow that replaced or dropped the transaction meanwhile must not get the old one back
+    let isStale = false
     createTx({ ...safeTx.data, safeTxGas: String(finalSafeTxGas) }, finalNonce, scope)
       .then((tx) => {
-        setSafeTx(tx)
+        if (!isStale) setSafeTx(tx)
       })
-      .catch(setSafeTxError)
-  }, [canEdit, finalNonce, finalSafeTxGas, safeTx?.data, scope, setSafeTxError])
+      .catch((error) => {
+        if (!isStale) setSafeTxError(error)
+      })
+    return () => {
+      isStale = true
+    }
+  }, [canEdit, finalNonce, finalSafeTxGas, safeTx?.data, scope, safeSDK, setSafeTxError])
 
   return (
     <SafeTxContext.Provider
       value={{
         safeTx,
-        safeTxError,
+        safeTxError: safeTxError ?? sdkUnavailableError,
         setSafeTx,
         setSafeTxError,
         safeMessage,

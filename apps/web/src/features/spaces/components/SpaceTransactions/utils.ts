@@ -1,4 +1,4 @@
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type {
   AddressInfo,
   SettingsChangeTransaction,
@@ -6,9 +6,9 @@ import type {
   Transaction,
   VaultInfo,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { TransactionInfo } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo, TransactionInfo } from '@safe-global/store/gateway/types'
 import { groupConflictingTxs } from '@/utils/tx-list'
-import { ellipsis, formatVisualAmount, shortenAddress } from '@safe-global/utils/utils/formatters'
+import { ellipsis, formatVisualAmount, maybePlural, shortenAddress } from '@safe-global/utils/utils/formatters'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { isImitation, isTrustedTx } from '@/utils/transactions'
 import {
@@ -32,14 +32,20 @@ import {
   isStakingTxExitInfo,
   isStakingTxWithdrawInfo,
   isTransferTxInfo,
+  isTwapOrderTxInfo,
   isLabelListItem,
   isMultisigExecutionInfo,
-  isTransactionQueuedItem,
   isVaultDepositTxInfo,
   isVaultRedeemTxInfo,
 } from '@/utils/transaction-guards'
 import type { ConflictOption, QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
-import type { SpaceQueueItems } from '../../hooks/useSpaceQueue'
+import { isSpaceQueuedTransaction, type SpaceQueueItems } from '../../hooks/useSpaceQueue'
+
+/** The `entry_point` of the Workspace transactions started from the Transactions page */
+export const SPACE_TRANSACTIONS_ENTRY_POINT = 'space_transactions'
+
+/** The `entry_point` of the Workspace transactions started from the queue drawer */
+export const QUEUE_DRAWER_ENTRY_POINT = 'queue_drawer'
 
 export const getSafeKey = (safeAddress: string): string => safeAddress.toLowerCase()
 
@@ -58,14 +64,14 @@ export const getQueueStatus = (tx: Transaction, isNext: boolean, signers: Signer
 
 export type QueueRowData =
   | { kind: 'conflict'; nonce: number | undefined; size: number }
-  | { kind: 'transaction'; item: TransactionQueuedItem; isNext: boolean; conflict?: ConflictOption }
+  | { kind: 'transaction'; item: SpaceTransactionQueuedItem; isNext: boolean; conflict?: ConflictOption }
 
 /** The table rows of one Safe on one chain: its transactions, with a header row before each group sharing a nonce. */
 export const getSectionRows = (items: SpaceQueueItems): QueueRowData[] => {
   let label: string | undefined
   return groupConflictingTxs(items).flatMap<QueueRowData>((entry) => {
     if (Array.isArray(entry)) {
-      const transactions = entry.filter(isTransactionQueuedItem)
+      const transactions = entry.filter(isSpaceQueuedTransaction)
       if (transactions.length === 0) return []
       return [
         { kind: 'conflict', nonce: getNonce(transactions[0].transaction), size: transactions.length },
@@ -81,7 +87,7 @@ export const getSectionRows = (items: SpaceQueueItems): QueueRowData[] => {
       label = entry.label
       return []
     }
-    if (isTransactionQueuedItem(entry)) {
+    if (isSpaceQueuedTransaction(entry)) {
       return [{ kind: 'transaction', item: entry, isNext: label === 'Next' }]
     }
     return []
@@ -490,4 +496,34 @@ export const getQueueAmount = (
     return toQueueAmount(txInfo.value, txInfo.tokenInfo)
   if (isVaultDepositTxInfo(txInfo) || isVaultRedeemTxInfo(txInfo)) return toQueueAmount(txInfo.value, txInfo.tokenInfo)
   return undefined
+}
+
+const ORDER_CLASSES: Partial<Record<string, string>> = { market: 'Market', limit: 'Limit', liquidity: 'Liquidity' }
+
+const getOrderClass = (info: OrderTransactionInfo): string | undefined =>
+  isTwapOrderTxInfo(info) ? 'TWAP' : ORDER_CLASSES[info.orderClass]
+
+/** "TWAP order", "Market order", "Limit order" or "Liquidity order"; undefined for a class the queue doesn't name */
+export const getOrderClassLabel = (info: OrderTransactionInfo): string | undefined => {
+  const orderClass = getOrderClass(info)
+  return orderClass && `${orderClass} order`
+}
+
+/** "Market sell order", "Limit buy order", "TWAP sell order"…, leaving out what the order doesn't say */
+export const getOrderLabel = (info: OrderTransactionInfo): string => {
+  const words = [getOrderClass(info), info.kind === 'unknown' ? undefined : info.kind, 'order'].filter(Boolean)
+  const label = words.join(' ')
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/** "3 actions" */
+export const getActionCount = (count: number): string => `${count} action${maybePlural(count)}`
+
+/** What TxInfo shows for the types without an amount, as text */
+export const getPlainSummary = (txInfo: Transaction['txInfo']): string | undefined => {
+  if (isMultiSendTxInfo(txInfo)) return getActionCount(txInfo.actionCount)
+  if (!isCustomTxInfo(txInfo)) return undefined
+  // Read the method before the migration guard, which narrows txInfo to never when it returns false
+  const { methodName } = txInfo
+  return isMigrateToL2TxInfo(txInfo) ? 'Migrate base contract' : (methodName ?? undefined)
 }

@@ -50,9 +50,6 @@ const getLowerCaseStableCoinAddresses = () => {
 /**
  * Function to calculate the fee % in bps to apply for a trade.
  * The fee % should be applied based on the fiat value of the buy or sell token.
- *
- * @param orderParams
- * @param chainId
  */
 export const calculateFeePercentageInBps = (
   orderParams: OnTradeParamsPayload,

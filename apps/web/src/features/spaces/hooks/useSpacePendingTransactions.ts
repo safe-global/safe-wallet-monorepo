@@ -4,10 +4,10 @@ import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
 import { useHasFeature } from '@/hooks/useChains'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import { isTransactionQueuedItem } from '@/utils/transaction-guards'
 import { useCurrentSpaceId } from '../public/hooks/useCurrentSpaceId'
 import { usePerSafePendingTransactions, type SpacePendingTxItem } from './usePerSafePendingTransactions'
 import { SPACE_REFRESH_OPTIONS } from './refreshOptions'
+import { isSpaceQueuedTransaction } from './useSpaceQueue'
 
 const NO_TRANSACTIONS: SpacePendingTxItem[] = []
 
@@ -38,7 +38,7 @@ export const useSpacePendingTransactions = (limit = 3) => {
     return Object.entries(page.results)
       .flatMap(([safeAddress, chainItems]) =>
         Object.entries(chainItems).flatMap(([chainId, items]) =>
-          items.filter(isTransactionQueuedItem).map((tx) => ({ ...tx, safeAddress, chainId })),
+          items.filter(isSpaceQueuedTransaction).map((tx) => ({ ...tx, safeAddress, chainId })),
         ),
       )
       .sort((a, b) => a.transaction.timestamp - b.transaction.timestamp)

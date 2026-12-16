@@ -14,7 +14,7 @@ import CheckWallet from '@/components/common/CheckWallet'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { TxModalContext } from '@/components/tx-flow'
 import { SuccessScreenFlow } from '@/components/tx-flow/flows/SuccessScreenFlow'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import AdvancedParams from '../../../../tx/AdvancedParams'
 import { useAdvancedParams } from '@/components/tx/AdvancedParams/useAdvancedParams'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
@@ -35,6 +35,9 @@ import { useSafeShield } from '@/features/safe-shield/public/hooks/useSafeShield
 import SplitMenuButton from '@safe-global/views/components/common/SplitMenuButton'
 import { TxCardActions } from '@safe-global/views/components/tx-flow/common/TxCard'
 import type { SlotComponentProps, SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
+import { useAppDispatch } from '@/store'
+import { showNotification } from '@/store/notificationsSlice'
+import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 import { TxFlowContext } from '../../../TxFlowProvider'
 import type { SubmitCallback } from '../../../TxFlow'
 
@@ -68,6 +71,8 @@ export const ExecuteThroughRoleForm = ({
   const onboard = useOnboard()
   const wallet = useWallet()
   const { safe } = useSafeInfo()
+  const dispatch = useAppDispatch()
+  const getWorkspaceNote = useGetWorkspaceNoteProposal()
 
   const chainId = currentChain?.chainId || '1'
 
@@ -127,6 +132,17 @@ export const ExecuteThroughRoleForm = ({
       }
       setIsSubmitLoading(false)
       return
+    }
+
+    // A module transaction is never proposed to CGW, so there is nothing to attach the note to
+    if (getWorkspaceNote()) {
+      dispatch(
+        showNotification({
+          message: 'The Workspace note was not saved: a transaction executed through a role is not proposed.',
+          variant: 'warning',
+          groupKey: 'workspace-note-not-saved-role',
+        }),
+      )
     }
 
     const successScope = scope ? { chainId: scope.chainId, safeAddress: scope.safeAddress } : undefined

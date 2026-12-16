@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import {
   useTransactionsGetTransactionByIdV1Query,
@@ -26,11 +26,12 @@ import useWallet from '@/hooks/wallets/useWallet'
 import { useUrlSpaceId, withSpaceIdInUrl } from '@/hooks/useUrlSpaceId'
 import { trackEvent } from '@/services/analytics'
 import { REJECT_TX_EVENTS } from '@/services/analytics/events/reject-tx'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { Errors, logError } from '@/services/exceptions'
 import { useAppDispatch } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
-import { getNonce } from '../utils'
+import { getNonce, SPACE_TRANSACTIONS_ENTRY_POINT } from '../utils'
 import { useOpenDeleteTxDialog } from './DeleteTxDialog'
 
 export const getTxLink = (args: {
@@ -65,9 +66,20 @@ const TRACKED_EVENTS: Record<TrackedRowAction, { category: string; action: strin
   reject: REJECT_TX_EVENTS.REJECT_ONCHAIN_BUTTON,
 }
 
-const trackItem = (action: TrackedRowAction, item: ReactElement): ReactElement => (
-  <Track {...TRACKED_EVENTS[action]} as="div">
-    {item}
+const trackItem = (
+  spaceId: string | null,
+  entryPoint: string,
+  action: TrackedRowAction,
+  item: ReactElement,
+): ReactElement => (
+  <Track
+    {...SPACE_EVENTS.TRANSACTION_INITIATED}
+    mixpanelParams={{ workspace_id: spaceId, action, entry_point: entryPoint }}
+    as="div"
+  >
+    <Track {...TRACKED_EVENTS[action]} as="div">
+      {item}
+    </Track>
   </Track>
 )
 
@@ -123,9 +135,19 @@ type RowActionsMenuProps = {
   canReject: boolean
   /** Another transaction at this nonce is executing, so a replacement or rejection would be dead on arrival */
   nonceTaken?: boolean
+  /** The drawer's labelled button, without "Copy link": the drawer copies its own link */
+  labelled?: ComponentProps<typeof RowActionsMenuView>['labelled']
+  /** Where the transactions it starts are tracked as started from */
+  entryPoint?: string
 }
 
-const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuProps): ReactElement => {
+const RowActionsMenu = ({
+  tx,
+  canReject,
+  nonceTaken = false,
+  labelled,
+  entryPoint = SPACE_TRANSACTIONS_ENTRY_POINT,
+}: RowActionsMenuProps): ReactElement => {
   const setTxFlow = useSetScopedTxFlow()
   const scope = useSafeScope()
   const openDeleteDialog = useOpenDeleteTxDialog()
@@ -135,6 +157,7 @@ const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuPro
   const nonce = getNonce(tx)
   const wallet = useWallet()
   const isSafeOwner = useIsSafeOwner()
+  const spaceId = useUrlSpaceId()
 
   const copyLink = async () => {
     if (!link) return
@@ -177,8 +200,9 @@ const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuPro
             deleteItem={<DeleteItem tx={tx} onDelete={onDelete} />}
             onReplace={() => nonce !== undefined && setTxFlow(<TokenTransferFlow txNonce={nonce} />)}
             onReject={() => nonce !== undefined && setTxFlow(<RejectTxFlow txNonce={nonce} />)}
-            onCopyLink={copyLink}
-            wrapItem={trackItem}
+            onCopyLink={labelled ? undefined : copyLink}
+            wrapItem={(action, item) => trackItem(spaceId, entryPoint, action, item)}
+            labelled={labelled}
           />
         )
       }}

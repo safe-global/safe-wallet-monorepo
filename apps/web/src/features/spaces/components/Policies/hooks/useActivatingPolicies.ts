@@ -1,86 +1,181 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLazyTransactionsGetTransactionByIdV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { PendingSpendingLimitPolicy, Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { TxEvent, txSubscribe } from '@/services/tx/txEvents'
+import type {
+  PendingAllowlistPolicy,
+  PendingSpendingLimitPolicy,
+  Policy,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 import { getPendingTxId, isPendingChangeIndexed } from '../utils/mapPendingPolicies'
+import { isAllowlistChangeServed } from '../utils/allowlistChangeServed'
+import type { QueuedTxSignals } from './useQueuedTxSignals'
+import { usePoliciesClock } from './usePoliciesClock'
 
-const HOLD_MS = 5 * 60_000
-const POLL_MS = 15_000
+/** How long a row reads as executed while CGW does not serve its change; the policies are polled meanwhile. */
+export const MAX_HOLD_MS = 30 * 60_000
 
-type Held = { policy: PendingSpendingLimitPolicy; since: number }
+export type QueuedPolicy = PendingSpendingLimitPolicy | PendingAllowlistPolicy
 
-const isStillHeld = (entry: Held, active: Policy[]): boolean =>
-  Date.now() - entry.since < HOLD_MS && !isPendingChangeIndexed(entry.policy, active)
+/** A queued row whose transaction is known to have executed, when that became known, and whether CGW served it since. */
+type ExecutedRow = { policy: QueuedPolicy; since: number; served: boolean }
 
-const releaseHeld = (current: Held[], active: Policy[]): Held[] => {
-  const next = current.filter((entry) => isStillHeld(entry, active))
-  return next.length === current.length ? current : next
+/** The executed rows of one space. */
+type ExecutedRows = { resetKey: string | null; byKey: ReadonlyMap<string, ExecutedRow> }
+
+/** A queued row's transaction: an allowlist row keeps its id across its changes. */
+export const toQueuedRowKey = ({ id, safeTxHash }: Pick<QueuedPolicy, 'id' | 'safeTxHash'>): string =>
+  `${id}:${safeTxHash}`
+
+const isListed = (policy: QueuedPolicy, pending: QueuedPolicy[]): boolean =>
+  pending.some((next) => toQueuedRowKey(next) === toQueuedRowKey(policy))
+
+const isChangeServed = (policy: QueuedPolicy, active: Policy[]): boolean =>
+  policy.type === 'allowlist' ? isAllowlistChangeServed(policy, active) : isPendingChangeIndexed(policy, active)
+
+// A row the pending policies still list stays activating, so it never reads as queued again next to its served change.
+const isAwaitingServe = (policy: QueuedPolicy, active: Policy[], pending: QueuedPolicy[]): boolean =>
+  isListed(policy, pending) || !isChangeServed(policy, active)
+
+const NO_SIGNALS: Pick<QueuedTxSignals, 'executed' | 'failed' | 'leftQueue'> = {
+  executed: new Set(),
+  failed: new Set(),
+  leftQueue: new Set(),
+}
+
+export type ActivatingPolicies = {
+  /** The executed rows CGW does not serve yet, as activating. */
+  activating: QueuedPolicy[]
+  /** The executed rows whose change CGW served, by `toQueuedRowKey`. */
+  served: ReadonlySet<string>
 }
 
 type Options = {
-  refetchActive: () => void
-  /** Held rows belong to one space; a new key drops them. */
+  refetch: () => void
+  /** Executed rows belong to one space; a new key drops them. */
   resetKey: string | null
   /** False while the policy queries are skipped, so there is nothing to refetch. */
   enabled: boolean
+  signals?: Pick<QueuedTxSignals, 'executed' | 'failed' | 'leftQueue'>
 }
 
-/** Executed transactions leave the queue before the indexer reports them; this keeps their row on screen meanwhile. */
+/**
+ * The queued rows known to be executed, as activating, until CGW serves their change or the hold runs out. A row is
+ * known executed from `signals` while it is still listed, or from its transaction once it leaves the Space queue or the
+ * pending policies. An allowlist row keeps its id across its changes, so its transaction is told apart by its hash.
+ */
 export const useActivatingPolicies = (
-  pending: PendingSpendingLimitPolicy[],
+  pending: QueuedPolicy[],
   active: Policy[],
-  { refetchActive, resetKey, enabled }: Options,
-): PendingSpendingLimitPolicy[] => {
-  const [held, setHeld] = useState<Held[]>([])
-  const previous = useRef<PendingSpendingLimitPolicy[]>([])
-  const latestActive = useRef(active)
-  const latestKey = useRef(resetKey)
+  { refetch, resetKey, enabled, signals = NO_SIGNALS }: Options,
+): ActivatingPolicies => {
+  const [executed, setExecuted] = useState<ExecutedRows>({ resetKey, byKey: new Map() })
+  if (executed.resetKey !== resetKey) setExecuted({ resetKey, byKey: new Map() })
   const [getTransaction] = useLazyTransactionsGetTransactionByIdV1Query()
+  const now = usePoliciesClock()
 
-  // Declared before the queue effect, so a space switch is not read as every row leaving the queue.
-  useEffect(() => {
-    latestKey.current = resetKey
-    previous.current = []
-    setHeld((current) => (current.length === 0 ? current : []))
-  }, [resetKey])
-
-  useEffect(() => {
-    const gone = previous.current.filter((row) => !pending.some((next) => next.id === row.id))
-    previous.current = pending
-
-    gone.forEach(async (row) => {
-      const key = latestKey.current
-      const { data, error } = await getTransaction({
-        chainId: row.safe.chainId,
-        id: getPendingTxId(row),
-      })
-      // Only a 404 means the tx was deleted; any other error can't rule out execution, so the row is held.
-      if (error && 'status' in error && error.status === 404) return
-      if (data && data.txStatus !== 'SUCCESS') return
-      if (latestKey.current !== key) return
-      if (isPendingChangeIndexed(row, latestActive.current)) return
-
-      setHeld((current) =>
-        current.some((entry) => entry.policy.id === row.id)
-          ? current
-          : [...current, { policy: { ...row, status: 'activating' }, since: Date.now() }],
-      )
+  /** Records rows of the space `forKey` as executed. A row keeps the time it was first recorded, so its hold runs out once. */
+  const markExecuted = useCallback((forKey: string | null, rows: QueuedPolicy[]) => {
+    setExecuted((current) => {
+      const added = rows.filter((row) => !current.byKey.has(toQueuedRowKey(row)))
+      if (current.resetKey !== forKey || added.length === 0) return current
+      const byKey = new Map(current.byKey)
+      added.forEach((row) => byKey.set(toQueuedRowKey(row), { policy: row, since: Date.now(), served: false }))
+      return { resetKey: current.resetKey, byKey }
     })
-  }, [pending, getTransaction])
+  }, [])
+
+  // A served row stays released: a later change, such as the apply of a request, makes it look unserved again.
+  useEffect(() => {
+    setExecuted((current) => {
+      const served = [...current.byKey].filter(
+        ([, row]) => !row.served && !isAwaitingServe(row.policy, active, pending),
+      )
+      if (served.length === 0) return current
+      const byKey = new Map(current.byKey)
+      served.forEach(([key, row]) => byKey.set(key, { ...row, served: true }))
+      return { resetKey: current.resetKey, byKey }
+    })
+  }, [executed.byKey, active, pending])
+
+  const forgetFailed = useCallback((isFailed: (txId: string) => boolean) => {
+    setExecuted((current) => {
+      const kept = [...current.byKey].filter(([, { policy }]) => !isFailed(getPendingTxId(policy)))
+      return kept.length === current.byKey.size ? current : { resetKey: current.resetKey, byKey: new Map(kept) }
+    })
+  }, [])
+
+  // `unlessDisproved`: only a transaction that CGW reports as deleted rules out execution.
+  const lookUp = useCallback(
+    async (row: QueuedPolicy, unlessDisproved: boolean) => {
+      const { data, error } = await getTransaction({ chainId: row.safe.chainId, id: getPendingTxId(row) })
+      const isDeleted = !!error && 'status' in error && error.status === 404
+      if (data ? data.txStatus === 'SUCCESS' : unlessDisproved && !isDeleted) markExecuted(resetKey, [row])
+    },
+    [getTransaction, markExecuted, resetKey],
+  )
 
   useEffect(() => {
-    latestActive.current = active
-    setHeld((current) => releaseHeld(current, active))
-  }, [active])
+    markExecuted(
+      resetKey,
+      pending.filter((row) => signals.executed.has(getPendingTxId(row))),
+    )
+  }, [resetKey, pending, signals.executed, markExecuted])
 
   useEffect(() => {
-    if (!enabled || held.length === 0) return
+    forgetFailed((txId) => signals.failed.has(txId))
+  }, [signals.failed, forgetFailed])
 
-    const interval = setInterval(() => {
-      refetchActive()
-      setHeld((current) => releaseHeld(current, latestActive.current))
-    }, POLL_MS)
-    return () => clearInterval(interval)
-  }, [enabled, held.length, refetchActive])
+  useEffect(() => {
+    const forget = ({ txId }: { txId?: string }) => {
+      if (txId) forgetFailed((failedTxId) => failedTxId.toLowerCase() === txId.toLowerCase())
+    }
+    const unsubscribes = [txSubscribe(TxEvent.REVERTED, forget), txSubscribe(TxEvent.FAILED, forget)]
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+  }, [forgetFailed])
 
-  return useMemo(() => held.map((entry) => entry.policy), [held])
+  // A row that leaves the pending policies was executed, deleted or replaced; its transaction tells which.
+  const previous = useRef<{ resetKey: string | null; pending: QueuedPolicy[] }>({ resetKey, pending: [] })
+  useEffect(() => {
+    const gone =
+      previous.current.resetKey === resetKey ? previous.current.pending.filter((row) => !isListed(row, pending)) : []
+    previous.current = { resetKey, pending }
+    gone.forEach((row) => {
+      if (executed.byKey.has(toQueuedRowKey(row))) return
+      if (signals.executed.has(getPendingTxId(row))) markExecuted(resetKey, [row])
+      else void lookUp(row, true)
+    })
+  }, [resetKey, pending, executed.byKey, signals.executed, markExecuted, lookUp])
+
+  // A row that leaves the Space queue stays listed until CGW catches up, so its transaction is looked up once.
+  const lookedUp = useRef(new Set<string>())
+  useEffect(() => {
+    if (!enabled) return
+    const left = pending.filter(
+      (row) =>
+        signals.leftQueue.has(getPendingTxId(row)) && !lookedUp.current.has(`${resetKey}:${toQueuedRowKey(row)}`),
+    )
+    if (left.length === 0) return
+
+    left.forEach((row) => lookedUp.current.add(`${resetKey}:${toQueuedRowKey(row)}`))
+    // Deleted and replaced transactions leave the queue too, and the pending policies tell those apart.
+    refetch()
+    left.forEach((row) => void lookUp(row, false))
+  }, [enabled, resetKey, pending, signals.leftQueue, refetch, lookUp])
+
+  const activating = useMemo(
+    () =>
+      [...executed.byKey.values()]
+        .filter(
+          ({ policy, since, served }) =>
+            !served && now - since < MAX_HOLD_MS && isAwaitingServe(policy, active, pending),
+        )
+        .map(({ policy }) => ({ ...policy, status: 'activating' as const })),
+    [executed.byKey, now, active, pending],
+  )
+  const served = useMemo(
+    () => new Set([...executed.byKey].filter(([, row]) => row.served).map(([key]) => key)),
+    [executed.byKey],
+  )
+
+  return useMemo(() => ({ activating, served }), [activating, served])
 }

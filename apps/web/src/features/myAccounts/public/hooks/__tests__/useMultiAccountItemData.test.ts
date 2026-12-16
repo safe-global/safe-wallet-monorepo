@@ -7,6 +7,8 @@ import type { RootState } from '@/store'
 import type { MultiChainSafeItem } from '@safe-global/views/hooks/safes/types'
 import * as gatewayApi from '@/store/api/gateway'
 
+jest.mock('@/hooks/useCurrency')
+
 const mockChains = [
   chainBuilder().with({ chainId: '1', shortName: 'eth' }).build(),
   chainBuilder().with({ chainId: '137', shortName: 'matic' }).build(),

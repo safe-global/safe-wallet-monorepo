@@ -58,6 +58,7 @@ const queuePage = (confirmationsSubmitted: number): SpaceQueuedItemPage => ({
         {
           type: TransactionListItemType.TRANSACTION,
           conflictType: 'None',
+          note: null,
           transaction: safeTxSummaryBuilder()
             .with({
               id: txId,

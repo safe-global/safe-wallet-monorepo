@@ -41,6 +41,7 @@ export const playwrightSpecs = {
     flags: ['POSITIONS'],
   },
   'e2e/proposer.spec.ts': { flags: ['PROPOSERS'] },
+  'e2e/recipient-allowlist.spec.ts': { flags: ['POLICY_RECIPIENT_ALLOWLIST'] },
   'e2e/proposer-settings.spec.ts': { flags: ['PROPOSERS'] },
   'e2e/recovery.spec.ts': { flags: ['RECOVERY'] },
   'e2e/reject.spec.ts': {},
@@ -52,6 +53,8 @@ export const playwrightSpecs = {
   'e2e/spending-limit.spec.ts': { flags: ['SPENDING_LIMIT'] },
   'e2e/workspace-safe-spending-limit.spec.ts': { flags: ['SPENDING_LIMIT'] },
   'e2e/workspace-pending-transactions.spec.ts': { chains: [1, 137], flags: ['SPACE_TRANSACTIONS'] },
+  'e2e/workspace-assets.spec.ts': { chains: [1], flags: ['SPACE_ASSETS'] },
+  'e2e/workspace-notes.spec.ts': { flags: ['SPACE_TRANSACTIONS', 'TX_NOTES', 'WORKSPACE_NOTES'] },
   'e2e/tx-history-filter.spec.ts': { flags: ['OUTGOING_TRANSFERS_FILTER'] },
   'e2e/portfolio.spec.ts': {
     scenarios: ['prepareZerionPortfolioScenario'],

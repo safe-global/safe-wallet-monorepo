@@ -22,8 +22,6 @@ const deriveSourceFromURL = (router: NextRouter) => {
  * There are exceptions to this rule:
  * -> Within a space the source should only be the space address book
  * -> Within the local address book view the source should only be the local address book
- * @param source
- * @param children
  * @constructor
  */
 export const AddressBookSourceProvider = ({

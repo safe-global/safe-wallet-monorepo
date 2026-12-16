@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react'
-import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type ComponentProps,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { TableCell, TableRow } from '@safe-global/views/components/ui/table'
 import {
@@ -7,13 +16,15 @@ import {
   QueueWarningMarker,
 } from '@safe-global/views/features/spaces/components/SpaceQueue/QueueRowMarks'
 import { FEATURES } from '@safe-global/utils/utils/chains'
+import Track from '@/components/common/Track'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import QueueActions from '@/components/transactions/TxSummary/QueueActions'
 import StatusLabel from '@/features/swap/public/components/StatusLabel'
 import useIsExpiredSwap from '@/features/swap/public/hooks/useIsExpiredSwap'
 import useChains, { useHasFeature } from '@/hooks/useChains'
 import { useAppSelector } from '@/store'
 import { selectPendingTxById } from '@/store/pendingTxsSlice'
-import { isBridgeOrderTxInfo, isMultisigExecutionInfo } from '@/utils/transaction-guards'
+import { isAwaitingExecution, isBridgeOrderTxInfo, isMultisigExecutionInfo } from '@/utils/transaction-guards'
 import QueuePartyAvatar from '@safe-global/views/features/spaces/components/SpaceQueue/QueuePartyAvatar'
 import QueueProposedTime from '@safe-global/views/features/spaces/components/SpaceQueue/QueueProposedTime'
 import QueueParty from '@safe-global/views/features/spaces/components/SpaceQueue/QueuePartyCard'
@@ -23,16 +34,29 @@ import { useAddressBookItem } from '@/hooks/useAllAddressBooks'
 import PartyCard from './QueueParty/PartyCard'
 import QueueRowSafeTag from './QueueRowSafeTag'
 import QueueTxDetails from './QueueTxDetails'
+import QueueNote from '@/features/tx-notes/public/components/QueueNote'
 import BlockedByButton from '@safe-global/views/features/spaces/components/SpaceQueue/BlockedByButton'
 import ConflictBracket from '@safe-global/views/features/spaces/components/SpaceQueue/ConflictBracket'
 import QueueNonce from '@safe-global/views/features/spaces/components/SpaceQueue/QueueNonce'
 import { QueueTriggerHint } from '@safe-global/views/features/spaces/components/SpaceQueue/QueueHint'
 import type { ConflictOption, QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
-import { QUEUE_COLUMNS, QUEUE_PINNED_COLUMNS } from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
+import {
+  QUEUE_COLUMNS,
+  QUEUE_PINNED_COLUMNS,
+  type QueueNoteDisplay,
+} from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
+import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
+import { getTxLink } from '@/utils/tx-link'
 import RowActionsMenu from './RowActionsMenu'
 import SignersTooltip from './SignersTooltip'
 import { cn } from '@safe-global/views/utils/cn'
-import { useQueueGoTo, useRowHighlight, type HighlightPhase } from './SpaceQueueTable/queueNavigation'
+import {
+  useIsRowActive,
+  useQueueGoTo,
+  useQueueOpenTx,
+  useRowHighlight,
+  type HighlightPhase,
+} from './SpaceQueueTable/queueNavigation'
 import {
   getBlockedBy,
   getBlockedByHint,
@@ -41,6 +65,7 @@ import {
   getNonceHint,
   getQueueWarnings,
   getSignHint,
+  SPACE_TRANSACTIONS_ENTRY_POINT,
 } from './utils'
 import { NonceTakenAction, PendingRowAction, useIsNonceExecutingElsewhere } from './PendingRowAction'
 
@@ -117,8 +142,35 @@ const HIGHLIGHT_CLASSES: Record<HighlightPhase, string> = {
     '[&>td]:transition-colors [&>td]:duration-700 motion-reduce:[&>td]:transition-none [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg',
 }
 
+const ACTIVE_CLASSES = '[&>td]:bg-accent [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg'
+
+// A control inside the row acts on its own; so does anything rendered in a portal, such as a menu or a dialog
+// A tooltip trigger only shows a hint, so a click on it still opens the row
+const INTERACTIVE = [
+  'a',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'label',
+  '[role="menuitem"]',
+  '[role="button"]',
+  '[tabindex]',
+]
+  .map((control) => `${control}:not([data-slot="tooltip-trigger"])`)
+  .join(', ')
+
+/** A click on the row itself, not on a control in it, nor text being selected */
+const isRowClick = (event: MouseEvent<HTMLElement>): boolean => {
+  const { target, currentTarget } = event
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return false
+  const control = target.closest(INTERACTIVE)
+  if (control && control !== currentTarget && currentTarget.contains(control)) return false
+  return !window.getSelection()?.toString()
+}
+
 type SpaceQueueRowProps = {
-  item: TransactionQueuedItem
+  item: SpaceTransactionQueuedItem
   chainId: string
   status: QueueStatus
   nextNonce?: number
@@ -133,6 +185,8 @@ type SpaceQueueRowProps = {
   rowProps?: ComponentProps<'tr'>
   /** Phones: one cell beside the nonce */
   compact?: boolean
+  /** Where the note shows: nowhere, in Details, in the Note column, or there with its text */
+  noteDisplay?: QueueNoteDisplay
 }
 
 const SpaceQueueRow = ({
@@ -147,7 +201,9 @@ const SpaceQueueRow = ({
   safeAddress,
   rowProps,
   compact = false,
+  noteDisplay = 'inline',
 }: SpaceQueueRowProps): ReactElement => {
+  const spaceId = useUrlSpaceId()
   const hasDefaultTokenlist = useHasFeature(FEATURES.DEFAULT_TOKENLIST)
   const tx = item.transaction
   const pendingTx = useAppSelector((state) => selectPendingTxById(state, tx.id))
@@ -158,6 +214,8 @@ const SpaceQueueRow = ({
   const executionInfo = isMultisigExecutionInfo(tx.executionInfo) ? tx.executionInfo : undefined
   const { configs } = useChains()
   const bridgeTo = isBridgeOrderTxInfo(tx.txInfo) ? tx.txInfo.toChain : undefined
+  const chain = configs.find((config) => config.chainId === chainId)
+  const txLink = chain ? getTxLink(tx.id, chain, safeAddress, spaceId).href : undefined
   const warnings = getQueueWarnings({
     tx,
     safeAddress,
@@ -170,6 +228,16 @@ const SpaceQueueRow = ({
   const blockedBy = pendingTx ? undefined : getBlockedBy(status, nonce, nextNonce)
 
   const { phase, seq, takeFocus } = useRowHighlight(tx.id)
+  const openTx = useQueueOpenTx()
+  const isActive = useIsRowActive(tx.id)
+  const onClick = (event: MouseEvent<HTMLTableRowElement>) => {
+    if (openTx && isRowClick(event)) openTx(tx.id)
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
+    if (!openTx || event.key !== 'Enter' || event.target !== event.currentTarget) return
+    event.preventDefault()
+    openTx(tx.id)
+  }
   const rowRef = useRef<HTMLTableRowElement | null>(null)
   const measureRef = rowProps?.ref
   const setRowRef = useCallback(
@@ -215,7 +283,17 @@ const SpaceQueueRow = ({
           onClick={() => goTo?.({ safeAddress, chainId, nonce: blockedBy, status: nextStatus })}
         />
       ) : (
-        <QueueActions tx={tx} dense signHint={getSignHint({ tx, status, nextNonce, signedOther })} />
+        <Track
+          {...SPACE_EVENTS.TRANSACTION_INITIATED}
+          mixpanelParams={{
+            workspace_id: spaceId,
+            action: isAwaitingExecution(tx.txStatus) ? 'execute' : 'confirm',
+            entry_point: SPACE_TRANSACTIONS_ENTRY_POINT,
+          }}
+          as="div"
+        >
+          <QueueActions tx={tx} dense signHint={getSignHint({ tx, status, nextNonce, signedOther })} />
+        </Track>
       )}
       <RowActionsMenu tx={tx} canReject={canReject} nonceTaken={nonceTaken} />
     </div>
@@ -226,13 +304,17 @@ const SpaceQueueRow = ({
       data-testid="space-queue-row"
       {...rowProps}
       ref={setRowRef}
-      tabIndex={-1}
+      tabIndex={openTx ? 0 : -1}
+      aria-current={isActive || undefined}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
       data-highlighted={phase}
-      data-no-hover={phase === 'on' ? '' : undefined}
+      data-no-hover={phase === 'on' || isActive ? '' : undefined}
       className={cn(
         'group/transaction outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        openTx && 'cursor-pointer',
         !compact && 'h-14',
-        phase && HIGHLIGHT_CLASSES[phase],
+        isActive ? ACTIVE_CLASSES : phase && HIGHLIGHT_CLASSES[phase],
       )}
     >
       <TableCell
@@ -257,6 +339,7 @@ const SpaceQueueRow = ({
                 <QueueTxDetails.Summary tx={tx} />
               </span>
               {warnings.length > 0 && <QueueWarningMarker warnings={warnings} />}
+              {noteDisplay !== 'none' && <QueueNote note={item.note} spaceId={spaceId} nonce={nonce} href={txLink} />}
             </span>
             {/* Wraps under the gauge sooner than overflow: the action has to stay in view */}
             <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -295,9 +378,26 @@ const SpaceQueueRow = ({
                   <QueueProposedTime timestamp={tx.timestamp} />
                 </span>
                 {proposedOnly && executionInfo && <QueueProposerMark threshold={executionInfo.confirmationsRequired} />}
+                {noteDisplay === 'inline' && (
+                  <QueueNote note={item.note} spaceId={spaceId} nonce={nonce} href={txLink} />
+                )}
               </DetailsSlot>
             </span>
           </TableCell>
+
+          {noteDisplay === 'none' || noteDisplay === 'inline' ? (
+            <TableCell className="p-0!" aria-hidden={noteDisplay === 'none' || undefined} />
+          ) : (
+            <TableCell className={noteDisplay === 'text' ? 'py-2 whitespace-normal' : 'py-2'}>
+              <QueueNote
+                note={item.note}
+                spaceId={spaceId}
+                nonce={nonce}
+                href={txLink}
+                showText={noteDisplay === 'text'}
+              />
+            </TableCell>
+          )}
 
           <TableCell className="py-1">
             <span className="flex min-w-0 items-center">{gauge}</span>

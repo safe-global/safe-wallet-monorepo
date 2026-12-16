@@ -40,7 +40,7 @@
   "TARGETED_SURVEY": "Enabled in production on no chain; no spec covers it yet.",
   "TEMPO_GAS_TOKEN": "Released before E2E coverage was required; no spec covers it yet.",
   "TWO_FACTOR_AWARENESS_BANNER": "Released before E2E coverage was required; no spec covers it yet.",
-  "TX_NOTES": "Released before E2E coverage was required; no spec covers it yet.",
   "TX_SIMULATION": "Released before E2E coverage was required; no spec covers it yet.",
+  "WC_SAFE_APP_SUGGESTION": "Shows only when WalletConnect Verify marks the dApp domain VALID. The E2E dApp runs in Node, so Verify cannot attest it. Unit tests cover the suggestion.",
   "ZODIAC_ROLES": "Released before E2E coverage was required; no spec covers it yet."
 }

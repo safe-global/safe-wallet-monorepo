@@ -1,6 +1,7 @@
 import { useFormContext } from 'react-hook-form'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import { renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import { HelpCenterArticle } from '@safe-global/utils/config/constants'
+import { renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
 import { buildSafeAccountId } from '../../../SafeAccountSelector/utils'
@@ -149,6 +150,8 @@ const unsupportedNetwork: SafeAccountOption = {
   ineligibleReason: 'unsupported-chain',
 }
 
+const allowlisted: SafeAccountOption = { ...treasury, ineligibleReason: 'allowlist-active' }
+
 const renderForm = (props: Partial<SpendingLimitPolicyFormProps> = {}) => {
   const onSubmit = jest.fn()
   const onSafeChange = jest.fn()
@@ -209,6 +212,41 @@ describe('SpendingLimitPolicyForm', () => {
     expect(screen.getByLabelText(SAFE_ACCOUNT_SELECTOR_LABEL)).toBeInTheDocument()
     expect(screen.getAllByTestId('spender-card')).toHaveLength(1)
     expect(screen.getByRole('button', { name: NEXT_LABEL })).toBeDisabled()
+  })
+
+  it('should, when the chosen Safe has an active recipient allowlist, say that it refuses the change and link to the help article', () => {
+    renderForm({
+      accounts: [allowlisted],
+      defaultValues: { ...createDefaultFormValues(), safe: allowlisted.id },
+    })
+
+    const notice = screen.getByTestId('spending-limit-allowlist-notice')
+    expect(notice).toHaveTextContent('This Safe account has a recipient allowlist')
+    expect(notice).toHaveTextContent(
+      'While the allowlist is active, it refuses any new or changed spending limit on this Safe account.',
+    )
+    expect(within(notice).getByRole('link', { name: /Learn more/ })).toHaveAttribute('href', HelpCenterArticle.POLICIES)
+  })
+
+  it('should, when the prefilled Safe has an active recipient allowlist, name the reason and keep Next disabled', async () => {
+    const { user } = renderForm({
+      accounts: [allowlisted],
+      defaultValues: { ...createDefaultFormValues(), safe: allowlisted.id },
+    })
+
+    await fillFirstSpender(user)
+
+    await waitFor(() => expect(screen.getAllByTestId('limit-amount-input')[0]).toHaveValue('1'))
+    expect(screen.getByRole('button', { name: NEXT_LABEL })).toBeDisabled()
+    expect(screen.getByText(INELIGIBILITY_TEXT['allowlist-active'])).toBeInTheDocument()
+  })
+
+  it('should, when the chosen Safe has no recipient allowlist, show no allowlist notice', async () => {
+    const { user } = renderForm()
+
+    await pickSafe(user)
+
+    expect(screen.queryByTestId('spending-limit-allowlist-notice')).not.toBeInTheDocument()
   })
 
   it('enables Next once a Safe, a spender and one complete limit row are valid, and submits the policy', async () => {
@@ -426,6 +464,14 @@ describe('SpendingLimitPolicyForm', () => {
       await user.type(amount, '80')
 
       await waitFor(() => expect(screen.getByTestId('next-btn')).toBeEnabled())
+    })
+
+    it('should, when the Safe of the edit has an active recipient allowlist, warn that it refuses the change', () => {
+      renderEdit({ accounts: [allowlisted] })
+
+      expect(screen.getByTestId('spending-limit-allowlist-notice')).toHaveTextContent(
+        'This Safe account has a recipient allowlist',
+      )
     })
 
     it('lets the last spender be removed, which the create flow forbids', () => {

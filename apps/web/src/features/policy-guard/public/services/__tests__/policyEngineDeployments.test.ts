@@ -2,7 +2,6 @@ import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
   getPolicyGuardDelay,
-  isPolicyGuard,
   isPolicyGuardOnChain,
   hasPolicyGuardOnChain,
   isSafeVersionSupported,
@@ -66,6 +65,14 @@ describe('isPolicyGuardOnChain', () => {
     expect(isPolicyGuardOnChain('11155111', null)).toBe(false)
   })
 
+  it.each(['1', '137', '11155111'])(
+    'accepts the audited one-minute guard with a five-minute expiry on chain %s',
+    (chainId) => {
+      expect(isPolicyGuardOnChain(chainId, '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488')).toBe(true)
+      expect(getPolicyGuardDelay(chainId, '0xf72b9e66c1d76b30d1bac9d06254125467dad488')).toBe(60)
+    },
+  )
+
   it('has a guard on chains with any deployment only', () => {
     expect(hasPolicyGuardOnChain('1')).toBe(true)
     expect(hasPolicyGuardOnChain('999999')).toBe(false)
@@ -97,21 +104,6 @@ describe('the policy guard of the configured delay', () => {
 
   it('should fall back to the one-minute guard, when the env sets something that is not a number', () => {
     expect(loadWithDelay('soon').getPolicyGuardAddress('11155111')).toBe('0xC83bC185770ac0Da8A970f35695064eEe62e236c')
-  })
-})
-
-describe('isPolicyGuard', () => {
-  it.each([
-    ['0x55c241591E12CE3c58491D02b737F12D3199ae95', true],
-    ['0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f', true],
-    ['0xc83bc185770ac0da8a970f35695064eee62e236c', true],
-    ['0x2d4527fD0E79ca1e533E3C7BBEF7e0668b700aED', true],
-    ['0x1111111111111111111111111111111111111111', false],
-    ['', false],
-    [null, false],
-    [undefined, false],
-  ])('%s → %s', (address, expected) => {
-    expect(isPolicyGuard(address)).toBe(expected)
   })
 })
 

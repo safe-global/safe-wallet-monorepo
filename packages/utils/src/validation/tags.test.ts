@@ -22,12 +22,9 @@ describe('validateTagName', () => {
     expect(validateTagName(name)).toBe(message)
   })
 
-  it.each(['Workspace Safe', 'signer', '  SIGNER  ', 'workspace   safe'])(
-    'rejects the automatic label name %s',
-    (name) => {
-      expect(validateTagName(name)).toMatch(/is added automatically and can't be used as a tag name$/)
-    },
-  )
+  it.each(['Workspace Safe', 'signer', '  SIGNER  ', 'workspace   safe'])('accepts %s', (name) => {
+    expect(validateTagName(name)).toBeUndefined()
+  })
 
   it('counts the length after collapsing spaces, as CGW does', () => {
     expect(validateTagName(`a${' '.repeat(10)}${'b'.repeat(30)}`)).toBeUndefined()

@@ -1,6 +1,7 @@
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { isCancellationTxInfo, isSwapOrderTxInfo } from '@/utils/transaction-guards'
-import ConfirmProposedTx from './ConfirmProposedTx'
+import type ConfirmProposedTx from './ConfirmProposedTx'
+import ConfirmQueuedTx from './ConfirmQueuedTx'
 import { useTransactionType } from '@/hooks/useTransactionType'
 import SwapIcon from '@/public/images/common/swap.svg'
 import { isExecutable, isMultisigExecutionInfo, isSignableBy } from '@/utils/transaction-guards'
@@ -9,7 +10,13 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { TxFlow } from '../../TxFlow'
 import { TxFlowType } from '@/services/analytics/types'
 
-const ConfirmTxFlow = ({ txSummary }: { txSummary: Transaction }) => {
+type ConfirmTxFlowProps = {
+  txSummary: Transaction
+  /** A flow that decodes its transaction itself, such as an allowlist setup, passes its own review. */
+  ReviewTransactionComponent?: typeof ConfirmProposedTx
+}
+
+const ConfirmTxFlow = ({ txSummary, ReviewTransactionComponent = ConfirmQueuedTx }: ConfirmTxFlowProps) => {
   const { text } = useTransactionType(txSummary)
   const isSwapOrder = isSwapOrderTxInfo(txSummary.txInfo)
   const isRejection = isCancellationTxInfo(txSummary.txInfo)
@@ -31,7 +38,7 @@ const ConfirmTxFlow = ({ txSummary }: { txSummary: Transaction }) => {
       onlyExecute={!canSign}
       isRejection={isRejection}
       txSummary={txSummary}
-      ReviewTransactionComponent={ConfirmProposedTx}
+      ReviewTransactionComponent={ReviewTransactionComponent}
       eventCategory={TxFlowType.CONFIRM_TX}
     />
   )

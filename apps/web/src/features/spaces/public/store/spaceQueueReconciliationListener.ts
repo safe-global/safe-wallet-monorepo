@@ -9,10 +9,10 @@ import { cgwApi as transactionsApi } from '@safe-global/store/gateway/AUTO_GENER
 import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TransactionStatus } from '@safe-global/store/gateway/types'
 import { PendingStatus, selectPendingTxs, type PendingTx } from '@/store/pendingTxsSlice'
-import { isMultisigExecutionInfo, isTransactionQueuedItem } from '@/utils/transaction-guards'
+import { isMultisigExecutionInfo } from '@/utils/transaction-guards'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { txDispatch, TxEvent } from '@/services/tx/txEvents'
-import { toSpaceQueue, type SpaceQueue } from '../../hooks/useSpaceQueue'
+import { isSpaceQueuedTransaction, toSpaceQueue, type SpaceQueue } from '../../hooks/useSpaceQueue'
 
 const SIGNING_STATES = [PendingStatus.SIGNING, PendingStatus.NESTED_SIGNING]
 const POST_EXECUTION_STATES = [
@@ -41,7 +41,7 @@ const isSameSafe = (a: SpaceQueueSafe, b: SpaceQueueSafe): boolean =>
 const getQueuedTransactions = (queue: SpaceQueue, safe: SpaceQueueSafe): TransactionQueuedItem[] =>
   (queue.sections.find((section) => sameAddress(section.safeAddress, safe.safeAddress))?.chains ?? [])
     .filter((chain) => chain.chainId === safe.chainId)
-    .flatMap((chain) => chain.items.filter(isTransactionQueuedItem))
+    .flatMap((chain) => chain.items.filter(isSpaceQueuedTransaction))
 
 const getNonce = (item: TransactionQueuedItem): number | undefined =>
   isMultisigExecutionInfo(item.transaction.executionInfo) ? item.transaction.executionInfo.nonce : undefined
@@ -69,7 +69,7 @@ const hasLeftQueue = (queue: SpaceQueue, pendingTx: PendingTx, txId: string, isL
 const reconcileSignatures = (queue: SpaceQueue, getState: () => RootState): void => {
   const chains = queue.sections.flatMap((section) => section.chains)
   for (const chain of chains) {
-    for (const item of chain.items.filter(isTransactionQueuedItem)) {
+    for (const item of chain.items.filter(isSpaceQueuedTransaction)) {
       const txId = item.transaction.id
       const pendingTx = selectPendingTxs(getState())[txId]
       if (!pendingTx || !SIGNING_STATES.includes(pendingTx.status) || !('signerAddress' in pendingTx)) continue

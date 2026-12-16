@@ -1,8 +1,14 @@
 import React from 'react'
+import type { ViewProps } from 'react-native'
 import { Text, TextProps } from 'tamagui'
 import { LinearGradient } from 'expo-linear-gradient'
-// @ts-ignore - Type declarations not available for this library
-import MaskedView from '@react-native-masked-view/masked-view'
+import MaskedViewBase from '@react-native-masked-view/masked-view'
+
+// masked-view 0.3.2 types its class with `NativeMethods`, which React Native 0.88 removed,
+// so TypeScript no longer accepts it as a JSX component. The runtime component is unchanged.
+const MaskedView = MaskedViewBase as unknown as React.ComponentType<
+  ViewProps & { maskElement: React.ReactElement; androidRenderingMode?: 'software' | 'hardware' }
+>
 
 interface GradientTextProps extends TextProps {
   colors: [string, string]

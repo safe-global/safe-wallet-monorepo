@@ -1,6 +1,6 @@
 # Drain Account AI Contributor Guidelines
 
-`apps/drain-safe` is the **Drain Account** Safe App. It runs in an iframe inside Safe{Wallet} and sends the whole balance of the selected assets to one recipient as a single batch. Migrated from the separate safe-react-apps repo.
+`apps/drain-safe` is the **Drain Account** Safe App. It runs in an iframe inside Safe{Wallet} and sends the whole balance of the selected assets to one recipient as a single batch.
 
 ## Stack divergence — root/web UI rules don't apply here
 
@@ -16,7 +16,11 @@ Root `yarn verify:changed` doesn't cover this app; run `node scripts/verify.mjs 
 
 ## Testing
 
-Tests are colocated. `src/App.test.tsx` renders the whole app with `renderApp()` from `src/test/app.tsx`. It replaces the host with the Safe Apps SDK fake in `src/test/sdk.ts` (`jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('./test/sdk').safeAppsReactSdkFake)`). `setupTests.ts` resets the fake before each test. The fake answers the ENS Universal Resolver through `sdk.eth.call`; register a name with `registerEnsName`. Build balances with `src/test/balances.ts`.
+- Colocate tests.
+- Render the whole app with `renderApp()` from `src/test/app.tsx`, as `src/App.test.tsx` does.
+- Replace the host with the Safe Apps SDK fake in `src/test/sdk.ts`: `jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('./test/sdk').safeAppsReactSdkFake)`. `setupTests.ts` resets the fake before each test.
+- To resolve an ENS name, register it in the fake with `registerEnsName`.
+- Build balances with `src/test/balances.ts`.
 
 ## Safe App constraints
 

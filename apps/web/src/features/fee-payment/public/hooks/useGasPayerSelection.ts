@@ -12,7 +12,14 @@ import { useAppDispatch, useAppSelector } from '@/store'
 import useWallet from '@/hooks/wallets/useWallet'
 import { useSafeShieldForTxData } from '@/features/safe-shield/public/hooks/useSafeShield'
 import type { SponsoredOffer } from '@/utils/gasPayment'
-import type { GasTokenOption, FeePayerPlanState, FeePayerView, GasPayerChoice, NetworkFee } from '../types'
+import type {
+  GasTokenOption,
+  GasTokenLockReason,
+  FeePayerPlanState,
+  FeePayerView,
+  GasPayerChoice,
+  NetworkFee,
+} from '../types'
 import { isPayFromSafeAvailable } from '../utils/isPayFromSafeAvailable'
 import { useFeesPreview, type FeesPreviewData } from './useFeesPreview'
 import { usePayFromSafeFeePreview } from './usePayFromSafeFeePreview'
@@ -22,6 +29,18 @@ import {
   selectFeePaymentSourcePreference,
   setFeePaymentSourcePreference,
 } from '../store/feePaymentSourcePreferenceSlice'
+
+const gasTokenLockReason = ({
+  isLocked,
+  hasGasTokenList,
+}: {
+  isLocked: boolean
+  hasGasTokenList: boolean
+}): GasTokenLockReason => {
+  if (isLocked) return 'SET_AT_SIGNING'
+  if (hasGasTokenList) return 'ONLY_TOKEN'
+  return 'GAS_TOKENS_UNAVAILABLE'
+}
 
 export type GasPayerSelection = {
   /** The fee card to render, or null before the payload exists. Options the chain does not offer render locked. */
@@ -42,6 +61,20 @@ export type GasPayerSelection = {
   onGasTokenChange?: (address: string) => void
 }
 
+const toPlanState = ({
+  isPlanSponsoring,
+  isTrialing,
+  left,
+}: {
+  isPlanSponsoring: boolean
+  isTrialing: boolean
+  left: number | null
+}): FeePayerPlanState => {
+  if (!isPlanSponsoring) return 'FREE'
+  if (isTrialing) return 'PRO_TRIALING'
+  return left === 0 ? 'PRO_NO_SPONSORED' : 'PRO_SPONSORED_LEFT'
+}
+
 /** Who pays the fee: Safe account is picked at signing (it changes the payload), a sponsor or the wallet at execution. */
 export const useGasPayerSelection = ({
   safeTx,
@@ -56,7 +89,7 @@ export const useGasPayerSelection = ({
   const { safe, safeAddress } = useSafeInfo()
   const { feeGasToken } = useContext(SafeTxContext)
   const { txId } = useContext(TxFlowContext)
-  const { isPro, left, meter } = useSafeSponsoredTxs()
+  const { isPro, isTrialing, left, meter } = useSafeSponsoredTxs()
   const [explicitChoice, setExplicitChoice] = useState<GasPayerChoice>()
   const dispatch = useAppDispatch()
   const signerAddress = useWallet()?.address
@@ -71,15 +104,10 @@ export const useGasPayerSelection = ({
   const chainOptions = useMemo(() => getGasPaymentOptions(chain), [chain])
   const hasSponsoredOffer = !!offer && !offer.disabledReason
 
-  const isPlanSponsoring = isPro && chainOptions.includes('SUBSCRIPTION')
-  const planState: FeePayerPlanState = !isPlanSponsoring
-    ? 'FREE'
-    : left === 0
-      ? 'PRO_NO_SPONSORED'
-      : 'PRO_SPONSORED_LEFT'
+  const planState = toPlanState({ isPlanSponsoring: isPro && chainOptions.includes('SUBSCRIPTION'), isTrialing, left })
 
   // The Safe can be asked to pay only on an unsigned payload, and only with a gas token it holds.
-  const { candidates } = useGasTokenCandidates(
+  const { candidates, hasGasTokenList } = useGasTokenCandidates(
     isUnsigned
       ? { to: safeTx.data.to, value: safeTx.data.value, data: safeTx.data.data, operation: safeTx.data.operation }
       : undefined,
@@ -146,7 +174,6 @@ export const useGasPayerSelection = ({
     const paysFromSafe = payer.value === 'PAY_FROM_SAFE'
     const sponsored = payer.value === 'SPONSORED'
     const tokens = fees.availableGasTokens ?? []
-    // A Safe without native balance has no token to list; the signer still pays in the chain's currency.
     const chainNativeToken: GasTokenOption | undefined = chain && {
       address: ZERO_ADDRESS,
       symbol: chain.nativeCurrency.symbol,
@@ -158,11 +185,12 @@ export const useGasPayerSelection = ({
           tokens,
           selected: fees.selectedGasToken ?? nativeToken?.address ?? ZERO_ADDRESS,
           locked: isLocked,
-          lockedReason: isLocked ? 'SET_AT_SIGNING' : 'NATIVE_ONLY',
+          lockedReason: gasTokenLockReason({ isLocked, hasGasTokenList }),
         }
       : {
-          tokens: nativeToken ? [nativeToken] : [],
-          selected: nativeToken?.address ?? ZERO_ADDRESS,
+          // The signer's wallet pays in the chain's currency, never in a token the Safe holds.
+          tokens: chainNativeToken ? [chainNativeToken] : [],
+          selected: ZERO_ADDRESS,
           locked: true,
           // Without a reason the selector explains the signer-pays case, which is wrong when Pro plan pays.
           lockedReason: sponsored ? 'SPONSORED' : undefined,
@@ -202,6 +230,7 @@ export const useGasPayerSelection = ({
   }, [
     safeTx,
     isLocked,
+    hasGasTokenList,
     step,
     planState,
     offersSafeToggle,

@@ -71,7 +71,6 @@ For shadcn Figma libraries, extract props from **attributes only**:
 
 - CSS variable **names**: `--general/primary`, `--general/secondary`
 - `data-name` for component type
-- **Text:** Use `get_variable_defs` — map Figma text styles (e.g. `heading 2`, `paragraph/regular`) to Typography variants (see reference.md)
 
 **What to IGNORE:**
 
@@ -84,31 +83,17 @@ For shadcn Figma libraries, extract props from **attributes only**:
 2. CSS variable names → variant (`--general/secondary` → `variant="secondary"`)
 3. **Omitted = default**
 
-**Typography:** NEVER use hardcoded Tailwind for text. Always use `<Typography variant="…" />` from `@safe-global/views/components/ui/typography`. Map Figma variable names (e.g. `heading 2`, `paragraph-bold`) to Typography variants (e.g. `h2`, `paragraph-bold`).
+**Typography:** NEVER use hardcoded Tailwind for text. Always use `<Typography variant="…" />` from `@safe-global/views/components/ui/typography`. Get the Figma text style with `get_variable_defs` and map it to a variant with the table in [reference.md](reference.md).
 
 ## Step 5: Build the Component
 
-```tsx
-import { Button } from '@safe-global/views/components/ui/button'
-import { Card, CardContent } from '@safe-global/views/components/ui/card'
-
-type MyComponentProps = {
-  // typed props
-}
-
-export function MyComponent({ ...props }: MyComponentProps) {
-  return (
-    // Implementation
-  )
-}
-```
+Write a typed function component.
 
 **Styling Guidelines:**
 
 DO:
 
 - Use shadcn variants (`variant="outline"`, `size="sm"`)
-- Use **Typography** with variants for all text — never raw Tailwind for typography
 - Use Tailwind for layout only: `flex`, `grid`, `gap-*`, `p-*`
 - Match layout ratios from Figma exactly (e.g., `grid-cols-2` for 50/50 split, or specific column ratios)
 - Prefer using wrapper classes for layout, to use pure shadcn components without added tailwind classes
@@ -120,38 +105,13 @@ DON'T:
 - Override shadcn styles
 - Hardcode pixel values
 - Wrap icons in divs inside buttons (icons should be direct children)
-- Hardcode Tailwind for text
 
 ## Step 6: Create Storybook Stories
 
 **Place story files next to the component they document** (e.g., `MyComponent.stories.tsx` next to `MyComponent.tsx`).
 
-### Simple Component Stories
+Follow [apps/web/docs/storybook-guide.md](../../../apps/web/docs/storybook-guide.md). For pages/widgets that need Redux state and API mocking, use `createMockStory` from `@/stories/mocks`.
 
-For shadcn/ui components and simple UI components that don't need API mocking:
-
-```tsx
-import type { Meta, StoryObj } from '@storybook/react'
-import { MyComponent } from './MyComponent'
-
-const meta = {
-  title: 'Components/MyComponent',
-  component: MyComponent,
-} satisfies Meta<typeof MyComponent>
-
-export default meta
-type Story = StoryObj<typeof meta>
-
-export const Default: Story = {
-  args: {
-    // component props
-  },
-}
-```
-
-### Story Guidelines
-
-- Use descriptive story names (Default, WithError, Loading, etc.)
 - Include all important component states and variations
 - Extract and apply the Figma frame's background color to the story wrapper for visual consistency, ideally using tailwind classes
 - **For screens with subcomponents**, create stories for each:
@@ -161,8 +121,6 @@ export const Default: Story = {
   ├── HeaderCard.stories.tsx
   └── DataTable.stories.tsx
   ```
-
-**Note:** For pages/widgets that need Redux state and API mocking, use `createMockStory` from `@/stories/mocks` (see `AGENTS.md` for details).
 
 ## Step 7: Verify
 
@@ -174,7 +132,7 @@ yarn workspace @safe-global/web storybook
 ## Project Notes
 
 - **Components Path**: `packages/views/src/components/ui/`
-- **Utility Path**: `apps/web/src/utils/cn.ts`
+- **Utility Path**: `@safe-global/views/utils/cn`
 - **Icon Library**: `lucide-react`
 
-See [reference.md](reference.md) for detailed component mappings and patterns.
+See [reference.md](reference.md) for the Typography mapping and the validation checklist.

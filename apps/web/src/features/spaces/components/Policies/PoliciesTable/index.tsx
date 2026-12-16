@@ -10,14 +10,19 @@ import PaginatedDataTable, { type DataTableColumn } from '@safe-global/views/com
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import PolicyRule from '@safe-global/views/features/spaces/components/Policies/PoliciesTable/components/PolicyRule'
 import PolicyTokens from './components/PolicyTokens'
-import PolicyStatusChip from '@safe-global/views/features/spaces/components/Policies/components/PolicyStatusChip'
+import AllowlistRuleCell from './components/AllowlistRuleCell'
+import AllowlistStatusCell from './components/AllowlistStatusCell'
+import PolicyStatusCell from '@safe-global/views/features/spaces/components/Policies/PoliciesTable/components/PolicyStatusCell'
 import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Policies/utils/policyLabel'
-import { getPendingStatusDetail } from '../utils/policyStatusDetail'
+import { getPolicyStatusDetail } from '../utils/policyStatusDetail'
+import { resolveAllowlistChange } from '../utils/allowlistStatus'
+import { ALLOWLIST_CHANGE_LABEL } from '@safe-global/views/features/spaces/components/Policies/allowlistStatus'
 import { AppRoutes } from '@/config/routes'
 import { buildSafeHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import {
   getPolicyStatus,
+  isAllowlistPolicy,
   isProposerPolicy,
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
@@ -29,13 +34,23 @@ export type PoliciesTableProps = {
   onSelect?: (policy: Policy) => void
 }
 
-/** Every row needs its own name: a screen reader lists them side by side. */
-const getOpenPolicyLabel = (policy: Policy): string =>
-  `Open ${getPolicyLabel(policy)} for ${shortenAddress(policy.safe.address)}`
+const getAllowlistRowChange = (policy: Policy) =>
+  isAllowlistPolicy(policy) ? resolveAllowlistChange(policy) : undefined
+
+/** Every row needs its own name: a screen reader lists them side by side, as the rows of an allowlist and its change. */
+const getOpenPolicyLabel = (policy: Policy): string => {
+  const change = getAllowlistRowChange(policy)
+  const name = change
+    ? `${getPolicyLabel(policy)} ${ALLOWLIST_CHANGE_LABEL[change].toLowerCase()}`
+    : getPolicyLabel(policy)
+
+  return `Open ${name} for ${shortenAddress(policy.safe.address)}`
+}
 
 /**
  * One row per Safe, chain and policy. A spending-limit policy holds every spender for its Safe, so
- * a Safe with five spenders is a single row and the spenders are listed in the detail panel.
+ * a Safe with five spenders is a single row and the spenders are listed in the detail panel. An allowlist that an
+ * edit or a removal changes has a second row, for the change.
  *
  * Revoked policies are not in the CGW response, so nothing here has to filter them out.
  */
@@ -51,9 +66,11 @@ const PoliciesTable = ({ policies, matchedSpenderNames, onSelect }: PoliciesTabl
       header: 'RULE',
       width: 'fit',
       sticky: true,
-      minWidth: 256,
+      // Fits an allowlist's name beside "Guard removal", the longest change tag
+      minWidth: 280,
       cellTestId: 'policy-cell-rule',
-      cell: (policy) => <PolicyRule policy={policy} />,
+      cell: (policy) =>
+        isAllowlistPolicy(policy) ? <AllowlistRuleCell policy={policy} /> : <PolicyRule policy={policy} />,
     },
     {
       id: 'appliesTo',
@@ -128,7 +145,7 @@ const PoliciesTable = ({ policies, matchedSpenderNames, onSelect }: PoliciesTabl
       id: 'network',
       header: 'NETWORK',
       width: 'fit',
-      minWidth: 96,
+      minWidth: 80,
       align: 'center',
       priority: 'secondary',
       cellTestId: 'policy-cell-network',
@@ -151,22 +168,15 @@ const PoliciesTable = ({ policies, matchedSpenderNames, onSelect }: PoliciesTabl
       id: 'status',
       header: 'STATUS',
       width: 'fit',
-      minWidth: 140,
+      // Fits "Apply ready to execute", the longest status, clear of the open button
+      minWidth: 184,
       cellTestId: 'policy-cell-status',
-      cell: (policy) => {
-        const chip = <PolicyStatusChip status={getPolicyStatus(policy)} />
-        const detail = getPendingStatusDetail(policy)
-        if (!detail) return chip
-
-        return (
-          <Tooltip>
-            <TooltipTrigger render={<span className="inline-flex" />}>{chip}</TooltipTrigger>
-            <TooltipContent className="bg-popover text-popover-foreground ring-foreground/10 shadow-md ring-1 [&>[data-side]]:hidden">
-              <span data-testid="policy-status-detail">{detail}</span>
-            </TooltipContent>
-          </Tooltip>
-        )
-      },
+      cell: (policy) =>
+        isAllowlistPolicy(policy) ? (
+          <AllowlistStatusCell policy={policy} />
+        ) : (
+          <PolicyStatusCell chip={{ status: getPolicyStatus(policy) }} detail={getPolicyStatusDetail(policy)} />
+        ),
     },
     {
       id: 'open',

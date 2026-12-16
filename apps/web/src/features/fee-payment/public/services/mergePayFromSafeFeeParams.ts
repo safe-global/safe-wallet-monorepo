@@ -1,5 +1,6 @@
 import type { SafeTransaction } from '@safe-global/types-kit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 
 import type { AppDispatch } from '@/store'
 import { isPayFromSafeAvailable } from '../utils/isPayFromSafeAvailable'
@@ -14,6 +15,7 @@ export type PayFromSafeMergeContext = {
   numberSignatures: number
   currency?: string
   dispatch: AppDispatch
+  scope?: TxSenderScope
 }
 
 export type PayFromSafeMerge = {
@@ -32,6 +34,7 @@ export const mergePayFromSafeFeeParams = async ({
   numberSignatures,
   currency,
   dispatch,
+  scope,
 }: PayFromSafeMergeContext): Promise<PayFromSafeMerge> => {
   const unchanged = { safeTx, feesMerged: false }
   if (safeTx.signatures.size > 0) return unchanged
@@ -51,6 +54,7 @@ export const mergePayFromSafeFeeParams = async ({
     numberSignatures,
     currency,
     dispatch,
+    scope,
   })
   return { safeTx: merged, feesMerged: true }
 }

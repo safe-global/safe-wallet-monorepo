@@ -501,3 +501,29 @@ export const BridgeDifferentSetup: Story = {
     },
   },
 }
+
+export const PolicyGuardPassed: Story = {
+  args: {
+    ...FullAnalysisBuilder.verifiedContract(contractAddress)
+      .recipient(RecipientAnalysisBuilder.knownRecipient(recipientAddress).build())
+      .threat(FullAnalysisBuilder.noThreat().build().threat)
+      .build(),
+    guardCheck: { isAllowed: true },
+  },
+  parameters: {
+    docs: { description: { story: "SafeShieldWidget when the account's policy guard lets the transaction through" } },
+  },
+}
+
+export const PolicyGuardRefused: Story = {
+  args: {
+    ...FullAnalysisBuilder.verifiedContract(contractAddress)
+      .recipient(RecipientAnalysisBuilder.knownRecipient(recipientAddress).build())
+      .threat(FullAnalysisBuilder.noThreat().build().threat)
+      .build(),
+    guardCheck: { blocked: { status: 'no-policy' }, isAllowed: false },
+  },
+  parameters: {
+    docs: { description: { story: "SafeShieldWidget when the account's policy guard refuses the transaction" } },
+  },
+}

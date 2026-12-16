@@ -1,0 +1,131 @@
+import type { ReactNode } from 'react'
+import { getAddress, Interface } from 'ethers'
+import { faker } from '@faker-js/faker'
+import { http, HttpResponse } from 'msw'
+import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
+import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import type { AllowlistRule } from '@/features/policy-guard/public/types'
+import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
+import {
+  buildAllowlistConfigurations,
+  clearGuardExitConfigurations,
+} from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { getConfigurationRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import * as useChainsModule from '@/hooks/useChains'
+import { useCurrentSpaceId } from '../../../../../public/hooks/useCurrentSpaceId'
+import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
+import { server } from '@/tests/server'
+import { GATEWAY_URL } from '@/config/gateway'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import { useSaveAllowlistConfiguration } from '../../../hooks/useSaveAllowlistConfiguration'
+import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
+
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
+  useSafeScope: jest.fn(),
+}))
+jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
+  ...jest.requireActual('@/features/policy-guard/public/hooks/usePolicyGuard'),
+  usePolicyGuard: jest.fn(),
+}))
+jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
+const mockNoPendingChanges = { currentData: [] }
+jest.mock('@/store/api/gateway/spacePolicies', () => ({
+  ...jest.requireActual('@/store/api/gateway/spacePolicies'),
+  useSpacePoliciesGetPendingPoliciesV1Query: () => mockNoPendingChanges,
+}))
+jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
+
+const CHAIN_ID = '11155111'
+const SAFE = fakerChecksummedAddress()
+const TOKEN = fakerChecksummedAddress()
+const RECIPIENT = fakerChecksummedAddress()
+const rules: AllowlistRule[] = [{ tokenAddress: TOKEN, recipients: [RECIPIENT] }]
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <SafeTxContext.Provider value={{ setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams}>
+    {children}
+  </SafeTxContext.Provider>
+)
+
+const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
+
+const setUp = (status: 'none' | 'known') => {
+  const saved: PolicyConfiguration[][] = []
+  server.use(
+    http.post(
+      `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests`,
+      async ({ request }) => {
+        saved.push(((await request.json()) as { configurations: PolicyConfiguration[] }).configurations)
+        return HttpResponse.json({ root: faker.string.hexadecimal({ length: 64 }) }, { status: 201 })
+      },
+    ),
+  )
+  ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE, sdk: {} })
+  ;(usePolicyGuard as jest.Mock).mockReturnValue({
+    state: status === 'known' ? { status, guardAddress: GUARD_180 } : { status },
+  })
+  ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue({ data: { to: SAFE } })
+  ;(useCurrentSpaceId as jest.Mock).mockReturnValue('42')
+  jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+  return saved
+}
+
+const buildAndSave = async () => {
+  const build = renderHook(() => useBuildAllowlistTransaction(rules), { wrapper })
+  await waitFor(() => {
+    if (!build.result.current.configurations) throw new Error('The setup is not built yet')
+  })
+  const { configurations, root } = build.result.current
+  const save = renderHook(() => useSaveAllowlistConfiguration(), { wrapper })
+  await act(async () => {
+    await save.result.current.save(configurations!, faker.string.hexadecimal({ length: 64, casing: 'lower' }))
+  })
+  const [[txs]] = (createMultiSendCallOnlyTx as jest.Mock).mock.calls
+  return { txs, root: root! }
+}
+
+describe('allowlist configuration root', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('saves exactly what a first setup configures immediately, defaults included', async () => {
+    const posted = setUp('none')
+    const { txs, root } = await buildAndSave()
+
+    const configured = new Interface([
+      'function configureImmediately(tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)[] configurations)',
+    ]).parseTransaction({ data: txs[0].data })?.args[0]
+    const [saved] = posted
+
+    expect(saved.length).toBeGreaterThan(rules.length)
+    const checksummed = saved.map((entry: { target: string; policy: string }) => ({
+      ...entry,
+      target: getAddress(entry.target),
+      policy: getAddress(entry.policy),
+    }))
+    expect(checksummed).toEqual(
+      configured.map(([target, selector, operation, policy, data]: [string, string, bigint, string, string]) => ({
+        target,
+        selector,
+        operation: Number(operation),
+        policy,
+        data,
+      })),
+    )
+    expect(root).toBe(getConfigurationRoot(saved))
+  })
+
+  it('requests the root of exactly the saved configurations', async () => {
+    const posted = setUp('known')
+    const { txs } = await buildAndSave()
+
+    const decoded = new Interface(['function requestConfiguration(bytes32 configureRoot)']).parseTransaction({
+      data: txs[0].data,
+    })
+    const [saved] = posted
+
+    expect(decoded?.args[0]).toBe(getConfigurationRoot(saved))
+    expect(saved).toEqual([...clearGuardExitConfigurations(SAFE), ...buildAllowlistConfigurations(CHAIN_ID, rules)])
+  })
+})

@@ -6,6 +6,7 @@ import type { SpendingLimitState } from '../../public/types'
 import { trackEvent } from '@/services/analytics'
 import { SETTINGS_EVENTS } from '@/services/analytics/events/settings'
 import { createTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import ReviewTransaction from '@/components/tx/ReviewTransactionV2'
 
@@ -18,11 +19,12 @@ const RemoveSpendingLimitReview = ({
   onSubmit: () => void
 }>) => {
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
   const chainId = useChainId()
   const { safe } = useSafeInfo()
 
   useEffect(() => {
-    if (!safe.modules?.length) return
+    if (!safe.modules?.length || !safeSDK) return
 
     const spendingLimitAddress = getDeployedSpendingLimitModuleAddress(chainId, safe.modules)
     if (!spendingLimitAddress) return
@@ -40,7 +42,7 @@ const RemoveSpendingLimitReview = ({
     }
 
     createTx(txParams).then(setSafeTx).catch(setSafeTxError)
-  }, [chainId, params.beneficiary, params.token, setSafeTx, setSafeTxError, safe.modules])
+  }, [chainId, params.beneficiary, params.token, setSafeTx, setSafeTxError, safe.modules, safeSDK])
 
   const onFormSubmit = useCallback(() => {
     trackEvent(SETTINGS_EVENTS.SPENDING_LIMIT.LIMIT_REMOVED)

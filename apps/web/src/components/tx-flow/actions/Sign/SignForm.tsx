@@ -17,7 +17,7 @@ import { TxCardActions } from '@safe-global/views/components/tx-flow/common/TxCa
 import SplitMenuButton from '@safe-global/views/components/common/SplitMenuButton'
 import type { SlotComponentProps, SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
 import { useSafeShield } from '@/features/safe-shield/public/hooks/useSafeShield'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 
 export const SignForm = ({
   safeTx,

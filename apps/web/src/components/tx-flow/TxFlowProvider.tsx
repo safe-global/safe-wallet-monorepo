@@ -32,6 +32,7 @@ import { buildDeclared, type DeclaredAttribution } from '@safe-global/utils/util
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useSafeShield } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { useIsPayFromSafeEnabled } from '@/features/fee-payment/public/hooks/useIsPayFromSafeEnabled'
+import { useIsWorkspacePro } from '@/features/tx-notes/public/hooks/useIsWorkspacePro'
 import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 import { isMultisigDetailedExecutionInfo, isOneSignatureShort } from '@/utils/transaction-guards'
 import type { GasPayer } from '@/utils/gasPayment'
@@ -79,6 +80,7 @@ export type TxFlowContextType<T extends unknown = any> = {
   setIsSubmitLoading: Dispatch<SetStateAction<boolean>>
 
   isSubmitDisabled: boolean
+  setIsSubmitDisabled: Dispatch<SetStateAction<boolean>>
 
   submitError?: Error
   setSubmitError: Dispatch<SetStateAction<Error | undefined>>
@@ -126,6 +128,7 @@ export const initialContext: TxFlowContextType = {
   setIsSubmitLoading: () => {},
 
   isSubmitDisabled: false,
+  setIsSubmitDisabled: () => {},
 
   submitError: undefined,
   setSubmitError: () => {},
@@ -190,6 +193,7 @@ const TxFlowProvider = <T extends unknown>({
   const { transactionExecution } = useAppSelector(selectSettings)
   const [shouldExecute, setShouldExecute] = useState<boolean>(transactionExecution)
   const [isSubmitLoading, setIsSubmitLoading] = useState<boolean>(initialContext.isSubmitLoading)
+  const [isSubmitDisabled, setIsSubmitDisabled] = useState<boolean>(initialContext.isSubmitDisabled)
   const [submitError, setSubmitError] = useState<Error | undefined>(initialContext.submitError)
   const [isRejectedByUser, setIsRejectedByUser] = useState<boolean>(initialContext.isRejectedByUser)
   const [gasPaymentOption, setGasPaymentOption] = useState<GasPayer | undefined>(initialContext.gasPaymentOption)
@@ -259,6 +263,7 @@ const TxFlowProvider = <T extends unknown>({
   }, [])
 
   const isPayFromSafeChain = useIsPayFromSafeEnabled() ?? false
+  const isWorkspacePro = useIsWorkspacePro()
 
   const trackTxEvent = useCallback(
     async (txId: string, isExecuted = false, isRoleExecution = false, isProposerCreation = false) => {
@@ -296,6 +301,7 @@ const TxFlowProvider = <T extends unknown>({
         safe.threshold,
         gasPaymentSource,
         isExecuted ? gasPaymentOption : undefined,
+        isWorkspacePro,
       )
     },
     [
@@ -309,6 +315,7 @@ const TxFlowProvider = <T extends unknown>({
       safe.threshold,
       isPayFromSafeChain,
       gasPaymentOption,
+      isWorkspacePro,
     ],
   )
 
@@ -346,7 +353,8 @@ const TxFlowProvider = <T extends unknown>({
     isSubmitLoading,
     setIsSubmitLoading,
 
-    isSubmitDisabled: isSubmitLoading || isUntrustedSafeBlocked,
+    isSubmitDisabled: isSubmitDisabled || isSubmitLoading || isUntrustedSafeBlocked,
+    setIsSubmitDisabled,
 
     submitError,
     setSubmitError,

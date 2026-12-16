@@ -5,7 +5,6 @@ import type { ContactItem } from './Import/ContactsList'
 /**
  * Custom hook to filter the address book by a search query.
  *
- * @param contactItems - The contact items
  * @param searchQuery - The string to filter by (address or name).
  * @returns A list of objects matching the search query.
  */

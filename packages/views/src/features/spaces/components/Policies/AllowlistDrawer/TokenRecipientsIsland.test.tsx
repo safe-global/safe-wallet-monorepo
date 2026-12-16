@@ -1,0 +1,44 @@
+import { render, screen, within } from '@/tests/test-utils'
+import TokenRecipientsIsland, { IslandRecipient } from './TokenRecipientsIsland'
+
+const ICON = <span data-testid="token-icon" />
+
+describe('TokenRecipientsIsland', () => {
+  it('should show the token above its recipients, each with its badge', () => {
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC" badge={<span>Added</span>}>
+        <IslandRecipient>Alice</IslandRecipient>
+        <IslandRecipient badge={<span>Removed</span>}>Bob</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    const header = screen.getByTestId('allowlist-token')
+    const [alice, bob] = screen.getAllByTestId('allowlist-recipient')
+    expect(header).toHaveTextContent('USDCAdded')
+    expect(header.compareDocumentPosition(alice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(bob).getByText('Removed')).toBeInTheDocument()
+  })
+
+  it('should, when the token is removed, strike through its symbol and dim its icon', () => {
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC" isRemoved>
+        <IslandRecipient isRemoved>Alice</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    expect(screen.getByTestId('allowlist-token-symbol')).toHaveClass('line-through')
+    expect(screen.getByTestId('token-icon').parentElement).toHaveClass('opacity-50')
+    expect(screen.getByText('Alice')).toHaveClass('line-through')
+  })
+
+  it('should, when nothing is removed, strike through nothing', () => {
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC">
+        <IslandRecipient>Alice</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    expect(screen.getByTestId('allowlist-token-symbol')).not.toHaveClass('line-through')
+    expect(screen.getByText('Alice')).not.toHaveClass('line-through')
+  })
+})

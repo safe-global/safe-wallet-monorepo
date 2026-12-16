@@ -5,6 +5,7 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { trackEvent } from '@/services/analytics'
 import { SETTINGS_EVENTS } from '@/services/analytics/events/settings'
 import { createSwapOwnerTx, createAddOwnerTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { useAppDispatch } from '@/store'
 import { upsertAddressBookEntries } from '@/store/addressBookSlice'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -23,13 +24,14 @@ export const ReviewOwner = ({
 }>) => {
   const dispatch = useAppDispatch()
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
   const { safe } = useSafeInfo()
   const { chainId } = safe
   const chain = useCurrentChain()
   const { newOwner, removedOwner, threshold } = params
 
   useEffect(() => {
-    if (!chain) return
+    if (!chain || !safeSDK) return
 
     const promise = removedOwner
       ? createSwapOwnerTx(chain, safe.deployed, {
@@ -42,7 +44,7 @@ export const ReviewOwner = ({
         })
 
     promise.then(setSafeTx).catch(setSafeTxError)
-  }, [removedOwner, newOwner, threshold, setSafeTx, setSafeTxError, chain, safe.deployed])
+  }, [removedOwner, newOwner, threshold, setSafeTx, setSafeTxError, chain, safe.deployed, safeSDK])
 
   const addAddressBookEntry = () => {
     if (typeof newOwner.name !== 'undefined') {

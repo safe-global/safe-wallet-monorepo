@@ -5,13 +5,14 @@ import { AppRoutes } from '@/config/routes'
 import { useHasFeature } from '@/hooks/useChains'
 import useWallet from '@/hooks/wallets/useWallet'
 import { useAppDispatch, useAppSelector } from '@/store'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { isAuthenticated } from '@/store/authSlice'
 import { showNotification } from '@/store/notificationsSlice'
 import { selectPendingTxs, type PendingTxsState } from '@/store/pendingTxsSlice'
-import { isSignableBy, isTransactionQueuedItem } from '@/utils/transaction-guards'
+import { isSignableBy } from '@/utils/transaction-guards'
 import { useCurrentSpaceId } from '../public/hooks/useCurrentSpaceId'
 import { useIsActiveMember } from '../public/hooks/useSpaceMembers'
-import { useSpaceQueue, type SpaceQueue } from './useSpaceQueue'
+import { isSpaceQueuedTransaction, useSpaceQueue, type SpaceQueue } from './useSpaceQueue'
 
 // Module scope: Space pages each mount their own AuthState, and a page change must not toast again
 const notifiedTxIds = new Set<string>()
@@ -20,7 +21,7 @@ const seenQueues = new Set<string>()
 
 const getTxIdsAwaitingSignature = (queue: SpaceQueue, walletAddress: string, pendingTxs: PendingTxsState): string[] =>
   queue.sections
-    .flatMap((safe) => safe.chains.flatMap((chain) => chain.items.filter(isTransactionQueuedItem)))
+    .flatMap((safe) => safe.chains.flatMap((chain) => chain.items.filter(isSpaceQueuedTransaction)))
     .filter(
       ({ transaction }) =>
         transaction.txStatus === TransactionStatus.AWAITING_CONFIRMATIONS &&
@@ -69,6 +70,10 @@ export const useSpaceQueuePolling = (): void => {
         link: {
           href: { pathname: AppRoutes.spaces.transactions, query: { spaceId } },
           title: 'View transactions',
+          track: {
+            event: SPACE_EVENTS.QUEUE_NOTIFICATION_CLICKED,
+            params: { workspace_id: spaceId, transactions: newKeys.length },
+          },
         },
       }),
     )
