@@ -124,6 +124,9 @@ const SettingsChangeTx = ({ info }: { info: SettingsChangeTransaction }): ReactE
   ) {
     return <div className={css.txInfo}>{info.settingsInfo.module.name}</div>
   }
+  if (info.settingsInfo && 'moduleGuard' in info.settingsInfo && info.settingsInfo.moduleGuard) {
+    return <div className={css.txInfo}>{shortenAddress(info.settingsInfo.moduleGuard.value)}</div>
+  }
   return <></>
 }
 
