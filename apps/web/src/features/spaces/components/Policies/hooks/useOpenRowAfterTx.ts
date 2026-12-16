@@ -4,7 +4,7 @@ import { isPendingPolicy, type Policy } from '@safe-global/views/features/spaces
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
 
 /** The row of the transaction: only that row carries its hash, so a stale hash can open no other row. */
-export const findRowOfTransaction = (policies: readonly Policy[], safeTxHash: string): Policy | undefined =>
+export const _findRowOfTransaction = (policies: readonly Policy[], safeTxHash: string): Policy | undefined =>
   policies.find((policy) => isPendingPolicy(policy) && policy.safeTxHash === safeTxHash)
 
 /** A flow's submit: closes the open panel, then opens the row of the flow's transaction once the table lists it. */
@@ -13,7 +13,7 @@ export const useOpenRowAfterTx = (
   { close, open }: { close: () => void; open: (policy: Policy) => void },
 ): SubmitCallback => {
   const [awaitedSafeTxHash, setAwaitedSafeTxHash] = useState<string>()
-  const row = awaitedSafeTxHash ? findRowOfTransaction(policies, awaitedSafeTxHash) : undefined
+  const row = awaitedSafeTxHash ? _findRowOfTransaction(policies, awaitedSafeTxHash) : undefined
 
   useEffect(() => {
     if (!row) return

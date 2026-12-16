@@ -8,7 +8,7 @@ import {
   mockPendingAllowlist,
   mockProcessingAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
-import { findRowOfTransaction, useOpenRowAfterTx } from '../useOpenRowAfterTx'
+import { _findRowOfTransaction, useOpenRowAfterTx } from '../useOpenRowAfterTx'
 
 const hash = () => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 const txIdOf = (safeTxHash: string) => `multisig_${faker.finance.ethereumAddress()}_${safeTxHash}`
@@ -22,12 +22,12 @@ const renderOpenRowAfterTx = (policies: Policy[]) => {
   return { ...view, close, open }
 }
 
-describe('findRowOfTransaction', () => {
+describe('_findRowOfTransaction', () => {
   it('returns the queued row that carries the hash', () => {
     const safeTxHash = hash()
     const row = mockPendingAllowlist({ safeTxHash })
 
-    expect(findRowOfTransaction([mockActiveAllowlist(), row], safeTxHash)).toBe(row)
+    expect(_findRowOfTransaction([mockActiveAllowlist(), row], safeTxHash)).toBe(row)
   })
 
   it('returns the row of a requested edit, not the row of the rules in force on the same Safe', () => {
@@ -35,7 +35,7 @@ describe('findRowOfTransaction', () => {
     const live = mockActiveAllowlist()
     const edit = asAllowlistChangeRow(live, mockPendingAllowlist({ operation: 'update', step: 'request', safeTxHash }))
 
-    expect(findRowOfTransaction([live, edit], safeTxHash)).toBe(edit)
+    expect(_findRowOfTransaction([live, edit], safeTxHash)).toBe(edit)
   })
 
   it('returns the cancel row for the hash of the cancel, not the row of the change it stops', () => {
@@ -43,18 +43,18 @@ describe('findRowOfTransaction', () => {
     const change = asAllowlistChangeRow(mockActiveAllowlist(), mockPendingAllowlist({ step: 'apply' }))
     const cancel = mockAllowlistCancel(change, { safeTxHash })
 
-    expect(findRowOfTransaction([change, cancel], safeTxHash)).toBe(cancel)
+    expect(_findRowOfTransaction([change, cancel], safeTxHash)).toBe(cancel)
   })
 
   it('returns the row of a transaction that already executed', () => {
     const safeTxHash = hash()
     const processing = mockProcessingAllowlist({ safeTxHash })
 
-    expect(findRowOfTransaction([processing], safeTxHash)).toBe(processing)
+    expect(_findRowOfTransaction([processing], safeTxHash)).toBe(processing)
   })
 
   it('returns nothing when no row carries the hash', () => {
-    expect(findRowOfTransaction([mockActiveAllowlist(), mockPendingAllowlist()], hash())).toBeUndefined()
+    expect(_findRowOfTransaction([mockActiveAllowlist(), mockPendingAllowlist()], hash())).toBeUndefined()
   })
 })
 

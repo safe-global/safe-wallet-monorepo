@@ -115,6 +115,8 @@ const renderQueuedApply = (policy: AllowlistRow, isExpired: boolean, candidateId
 }
 
 describe('useQueuedApplyOfExpiredChange', () => {
+  beforeEach(() => jest.clearAllMocks())
+
   it('should, while the change has not expired, not read the queue of the Safe', async () => {
     const configurations = configurationsOf()
     const queued = queuedCallToGuard()

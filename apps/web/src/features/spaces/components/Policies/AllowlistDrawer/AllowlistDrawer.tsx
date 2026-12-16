@@ -73,7 +73,7 @@ type AllowlistDrawerBaseProps = {
   onOpenPolicy?: (policy: Policy) => void
   /** Opens the reject flow of the single Safe for the transaction the panel asks to clean up. */
   onReject?: () => void
-  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
+  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started except a Reject. */
   isLocked?: boolean
 }
 
