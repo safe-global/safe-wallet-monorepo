@@ -272,7 +272,9 @@ const FullConfirmScreen = () => {
   // No top bar in Storybook, so the window starts at the top instead of under an empty strip
   useEffect(() => {
     document.documentElement.style.setProperty('--topbar-height', '0px')
-    return () => document.documentElement.style.removeProperty('--topbar-height')
+    return () => {
+      document.documentElement.style.removeProperty('--topbar-height')
+    }
   }, [])
 
   return (
