@@ -1521,7 +1521,7 @@ describe('AllowlistDrawer on the row of a cancel that competes with the apply', 
       policy: mockAllowlistCancel(apply, { nonce: 43 }),
       viewer: MOCK_VIEWERS.signer,
       related: { cancelledChange: apply },
-      onOpenCancel: jest.fn(),
+      onOpenPolicy: jest.fn(),
       onReviewTransaction: jest.fn(),
     })
 
@@ -1680,14 +1680,14 @@ describe('AllowlistDrawer on the row of a cancel whose change expired', () => {
 describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
   it('should, when the change is ready to apply, still offer the apply, link to the cancel and offer no second cancel', async () => {
     const onApply = jest.fn()
-    const onOpenCancel = jest.fn()
+    const onOpenPolicy = jest.fn()
     const policy = withChangeRoot(mockReadyToApplyAllowlist('update'))
     const { user } = renderChange({
       policy,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(policy) },
       onApply,
-      onOpenCancel,
+      onOpenPolicy,
       onCancel: jest.fn(),
     })
 
@@ -1695,7 +1695,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
     await user.click(screen.getByTestId('cancel-notice-link'))
 
     expect(onApply).toHaveBeenCalledTimes(1)
-    expect(onOpenCancel).toHaveBeenCalledTimes(1)
+    expect(onOpenPolicy).toHaveBeenCalledWith(expect.objectContaining({ step: 'cancel' }))
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent('A cancel of this edit is queued. View cancel')
     expect(screen.getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
     expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
@@ -1708,7 +1708,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
       policy,
       viewer: MOCK_VIEWERS.disconnected,
       related: { cancel: mockAllowlistCancel(policy) },
-      onOpenCancel: jest.fn(),
+      onOpenPolicy: jest.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Connect wallet' })).toBeEnabled()
@@ -1726,7 +1726,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
       policy,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(policy) },
-      onOpenCancel: jest.fn(),
+      onOpenPolicy: jest.fn(),
       onCancel: jest.fn(),
     })
 
@@ -1746,14 +1746,14 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
 
   it('should, when the apply is queued at another nonce, keep its review, link to the cancel and offer no second cancel', async () => {
     const onReviewTransaction = jest.fn()
-    const onOpenCancel = jest.fn()
+    const onOpenPolicy = jest.fn()
     const apply = queuedApplyAt(43)
     const { user } = renderQueued({
       policy: apply,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(apply, { nonce: 44 }) },
       onReviewTransaction,
-      onOpenCancel,
+      onOpenPolicy,
       onCancel: jest.fn(),
     })
 
@@ -1761,7 +1761,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
     await user.click(screen.getByRole('button', { name: 'View cancel' }))
 
     expect(onReviewTransaction).toHaveBeenCalledTimes(1)
-    expect(onOpenCancel).toHaveBeenCalledTimes(1)
+    expect(onOpenPolicy).toHaveBeenCalledWith(expect.objectContaining({ step: 'cancel' }))
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent(/^A cancel of this edit is queued\. View cancel$/)
     expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
   })
@@ -1774,7 +1774,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(apply, { nonce: 43 }) },
       onReviewTransaction: jest.fn(),
-      onOpenCancel: jest.fn(),
+      onOpenPolicy: jest.fn(),
     })
 
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
@@ -1791,7 +1791,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: { ...mockAllowlistCancel(policy), status: 'failed' } },
       onApply: jest.fn(),
-      onOpenCancel: jest.fn(),
+      onOpenPolicy: jest.fn(),
       onCancel: jest.fn(),
     })
 
@@ -1810,7 +1810,7 @@ describe('AllowlistDrawer on the row of a change whose cancel is executed', () =
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: executedCancelOf(policy) },
       onApply: jest.fn(),
-      onOpenCancel: jest.fn(),
+      onOpenPolicy: jest.fn(),
       onCancel: jest.fn(),
     })
 
@@ -1830,7 +1830,7 @@ describe('AllowlistDrawer on the row of a change whose cancel is executed', () =
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: executedCancelOf(apply) },
       onReviewTransaction: jest.fn(),
-      onOpenCancel: jest.fn(),
+      onOpenPolicy: jest.fn(),
       onCancel: jest.fn(),
     })
 
@@ -1949,7 +1949,7 @@ describe('AllowlistDrawer on an expired change', () => {
       policy,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(policy) },
-      onOpenCancel: jest.fn(),
+      onOpenPolicy: jest.fn(),
     })
 
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent('A cancel of this edit is queued. View cancel')
