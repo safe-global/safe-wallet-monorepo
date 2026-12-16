@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import TxModalDialog from '@safe-global/views/components/common/TxModalDialog'
 import TxCard, { TxCardActions } from '@safe-global/views/components/tx-flow/common/TxCard'
 import AssetsIcon from '@safe-global/views/assets/images/sidebar/assets.svg'
@@ -8,7 +8,9 @@ import {
   ArrowUpRight,
   ChevronDown,
   CircleCheck,
+  Download,
   Info,
+  ListFilter,
   LayoutGrid,
   Loader2,
   Lock,
@@ -28,6 +30,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@safe-global/views/components/ui/dropdown-menu'
+import { Switch } from '@safe-global/views/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
@@ -59,22 +62,32 @@ const TryForFree = ({ className, size }: { className?: string; size?: 'action' }
 )
 
 // In the transaction flow Pro is only tagged; hovering the tag explains it, with no button inside the flow itself.
-const ProTag = ({ className }: { className?: string }) => (
+const ProPill = () => (
+  <span className="inline-flex h-5 shrink-0 items-center rounded-[5px] bg-neutral-300 pl-1.5 text-[#1F2937] transition-colors group-hover/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,white)] group-data-[popup-open]/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,white)] [&_rect]:fill-transparent">
+    <LockKeyhole className="size-3 text-muted-foreground" />
+    <ProChip className="-ml-0.5 !h-5 !w-[30px]" />
+  </span>
+)
+
+const ProTag = ({
+  className,
+  render,
+  children = <ProPill />,
+}: {
+  className?: string
+  render?: ReactElement
+  children?: ReactNode
+}) => (
   <HoverCard>
     <HoverCardTrigger
       delay={100}
       render={
-        <span
-          className={cn(
-            'group/pro inline-flex h-5 shrink-0 cursor-default items-center rounded-[5px] bg-neutral-300 pl-1.5 hover:pl-0 data-[popup-open]:pl-0 text-[#1F2937] transition-colors hover:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,white)] data-[popup-open]:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,white)] [&_rect]:fill-transparent',
-            className,
-          )}
-          aria-label="Safe Pro"
-        />
+        render ?? (
+          <span className={cn('group/pro inline-flex shrink-0 cursor-default', className)} aria-label="Safe Pro" />
+        )
       }
     >
-      <LockKeyhole className="size-3 text-muted-foreground group-hover/pro:hidden group-data-[popup-open]/pro:hidden" />
-      <ProChip className="-ml-0.5 h-5 w-[30px] group-hover/pro:ml-0 group-data-[popup-open]/pro:ml-0" />
+      {children}
     </HoverCardTrigger>
     <HoverCardContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
       <div className="flex flex-col gap-1">
@@ -487,6 +500,45 @@ const MyAccountsBanner = () => (
   </Frame>
 )
 
+const HistoryHeader = () => (
+  <div className="flex items-center justify-between gap-6 pb-40">
+    <div className="flex gap-8">
+      {['Queue', 'History', 'Messages'].map((tab) => (
+        <Typography
+          key={tab}
+          variant="paragraph"
+          className={cn('pb-2', tab === 'History' ? 'border-b-2 border-foreground' : 'text-muted-foreground')}
+        >
+          {tab}
+        </Typography>
+      ))}
+    </div>
+    <div className="flex items-center gap-4">
+      <label className="flex items-center gap-2 whitespace-nowrap">
+        <Switch />
+        <Typography variant="paragraph-small">Hide suspicious</Typography>
+      </label>
+      <Button variant="outline">
+        <ListFilter />
+        Filter
+      </Button>
+      <ProTag render={<Button variant="outline" className="group/pro pr-[7px]" />}>
+        <Download />
+        Export
+        <span className="ml-1.5 flex">
+          <ProPill />
+        </span>
+      </ProTag>
+    </div>
+  </div>
+)
+
+const TxHistoryExport = () => (
+  <Frame label="Export in the transaction history">
+    <HistoryHeader />
+  </Frame>
+)
+
 const AllPrompts = () => (
   <div className="flex max-w-[760px] flex-col gap-8">
     <TxFlowFees />
@@ -516,6 +568,7 @@ export const ConfirmTransactionFullScreen: Story = {
   parameters: { layout: 'fullscreen' },
 }
 export const TransactionFlowFees: Story = { render: () => <TxFlowFees /> }
+export const TransactionHistoryExport: Story = { render: () => <TxHistoryExport /> }
 export const SponsoredTransactionsCounter: Story = { render: () => <SponsoredCounter /> }
 export const SafeShield: Story = { render: () => <SafeShieldProChecks /> }
 export const TransactionNote: Story = { render: () => <TxNoteLocked /> }
