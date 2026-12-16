@@ -229,13 +229,12 @@ export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE
   },
   [TypeSectionKind.SWAP_ORDER]: {
     kind: TypeSectionKind.SWAP_ORDER,
-    expired: false,
+    status: { label: 'Open' },
     rows: [
       { label: 'Order', value: { kind: 'text', text: 'Limit sell order' } },
       { label: 'Limit price', value: { kind: 'text', text: '1 WETH = 3,000 USDC' } },
       { label: 'Expiry', value: { kind: 'text', text: 'Dec 2, 2026 - 4:00:00 PM' } },
-      { label: 'Filled', value: { kind: 'unavailable' } },
-      { label: 'Surplus', value: { kind: 'unavailable' } },
+      { label: 'Filled', value: { kind: 'text', text: '0 WETH → 0 USDC' } },
       { label: 'Order ID', value: { kind: 'mono', text: '0x5e2c…9a1f' } },
     ],
   },

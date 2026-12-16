@@ -1,4 +1,8 @@
-import type { DataDecoded, SwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  DataDecoded,
+  SwapOrderTransactionInfo,
+  TokenInfo,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
 import { formatUnits, id } from 'ethers'
 import type { AnyAppDataDocVersion, cowAppDataLatestScheme as latest } from '@cowprotocol/sdk-app-data'
@@ -139,6 +143,24 @@ const getPartiallyFilledSellSurplus = (
 
   const minimumBuyAmount = asDecimal(BigInt(executedSellAmount || 0n), sellToken.decimals) * limitPrice
   return asDecimal(BigInt(executedBuyAmount || 0n), buyToken.decimals) - minimumBuyAmount
+}
+
+const hasExecutedAmounts = (order: Pick<OrderTransactionInfo, 'executedSellAmount' | 'executedBuyAmount'>): boolean =>
+  order.executedSellAmount != null && order.executedBuyAmount != null
+
+/**
+ * The surplus of a filled or partly filled order, in the buy token for a sell order and the sell token for a buy
+ * order. Undefined before any fill, without executed amounts, or for an order of an unknown side.
+ */
+export const getOrderSurplus = (order: OrderTransactionInfo): { amount: number; token: TokenInfo } | undefined => {
+  if (order.kind !== OrderKind.SELL && order.kind !== OrderKind.BUY) return undefined
+  if (!hasExecutedAmounts(order)) return undefined
+  const partlyFilled = isOrderPartiallyFilled(order)
+  if (order.status !== 'fulfilled' && !partlyFilled) return undefined
+  return {
+    amount: partlyFilled ? getPartiallyFilledSurplus(order) : getSurplusPrice(order),
+    token: order.kind === OrderKind.SELL ? order.buyToken : order.sellToken,
+  }
 }
 
 export const getFilledPercentage = (
