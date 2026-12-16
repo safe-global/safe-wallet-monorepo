@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Button } from '@safe-global/views/components/ui/button'
+import { Card } from '@safe-global/views/components/ui/card'
+import { Typography } from '@safe-global/views/components/ui/typography'
 import RowActionsMenuView from '@safe-global/views/features/spaces/components/SpaceQueue/RowActionsMenuView'
 import PartyIdentity from './components/PartyIdentity/PartyIdentity'
 import PartyInline from './components/PartyInline/PartyInline'
@@ -254,3 +256,34 @@ export const loadingModel: QueueTxDrawerModel = {
 }
 
 export const EXPANDED_SECTIONS: SectionsState = { mode: 'expanded', version: 0 }
+
+export const storyNestedTx: ReactElement = (
+  <Card variant="outlined" surface="sunken" size="none" radius="lg">
+    <div className="border-b p-4">
+      <Typography variant="h4">Nested transaction</Typography>
+    </div>
+    <div className="flex flex-col gap-3 p-4">
+      <Typography variant="paragraph-small">Send 0.0001 ETH</Typography>
+      <div className="flex items-start justify-between gap-2">
+        <Typography variant="paragraph-small-medium">To</Typography>
+        {renderStoryParty({ address: RECIPIENT })}
+      </div>
+    </div>
+  </Card>
+)
+
+export const nestedApprovalModel: QueueTxDrawerModel = {
+  ...baseModel,
+  header: { ...baseModel.header, title: 'Approve a nested Safe transaction' },
+  summary: {
+    ...baseModel.summary,
+    rows: [
+      { label: 'From', value: { kind: 'party', party: { address: SAFE_ADDRESS, name: 'Treasury' } } },
+      {
+        label: 'Hash',
+        value: { kind: 'mono', text: '0x2fe4114ac80e239443d7a7936176128b63592fd92a24a21d1be8ba6eed83036a' },
+      },
+      { label: 'Network', value: { kind: 'network', name: 'Ethereum' } },
+    ],
+  },
+}
