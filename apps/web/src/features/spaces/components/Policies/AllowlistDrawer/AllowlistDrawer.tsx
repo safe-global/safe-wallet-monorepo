@@ -225,11 +225,11 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
             />
           )}
           {notice && <CancelNotice lines={notice.lines} link={cancelLink} />}
-          {state.kind === 'closed' &&
+          {ownState.kind === 'closed' &&
             (status.state === 'failed' ? (
-              <FailedBanner title={state.bannerTitle} line2={state.bannerLine2} />
+              <FailedBanner title={ownState.bannerTitle} line2={ownState.bannerLine2} />
             ) : (
-              <PendingBanner title={state.bannerTitle} line2={state.bannerLine2} />
+              <PendingBanner title={ownState.bannerTitle} line2={ownState.bannerLine2} />
             ))}
           {state.kind !== 'remove-guard' && islands.length > 0 && (
             <DrawerSection title={TOKENS_AND_RECIPIENTS_TITLE}>
