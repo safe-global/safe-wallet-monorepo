@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import useIsQualifiedSafe from '@/features/spaces/public/hooks/useIsQualifiedSafe'
 import { useSpaceSafes } from '@/features/spaces/public/hooks/useSpaceSafes'
 import { useCurrentSpaceId } from '@/features/spaces/public/hooks/useCurrentSpaceId'
+import { useUnifiedSidebarSafes } from '@/features/spaces/public/hooks/useUnifiedSidebarSafes'
 import useAllSafes from '@/hooks/safes/useAllSafes'
 import { useAllSafesGrouped } from '@/hooks/safes/useAllSafesGrouped'
 import { useSafeOrderComparator } from '@/hooks/safes/useSafeOrderComparator'
@@ -49,8 +50,12 @@ const orderDropdownSafes = (
 export function useSafeBarSafes() {
   const isQualifiedSafe = useIsQualifiedSafe()
   const isSpaceRoute = useIsSpaceRoute()
-  const isInSpaceContext = isQualifiedSafe || isSpaceRoute
-  const { allSafes: spaceSafes } = useSpaceSafes()
+  // Unified sidebar prototype (off in production, never on /spaces pages): its switcher picks the list.
+  const prototypeSafes = useUnifiedSidebarSafes()
+  const prototype = isSpaceRoute ? null : prototypeSafes
+  const isInSpaceContext = prototype ? prototype.isWorkspace : isQualifiedSafe || isSpaceRoute
+  const { allSafes: realSpaceSafes } = useSpaceSafes()
+  const spaceSafes = prototype?.isWorkspace ? prototype.safes : realSpaceSafes
   const urlSafeAddress = useSafeAddressFromUrl()
   const { safeAddress: reduxSafeAddress } = useSafeInfo()
   const safeAddress = urlSafeAddress || reduxSafeAddress
@@ -66,7 +71,10 @@ export function useSafeBarSafes() {
   const trustedComparator = useSafeOrderComparator(TRUSTED_ORDER_SCOPE)
   const spaceComparator = useSafeOrderComparator(spaceId ? getSpaceOrderScope(spaceId) : undefined)
 
-  const pinnedItems = useMemo(() => allSafeItems?.filter((s) => s.isPinned) ?? [], [allSafeItems])
+  const pinnedItems = useMemo(
+    () => (prototype && !prototype.isWorkspace ? prototype.safes : (allSafeItems?.filter((s) => s.isPinned) ?? [])),
+    [allSafeItems, prototype],
+  )
 
   // Pass fetchOwnedSafes=false too: useAllSafesGrouped still calls useAllSafes internally even when
   // customSafes is supplied, so without this it would re-trigger the owners endpoint.
@@ -145,5 +153,7 @@ export function useSafeBarSafes() {
     localSafes,
     // Expose so the header label stays in sync with which list is shown
     isInSpaceContext,
+    /** The unified sidebar prototype picks the list, so the dropdown drops its tabs. */
+    isPrototype: prototype !== null,
   }
 }

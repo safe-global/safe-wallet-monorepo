@@ -469,3 +469,1117 @@
     width: 3rem !important;
   }
 }
+
+/* Unified shell prototype: the Developer group in the footer goes without its title. */
+.hideGroupLabel [data-sidebar='group-label'] {
+  display: none;
+}
+
+/* The trial card covers at least the whole sidebar footer, and grows upward when its content needs more room. */
+:global([data-testid='sidebar-common-footer']):has(
+  .trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])
+) {
+  position: relative;
+}
+
+:global([data-testid='sidebar-common-footer']):has(
+    .trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])
+  )
+  .trialOverlay {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The footer is short here (API, What's new, Help), so it makes room for the card rather than letting it cover the list. */
+.footerAboveStatus:has(.trialOverlay [data-testid^='unified-trial-card-']:not([data-testid$='-line'])) {
+  min-height: 164px;
+}
+
+.trialOverlay > [data-testid^='unified-trial-card-'] {
+  flex: 1 0 auto;
+}
+
+/* Unified shell prototype, "Refined" sidebar style. Only the prototype sets `.refined`; the classes below it are hooks. */
+.pinAction,
+.proRowLock {
+  color: var(--sidebar-muted, #737373);
+}
+
+.pinAction:hover {
+  color: var(--sidebar-foreground);
+}
+
+.pinAction svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.5;
+  rotate: 45deg;
+}
+
+.proRowLock {
+  display: none;
+}
+
+.refined .sidebarNavItem {
+  height: 32px;
+  gap: 8px;
+  border-radius: 8px;
+  font-weight: 500;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.refined .sidebarNavItem:not([data-active]):hover,
+.refined .sidebarNavItem:not([data-active], .sectionHeader)[aria-expanded='true'] {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.refined .sidebarNavItem svg:global(.lucide) {
+  color: var(--sidebar-muted, #737373);
+  transition: color 100ms ease-out;
+}
+
+.refined .sidebarNavItem:hover svg:global(.lucide),
+.refined .sidebarNavItem[data-active] svg:global(.lucide),
+.refined .activeIcon svg:global(.lucide) {
+  stroke: currentColor;
+  color: var(--color-text-primary);
+}
+
+.refined [data-sidebar='menu-action'] {
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.refined [data-sidebar='menu-action']:is(:hover, [aria-expanded='true']) {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
+}
+
+.refined .sectionGroup {
+  padding-top: 12px;
+}
+
+.refined .sectionHeader {
+  height: 28px;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--sidebar-muted, #737373);
+}
+
+.refined .sectionHeader:hover {
+  color: var(--sidebar-foreground);
+}
+
+.refined .sectionIcon {
+  display: none;
+}
+
+.refined .sectionChevron {
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 6px;
+  color: var(--sidebar-muted, #737373);
+  transform: none;
+  rotate: 0deg;
+  transition:
+    rotate 150ms ease-out,
+    background-color 100ms ease-out;
+}
+
+.refined .sectionChevron[data-open] {
+  rotate: 180deg;
+}
+
+.refined .sectionHeader:hover .sectionChevron,
+.refined .sectionHeader:focus-visible .sectionChevron {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 8%, transparent);
+}
+
+.refined .sectionChip {
+  margin-left: auto;
+}
+
+.refined .sectionChip + .sectionChevron {
+  margin-left: 4px;
+}
+
+.refined .sectionList {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+
+.refined .proRowChip {
+  display: none;
+}
+
+.refined .sidebarNavItem:hover .proRowLock,
+.refined .sidebarNavItem:focus-visible .proRowLock {
+  display: block;
+}
+
+.refined .spaceSelector {
+  height: 36px;
+  min-height: 36px;
+  gap: 8px;
+  padding: 6px 8px !important;
+  border-radius: 8px;
+}
+
+.refined .spaceSelectorAvatar,
+.refined .spaceSelectorAvatarFallback {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.refined .spaceSelectorSubtitle,
+.refined .switcherCount {
+  display: none;
+}
+
+/* Refined app bar: quiet icon buttons and a wallet chip without grey wells, matching the Refined sidebar rows. */
+.refinedBar [data-slot='button'] {
+  border-radius: 8px;
+  color: var(--sidebar-muted, #737373);
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.refinedBar [data-slot='button']:hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.refinedBar [data-slot='button'] svg:global(.lucide) {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+  color: inherit;
+}
+
+.refinedBar [data-testid='notifications-center'],
+.refinedBar [class~='bg-muted'],
+.refinedBar div:has(> [data-testid='open-account-center']) {
+  background-color: transparent;
+}
+
+.refinedBar [data-testid='open-account-center'] {
+  height: 32px;
+  gap: 8px;
+  padding-inline: 8px;
+}
+
+/* Wallet: a 16px avatar like the bar's icons, the address in the breadcrumbs' grey, and the bar's soft hover. */
+.refinedBar [data-testid='open-account-center'] > div:first-child,
+.refinedBar [data-testid='open-account-center'] > div:first-child > div:first-child,
+.refinedBar [data-testid='open-account-center'] > div:first-child :is(img, canvas, svg) {
+  width: 16px !important;
+  height: 16px !important;
+  background-size: cover;
+}
+
+.refinedBar [data-testid='open-account-center'] > div:first-child > img {
+  width: 9px !important;
+  height: 9px !important;
+  right: -2px;
+  bottom: -2px;
+  border-width: 1px;
+}
+
+.refinedBar [data-testid='open-account-center'] > span {
+  font-size: 13px;
+  color: var(--sidebar-muted, #737373);
+}
+
+.refinedBar [data-testid='open-account-center']:hover > span {
+  color: var(--sidebar-foreground);
+}
+
+/* Today's network and nested Safes chips, sized to sit inside the breadcrumbs. */
+.crumbChips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.crumbChips :is([class*='min-h-10'], [data-testid='space-chain-selector']) {
+  min-height: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+/* Copy, network and nested Safes: the same 32px buttons and 16px icons as the rest of the bar. */
+:is(
+  .crumbChips [data-testid='space-chain-navigation-button'],
+  .crumbChips [data-testid='nested-safes-button'],
+  .refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon']),
+  .crumbCopy
+) {
+  width: auto;
+  min-width: 32px;
+  height: 32px;
+  justify-content: center;
+  gap: 2px;
+  padding-inline: 7px;
+  border-radius: 8px;
+  color: var(--sidebar-muted, #737373);
+  background-color: transparent;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+:is(
+  .crumbChips [data-testid='space-chain-navigation-button'],
+  .crumbChips [data-testid='nested-safes-button'],
+  .refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon']),
+  .crumbCopy
+):hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.refinedBar [data-testid='unified-breadcrumbs'] [data-testid='copy-btn-icon'],
+.crumbChips [data-testid='nested-safes-button'] svg {
+  width: 16px;
+  height: 16px;
+  color: inherit;
+  stroke-width: 1.5;
+}
+
+.crumbChips [data-testid='space-chain-navigation-button'] > span:first-child,
+.crumbChips [data-testid='chain-logo'],
+.crumbChips [data-testid='chain-indicator-network-logo-img'] {
+  width: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px;
+  height: 16px !important;
+}
+
+.crumbChips [data-testid='chain-indicator-network-logo-img'] {
+  object-fit: contain;
+}
+
+.crumbChips [data-testid='space-chain-navigation-button'] svg {
+  width: 12px;
+  height: 12px;
+  color: inherit;
+}
+
+.crumbChips [data-testid='nested-safes-button'] span[class*='size-[14px]'] {
+  left: 9px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  font-size: 9px;
+}
+
+/* Today's chips carry their own order for the Safe bar; here the network comes first, as in the markup. */
+.crumbChips > *,
+.crumbChips [class*='order-'] {
+  order: 0 !important;
+}
+
+/* Menus that open from the sidebar: grey items that darken on hover, like the Refined nav rows. */
+.refinedMenu [role='menuitem'] {
+  color: var(--sidebar-muted, #737373);
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.refinedMenu [role='menuitem'] svg:global(.lucide) {
+  color: inherit;
+  stroke-width: 1.5;
+}
+
+.refinedMenu [role='menuitem']:is(:hover, [data-highlighted]) {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+/* The workspace menu: neutral hover instead of the green accent, grey links that darken on hover. */
+.quietMenu :is(button, a):is(:hover, :focus-visible, [aria-expanded='true']) {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.quietMenu a {
+  color: var(--sidebar-muted, #737373);
+  transition: color 100ms ease-out;
+}
+
+.quietMenu a:hover {
+  color: var(--sidebar-foreground);
+}
+
+/* Surface option "White page": grey chrome around a near-white page, so white cards and menus lift off it. */
+.whitePageChrome {
+  background-color: color-mix(in srgb, var(--color-background-default) 70%, var(--color-background-paper));
+}
+
+.whitePageChrome :is([data-testid^='unified-trial-card-'], [data-testid='unified-footer-card-free']) {
+  border-color: transparent;
+  background-color: var(--color-background-paper);
+  box-shadow: var(--shell-shadow-1);
+}
+
+/* Selected rows stay neutral: a soft grey wash and the normal ink, no green. */
+.whitePageChrome [data-sidebar='menu-button'][data-active]:not([data-active='false']),
+.whitePageChrome [data-sidebar='menu-button'][data-active]:not([data-active='false']):hover {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
+  color: var(--sidebar-foreground);
+}
+
+.whitePageChrome [data-sidebar='menu-button'][data-active]:not([data-active='false']) svg {
+  color: var(--sidebar-foreground);
+}
+
+.whitePagePanel {
+  background-color: var(--color-background-main);
+  box-shadow: var(--shell-shadow-2);
+  /* Shadow only above and to the left, onto the chrome; the bar's own line closes the bottom. */
+  clip-path: inset(-24px 0 0 -24px);
+}
+
+/* The sheet's left edge, carried down the sidebar's side of the seam, below the top bar's own edge. */
+.whitePageSidebar {
+  position: relative;
+}
+
+.whitePageSidebar::after {
+  content: '';
+  position: absolute;
+  top: 56px;
+  right: 0;
+  bottom: 44px;
+  width: 1px;
+  background-color: var(--shell-ring);
+  box-shadow: -2px 0 12px var(--shell-drop);
+  clip-path: inset(0 0 0 -24px);
+  pointer-events: none;
+}
+
+/* Tracks the sidebar's width, with its timing, so the top bar's panel slides with it. */
+.sidebarSpacer {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 230px;
+  transition: width 200ms linear;
+}
+
+.sidebarSpacerRail {
+  width: 52px;
+}
+
+/* "In page" layout: the Safe's tabs sit on one line, the open one underlined. */
+/* The same column as the page under it: PageLayout pads every main with --space-3, which beats the utilities. */
+.safeHeader {
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.safeTabs {
+  border-bottom: 1px solid var(--shell-divider, var(--border));
+  scrollbar-width: none;
+}
+
+.safeTab {
+  margin-bottom: -1px;
+}
+
+/* The first label lines up with the page's left edge. */
+.safeTab:first-child {
+  padding-left: 0;
+}
+
+.safeTab:first-child[aria-current='page']::after {
+  left: 0;
+}
+
+.safeTab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--color-text-primary);
+}
+
+/* Full width from the app bar lifts the pages' 1440px cap. */
+:global(html[data-shell-width='full']) .pageMain {
+  max-width: none;
+}
+
+/* White page elevation: a faint ring keeps the edge crisp, a soft drop lifts it. Strokes stay on controls. */
+.whitePageChrome,
+.whitePagePanel,
+.surfaceCard,
+.surfaceRow,
+.txPage {
+  --shell-ring: rgb(0 0 0 / 0.05);
+  --shell-drop: rgb(0 0 0 / 0.06);
+  --shell-shadow-1: 0 0 0 1px var(--shell-ring), 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px -2px rgb(0 0 0 / 0.04);
+  --shell-shadow-2: 0 0 0 1px rgb(0 0 0 / 0.04), 0 4px 16px -4px rgb(0 0 0 / 0.08);
+  --shell-divider: rgb(0 0 0 / 0.05);
+}
+
+/* Shadows don't read on dark, so a lighter ring and a 1px top highlight do the lifting. */
+:global(html[data-theme='dark']) .whitePageChrome,
+:global(html[data-theme='dark']) .whitePagePanel,
+:global(html[data-theme='dark']) .surfaceCard,
+:global(html[data-theme='dark']) .surfaceRow,
+:global(html[data-theme='dark']) .txPage {
+  --shell-ring: rgb(255 255 255 / 0.06);
+  --shell-drop: rgb(0 0 0 / 0.3);
+  --shell-shadow-1: 0 0 0 1px var(--shell-ring), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shell-shadow-2: 0 0 0 1px rgb(255 255 255 / 0.05), 0 4px 16px -4px rgb(0 0 0 / 0.4);
+  --shell-divider: rgb(255 255 255 / 0.06);
+}
+
+.surfaceCard {
+  transition: box-shadow 150ms ease-out;
+}
+
+/* Transactions takes the overview's cards: the table sits on the page like its sections do. Search keeps the shared field, as on Assets and Treasury. */
+.txPage [data-slot='card'] {
+  border: 1px solid var(--border);
+  background-color: var(--background);
+}
+
+:global(html[data-shell-surface='whitePage']) .txPage [data-slot='card'] {
+  border-color: transparent;
+  box-shadow: var(--shell-shadow-1);
+}
+
+.txPage [data-slot='table-head'] {
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.txPage [data-slot='table-header'] [data-slot='table-row'],
+.txPage [data-slot='table-body'] [data-slot='table-row'] {
+  border-color: var(--shell-divider);
+}
+
+:global(html[data-shell-surface='whitePage']) .surfaceCard {
+  border-color: transparent;
+  box-shadow: var(--shell-shadow-1);
+}
+
+:global(html[data-shell-surface='whitePage']) .surfaceRow {
+  border-color: var(--shell-divider);
+}
+
+/* Logo, wordmark and tier, sized to the bar's 16px icons and 14px text. */
+.brandLockup {
+  gap: 7px;
+}
+
+.brandLockup :is(img, span[class*='size-6']) {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.brandWordmark {
+  width: auto;
+  height: 15px;
+  margin-left: -1px;
+}
+
+.brandTierPro {
+  border-color: transparent !important;
+  background-color: var(--mint);
+  color: var(--accent-secondary-foreground) !important;
+}
+
+.brandTier {
+  margin-left: 2px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-light, var(--border));
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 17px;
+  color: var(--sidebar-muted, #737373);
+}
+
+/* The app bar's left block over the folded rail. */
+.railBlock {
+  width: 36px;
+  justify-content: center;
+}
+
+.railToggle {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--sidebar-muted, #737373);
+  cursor: pointer;
+  transition: background-color 100ms ease-out;
+}
+
+.railToggle:hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.refinedBar [data-testid='unified-breadcrumbs'] button:has([data-testid='copy-btn-icon']) {
+  width: 32px;
+  padding: 0;
+}
+
+/* The shell's footer: developer switches sit on the right, in line with the section chevrons. */
+.refinedFooter [data-slot='field'] {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: calc(100% + 4px);
+}
+
+.refinedFooter [data-slot='field'] [data-slot='field-label'] {
+  padding-left: 24px;
+  font-weight: 500;
+  color: var(--sidebar-foreground);
+}
+
+/* A quiet New tag, the same shape as the plan tag in the top bar. */
+.refinedFooter [data-slot='badge'] {
+  height: 19px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-light, var(--border));
+  border-radius: 6px;
+  background-color: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sidebar-muted, #737373);
+}
+
+/* Full-width rows: the New tag sits inside the API row, in line with the chevrons, and Help drops its empty slot. */
+.refinedFooter .footerHelpRow {
+  position: relative;
+}
+
+.refinedFooter .footerHelpRow .footerHelpStatus:has([data-slot='badge']) {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: auto;
+  min-width: 0;
+  transform: translateY(-50%);
+}
+
+.refinedFooter .footerHelpRow .footerHelpStatus:empty {
+  display: none;
+}
+
+/* White page status bar: the page above it ends in a rounded corner, so it reads as its own window. */
+.statusBar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 230px;
+  z-index: 1150;
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 8px;
+  transition: left 200ms linear;
+}
+
+.statusBarRail {
+  left: 52px;
+}
+
+/* No sidebar: the bar runs the full width, with no page corner to draw. */
+/* The page's bottom-left corner: grey fills outside the curve, and the ring follows it. */
+.statusBar::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: -1px;
+  width: 12px;
+  height: 12px;
+  border-bottom-left-radius: 12px;
+  box-shadow:
+    -6px 6px 0 6px var(--status-bar-bg),
+    inset 1px -1px 0 var(--shell-ring);
+  /* Keeps the fill inside this corner square, off the sidebar's trial card. */
+  clip-path: inset(0);
+  pointer-events: none;
+}
+
+/* The page's bottom edge. */
+.statusBar::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 11px;
+  height: 1px;
+  background-color: var(--shell-ring);
+}
+
+.statusBar {
+  --status-bar-bg: color-mix(in srgb, var(--color-background-default) 70%, var(--color-background-paper));
+}
+
+.statusItem {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--sidebar-muted, #737373);
+  white-space: nowrap;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+a.statusItem:hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-success-main);
+}
+
+.statusDot[data-status='slow'] {
+  background-color: var(--color-warning-main);
+}
+
+.statusDot[data-status='outOfSync'] {
+  background-color: var(--color-error-main);
+}
+
+.crumbCopy {
+  display: inline-flex;
+  width: 32px !important;
+  padding: 0 !important;
+  align-items: center;
+}
+
+.statusItem svg:global(.lucide) {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.5;
+}
+
+button.statusItem {
+  cursor: pointer;
+}
+
+button.statusItem:is(:hover, [aria-expanded='true']) {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.devMenuRow {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.devMenuRow:hover {
+  background-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+.devMenuRow svg:global(.lucide) {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+  color: var(--sidebar-muted, #737373);
+}
+
+/* White page: the footer ends level with the page's bottom edge; the status strip runs underneath. */
+.footerAboveStatus {
+  padding-bottom: 32px;
+}
+
+.footerAboveStatus .trialOverlay {
+  bottom: 32px;
+}
+
+/* Bottom left of the window, in line with the status items: a small spinning arc while a page loads. */
+.pageLoader {
+  position: fixed;
+  bottom: 4px;
+  left: 8px;
+  z-index: 1150;
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  font-size: 12px;
+  color: var(--sidebar-muted, #737373);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+  pointer-events: none;
+}
+
+.pageLoader[data-loading] {
+  opacity: 1;
+}
+
+/*
+ * Three ink blocks light up 1, 2, 3 from left to right, each with a small pop that settles, hold together,
+ * then fade out as one before the next pass. One 1.2s cycle; each block has its own keyframes so they fade in sync.
+ */
+.blockRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.block {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background-color: var(--color-text-primary);
+  opacity: 0.15;
+  transform: scale(0.7);
+  animation: 1.2s infinite;
+}
+
+.block:nth-child(1) {
+  animation-name: blockStep1;
+}
+
+.block:nth-child(2) {
+  animation-name: blockStep2;
+}
+
+.block:nth-child(3) {
+  animation-name: blockStep3;
+}
+
+@keyframes blockStep1 {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.7);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.2);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  20%,
+  72% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  86%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes blockStep2 {
+  0%,
+  16% {
+    opacity: 0.15;
+    transform: scale(0.7);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.2);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  36%,
+  72% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  86%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes blockStep3 {
+  0%,
+  32% {
+    opacity: 0.15;
+    transform: scale(0.7);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  44% {
+    opacity: 1;
+    transform: scale(1.2);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  52%,
+  72% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  86%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation-duration: 2.8s;
+  }
+}
+
+.pageLoader:not([data-loading]) .block {
+  animation-play-state: paused;
+}
+
+/* Shell: no green tints. Hovers and count badges use the same soft grey; the mint Pro tag is the one accent. */
+.refined,
+.refinedBar,
+.refinedMenu,
+.quietMenu {
+  --accent: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  --sidebar-accent: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  --accent-foreground: var(--color-text-primary);
+  --color-accent: var(--accent);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-accent-foreground: var(--accent-foreground);
+}
+
+.refined .transactionsBadge,
+.refined .transactionsBadgeActive {
+  font-weight: 500;
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+}
+
+.refinedBar [class*='rgba(18,255,128'] {
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent) !important;
+  color: var(--sidebar-foreground);
+}
+
+/* API and Help wrap their icon and label for a tooltip; match the 8px gap of every other row. */
+.refinedFooter [data-sidebar='menu-button'] > [data-slot='tooltip-trigger'] {
+  gap: 8px;
+}
+
+/* Footer rows: the same 16px outline icons, 1.5 stroke, as the rest of the sidebar. */
+.refinedFooter .sidebarNavItem svg:global(.lucide) {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+
+/* Pro Workspace avatar in its tag colour, set per Workspace as custom properties. */
+.workspaceTagAvatar {
+  background-color: var(--ws-bg);
+  color: var(--ws-fg);
+  font-weight: 600;
+}
+
+:global(html[data-theme='dark']) .workspaceTagAvatar {
+  background-color: var(--ws-dark-bg);
+  color: var(--ws-dark-fg);
+}
+
+/* The Free card floats over API, What's new and Help like the trial card, at its own height. */
+:global([data-testid='sidebar-common-footer']):has(.trialOverlay [data-testid='unified-footer-card-free']) {
+  position: relative;
+}
+
+.footerAboveStatus:has(.trialOverlay [data-testid='unified-footer-card-free']) {
+  min-height: 164px;
+}
+
+/* The plan a locked item needs, as a quiet outlined tag beside it. */
+.planTag {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid var(--color-border-light, var(--border));
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--sidebar-muted, #737373);
+}
+
+/* A locked row's "Pro" tag shows only while the row is hovered or focused. */
+.hoverTag {
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+
+.sidebarNavItem:is(:hover, :focus-visible, [data-popup-open]) .hoverTag {
+  opacity: 1;
+}
+
+/* A locked section's header carries the one Pro chip, so its rows drop their own. */
+.lockedSection .hoverTag {
+  display: none;
+}
+
+/* On the icon rail the footer cards hide, and the footer drops the room it keeps for them. Important: the card's
+   own layout rule above is more specific. */
+:global(.group[data-collapsible='icon']) .trialOverlay {
+  display: none !important;
+}
+
+:global(.group[data-collapsible='icon']) .footerAboveStatus:has(.trialOverlay) {
+  min-height: 0;
+}
+
+/* The folded rail: 32px buttons with 16px icons, centred on the rail like the logo above them. */
+:global(.group[data-collapsible='icon']) .refined [data-sidebar='menu-button'] {
+  width: 32px !important;
+  height: 32px !important;
+  margin-inline: auto;
+  padding: 8px !important;
+}
+
+:global(.group[data-collapsible='icon']) .refined [data-sidebar='menu-button'] svg:global(.lucide) {
+  width: 16px;
+  height: 16px;
+}
+
+/* The top bar's tools: no margin round each button, 4px between them. */
+.barTools,
+.barTools > div {
+  gap: 4px;
+}
+
+.barTools [data-slot='button'] {
+  margin: 0;
+}
+
+/* Tooltips the shell draws itself sit outside the theme wrapper, so they take the global tokens: ink on paper, flipped. */
+.floatingTip {
+  z-index: 1200;
+  background-color: var(--color-text-primary);
+  color: var(--color-background-paper);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+}
+
+/* The breadcrumbs' first step: Home, as a 32px icon button like the bar's others. */
+.crumbHome {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--sidebar-muted, #737373);
+  cursor: pointer;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.crumbHome:hover,
+.crumbHome[aria-current] {
+  color: var(--sidebar-foreground);
+}
+
+.crumbHome:hover {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.crumbHome svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The Workspace row in the main list: a 32px row like Assets, grey only when hovered or open. */
+.refined .spaceSelector {
+  height: 32px;
+  min-height: 32px;
+}
+
+.refined .spaceSelector:not([data-active], :hover) {
+  background-color: transparent;
+}
+
+/* The right-hand icons share one column: the sidebar toggle, the switcher's chevron and the section chevrons. */
+.refined [data-sidebar='menu-action'][data-testid='unified-workspace-switcher'] {
+  right: 6.5px !important;
+}
+
+.brandTools {
+  margin-right: -2px;
+}
+
+/* The network chip keeps its logo round: nothing in it shrinks when the breadcrumbs run short of room. */
+.crumbChips,
+.crumbChips [data-testid='space-chain-navigation-button'],
+.crumbChips [data-testid='space-chain-navigation-button'] > *,
+.crumbChips [data-testid='chain-logo'],
+.crumbChips [data-testid='chain-indicator-network-logo-img'] {
+  flex-shrink: 0;
+}
+
+.crumbChips [data-testid='chain-indicator-network-logo-img'] {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+/* Inside a Safe, the logo's place holds a small grey way back to the Workspace. */
+.brandBack {
+  display: flex;
+  min-width: 0;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--sidebar-muted, #737373);
+  cursor: pointer;
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+.brandBack:hover {
+  color: var(--sidebar-foreground);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
+
+.brandBack svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke-width: 1.5;
+}

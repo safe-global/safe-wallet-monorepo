@@ -11,16 +11,20 @@ import { TxModalContext } from '@/components/tx-flow'
 import { AppRoutes } from '@/config/routes'
 import Breadcrumbs from '@/components/common/Breadcrumbs'
 import { useParentSafe } from '@/hooks/useParentSafe'
-import { useRouterGuard } from '@/hooks/useRouterGuard'
+import { useRouterGuard, type ActivationGuard, type UseGuard } from '@/hooks/useRouterGuard'
 import { useFlowActivationGuard } from '@/hooks/useRouterGuard/activationGuards/useFlowActivationGuard'
 import useKeyboardObserver from '@/hooks/useKeyboardObserver/useKeyboardObserver'
 import { useIsTopbarElevated, useIsTopbarAboveOverlay } from '@/hooks/useTopbarElevation'
 import { useCssHeightVar } from '@/hooks/useCssHeightVar'
+import { useIsBelowMd } from '@/hooks/useMediaQuery'
 import BatchSidebar from '@/features/batching/public/components/BatchSidebar'
 import SelectSafeModal from '@/features/spaces/public/components/SelectSafeModal'
 import SafeWorkspaceSignInDialog from '@/features/spaces/public/components/SafeWorkspaceSignInDialog'
 import SafeWorkspaceChooserDialog from '@/features/spaces/public/components/SafeWorkspaceChooserDialog'
 import WorkspaceTour from '@/features/spaces/public/components/WorkspaceTour'
+import UnifiedShellStandIn from '@/features/spaces/public/components/UnifiedShellStandIn'
+import UnifiedSafeHeader from '@/features/spaces/public/components/UnifiedSafeHeader'
+import { useIsMockWorkspacePage, useIsUnifiedShell } from '@/features/spaces/public/hooks/useIsUnifiedShell'
 
 const STATIC_PAGE_ROUTES = [AppRoutes.licenses, AppRoutes.imprint, AppRoutes.cookie]
 
@@ -38,8 +42,20 @@ const NO_HEADER_ROUTES = [
 // soft brand-green glow behind their content.
 const WELCOME_LIST_ROUTES = [AppRoutes.welcome.accounts, AppRoutes.welcome.spaces]
 
+const allowPage: ActivationGuard = async () => ({ success: true })
+
+/** Design prototype, off in production builds: its Workspace is mocked, so those pages skip the sign-in redirect. */
+const usePageGuard: UseGuard = () => {
+  const guard = useFlowActivationGuard()
+  return useIsMockWorkspacePage() ? { activationGuard: allowPage } : guard
+}
+
 const PageLayout = ({ pathname, children }: { pathname: string; children: ReactElement }): ReactElement => {
-  const [isSidebarRoute, isAnimated] = useIsSidebarRoute(pathname)
+  const [isProductionSidebarRoute, isAnimated] = useIsSidebarRoute(pathname)
+  // Design prototype, off in production builds: one app bar across the top, with the sidebar under it.
+  const isUnifiedShell = useIsUnifiedShell()
+  const isSidebarRoute = isUnifiedShell || isProductionSidebarRoute
+  const isMockWorkspacePage = useIsMockWorkspacePage()
   const [isSidebarOpen, setSidebarOpen] = useState<boolean>(true)
   const [isSidebarExpanded, setSidebarExpanded] = useState<boolean>(true)
   const [isBatchOpen, setBatchOpen] = useState<boolean>(false)
@@ -48,9 +64,12 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
   const hideHeader = NO_HEADER_ROUTES.includes(pathname)
   const isWelcomeListRoute = WELCOME_LIST_ROUTES.includes(pathname)
   const parentSafe = useParentSafe()
-  const menuToggleHandler = isSidebarRoute ? setSidebarOpen : undefined
+  // The shell's app bar folds the sidebar to its icon rail instead of hiding it.
+  const isBelowMd = useIsBelowMd()
+  const isRailToggle = isUnifiedShell && !isBelowMd
+  const menuToggleHandler = isRailToggle ? setSidebarExpanded : isSidebarRoute ? setSidebarOpen : undefined
 
-  useRouterGuard({ useGuard: useFlowActivationGuard })
+  useRouterGuard({ useGuard: usePageGuard })
   useKeyboardObserver()
   const isTopbarElevated = useIsTopbarElevated()
   const isTopbarAboveOverlay = useIsTopbarAboveOverlay()
@@ -82,6 +101,7 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
           onToggle={setSidebarOpen}
           onSidebarOpenChange={setSidebarExpanded}
           isSidebarExpanded={isSidebarExpanded}
+          isExpandedControlled={isRailToggle}
         />
       ) : null}
 
@@ -98,8 +118,9 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
           <div
             ref={setTopbarNode}
             className={classnames(css.topbar, {
-              [css.topbarElevated]: isTopbarElevated,
-              [css.topbarAboveOverlay]: isTopbarAboveOverlay,
+              [css.topbarShell]: isUnifiedShell,
+              [css.topbarElevated]: isTopbarElevated && !isUnifiedShell,
+              [css.topbarAboveOverlay]: isTopbarAboveOverlay && !isUnifiedShell,
               // The topbar is absolutely positioned, so it can't inherit `.main`'s sidebar
               // offset — it has to reproduce it. Keep these conditions identical to the
               // `mainNoSidebar` / `mainSidebarCollapsed` ones below or the header drifts out
@@ -108,7 +129,11 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
               [css.topbarCollapsed]: isSidebarRoute && isSidebarVisible && !isSidebarExpanded,
             })}
           >
-            <Topbar onMenuToggle={menuToggleHandler} onBatchToggle={setBatchOpen} />
+            <Topbar
+              onMenuToggle={menuToggleHandler}
+              onBatchToggle={setBatchOpen}
+              isSidebarOpen={isRailToggle ? isSidebarExpanded : isSidebarVisible}
+            />
           </div>
         )}
 
@@ -119,8 +144,9 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
                 <Breadcrumbs />
               </div>
             )}
+            {isUnifiedShell && <UnifiedSafeHeader />}
 
-            {children}
+            {isMockWorkspacePage ? <UnifiedShellStandIn>{children}</UnifiedShellStandIn> : children}
           </SafeLoadingError>
         </div>
 
@@ -130,9 +156,10 @@ const PageLayout = ({ pathname, children }: { pathname: string; children: ReactE
       </div>
 
       <SelectSafeModal />
-      <SafeWorkspaceSignInDialog />
-      <SafeWorkspaceChooserDialog />
-      <WorkspaceTour />
+      {/* The prototype's Workspace is mocked, so nothing asks to sign in to it or tours it. */}
+      {!isUnifiedShell && <SafeWorkspaceSignInDialog />}
+      {!isUnifiedShell && <SafeWorkspaceChooserDialog />}
+      {!isUnifiedShell && <WorkspaceTour />}
     </>
   )
 }
