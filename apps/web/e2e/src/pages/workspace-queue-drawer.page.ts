@@ -67,10 +67,10 @@ export class WorkspaceQueueDrawerPage {
   }
 
   private sectionToggle(title: string): Locator {
-    return this.drawer.getByRole('button', { name: new RegExp(`^${title}$`, 'i') })
+    return this.drawer.getByRole('button', { name: title, exact: true })
   }
 
   private section(title: string): Locator {
-    return this.drawer.locator('section').filter({ has: this.sectionToggle(title) })
+    return this.drawer.locator('section').filter({ has: this.page.getByRole('button', { name: title, exact: true }) })
   }
 }

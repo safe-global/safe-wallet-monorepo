@@ -33,7 +33,7 @@ test.describe('Workspace queue drawer', { tag: '@e2e' }, () => {
     await expect(drawer.signButton).toBeEnabled()
   })
 
-  test('should close the drawer for the review, and show the new signature in the reopened drawer and on the row, when a second signer signs from the drawer', async ({
+  test('should close the drawer for the review, and show the new signature on the row and in the reopened drawer, when a second signer signs from the drawer', async ({
     safePage,
     safeApiClient,
     journey,
@@ -54,11 +54,11 @@ test.describe('Workspace queue drawer', { tag: '@e2e' }, () => {
 
     await expect(drawer.drawer).toBeHidden()
     await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([2])
+    await expect(queue.signatures(queue.row(0))).toHaveAccessibleName('Waiting on others. 2 of 3 signatures')
 
     await drawer.openFrom(queue.row(0))
 
     await expect(drawer.signatures).toContainText('2/3')
-    await expect(queue.signatures(queue.row(0))).toHaveAccessibleName('Waiting on others. 2 of 3 signatures')
   })
 
   test('should step between the queued transactions of a Safe with the drawer arrows, and close the drawer', async ({
