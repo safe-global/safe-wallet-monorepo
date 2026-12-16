@@ -10,7 +10,7 @@ import { NOT_AVAILABLE, TONE_CLASSES } from '../../utils'
 export type RenderParty = (party: QueueTxParty, options?: { inline?: boolean; tag?: string }) => ReactNode
 
 /** 20px, the size of the party avatars beside it */
-const Logo = ({ src, fallback }: { src?: string; fallback: string }): ReactElement => (
+export const Logo = ({ src, fallback }: { src?: string; fallback: string }): ReactElement => (
   <Avatar size="xs" className="data-[size=xs]:size-5">
     {src && <AvatarImage src={src} alt="" />}
     <AvatarFallback className="text-[10px]">{fallback.slice(0, 1).toUpperCase()}</AvatarFallback>
@@ -45,16 +45,16 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
       <Badge variant={value.variant}>{value.text}</Badge>
     </span>
   ),
-  code: (value) => (
-    <span className="flex flex-wrap items-center justify-end gap-1.5">
-      <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{value.method}</code>
-      {value.target && (
-        <>
-          on <span className="break-all">{value.target}</span>
-        </>
-      )}
-    </span>
-  ),
+  code: (value, renderParty) => {
+    const method = <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{value.method}</code>
+    if (!value.target) return <span className="flex justify-end">{method}</span>
+    return (
+      <span className="flex min-w-0 flex-col items-end gap-1">
+        <span className="flex h-6 items-center gap-1.5">{method} on</span>
+        {renderParty(value.target)}
+      </span>
+    )
+  },
   unavailable: () => <span className="text-muted-foreground">{NOT_AVAILABLE}</span>,
   loading: () => <Skeleton aria-label="Loading" className="ml-auto h-4 w-24" />,
 }

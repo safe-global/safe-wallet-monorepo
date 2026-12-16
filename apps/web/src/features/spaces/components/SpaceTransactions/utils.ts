@@ -44,6 +44,9 @@ import { isSpaceQueuedTransaction, type SpaceQueueItems } from '../../hooks/useS
 /** The `entry_point` of the Workspace transactions started from the Transactions page */
 export const SPACE_TRANSACTIONS_ENTRY_POINT = 'space_transactions'
 
+/** The `entry_point` of the Workspace transactions started from the queue drawer */
+export const QUEUE_DRAWER_ENTRY_POINT = 'queue_drawer'
+
 export const getSafeKey = (safeAddress: string): string => safeAddress.toLowerCase()
 
 export const getNonce = (tx: Transaction): number | undefined =>

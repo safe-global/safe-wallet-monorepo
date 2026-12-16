@@ -9,6 +9,7 @@ import GasPayerSelectorView, {
 import {
   CampaignQuota,
   SponsoredQuota,
+  TrialSponsoringNotice,
 } from '@safe-global/views/features/fee-payment/components/GasPayerSelector/SponsoredQuota'
 import type { TokenIconRenderer } from '@safe-global/views/features/fee-payment/components/GasPayerSelector/GasTokenSelector'
 import { AppRoutes } from '@/config/routes'
@@ -68,6 +69,7 @@ const FeeCardFooter = ({ footer }: { footer: FeePayerFooter }): ReactElement | n
   if (footer.kind === 'none') return null
   if (footer.kind === 'upsell') return <ProUpsell />
   if (footer.kind === 'campaign') return <CampaignQuota left={footer.left} limit={footer.limit} />
+  if (footer.kind === 'trial') return <TrialSponsoringNotice />
   if (footer.isSubscription && footer.left !== null && footer.quota !== null)
     return <SponsoredQuota left={footer.left} resetsAt={formatResetsAt(footer.resetsAt)} />
   return (

@@ -1,7 +1,7 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
-import type { PolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PendingPolicyConfigurationDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type {
   AllowlistEntry,
   AllowlistPolicyData,
@@ -12,24 +12,19 @@ import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { entryFor } from './allowlistEntries'
+import { toPolicyToken } from './toPolicyToken'
 
 /** The live allowlist as it will be once the request applies, with the live entries as its baseline. */
 export const applyAllowlistRequest = (
   live: AllowlistPolicyData,
-  configurations: readonly PolicyConfigurationDto[],
-  resolveToken: (address: string) => PolicyTokenInfo,
+  configurations: readonly PendingPolicyConfigurationDto[],
+  nativeToken: PolicyTokenInfo,
 ): AllowlistPolicyData => {
   let entries: AllowlistEntry[] = live.entries.map(({ token, recipients }) => ({ token, recipients: [...recipients] }))
 
-  const entryFor = (tokenAddress: string): AllowlistEntry => {
-    const existing = entries.find(({ token }) => sameAddress(token.address, tokenAddress))
-    if (existing) return existing
-    const entry = { token: resolveToken(tokenAddress), recipients: [] }
-    entries.push(entry)
-    return entry
-  }
-  const allow = (tokenAddress: string, recipients: AllowlistRecipient[]) => {
-    const entry = entryFor(tokenAddress)
+  const allow = (token: PolicyTokenInfo, recipients: AllowlistRecipient[]) => {
+    const entry = entryFor(entries, token)
     for (const recipient of recipients) {
       const index = entry.recipients.findIndex(({ account }) => sameAddress(account, recipient.account))
       if (index === -1) entry.recipients.push(recipient)
@@ -44,7 +39,7 @@ export const applyAllowlistRequest = (
     )
   }
 
-  for (const { target, selector, policy, data } of configurations) {
+  for (const { target, selector, policy, data, tokenMetadata } of configurations) {
     const isUnbind = sameAddress(policy, ZERO_ADDRESS)
     if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR) {
       if (isUnbind) {
@@ -52,11 +47,11 @@ export const applyAllowlistRequest = (
         continue
       }
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
-      if (recipients.length > 0) allow(target, recipients)
+      if (recipients.length > 0) allow(toPolicyToken(target, tokenMetadata), recipients)
       revoke(target, revoked)
     } else if (selector.toLowerCase() === NATIVE_TRANSFER_SELECTOR && !sameAddress(target, ZERO_ADDRESS)) {
       if (isUnbind) revoke(ZERO_ADDRESS, [target])
-      else allow(ZERO_ADDRESS, [{ account: target, permission: 'ALWAYS' }])
+      else allow(nativeToken, [{ account: target, permission: 'ALWAYS' }])
     }
   }
 

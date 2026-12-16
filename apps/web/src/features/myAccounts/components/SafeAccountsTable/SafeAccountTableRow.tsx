@@ -33,8 +33,6 @@ export type RowCheckbox = {
   checked: boolean
   indeterminate: boolean
   disabled: boolean
-  /** When set, the row is dimmed and the checkbox shows this tooltip on hover. */
-  disabledReason?: string
   ariaLabel?: string
 }
 
@@ -419,14 +417,12 @@ const SafeAccountTableRow = ({
     />
   )
 
-  const rowEl = (
+  return (
     <TableRow
       ref={setRowRef}
       {...rowDraggableProps}
       data-testid="account-table-row"
       data-variant={line.variant}
-      // Locked rows opt out of the table's grey row hover (see the Table sx override).
-      data-disabled={checkbox?.disabledReason ? '' : undefined}
       // The variant draws a separator under every row but the last; suppress it inside a group and
       // inside a band, both of which close themselves.
       data-no-divider={!showDivider || highlighted ? '' : undefined}
@@ -438,7 +434,6 @@ const SafeAccountTableRow = ({
       // the lifted-while-dragging chrome is here.
       className={cn(
         'group/row',
-        checkbox?.disabledReason && 'opacity-[0.55]',
         (rowSelectable || rowNavigable) && 'cursor-pointer',
         isDragging && 'rounded-xl bg-[var(--color-background-paper)] shadow-md',
       )}
@@ -462,18 +457,6 @@ const SafeAccountTableRow = ({
       ))}
     </TableRow>
   )
-
-  // Locked rows (e.g. already in the workspace) explain themselves on hover over the whole row.
-  if (checkbox?.disabledReason) {
-    return (
-      <Tooltip>
-        <TooltipTrigger render={rowEl} />
-        <TooltipContent>{checkbox.disabledReason}</TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  return rowEl
 }
 
 export default SafeAccountTableRow

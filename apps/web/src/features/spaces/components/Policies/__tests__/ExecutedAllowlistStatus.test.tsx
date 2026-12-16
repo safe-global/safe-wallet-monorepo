@@ -15,6 +15,7 @@ import {
 import {
   buildAllowlistWorkspace,
   erc20TransferConfiguration,
+  pendingConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -37,7 +38,9 @@ const fullySignedSetup = ({
   status: 'ready',
   safe: { chainId: safe.chainId, address: safe.address.value },
   guard: guardAddress,
-  configurations: [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])],
+  configurations: [
+    pendingConfiguration(erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])),
+  ],
   transaction: {
     safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     nonce: safe.nonce,

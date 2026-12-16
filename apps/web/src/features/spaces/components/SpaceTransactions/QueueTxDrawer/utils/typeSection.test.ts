@@ -1,9 +1,11 @@
+import { faker } from '@faker-js/faker'
 import type { MultiSend, Transaction, TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { getMultiSendCalls, getOrderPrice, getTypeSection } from './typeSection'
+import { getMultiSendCalls, getOrderPrice, formatOrderSurplus, getOrderStatus, getTypeSection } from './typeSection'
 import {
   addressInfo,
   approveHashTxInfo,
@@ -74,6 +76,97 @@ describe('getOrderPrice', () => {
   })
 })
 
+describe('getOrderStatus', () => {
+  it('names the gateway status', () => {
+    expect(getOrderStatus(swapOrderTxInfo({ status: 'fulfilled' }), false)).toEqual({ label: 'Filled' })
+  })
+
+  it('says expired in the warning tone, whatever the gateway status', () => {
+    expect(getOrderStatus(swapOrderTxInfo({ status: 'fulfilled' }), true)).toEqual({
+      label: 'Expired',
+      tone: 'warning',
+    })
+  })
+
+  it('says partly filled for an open buy order that bought some of its amount', () => {
+    const order = swapOrderTxInfo({ kind: 'buy', status: 'open', executedBuyAmount: '1000000000' })
+
+    expect(getOrderStatus(order, false)).toEqual({ label: 'Partly filled' })
+  })
+
+  it('says expired in the warning tone when the gateway reports the order expired', () => {
+    expect(getOrderStatus(twapOrderTxInfo({ status: 'expired' }), false)).toEqual({ label: 'Expired', tone: 'warning' })
+  })
+
+  it('says open for an open order whose executed amounts it cannot read', () => {
+    expect(getOrderStatus(swapOrderTxInfo({ status: 'open', executedSellAmount: 'n/a' }), false)).toEqual({
+      label: 'Open',
+    })
+  })
+})
+
+describe('formatOrderSurplus', () => {
+  it('gives a filled sell order the buy tokens it got beyond its minimum', () => {
+    const order = swapOrderTxInfo({
+      kind: 'sell',
+      status: 'fulfilled',
+      executedSellAmount: '1000000000000000000',
+      executedBuyAmount: '3012500000',
+    })
+
+    expect(formatOrderSurplus(order)).toBe('12.5 USDC')
+  })
+
+  it('gives a filled buy order the sell tokens it kept below its maximum', () => {
+    const order = swapOrderTxInfo({
+      kind: 'buy',
+      status: 'fulfilled',
+      executedSellAmount: '900000000000000000',
+      executedBuyAmount: '3000000000',
+    })
+
+    expect(formatOrderSurplus(order)).toBe('0.1 WETH')
+  })
+
+  it('works out a partly filled order against its limit price', () => {
+    const order = twapOrderTxInfo({
+      kind: 'sell',
+      status: 'open',
+      executedSellAmount: '500000000000000000',
+      executedBuyAmount: '1520000000',
+    })
+
+    expect(formatOrderSurplus(order)).toBe('20 USDC')
+  })
+
+  it.each([
+    ['an open order that filled nothing', { status: 'open' as const, executedSellAmount: '0', executedBuyAmount: '0' }],
+    ['an open order the gateway reports no fill for', { status: 'open' as const }],
+    ['a cancelled order', { status: 'cancelled' as const }],
+    ['an order of an unknown side', { status: 'fulfilled' as const, kind: 'unknown' as const }],
+    ['amounts it cannot read', { status: 'fulfilled' as const, executedSellAmount: '1', executedBuyAmount: 'n/a' }],
+    ['a filled order without executed amounts', { status: 'fulfilled' as const }],
+    [
+      'a filled order with one executed amount missing',
+      { status: 'fulfilled' as const, executedBuyAmount: '3000000000' },
+    ],
+  ])('is undefined for %s', (_, overrides) => {
+    expect(formatOrderSurplus(swapOrderTxInfo(overrides))).toBeUndefined()
+  })
+
+  it('is a row of the section once the order filled', () => {
+    const order = swapOrderTxInfo({
+      status: 'fulfilled',
+      executedSellAmount: '1000000000000000000',
+      executedBuyAmount: '3012500000',
+    })
+
+    expect(section(queuedTx(order))).toMatchObject({
+      rows: expect.arrayContaining([{ label: 'Surplus', value: plain('12.5 USDC') }]),
+    })
+  })
+})
+
 describe('getTypeSection', () => {
   it.each([
     ['transfer', transferTxInfo({ type: 'NATIVE_COIN', value: '1' })],
@@ -90,7 +183,7 @@ describe('getTypeSection', () => {
 
       expect(section(queuedTx(order))).toEqual({
         kind: TypeSectionKind.SWAP_ORDER,
-        expired: false,
+        status: { label: 'Open' },
         rows: [
           { label: 'Order', value: plain('Market sell order') },
           { label: 'Price', value: plain('1 WETH = 3,000 USDC') },
@@ -98,7 +191,6 @@ describe('getTypeSection', () => {
           { label: 'Status', value: plain('Open') },
           { label: 'Via', value: plain('CoW Protocol') },
           { label: 'Filled', value: plain('0 WETH → 0 USDC') },
-          { label: 'Surplus', value: UNAVAILABLE },
           { label: 'Total fees', value: plain('0 USDC') },
           { label: 'Order ID', value: { kind: 'mono', text: order.uid } },
         ],
@@ -134,13 +226,13 @@ describe('getTypeSection', () => {
       ['presignaturePending', 'Open'],
       ['fulfilled', 'Filled'],
       ['cancelled', 'Cancelled'],
-      ['expired', 'Expired'],
       ['unknown', 'Unknown'],
       ['somethingNew', 'Unknown'],
     ])('shows the %s status as %s', (status, label) => {
       const order = swapOrderTxInfo({ status: status as ReturnType<typeof swapOrderTxInfo>['status'] })
 
       expect(section(queuedTx(order))).toMatchObject({
+        status: { label },
         rows: expect.arrayContaining([{ label: 'Status', value: plain(label) }]),
       })
     })
@@ -153,9 +245,11 @@ describe('getTypeSection', () => {
       })
 
       expect(section(queuedTx(order))).toMatchObject({
+        status: { label: 'Partly filled' },
         rows: expect.arrayContaining([
           { label: 'Status', value: plain('Partly filled') },
           { label: 'Filled', value: plain('0.5 WETH → 1,500 USDC') },
+          { label: 'Surplus', value: plain('0 USDC') },
         ]),
       })
     })
@@ -176,7 +270,7 @@ describe('getTypeSection', () => {
 
       expect(result).toMatchObject({
         kind: TypeSectionKind.SWAP_ORDER,
-        expired: true,
+        status: { label: 'Expired', tone: 'warning' },
         rows: expect.arrayContaining([{ label: 'Status', value: { kind: 'text', text: 'Expired', tone: 'warning' } }]),
       })
     })
@@ -192,7 +286,6 @@ describe('getTypeSection', () => {
         'Parts',
         'Via',
         'Filled',
-        'Surplus',
         'Total fees',
       ])
       expect(result).toMatchObject({
@@ -215,10 +308,51 @@ describe('getTypeSection', () => {
         kind: TypeSectionKind.BATCH,
         summary: '3 actions',
         rows: [
-          { label: 'Call', value: { kind: 'code', method: 'multiSend', target: 'MultiSendCallOnly' } },
+          {
+            label: 'Call',
+            value: {
+              kind: 'code',
+              method: 'multiSend',
+              target: { address: batchTo.value, name: 'MultiSendCallOnly', logoUri: undefined },
+            },
+          },
           { label: 'Total value', value: plain('0 ETH') },
         ],
         actions: { state: 'ready', items: [] },
+      })
+    })
+
+    it('calls multiSend on the contract with its address, name and logo from the gateway', () => {
+      const to = {
+        value: fakerChecksummedAddress(),
+        name: 'Safe: MultiSendCallOnly 1.4.1',
+        logoUri: faker.image.url(),
+      }
+
+      expect(section(queuedTx({ ...multiSendTxInfo(2), to }))).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            label: 'Call',
+            value: {
+              kind: 'code',
+              method: 'multiSend',
+              target: { address: to.value, name: to.name, logoUri: to.logoUri },
+            },
+          },
+        ]),
+      })
+    })
+
+    it('still shows the contract address when the gateway has no name for it', () => {
+      const to = addressInfo()
+
+      expect(section(queuedTx({ ...multiSendTxInfo(2), to }))).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            label: 'Call',
+            value: { kind: 'code', method: 'multiSend', target: { address: to.value, name: undefined } },
+          },
+        ]),
       })
     })
 
@@ -280,7 +414,7 @@ describe('getTypeSection', () => {
       expect(section(batchTx(), { details })).toMatchObject({ actions: { state: 'ready', items: [] } })
     })
 
-    it('lists each decoded call with its method, target, value and parameters', () => {
+    it('lists each decoded call with its method, target, value and parameters, leaving out a zero value', () => {
       const token = randomAddress()
       const recipient = randomAddress()
       const unknown = randomAddress()
@@ -315,7 +449,7 @@ describe('getTypeSection', () => {
               id: '0',
               method: 'transfer',
               to: { address: token, name: 'USDC', logoUri: 'usdc.png' },
-              value: plain('0 ETH'),
+              value: undefined,
               parameters: [
                 { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: recipient } },
                 { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000' } },
@@ -328,10 +462,146 @@ describe('getTypeSection', () => {
               value: plain('1 ETH'),
               parameters: [],
             },
-            { id: '2', method: 'Native transfer', to: { address: recipient }, value: plain('0 ETH') },
-            { id: '3', method: 'Unknown method', to: { address: unknown }, value: plain('0 ETH') },
+            { id: '2', method: 'Native transfer', to: { address: recipient }, value: undefined },
+            { id: '3', method: 'Unknown method', to: { address: unknown }, value: undefined },
           ],
         },
+      })
+    })
+
+    describe('transfers', () => {
+      const erc20Transfer = (token: string, recipient: string, value = '1500000'): MultiSend => ({
+        operation: 0,
+        value: '0',
+        to: token,
+        data: '0xa9059cbb',
+        dataDecoded: {
+          method: 'transfer',
+          parameters: [
+            { name: 'to', type: 'address', value: recipient },
+            { name: 'value', type: 'uint256', value },
+          ],
+        },
+      })
+      const actionsFor = (
+        calls: MultiSend[],
+        overrides: Partial<TransactionData> = {},
+        options: { native?: typeof NATIVE } = {},
+      ) =>
+        section(
+          batchTx(),
+          {
+            details: transactionDetailsBuilder()
+              .with({ txData: multiSendData(calls, overrides) })
+              .build(),
+          },
+          options,
+        )
+
+      it('decodes an ERC-20 transfer into its amount, token and named recipient', () => {
+        const token = fakerChecksummedAddress()
+        const recipient = fakerChecksummedAddress()
+        const result = actionsFor([erc20Transfer(token, recipient)], {
+          addressInfoIndex: { [recipient]: { value: recipient, name: 'Alice' } },
+          tokenInfoIndex: {
+            [token]: {
+              type: 'ERC20',
+              address: token,
+              decimals: 6,
+              symbol: 'USDC',
+              name: 'USD Coin',
+              logoUri: 'usdc.png',
+            },
+          },
+        })
+
+        expect(result).toMatchObject({
+          actions: {
+            items: [
+              {
+                method: 'transfer',
+                transfer: {
+                  amount: '1.5 USDC',
+                  symbol: 'USDC',
+                  logoUri: 'usdc.png',
+                  recipient: { address: recipient, name: 'Alice' },
+                },
+              },
+            ],
+          },
+        })
+      })
+
+      it('decodes a native transfer into its amount and recipient', () => {
+        const recipient = fakerChecksummedAddress()
+        const result = actionsFor([{ operation: 0, value: '1000000000000000000', to: recipient, data: '0x' }])
+
+        expect(result).toMatchObject({
+          actions: {
+            items: [
+              { transfer: { amount: '1 ETH', symbol: 'ETH', recipient: { address: recipient, name: undefined } } },
+            ],
+          },
+        })
+      })
+
+      it.each([
+        ['a native call with no value', [{ operation: 0, value: '0', to: fakerChecksummedAddress(), data: '0x' }], {}],
+        [
+          'a call with a native value and call data',
+          [{ operation: 0, value: '1000000000000000000', to: fakerChecksummedAddress(), data: '0x12345678' }],
+          {},
+        ],
+        [
+          'a native transfer when the native currency is unknown',
+          [{ operation: 0, value: '1', to: fakerChecksummedAddress(), data: null }],
+          { native: undefined },
+        ],
+        [
+          'an ERC-20 transfer of a token the gateway does not know',
+          [erc20Transfer(fakerChecksummedAddress(), fakerChecksummedAddress())],
+          {},
+        ],
+      ] as const)('has no transfer for %s', (_, calls, options) => {
+        const result = actionsFor([...calls], {}, options)
+
+        expect(result).toMatchObject({ actions: { items: [{ transfer: undefined }] } })
+      })
+
+      it.each([
+        ['an ERC-20 transfer', (token: string, recipient: string) => erc20Transfer(token, recipient)],
+        [
+          'a native transfer',
+          (_: string, recipient: string) => ({ operation: 0, value: '1000000000000000000', to: recipient, data: null }),
+        ],
+      ] as const)('has no transfer for %s made as a delegate call', (_, buildCall) => {
+        const token = fakerChecksummedAddress()
+        const call: MultiSend = { ...buildCall(token, fakerChecksummedAddress()), operation: 1 }
+        const result = actionsFor([call], {
+          tokenInfoIndex: {
+            [token]: {
+              type: 'ERC20',
+              address: token,
+              decimals: 6,
+              symbol: 'USDC',
+              name: 'USD Coin',
+              logoUri: 'usdc.png',
+            },
+          },
+        })
+
+        expect(result).toMatchObject({ actions: { items: [{ transfer: undefined }] } })
+      })
+
+      it('has no transfer for a call to a non-ERC-20 token', () => {
+        const token = fakerChecksummedAddress()
+        const result = actionsFor([erc20Transfer(token, fakerChecksummedAddress())], {
+          tokenInfoIndex: {
+            [token]: { type: 'ERC721', address: token, decimals: 0, symbol: 'NFT', name: 'NFT', logoUri: 'nft.png' },
+          },
+        })
+
+        expect(result).toMatchObject({ actions: { items: [{ transfer: undefined }] } })
       })
     })
 
@@ -378,9 +648,22 @@ describe('getTypeSection', () => {
       })
     })
 
-    it('shows a zero value as 0, and an unknown native currency as unavailable', () => {
-      expect(section(call({ value: '0' }))).toMatchObject({
-        rows: expect.arrayContaining([{ label: 'Value', value: plain('0 ETH') }]),
+    it('leaves out the Value row when the call sends a zero value', () => {
+      const result = section(call({ value: '0' }))
+
+      expect(result).toMatchObject({ kind: TypeSectionKind.CONTRACT_CALL })
+      expect(result).not.toMatchObject({ rows: expect.arrayContaining([expect.objectContaining({ label: 'Value' })]) })
+    })
+
+    it('shows a missing value as unavailable', () => {
+      expect(section(call({ value: null }))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),
+      })
+    })
+
+    it('shows a value it cannot read, or an unknown native currency, as unavailable', () => {
+      expect(section(call({ value: 'not-a-number' }))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),
       })
       expect(section(call({ value: '1' }), {}, { native: undefined })).toMatchObject({
         rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),

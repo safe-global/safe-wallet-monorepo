@@ -15,7 +15,8 @@ export type QueueTxValue =
   | { kind: 'token'; amount: string; logoUri?: string; detail?: string }
   | { kind: 'network'; name: string; logoUri?: string; tone?: 'warning' }
   | { kind: 'badge'; text: string; variant: 'outline' | 'warning' | 'success' }
-  | { kind: 'code'; method: string; target?: string }
+  /** `target` is the contract the method is called on */
+  | { kind: 'code'; method: string; target?: QueueTxParty }
   | { kind: 'unavailable' }
   | { kind: 'loading' }
 
@@ -80,8 +81,11 @@ export type QueueTxSecurity = {
 
 export type QueueTxNote = { text: string; author?: string; date?: string }
 
-/** `hex` renders through the app's hex data view, with show more and copy */
-export type QueueTxDataField = { label: string; value: string; mono?: boolean; hex?: boolean }
+/**
+ * `hex` renders through the app's hex data view, with show more and copy.
+ * `party` marks an address, shown with its name, copy and explorer link.
+ */
+export type QueueTxDataField = { label: string; value: string; mono?: boolean; hex?: boolean; party?: QueueTxParty }
 
 export type QueueTxTechnical =
   | { state: 'loading' }
