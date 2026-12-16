@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@safe-global/v
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import type { SafeItems } from '@/hooks/safes/useAllSafes'
 import type { AllSafeItems } from '@/hooks/safes/useAllSafesGrouped'
-import { flattenSafeItems, _groupAndSort } from '@/hooks/safes/useAllSafesGrouped'
+import { flattenSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import { useSafesSearch } from '@/hooks/safes/useSafesSearch'
 import { getComparator } from '@/hooks/safes/comparators'
 import { _buildSafeItem } from '@/hooks/safes/useAllSafes'
@@ -10,8 +10,10 @@ import useAllOwnedSafes from '@/hooks/safes/useAllOwnedSafes'
 import AddManually, { type AddManuallyFormValues } from './AddManually'
 import { getSafeId } from '@safe-global/views/features/spaces/components/SelectSafesOnboarding/utils/safeIds'
 import { applySafeSelectionToggle, getSelectedLeafKeys } from '../SelectSafesOnboarding/utils/selection'
-import ExternalLink from '@safe-global/views/components/common/ExternalLink'
-import { HELP_CENTER_URL } from '@safe-global/utils/config/constants'
+import { splitPickerSafes } from './utils'
+import { saveWorkspaceSafes } from './saveWorkspaceSafes'
+import PickerSection from '@safe-global/views/features/spaces/components/PickerSection'
+import MyAccountsSection from '@safe-global/views/features/spaces/components/MyAccountsSection'
 import useSimilarityClusters from '@/features/address-poisoning/public/hooks/useSimilarityClusters'
 import { ADDRESS_BOOK_UNAVAILABLE, usePrepareWorkspaceSafeNames } from '../../public/hooks/useUpsertWorkspaceSafeName'
 import { getChainIdsParam } from '../../utils'
@@ -35,19 +37,21 @@ import {
 import useChains from '@/hooks/useChains'
 
 import useDebounce from '@safe-global/utils/hooks/useDebounce'
-import { getRtkQueryErrorMessage } from '@/utils/rtkQuery'
 import { useAppDispatch, useAppSelector } from '@/store'
 import { selectOrderByPreference } from '@/store/orderByPreferenceSlice'
 import { selectAllAddedSafes } from '@/store/addedSafesSlice'
 import { selectAllAddressBooks } from '@/store/addressBookSlice'
 import { selectAllVisitedSafes } from '@/store/visitedSafesSlice'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
-import { ArrowLeft, Info, Plus, Settings2, Loader2 } from 'lucide-react'
+import { ArrowLeft, Plus, Loader2 } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { SearchInput } from '@safe-global/views/components/ui/search-input'
 import { Alert, AlertDescription, AlertSeverityIcon } from '@safe-global/views/components/ui/alert'
-import SafeAccountsTable from '@/features/myAccounts/public/components/SafeAccountsTable'
+import SafeAccountsTable, {
+  UNSORTED,
+  type SafeAccountsSort,
+} from '@/features/myAccounts/public/components/SafeAccountsTable'
 import type { AccountLine } from '@safe-global/views/features/myAccounts/components/SafeAccountsTable/types'
 import type { SafeAccountColumnId } from '@safe-global/views/features/myAccounts/components/SafeAccountsTable/columns'
 import ManageTrustedSafesContent from '@/components/common/TrustedSafesModal/ManageTrustedSafesContent'
@@ -69,7 +73,6 @@ import { useSeatUpsell } from '../../hooks/useSeatUpsell'
 import { Link } from '@safe-global/views/components/ui/link'
 import { MULTICHAIN_SAFE_KEY_PREFIX } from '@safe-global/views/features/spaces/components/SelectSafesOnboarding/constants'
 import type { AddAccountsFormValues } from '../../hooks/addAccounts.types'
-import { isElevationRequiredError } from '@/features/oidc-auth/public/utils/elevation'
 import { refreshSpaceEntitlements } from '@/services/entitlements/refreshSpaceEntitlements'
 import { getQuotaExceededError } from '@safe-global/utils/services/quotaErrors'
 
@@ -129,6 +132,8 @@ const AddAccounts = ({
   const [manualSafes, setManualSafes] = useState<SafeItems>([])
   const [safesToName, setSafesToName] = useState<AllSafeItems>([])
   const hasResetForOpen = useRef(false)
+  // One sort for both sections: only the top table shows the column header.
+  const [tableSort, setTableSort] = useState<SafeAccountsSort>(UNSORTED)
 
   const { orderBy } = useAppSelector(selectOrderByPreference)
   const dispatch = useAppDispatch()
@@ -160,10 +165,8 @@ const AddAccounts = ({
   const allVisitedSafes = useAppSelector(selectAllVisitedSafes)
   const allSafeNames = useAppSelector(selectAllAddressBooks)
 
-  // Build the trusted (pinned) safes list — owned safes are added by first trusting them via the
-  // "Manage trusted Safes" view, then they appear here. Safes already in the workspace stay in the
-  // list and open pre-checked (seeded by defaultSelectedSafes); unchecking one removes it.
-  const trustedSafes = useMemo<AllSafeItems>(() => {
+  // Workspace Safes open pre-checked (seeded by defaultSelectedSafes); unchecking one removes it.
+  const { workspaceSafes, otherSafes, hasMySafes } = useMemo(() => {
     const buildItem = (chainId: string, address: string) =>
       _buildSafeItem(chainId, address, walletAddress, allAdded, allOwned, allUndeployed, allVisitedSafes, allSafeNames)
 
@@ -171,8 +174,10 @@ const AddAccounts = ({
       Object.keys(allAdded[chainId] || {}).map((address) => buildItem(chainId, address)),
     )
 
-    return _groupAndSort(withWorkspaceNames([...trusted, ...manualSafes], spaceAddressBook), sortComparator)
+    const mySafes = withWorkspaceNames([...trusted, ...manualSafes], spaceAddressBook)
+    return { ...splitPickerSafes(spaceSafes, mySafes, sortComparator), hasMySafes: mySafes.length > 0 }
   }, [
+    spaceSafes,
     allChainIds,
     allAdded,
     allOwned,
@@ -185,13 +190,16 @@ const AddAccounts = ({
     sortComparator,
   ])
 
-  const trustedSafeAddresses = useMemo(() => trustedSafes.map((s) => s.address), [trustedSafes])
-  const { groupIdByAddress: similarityGroups } = useSimilarityClusters(trustedSafeAddresses)
+  const pickerSafes = useMemo(() => [...workspaceSafes, ...otherSafes], [workspaceSafes, otherSafes])
+  const pickerAddresses = useMemo(() => pickerSafes.map((s) => s.address), [pickerSafes])
+  const { groupIdByAddress: similarityGroups } = useSimilarityClusters(pickerAddresses)
 
   const [rawSearchQuery, setRawSearchQuery] = useState('')
   const debouncedSearchQuery = useDebounce(rawSearchQuery, 300)
-  const filteredTrusted = useSafesSearch(trustedSafes, debouncedSearchQuery)
-  const visibleTrusted = debouncedSearchQuery ? filteredTrusted : trustedSafes
+  const filteredWorkspace = useSafesSearch(workspaceSafes, debouncedSearchQuery)
+  const filteredOther = useSafesSearch(otherSafes, debouncedSearchQuery)
+  const visibleWorkspace = debouncedSearchQuery ? filteredWorkspace : workspaceSafes
+  const visibleOther = debouncedSearchQuery ? filteredOther : otherSafes
 
   // Build pre-checked safes from space safes
   const defaultSelectedSafes = useMemo(() => {
@@ -237,14 +245,8 @@ const AddAccounts = ({
       ? `${tierName ? `Your ${tierName} plan` : 'Your plan'} covers ${limit} Safe accounts.\nAt ${limit}, deselect one to add another. Safe accounts you leave out remain available in My accounts.`
       : safeLimitTooltip(limit)
 
-  // Safes already in the workspace stay visible but locked: shown checked, dimmed, and not toggleable.
-  const spaceSafeKeys = useMemo(
-    () => new Set(flattenSafeItems(spaceSafes || []).map((safe) => `${safe.chainId}:${safe.address}`)),
-    [spaceSafes],
-  )
-
   const handleTableToggle = (line: AccountLine, nextChecked: boolean) =>
-    applySafeSelectionToggle(setValue, visibleTrusted, selectedSafes || {}, line, nextChecked, spaceSafeKeys)
+    applySafeSelectionToggle(setValue, pickerSafes, selectedSafes || {}, line, nextChecked)
 
   // Reset form when modal opens. Wait until the space-safes query has resolved before seeding:
   // opening via the AddAccountsChooser on a cold cache can render with `spaceSafes` still empty, and
@@ -264,6 +266,10 @@ const AddAccounts = ({
         setError('Only admins can add or remove Safe accounts in this Workspace')
         return
       }
+      if (!spaceId) {
+        setError('No Workspace is selected. Reload the page and try again.')
+        return
+      }
 
       const safesToAdd = getSelectedSafes(data.selectedSafes, spaceSafes)
 
@@ -272,7 +278,7 @@ const AddAccounts = ({
         address: safe.address,
       }))
 
-      const safesToWrite = view === 'select' ? getSafesToName(safesToAdd, trustedSafes, spaceAddressBook) : safesToName
+      const safesToWrite = view === 'select' ? getSafesToName(safesToAdd, pickerSafes, spaceAddressBook) : safesToName
 
       if (view === 'name' && !hasAllNames(data.names, safesToWrite)) {
         touchNames(getValues, setValue, safesToWrite)
@@ -311,37 +317,18 @@ const AddAccounts = ({
       }
 
       try {
-        // Add new Safes and their names
-        if (safesToAdd.length > 0) {
-          const result = await addSafesToSpace({
-            spaceId: spaceId ?? '',
-            createSpaceSafesDto: { safes: safesToAdd, addressBookItems: preparedNames.items },
-          })
-
-          if (isElevationRequiredError(result.error)) return
-          if (result.error) {
-            if (getQuotaExceededError(result.error) && spaceId) refreshSpaceEntitlements(dispatch, spaceId)
-            const msg =
-              getRtkQueryErrorMessage(result.error) || 'Something went wrong adding one or more Safe accounts.'
-            setError(msg.replace(/:\s*Key\s*\(.*$/, ''))
-            return
-          }
-        }
-
-        // Remove unchecked safes
-        if (safesToRemove.length > 0) {
-          const result = await removeSafesFromSpace({
-            spaceId: spaceId ?? '',
-            deleteSpaceSafesDto: { safes: safesToRemove },
-          })
-
-          if (isElevationRequiredError(result.error)) return
-          if (result.error) {
-            setError(
-              getRtkQueryErrorMessage(result.error) || 'Something went wrong removing one or more Safe accounts.',
-            )
-            return
-          }
+        const result = await saveWorkspaceSafes({
+          safesToAdd,
+          safesToRemove,
+          addressBookItems: preparedNames.items,
+          addSafes: (dto) => addSafesToSpace({ spaceId, createSpaceSafesDto: dto }),
+          removeSafes: (dto) => removeSafesFromSpace({ spaceId, deleteSpaceSafesDto: dto }),
+        })
+        if (result.status === 'elevation-required') return
+        if (result.status === 'failed') {
+          if (getQuotaExceededError(result.error)) refreshSpaceEntitlements(dispatch, spaceId)
+          setError(result.message)
+          return
         }
 
         // Show success notification
@@ -366,7 +353,9 @@ const AddAccounts = ({
   )
 
   const handleAddSafe = (data: AddManuallyFormValues) => {
-    const alreadyExists = trustedSafes.some((safe) => safe.address === data.address)
+    const alreadyListed = flattenSafeItems(pickerSafes).some(
+      (safe) => safe.address === data.address && safe.chainId === data.chainId,
+    )
 
     const newSafeItem: SafeItem = {
       ...data,
@@ -376,7 +365,7 @@ const AddAccounts = ({
       name: allSafeNames[data.chainId]?.[data.address] ?? '',
     }
 
-    if (!alreadyExists) {
+    if (!alreadyListed) {
       setManualSafes((prev) => [newSafeItem, ...prev])
     }
 
@@ -416,11 +405,13 @@ const AddAccounts = ({
     }
   }, [debouncedSearchQuery])
 
-  const isListEmpty = trustedSafes.length === 0 && !debouncedSearchQuery
-  const hasNoSearchMatch = visibleTrusted.length === 0 && Boolean(debouncedSearchQuery)
-  const emptyStateMessage = wallet
+  const isListEmpty = pickerSafes.length === 0 && !debouncedSearchQuery
+  const hasNoSearchMatch = visibleWorkspace.length === 0 && visibleOther.length === 0 && Boolean(debouncedSearchQuery)
+  const pickerSelection = { selectedKeys, onToggle: handleTableToggle, isAtLimit: isSelectionLocked }
+  const noAccountsMessage = wallet
     ? 'No accounts yet — add some via "Manage list", or add one by address below.'
     : 'No saved Safe accounts yet — add one by address below.'
+  const emptyStateMessage = hasMySafes ? 'All your accounts are already in this Workspace.' : noAccountsMessage
 
   return (
     <>
@@ -497,7 +488,7 @@ const AddAccounts = ({
                     </Button>
                   )}
                   <DialogTitle className="font-bold">
-                    {view === 'name' ? 'Name your Safe accounts' : 'My accounts'}
+                    {view === 'name' ? 'Name your Safe accounts' : 'Workspace accounts'}
                   </DialogTitle>
                 </div>
               </DialogHeader>
@@ -510,31 +501,6 @@ const AddAccounts = ({
                     </div>
                   ) : (
                     <>
-                      <div className="mb-4 flex shrink-0 items-center gap-3 rounded-2xl bg-muted p-4">
-                        <Info className="size-5 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-foreground">What are my accounts?</p>
-                          <p className="text-sm text-muted-foreground">
-                            This list protects you from impersonation. Anyone can create a Safe account listing your
-                            address as a signer, so only accounts you&apos;ve confirmed appear here.{' '}
-                            <ExternalLink href={HELP_CENTER_URL} noIcon className="underline">
-                              Learn more
-                            </ExternalLink>
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={handleOpenManage}
-                          data-testid="open-manage-trusted-safes"
-                          className="shrink-0"
-                        >
-                          <Settings2 className="size-4" />
-                          Manage list
-                        </Button>
-                      </div>
-
                       {!isListEmpty && (
                         <div className="mb-3 flex shrink-0 items-center gap-3">
                           <SelectedCounter
@@ -542,6 +508,7 @@ const AddAccounts = ({
                             limit={limit}
                             isAtLimit={isAtLimit}
                             tooltip={limitTooltip}
+                            label="in Workspace"
                           />
                           <SearchInput
                             className="flex-1"
@@ -559,28 +526,46 @@ const AddAccounts = ({
                         className={cn(SCROLL_REGION_CLASS, 'min-h-0 flex-1')}
                         data-testid="add-accounts-safes-list-region"
                       >
-                        {isListEmpty ? (
-                          <Typography variant="paragraph" align="center" color="muted" className="py-8">
-                            {emptyStateMessage}
-                          </Typography>
-                        ) : hasNoSearchMatch ? (
+                        {hasNoSearchMatch ? (
                           <Typography variant="paragraph" align="center" color="muted" className="py-8">
                             No safes match your search
                           </Typography>
                         ) : (
-                          <SafeAccountsTable
-                            items={visibleTrusted}
-                            columns={PICKER_COLUMNS}
-                            similarityGroups={similarityGroups}
-                            selection={{
-                              selectedKeys,
-                              onToggle: handleTableToggle,
-                              isAtLimit: isSelectionLocked,
-                              disabledKeys: spaceSafeKeys,
-                              disabledReason: 'This safe is already part of your Workspace',
-                            }}
-                            data-testid="add-accounts-safes-table"
-                          />
+                          <div className="flex flex-col gap-6">
+                            {visibleWorkspace.length > 0 && (
+                              <PickerSection title="In this Workspace" count={visibleWorkspace.length}>
+                                <SafeAccountsTable
+                                  items={visibleWorkspace}
+                                  columns={PICKER_COLUMNS}
+                                  similarityGroups={similarityGroups}
+                                  selection={pickerSelection}
+                                  sort={tableSort}
+                                  onSortChange={setTableSort}
+                                  data-testid="add-accounts-workspace-table"
+                                />
+                              </PickerSection>
+                            )}
+                            {(visibleOther.length > 0 || !debouncedSearchQuery) && (
+                              <MyAccountsSection count={visibleOther.length} onManageList={handleOpenManage}>
+                                {visibleOther.length > 0 ? (
+                                  <SafeAccountsTable
+                                    items={visibleOther}
+                                    columns={PICKER_COLUMNS}
+                                    similarityGroups={similarityGroups}
+                                    selection={pickerSelection}
+                                    showColumnHeader={visibleWorkspace.length === 0}
+                                    sort={tableSort}
+                                    onSortChange={setTableSort}
+                                    data-testid="add-accounts-safes-table"
+                                  />
+                                ) : (
+                                  <Typography variant="paragraph" align="center" color="muted" className="py-6">
+                                    {emptyStateMessage}
+                                  </Typography>
+                                )}
+                              </MyAccountsSection>
+                            )}
+                          </div>
                         )}
                       </div>
                     </>

@@ -22,14 +22,17 @@ const AAVE_USDC = {
   decimals: 6,
 }
 
-async function seedSepoliaWorkspace(journey: Journey, page: Page): Promise<string> {
+async function seedSepoliaWorkspace(
+  journey: Journey,
+  page: Page,
+): Promise<{ workspaceId: string; operations: SeededSafe }> {
   const treasury = await seedSafe(journey, { owners: ['alice'], threshold: 1 })
   const operations = await seedSafe(journey, { owners: ['alice'], threshold: 1 })
   await waitForNativeBalance(treasury)
   await waitForNativeBalance(operations)
   await seedTokenBalance(treasury, { token: SEPOLIA_USDC, amount: parseUnits(TREASURY_USDC, SEPOLIA_USDC.decimals) })
   const { id } = await seedBusinessWorkspace(page, { [TREASURY]: treasury, [OPERATIONS]: operations })
-  return id
+  return { workspaceId: id, operations }
 }
 
 async function seedEthereumSafe(journey: Journey): Promise<SeededSafe> {
@@ -65,14 +68,19 @@ async function seedEthereumSafe(journey: Journey): Promise<SeededSafe> {
 }
 
 test.describe('Workspace assets', { tag: '@e2e' }, () => {
-  test('should show each token once, summed across the Workspace Safes, and the Safes holding it on hover', async ({
+  test('should show each token once, summed across the Workspace Safes, and open it on the Safes holding it', async ({
     safePage,
     journey,
   }) => {
-    const workspaceId = await seedSepoliaWorkspace(journey, safePage)
+    const { workspaceId, operations } = await seedSepoliaWorkspace(journey, safePage)
 
     const assets = new WorkspaceAssetsPage(safePage)
     await assets.goto(workspaceId)
+
+    await expect(assets.row('ETH')).toContainText(`${2 * Number(SAFE_FUNDING_ETH)} ETH`)
+    await expect(assets.row(SEPOLIA_USDC.symbol)).toHaveCount(0)
+
+    await assets.setHideSmallBalances(false)
 
     await expect(assets.rows).toHaveCount(2)
     await expect(assets.row('ETH')).toHaveCount(1)
@@ -80,90 +88,54 @@ test.describe('Workspace assets', { tag: '@e2e' }, () => {
     await expect(assets.row('ETH')).toContainText('Sepolia')
     await expect(assets.row(SEPOLIA_USDC.symbol)).toContainText(`${TREASURY_USDC} ${SEPOLIA_USDC.symbol}`)
 
-    await assets.showOwners('ETH')
+    await assets.showHolders('ETH')
 
-    await expect(safePage.getByText('Held by 2 Safe accounts')).toBeVisible()
-    await expect(assets.owners).toHaveCount(2)
-    await expect(assets.owners.filter({ hasText: TREASURY })).toContainText(`${SAFE_FUNDING_ETH} ETH`)
-    await expect(assets.owners.filter({ hasText: OPERATIONS })).toContainText(`${SAFE_FUNDING_ETH} ETH`)
-  })
+    await expect(assets.holders).toHaveCount(2)
+    await expect(assets.holders.filter({ hasText: TREASURY })).toContainText(`${SAFE_FUNDING_ETH} ETH`)
+    await expect(assets.holders.filter({ hasText: OPERATIONS })).toContainText(`${SAFE_FUNDING_ETH} ETH`)
 
-  test('should keep only the assets of the Safe chosen in Filter, and name the Safe in its chip', async ({
-    safePage,
-    journey,
-  }) => {
-    const workspaceId = await seedSepoliaWorkspace(journey, safePage)
+    await assets.search(OPERATIONS)
 
-    const assets = new WorkspaceAssetsPage(safePage)
-    await assets.goto(workspaceId)
-    await expect(assets.rows).toHaveCount(2)
-    await assets.filterBySafe(OPERATIONS)
-
-    await expect(assets.filterChips).toContainText(OPERATIONS)
     await expect(assets.rows).toHaveCount(1)
-    await expect(assets.row('ETH')).toContainText(`${SAFE_FUNDING_ETH} ETH`)
-    await expect(assets.row(SEPOLIA_USDC.symbol)).toHaveCount(0)
+    await expect(assets.rowToggle('ETH')).toHaveAttribute('aria-expanded', 'true')
+    await expect(assets.holders).toHaveCount(1)
+    await expect(assets.holders).toContainText(OPERATIONS)
+    await expect(assets.holders).toContainText(`${SAFE_FUNDING_ETH} ETH`)
+
+    await assets.search(operations.address)
+
+    await expect(assets.rows).toHaveCount(1)
+    await expect(assets.rowToggle('ETH')).toHaveAttribute('aria-expanded', 'true')
+    await expect(assets.holders).toHaveCount(1)
+    await expect(assets.holders).toContainText(OPERATIONS)
   })
 })
 
 test.describe('Workspace assets across networks', { tag: '@e2e' }, () => {
   test.slow()
 
-  async function seedNetworksWorkspace(journey: Journey, page: Page): Promise<string> {
+  test('should show the Sepolia tokens from the Transaction Service and the Ethereum portfolio with its Aave position', async ({
+    safePage,
+    journey,
+  }) => {
     const [treasury, reserve] = await Promise.all([
       seedSafe(journey, { owners: ['alice'], threshold: 1 }),
       seedEthereumSafe(journey),
     ])
     await waitForNativeBalance(treasury)
-    const { id } = await seedBusinessWorkspace(page, { [TREASURY]: treasury, [RESERVE]: reserve })
-    return id
-  }
-
-  test('should sum a token held on Sepolia and on Ethereum into one row, with both networks', async ({
-    safePage,
-    journey,
-  }) => {
-    const workspaceId = await seedNetworksWorkspace(journey, safePage)
+    const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [TREASURY]: treasury, [RESERVE]: reserve })
 
     const assets = new WorkspaceAssetsPage(safePage)
     await assets.goto(workspaceId)
 
-    await expect(assets.rows).toHaveCount(2)
-    await expect(assets.row('ETH')).toContainText(`${Number(SAFE_FUNDING_ETH) + Number(RESERVE_ETH)} ETH`)
-    await expect(assets.row('ETH')).toContainText('2 networks')
+    await expect(assets.row('ETH').filter({ hasText: 'Sepolia' })).toContainText(`${SAFE_FUNDING_ETH} ETH`)
+    await expect(assets.row('ETH').filter({ hasText: 'Ethereum' })).toContainText(`${RESERVE_ETH} ETH`)
     await expect(assets.row(ETHEREUM_USDC.symbol)).toContainText(`${RESERVE_USDC} ${ETHEREUM_USDC.symbol}`)
-    await expect(assets.row(ETHEREUM_USDC.symbol)).toContainText('Ethereum')
-  })
 
-  test('should list the positions of the Workspace Safes in the Positions tab, with their weight', async ({
-    safePage,
-    journey,
-  }) => {
-    const workspaceId = await seedNetworksWorkspace(journey, safePage)
-
-    const assets = new WorkspaceAssetsPage(safePage)
-    await assets.goto(workspaceId)
-    await expect(assets.rows).toHaveCount(2)
     await assets.openTab('Positions')
 
     await expect(assets.rows).toHaveCount(1)
-    await expect(assets.rows.first()).toContainText(AAVE_USDC.name)
     await expect(assets.rows.first()).toContainText(`${AAVE_USDC.symbol} · Aave V3 · Deposited`)
     await expect(assets.rows.first()).toContainText(`${RESERVE_AAVE_DEPOSIT} ${AAVE_USDC.symbol}`)
-    await expect(assets.rows.first()).toContainText('100.00%')
-  })
-
-  test('should keep only the assets of the network chosen in Filter', async ({ safePage, journey }) => {
-    const workspaceId = await seedNetworksWorkspace(journey, safePage)
-
-    const assets = new WorkspaceAssetsPage(safePage)
-    await assets.goto(workspaceId)
-    await expect(assets.row('ETH')).toContainText(`${Number(SAFE_FUNDING_ETH) + Number(RESERVE_ETH)} ETH`)
-    await assets.filterByNetwork('Ethereum')
-
-    await expect(assets.filterChips).toContainText('Ethereum')
-    await expect(assets.row('ETH')).toContainText(`${RESERVE_ETH} ETH`)
-    await expect(assets.row('ETH')).toContainText('Ethereum')
-    await expect(assets.rows).toHaveCount(2)
   })
 })

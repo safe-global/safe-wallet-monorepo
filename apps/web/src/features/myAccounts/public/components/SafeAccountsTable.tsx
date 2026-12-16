@@ -43,7 +43,9 @@ const toRenameTarget = (line: AccountLine): RenameTarget => ({
   chainIds: getContextMenuChainIds(line.contextMenu),
 })
 
-type SortState = { orderBy: SafeSortColumn | null; order: 'asc' | 'desc' }
+export type SafeAccountsSort = { orderBy: SafeSortColumn | null; order: 'asc' | 'desc' }
+
+export const UNSORTED: SafeAccountsSort = { orderBy: null, order: 'asc' }
 
 /**
  * Optional selection (checkbox) mode. The table deals only in leaf keys (`${chainId}:${address}`,
@@ -57,37 +59,29 @@ export type SafeAccountsSelection = {
   onToggle: (line: AccountLine, nextChecked: boolean) => void
   /** Seat cap reached — unselected leaves and empty groups render disabled, except another chain of a selected address (same seat). */
   isAtLimit?: boolean
-  /** Leaf keys to disable (and dim) regardless of the cap — e.g. safes already in the workspace. */
-  disabledKeys?: Set<string>
-  /** Tooltip explaining why `disabledKeys` rows are locked (e.g. "This safe is already part of your workspace"). */
-  disabledReason?: string
 }
 
 const getRowCheckbox = (group: AccountGroup, line: AccountLine, selection: SafeAccountsSelection): RowCheckbox => {
-  const { selectedKeys, isAtLimit, disabledKeys, disabledReason } = selection
+  const { selectedKeys, isAtLimit } = selection
 
   if (line.variant === 'group') {
     const childKeys = group.children.map((child) => child.key)
     const selectedCount = childKeys.filter((key) => selectedKeys.has(key)).length
     const checked = childKeys.length > 0 && selectedCount === childKeys.length
-    const lockedByReason = childKeys.length > 0 && childKeys.every((key) => disabledKeys?.has(key))
     return {
       checked,
       indeterminate: selectedCount > 0 && !checked,
-      disabled: lockedByReason || (Boolean(isAtLimit) && selectedCount === 0),
-      disabledReason: lockedByReason ? disabledReason : undefined,
+      disabled: Boolean(isAtLimit) && selectedCount === 0,
       ariaLabel: line.displayName,
     }
   }
 
-  const lockedByReason = Boolean(disabledKeys?.has(line.key))
   const checked = selectedKeys.has(line.key)
   const holdsSeat = group.children.some((child) => child.key !== line.key && selectedKeys.has(child.key))
   return {
     checked,
     indeterminate: false,
-    disabled: lockedByReason || (Boolean(isAtLimit) && !checked && !holdsSeat),
-    disabledReason: lockedByReason ? disabledReason : undefined,
+    disabled: Boolean(isAtLimit) && !checked && !holdsSeat,
     ariaLabel: line.displayName,
   }
 }
@@ -131,6 +125,9 @@ export type SafeAccountsTableProps = {
    * click (Last visited and Manual have no column equivalent).
    */
   sortableColumns?: boolean
+  /** Controlled column sort, for tables that share one header and must sort together. Leave unset to sort internally. */
+  sort?: SafeAccountsSort
+  onSortChange?: (sort: SafeAccountsSort) => void
   /** Fired when a row's link is clicked; receives the clicked line so callers can track the safe. */
   onLinkClick?: (line: AccountLine) => void
   /**
@@ -139,6 +136,8 @@ export type SafeAccountsTableProps = {
    * Used by the dashboard widget.
    */
   embedded?: boolean
+  /** Off hides the column header visually (screen readers keep it), for a table under one with the same columns. */
+  showColumnHeader?: boolean
   /**
    * Whether the standalone container draws its 1px outline. Defaults to `true`. The space
    * "Safe accounts" page passes `false` to sit flush on the page background while keeping the
@@ -163,8 +162,11 @@ export default function SafeAccountsTable({
   allowRenameInDialog = false,
   reorder,
   sortableColumns = true,
+  sort: controlledSort,
+  onSortChange,
   onLinkClick,
   embedded = false,
+  showColumnHeader = true,
   bordered = true,
   'data-testid': testId = 'safe-accounts-table',
 }: SafeAccountsTableProps) {
@@ -190,7 +192,9 @@ export default function SafeAccountsTable({
 
   const hasWorkspacesColumn = !columns || columns.includes('workspaces')
   const { groups } = useSafeAccountRows(items, overviewsByKey, hasWorkspacesColumn)
-  const [sort, setSort] = useState<SortState>({ orderBy: null, order: 'asc' })
+  const [ownSort, setOwnSort] = useState<SafeAccountsSort>(UNSORTED)
+  const sort = controlledSort ?? ownSort
+  const setSort = onSortChange ?? setOwnSort
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null)
 
@@ -224,8 +228,8 @@ export default function SafeAccountsTable({
   // When an external sort-mode control takes over ordering (Last visited / Manual), clear any active
   // column sort so a stale header arrow and order don't linger if column sorting re-enables.
   useEffect(() => {
-    if (!sortableColumns) setSort({ orderBy: null, order: 'asc' })
-  }, [sortableColumns])
+    if (!sortableColumns) setSort(UNSORTED)
+  }, [sortableColumns, setSort])
 
   // Pull similarity clusters together (non-reorder body) so each renders as one contiguous band.
   const displayGroups = useMemo(
@@ -258,14 +262,13 @@ export default function SafeAccountsTable({
   }, [displayGroups, expanded])
 
   const handleSort = (column: SafeSortColumn) =>
-    setSort((prev) => ({
-      orderBy: column,
-      order: prev.orderBy === column && prev.order === 'asc' ? 'desc' : 'asc',
-    }))
+    setSort({ orderBy: column, order: sort.orderBy === column && sort.order === 'asc' ? 'desc' : 'asc' })
 
   const toggle = (key: string) => setExpanded((prev) => toggleExpanded(prev, key))
 
   if (items.length === 0) return null
+
+  const hasColumnHeader = !embedded && showColumnHeader
 
   return (
     <div data-testid={testId} className="w-full">
@@ -285,22 +288,21 @@ export default function SafeAccountsTable({
           className={cn(tableVariants({ variant: 'panel' }), tableCss.accounts)}
           style={{ tableLayout: 'fixed', minWidth: embedded ? undefined : minWidth }}
         >
-          {/* Embedded (headerless) tables need a colgroup to keep fixed-layout column widths; the Name
-              column is left unsized so it flexes to fill the card, while the stat columns stay fixed. */}
-          {embedded && (
+          {/* Fixed column widths without a visible header; an embedded table lets the Name column flex. */}
+          {!hasColumnHeader && (
             <colgroup>
               {visibleColumns.map((column) => (
-                <col key={column.id} style={column.id === 'name' ? undefined : { width: column.width }} />
+                <col key={column.id} style={embedded && column.id === 'name' ? undefined : { width: column.width }} />
               ))}
             </colgroup>
           )}
 
           {!embedded && (
-            <TableHeader>
+            <TableHeader className={showColumnHeader ? undefined : 'sr-only'}>
               <TableRow>
                 {visibleColumns.map((column) => {
                   const active = sort.orderBy === column.sortKey
-                  const canSort = column.sortable && column.sortKey && sortableColumns
+                  const canSort = column.sortable && column.sortKey && sortableColumns && showColumnHeader
                   return (
                     <TableHead
                       key={column.id}
