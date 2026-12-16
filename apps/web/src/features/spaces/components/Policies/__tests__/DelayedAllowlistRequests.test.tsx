@@ -15,6 +15,7 @@ import {
   buildAllowlistWorkspace,
   delayedGuardRequest,
   erc20TransferConfiguration,
+  pendingConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -105,6 +106,7 @@ const removalOf = (workspace: AllowlistWorkspace) => [
     operation: 0 as const,
     policy: fakerChecksummedAddress(),
     data: '0x',
+    tokenMetadata: null,
   },
 ]
 
@@ -430,7 +432,7 @@ describe('Policies page with delayed allowlist requests', () => {
         pending: [
           delayedGuardRequest(workspace, {
             root: getConfigurationRoot(configurations),
-            configurations,
+            configurations: configurations.map((configuration) => pendingConfiguration(configuration)),
             readyAt: nowSeconds() + TEN_MINUTES,
             expiresAt: nowSeconds() + 7 * DAY,
           }),
