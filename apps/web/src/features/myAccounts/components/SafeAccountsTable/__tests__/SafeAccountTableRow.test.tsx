@@ -144,7 +144,7 @@ describe('SafeAccountTableRow', () => {
 
   it('does not toggle a disabled row on click', () => {
     const onSelectToggle = jest.fn()
-    renderRow({ checkbox: checkbox({ disabled: true, disabledReason: 'Already added' }), onSelectToggle })
+    renderRow({ checkbox: checkbox({ disabled: true }), onSelectToggle })
 
     screen.getByTestId('account-table-row').click()
     expect(onSelectToggle).not.toHaveBeenCalled()
