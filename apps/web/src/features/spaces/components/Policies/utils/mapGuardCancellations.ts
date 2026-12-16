@@ -46,7 +46,7 @@ const toCancelRow = (
   }
 }
 
-/** Each queued cancel gets a row of its own, right after the row of the change it stops, which keeps its status. */
+/** A change with queued cancels gets one cancel row, right after its own row, which keeps its status. */
 export const mergeGuardCancellations = (
   dtos: readonly PendingGuardPoliciesCancellationDto[],
   policies: Policy[],
