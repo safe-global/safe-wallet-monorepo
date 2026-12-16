@@ -27,6 +27,8 @@ type QueueTxDrawerSlots = {
   typeIcon?: ReactNode
   primary?: ReactNode
   menu?: ReactNode
+  /** The Workspace's Transaction note, shown in Notes above the public note */
+  transactionNote?: ReactNode
 }
 
 export type QueueTxDrawerContentProps = {
@@ -156,7 +158,6 @@ export const QueueTxDrawerContent = ({
             />
           )}
           <StatusAlerts alerts={model.alerts} />
-          <NoteSection note={model.note} sections={sections} />
           <SummarySection
             summary={model.summary}
             conflicts={model.conflicts}
@@ -164,6 +165,7 @@ export const QueueTxDrawerContent = ({
             sections={sections}
             renderParty={renderParty}
           />
+          <NoteSection note={model.note} transactionNote={slots.transactionNote} sections={sections} />
           <SecuritySection
             security={slots.security}
             issues={model.issues}

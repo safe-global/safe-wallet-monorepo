@@ -16,8 +16,10 @@ jest.mock('@/services/analytics', () => ({ ...jest.requireActual('@/services/ana
 
 const SPACE_ID = faker.string.uuid()
 
-const renderNote = (note: WorkspaceNoteDto | null, props: { href?: string; showText?: boolean } = {}) =>
-  render(<QueueNote note={note} spaceId={SPACE_ID} nonce={7} {...props} />)
+const renderNote = (
+  note: WorkspaceNoteDto | null,
+  props: { href?: string; showText?: boolean; publicNote?: string | null } = {},
+) => render(<QueueNote note={note} spaceId={SPACE_ID} nonce={7} {...props} />)
 
 describe('QueueNote', () => {
   beforeEach(() => {
@@ -28,6 +30,35 @@ describe('QueueNote', () => {
     const { container } = renderNote(null)
 
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('labels the Workspace note as private and the public note as public, in one tooltip', async () => {
+    const note = workspaceNoteBuilder().build()
+
+    renderNote(note, { publicNote: 'Monthly payroll' })
+    fireEvent.focus(screen.getByTestId('queue-note'))
+
+    expect(await screen.findByText('Private Workspace note')).toBeInTheDocument()
+    expect(screen.getByText('Public note')).toBeInTheDocument()
+    expect(screen.getByText('Monthly payroll')).toBeInTheDocument()
+  })
+
+  it('shows a public note on its own when the Workspace has none', async () => {
+    renderNote(null, { publicNote: 'Monthly payroll', showText: true })
+
+    expect(screen.getByTestId('queue-note')).toHaveTextContent('Monthly payroll')
+    fireEvent.focus(screen.getByTestId('queue-note'))
+    expect(await screen.findByText('Public note')).toBeInTheDocument()
+    expect(screen.queryByText('Private Workspace note')).not.toBeInTheDocument()
+  })
+
+  it('keeps the public note readable beside a hidden Workspace note', async () => {
+    renderNote(hiddenWorkspaceNoteBuilder().build(), { publicNote: 'Monthly payroll' })
+
+    fireEvent.focus(screen.getByTestId('queue-note'))
+
+    expect(await screen.findByText('Private Workspace note hidden')).toBeInTheDocument()
+    expect(screen.getByText('Monthly payroll')).toBeInTheDocument()
   })
 
   it('shows an icon that links to the transaction, without the text', () => {
@@ -52,14 +83,14 @@ describe('QueueNote', () => {
     [
       'the author and the date',
       { author: 'Ada Lovelace', createdAt: '2025-11-11T09:40:00' },
-      'Ada Lovelace · 11 Nov, 09:40',
+      'By Ada Lovelace · 11 Nov, 09:40',
     ],
-    ['"You" for the caller\'s own note', { isMine: true, createdAt: '2025-11-11T09:40:00' }, 'You · 11 Nov, 09:40'],
+    ['"You" for the caller\'s own note', { isMine: true, createdAt: '2025-11-11T09:40:00' }, 'By You · 11 Nov, 09:40'],
     ['only the date once the author has left', { author: null, createdAt: '2025-11-11T09:40:00' }, '11 Nov, 09:40'],
     [
       'only the author when the date cannot be read',
       { author: 'Ada Lovelace', createdAt: 'not a date' },
-      'Ada Lovelace',
+      'By Ada Lovelace',
     ],
   ])('shows %s in the tooltip byline', async (_name, fields, byline) => {
     renderNote(workspaceNoteBuilder().with(fields).build())

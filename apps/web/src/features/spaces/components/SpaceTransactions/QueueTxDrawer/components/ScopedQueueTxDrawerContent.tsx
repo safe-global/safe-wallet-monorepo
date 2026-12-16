@@ -11,7 +11,9 @@ import { useAppSelector } from '@/store'
 import { selectPendingTxById } from '@/store/pendingTxsSlice'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
 import { HexEncodedData } from '@/components/transactions/HexEncodedData'
+import QueueDrawerNote from '@/features/tx-notes/public/components/QueueDrawerNote'
 import { useSpaceMembersByStatus } from '../../../../public/hooks/useSpaceMembers'
+import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
 import { getNonce, type SignerWallets } from '../../utils'
@@ -73,6 +75,7 @@ const ScopedQueueTxDrawerContent = ({
   const { model, details, expired } = useQueueTxDrawerModel({ entry, all, signers, onOpen })
   const pendingTx = useAppSelector((state) => selectPendingTxById(state, tx.id))
   const { activeMembers } = useSpaceMembersByStatus()
+  const spaceId = useCurrentSpaceId()
   const nonceTaken = useIsNonceExecutingElsewhere(tx.id, chainId, safeAddress, getNonce(tx))
 
   const safeTxHash = getSafeTxHashFromTxId(tx.id)
@@ -137,6 +140,7 @@ const ScopedQueueTxDrawerContent = ({
         primary: hasPrimary ? (
           <DrawerPrimaryAction entry={entry} action={action} pendingTx={pendingTx} onGoTo={onGoTo} />
         ) : undefined,
+        transactionNote: entry.item.note ? <QueueDrawerNote note={entry.item.note} spaceId={spaceId} /> : undefined,
         menu: (
           <RowActionsMenu
             tx={tx}
