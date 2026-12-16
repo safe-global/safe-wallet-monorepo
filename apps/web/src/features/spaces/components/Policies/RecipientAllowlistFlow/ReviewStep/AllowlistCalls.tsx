@@ -11,16 +11,21 @@ import useChainId from '@/hooks/useChainId'
 import { useHasFeature } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
-import AllowlistSetupActions from './AllowlistSetupActions'
+import AllowlistSetupActions, { type RequestLookup } from './AllowlistSetupActions'
 
 export type AllowlistCallsProps = {
   calls?: MetaTransactionData[]
   /** What CGW stored for the request, whose calldata carries only its root; a set that does not match is warned about. */
   requestedConfigurations?: PolicyConfiguration[]
+  requestLookup?: RequestLookup
 }
 
 /** The calls of a transaction of the current Safe, with the rules that each guard call sets. */
-const AllowlistCalls = ({ calls, requestedConfigurations }: AllowlistCallsProps): ReactElement | null => {
+const AllowlistCalls = ({
+  calls,
+  requestedConfigurations,
+  requestLookup,
+}: AllowlistCallsProps): ReactElement | null => {
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
   const getAddressInfo = useAllowlistAddressInfo()
   const chainId = useChainId()
@@ -43,6 +48,7 @@ const AllowlistCalls = ({ calls, requestedConfigurations }: AllowlistCallsProps)
         calls={calls}
         getConfigurations={getConfigurations}
         getAddressInfo={getAddressInfo}
+        requestLookup={requestLookup}
       />
     </>
   )

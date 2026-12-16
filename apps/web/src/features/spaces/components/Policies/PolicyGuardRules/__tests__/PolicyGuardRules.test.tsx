@@ -19,7 +19,7 @@ import {
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
-import { fakerChecksummedAddress, fireEvent, render, screen } from '@/tests/test-utils'
+import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import PolicyGuardRules from '../index'
 
 jest.mock('@/hooks/useChainId')
@@ -104,7 +104,7 @@ describe('PolicyGuardRules', () => {
     renderRules(requestOf(STORED_ROOT))
     fireEvent.click(await screen.findByTestId('action-item'))
 
-    expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(STORED.length)
+    expect(await screen.findAllByTestId('allowlist-rule')).toHaveLength(STORED.length)
     expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 
@@ -115,16 +115,7 @@ describe('PolicyGuardRules', () => {
     const [, request] = await screen.findAllByTestId('action-item')
     fireEvent.click(request)
 
-    expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(STORED.length)
-  })
-
-  it('shows a placeholder and no actions while CGW has not answered', () => {
-    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
-
-    renderRules(requestOf(STORED_ROOT))
-
-    expect(screen.getByTestId('policy-guard-rules-loading')).toBeInTheDocument()
-    expect(screen.queryByTestId('action-item')).not.toBeInTheDocument()
+    expect(await screen.findAllByTestId('allowlist-rule')).toHaveLength(STORED.length)
   })
 
   it('warns that the rules cannot be shown when CGW stores none for the requested root', async () => {
@@ -157,26 +148,42 @@ describe('PolicyGuardRules', () => {
     expect(requests.count).toBe(0)
   })
 
-  it('warns that the rules cannot be shown, and asks CGW nothing, when the transaction requests two roots', async () => {
-    const otherRoot = getConfigurationRoot([ruleFor(fakerChecksummedAddress())])
-    const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+  it('lists the stored rules of each request when the batch requests two roots', async () => {
+    const other = [ruleFor(fakerChecksummedAddress())]
+    const otherRoot = getConfigurationRoot(other)
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+    respondForRoot(otherRoot, 200, { root: otherRoot, configurations: other })
 
     renderRules(batchOf(createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
+    const actions = await screen.findAllByTestId('action-item')
+    actions.forEach((action) => fireEvent.click(action))
 
-    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
-    expect(requests.count).toBe(0)
+    await waitFor(() => expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(STORED.length + other.length))
+    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 
-  it('warns of a mismatch and lists no rules when the rules from CGW do not hash to the requested root', async () => {
+  it('lists the stored rules of one request and warns once when CGW stores none for the other root', async () => {
+    const otherRoot = getConfigurationRoot([ruleFor(fakerChecksummedAddress())])
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+    respondForRoot(otherRoot, 404, { message: 'Not found' })
+
+    renderRules(batchOf(createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
+    const actions = await screen.findAllByTestId('action-item')
+    actions.forEach((action) => fireEvent.click(action))
+
+    await waitFor(() => expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(STORED.length))
+    expect(await screen.findAllByTestId('allowlist-configuration-unavailable')).toHaveLength(1)
+  })
+
+  it('warns that the rules cannot be shown and lists none when the rules from CGW do not hash to the requested root', async () => {
     const requestedRoot = getConfigurationRoot([ruleFor(fakerChecksummedAddress())])
     respondForRoot(requestedRoot, 200, { root: requestedRoot, configurations: STORED })
 
     renderRules(requestOf(requestedRoot))
 
-    expect(await screen.findByTestId('allowlist-configuration-mismatch')).toBeInTheDocument()
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('action-item'))
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 
   it('lists the rules from the calldata, without a warning, when the transaction is a first setup', () => {
