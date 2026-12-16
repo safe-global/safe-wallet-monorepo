@@ -10,6 +10,7 @@ import {
   TypeSectionKind,
   type BatchAction,
   type BatchActions,
+  type BatchTransfer,
   type SwapOrderStatus,
   type TypeSectionProps,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
@@ -28,7 +29,7 @@ import { getOrderSurplus, isOrderPartiallyFilled } from '@/features/swap/public/
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
-import { formatTokenAmount, LOADING, nativeValue, text, toParty, UNAVAILABLE } from './format'
+import { formatNativeValue, formatTokenAmount, LOADING, nativeValue, text, toParty, UNAVAILABLE } from './format'
 
 /** A multiSend's calls, from the decoded call data; undefined when the gateway couldn't decode it */
 export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] | undefined => {
@@ -47,23 +48,72 @@ const toParameterRows = (parameters?: DataDecodedParameter[] | null): QueueTxRow
     value: { kind: 'mono', text: formatParameter(parameter.value) },
   }))
 
-const getCallMethod = (call: MultiSend): string => {
-  const isTransfer = !call.data || call.data === '0x'
-  return call.dataDecoded?.method ?? (isTransfer ? 'Native transfer' : 'Unknown method')
+const isNativeCall = (call: MultiSend): boolean => !call.data || call.data === '0x'
+
+const getCallMethod = (call: MultiSend): string =>
+  call.dataDecoded?.method ?? (isNativeCall(call) ? 'Native transfer' : 'Unknown method')
+
+const getParty = (address: string, txData: TransactionData): BatchAction['to'] =>
+  toParty(txData.addressInfoIndex?.[address] ?? { value: address })
+
+const getNativeTransfer = (
+  call: MultiSend,
+  txData: TransactionData,
+  native?: NativeCurrency,
+): BatchTransfer | undefined => {
+  const amount = formatNativeValue(call.value, native)
+  if (!amount || !native) return undefined
+  return {
+    amount,
+    symbol: native.symbol,
+    logoUri: native.logoUri ?? undefined,
+    recipient: getParty(call.to, txData),
+  }
 }
 
-const getCallTarget = (call: MultiSend, txData: TransactionData): BatchAction['to'] => {
-  const known = txData.addressInfoIndex?.[call.to]
-  return { address: call.to, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
+const stringArgument = (parameter: DataDecodedParameter | undefined, type: string): string | undefined =>
+  parameter?.type === type && typeof parameter.value === 'string' ? parameter.value : undefined
+
+/** The recipient and raw amount of a decoded ERC-20 transfer(address,uint256) */
+const getTransferArguments = (call: MultiSend): { recipient: string; value: string } | undefined => {
+  if (call.dataDecoded?.method !== 'transfer') return undefined
+  const [first, second] = call.dataDecoded.parameters ?? []
+  const recipient = stringArgument(first, 'address')
+  const value = stringArgument(second, 'uint256')
+  return recipient && value ? { recipient, value } : undefined
+}
+
+const getTokenTransfer = (call: MultiSend, txData: TransactionData): BatchTransfer | undefined => {
+  const args = getTransferArguments(call)
+  const token = txData.tokenInfoIndex?.[call.to]
+  if (!args || token?.type !== 'ERC20') return undefined
+  return {
+    amount: formatTokenAmount(args.value, token),
+    symbol: token.symbol,
+    logoUri: token.logoUri ?? undefined,
+    recipient: getParty(args.recipient, txData),
+  }
+}
+
+/** What a call sends and to whom: a native transfer with a value, or an ERC-20 transfer of a token the gateway knows */
+const getCallTransfer = (
+  call: MultiSend,
+  txData: TransactionData,
+  native?: NativeCurrency,
+): BatchTransfer | undefined => {
+  // A delegate call runs the target's code in the Safe's own context, so it is never a plain transfer
+  if (call.operation !== Operation.CALL) return undefined
+  return isNativeCall(call) ? getNativeTransfer(call, txData, native) : getTokenTransfer(call, txData)
 }
 
 const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
   calls.map((call, index) => ({
     id: String(index),
     method: getCallMethod(call),
-    to: getCallTarget(call, txData),
+    to: getParty(call.to, txData),
     value: nativeValue(call.value, native),
     parameters: toParameterRows(call.dataDecoded?.parameters),
+    transfer: getCallTransfer(call, txData, native),
   }))
 
 const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefined, failed: boolean): BatchActions => {

@@ -199,16 +199,43 @@ export const conflictsModel: QueueTxDrawerModel = {
   note: { text: 'Monthly payroll for the design contractors.', author: 'Alice', date: 'Nov 30, 2026' },
 }
 
-const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) => ({
-  id: String(index),
-  method: index % 2 ? 'approve' : 'transfer',
+const nativeTransfer = (id: string): BatchAction => ({
+  id,
+  method: 'Native transfer',
+  to: { address: RECIPIENT },
+  value: { kind: 'text', text: '0.1 ETH' },
+  parameters: [],
+  transfer: { amount: '0.1 ETH', symbol: 'ETH', recipient: { address: RECIPIENT } },
+})
+
+const usdcTransfer = (id: string): BatchAction => ({
+  id,
+  method: 'transfer',
   to: { address: USDC, name: 'USD Coin' },
-  value: { kind: 'text', text: index % 3 ? '0 ETH' : '0.1 ETH' },
+  value: { kind: 'text', text: '0 ETH' },
   parameters: [
-    { label: index % 2 ? 'spender' : 'to', value: { kind: 'mono', text: RECIPIENT } },
-    { label: index % 2 ? 'amount' : 'value', value: { kind: 'mono', text: '1500000000' } },
+    { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: OWNER_A } },
+    { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000000' } },
   ],
-}))
+  transfer: { amount: '1,500 USDC', symbol: 'USDC', recipient: { address: OWNER_A, name: 'Alice' } },
+})
+
+const usdcApprove = (id: string): BatchAction => ({
+  id,
+  method: 'approve',
+  to: { address: USDC, name: 'USD Coin' },
+  value: { kind: 'text', text: '0 ETH' },
+  parameters: [
+    { id: 'parameter-0', label: 'spender', value: { kind: 'mono', text: RECIPIENT } },
+    { id: 'parameter-1', label: 'amount', value: { kind: 'mono', text: '1500000000' } },
+  ],
+})
+
+const BATCH_ACTION_KINDS = [nativeTransfer, usdcTransfer, usdcApprove]
+
+const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) =>
+  BATCH_ACTION_KINDS[index % BATCH_ACTION_KINDS.length](String(index)),
+)
 
 export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE>, TypeSectionProps> = {
   [TypeSectionKind.BATCH]: {
