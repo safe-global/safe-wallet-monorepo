@@ -1,7 +1,7 @@
 /* The `panel` table variant (see table.tsx): grey rounded header bar, hover pills painted on the
    cells, gradient row dividers. A CSS module rather than utilities because background-clip, the
    divider gradient and the band's clip-paths have no utility equivalent. A row opts out of the
-   divider with `data-no-divider`, and of the hover pill with `data-disabled` / `data-no-hover`. */
+   divider with `data-no-divider`, and of the hover pill with `data-no-hover`. */
 
 /* Cell radii (bar ends, hover pill) need separated borders; the shadcn scope collapses them. */
 .table {
@@ -73,15 +73,15 @@
 }
 
 /* On the cells, not the <tr>, so the inset borders float it clear and round its ends. A row opts out
-   with `data-disabled` (locked) or `data-no-hover` (already carries a fill of its own). */
-.table tbody tr:not([data-disabled]):not([data-no-hover]):hover td {
+   with `data-no-hover` (already carries a fill of its own). */
+.table tbody tr:not([data-no-hover]):hover td {
   background-color: var(--muted);
 }
-.table tbody tr:not([data-disabled]):not([data-no-hover]):hover td:first-of-type {
+.table tbody tr:not([data-no-hover]):hover td:first-of-type {
   border-top-left-radius: var(--radius-lg);
   border-bottom-left-radius: var(--radius-lg);
 }
-.table tbody tr:not([data-disabled]):not([data-no-hover]):hover td:last-of-type {
+.table tbody tr:not([data-no-hover]):hover td:last-of-type {
   border-top-right-radius: var(--radius-lg);
   border-bottom-right-radius: var(--radius-lg);
 }
@@ -149,7 +149,7 @@
   border-right-color: var(--table-pin-surface, var(--card));
 }
 /* Outranks the hover pill's rounded ends */
-[data-scrolls-x] > .table tbody tr:not([data-disabled]):not([data-no-hover]):hover td[data-pin] {
+[data-scrolls-x] > .table tbody tr:not([data-no-hover]):hover td[data-pin] {
   border-radius: 0;
 }
 /* In a layer, so a row's own fill (hover, highlight, band) still paints over it */

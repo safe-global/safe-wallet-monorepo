@@ -37,6 +37,7 @@ const AddAccountsChooser = ({
   const { limit: safeLimit } = useSpaceSafeLimit()
   const safeCount = useCurrentSpaceSafeCount()
   const showsLimit = isSpaceAtSafeLimit && isAdmin
+  const usage = typeof safeLimit === 'number' && safeCount !== undefined ? ` · ${safeCount} of ${safeLimit}` : ''
 
   const router = useRouter()
 
@@ -94,14 +95,12 @@ const AddAccountsChooser = ({
               mixpanelParams={{ workspace_id: spaceId, entry_point: entryPoint }}
             >
               <ChooserRow
-                icon={showsLimit ? <Settings className="size-4" /> : <Plus className="size-4" />}
-                title={showsLimit ? 'Manage accounts' : 'Select from my accounts'}
-                subtitle={
-                  showsLimit ? `Swap one out to add another · ${safeCount ?? safeLimit} of ${safeLimit}` : undefined
-                }
+                icon={<Settings className="size-4" />}
+                title="Manage Workspace accounts"
+                subtitle={`Add or remove Safe accounts${usage}`}
                 onClick={handleAdd}
                 disabled={!isAdmin}
-                disabledTooltip="You need to be an Admin to add accounts"
+                disabledTooltip="You need to be an Admin to manage accounts"
                 testId="add-safe-accounts-to-workspace-button"
               />
             </Track>
