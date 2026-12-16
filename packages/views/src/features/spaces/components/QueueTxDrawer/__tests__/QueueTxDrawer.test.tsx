@@ -296,8 +296,9 @@ describe('QueueTxDrawerContent', () => {
       { mode: 'expanded', version: 1 },
     )
 
-    await user.click(screen.getByRole('button', { name: /changeMasterCopy/ }))
-    expect(screen.getByText('Method')).toBeInTheDocument()
+    const noValue = screen.getByRole('button', { name: /changeMasterCopy/ })
+    await user.click(noValue)
+    expect(noValue).toHaveAttribute('aria-expanded', 'true')
     expect(screen.queryByText('Value')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Native transfer/ }))
