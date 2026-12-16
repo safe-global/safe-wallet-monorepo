@@ -13,12 +13,9 @@ import {
   ListFilter,
   LayoutGrid,
   Loader2,
-  Lock,
   LockKeyhole,
   Plus,
 } from 'lucide-react'
-import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
-import { Alert, AlertDescription, AlertTitle } from '@safe-global/views/components/ui/alert'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
 import { Card } from '@safe-global/views/components/ui/card'
@@ -334,20 +331,49 @@ const TxNoteLocked = () => (
   </Frame>
 )
 
+const LockedAddButton = ({ label }: { label: string }) => (
+  <ProTag render={<Button variant="outline" size="lg" className="group/pro w-fit pr-[9px]" />}>
+    <AddIcon className="size-4" />
+    {label}
+    <span className="ml-1.5 flex">
+      <ProPill />
+    </span>
+  </ProTag>
+)
+
+const PROPOSERS_INTRO = (
+  <Typography>
+    Proposers can suggest transactions but cannot approve or execute them. Signers should review and approve
+    transactions first. <span className="font-bold">Learn more</span>
+  </Typography>
+)
+
+// Live copy from Settings > Spending limits
+const SPENDING_LIMITS_INTRO = (
+  <Typography>
+    You can set rules for specific beneficiaries to access funds from this Safe account without having to collect all
+    signatures.
+  </Typography>
+)
+
+const SettingsSection = ({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) => (
+  <div className="flex flex-col gap-4">
+    <Typography variant="paragraph-bold">{title}</Typography>
+    {intro}
+    <div>{children}</div>
+  </div>
+)
+
 const SettingsLock = () => (
-  <Frame label="Settings, proposers (spending limits uses the same notice)">
-    <Alert variant="subtle">
-      <Lock />
-      <AlertTitle>
-        <Typography variant="paragraph-bold" className="[&_span]:inline-block">
-          {highlightSafePro('Adding proposers requires Safe Pro')}
-        </Typography>
-      </AlertTitle>
-      <AlertDescription>
-        <Typography>Existing ones stay active.</Typography>
-        <TryForFree size="action" />
-      </AlertDescription>
-    </Alert>
+  <Frame label="Settings, proposers and spending limits">
+    <div className="flex flex-col gap-10 pb-40">
+      <SettingsSection title="Proposers" intro={PROPOSERS_INTRO}>
+        <LockedAddButton label="Add proposer" />
+      </SettingsSection>
+      <SettingsSection title="Spending limits" intro={SPENDING_LIMITS_INTRO}>
+        <LockedAddButton label="Add spending limit" />
+      </SettingsSection>
+    </div>
   </Frame>
 )
 
@@ -428,33 +454,22 @@ const ProposersSection = ({ defaultOpen, startAdded }: { defaultOpen?: boolean; 
   const [added, setAdded] = useState(Boolean(startAdded))
 
   return (
-    <div className="relative flex min-h-[420px] flex-col gap-4">
-      <Typography variant="paragraph-bold">Proposers</Typography>
-      <Typography>
-        Proposers can suggest transactions but cannot approve or execute them. Signers should review and approve
-        transactions first. <span className="font-bold">Learn more</span>
-      </Typography>
-      {added ? (
-        <div>
-          <Button variant="outline" size="lg">
-            <AddIcon className="size-4" />
-            Add proposer
-          </Button>
-        </div>
-      ) : (
-        <Alert variant="subtle">
-          <Lock />
-          <AlertTitle>
-            <Typography variant="paragraph-bold" className="[&_span]:inline-block">
-              {highlightSafePro('Adding proposers requires Safe Pro')}
-            </Typography>
-          </AlertTitle>
-          <AlertDescription>
-            <Typography>Existing ones stay active.</Typography>
-            <AddToWorkspace defaultOpen={defaultOpen} onAdded={() => setAdded(true)} />
-          </AlertDescription>
-        </Alert>
-      )}
+    <div className="relative flex min-h-[420px] flex-col gap-10">
+      {[
+        { title: 'Proposers', intro: PROPOSERS_INTRO, label: 'Add proposer' },
+        { title: 'Spending limits', intro: SPENDING_LIMITS_INTRO, label: 'Add spending limit' },
+      ].map(({ title, intro, label }, i) => (
+        <SettingsSection key={title} title={title} intro={intro}>
+          {added ? (
+            <Button variant="outline" size="lg">
+              <AddIcon className="size-4" />
+              {label}
+            </Button>
+          ) : (
+            <AddToWorkspace defaultOpen={defaultOpen && i === 0} onAdded={() => setAdded(true)} />
+          )}
+        </SettingsSection>
+      ))}
       {added && (
         <div
           role="status"

@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { mswLoader } from 'msw-storybook-addon'
 import { getAddress } from 'ethers'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, LockKeyhole } from 'lucide-react'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@safe-global/views/components/ui/hover-card'
 import TableCard from '@safe-global/views/components/common/TableCard'
 import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -41,10 +42,35 @@ const CONTACTS = SAMPLE_CONTACTS.reduce<Record<string, Record<string, string>>>(
 // Prototype: every upsell opens the Workspaces sign-in in a new tab.
 const SIGN_IN_URL = '/?path=/story/prototypes-workspaces-sign-in-from-an-upsell--with-safe-pro-context'
 
-const SmallProChip = () => (
-  <span className="block h-4 w-6 shrink-0" aria-label="Safe Pro">
-    <ProChip className="size-full" />
+// Same grey PRO tag and hover card as the transaction flow prototypes
+const ProPill = () => (
+  <span className="inline-flex h-5 shrink-0 items-center rounded-[5px] bg-neutral-300 pl-1.5 text-[#1F2937] transition-colors group-hover/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,white)] group-data-[popup-open]/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,white)] [&_rect]:fill-transparent">
+    <LockKeyhole className="size-3 text-muted-foreground" />
+    <ProChip className="-ml-0.5 !h-5 !w-[30px]" />
   </span>
+)
+
+const SharedTabTrigger = () => (
+  <HoverCard>
+    <HoverCardTrigger delay={100} render={<TabsTrigger value="shared" className="group/pro cursor-pointer" />}>
+      <span className="flex items-center gap-2">
+        Shared contacts
+        <ProPill />
+      </span>
+    </HoverCardTrigger>
+    <HoverCardContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
+      <div className="flex flex-col gap-1">
+        <Typography variant="paragraph-small-bold">Not available on the free plan</Typography>
+        <Typography variant="paragraph-small" color="muted">
+          Try Safe Pro free for 14 days to use this feature.
+        </Typography>
+      </div>
+      <Button className="w-full" render={<a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" />}>
+        Try for free
+        <ArrowUpRight data-icon="inline-end" className="text-green-400" />
+      </Button>
+    </HoverCardContent>
+  </HoverCard>
 )
 
 /** What a free Safe sees when it opens the Shared tab. */
@@ -95,12 +121,7 @@ const SafeAddressBookPage = () => {
               <TabsTrigger value="mine" className="cursor-pointer">
                 My contacts ({contacts.length})
               </TabsTrigger>
-              <TabsTrigger value="shared" className="cursor-pointer">
-                <span className="flex items-center gap-1.5">
-                  Shared contacts
-                  <SmallProChip />
-                </span>
-              </TabsTrigger>
+              <SharedTabTrigger />
             </TabsList>
           </div>
           <TabsContent value="mine">{localContacts}</TabsContent>
