@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker'
 import type {
+  Erc20Token,
   MultisigExecutionDetails,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -12,8 +13,10 @@ import {
   transactionDataBuilder,
   transactionDetailsBuilder,
 } from '@/tests/builders/transactionDetails'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { getTechnical } from './technical'
-import { addressInfo, randomAddress } from './test-helpers'
+import { addressInfo, customTxInfo, randomAddress } from './test-helpers'
 
 const SAFE_ADDRESS = randomAddress()
 const CHAIN_ID = '1'
@@ -59,6 +62,7 @@ describe('getTechnical', () => {
         safeTxGas: '0',
         baseGas: '0',
         gasPrice: '0',
+        gasToken: ZERO_ADDRESS,
         refundReceiver: { value: randomAddress() },
         confirmations: [
           multisigConfirmationBuilder().with({ signer, signature }).build(),
@@ -89,15 +93,20 @@ describe('getTechnical', () => {
 
     it('lists the Safe transaction fields and the signatures it has', () => {
       expect(ready(technical({ details })).data).toEqual([
-        { label: 'To', value: to, mono: true },
+        { label: 'To', value: to, mono: true, party: { address: to } },
         { label: 'Value', value: '1000', mono: true },
         { label: 'Data', value: hexData, mono: true, hex: true },
         { label: 'Operation', value: '0 (call)' },
         { label: 'SafeTxGas', value: '0', mono: true },
         { label: 'BaseGas', value: '0', mono: true },
         { label: 'GasPrice', value: '0', mono: true },
-        { label: 'GasToken', value: execution.gasToken, mono: true },
-        { label: 'RefundReceiver', value: execution.refundReceiver.value, mono: true },
+        { label: 'GasToken', value: ZERO_ADDRESS, mono: true },
+        {
+          label: 'RefundReceiver',
+          value: execution.refundReceiver.value,
+          mono: true,
+          party: { address: execution.refundReceiver.value },
+        },
         { label: 'Nonce', value: '42', mono: true },
         { label: 'Signature 1', value: signature, mono: true },
       ])
@@ -151,6 +160,137 @@ describe('getTechnical', () => {
         ],
         safeTxHash: execution.safeTxHash,
       })
+    })
+  })
+
+  describe('the address fields', () => {
+    const party = (result: QueueTxTechnical, label: string) =>
+      ready(result).data.find((item) => item.label === label)?.party
+
+    const known = (address: string) => ({ value: address, name: faker.company.name(), logoUri: faker.image.url() })
+
+    const tokenInfo = (address: string): Erc20Token => ({
+      address,
+      decimals: 18,
+      logoUri: faker.image.url(),
+      name: faker.finance.currencyName(),
+      symbol: faker.finance.currencyCode(),
+      type: 'ERC20',
+    })
+
+    it('names To, GasToken and RefundReceiver from the gateway address index first', () => {
+      const to = known(fakerChecksummedAddress())
+      const gasToken = known(fakerChecksummedAddress())
+      const refundReceiver = known(fakerChecksummedAddress())
+      const details = transactionDetailsBuilder()
+        .with({
+          detailedExecutionInfo: multisigExecutionDetailsBuilder()
+            .with({
+              gasToken: gasToken.value,
+              gasTokenInfo: tokenInfo(gasToken.value),
+              refundReceiver: { value: refundReceiver.value, name: faker.person.fullName() },
+            })
+            .build(),
+          txData: transactionDataBuilder()
+            .with({
+              to: { value: to.value },
+              addressInfoIndex: { [to.value]: to, [gasToken.value]: gasToken, [refundReceiver.value]: refundReceiver },
+            })
+            .build(),
+        })
+        .build()
+
+      const result = technical({ details })
+
+      expect(party(result, 'To')).toEqual({ address: to.value, name: to.name, logoUri: to.logoUri })
+      expect(party(result, 'GasToken')).toEqual({
+        address: gasToken.value,
+        name: gasToken.name,
+        logoUri: gasToken.logoUri,
+      })
+      expect(party(result, 'RefundReceiver')).toEqual({
+        address: refundReceiver.value,
+        name: refundReceiver.name,
+        logoUri: refundReceiver.logoUri,
+      })
+    })
+
+    it("names To after the custom transaction's recipient first", () => {
+      const to = known(fakerChecksummedAddress())
+      const details = transactionDetailsBuilder()
+        .with({
+          txInfo: customTxInfo({ to }),
+          txData: transactionDataBuilder()
+            .with({ to: { value: to.value }, addressInfoIndex: { [to.value]: known(to.value) } })
+            .build(),
+        })
+        .build()
+
+      expect(party(technical({ details }), 'To')).toEqual({ address: to.value, name: to.name, logoUri: to.logoUri })
+    })
+
+    it('falls back to the names the transaction carries', () => {
+      const to = known(fakerChecksummedAddress())
+      const refundReceiver = known(fakerChecksummedAddress())
+      const details = transactionDetailsBuilder()
+        .with({
+          detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ refundReceiver }).build(),
+          txData: transactionDataBuilder().with({ to, addressInfoIndex: null }).build(),
+        })
+        .build()
+
+      const result = technical({ details })
+
+      expect(party(result, 'To')).toEqual({ address: to.value, name: to.name, logoUri: to.logoUri })
+      expect(party(result, 'RefundReceiver')).toEqual({
+        address: refundReceiver.value,
+        name: refundReceiver.name,
+        logoUri: refundReceiver.logoUri,
+      })
+    })
+
+    it("names GasToken after its token when the address index doesn't list it", () => {
+      const gasToken = fakerChecksummedAddress()
+      const gasTokenInfo = tokenInfo(gasToken)
+      const details = transactionDetailsBuilder()
+        .with({
+          detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ gasToken, gasTokenInfo }).build(),
+          txData: transactionDataBuilder().with({ addressInfoIndex: null }).build(),
+        })
+        .build()
+
+      expect(party(technical({ details }), 'GasToken')).toEqual({
+        address: gasToken,
+        name: gasTokenInfo.name,
+        logoUri: gasTokenInfo.logoUri,
+      })
+    })
+
+    it('shows a zero GasToken and RefundReceiver as plain text, even with native gasTokenInfo', () => {
+      const details = transactionDetailsBuilder()
+        .with({
+          detailedExecutionInfo: multisigExecutionDetailsBuilder()
+            .with({
+              gasToken: ZERO_ADDRESS,
+              gasTokenInfo: { ...tokenInfo(ZERO_ADDRESS), type: 'NATIVE_TOKEN' },
+              refundReceiver: { value: ZERO_ADDRESS },
+            })
+            .build(),
+        })
+        .build()
+
+      const result = technical({ details })
+
+      expect(field(result, 'GasToken')).toBe(ZERO_ADDRESS)
+      expect(party(result, 'GasToken')).toBeUndefined()
+      expect(field(result, 'RefundReceiver')).toBe(ZERO_ADDRESS)
+      expect(party(result, 'RefundReceiver')).toBeUndefined()
+    })
+
+    it('keeps To as text when there is no transaction data', () => {
+      const details = transactionDetailsBuilder().with({ txData: null }).build()
+
+      expect(party(technical({ details }), 'To')).toBeUndefined()
     })
   })
 

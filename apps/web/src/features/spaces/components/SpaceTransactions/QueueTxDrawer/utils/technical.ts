@@ -1,4 +1,5 @@
 import type {
+  AddressInfo,
   MultisigExecutionDetails,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -8,7 +9,10 @@ import type {
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import type { SafeVersion } from '@safe-global/types-kit'
 import { getDomainHash, getSafeTxMessageHash } from '@safe-global/utils/utils/safe-hashes'
-import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { isCustomTxInfo, isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
+import { toParty } from './format'
 
 const OPERATIONS: Record<number, string> = { 0: '0 (call)', 1: '1 (delegate call)' }
 
@@ -54,12 +58,39 @@ const getSafeTxData = (call: CallFields, execution?: MultisigExecutionDetails): 
     nonce: execution.nonce,
   }
 
-const getDataFields = (call: CallFields, execution?: MultisigExecutionDetails): QueueTxDataField[] => {
+type KnownAddresses = { to?: AddressInfo; index: Record<string, AddressInfo> }
+
+// Names as in components/transactions/TxDetails/Summary: the custom tx's `to`, then the gateway's address index
+const getKnownAddresses = ({ txInfo, txData }: TransactionDetails): KnownAddresses => {
+  const index = txData?.addressInfoIndex ?? {}
+  const to = txData && ((isCustomTxInfo(txInfo) && txInfo.to) || index[txData.to.value] || txData.to)
+  return { to: to ?? undefined, index }
+}
+
+const getGasTokenInfo = ({ gasToken, gasTokenInfo }: MultisigExecutionDetails): AddressInfo | undefined =>
+  gasTokenInfo ? { value: gasToken, name: gasTokenInfo.name, logoUri: gasTokenInfo.logoUri } : undefined
+
+const addressField = (label: string, address: string, known?: AddressInfo): QueueTxDataField => ({
+  label,
+  value: address,
+  mono: true,
+  party: address ? toParty({ ...known, value: address }) : undefined,
+})
+
+// A zero GasToken or RefundReceiver means "none": nothing to copy, open or save
+const optionalAddressField = (label: string, address: string, known?: AddressInfo): QueueTxDataField =>
+  sameAddress(address, ZERO_ADDRESS) ? { label, value: address, mono: true } : addressField(label, address, known)
+
+const getDataFields = (
+  call: CallFields,
+  known: KnownAddresses,
+  execution?: MultisigExecutionDetails,
+): QueueTxDataField[] => {
   const signatures = (execution?.confirmations ?? [])
     .flatMap(({ signature }) => (signature ? [signature] : []))
     .map((signature, index) => ({ label: `Signature ${index + 1}`, value: signature, mono: true }))
   return [
-    { label: 'To', value: call.to, mono: true },
+    addressField('To', call.to, known.to),
     { label: 'Value', value: call.value, mono: true },
     { label: 'Data', value: call.data, mono: true, hex: true },
     { label: 'Operation', value: OPERATIONS[call.operation] ?? String(call.operation) },
@@ -68,8 +99,16 @@ const getDataFields = (call: CallFields, execution?: MultisigExecutionDetails): 
           { label: 'SafeTxGas', value: execution.safeTxGas, mono: true },
           { label: 'BaseGas', value: execution.baseGas, mono: true },
           { label: 'GasPrice', value: execution.gasPrice, mono: true },
-          { label: 'GasToken', value: execution.gasToken, mono: true },
-          { label: 'RefundReceiver', value: execution.refundReceiver.value, mono: true },
+          optionalAddressField(
+            'GasToken',
+            execution.gasToken,
+            known.index[execution.gasToken] ?? getGasTokenInfo(execution),
+          ),
+          optionalAddressField(
+            'RefundReceiver',
+            execution.refundReceiver.value,
+            known.index[execution.refundReceiver.value] ?? execution.refundReceiver,
+          ),
           { label: 'Nonce', value: String(execution.nonce), mono: true },
         ]
       : []),
@@ -132,7 +171,7 @@ export const getTechnical = (args: {
   return {
     state: 'ready',
     method: details.txData?.dataDecoded?.method,
-    data: getDataFields(call, execution),
+    data: getDataFields(call, getKnownAddresses(details), execution),
     hashes: getHashes(args, execution, safeTxData),
     json: getJson(call, execution, safeTxData),
   }

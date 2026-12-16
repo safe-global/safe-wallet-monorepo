@@ -6,6 +6,7 @@ import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import type { QueueTxDataField, QueueTxTechnical, SectionsState } from '../../types'
 import { truncateHex } from '../../utils'
+import type { RenderParty } from '../RowValue/RowValue'
 import { PanelSection } from '../Panel/Panel'
 import { useSectionOpen } from '../Panel/useSectionOpen'
 
@@ -16,17 +17,18 @@ const TX_DECODER_URL = 'https://transaction-decoder.pages.dev'
 export type RenderHexData = (hex: string) => ReactNode
 export type RenderCopy = (text: string) => ReactNode
 
-const toItems = (fields: QueueTxDataField[], renderHexData?: RenderHexData) =>
-  fields.map(({ label, value, mono, hex }) => ({
+const toItems = (fields: QueueTxDataField[], renderParty: RenderParty, renderHexData?: RenderHexData) =>
+  fields.map(({ label, value, mono, hex, party }) => ({
     label,
-    content:
-      hex && renderHexData ? (
-        renderHexData(value)
-      ) : mono ? (
-        <span className="block break-all text-right font-mono text-xs">{truncateHex(value)}</span>
-      ) : (
-        value
-      ),
+    content: party ? (
+      renderParty(party)
+    ) : hex && renderHexData ? (
+      renderHexData(value)
+    ) : mono ? (
+      <span className="block break-all text-right font-mono text-xs">{truncateHex(value)}</span>
+    ) : (
+      value
+    ),
   }))
 
 const toHashItems = (hashes: QueueTxDataField[], renderCopy?: RenderCopy) =>
@@ -42,10 +44,12 @@ const toHashItems = (hashes: QueueTxDataField[], renderCopy?: RenderCopy) =>
 
 const TechnicalContent = ({
   technical,
+  renderParty,
   renderHexData,
   renderCopy,
 }: {
   technical: QueueTxTechnical
+  renderParty: RenderParty
   renderHexData?: RenderHexData
   renderCopy?: RenderCopy
 }): ReactElement => {
@@ -76,7 +80,7 @@ const TechnicalContent = ({
         <TabsTrigger value="json">JSON</TabsTrigger>
       </TabsList>
       <TabsContent value="data">
-        <DrawerList mobileStack items={toItems(technical.data, renderHexData)} />
+        <DrawerList mobileStack items={toItems(technical.data, renderParty, renderHexData)} />
       </TabsContent>
       <TabsContent value="hashes">
         <DrawerList mobileStack items={toHashItems(technical.hashes, renderCopy)} />
@@ -94,11 +98,13 @@ const TechnicalContent = ({
 const TransactionDataSection = ({
   technical,
   sections,
+  renderParty,
   renderHexData,
   renderCopy,
 }: {
   technical: QueueTxTechnical
   sections: SectionsState
+  renderParty: RenderParty
   /** Without it, hex data shows shortened */
   renderHexData?: RenderHexData
   /** The copy control for the JSON view and each hash; without it they have none */
@@ -117,7 +123,12 @@ const TransactionDataSection = ({
           Cross-verify your transaction data with <ExternalLink href={SAFE_UTILS_URL}>Safe Utils</ExternalLink> and{' '}
           <ExternalLink href={TX_DECODER_URL}>Transaction Decoder</ExternalLink>.
         </p>
-        <TechnicalContent technical={technical} renderHexData={renderHexData} renderCopy={renderCopy} />
+        <TechnicalContent
+          technical={technical}
+          renderParty={renderParty}
+          renderHexData={renderHexData}
+          renderCopy={renderCopy}
+        />
       </div>
     </PanelSection>
   )

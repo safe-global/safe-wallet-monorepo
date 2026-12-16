@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Card } from '@safe-global/views/components/ui/card'
@@ -72,7 +73,7 @@ export const readyTechnical = {
   state: 'ready',
   method: 'transfer',
   data: [
-    { label: 'To', value: USDC, mono: true },
+    { label: 'To', value: USDC, mono: true, party: { address: USDC, name: 'USD Coin' } },
     { label: 'Value', value: '0', mono: true },
     {
       label: 'Data',
@@ -80,6 +81,8 @@ export const readyTechnical = {
       mono: true,
     },
     { label: 'Operation', value: '0 (call)' },
+    { label: 'GasToken', value: ZERO_ADDRESS, mono: true },
+    { label: 'RefundReceiver', value: ZERO_ADDRESS, mono: true },
   ],
   hashes: [
     { label: 'Domain hash', value: '0x1c2b3a4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809', mono: true },

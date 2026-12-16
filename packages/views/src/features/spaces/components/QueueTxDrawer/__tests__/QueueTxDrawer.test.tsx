@@ -257,6 +257,16 @@ describe('QueueTxDrawerContent', () => {
     expect(onRetry).toHaveBeenCalled()
   })
 
+  it('shows To in Transaction data with its name, copy button and explorer link, and a zero GasToken as text', () => {
+    renderContent(baseModel, {}, { mode: 'expanded', version: 1 })
+
+    const data = screen.getByRole('tabpanel', { name: 'Data' })
+
+    expect(within(data).getByText('USD Coin')).toBeInTheDocument()
+    expect(within(data).getAllByRole('button', { name: 'Copy address' })).toHaveLength(1)
+    expect(within(data).getAllByRole('link', { name: 'View on Etherscan' })).toHaveLength(1)
+  })
+
   it('shows the security verdict in the Security header', () => {
     renderContent(baseModel, {
       slots: {
