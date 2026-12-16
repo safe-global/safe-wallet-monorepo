@@ -455,9 +455,7 @@ type InviteState = { seen: boolean; answers: Record<string, Answer> }
 // Kept outside React so the answers survive switching tabs; picking a case in the panel resets them.
 const inviteStatus = new Map<CaseId, InviteState>()
 
-const SafeProTab = ({ caseId }: { caseId: CaseId }) => {
-  const { workspaces, invites = [] } = caseOf(caseId)
-  const [isClaimOpen, setIsClaimOpen] = useState(false)
+const useInviteAnswers = (caseId: CaseId, invites: Invite[]) => {
   const [state, setStateValue] = useState<InviteState>(inviteStatus.get(caseId) ?? { seen: false, answers: {} })
   const pending = invites.filter((invite) => !state.answers[invite.space.uuid])
   const [justJoined, setJustJoined] = useState<string | null>(null)
@@ -480,13 +478,21 @@ const SafeProTab = ({ caseId }: { caseId: CaseId }) => {
     return () => clearTimeout(timer)
   }, [justJoined])
 
-  const joined = invites
+  const joined: Workspace[] = invites
     .filter((invite) => state.answers[invite.space.uuid] === 'accepted')
     .map(({ space: joinedSpace }) => ({
       name: joinedSpace.name,
       safes: joinedSpace.safeCount,
       members: joinedSpace.memberCount,
     }))
+
+  return { pending, joined, justJoined, answer }
+}
+
+const SafeProTab = ({ caseId }: { caseId: CaseId }) => {
+  const { workspaces, invites = [] } = caseOf(caseId)
+  const [isClaimOpen, setIsClaimOpen] = useState(false)
+  const { pending, joined, justJoined, answer } = useInviteAnswers(caseId, invites)
   const list: Workspace[] = [...joined, ...workspaces]
   const goesToSetup = list.length === 0 && pending.length === 0
 

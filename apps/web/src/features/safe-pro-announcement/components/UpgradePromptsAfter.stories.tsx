@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
-import { Card } from '@safe-global/views/components/ui/card'
+import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import { InputGroup, InputGroupInput } from '@safe-global/views/components/ui/input-group'
 import {
   DropdownMenu,
@@ -225,7 +225,6 @@ const TxNoteField = () => (
         disabled
         aria-label="Transaction note"
         placeholder="Tell your signers why this transaction exists"
-        className="text-sm"
       />
     </InputGroup>
     <Typography variant="paragraph-small" color="muted">
@@ -236,15 +235,19 @@ const TxNoteField = () => (
 
 const ConfirmScreen = () => (
   <div className="flex items-start gap-6 rounded-2xl bg-muted p-6">
-    <Card className="flex w-[648px] flex-col gap-6 p-6">
-      <div className="flex flex-col gap-1">
-        <Typography variant="h4">Confirm transaction</Typography>
-        <Typography variant="paragraph-small" color="muted">
-          Send 0.5462 ETH to 0x8a3f…92c1
-        </Typography>
-      </div>
-      <TxNoteField />
-      <div className="[&_.lucide-lock]:hidden">
+    <Card className="w-[648px]">
+      <CardContent>
+        <div className="flex flex-col gap-1">
+          <Typography variant="h4">Confirm transaction</Typography>
+          <Typography variant="paragraph-small" color="muted">
+            Send 0.5462 ETH to 0x8a3f…92c1
+          </Typography>
+        </div>
+      </CardContent>
+      <CardContent>
+        <TxNoteField />
+      </CardContent>
+      <CardContent className="[&_.lucide-lock]:hidden">
         <GasPayerSelector
           view={feesView({
             payer: { kind: 'choice', value: 'WALLET', options: ['PAY_FROM_SAFE', 'WALLET'] },
@@ -256,10 +259,10 @@ const ConfirmScreen = () => (
           renderTokenIcon={({ logoUri, symbol }) => <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />}
           footer={<ProUpsell upgradeButton={<ProTag />} />}
         />
-      </div>
-      <div className="flex justify-end">
+      </CardContent>
+      <CardContent className="flex justify-end">
         <Button>Sign</Button>
-      </div>
+      </CardContent>
     </Card>
     <SafeShieldPanel />
   </div>
