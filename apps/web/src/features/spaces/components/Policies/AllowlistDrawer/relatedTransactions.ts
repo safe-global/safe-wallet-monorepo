@@ -117,6 +117,22 @@ const withQueuedApply = (state: ExpiredRequestDrawerState, viewer: Viewer): Expi
   return { ...state, action: 'reject', disabled: false, helper: EXPIRED_APPLY_QUEUED_HELPER }
 }
 
+const withApplyCleanup = (
+  state: AllowlistDrawerState,
+  policy: AllowlistDrawerPolicy,
+  viewer: Viewer,
+  nowMs: number,
+): AllowlistDrawerState => {
+  if (state.kind === 'expired-request') return withQueuedApply(state, viewer)
+
+  // The local clock can expire a queued apply before CGW returns the expired request.
+  if (state.kind === 'closed' && isQueuedApply(policy) && isExpiredChange(policy, nowMs)) {
+    return withQueuedApply({ kind: 'expired-request', operation: policy.operation, action: 'none' }, viewer)
+  }
+
+  return state
+}
+
 // The apply has every signature and no lower nonce before it, while the cancel still collects its own.
 const canApplyRunFirst = (
   cancel: AllowlistCancelRow,
@@ -160,7 +176,7 @@ export const withRelatedTransactions = (
     return state.kind === 'pending' ? withCancelledChange(state, policy, viewer, related, nowMs) : state
   }
 
-  const cleaned = state.kind === 'expired-request' && related.hasQueuedApply ? withQueuedApply(state, viewer) : state
+  const cleaned = related.hasQueuedApply ? withApplyCleanup(state, policy, viewer, nowMs) : state
   const { cancel } = related
   // A cancel that failed or was replaced stops nothing.
   if (!cancel || cancel.status === 'failed' || !showsChange(cleaned)) return cleaned

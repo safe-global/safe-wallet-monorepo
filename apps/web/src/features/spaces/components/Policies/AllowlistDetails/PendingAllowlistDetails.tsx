@@ -14,7 +14,7 @@ import { useIsRequestRootMismatch } from './hooks/useIsRequestRootMismatch'
 import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
 import { useQueuedRowRelations } from './hooks/useQueuedRowRelations'
 import { isCancelRow } from '../utils/allowlistCancel'
-import { applyTxOutcome, isFullySigned } from '../utils/allowlistStatus'
+import { applyTxOutcome, isFullySigned, isQueuedApply } from '../utils/allowlistStatus'
 import { getQueuedCancelRequest } from '../utils/cancelAllowlistRequest'
 import { getAllowlistRowRecipients } from '../utils/allowlistIslands'
 
@@ -92,7 +92,11 @@ const PendingAllowlistDetails = ({
   const startsTransaction = (policy.step === 'apply' || isCancel) && !isUnlisted
   const isProposer = useIsWalletProposerOfSafe(policy.safe, { skip: !startsTransaction || base.viewer.isSigner })
   const openCancel = useOpenCancelAllowlist(policy, requestedConfigurations, onTxSubmit)
-  const onReject = useOpenRejectTransaction(policy.safe, isCancel && !isUnlisted ? policy : undefined)
+  const hasQueuedApply = isQueuedApply(policy) && policy.operation !== 'create'
+  const onReject = useOpenRejectTransaction(
+    policy.safe,
+    !isUnlisted && (isCancel || hasQueuedApply) ? policy : undefined,
+  )
 
   return (
     <AllowlistDrawer
@@ -101,7 +105,7 @@ const PendingAllowlistDetails = ({
       policy={drawerPolicy}
       viewer={{ ...viewer, isProposer }}
       onCancel={isUnlisted ? undefined : openCancel}
-      related={isUnlisted ? undefined : related}
+      related={isUnlisted ? undefined : { ...related, hasQueuedApply }}
       onOpenPolicy={onOpenPolicy}
       onReject={onReject}
       isLocked={isLocked}

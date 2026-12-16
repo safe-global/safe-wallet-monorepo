@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { renderWithUserEvent, screen } from '@/tests/test-utils'
+import { advanceClock, renderWithUserEvent, screen } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
 import { ReplaceTxFlow } from '@/components/tx-flow/flows/ReplaceTxFlow'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
@@ -26,6 +26,7 @@ import {
 import type { PendingAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
 import { mockConfigurationRoot } from '../../mocks/configurationRoot'
 import { useIsWalletProposerOfSafe } from '../../hooks/useIsWalletProposerOfSafe'
+import { POLICIES_CLOCK_TICK_MS } from '../../hooks/usePoliciesClock'
 import { usePendingTransactionLinks } from '../../hooks/usePendingTransactionLinks'
 import CancelAllowlistFlow from '../../CancelAllowlistFlow'
 import ConfirmAllowlistFlow from '../../ConfirmAllowlistFlow'
@@ -134,6 +135,46 @@ describe('PendingAllowlistDetails', () => {
 
     const [[flow]] = setTxFlow.mock.calls as [[ReactElement<Record<string, unknown>>]]
     expect(flow.props.requestedConfigurations).toBeUndefined()
+  })
+
+  it.each(['update', 'remove'] as const)(
+    'should let a signer reject a queued %s apply that expires while the drawer is open',
+    async (operation) => {
+      const apply = mockPendingAllowlist({
+        operation,
+        step: 'apply',
+        expiresAt: Math.floor(Date.now() / 1_000) + 10,
+        proposer: MOCK_ADDRESSES.alice,
+      })
+      const { user, setTxFlow } = renderDetails(false, apply)
+      expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: 'Reject transaction' })).not.toBeInTheDocument()
+
+      await advanceClock(POLICIES_CLOCK_TICK_MS)
+      await user.click(screen.getByRole('button', { name: 'Reject transaction' }))
+
+      expect(screen.queryByRole('button', { name: 'Review transaction' })).not.toBeInTheDocument()
+      const scope = setTxFlow.mock.calls[0][0] as ReactElement<{ initial: unknown; children: ReactElement }>
+      expect(scope.props.initial).toEqual({ chainId: apply.safe.chainId, safeAddress: apply.safe.address })
+      expect(scope.props.children.type).toBe(ReplaceTxFlow)
+      expect(scope.props.children.props).toEqual({
+        txNonce: apply.nonce,
+        safeTxHash: apply.safeTxHash,
+        proposer: apply.proposer,
+      })
+    },
+  )
+
+  it('should offer no rejection for an expired apply that has left the queue', () => {
+    const apply = mockPendingAllowlist({
+      operation: 'update',
+      step: 'apply',
+      expiresAt: Math.floor(Date.now() / 1_000) - 1,
+    })
+
+    renderDetails(true, apply)
+
+    expect(screen.queryByRole('button', { name: 'Reject transaction' })).not.toBeInTheDocument()
   })
 
   it("should, when the stored rules don't hash to the root the queued request asks for, warn the signer", async () => {
