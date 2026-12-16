@@ -20,7 +20,7 @@ export type SponsoredOffer =
       option: 'FREE_DAILY_LIMIT'
       disabledReason: null
       relays: RelaysRemaining | undefined
-      /** The Safe is on a plan this chain does not sponsor, so the daily limit does; null while the plan loads or its lookup failed, or where Pro does not apply (Safe creation). */
+      /** The Safe is on a plan this chain does not sponsor, or on a trial, so the daily limit does; null while the plan loads or its lookup failed, or where Pro does not apply (Safe creation). */
       isPro: boolean | null
     }
   | {

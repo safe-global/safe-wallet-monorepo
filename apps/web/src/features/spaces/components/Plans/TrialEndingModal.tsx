@@ -20,7 +20,7 @@ import ChangePlanFlow from './ChangePlanFlow'
 import { ENTERPRISE_TIER } from '@safe-global/views/features/spaces/components/Plans/planCatalog'
 import { PlanPicker } from './PlanPicker'
 import { buildPlanTiers, toCurrentPlan } from './planTiers'
-import { InfoTip } from '@safe-global/views/features/spaces/components/Plans/UsageCard'
+import { InfoTip } from '@safe-global/views/features/spaces/components/Plans/InfoTip'
 import type { CurrentPlan, PlanPick } from '@safe-global/views/features/spaces/components/Plans/types'
 
 export const _endsIn = (daysLeft: number | null): string =>

@@ -4,7 +4,7 @@ import { formatDate } from '@safe-global/utils/utils/date'
 const seatLimitMessage = ({ quota, used }: QuotaExceededError): string =>
   `Your plan covers ${quota} Safe accounts and this Workspace already holds ${used}. Remove one to add another, or upgrade your plan.`
 
-const TRIAL_SPONSORING_MESSAGE =
+export const TRIAL_SPONSORING_MESSAGE =
   'Sponsored transactions start with your paid plan. Pay the gas with your connected wallet instead.'
 
 /** For the relay path, which holds a QuotaExceededError instance rather than an RTK error. */

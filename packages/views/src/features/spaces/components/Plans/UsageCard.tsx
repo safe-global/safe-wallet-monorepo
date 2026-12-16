@@ -1,19 +1,9 @@
 import type { ReactNode } from 'react'
-import { Info } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@safe-global/views/components/ui/avatar'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
+import { InfoTip } from '@safe-global/views/features/spaces/components/Plans/InfoTip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import type { Meter } from '@safe-global/views/features/spaces/components/Plans/types'
-
-export const InfoTip = ({ text, 'data-testid': testId }: { text: string; 'data-testid'?: string }) => (
-  <Tooltip>
-    <TooltipTrigger render={<span className="inline-flex shrink-0" data-testid={testId} />}>
-      <Info className="size-4 text-muted-foreground" />
-    </TooltipTrigger>
-    <TooltipContent className="max-w-65">{text}</TooltipContent>
-  </Tooltip>
-)
 
 export const MeterCount = ({ meter, left }: { meter: Meter | null; left: number | null }) => {
   if (meter === null) return '—'

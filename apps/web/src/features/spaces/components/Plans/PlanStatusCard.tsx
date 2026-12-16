@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Fuel, WalletCards } from 'lucide-react'
 import { Badge, BadgeDot } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -9,15 +8,9 @@ import { maybePlural } from '@safe-global/utils/utils/formatters'
 import { TRIAL_ENDING_SOON_DAYS, trialLabel } from '../../hooks/billing/subscription'
 import { TRIAL_DISCLAIMER } from '../../constants'
 import type { Meter, PlanSummary } from '@safe-global/views/features/spaces/components/Plans/types'
-import {
-  InfoTip,
-  MeterCount,
-  UsageCard,
-  type UsageLabel,
-} from '@safe-global/views/features/spaces/components/Plans/UsageCard'
-
-const TRIAL_SPONSORING_TOOLTIP =
-  'Sponsored transactions start with your paid plan. Pay the gas with your connected wallet instead.'
+import { InfoTip } from '@safe-global/views/features/spaces/components/Plans/InfoTip'
+import { MeterCount, UsageCard, type UsageLabel } from '@safe-global/views/features/spaces/components/Plans/UsageCard'
+import { TRIAL_SPONSORING_MESSAGE } from '@/utils/quotaMessage'
 
 export type CurrentBadge = { label: string; variant: 'brand' | 'warning' }
 
@@ -133,7 +126,7 @@ export default function PlanStatusCard({
               <UsageCard
                 icon={<Fuel className="size-5" strokeWidth={1.5} />}
                 label="Sponsored transactions available"
-                tooltip={TRIAL_SPONSORING_TOOLTIP}
+                tooltip={TRIAL_SPONSORING_MESSAGE}
               >
                 <span data-testid="meter-notice">Starts with your paid plan</span>
               </UsageCard>
