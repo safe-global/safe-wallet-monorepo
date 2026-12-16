@@ -184,6 +184,7 @@ export const QueueTxDrawerContent = ({
           <TransactionDataSection
             technical={model.technical}
             sections={sections}
+            renderParty={renderParty}
             renderHexData={renderHexData}
             renderCopy={renderCopy}
           />

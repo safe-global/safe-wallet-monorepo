@@ -257,6 +257,16 @@ describe('QueueTxDrawerContent', () => {
     expect(onRetry).toHaveBeenCalled()
   })
 
+  it('shows To in Transaction data with its name, copy button and explorer link, and a zero GasToken as text', () => {
+    renderContent(baseModel, {}, { mode: 'expanded', version: 1 })
+
+    const data = screen.getByRole('tabpanel', { name: 'Data' })
+
+    expect(within(data).getByText('USD Coin')).toBeInTheDocument()
+    expect(within(data).getAllByRole('button', { name: 'Copy address' })).toHaveLength(1)
+    expect(within(data).getAllByRole('link', { name: 'View on Etherscan' })).toHaveLength(1)
+  })
+
   it('shows the security verdict in the Security header', () => {
     renderContent(baseModel, {
       slots: {
@@ -281,6 +291,29 @@ describe('QueueTxDrawerContent', () => {
 
     renderContent({ ...baseModel, typeSection: { ...batch, actions: { state: 'error' } } }, {}, expanded)
     expect(screen.getByText("The actions couldn't load.")).toBeInTheDocument()
+  })
+
+  it('shows a Value row only for the batch actions that send a value', async () => {
+    const to = { address: SAFE_ADDRESS }
+    const items = [
+      { id: '0', method: 'changeMasterCopy', to, parameters: [] },
+      { id: '1', method: 'Native transfer', to, value: { kind: 'text' as const, text: '1 ETH' }, parameters: [] },
+    ]
+    const batch = { kind: TypeSectionKind.BATCH as const, summary: '2 actions', rows: [] }
+    const { user } = renderContent(
+      { ...baseModel, technical: { state: 'loading' }, typeSection: { ...batch, actions: { state: 'ready', items } } },
+      {},
+      { mode: 'expanded', version: 1 },
+    )
+
+    const noValue = screen.getByRole('button', { name: /changeMasterCopy/ })
+    await user.click(noValue)
+    expect(noValue).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByText('Value')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Native transfer/ }))
+    expect(screen.getByText('Value')).toBeInTheDocument()
+    expect(screen.getByText('1 ETH')).toBeInTheDocument()
   })
 
   it("shows a nested Safe transaction's original transaction open, after Security", () => {

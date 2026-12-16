@@ -3,7 +3,7 @@ import { Copy } from 'lucide-react'
 import { fn, screen, userEvent } from 'storybook/test'
 import { Button } from '@safe-global/views/components/ui/button'
 import TransactionDataSection from './TransactionDataSection'
-import { EXPANDED_SECTIONS, OWNER_A, readyTechnical, USDC } from '../../storyData'
+import { EXPANDED_SECTIONS, OWNER_A, readyTechnical, renderStoryParty, USDC } from '../../storyData'
 
 const meta = {
   title: 'Features/Spaces/Transactions/QueueTxDrawer/TransactionDataSection',
@@ -16,7 +16,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { technical: readyTechnical, sections: EXPANDED_SECTIONS },
+  args: { technical: readyTechnical, sections: EXPANDED_SECTIONS, renderParty: renderStoryParty },
 } satisfies Meta<typeof TransactionDataSection>
 
 export default meta

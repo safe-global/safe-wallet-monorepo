@@ -1,6 +1,6 @@
 import { fakerChecksummedAddress, renderWithUserEvent, screen } from '@/tests/test-utils'
 import TransactionDataSection from '../TransactionDataSection'
-import { EXPANDED_SECTIONS, readyTechnical } from '../../../storyData'
+import { EXPANDED_SECTIONS, readyTechnical, renderStoryParty } from '../../../storyData'
 
 const json = JSON.stringify({ to: fakerChecksummedAddress(), nonce: 34 }, null, 2)
 const technical = { ...readyTechnical, json }
@@ -9,7 +9,12 @@ const renderCopy = jest.fn((text: string) => <button aria-label="Copy to clipboa
 describe('TransactionDataSection', () => {
   it('gives the JSON view a copy control for the whole JSON', async () => {
     const { user } = renderWithUserEvent(
-      <TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} renderCopy={renderCopy} />,
+      <TransactionDataSection
+        technical={technical}
+        sections={EXPANDED_SECTIONS}
+        renderParty={renderStoryParty}
+        renderCopy={renderCopy}
+      />,
     )
 
     await user.click(screen.getByRole('tab', { name: 'JSON' }))
@@ -19,7 +24,9 @@ describe('TransactionDataSection', () => {
   })
 
   it('shows the JSON without a copy control when none is passed', async () => {
-    const { user } = renderWithUserEvent(<TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} />)
+    const { user } = renderWithUserEvent(
+      <TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} renderParty={renderStoryParty} />,
+    )
 
     await user.click(screen.getByRole('tab', { name: 'JSON' }))
 
@@ -29,7 +36,12 @@ describe('TransactionDataSection', () => {
 
   it('gives each hash a copy control that copies the hash', async () => {
     const { user } = renderWithUserEvent(
-      <TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} renderCopy={renderCopy} />,
+      <TransactionDataSection
+        technical={technical}
+        sections={EXPANDED_SECTIONS}
+        renderParty={renderStoryParty}
+        renderCopy={renderCopy}
+      />,
     )
 
     await user.click(screen.getByRole('tab', { name: 'Hashes' }))
@@ -40,9 +52,14 @@ describe('TransactionDataSection', () => {
     )
   })
 
-  it('leaves the Data view without copy controls', () => {
+  it('keeps the hash and JSON copy controls out of the Data view', () => {
     renderWithUserEvent(
-      <TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} renderCopy={renderCopy} />,
+      <TransactionDataSection
+        technical={technical}
+        sections={EXPANDED_SECTIONS}
+        renderParty={renderStoryParty}
+        renderCopy={renderCopy}
+      />,
     )
 
     expect(screen.getByRole('tab', { name: 'Data' })).toHaveAttribute('aria-selected', 'true')
@@ -50,7 +67,9 @@ describe('TransactionDataSection', () => {
   })
 
   it('shows the hashes without copy controls when none is passed', async () => {
-    const { user } = renderWithUserEvent(<TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} />)
+    const { user } = renderWithUserEvent(
+      <TransactionDataSection technical={technical} sections={EXPANDED_SECTIONS} renderParty={renderStoryParty} />,
+    )
 
     await user.click(screen.getByRole('tab', { name: 'Hashes' }))
 
