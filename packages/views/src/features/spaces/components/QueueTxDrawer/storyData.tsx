@@ -214,6 +214,7 @@ const nativeTransfer = (id: string): BatchAction => ({
 const usdcTransfer = (id: string): BatchAction => ({
   id,
   method: 'transfer',
+  call: 'transfer',
   to: { address: USDC, name: 'USD Coin' },
   value: { kind: 'text', text: '0 ETH' },
   parameters: [
@@ -226,6 +227,7 @@ const usdcTransfer = (id: string): BatchAction => ({
 const usdcApprove = (id: string): BatchAction => ({
   id,
   method: 'approve',
+  call: 'approve',
   to: { address: USDC, name: 'USD Coin' },
   value: { kind: 'text', text: '0 ETH' },
   parameters: [

@@ -12,7 +12,7 @@ import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { SectionsState } from '../../types'
 import { PanelSection } from '../../components/Panel/Panel'
 import { useSectionOpen } from '../../components/Panel/useSectionOpen'
-import RowValue, { Logo, type RenderParty } from '../../components/RowValue/RowValue'
+import RowValue, { TokenLogo, type RenderParty } from '../../components/RowValue/RowValue'
 import { renderRows } from '../../components/RowValue/rows'
 import type { QueueTxParty } from '../../types'
 import type { BatchAction, BatchSectionProps } from '../types'
@@ -37,14 +37,14 @@ const ActionTitle = ({ action, index }: { action: BatchAction; index: number }):
       <>
         Send{' '}
         <span aria-hidden className="inline-flex align-middle">
-          <Logo src={action.transfer.logoUri} fallback={action.transfer.symbol || '?'} />
+          <TokenLogo src={action.transfer.logoUri} />
         </span>{' '}
         <span className="font-medium">{action.transfer.amount}</span> to{' '}
         <RecipientLabel recipient={action.transfer.recipient} />
       </>
     ) : (
       <>
-        {action.method} · {partyLabel(action.to)}
+        {action.method} {action.call ? 'on' : '·'} {partyLabel(action.to)}
       </>
     )}
   </span>
@@ -82,7 +82,17 @@ const BatchActions = ({ actions, renderParty }: { actions: BatchAction[]; render
               <DrawerList
                 mobileStack
                 items={[
-                  { label: 'To', content: renderParty(action.to) },
+                  action.call
+                    ? {
+                        label: 'Call',
+                        content: (
+                          <RowValue
+                            value={{ kind: 'code', method: action.call, target: action.to }}
+                            renderParty={renderParty}
+                          />
+                        ),
+                      }
+                    : { label: 'To', content: renderParty(action.to) },
                   { label: 'Value', content: <RowValue value={action.value} renderParty={renderParty} /> },
                   ...action.parameters.map((parameter) => ({
                     label: parameter.label,

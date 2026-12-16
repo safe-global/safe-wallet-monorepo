@@ -21,6 +21,7 @@ describe('BatchSection', () => {
   const transfer: BatchAction = {
     id: '0',
     method: 'transfer',
+    call: 'transfer',
     to: { address: token, name: 'USD Coin' },
     value: { kind: 'text', text: '0 ETH' },
     parameters: [{ id: 'parameter-0', label: 'to', value: { kind: 'mono', text: recipient } }],
@@ -29,6 +30,7 @@ describe('BatchSection', () => {
   const approve: BatchAction = {
     id: '1',
     method: 'approve',
+    call: 'approve',
     to: { address: token, name: 'USD Coin' },
     value: { kind: 'text', text: '0 ETH' },
     parameters: [{ id: 'parameter-0', label: 'spender', value: { kind: 'mono', text: recipient } }],
@@ -42,10 +44,22 @@ describe('BatchSection', () => {
     ).toBeInTheDocument()
   })
 
-  it('names the method and contract of another call on its row', () => {
+  it('names the method and the contract it is called on in the row of another call', () => {
     renderBatch([approve])
 
-    expect(screen.getByRole('button', { name: '1. approve · USD Coin' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1. approve on USD Coin' })).toBeInTheDocument()
+  })
+
+  it('keeps the dot between the label and the address of a call without a decoded method', () => {
+    renderBatch([{ ...approve, method: 'Unknown method', call: undefined }])
+
+    expect(screen.getByRole('button', { name: '1. Unknown method · USD Coin' })).toBeInTheDocument()
+  })
+
+  it('shows the token placeholder for a transfer of a token without a logo', () => {
+    renderBatch([transfer])
+
+    expect(screen.getByTestId('token-logo-placeholder')).toBeInTheDocument()
   })
 
   it('falls back to the short address when the recipient has no name', () => {
@@ -54,12 +68,31 @@ describe('BatchSection', () => {
     expect(screen.getByRole('button', { name: `1. Send 1.5 USDC to ${shortenAddress(recipient)}` })).toBeInTheDocument()
   })
 
-  it("doesn't repeat the method inside the expanded action", async () => {
+  it('shows the method of an expanded call and the contract it is called on, without a To row', async () => {
     const { user } = renderBatch([approve])
 
     await user.click(screen.getByRole('button', { name: 'Expand all' }))
 
-    expect(screen.getByText('spender')).toBeInTheDocument()
-    expect(screen.queryByText('Method')).not.toBeInTheDocument()
+    expect(screen.getByText('Call')).toBeInTheDocument()
+    expect(screen.getByText('approve')).toBeInTheDocument()
+    expect(screen.getByText(/on$/)).toBeInTheDocument()
+    expect(screen.queryByText('To')).not.toBeInTheDocument()
+  })
+
+  it('shows the recipient of an expanded native transfer under To', async () => {
+    const { user } = renderBatch([
+      {
+        id: '2',
+        method: 'Native transfer',
+        to: { address: recipient },
+        value: { kind: 'text', text: '1 ETH' },
+        parameters: [],
+      },
+    ])
+
+    await user.click(screen.getByRole('button', { name: 'Expand all' }))
+
+    expect(screen.getByText('To')).toBeInTheDocument()
+    expect(screen.queryByText('Call')).not.toBeInTheDocument()
   })
 })

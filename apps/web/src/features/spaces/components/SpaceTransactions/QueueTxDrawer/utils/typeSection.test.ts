@@ -469,6 +469,31 @@ describe('getTypeSection', () => {
       })
     })
 
+    it('gives a decoded call its method to run on the contract, and a plain transfer or undecoded call none', () => {
+      const token = randomAddress()
+      const calls: MultiSend[] = [
+        {
+          operation: 0,
+          value: '0',
+          to: token,
+          data: '0x095ea7b3',
+          dataDecoded: { method: 'approve', parameters: [] },
+        },
+        { operation: 0, value: '1000000000000000000', to: randomAddress(), data: null },
+        { operation: 0, value: '0', to: randomAddress(), data: '0x12345678' },
+      ]
+      const details = transactionDetailsBuilder()
+        .with({ txData: multiSendData(calls) })
+        .build()
+
+      const result = section(batchTx(), { details })
+
+      expect(result).toMatchObject({ actions: { state: 'ready' } })
+      const items =
+        result.kind === TypeSectionKind.BATCH && result.actions.state === 'ready' ? result.actions.items : []
+      expect(items.map((item) => item.call)).toEqual(['approve', undefined, undefined])
+    })
+
     describe('transfers', () => {
       const erc20Transfer = (token: string, recipient: string, value = '1500000'): MultiSend => ({
         operation: 0,
