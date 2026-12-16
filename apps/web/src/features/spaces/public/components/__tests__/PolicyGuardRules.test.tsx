@@ -1,11 +1,9 @@
-import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { createInvalidateRootTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { render, screen } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
-import QueuedPolicyRules from '../QueuedPolicyRules'
+import PolicyGuardRules from '../PolicyGuardRules'
 
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useSafeInfo')
@@ -17,23 +15,17 @@ jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
 
 const CHAIN_ID = '11155111'
 
-const renderForGuardCall = () => {
-  const { to, data } = createInvalidateRootTx(
-    getPolicyGuardAddress(CHAIN_ID) ?? '',
-    faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+const renderForGuardCall = () =>
+  render(
+    <PolicyGuardRules
+      transaction={createInvalidateRootTx(
+        getPolicyGuardAddress(CHAIN_ID) ?? '',
+        faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+      )}
+    />,
   )
-  const safeTx = safeTxBuilder()
-    .with({ data: safeTxDataBuilder().with({ to, value: '0', data, operation: 0 }).build() })
-    .build()
 
-  return render(
-    <SafeTxContext.Provider value={{ safeTx } as unknown as SafeTxContextParams}>
-      <QueuedPolicyRules />
-    </SafeTxContext.Provider>,
-  )
-}
-
-describe('QueuedPolicyRules (public)', () => {
+describe('PolicyGuardRules (public)', () => {
   beforeEach(() => {
     mockChainId(CHAIN_ID)
     mockSafeInfo()

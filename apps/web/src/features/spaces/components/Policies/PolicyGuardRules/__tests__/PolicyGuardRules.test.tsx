@@ -2,9 +2,8 @@ import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
-import { OperationType, type MetaTransactionData, type SafeTransaction } from '@safe-global/types-kit'
+import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
 import { Interface } from 'ethers'
-import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { GATEWAY_URL } from '@/config/gateway'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { encodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
@@ -18,11 +17,10 @@ import {
   createRequestConfigurationTxs,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, fireEvent, render, screen } from '@/tests/test-utils'
-import QueuedPolicyRules from '../index'
+import PolicyGuardRules from '../index'
 
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useSafeInfo')
@@ -51,26 +49,16 @@ const ruleFor = (recipient: string): PolicyConfiguration => ({
 const STORED = [ruleFor(fakerChecksummedAddress()), ruleFor(fakerChecksummedAddress())]
 const STORED_ROOT = getConfigurationRoot(STORED)
 
-const safeTxOf = (call: MetaTransactionData): SafeTransaction =>
-  safeTxBuilder()
-    .with({
-      data: safeTxDataBuilder()
-        .with({ to: call.to, value: '0', data: call.data, operation: call.operation ?? OperationType.Call })
-        .build(),
-    })
-    .build()
+const batchOf = (calls: MetaTransactionData[]): MetaTransactionData => ({
+  to: MULTI_SEND,
+  value: '0',
+  data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
+    encodeMultiSendData(calls.map((call) => ({ ...call, operation: OperationType.Call }))),
+  ]),
+  operation: OperationType.DelegateCall,
+})
 
-const batchOf = (calls: MetaTransactionData[]): SafeTransaction =>
-  safeTxOf({
-    to: MULTI_SEND,
-    value: '0',
-    data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
-      encodeMultiSendData(calls.map((call) => ({ ...call, operation: OperationType.Call }))),
-    ]),
-    operation: OperationType.DelegateCall,
-  })
-
-const requestOf = (root: string): SafeTransaction => safeTxOf(createRequestConfigurationTx(GUARD, root))
+const requestOf = (root: string): MetaTransactionData => createRequestConfigurationTx(GUARD, root)
 
 const respondForRoot = (root: string, status: number, body?: object) => {
   const requests = { count: 0 }
@@ -83,34 +71,34 @@ const respondForRoot = (root: string, status: number, body?: object) => {
   return requests
 }
 
-const renderRules = (safeTx: SafeTransaction, query: Record<string, string> = { spaceId: SPACE_ID }) =>
-  render(
-    <SafeTxContext.Provider value={{ safeTx } as unknown as SafeTxContextParams}>
-      <QueuedPolicyRules />
-    </SafeTxContext.Provider>,
-    {
-      routerProps: { query },
-      initialReduxState: {
-        auth: {
-          sessionExpiresAt: SIGNED_IN,
-          landingSpaceHint: null,
-          isStoreHydrated: true,
-          cfSafeSynced: false,
-          isOidcLoginPending: false,
-          isSessionCheckPending: false,
-        },
+type RenderOptions = { query?: Record<string, string>; isExecuted?: boolean }
+
+const renderRules = (
+  transaction: MetaTransactionData,
+  { query = { spaceId: SPACE_ID }, isExecuted }: RenderOptions = {},
+) =>
+  render(<PolicyGuardRules transaction={transaction} isExecuted={isExecuted} />, {
+    routerProps: { query },
+    initialReduxState: {
+      auth: {
+        sessionExpiresAt: SIGNED_IN,
+        landingSpaceHint: null,
+        isStoreHydrated: true,
+        cfSafeSynced: false,
+        isOidcLoginPending: false,
+        isSessionCheckPending: false,
       },
     },
-  )
+  })
 
-describe('QueuedPolicyRules', () => {
+describe('PolicyGuardRules', () => {
   beforeEach(() => {
     mockChainId(CHAIN_ID)
     mockSafeInfo({ address: { value: SAFE } })
     mockHasFeature(true)
   })
 
-  it('lists every stored rule when the queued transaction requests their root from a known guard', async () => {
+  it('lists every stored rule when the transaction requests their root from a known guard', async () => {
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
 
     renderRules(requestOf(STORED_ROOT))
@@ -135,7 +123,7 @@ describe('QueuedPolicyRules', () => {
 
     renderRules(requestOf(STORED_ROOT))
 
-    expect(screen.getByTestId('queued-policy-rules-loading')).toBeInTheDocument()
+    expect(screen.getByTestId('policy-guard-rules-loading')).toBeInTheDocument()
     expect(screen.queryByTestId('action-item')).not.toBeInTheDocument()
   })
 
@@ -151,10 +139,19 @@ describe('QueuedPolicyRules', () => {
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
   })
 
+  it('lists the actions without a warning when the transaction is executed and CGW stores no rules for its root', async () => {
+    respondForRoot(STORED_ROOT, 404, { message: 'Not found' })
+
+    renderRules(requestOf(STORED_ROOT), { isExecuted: true })
+
+    expect(await screen.findByTestId('action-item')).toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
+  })
+
   it('warns that the rules cannot be shown, and asks CGW nothing, when the URL names no Workspace', async () => {
     const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
 
-    renderRules(requestOf(STORED_ROOT), {})
+    renderRules(requestOf(STORED_ROOT), { query: {} })
 
     expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
     expect(requests.count).toBe(0)
@@ -182,7 +179,7 @@ describe('QueuedPolicyRules', () => {
     expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 
-  it('lists the rules from the calldata, without a warning, when the queued transaction is a first setup', () => {
+  it('lists the rules from the calldata, without a warning, when the transaction is a first setup', () => {
     const setup = createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations: STORED })
 
     renderRules(batchOf(setup))
@@ -192,10 +189,10 @@ describe('QueuedPolicyRules', () => {
     expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 
-  it('renders nothing when the queued transaction calls no known guard', () => {
+  it('renders nothing when the transaction calls no known guard', () => {
     const request = createRequestConfigurationTx(fakerChecksummedAddress(), STORED_ROOT)
 
-    const { container } = renderRules(safeTxOf(request))
+    const { container } = renderRules(request)
 
     expect(container).toBeEmptyDOMElement()
   })
