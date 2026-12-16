@@ -95,6 +95,10 @@
   height: 100%;
 }
 
+.txSummary:has(+ .policyGuardRules) {
+  height: auto;
+}
+
 .txSigners {
   display: flex;
   width: 33.3%;
