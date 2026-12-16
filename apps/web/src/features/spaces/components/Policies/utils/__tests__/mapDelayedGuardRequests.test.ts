@@ -3,7 +3,6 @@ import { AbiCoder, getAddress } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type {
-  Erc20TokenMetadataDto,
   PendingDelayedGuardPoliciesDto,
   PendingPolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -12,6 +11,7 @@ import {
   createApplyConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { erc20TokenMetadataBuilder } from '@/tests/builders/tokens'
 import { getApplyAllowlistRequest, mapDelayedGuardRequest } from '../mapDelayedGuardRequests'
 
 const encodePolicyData = (entries: Array<[string, number]>): string =>
@@ -23,15 +23,7 @@ const encodeErc20TransferPolicyData = (recipients: string[]): string =>
 const nativeToken: PolicyTokenInfo = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
 
 const token = faker.finance.ethereumAddress()
-const tokenMetadata: Erc20TokenMetadataDto = {
-  type: 'ERC20',
-  address: token,
-  name: faker.finance.currencyName(),
-  symbol: faker.finance.currencyCode(),
-  decimals: faker.number.int({ min: 0, max: 18 }),
-  logoUri: faker.image.url(),
-  trusted: true,
-}
+const tokenMetadata = erc20TokenMetadataBuilder().with({ address: token }).build()
 const tokenInfo: PolicyTokenInfo = {
   address: token,
   symbol: tokenMetadata.symbol,

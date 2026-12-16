@@ -1,7 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { AbiCoder, getAddress } from 'ethers'
 import type {
-  Erc20TokenMetadataDto,
   PendingDelayedGuardPoliciesDto,
   PendingPolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -9,6 +8,7 @@ import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/compone
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { mockActiveAllowlist, mockAllowlistAwaitingGuardRemoval } from '../../../../public/utils/allowlistPolicies'
+import { erc20TokenMetadataBuilder } from '@/tests/builders/tokens'
 import { mergeDelayedGuardRequests } from '../mapDelayedGuardRequests'
 import { toAllowlistChangeId } from '../mapAllowlists'
 
@@ -70,15 +70,7 @@ describe('mergeDelayedGuardRequests', () => {
   it('should, when the Safe has a live allowlist, show a waiting request on a row of its own after the live one, with the resulting entries and its changes', () => {
     const live = mockActiveAllowlist()
     const recipient = faker.finance.ethereumAddress()
-    const tokenMetadata: Erc20TokenMetadataDto = {
-      type: 'ERC20',
-      address: faker.finance.ethereumAddress(),
-      name: faker.finance.currencyName(),
-      symbol: faker.finance.currencyCode(),
-      decimals: faker.number.int({ min: 0, max: 18 }),
-      logoUri: faker.image.url(),
-      trusted: true,
-    }
+    const tokenMetadata = erc20TokenMetadataBuilder().build()
     const request = makeRequest(live.safe, {
       configurations: [
         {

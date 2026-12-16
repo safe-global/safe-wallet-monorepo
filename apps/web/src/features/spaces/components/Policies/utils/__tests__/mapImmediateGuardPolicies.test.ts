@@ -1,25 +1,15 @@
 import { faker } from '@faker-js/faker'
 import { AbiCoder } from 'ethers'
-import type {
-  Erc20TokenMetadataDto,
-  PendingImmediateGuardPoliciesDto,
-} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { PendingImmediateGuardPoliciesDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
+import { erc20TokenMetadataBuilder } from '@/tests/builders/tokens'
 import { mapImmediateGuardPolicies } from '../mapImmediateGuardPolicies'
 
 const nativeToken: PolicyTokenInfo = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
 
 const token = faker.finance.ethereumAddress()
-const tokenMetadata: Erc20TokenMetadataDto = {
-  type: 'ERC20',
-  address: token,
-  name: faker.finance.currencyName(),
-  symbol: faker.finance.currencyCode(),
-  decimals: faker.number.int({ min: 0, max: 18 }),
-  logoUri: faker.image.url(),
-  trusted: true,
-}
+const tokenMetadata = erc20TokenMetadataBuilder().with({ address: token }).build()
 const recipient = faker.finance.ethereumAddress()
 
 const makeSetup = (overrides: Partial<PendingImmediateGuardPoliciesDto> = {}): PendingImmediateGuardPoliciesDto => ({
