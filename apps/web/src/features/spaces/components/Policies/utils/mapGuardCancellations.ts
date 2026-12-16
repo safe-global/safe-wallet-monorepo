@@ -7,6 +7,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { changeOperationOf, changeRootOf, toAllowlistCancelId, type AllowlistCancelRow } from './allowlistCancel'
 import type { AllowlistRow } from './allowlistStatus'
+import { toQueuedTransactionFields } from './queuedTransactionFields'
 
 const STATUS_RANK: Record<PendingGuardPoliciesCancellationDto['status'], number> = { ready: 1, 'in-signing': 0 }
 
@@ -40,12 +41,7 @@ const toCancelRow = (
     operation,
     step: 'cancel',
     root,
-    safeTxHash: transaction.safeTxHash,
-    nonce: transaction.nonce,
-    confirmationsSubmitted: transaction.confirmations,
-    confirmationsRequired: transaction.confirmationsRequired,
-    proposedAt: transaction.proposedAt,
-    ...(transaction.proposer && { proposer: transaction.proposer }),
+    ...toQueuedTransactionFields(transaction),
   }
 }
 
