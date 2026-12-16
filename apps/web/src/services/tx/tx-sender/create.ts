@@ -106,6 +106,11 @@ export const createRemoveGuardTx = async (): Promise<SafeTransaction> => {
   return safeSDK.createDisableGuardTx()
 }
 
+export const createRemoveModuleGuardTx = async (): Promise<SafeTransaction> => {
+  const safeSDK = getAndValidateSafeSDK()
+  return safeSDK.createDisableModuleGuardTx()
+}
+
 /**
  * Create a rejection tx
  */

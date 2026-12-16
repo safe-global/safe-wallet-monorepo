@@ -8,15 +8,15 @@ const SelectedCounter = ({
   limit,
   isAtLimit,
   tooltip,
-  showSelected = true,
+  label = 'selected',
 }: {
   count: number
   /** Null when the plan has no cap on Safe accounts, undefined while the cap is unknown. */
   limit: SafeLimit
   isAtLimit: boolean
   tooltip: string
-  /** Off for a plain usage readout ("3 of 20") rather than a selection ("3 of 20 selected"). */
-  showSelected?: boolean
+  /** Text after the count, e.g. "selected" or "in Workspace"; empty for a plain readout ("3 of 20"). */
+  label?: string
 }) => (
   <Typography
     variant={isAtLimit ? 'paragraph-small-bold' : 'paragraph-small'}
@@ -28,7 +28,7 @@ const SelectedCounter = ({
       {/* Fixed-width, right-aligned digit cell so the row doesn't shift when the count changes width. */}
       <span className="inline-block min-w-[2ch] text-right tabular-nums">{count}</span>
       {typeof limit === 'number' ? ` of ${limit}` : ''}
-      {showSelected && ' selected'}
+      {label && ` ${label}`}
     </span>
     <Tooltip>
       <TooltipTrigger render={<span className="inline-flex cursor-help" />}>

@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import type { MultiSend, Transaction, TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
@@ -216,10 +217,51 @@ describe('getTypeSection', () => {
         kind: TypeSectionKind.BATCH,
         summary: '3 actions',
         rows: [
-          { label: 'Call', value: { kind: 'code', method: 'multiSend', target: 'MultiSendCallOnly' } },
+          {
+            label: 'Call',
+            value: {
+              kind: 'code',
+              method: 'multiSend',
+              target: { address: batchTo.value, name: 'MultiSendCallOnly', logoUri: undefined },
+            },
+          },
           { label: 'Total value', value: plain('0 ETH') },
         ],
         actions: { state: 'ready', items: [] },
+      })
+    })
+
+    it('calls multiSend on the contract with its address, name and logo from the gateway', () => {
+      const to = {
+        value: fakerChecksummedAddress(),
+        name: 'Safe: MultiSendCallOnly 1.4.1',
+        logoUri: faker.image.url(),
+      }
+
+      expect(section(queuedTx({ ...multiSendTxInfo(2), to }))).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            label: 'Call',
+            value: {
+              kind: 'code',
+              method: 'multiSend',
+              target: { address: to.value, name: to.name, logoUri: to.logoUri },
+            },
+          },
+        ]),
+      })
+    })
+
+    it('still shows the contract address when the gateway has no name for it', () => {
+      const to = addressInfo()
+
+      expect(section(queuedTx({ ...multiSendTxInfo(2), to }))).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            label: 'Call',
+            value: { kind: 'code', method: 'multiSend', target: { address: to.value, name: undefined } },
+          },
+        ]),
       })
     })
 
