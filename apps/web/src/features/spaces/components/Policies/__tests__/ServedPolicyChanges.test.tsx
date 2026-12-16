@@ -4,7 +4,7 @@ import type {
   ActivePolicyDto,
   PendingDelayedGuardPoliciesDto,
   PendingTransactionDto,
-  PolicyConfigurationDto,
+  PendingPolicyConfigurationDto,
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -116,13 +116,14 @@ const guardExit = (workspace: AllowlistWorkspace): ActivePolicyDto => {
   }
 }
 
-const removalConfigurations = (workspace: AllowlistWorkspace): PolicyConfigurationDto[] => [
+const removalConfigurations = (workspace: AllowlistWorkspace): PendingPolicyConfigurationDto[] => [
   {
     target: workspace.safe.address.value,
     selector: SET_GUARD_SELECTOR,
     operation: 0,
     policy: fakerChecksummedAddress(),
     data: '0x',
+    tokenMetadata: null,
   },
 ]
 
@@ -173,7 +174,9 @@ const queuedSetup = (workspace: AllowlistWorkspace, transaction: PendingTransact
   status: 'ready' as const,
   safe: safeOf(workspace),
   guard: workspace.guardAddress,
-  configurations: [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])],
+  configurations: [
+    { ...erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()]), tokenMetadata: null },
+  ],
   transaction,
 })
 

@@ -93,7 +93,7 @@ const queuedSetupOn = (
   status: 'in-signing',
   safe: { chainId: safe.chainId, address: safe.address.value },
   guard: guardAddress,
-  configurations: [erc20TransferConfiguration(token.address, [fakerChecksummedAddress()])],
+  configurations: [{ ...erc20TransferConfiguration(token.address, [fakerChecksummedAddress()]), tokenMetadata: null }],
   transaction: {
     safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     nonce: safe.nonce,

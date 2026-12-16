@@ -37,7 +37,9 @@ const fullySignedSetup = ({
   status: 'ready',
   safe: { chainId: safe.chainId, address: safe.address.value },
   guard: guardAddress,
-  configurations: [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])],
+  configurations: [
+    { ...erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()]), tokenMetadata: null },
+  ],
   transaction: {
     safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     nonce: safe.nonce,

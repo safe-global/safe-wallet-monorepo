@@ -213,11 +213,14 @@ export const delayedGuardRequest = (
     safe: { chainId: safe.chainId, address: safe.address.value },
     guard: guardAddress,
     root: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
-    configurations: [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])],
+    configurations: [
+      { ...erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()]), tokenMetadata: null },
+    ],
     readyAt: now + DAY_SECONDS,
     expiresAt: now + 7 * DAY_SECONDS,
     transaction: null,
     createdAt: now,
+    requestedAt: null,
     ...overrides,
   }
 }

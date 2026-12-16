@@ -26,6 +26,7 @@ const delayedChange = (change: Partial<PendingDelayedGuardPoliciesDto>): Pending
   expiresAt: faker.number.int({ min: 1, max: 2_000_000_000 }),
   transaction: null,
   createdAt: null,
+  requestedAt: null,
   ...change,
 })
 

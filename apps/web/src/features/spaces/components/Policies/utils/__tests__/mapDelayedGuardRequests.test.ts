@@ -3,7 +3,7 @@ import { AbiCoder, getAddress } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type {
   PendingDelayedGuardPoliciesDto,
-  PolicyConfigurationDto,
+  PendingPolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getApplyAllowlistRequest, mapDelayedGuardRequest } from '../mapDelayedGuardRequests'
@@ -35,6 +35,7 @@ const makeRequest = (overrides: Partial<PendingDelayedGuardRequestDto> = {}): Pe
       operation: 0,
       policy: faker.finance.ethereumAddress(),
       data: encodeErc20TransferPolicyData(recipients),
+      tokenMetadata: null,
     },
     {
       target: nativeRecipient,
@@ -42,6 +43,7 @@ const makeRequest = (overrides: Partial<PendingDelayedGuardRequestDto> = {}): Pe
       operation: 0,
       policy: faker.finance.ethereumAddress(),
       data: '0x',
+      tokenMetadata: null,
     },
   ],
   readyAt: 1_800_000_000,
@@ -65,15 +67,31 @@ describe('mapDelayedGuardRequest removals', () => {
             operation: 0,
             policy: faker.finance.ethereumAddress(),
             data: encodeErc20TransferPolicyData(recipients),
+            tokenMetadata: null,
           },
-          { target: token, selector: '0xa9059cbb', operation: 0, policy: ZERO_ADDRESS, data: '0x' },
-          { target: nativeRecipient, selector: '0x00000000', operation: 0, policy: ZERO_ADDRESS, data: '0x' },
+          {
+            target: token,
+            selector: '0xa9059cbb',
+            operation: 0,
+            policy: ZERO_ADDRESS,
+            data: '0x',
+            tokenMetadata: null,
+          },
+          {
+            target: nativeRecipient,
+            selector: '0x00000000',
+            operation: 0,
+            policy: ZERO_ADDRESS,
+            data: '0x',
+            tokenMetadata: null,
+          },
           {
             target: ZERO_ADDRESS,
             selector: '0x00000000',
             operation: 0,
             policy: faker.finance.ethereumAddress(),
             data: '0x',
+            tokenMetadata: null,
           },
           {
             target: safe.address,
@@ -81,6 +99,7 @@ describe('mapDelayedGuardRequest removals', () => {
             operation: 0,
             policy: faker.finance.ethereumAddress(),
             data: '0x',
+            tokenMetadata: null,
           },
         ],
       }),
@@ -102,6 +121,7 @@ describe('mapDelayedGuardRequest removals', () => {
             operation: 0,
             policy: faker.finance.ethereumAddress(),
             data: '0x12',
+            tokenMetadata: null,
           },
         ],
       }),
@@ -114,12 +134,13 @@ describe('mapDelayedGuardRequest removals', () => {
 
 describe('mapDelayedGuardRequest edits', () => {
   const [kept, revoked] = recipients
-  const erc20Config = (entries: Array<[string, number]>): PolicyConfigurationDto => ({
+  const erc20Config = (entries: Array<[string, number]>): PendingPolicyConfigurationDto => ({
     target: token,
     selector: '0xa9059cbb',
     operation: 0,
     policy: faker.finance.ethereumAddress(),
     data: encodePolicyData(entries),
+    tokenMetadata: null,
   })
   const entriesOf = (configurations: PendingDelayedGuardPoliciesDto['configurations']) =>
     mapDelayedGuardRequest(makeRequest({ configurations }), { operation: 'update', resolveToken })?.data.entries
@@ -165,7 +186,14 @@ describe('mapDelayedGuardRequest edits', () => {
 
   it('should list no recipient for a native unbind', () => {
     const entries = entriesOf([
-      { target: nativeRecipient, selector: '0x00000000', operation: 0, policy: ZERO_ADDRESS, data: '0x' },
+      {
+        target: nativeRecipient,
+        selector: '0x00000000',
+        operation: 0,
+        policy: ZERO_ADDRESS,
+        data: '0x',
+        tokenMetadata: null,
+      },
     ])
 
     expect(entries).toEqual([])
