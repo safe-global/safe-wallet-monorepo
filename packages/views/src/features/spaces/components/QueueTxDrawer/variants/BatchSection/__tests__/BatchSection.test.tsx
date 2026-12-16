@@ -76,6 +76,8 @@ describe('BatchSection', () => {
     expect(screen.getByText('Call')).toBeInTheDocument()
     expect(screen.getByText('approve')).toBeInTheDocument()
     expect(screen.getByText(/on$/)).toBeInTheDocument()
+    expect(screen.getByText('USD Coin')).toBeInTheDocument()
+    expect(screen.getByText(token)).toBeInTheDocument()
     expect(screen.queryByText('To')).not.toBeInTheDocument()
   })
 

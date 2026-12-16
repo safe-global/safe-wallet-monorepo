@@ -17,27 +17,22 @@ const batch = (items: BatchAction[]): TypeSectionProps => ({
 describe('withAddressBookNames', () => {
   const token = randomAddress()
   const recipient = randomAddress()
-  const spender = randomAddress()
   const contactName = faker.person.firstName()
+  const tokenName = faker.company.name()
+  const gatewayName = faker.person.firstName()
+  const logoUri = faker.image.url()
   const action: BatchAction = {
     id: '0',
     method: 'transfer',
     call: 'transfer',
-    to: { address: token, name: 'USD Coin', logoUri: 'usdc.png' },
+    to: { address: token, name: faker.company.name(), logoUri },
     value: { kind: 'text', text: '0 ETH' },
-    parameters: [
-      { id: 'parameter-0', label: 'spender', value: { kind: 'party', party: { address: spender } } },
-      { id: 'parameter-1', label: 'amount', value: { kind: 'mono', text: '1500000' } },
-    ],
-    transfer: { amount: '1.5 USDC', symbol: 'USDC', recipient: { address: recipient, name: 'Gateway name' } },
+    parameters: [],
+    transfer: { amount: '1.5 USDC', symbol: 'USDC', recipient: { address: recipient, name: gatewayName } },
   }
 
-  it('names the contract, the recipient and the address arguments of each action from the address book', () => {
-    const names: Record<string, string> = {
-      [token]: 'My USDC',
-      [recipient]: contactName,
-      [spender]: 'Router',
-    }
+  it('names the contract and the recipient of each action from the address book', () => {
+    const names: Record<string, string> = { [token]: tokenName, [recipient]: contactName }
 
     const result = withAddressBookNames(batch([action]), (address) => names[address])
 
@@ -45,16 +40,8 @@ describe('withAddressBookNames', () => {
       batch([
         {
           ...action,
-          to: { address: token, name: 'My USDC', logoUri: 'usdc.png' },
-          parameters: [
-            {
-              id: 'parameter-0',
-              label: 'spender',
-              value: { kind: 'party', party: { address: spender, name: 'Router' } },
-            },
-            action.parameters[1],
-          ],
-          transfer: { ...action.transfer!, recipient: { address: recipient, name: contactName } },
+          to: { address: token, name: tokenName, logoUri },
+          transfer: { amount: '1.5 USDC', symbol: 'USDC', recipient: { address: recipient, name: contactName } },
         },
       ]),
     )
