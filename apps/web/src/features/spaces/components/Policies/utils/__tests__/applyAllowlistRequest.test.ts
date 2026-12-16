@@ -141,6 +141,21 @@ describe('applyAllowlistRequest', () => {
     })
   })
 
+  it("should keep a live token's name, when the request's config for it carries no metadata", () => {
+    const result = applyAllowlistRequest(LIVE, [{ ...allow(USDC.toLowerCase(), [CAROL]), tokenMetadata: null }], ETH)
+
+    expect(result.entries).toEqual([
+      { token: TOKENS[USDC], recipients: [always(ALICE), always(BOB), always(CAROL)] },
+      LIVE.entries[1],
+    ])
+  })
+
+  it('should add a token the request unbound and allows again only once, named by the allowing config', () => {
+    const result = applyAllowlistRequest(LIVE, [unbind(USDC, ERC20_TRANSFER_SELECTOR), allow(USDC, [CAROL])], ETH)
+
+    expect(result.entries).toEqual([LIVE.entries[1], { token: TOKENS[USDC], recipients: [always(CAROL)] }])
+  })
+
   it('should, when the request allows a native recipient, add the native token with it', () => {
     const result = applyAllowlistRequest(LIVE, [allowNative(CAROL)], ETH)
 

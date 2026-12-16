@@ -164,6 +164,20 @@ describe('mapDelayedGuardRequest edits', () => {
   const entriesOf = (configurations: PendingDelayedGuardPoliciesDto['configurations']) =>
     mapDelayedGuardRequest(makeRequest({ configurations }), { operation: 'update', nativeToken })?.data.entries
 
+  it('should list one entry per token, named by its first config, when two configs name it in different case', () => {
+    const entries = entriesOf([
+      erc20Config([[kept, 2]]),
+      { ...erc20Config([[revoked, 2]]), target: getAddress(token), tokenMetadata: null },
+    ])
+
+    expect(entries).toEqual([
+      {
+        token: tokenInfo,
+        recipients: [kept, revoked].map((account) => ({ account: getAddress(account), permission: 'ALWAYS' })),
+      },
+    ])
+  })
+
   it('should list no entry for a token that is only revoked', () => {
     expect(entriesOf([erc20Config([[revoked, 0]])])).toEqual([])
   })

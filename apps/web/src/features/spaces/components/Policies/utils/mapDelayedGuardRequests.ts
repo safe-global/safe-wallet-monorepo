@@ -23,6 +23,7 @@ import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
+import { entryFor } from './allowlistEntries'
 import { toAllowlistChangeId } from './mapAllowlists'
 import { toPolicyToken } from './toPolicyToken'
 
@@ -42,26 +43,19 @@ export const toAllowlistData = (
   nativeToken: PolicyTokenInfo,
 ): AllowlistPolicyData => {
   const entries: AllowlistEntry[] = []
-  const entryFor = (token: PolicyTokenInfo): AllowlistEntry => {
-    const existing = entries.find((entry) => sameAddress(entry.token.address, token.address))
-    if (existing) return existing
-    const entry = { token, recipients: [] }
-    entries.push(entry)
-    return entry
-  }
 
   for (const { target, selector, policy, data, tokenMetadata } of configurations) {
     if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0 || revoked.length === 0) {
-        entryFor(toPolicyToken(target, tokenMetadata)).recipients.push(...recipients)
+        entryFor(entries, toPolicyToken(target, tokenMetadata)).recipients.push(...recipients)
       }
     } else if (
       selector.toLowerCase() === NATIVE_TRANSFER_SELECTOR &&
       !sameAddress(target, ZERO_ADDRESS) &&
       !sameAddress(policy, ZERO_ADDRESS)
     ) {
-      entryFor(nativeToken).recipients.push({ account: target, permission: 'ALWAYS' })
+      entryFor(entries, nativeToken).recipients.push({ account: target, permission: 'ALWAYS' })
     }
   }
 

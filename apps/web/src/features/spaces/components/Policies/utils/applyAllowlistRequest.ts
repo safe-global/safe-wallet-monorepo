@@ -12,6 +12,7 @@ import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { entryFor } from './allowlistEntries'
 import { toPolicyToken } from './toPolicyToken'
 
 /** The live allowlist as it will be once the request applies, with the live entries as its baseline. */
@@ -22,15 +23,8 @@ export const applyAllowlistRequest = (
 ): AllowlistPolicyData => {
   let entries: AllowlistEntry[] = live.entries.map(({ token, recipients }) => ({ token, recipients: [...recipients] }))
 
-  const entryFor = (token: PolicyTokenInfo): AllowlistEntry => {
-    const existing = entries.find((entry) => sameAddress(entry.token.address, token.address))
-    if (existing) return existing
-    const entry = { token, recipients: [] }
-    entries.push(entry)
-    return entry
-  }
   const allow = (token: PolicyTokenInfo, recipients: AllowlistRecipient[]) => {
-    const entry = entryFor(token)
+    const entry = entryFor(entries, token)
     for (const recipient of recipients) {
       const index = entry.recipients.findIndex(({ account }) => sameAddress(account, recipient.account))
       if (index === -1) entry.recipients.push(recipient)
