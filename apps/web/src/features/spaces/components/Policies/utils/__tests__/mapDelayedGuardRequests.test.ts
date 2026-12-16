@@ -8,6 +8,10 @@ import type {
   PendingPolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
+import {
+  createApplyConfigurationTx,
+  getConfigurationRoot,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { getApplyAllowlistRequest, mapDelayedGuardRequest } from '../mapDelayedGuardRequests'
 
 const encodePolicyData = (entries: Array<[string, number]>): string =>
@@ -345,15 +349,34 @@ describe('mapDelayedGuardRequest', () => {
 })
 
 describe('getApplyAllowlistRequest', () => {
-  it('returns the guard and the configurations to replay in applyConfiguration', () => {
+  const toGuardFields = ({ target, selector, operation, policy, data }: PendingPolicyConfigurationDto) => ({
+    target,
+    selector,
+    operation,
+    policy,
+    data,
+  })
+
+  it('returns the guard and the configurations to replay in applyConfiguration, without their token metadata', () => {
     const request = makeRequest()
 
     expect(getApplyAllowlistRequest(request)).toEqual({
       chainId: request.safe.chainId,
       safeAddress: request.safe.address,
       guardAddress: request.guard,
-      configurations: request.configurations,
+      configurations: request.configurations?.map(toGuardFields),
     })
+  })
+
+  it('keeps the calldata and root of the configurations as CGW lists them', () => {
+    const request = makeRequest()
+    const guard = faker.finance.ethereumAddress()
+    const listed = request.configurations ?? []
+
+    const { configurations } = getApplyAllowlistRequest(request) ?? { configurations: [] }
+
+    expect(createApplyConfigurationTx(guard, configurations)).toEqual(createApplyConfigurationTx(guard, listed))
+    expect(getConfigurationRoot(configurations)).toBe(getConfigurationRoot(listed))
   })
 
   it('returns nothing without the configurations', () => {

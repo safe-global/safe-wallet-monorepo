@@ -19,6 +19,7 @@ import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
@@ -127,6 +128,15 @@ export const mapDelayedGuardRequest = (
   }
 }
 
+/** The fields the guard hashes, so what the owners sign never carries the token metadata CGW adds. */
+const toPolicyConfiguration = ({
+  target,
+  selector,
+  operation,
+  policy,
+  data,
+}: PendingPolicyConfigurationDto): PolicyConfiguration => ({ target, selector, operation, policy, data })
+
 /** What the apply flow needs to replay the request, once CGW knows its configurations. */
 export const getApplyAllowlistRequest = (dto: PendingDelayedGuardPoliciesDto): ApplyAllowlistFlowData | undefined =>
   dto.guard && dto.configurations
@@ -134,7 +144,7 @@ export const getApplyAllowlistRequest = (dto: PendingDelayedGuardPoliciesDto): A
         chainId: dto.safe.chainId,
         safeAddress: dto.safe.address,
         guardAddress: dto.guard,
-        configurations: dto.configurations,
+        configurations: dto.configurations.map(toPolicyConfiguration),
       }
     : undefined
 
