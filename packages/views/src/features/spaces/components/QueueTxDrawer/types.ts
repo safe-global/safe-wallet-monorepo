@@ -17,7 +17,8 @@ export type QueueTxValue =
   | { kind: 'token'; amount: string; logoUri?: string; detail?: string }
   | { kind: 'network'; name: string; logoUri?: string; tone?: 'warning' }
   | { kind: 'badge'; text: string; variant: 'outline' | 'warning' | 'success' }
-  | { kind: 'code'; method: string; target?: string }
+  /** `target` is the contract the method is called on */
+  | { kind: 'code'; method: string; target?: QueueTxParty }
   | { kind: 'unavailable' }
   | { kind: 'loading' }
 

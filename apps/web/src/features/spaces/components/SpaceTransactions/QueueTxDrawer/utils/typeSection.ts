@@ -202,7 +202,7 @@ const getBatchSection = (
   summary: getActionCount(txInfo.actionCount),
   rows: [
     ...getOperationRow(source.details?.txData),
-    { label: 'Call', value: { kind: 'code', method: 'multiSend', target: txInfo.to.name ?? undefined } },
+    { label: 'Call', value: { kind: 'code', method: 'multiSend', target: toParty(txInfo.to) } },
     { label: 'Total value', value: nativeValue(txInfo.value, native) },
   ],
   actions: getBatchActions(source, native, detailsError),

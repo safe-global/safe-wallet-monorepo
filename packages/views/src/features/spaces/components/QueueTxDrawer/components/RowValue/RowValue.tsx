@@ -54,16 +54,16 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
       <Badge variant={value.variant}>{value.text}</Badge>
     </span>
   ),
-  code: (value) => (
-    <span className="flex flex-wrap items-center justify-end gap-1.5">
-      <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{value.method}</code>
-      {value.target && (
-        <>
-          on <span className="break-all">{value.target}</span>
-        </>
-      )}
-    </span>
-  ),
+  code: (value, renderParty) => {
+    const method = <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{value.method}</code>
+    if (!value.target) return <span className="flex justify-end">{method}</span>
+    return (
+      <span className="flex min-w-0 flex-col items-end gap-1">
+        <span className="flex h-6 items-center gap-1.5">{method} on</span>
+        {renderParty(value.target)}
+      </span>
+    )
+  },
   unavailable: () => <span className="text-muted-foreground">{NOT_AVAILABLE}</span>,
   loading: () => <Skeleton aria-label="Loading" className="ml-auto h-4 w-24" />,
 }

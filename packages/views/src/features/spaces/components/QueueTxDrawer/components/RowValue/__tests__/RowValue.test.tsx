@@ -2,28 +2,58 @@ import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
 import type { QueueTxParty } from '../../../types'
 import RowValue, { type RenderParty } from '../RowValue'
 
-const renderParty: RenderParty = (party: QueueTxParty) => <span data-testid="party">{party.name ?? party.address}</span>
-
 describe('RowValue', () => {
-  it('shows each address of a list through the app, in order', () => {
-    const first = fakerChecksummedAddress()
-    const second = fakerChecksummedAddress()
-
-    render(
-      <RowValue
-        value={{ kind: 'parties', parties: [{ address: first }, { address: second, name: 'Alice' }] }}
-        renderParty={renderParty}
-      />,
+  describe('parties', () => {
+    const renderParty: RenderParty = (party: QueueTxParty) => (
+      <span data-testid="party">{party.name ?? party.address}</span>
     )
 
-    expect(screen.getAllByTestId('party').map((party) => party.textContent)).toEqual([first, 'Alice'])
+    it('shows each address of a list through the app, in order', () => {
+      const first = fakerChecksummedAddress()
+      const second = fakerChecksummedAddress()
+
+      render(
+        <RowValue
+          value={{ kind: 'parties', parties: [{ address: first }, { address: second, name: 'Alice' }] }}
+          renderParty={renderParty}
+        />,
+      )
+
+      expect(screen.getAllByTestId('party').map((party) => party.textContent)).toEqual([first, 'Alice'])
+    })
+
+    it('shows a single address through the app', () => {
+      const address = fakerChecksummedAddress()
+
+      render(<RowValue value={{ kind: 'party', party: { address } }} renderParty={renderParty} />)
+
+      expect(screen.getByTestId('party')).toHaveTextContent(address)
+    })
   })
 
-  it('shows a single address through the app', () => {
-    const address = fakerChecksummedAddress()
+  describe('code', () => {
+    it('shows the contract a method is called on through the app party', () => {
+      const target = { address: fakerChecksummedAddress(), name: 'Safe: MultiSendCallOnly 1.4.1' }
+      const renderParty = jest.fn<ReturnType<RenderParty>, Parameters<RenderParty>>((party) => (
+        <span>party {party.address}</span>
+      ))
 
-    render(<RowValue value={{ kind: 'party', party: { address } }} renderParty={renderParty} />)
+      render(<RowValue value={{ kind: 'code', method: 'multiSend', target }} renderParty={renderParty} />)
 
-    expect(screen.getByTestId('party')).toHaveTextContent(address)
+      expect(screen.getByText('multiSend')).toBeInTheDocument()
+      expect(screen.getByText(/on$/)).toBeInTheDocument()
+      expect(screen.getByText(`party ${target.address}`)).toBeInTheDocument()
+      expect(renderParty).toHaveBeenCalledWith(target)
+    })
+
+    it('shows the method alone when there is no target', () => {
+      const renderParty = jest.fn()
+
+      render(<RowValue value={{ kind: 'code', method: 'setApprovalForAll' }} renderParty={renderParty} />)
+
+      expect(screen.getByText('setApprovalForAll')).toBeInTheDocument()
+      expect(screen.queryByText(/on$/)).not.toBeInTheDocument()
+      expect(renderParty).not.toHaveBeenCalled()
+    })
   })
 })

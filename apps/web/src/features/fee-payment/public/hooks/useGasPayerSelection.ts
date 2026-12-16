@@ -61,6 +61,20 @@ export type GasPayerSelection = {
   onGasTokenChange?: (address: string) => void
 }
 
+const toPlanState = ({
+  isPlanSponsoring,
+  isTrialing,
+  left,
+}: {
+  isPlanSponsoring: boolean
+  isTrialing: boolean
+  left: number | null
+}): FeePayerPlanState => {
+  if (!isPlanSponsoring) return 'FREE'
+  if (isTrialing) return 'PRO_TRIALING'
+  return left === 0 ? 'PRO_NO_SPONSORED' : 'PRO_SPONSORED_LEFT'
+}
+
 /** Who pays the fee: Safe account is picked at signing (it changes the payload), a sponsor or the wallet at execution. */
 export const useGasPayerSelection = ({
   safeTx,
@@ -75,7 +89,7 @@ export const useGasPayerSelection = ({
   const { safe, safeAddress } = useSafeInfo()
   const { feeGasToken } = useContext(SafeTxContext)
   const { txId } = useContext(TxFlowContext)
-  const { isPro, left, meter } = useSafeSponsoredTxs()
+  const { isPro, isTrialing, left, meter } = useSafeSponsoredTxs()
   const [explicitChoice, setExplicitChoice] = useState<GasPayerChoice>()
   const dispatch = useAppDispatch()
   const signerAddress = useWallet()?.address
@@ -90,12 +104,7 @@ export const useGasPayerSelection = ({
   const chainOptions = useMemo(() => getGasPaymentOptions(chain), [chain])
   const hasSponsoredOffer = !!offer && !offer.disabledReason
 
-  const isPlanSponsoring = isPro && chainOptions.includes('SUBSCRIPTION')
-  const planState: FeePayerPlanState = !isPlanSponsoring
-    ? 'FREE'
-    : left === 0
-      ? 'PRO_NO_SPONSORED'
-      : 'PRO_SPONSORED_LEFT'
+  const planState = toPlanState({ isPlanSponsoring: isPro && chainOptions.includes('SUBSCRIPTION'), isTrialing, left })
 
   // The Safe can be asked to pay only on an unsigned payload, and only with a gas token it holds.
   const { candidates, hasGasTokenList } = useGasTokenCandidates(
