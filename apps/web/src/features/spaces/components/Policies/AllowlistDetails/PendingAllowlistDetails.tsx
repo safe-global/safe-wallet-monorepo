@@ -73,7 +73,6 @@ const PendingAllowlistDetails = ({
   const isCancel = isCancelRow(policy)
   const cancelled = isCancel ? getQueuedCancelRequest(policy, requestedConfigurations) : undefined
   const related = useQueuedRowRelations(policy, policies)
-  const { cancel } = related
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const onReviewTransaction =
     txSummary && !isUnlisted
@@ -103,7 +102,7 @@ const PendingAllowlistDetails = ({
       viewer={{ ...viewer, isProposer }}
       onCancel={isUnlisted ? undefined : openCancel}
       related={isUnlisted ? undefined : related}
-      onOpenCancel={cancel && onOpenPolicy ? () => onOpenPolicy(cancel) : undefined}
+      onOpenPolicy={onOpenPolicy}
       onReject={onReject}
       isLocked={isLocked}
       safe={base.safe}

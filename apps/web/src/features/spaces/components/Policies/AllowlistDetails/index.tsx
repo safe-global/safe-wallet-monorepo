@@ -89,7 +89,7 @@ const AllowlistDetails = ({
       onApply={onApply}
       onCancel={onCancel}
       related={related}
-      onOpenCancel={cancel && onOpenPolicy ? () => onOpenPolicy(cancel) : undefined}
+      onOpenPolicy={onOpenPolicy}
       onReject={onReject}
       onDiscard={onDiscard}
       onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} onSubmit={onTxSubmit} />)}

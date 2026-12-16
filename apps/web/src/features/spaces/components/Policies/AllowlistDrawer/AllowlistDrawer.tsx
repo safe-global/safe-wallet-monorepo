@@ -17,7 +17,7 @@ import TokenRecipientsIsland, {
 import TokenIcon from '@/components/common/TokenIcon'
 import PendingBanner from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/components/PendingBanner/PendingBanner'
 import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationMismatchAlert'
-import type { PendingAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
+import type { PendingAllowlistPolicy, Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import CancelNotice from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/CancelNotice'
 import {
@@ -69,8 +69,8 @@ type AllowlistDrawerBaseProps = {
   onCancel?: () => void
   /** The Safe's other queued transactions that change what the panel says and offers. */
   related?: RelatedTransactions
-  /** Opens the panel of the cancel that is queued for the row's change. */
-  onOpenCancel?: () => void
+  /** Opens the panel of another row, such as the cancel queued for this row's change. */
+  onOpenPolicy?: (policy: Policy) => void
   /** Opens the reject flow of the single Safe for the transaction the panel asks to clean up. */
   onReject?: () => void
   /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
@@ -151,8 +151,12 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   )
   const state = withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now)
   const notice = 'notice' in state ? state.notice : undefined
+  const { onOpenPolicy } = props
+  const cancel = props.related?.cancel
   const cancelLink =
-    notice?.linksToCancel && props.onOpenCancel ? { label: CANCEL_LINK_LABEL, onClick: props.onOpenCancel } : undefined
+    notice?.linksToCancel && cancel && onOpenPolicy
+      ? { label: CANCEL_LINK_LABEL, onClick: () => onOpenPolicy(cancel) }
+      : undefined
   const Icon = getPolicyIcon(policy.type)
   const scheduledChange = policy.status === 'active' ? policy.scheduledChange : undefined
   const applyStage = scheduledChange ? APPLY_STAGE[state.kind] : undefined
