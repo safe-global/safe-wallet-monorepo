@@ -27,6 +27,11 @@ export type AllowlistCallsProps = {
   describeRoot?: (root: string) => string | undefined
 }
 
+type CancelMismatchAlertProps = { chainId: string; calls: MetaTransactionData[]; configurations: PolicyConfiguration[] }
+
+const CancelMismatchAlert = ({ chainId, calls, configurations }: CancelMismatchAlertProps): ReactElement | null =>
+  isInvalidatedRootMismatch(chainId, calls, configurations) ? <ConfigurationMismatchAlert of="cancel" /> : null
+
 /** The calls of a transaction of the current Safe, with the rules that each guard call sets. */
 const AllowlistCalls = ({
   calls,
@@ -54,13 +59,13 @@ const AllowlistCalls = ({
   }
 
   const isRootMismatch = !!requestedConfigurations && isRequestedRootMismatch(chainId, calls, requestedConfigurations)
-  const isCancelMismatch =
-    !!invalidatedConfigurations && isInvalidatedRootMismatch(chainId, calls, invalidatedConfigurations)
 
   return (
     <>
       {isRootMismatch && <ConfigurationMismatchAlert />}
-      {isCancelMismatch && <ConfigurationMismatchAlert of="cancel" />}
+      {invalidatedConfigurations && (
+        <CancelMismatchAlert chainId={chainId} calls={calls} configurations={invalidatedConfigurations} />
+      )}
       <AllowlistSetupActions
         chainId={chainId}
         safeAddress={safeAddress}
