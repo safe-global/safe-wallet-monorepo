@@ -62,7 +62,7 @@ const meta = {
     onApply: fn(),
     onDiscard: fn(),
     onReject: fn(),
-    onOpenCancel: fn(),
+    onOpenPolicy: fn(),
     onCancel: fn(),
     onConnectWallet: fn(),
     policy: mockCgwAllowlist(),

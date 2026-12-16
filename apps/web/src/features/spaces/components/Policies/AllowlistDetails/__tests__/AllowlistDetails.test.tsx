@@ -33,7 +33,7 @@ type MockDrawerProps = {
   onRemove?: () => void
   onRemoveGuard?: () => void
   onCancel?: () => void
-  onOpenCancel?: () => void
+  onOpenPolicy?: (policy: NonNullable<RelatedTransactions['cancel']>) => void
   onReject?: () => void
   onDiscard?: () => void
   isChangeInProgress?: boolean
@@ -52,7 +52,18 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
   __esModule: true,
   default: (props: MockDrawerProps) => {
     mockDrawer(props)
-    const { onEdit, onRemove, onRemoveGuard, onCancel, onOpenCancel, onReject, onDiscard, isChangeInProgress } = props
+    const {
+      onEdit,
+      onRemove,
+      onRemoveGuard,
+      onCancel,
+      onOpenPolicy,
+      onReject,
+      onDiscard,
+      isChangeInProgress,
+      related,
+    } = props
+    const cancel = related?.cancel
 
     return (
       <>
@@ -68,7 +79,7 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
         <button type="button" onClick={onCancel} disabled={!onCancel}>
           Cancel edit
         </button>
-        <button type="button" onClick={onOpenCancel} disabled={!onOpenCancel}>
+        <button type="button" onClick={() => cancel && onOpenPolicy?.(cancel)} disabled={!cancel || !onOpenPolicy}>
           View cancel
         </button>
         <button type="button" onClick={onReject} disabled={!onReject}>
