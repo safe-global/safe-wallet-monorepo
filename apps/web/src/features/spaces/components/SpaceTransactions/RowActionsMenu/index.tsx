@@ -66,10 +66,15 @@ const TRACKED_EVENTS: Record<TrackedRowAction, { category: string; action: strin
   reject: REJECT_TX_EVENTS.REJECT_ONCHAIN_BUTTON,
 }
 
-const trackItem = (spaceId: string | null, action: TrackedRowAction, item: ReactElement): ReactElement => (
+const trackItem = (
+  spaceId: string | null,
+  entryPoint: string,
+  action: TrackedRowAction,
+  item: ReactElement,
+): ReactElement => (
   <Track
     {...SPACE_EVENTS.TRANSACTION_INITIATED}
-    mixpanelParams={{ workspace_id: spaceId, action, entry_point: SPACE_TRANSACTIONS_ENTRY_POINT }}
+    mixpanelParams={{ workspace_id: spaceId, action, entry_point: entryPoint }}
     as="div"
   >
     <Track {...TRACKED_EVENTS[action]} as="div">
@@ -132,9 +137,17 @@ type RowActionsMenuProps = {
   nonceTaken?: boolean
   /** The drawer's labelled button, without "Copy link": the drawer copies its own link */
   labelled?: ComponentProps<typeof RowActionsMenuView>['labelled']
+  /** Where the transactions it starts are tracked as started from */
+  entryPoint?: string
 }
 
-const RowActionsMenu = ({ tx, canReject, nonceTaken = false, labelled }: RowActionsMenuProps): ReactElement => {
+const RowActionsMenu = ({
+  tx,
+  canReject,
+  nonceTaken = false,
+  labelled,
+  entryPoint = SPACE_TRANSACTIONS_ENTRY_POINT,
+}: RowActionsMenuProps): ReactElement => {
   const setTxFlow = useSetScopedTxFlow()
   const scope = useSafeScope()
   const openDeleteDialog = useOpenDeleteTxDialog()
@@ -188,7 +201,7 @@ const RowActionsMenu = ({ tx, canReject, nonceTaken = false, labelled }: RowActi
             onReplace={() => nonce !== undefined && setTxFlow(<TokenTransferFlow txNonce={nonce} />)}
             onReject={() => nonce !== undefined && setTxFlow(<RejectTxFlow txNonce={nonce} />)}
             onCopyLink={labelled ? undefined : copyLink}
-            wrapItem={(action, item) => trackItem(spaceId, action, item)}
+            wrapItem={(action, item) => trackItem(spaceId, entryPoint, action, item)}
             labelled={labelled}
           />
         )

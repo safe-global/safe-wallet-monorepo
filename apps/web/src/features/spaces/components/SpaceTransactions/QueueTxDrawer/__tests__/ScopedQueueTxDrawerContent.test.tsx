@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { act, render, screen, waitFor, within } from '@/tests/test-utils'
+import { act, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
 import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
 import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
@@ -10,6 +10,8 @@ import { Severity, StatusGroup, type ThreatAnalysisResults } from '@safe-global/
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import QueueTxDrawer from '@safe-global/views/features/spaces/components/QueueTxDrawer/QueueTxDrawer'
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import type { SectionsMode } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
 import type { QueueTxEntry } from '../types'
@@ -36,6 +38,13 @@ const mockHn = {
   setTx: jest.fn(),
 }
 const CHAIN_ID = '1'
+
+jest.mock('@/services/analytics', () =>
+  (
+    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+  ).createAnalyticsMock(),
+)
+const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
 
 jest.mock('@/hooks/useSafeInfo', () => ({
   __esModule: true,
@@ -172,6 +181,17 @@ describe('ScopedQueueTxDrawerContent', () => {
     expect(within(screen.getByTestId('queue-tx-type-icon')).getByTestId('type-icon')).toBeInTheDocument()
   })
 
+  it('tracks the transaction as viewed once, with its type', async () => {
+    mockTrackEvent.mockClear()
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    const { rerender } = renderContent(entry, [entry])
+    rerender(content(entry, [entry], 'expanded'))
+    await screen.findByRole('button', { name: 'Primary sign' })
+
+    const views = mockTrackEvent.mock.calls.filter(([event]) => event === SPACE_EVENTS.QUEUE_DRAWER_VIEWED)
+    expect(views).toEqual([[SPACE_EVENTS.QUEUE_DRAWER_VIEWED, expect.objectContaining({ tx_type: 'Custom' })]])
+  })
+
   it('offers to sign a transaction the user can sign, without a hint', async () => {
     const entry = entryAt(SAFE_NONCE, { status: 'sign' })
     renderContent(entry, [entry])
@@ -297,6 +317,18 @@ describe('ScopedQueueTxDrawerContent', () => {
     const url = new URL((await screen.findByRole('link', { name: /^Notify / })).getAttribute('href') ?? '')
     expect(decodeURIComponent(url.pathname)).toBe('max@example.com')
     expect(url.searchParams.get('body')).toContain(`tx=${entry.item.transaction.id}`)
+  })
+
+  it('tracks copying the transaction JSON', async () => {
+    mockTrackEvent.mockClear()
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    serveDetails(entry, {})
+    const { user } = renderWithUserEvent(content(entry, [entry], 'expanded'))
+
+    await user.click(await screen.findByRole('tab', { name: 'JSON' }))
+    await user.click(screen.getByRole('button', { name: 'Copy to clipboard' }))
+
+    expect(mockTrackEvent).toHaveBeenCalledWith(SPACE_EVENTS.QUEUE_DRAWER_DATA_COPIED, expect.anything())
   })
 
   it('hides "Untrusted transaction" while this browser signs or executes it', async () => {
