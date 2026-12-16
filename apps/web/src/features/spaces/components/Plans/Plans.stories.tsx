@@ -48,7 +48,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /** Business on free access with no payment method: the current card asks for one. */
-export const BusinessTrial: Story = {}
+export const BusinessTrial: Story = { args: { sponsoredTxs: { used: 0, quota: 0 } } }
 
 /** A paid Business plan: the status card offers "Manage plan". */
 export const BusinessActive: Story = {
