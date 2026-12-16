@@ -16,6 +16,7 @@ import Track from '@/components/common/Track'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { useTrackOnce } from '@/services/analytics/useTrackOnce'
+import PolicyGuardRules from '../../../../public/components/PolicyGuardRules'
 import { useSpaceMembersByStatus } from '../../../../public/hooks/useSpaceMembers'
 import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
@@ -23,6 +24,7 @@ import { getNonce, QUEUE_DRAWER_ENTRY_POINT, type SignerWallets } from '../../ut
 import { useIsNonceExecutingElsewhere } from '../../PendingRowAction'
 import { getSimulationCheck, useDrawerSimulation, type DrawerSimulationState } from '../hooks/useDrawerSimulation'
 import { useNestedTxSlot } from '../hooks/useNestedTxSlot'
+import { usePolicyGuardTransaction } from '../hooks/usePolicyGuardTransaction'
 import { useQueueTxDrawerModel } from '../hooks/useQueueTxDrawerModel'
 import type { QueueTxEntry } from '../types'
 import { getActionHint, getDrawerAction, type DrawerAction } from '../utils/actions'
@@ -90,6 +92,7 @@ const ScopedQueueTxDrawerContent = ({
   const { isAuthenticated } = useHypernativeOAuth()
   const simulation = useDrawerSimulation(details)
   const checks = getSecurityChecks({ showHypernative, isAuthenticated, assessment, simulation })
+  const policyGuardTransaction = usePolicyGuardTransaction(details)
 
   const action = getDrawerAction({
     tx,
@@ -140,6 +143,7 @@ const ScopedQueueTxDrawerContent = ({
       renderCopy={renderCopy}
       slots={{
         typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
+        policyConfigurations: policyGuardTransaction && <PolicyGuardRules transaction={policyGuardTransaction} />,
         nested,
         security: {
           hypernative:
