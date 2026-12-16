@@ -85,9 +85,6 @@ const isNativeCall = (call: MultiSend): boolean => !call.data || call.data === '
 const getCallMethod = (call: MultiSend): string =>
   call.dataDecoded?.method ?? (isNativeCall(call) ? 'Native transfer' : 'Unknown method')
 
-const getParty = (address: string, txData: TransactionData): BatchAction['to'] =>
-  toParty(txData.addressInfoIndex?.[address] ?? { value: address })
-
 const getNativeTransfer = (
   call: MultiSend,
   txData: TransactionData,
@@ -99,7 +96,7 @@ const getNativeTransfer = (
     amount,
     symbol: native.symbol,
     logoUri: native.logoUri ?? undefined,
-    recipient: getParty(call.to, txData),
+    recipient: toAddressParty(call.to, txData.addressInfoIndex),
   }
 }
 
@@ -123,7 +120,7 @@ const getTokenTransfer = (call: MultiSend, txData: TransactionData): BatchTransf
     amount: formatTokenAmount(args.value, token),
     symbol: token.symbol,
     logoUri: token.logoUri ?? undefined,
-    recipient: getParty(args.recipient, txData),
+    recipient: toAddressParty(args.recipient, txData.addressInfoIndex),
   }
 }
 
@@ -142,7 +139,7 @@ const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: Na
   calls.map((call, index) => ({
     id: String(index),
     method: getCallMethod(call),
-    to: getParty(call.to, txData),
+    to: toAddressParty(call.to, txData.addressInfoIndex),
     value: nativeValue(call.value, native),
     parameters: toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
     transfer: getCallTransfer(call, txData, native),
