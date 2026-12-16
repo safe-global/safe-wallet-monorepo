@@ -1,7 +1,7 @@
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
-import { usePoliciesGetConfigurationRequestV1Query } from '@/store/api/gateway/spacePolicies'
+import { useGetStoredConfigurationRequestQuery } from '@/store/api/gateway/spacePolicies'
 import type { PolicyConfiguration, PolicyGuardTarget } from '@/features/policy-guard/public/types'
 import { useCurrentSpaceId } from '../../../public/hooks/useCurrentSpaceId'
 
@@ -20,7 +20,7 @@ export const useStoredConfigurationRequest = (
   const isSignedIn = useAppSelector(isAuthenticated)
   const canRead = !!root && !!spaceId && isSignedIn && !!chainId && !!safeAddress
 
-  const { currentData, isFetching } = usePoliciesGetConfigurationRequestV1Query(
+  const { currentData, isFetching } = useGetStoredConfigurationRequestQuery(
     canRead ? { spaceId, chainId, safeAddress, root } : skipToken,
   )
 

@@ -329,15 +329,6 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ['spaces'],
       }),
-      policiesGetConfigurationRequestV1: build.query<
-        PoliciesGetConfigurationRequestV1ApiResponse,
-        PoliciesGetConfigurationRequestV1ApiArg
-      >({
-        query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/policies/requests/${queryArg.root}`,
-        }),
-        providesTags: ['spaces'],
-      }),
       policiesDeleteConfigurationRequestV1: build.mutation<
         PoliciesDeleteConfigurationRequestV1ApiResponse,
         PoliciesDeleteConfigurationRequestV1ApiArg
@@ -691,17 +682,6 @@ export type PoliciesCreateConfigurationRequestV1ApiArg = {
   /** Safe contract address, must be registered to the Space */
   safeAddress: string
   createPolicyConfigurationRequestDto: CreatePolicyConfigurationRequestDto
-}
-export type PoliciesGetConfigurationRequestV1ApiResponse = /** status 200  */ PolicyConfigurationRequestDto
-export type PoliciesGetConfigurationRequestV1ApiArg = {
-  /** Space UUID the Safe belongs to */
-  spaceId: string
-  /** Chain ID where the Safe is deployed */
-  chainId: string
-  /** Safe contract address, must be registered to the Space */
-  safeAddress: string
-  /** The stored configuration root, a 32-byte hex */
-  root: string
 }
 export type PoliciesDeleteConfigurationRequestV1ApiResponse = unknown
 export type PoliciesDeleteConfigurationRequestV1ApiArg = {
@@ -1856,12 +1836,6 @@ export type CreatePolicyConfigurationRequestDto = {
   /** Hash of the Safe transaction calling requestConfiguration(root) on the Safe's policy guard, directly or in a MultiSend batch. Queued, and confirmed by a current owner or proposed by a proposer of one, or executed and confirmed by a current owner. */
   safeTxHash: string
 }
-export type PolicyConfigurationRequestDto = {
-  /** The stored configuration root, keccak256(abi.encode(Configuration[])) */
-  root: string
-  /** The configurations behind the root, in the order the root hashes them */
-  configurations: PolicyConfigurationDto[]
-}
 export type ModuleEnforcementDto = {
   via: 'module'
   /** The module enforcing the policy */
@@ -2437,8 +2411,6 @@ export const {
   useLazySpaceTransactionsGetNotesV1Query,
   useSpaceTransactionsDeleteNoteV1Mutation,
   usePoliciesCreateConfigurationRequestV1Mutation,
-  usePoliciesGetConfigurationRequestV1Query,
-  useLazyPoliciesGetConfigurationRequestV1Query,
   usePoliciesDeleteConfigurationRequestV1Mutation,
   useSpacePoliciesGetActivePoliciesV1Query,
   useLazySpacePoliciesGetActivePoliciesV1Query,

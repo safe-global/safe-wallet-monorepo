@@ -5,6 +5,7 @@ import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import type { ActivePolicyDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
+  useGetStoredConfigurationRequestQuery,
   usePoliciesCreateConfigurationRequestV1Mutation,
   useSpacePoliciesGetActivePoliciesV1Query,
   useSpacePoliciesGetPendingPoliciesV1Query,
@@ -94,5 +95,38 @@ describe('policiesCreateConfigurationRequestV1', () => {
 
     await waitFor(() => expect(pendingReads).toBe(2))
     expect(activeReads).toBe(1)
+  })
+})
+
+describe('getStoredConfigurationRequest', () => {
+  it('should, when asked for a root of a Safe, return the configurations CGW stores behind it', async () => {
+    const arg = {
+      spaceId: SPACE_ID,
+      chainId: '11155111',
+      safeAddress: fakerChecksummedAddress(),
+      root: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+    }
+    const stored = {
+      root: arg.root,
+      configurations: [
+        {
+          target: fakerChecksummedAddress(),
+          selector: '0xa9059cbb',
+          operation: 0,
+          policy: fakerChecksummedAddress(),
+          data: '0x',
+        },
+      ],
+    }
+    server.use(
+      http.get(
+        `${GATEWAY_URL}/v1/spaces/${arg.spaceId}/chains/${arg.chainId}/safes/${arg.safeAddress}/policies/requests/${arg.root}`,
+        () => HttpResponse.json(stored),
+      ),
+    )
+
+    const { result } = renderHook(() => useGetStoredConfigurationRequestQuery(arg))
+
+    await waitFor(() => expect(result.current.data).toEqual(stored))
   })
 })
