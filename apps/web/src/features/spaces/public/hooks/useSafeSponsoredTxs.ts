@@ -14,6 +14,7 @@ export type SafeSponsoredTxs = {
   isEnabled: boolean
   /** The current Safe sits in a Workspace with a live plan, so its sponsored transactions come from that plan. */
   isPro: boolean
+  isTrialing: boolean
   meter: SponsoredTxsMeter | null
   /** Sponsored transactions left in the cycle; null when the plan sets no cap or the Safe is not on a plan. */
   left: number | null
@@ -44,7 +45,7 @@ export const useSafeSponsoredTxs = (): SafeSponsoredTxs => {
     [spaceSafes, safe.chainId, safeAddress],
   )
   const spaceId = shouldLookup && isSafeInSpace ? currentSpaceId : null
-  const { plan, sponsoredTxs, isLoading: isPlanLoading, isError: isPlanError } = useSpacePlan(spaceId)
+  const { plan, sponsoredTxs, isTrialing, isLoading: isPlanLoading, isError: isPlanError } = useSpacePlan(spaceId)
 
   const isPro = isEnabled && spaceId !== null && plan !== null && sponsoredTxs !== null
   const left = isPro && sponsoredTxs.quota !== null ? Math.max(sponsoredTxs.quota - sponsoredTxs.used, 0) : null
@@ -52,6 +53,7 @@ export const useSafeSponsoredTxs = (): SafeSponsoredTxs => {
   return {
     isEnabled,
     isPro,
+    isTrialing: isPro && isTrialing,
     meter: isPro ? sponsoredTxs : null,
     left,
     spaceId: isPro ? spaceId : null,

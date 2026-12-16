@@ -13,6 +13,8 @@ import { seedBusinessWorkspace } from '../../src/seed/workspace'
 const AMOUNT = '0.001'
 // FEATURE_SPONSORED_TRANSACTIONS of the Business plan in the billing mock (environment/infra/mocks/billing-api.ts)
 const BUSINESS_PLAN_RELAYS = 50
+// A trial gets no sponsored transactions until it is paid, and the billing mock defaults to a trial
+const PAID_PLAN = { status: 'active' }
 
 /** The account that sent the executed multisig transaction at `nonce`, as CGW reports it */
 async function executorOfNonce(
@@ -55,7 +57,7 @@ test.describe('Execute with the relay', { tag: '@e2e' }, () => {
   }) => {
     const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1 })
     const recipient = journey.newAddress()
-    const workspace = await seedBusinessWorkspace(safePage, { Treasury: safe })
+    const workspace = await seedBusinessWorkspace(safePage, { Treasury: safe }, PAID_PLAN)
 
     const review = new TxReviewPage(safePage)
     await new SendTokensPage(safePage).reviewTransfer(safe, { recipient, amount: AMOUNT }, workspace.id)
