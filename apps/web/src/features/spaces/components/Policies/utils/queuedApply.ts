@@ -47,6 +47,7 @@ export const toQueuedApply = (
   )
   if (!appliesRoot) return undefined
 
-  const { safeTxHash, nonce, proposer } = detailedExecutionInfo
+  const { safeTxHash, nonce } = detailedExecutionInfo
+  const proposer = detailedExecutionInfo.proposedByDelegate ?? detailedExecutionInfo.proposer
   return { safeTxHash, nonce, ...(proposer && { proposer: proposer.value }) }
 }
