@@ -451,16 +451,16 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       'The panel does not show the executed removal request as processing',
     ).toContainText('Processing')
     await allowlist.closePanel()
+    await expect(
+      allowlist.changeRows(safe.address),
+      'The Policies page does not show the executed removal request as processing',
+    ).toContainText('Processing')
     await allowlist.openPanel(safe.address)
     await expect(
       allowlist.disabledPanelAction,
       'The panel of the rules in force still offers changes while their removal is processed',
     ).toBeVisible()
     await allowlist.closePanel()
-    await expect(
-      allowlist.changeRows(safe.address),
-      'The Policies page does not show the executed removal request as processing',
-    ).toContainText('Processing')
 
     const readyAt = await waitForConfigurationRequest(env, removal)
 
@@ -597,16 +597,16 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       'The panel does not show the executed removal request as processing',
     ).toContainText('Processing')
     await allowlist.closePanel()
+    await expect(
+      allowlist.changeRows(safe.address),
+      'The Policies page does not show the executed removal request as processing',
+    ).toContainText('Processing')
     await allowlist.openPanel(safe.address)
     await expect(
       allowlist.disabledPanelAction,
       'The panel of the rules in force still offers changes while their removal is processed',
     ).toBeVisible()
     await allowlist.closePanel()
-    await expect(
-      allowlist.changeRows(safe.address),
-      'The Policies page does not show the executed removal request as processing',
-    ).toContainText('Processing')
     await waitForConfigurationRequest(env, removal)
 
     const readyAt = await expireConfigurationRequest(env, removal)

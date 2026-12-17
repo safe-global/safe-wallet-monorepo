@@ -159,7 +159,9 @@ export class RecipientAllowlistPage {
     return this.tokenIsland(symbol).getByTestId('allowlist-recipient')
   }
 
+  /** Returns once the panel is gone, so that the table behind it can be read */
   async closePanel(): Promise<void> {
     await this.page.keyboard.press('Escape')
+    await this.panel.waitFor({ state: 'hidden' })
   }
 }
