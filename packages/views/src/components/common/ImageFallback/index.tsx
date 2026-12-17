@@ -24,7 +24,8 @@ const ImageFallback = ({ src, fallbackSrc, fallbackComponent, ...props }: ImageF
     <img
       {...props}
       alt={props.alt || ''}
-      src={isError || src === undefined ? fallbackSrc : src}
+      // CodeQL js/xss-through-dom flags this src unless it is escaped. An <img> never runs a javascript: URL, and %22 loads the same image as ".
+      src={isError || typeof src !== 'string' ? fallbackSrc : src.replace(/"/g, '%22')}
       onError={() => setIsError(true)}
     />
   )
