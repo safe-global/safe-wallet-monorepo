@@ -181,7 +181,7 @@ const AllowlistActions = ({
           actionLabel={DISCARD_LABEL}
           onClick={onDiscard}
           hint={state.helper}
-          disabled={!onDiscard}
+          disabled={state.disabled || !onDiscard}
         />
       )
 

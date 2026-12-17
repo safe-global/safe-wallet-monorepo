@@ -1947,7 +1947,7 @@ describe('AllowlistDrawer on an expired change', () => {
     expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
   })
 
-  it('should link to the queued cancel of the expired change, with no action of its own', () => {
+  it('should link to the queued cancel of the expired change, and disable Discard until the cancel is cleaned up', () => {
     const policy = withChangeRoot(mockExpiredRequestAllowlist('update'))
 
     renderChange({
@@ -1955,9 +1955,14 @@ describe('AllowlistDrawer on an expired change', () => {
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(policy) },
       onOpenPolicy: jest.fn(),
+      onDiscard: jest.fn(),
     })
 
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent('A cancel of this edit is queued. View cancel')
-    expect(screen.queryByRole('button', { name: /Discard|Reject|Apply|Review/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
+    expect(
+      screen.getByText('A cancel of this change is still in the queue. Clean it up before you discard the change.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Reject|Apply|Review/ })).not.toBeInTheDocument()
   })
 })
