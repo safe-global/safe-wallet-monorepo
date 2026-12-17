@@ -30,10 +30,14 @@ const readWord = (data: string, index: number): string => {
 const readBytesArgument = (data: string, offsetWord: number): string | undefined => {
   const size = BigInt(dataLength(data))
   const lengthStart = BigInt(SELECTOR_SIZE) + toBigInt(readWord(data, offsetWord))
-  if (lengthStart + BigInt(WORD_SIZE) > size) return
+  if (lengthStart + BigInt(WORD_SIZE) > size) {
+    return
+  }
   const bytesStart = Number(lengthStart) + WORD_SIZE
   const bytesEnd = BigInt(bytesStart) + toBigInt(dataSlice(data, Number(lengthStart), bytesStart))
-  if (bytesEnd > size) return
+  if (bytesEnd > size) {
+    return
+  }
   return dataSlice(data, bytesStart, Number(bytesEnd))
 }
 
@@ -47,7 +51,9 @@ const decodeBatch = (data: string): string[] | undefined => {
 
 // Reads the head words the way the contract does, so calldata a strict ABI decoder rejects is still checked
 const checkExecTransaction = (data: string, depth: number): UntrustedRefund | undefined => {
-  if (!isHexString(data, true) || dataLength(data) < EXEC_TRANSACTION_HEAD_SIZE) return UNREADABLE
+  if (!isHexString(data, true) || dataLength(data) < EXEC_TRANSACTION_HEAD_SIZE) {
+    return UNREADABLE
+  }
   const refundReceiver = getAddress(dataSlice(readWord(data, REFUND_RECEIVER_WORD), WORD_SIZE - 20))
   if (isUntrustedRefund({ gasPrice: toBigInt(readWord(data, GAS_PRICE_WORD)).toString(), refundReceiver })) {
     return { kind: 'untrusted', refundReceiver, nested: true }
@@ -58,18 +64,26 @@ const checkExecTransaction = (data: string, depth: number): UntrustedRefund | un
 
 const checkMultiSend = (data: string, depth: number): UntrustedRefund | undefined => {
   const calls = decodeBatch(data)
-  if (!calls) return UNREADABLE
+  if (!calls) {
+    return UNREADABLE
+  }
   for (const call of calls) {
     const untrustedRefund = checkCall(call, depth + 1)
-    if (untrustedRefund) return untrustedRefund
+    if (untrustedRefund) {
+      return untrustedRefund
+    }
   }
 }
 
 function checkCall(data: string, depth: number): UntrustedRefund | undefined {
   const lowerData = data.toLowerCase()
   const isExecTransaction = lowerData.startsWith(EXEC_TRANSACTION_SELECTOR)
-  if (!isExecTransaction && !isMultiSendCalldata(lowerData)) return
-  if (depth >= MAX_NESTING_DEPTH) return UNREADABLE
+  if (!isExecTransaction && !isMultiSendCalldata(lowerData)) {
+    return
+  }
+  if (depth >= MAX_NESTING_DEPTH) {
+    return UNREADABLE
+  }
   return isExecTransaction ? checkExecTransaction(lowerData, depth) : checkMultiSend(lowerData, depth)
 }
 

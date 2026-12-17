@@ -11,10 +11,14 @@ const REFUND_RISK = 'The refund can be far higher than the real gas cost, and it
 export const getUntrustedGasRefundResult = (
   safeTx: SafeTransaction | undefined,
 ): UntrustedGasRefundResult | undefined => {
-  if (!safeTx) return undefined
+  if (!safeTx) {
+    return undefined
+  }
 
   const refund = findUntrustedRefund(safeTx.data)
-  if (!refund) return undefined
+  if (!refund) {
+    return undefined
+  }
 
   if (refund.kind === 'unreadable') {
     return {
