@@ -74,7 +74,6 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.signAndExecute()
     await review.finishButton.click()
-    await allowlist.openPanel(safe.address, 'setup')
     await expect(allowlist.panelStatus, 'The panel does not show the executed setup as processing').toContainText(
       'Processing',
     )
@@ -127,6 +126,10 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.sign()
+    await expect(allowlist.panel, 'The panel does not show the setup that the first owner signed').toContainText(
+      '1 of 2 signatures',
+    )
+    await allowlist.closePanel()
     await expect(
       allowlist.changeRows(safe.address),
       'The Policies page does not list the setup that the first owner signed',
@@ -198,6 +201,10 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.signAndExecute()
     await review.finishButton.click()
+    await expect(allowlist.panelStatus, 'The panel does not show the executed request as processing').toContainText(
+      'Processing',
+    )
+    await allowlist.closePanel()
     await expect(
       allowlist.changeRows(safe.address),
       'The Policies page does not show the executed request as processing',
@@ -229,6 +236,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     // CGW's clock is behind the mined block, so it never lists this fully signed apply as queued
     await review.signAndExecute()
     await review.finishButton.click()
+    await allowlist.openPanel(safe.address, 'edit')
 
     await expect.poll(() => readConfigurationRequest(env, request)).toBe(0)
     expect(await readUsdcPermission(env, safe.address, added)).toBe(RECIPIENT_PERMISSION.ALWAYS)
@@ -275,6 +283,10 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.showRules()
     await expect(allowlist.rules.first()).toContainText('Rule 1 of')
     await review.sign()
+    await expect(allowlist.panel, 'The panel does not show the edit that the first owner signed').toContainText(
+      '1 of 2 signatures',
+    )
+    await allowlist.closePanel()
     await expect(
       allowlist.changeRows(safe.address),
       'The Policies page does not list the edit that the first owner signed',
@@ -435,6 +447,12 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await review.signAndExecute()
     await review.finishButton.click()
     await expect(
+      allowlist.panelStatus,
+      'The panel does not show the executed removal request as processing',
+    ).toContainText('Processing')
+    await allowlist.closePanel()
+    await allowlist.openPanel(safe.address)
+    await expect(
       allowlist.disabledPanelAction,
       'The panel of the rules in force still offers changes while their removal is processed',
     ).toBeVisible()
@@ -468,6 +486,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     // CGW's clock is behind the mined block, so it never lists this fully signed apply as queued
     await review.signAndExecute()
     await review.finishButton.click()
+    await allowlist.openPanel(safe.address, 'removal')
 
     await expect
       .poll(() => readConfigurationRequest(env, removal), { message: 'The guard did not apply the removal' })
@@ -525,6 +544,10 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
+    await expect(allowlist.panelStatus, 'The panel does not show the executed request as processing').toContainText(
+      'Processing',
+    )
+    await allowlist.closePanel()
     await expect(
       allowlist.changeRows(safe.address),
       'The Policies page does not show the executed request as processing',
@@ -569,6 +592,12 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
+    await expect(
+      allowlist.panelStatus,
+      'The panel does not show the executed removal request as processing',
+    ).toContainText('Processing')
+    await allowlist.closePanel()
+    await allowlist.openPanel(safe.address)
     await expect(
       allowlist.disabledPanelAction,
       'The panel of the rules in force still offers changes while their removal is processed',
@@ -624,6 +653,8 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await allowlist.nextButton.click()
     await expect(allowlist.setupCalls).toHaveText(FIRST_SETUP_CALLS)
     await review.sign()
+    await expect(allowlist.panelStatus, 'The panel does not show the signed setup').toContainText('Ready to execute')
+    await allowlist.closePanel()
     await expect(allowlist.changeRows(safe.address), 'The Policies page does not list the signed setup').toContainText(
       'Ready to execute',
     )
