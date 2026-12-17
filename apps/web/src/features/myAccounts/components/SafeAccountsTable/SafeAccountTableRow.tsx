@@ -343,6 +343,32 @@ const RowCell = ({
   )
 }
 
+/** Returns the row's ref: it loads the row's overviews once visible and forwards the element to `rowRef`. */
+const useRowRef = (
+  line: AccountLine,
+  onOverviewsLoaded: SafeAccountTableRowProps['onOverviewsLoaded'],
+  rowRef: SafeAccountTableRowProps['rowRef'],
+) => {
+  // A group parent covers its per-chain safes, a single/child its own. Children don't fetch — the
+  // parent already loaded them (enabled = variant !== 'child').
+  const rowSafes = useMemo<SafeItem[]>(
+    () => (line.variant === 'group' ? (line.networks ?? []) : [line.source as SafeItem]),
+    [line],
+  )
+  const observerRef = useRowOverviews(rowSafes, line.variant !== 'child', onOverviewsLoaded)
+  // Compose the visibility observer ref (an object ref) with the drag-and-drop callback ref
+  // (only set in reorder mode) — replaces MUI's useForkRef.
+  return useCallback(
+    (element: HTMLTableRowElement | null) => {
+      observerRef.current = element
+      if (typeof rowRef === 'function') {
+        rowRef(element)
+      }
+    },
+    [observerRef, rowRef],
+  )
+}
+
 const SafeAccountTableRow = ({
   line,
   columns,
@@ -366,25 +392,7 @@ const SafeAccountTableRow = ({
   const router = useRouter()
   const handleSelectToggle = onSelectToggle ? (next: boolean) => onSelectToggle(line, next) : undefined
   const handleToggle = onToggle ? () => onToggle(line) : undefined
-
-  // A group parent covers its per-chain safes, a single/child its own. Children don't fetch — the
-  // parent already loaded them (enabled = variant !== 'child').
-  const rowSafes = useMemo<SafeItem[]>(
-    () => (line.variant === 'group' ? (line.networks ?? []) : [line.source as SafeItem]),
-    [line],
-  )
-  const observerRef = useRowOverviews(rowSafes, line.variant !== 'child', onOverviewsLoaded)
-  // Compose the visibility observer ref (an object ref) with the drag-and-drop callback ref
-  // (only set in reorder mode) — replaces MUI's useForkRef.
-  const setRowRef = useCallback(
-    (element: HTMLTableRowElement | null) => {
-      observerRef.current = element
-      if (typeof rowRef === 'function') {
-        rowRef(element)
-      }
-    },
-    [observerRef, rowRef],
-  )
+  const setRowRef = useRowRef(line, onOverviewsLoaded, rowRef)
 
   // In selection mode a leaf row is one big checkbox — clicking anywhere on it toggles selection
   // (except affordances that stop propagation: the checkbox, actions, copy and explorer link).
