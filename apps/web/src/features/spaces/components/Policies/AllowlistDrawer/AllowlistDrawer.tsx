@@ -86,7 +86,7 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   onRemove?: () => void
   /** Takes the guard off once the removal is applied. */
   onRemoveGuard?: () => void
-  /** Drops an expired first setup. */
+  /** Drops an expired request. */
   onDiscard?: () => void
   /** The Safe's threshold and owner count, which the ready-to-apply banner names. */
   signatures?: ApplyBannerDetails['signatures']

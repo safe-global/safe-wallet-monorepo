@@ -771,7 +771,7 @@ describe('AllowlistDrawer', () => {
       expect(screen.queryByText('Upgrade to Business to apply or cancel this change.')).not.toBeInTheDocument()
     })
 
-    it('reports an expired request in red with the edit and expired tags, and offers no action that removes it', () => {
+    it('reports an expired request in red with the edit and expired tags, and offers only to discard it', () => {
       render(<AllowlistDrawer {...SHARED} policy={change('update', -200, -24)} viewer={MOCK_VIEWERS.signer} />)
 
       expect(screen.getByRole('alert')).toHaveTextContent('Your changes expired')
@@ -784,8 +784,9 @@ describe('AllowlistDrawer', () => {
       expect(within(request).getByText('Expired')).toBeInTheDocument()
       expect(screen.getByTestId('policy-change-edit')).toHaveTextContent('Edit')
       expect(screen.getByTestId('policy-status-edit-expired')).toHaveTextContent('Expired')
-      expect(screen.queryByText('To make these changes, edit the allowlist again.')).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /Discard|Apply|Review|Reject|Cancel/ })).not.toBeInTheDocument()
+      expect(screen.getByText('To change the rules, edit the allowlist again.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Discard' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Apply|Review|Reject|Cancel/ })).not.toBeInTheDocument()
     })
 
     it('should, when the apply of an expired request is still queued, let a signer reject it', async () => {
@@ -1258,7 +1259,7 @@ describe('AllowlistDrawer', () => {
       )
     })
 
-    it('should offer neither Discard nor a cancel, when the requested change expired', () => {
+    it('should offer no cancel, when the requested change expired', () => {
       render(
         <AllowlistDrawer
           {...SHARED}
@@ -1269,7 +1270,6 @@ describe('AllowlistDrawer', () => {
       )
 
       expect(screen.getByTestId('policy-status-edit-expired')).toHaveTextContent('Expired')
-      expect(screen.queryByRole('button', { name: 'Discard' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /^Cancel / })).not.toBeInTheDocument()
     })
 
@@ -1847,24 +1847,29 @@ describe('AllowlistDrawer on an expired change', () => {
   const QUEUED_APPLY = { hasQueuedApply: true }
 
   it.each([
-    ['an edit', 'update', 'Your changes expired'],
-    ['a removal', 'remove', 'Your removal expired'],
+    ['an edit', 'update', 'Your changes expired', 'To change the rules, edit the allowlist again.'],
+    ['a removal', 'remove', 'Your removal expired', 'To remove the allowlist, request the removal again.'],
   ] as const)(
-    'should show %s as expired with no action, when nothing of it is left in the queue',
-    (_, operation, title) => {
-      renderChange({
+    'should show %s as expired and let it be discarded, when nothing of it is left in the queue',
+    async (_, operation, title, helper) => {
+      const onDiscard = jest.fn()
+      const { user } = renderChange({
         policy: mockExpiredRequestAllowlist(operation),
         viewer: MOCK_VIEWERS.signer,
         related: { hasQueuedApply: false },
         onReject: jest.fn(),
         onCancel: jest.fn(),
+        onDiscard,
       })
 
       expect(screen.getByRole('alert')).toHaveTextContent(title)
       expect(screen.getByTestId('allowlist-status-tags')).toHaveTextContent('Expired')
-      expect(
-        screen.queryByRole('button', { name: /Discard|Reject|Cancel|Apply|Review|Connect/ }),
-      ).not.toBeInTheDocument()
+      expect(screen.getByText(helper)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Reject|Cancel|Apply|Review|Connect/ })).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Discard' }))
+
+      expect(onDiscard).toHaveBeenCalledTimes(1)
     },
   )
 

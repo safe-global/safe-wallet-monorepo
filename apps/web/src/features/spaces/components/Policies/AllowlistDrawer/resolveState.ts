@@ -20,7 +20,7 @@ import {
   APPLIED_ON_EXECUTION_LINE,
   CHANGE_IN_PROGRESS_HELPER,
   EDIT_CONNECT_HELPER,
-  EXPIRED_SETUP_HELPER,
+  EXPIRED_REQUEST_HELPER,
   LOWER_NONCE_HELPER,
   NOT_A_SIGNER_EDIT_HELPER,
   OUTCOME_TITLE,
@@ -101,7 +101,7 @@ export type ReadyToApplyDrawerState = {
 export type ExpiredRequestDrawerState = {
   kind: 'expired-request'
   operation: AllowlistScheduledChange['operation']
-  /** `discard` drops an expired first setup; `reject` cleans up the apply an expired edit or removal left queued. */
+  /** `discard` drops the expired request; `reject` cleans up the apply an expired edit or removal left queued. */
   action: 'none' | 'discard' | 'reject' | 'connect'
   disabled?: boolean
   helper?: string
@@ -263,10 +263,12 @@ const resolveReadyToApply = (
   }
 }
 
-const resolveExpired = (operation: AllowlistScheduledChange['operation']): ExpiredRequestDrawerState =>
-  operation === 'create'
-    ? { kind: 'expired-request', operation, action: 'discard', helper: EXPIRED_SETUP_HELPER }
-    : { kind: 'expired-request', operation, action: 'none' }
+const resolveExpired = (operation: AllowlistScheduledChange['operation']): ExpiredRequestDrawerState => ({
+  kind: 'expired-request',
+  operation,
+  action: 'discard',
+  helper: EXPIRED_REQUEST_HELPER[operation],
+})
 
 const resolveScheduled = (
   change: AllowlistScheduledChange,

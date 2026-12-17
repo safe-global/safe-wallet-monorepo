@@ -498,7 +498,7 @@ describe('Policies page with delayed allowlist requests', () => {
       )
     })
 
-    it('should, when the change expired, offer no cancel', async () => {
+    it('should, when the change expired, offer no cancel but a discard', async () => {
       serveAllowlistWorkspace(workspace, {
         active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
         pending: [
@@ -514,6 +514,7 @@ describe('Policies page with delayed allowlist requests', () => {
       const drawer = await openRowWithStatus(view, 'Edit', 'Expired')
 
       expect(within(drawer).queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
+      expect(within(drawer).getByRole('button', { name: 'Discard' })).toBeInTheDocument()
     })
   })
 })

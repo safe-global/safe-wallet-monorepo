@@ -311,38 +311,41 @@ describe('AllowlistDetails of an expired change', () => {
   })
 })
 
-describe('AllowlistDetails of an expired first setup', () => {
+describe('AllowlistDetails of an expired request', () => {
   const SPACE_ID = '7'
 
-  it('should, when Discard is clicked, delete its one stored request in CGW', async () => {
-    const policy = withChangeRoot(mockExpiredRequestAllowlist('create'))
-    const deleted = jest.fn()
-    server.use(
-      http.delete(
-        `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests/:root`,
-        ({ params }) => {
-          deleted(params)
-          return new HttpResponse(null, { status: 204 })
-        },
-      ),
-    )
-    const { user } = renderWithUserEvent(
-      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
-        <AllowlistDetails policy={policy} policies={[]} onClose={jest.fn()} />
-      </TxModalContext.Provider>,
-      { routerProps: { query: { spaceId: SPACE_ID } } },
-    )
+  it.each(['create', 'update', 'remove'] as const)(
+    'should, when Discard is clicked on an expired %s, delete its one stored request in CGW',
+    async (operation) => {
+      const policy = withChangeRoot(mockExpiredRequestAllowlist(operation))
+      const deleted = jest.fn()
+      server.use(
+        http.delete(
+          `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests/:root`,
+          ({ params }) => {
+            deleted(params)
+            return new HttpResponse(null, { status: 204 })
+          },
+        ),
+      )
+      const { user } = renderWithUserEvent(
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
+          <AllowlistDetails policy={policy} policies={[]} onClose={jest.fn()} />
+        </TxModalContext.Provider>,
+        { routerProps: { query: { spaceId: SPACE_ID } } },
+      )
 
-    await user.click(screen.getByRole('button', { name: 'Discard' }))
+      await user.click(screen.getByRole('button', { name: 'Discard' }))
 
-    await waitFor(() =>
-      expect(deleted).toHaveBeenCalledWith({
-        spaceId: SPACE_ID,
-        chainId: policy.safe.chainId,
-        safeAddress: policy.safe.address,
-        root: policy.scheduledChange?.root,
-      }),
-    )
-    expect(deleted).toHaveBeenCalledTimes(1)
-  })
+      await waitFor(() =>
+        expect(deleted).toHaveBeenCalledWith({
+          spaceId: SPACE_ID,
+          chainId: policy.safe.chainId,
+          safeAddress: policy.safe.address,
+          root: policy.scheduledChange?.root,
+        }),
+      )
+      expect(deleted).toHaveBeenCalledTimes(1)
+    },
+  )
 })
