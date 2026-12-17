@@ -3,8 +3,7 @@ import type {
   PendingPolicyOperation,
   Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
-
-type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
+import type { AllowlistRow } from './allowlistStatus'
 
 export type AllowlistCancelRow = PendingAllowlistPolicy & { step: 'cancel' }
 
