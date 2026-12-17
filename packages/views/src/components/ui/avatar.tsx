@@ -32,7 +32,7 @@
  * - 2026-01-29: Updated sizes to match Figma (default=40px, sm=32px, xs=24px)
  */
 
-import * as React from 'react'
+import type * as React from 'react'
 import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar'
 
 import { cn } from '@safe-global/views/utils/cn'

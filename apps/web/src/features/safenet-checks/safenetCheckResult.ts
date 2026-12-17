@@ -61,6 +61,8 @@ export const toSafenetUnavailableReason = (
       ? SafenetUnavailableReason.SIGNATURE_INVALID
       : SafenetUnavailableReason.TIMED_OUT
   }
-  if (publicStatus !== CheckStatus.UNAVAILABLE || !unavailableReason) return undefined
+  if (publicStatus !== CheckStatus.UNAVAILABLE || !unavailableReason) {
+    return undefined
+  }
   return READ_REASONS[unavailableReason]
 }

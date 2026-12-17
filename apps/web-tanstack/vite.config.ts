@@ -25,7 +25,9 @@ if (!commitHash) {
 }
 
 const appVersion = process.env.VISUAL_REGRESSION_BUILD === 'true' ? 'vistest' : pkg.version
-if (process.env.VISUAL_REGRESSION_BUILD === 'true') commitHash = 'vistest'
+if (process.env.VISUAL_REGRESSION_BUILD === 'true') {
+  commitHash = 'vistest'
+}
 
 // See decisions.md: env vars are renamed to VITE_* but a transitional shim
 // re-exports them under their original NEXT_PUBLIC_* names so 99 existing

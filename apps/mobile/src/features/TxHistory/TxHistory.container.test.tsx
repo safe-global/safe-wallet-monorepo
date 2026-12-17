@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor, waitForElementToBeRemoved, act } from '@/src/tests/test-utils'
 import { TxHistoryContainer } from './TxHistory.container'
 import { server } from '@/src/tests/server'

@@ -25,7 +25,9 @@ async function sendFromAllowance(
   const sendTokens = new SendTokensPage(page)
   await new HomePage(page).goto(safe)
   await sendTokens.open()
-  if (symbol) await sendTokens.selectToken(symbol)
+  if (symbol) {
+    await sendTokens.selectToken(symbol)
+  }
   await sendTokens.fillTransfer({ recipient, amount })
   await sendTokens.spendingLimitOption.click()
   await sendTokens.nextButton.click()

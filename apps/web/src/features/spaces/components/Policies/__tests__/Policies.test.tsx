@@ -27,6 +27,8 @@ import {
 import {
   asAllowlistChangeRow,
   mockActiveAllowlist,
+  mockAllowlistAwaitingGuardRemoval,
+  mockAllowlistRemovalScheduled,
   mockBlockedSpendingLimit,
   mockPendingAllowlist,
 } from '../../../public/utils/allowlistPolicies'
@@ -61,8 +63,12 @@ const mockSetHasSeenAllowlistIntro = jest.fn()
 jest.mock('@/services/local-storage/useLocalStorage', () => ({
   __esModule: true,
   default: jest.fn((key: string) => {
-    if (key === 'proposerIntroSeen') return [mockHasSeenProposerIntro, mockSetHasSeenProposerIntro]
-    if (key === 'recipientAllowlistIntroSeen') return [mockHasSeenAllowlistIntro, mockSetHasSeenAllowlistIntro]
+    if (key === 'proposerIntroSeen') {
+      return [mockHasSeenProposerIntro, mockSetHasSeenProposerIntro]
+    }
+    if (key === 'recipientAllowlistIntroSeen') {
+      return [mockHasSeenAllowlistIntro, mockSetHasSeenAllowlistIntro]
+    }
     return [mockHasSeenSpendingLimitIntro, mockSetHasSeenSpendingLimitIntro]
   }),
 }))
@@ -723,6 +729,21 @@ describe('Policies', () => {
       rerender(<Policies policies={[live]} />)
 
       expect(screen.getByText('The transaction was deleted.')).toBeInTheDocument()
+    })
+
+    it('should, when CGW drops the applied removal before the rules in force, show the guard removal in its panel', () => {
+      const live = { ...mockActiveAllowlist(), id: toAllowlistId(mockActiveAllowlist().safe) }
+      const removal = asAllowlistChangeRow(live, mockAllowlistRemovalScheduled())
+      const guardRemoval = asAllowlistChangeRow(live, mockAllowlistAwaitingGuardRemoval())
+      const { rerender } = render(<Policies policies={[live, removal]} />)
+      fireEvent.click(screen.getByRole('button', { name: /^Open Allowlist removal/ }))
+
+      rerender(<Policies policies={[live]} />)
+      rerender(<Policies policies={[guardRemoval]} />)
+
+      expect(
+        within(screen.getByRole('dialog', { name: 'Allowlist' })).getByTestId('allowlist-status-tags'),
+      ).toHaveTextContent(/Guard removal/)
     })
 
     it('should hold one open panel at a time, so a second row replaces the first', () => {

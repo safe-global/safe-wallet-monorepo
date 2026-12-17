@@ -10,7 +10,7 @@ describe('PendingTransactions', () => {
     const user = userEvent.setup()
     const mockedFn = jest.fn()
 
-    const { getByText } = render(<PendingTransactions number={'2'} onPress={mockedFn} />)
+    const { getByText } = render(<PendingTransactions number="2" onPress={mockedFn} />)
 
     expect(getByText('2')).toBeTruthy()
 
@@ -20,7 +20,7 @@ describe('PendingTransactions', () => {
   })
 
   it('should render the pending transactions in fullWidth layout', () => {
-    const container = render(<PendingTransactions number={'2'} fullWidth onPress={jest.fn()} />)
+    const container = render(<PendingTransactions number="2" fullWidth onPress={jest.fn()} />)
 
     expect(container).toMatchSnapshot()
   })

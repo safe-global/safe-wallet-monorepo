@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, act, waitFor } from '@/src/tests/test-utils'
 import { ImportSigner } from './ImportSigner.container'
 import { inputTheme } from '@/src/components/SafeInput/theme'

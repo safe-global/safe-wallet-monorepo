@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { useRouter } from 'expo-router'
 
 import { QrCameraView } from '@/src/features/ImportReadOnly/components/ScanQrAccountView'

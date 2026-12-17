@@ -32,11 +32,15 @@ test.describe('Zerion portfolio', { tag: '@e2e' }, () => {
 
     await assets.setShowAllTokens(false)
     await expect(assets.tokenRows).toHaveCount(portfolio.length)
-    for (const symbol of portfolio) await expect(assets.rowForSymbol(symbol)).toBeVisible()
+    for (const symbol of portfolio) {
+      await expect(assets.rowForSymbol(symbol)).toBeVisible()
+    }
 
     await assets.setShowAllTokens(true)
     await expect(assets.tokenRows).toHaveCount(onChain.length)
-    for (const symbol of zerionOnly) await expect(assets.rowForSymbol(symbol)).toHaveCount(0)
+    for (const symbol of zerionOnly) {
+      await expect(assets.rowForSymbol(symbol)).toHaveCount(0)
+    }
   })
 
   test('should show the positions that Zerion reports on the dashboard', async ({ safePage, safes }) => {
@@ -50,7 +54,9 @@ test.describe('Zerion portfolio', { tag: '@e2e' }, () => {
     const home = new HomePage(safePage)
     await home.goto(safes.portfolio)
 
-    for (const app of apps) await expect(home.positionsWidget).toContainText(app)
+    for (const app of apps) {
+      await expect(home.positionsWidget).toContainText(app)
+    }
   })
 
   test('should show the Zerion portfolio summary on Home and the Zerion token total on Assets', async ({

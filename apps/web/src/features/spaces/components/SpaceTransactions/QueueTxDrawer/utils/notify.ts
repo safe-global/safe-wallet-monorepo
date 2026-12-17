@@ -14,9 +14,13 @@ export const getNotify = (args: {
   link: string
 }): QueueTxNotify | undefined => {
   const member = args.members.find(({ user }) => !!user.address && sameAddress(user.address, args.address))
-  if (!member) return undefined
+  if (!member) {
+    return undefined
+  }
   const name = getMemberDisplayName(member)
-  if (!member.user.email) return { reason: `${name} has no email in this Workspace, so we can't notify them.` }
+  if (!member.user.email) {
+    return { reason: `${name} has no email in this Workspace, so we can't notify them.` }
+  }
   const subject = `Your signature is needed: ${args.title}`
   const body = `Hi ${name},\n\nThis transaction needs your signature:\n${args.link}`
   return {

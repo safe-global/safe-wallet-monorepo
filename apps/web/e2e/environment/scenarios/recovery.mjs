@@ -20,8 +20,9 @@ export async function enableRecovery(env, context, recoverer, { cooldown = COOLD
     Number(context.chainId),
     Date.now().toString(),
   )
-  if ((await context.provider.getCode(deployment.to)) === '0x')
+  if ((await context.provider.getCode(deployment.to)) === '0x') {
     throw new Error('Zodiac factory is missing from the fork')
+  }
   const delayModifier = getModuleInstance(KnownContracts.DELAY, expectedModuleAddress, context.provider)
   const enable = await context.safe.createEnableModuleTx(expectedModuleAddress)
   const transaction = await context.safe.createTransaction({

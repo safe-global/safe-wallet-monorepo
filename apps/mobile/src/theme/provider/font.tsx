@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react'
+import type React from 'react'
+import { useEffect } from 'react'
 import { useFonts } from 'expo-font'
 import DmSansSemiBold from '@tamagui/font-dm-sans/fonts/static/DMSans-SemiBold.ttf'
 import DmSansRegular from '@tamagui/font-dm-sans/fonts/static/DMSans-Regular.ttf'

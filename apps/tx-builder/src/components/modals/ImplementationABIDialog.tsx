@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import Box from '@mui/material/Box'
 import styled from 'styled-components'
 import Text from '../Text'

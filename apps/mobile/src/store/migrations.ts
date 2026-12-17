@@ -1,5 +1,6 @@
-import { createMigrate, MigrationManifest } from 'redux-persist'
-import { PersistedState } from 'redux-persist/es/types'
+import type { MigrationManifest } from 'redux-persist'
+import { createMigrate } from 'redux-persist'
+import type { PersistedState } from 'redux-persist/es/types'
 
 // Types representing the persisted shape at migration time
 interface PersistedContact {

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
 import useElementHeight from '../hooks/useElementHeight/useElementHeight'
-import { ProposedTransaction } from '../typings/models'
+import type { ProposedTransaction } from '../typings/models'
 import { weiToEther } from '../utils'
 import EthHashInfo from './ETHHashInfo'
 import Text from './Text'

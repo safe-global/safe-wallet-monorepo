@@ -1,8 +1,7 @@
-import React from 'react'
 import { ListTable } from '../../../ListTable'
 import { YStack, XStack } from 'tamagui'
 import { TransactionHeader } from '../../../TransactionHeader'
-import {
+import type {
   MultisigExecutionDetails,
   NativeStakingWithdrawTransactionInfo,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

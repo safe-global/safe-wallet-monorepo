@@ -1,6 +1,6 @@
 import { Text, View } from 'tamagui'
 import { Tabs } from 'react-native-collapsible-tab-view'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Container } from '@/src/components/Container'
 import { CopyButton } from '@/src/components/CopyButton'
 import useSafeTx from '@/src/hooks/useSafeTx'

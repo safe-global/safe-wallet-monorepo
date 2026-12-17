@@ -1,5 +1,5 @@
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { SafeInfo } from '../types/address'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SafeInfo } from '../types/address'
 import type { RemoteMessage } from '@react-native-firebase/messaging'
 import { Dimensions } from 'react-native'
 

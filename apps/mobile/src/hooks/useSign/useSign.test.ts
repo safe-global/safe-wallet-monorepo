@@ -1,6 +1,7 @@
 import { act, renderHook } from '@/src/tests/test-utils'
 import { useSign, storePrivateKey, getPrivateKey, createMnemonicAccount } from './useSign'
-import { HDNodeWallet, Wallet } from 'ethers'
+import type { HDNodeWallet } from 'ethers'
+import { Wallet } from 'ethers'
 import { keyStorageService, walletService } from '@/src/services/key-storage'
 
 jest.mock('@/src/services/key-storage', () => ({

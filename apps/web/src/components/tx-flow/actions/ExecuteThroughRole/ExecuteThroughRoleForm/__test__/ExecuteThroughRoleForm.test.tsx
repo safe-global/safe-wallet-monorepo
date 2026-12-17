@@ -315,7 +315,7 @@ describe('ExecuteThroughRoleForm', () => {
           ? [
               expect.objectContaining({
                 variant: 'warning',
-                message: 'The Workspace note was not saved: a transaction executed through a role is not proposed.',
+                message: 'The transaction note was not saved: a transaction executed through a role is not proposed.',
               }),
             ]
           : [],

@@ -15,7 +15,11 @@ export const useIsBehindLowerNonce = (
     { pollingInterval: POLLING_INTERVAL, skipPollingIfUnfocused: true, refetchOnMountOrArgChange: true },
   )
 
-  if (!isExecutable) return false
-  if (currentData) return nonce > currentData.currentNonce
+  if (!isExecutable) {
+    return false
+  }
+  if (currentData) {
+    return nonce > currentData.currentNonce
+  }
   return isError ? 'failed' : 'loading'
 }

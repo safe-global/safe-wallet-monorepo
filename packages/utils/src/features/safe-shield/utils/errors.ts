@@ -1,4 +1,5 @@
-import { AnalysisResult, CommonSharedStatus, Severity } from '../types'
+import type { AnalysisResult } from '../types'
+import { CommonSharedStatus, Severity } from '../types'
 
 export enum ErrorType {
   RECIPIENT = 'recipient',

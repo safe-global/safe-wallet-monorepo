@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useAppSelector } from '../store/hooks'
-import { RootState } from '../store'
+import type { RootState } from '../store'
 import { selectSigners } from '../store/signersSlice'
 import { selectSafeInfo } from '../store/safesSlice'
 import { getAccountType } from '@/src/utils/notifications/accountType'

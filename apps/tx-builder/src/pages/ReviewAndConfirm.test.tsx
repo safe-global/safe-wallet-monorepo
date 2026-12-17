@@ -4,7 +4,7 @@ import { screen, waitFor } from '../test-utils'
 import { SET_ADDRESS_METHOD, TEST_CONTRACT, buildBatchFile, renderApp, uploadJson } from '../test/app'
 import { SAFE_INFO, fakeSdk } from '../test/sdk'
 import { SIMULATION_URL, serveAbi, server } from '../test/server'
-import { TenderlySimulatePayload } from '../lib/simulation/types'
+import type { TenderlySimulatePayload } from '../lib/simulation/types'
 
 jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)
 

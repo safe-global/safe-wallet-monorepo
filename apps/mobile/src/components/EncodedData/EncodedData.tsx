@@ -1,4 +1,4 @@
-import React, { useReducer } from 'react'
+import { useReducer } from 'react'
 import { Text } from 'tamagui'
 import { TouchableOpacity } from 'react-native'
 

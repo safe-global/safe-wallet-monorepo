@@ -60,7 +60,9 @@ export const useUrlSafeTxFlow = (onFlowOpen?: () => void): ScopedTxFlowOpener =>
   const openFlow = useCallback<ScopedTxFlowOpener>(
     (target, ...args) => {
       const shortName = getEip3770ShortName(target.chainId)
-      if (!shortName) return
+      if (!shortName) {
+        return
+      }
       setPending({ target, args })
       void setUrlSafe(shortName, target.safeAddress)
     },
@@ -69,7 +71,9 @@ export const useUrlSafeTxFlow = (onFlowOpen?: () => void): ScopedTxFlowOpener =>
 
   const failToOpen = useCallback(
     (error?: unknown) => {
-      if (error) logError(Errors._600, error)
+      if (error) {
+        logError(Errors._600, error)
+      }
       setPending(undefined)
       void setUrlSafe(undefined)
       dispatch(
@@ -84,7 +88,9 @@ export const useUrlSafeTxFlow = (onFlowOpen?: () => void): ScopedTxFlowOpener =>
   )
 
   useEffect(() => {
-    if (!pending) return
+    if (!pending) {
+      return
+    }
     const timeout = setTimeout(failToOpen, LOAD_TIMEOUT_MS)
     return () => clearTimeout(timeout)
   }, [pending, failToOpen])
@@ -96,14 +102,20 @@ export const useUrlSafeTxFlow = (onFlowOpen?: () => void): ScopedTxFlowOpener =>
     sameAddress(safe.address.value, pending.target.safeAddress)
 
   useEffect(() => {
-    if (!pending || !sdk || !isTargetLoaded) return
+    if (!pending || !sdk || !isTargetLoaded) {
+      return
+    }
     let cancelled = false
 
     // The SDK can still be the previous Safe's for a render after the Safe info switches
     Promise.all([sdk.getAddress(), sdk.getChainId()])
       .then(([address, chainId]) => {
-        if (cancelled) return
-        if (!sameAddress(address, pending.target.safeAddress) || chainId.toString() !== pending.target.chainId) return
+        if (cancelled) {
+          return
+        }
+        if (!sameAddress(address, pending.target.safeAddress) || chainId.toString() !== pending.target.chainId) {
+          return
+        }
 
         setPending(undefined)
         ownsUrlSafe.current = true
@@ -111,7 +123,9 @@ export const useUrlSafeTxFlow = (onFlowOpen?: () => void): ScopedTxFlowOpener =>
         setTxFlow(...pending.args)
       })
       .catch((error) => {
-        if (!cancelled) failToOpen(error)
+        if (!cancelled) {
+          failToOpen(error)
+        }
       })
 
     return () => {
@@ -121,7 +135,9 @@ export const useUrlSafeTxFlow = (onFlowOpen?: () => void): ScopedTxFlowOpener =>
 
   // A flow can end without its onClose (e.g. after a success screen), so clear the URL Safe once no flow is open
   useEffect(() => {
-    if (openTxFlow || pending || !ownsUrlSafe.current) return
+    if (openTxFlow || pending || !ownsUrlSafe.current) {
+      return
+    }
     ownsUrlSafe.current = false
     void setUrlSafe(undefined)
   }, [openTxFlow, pending, setUrlSafe])

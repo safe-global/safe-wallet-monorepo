@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction, nanoid } from '@reduxjs/toolkit'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 
 export interface Toast {
   id: string

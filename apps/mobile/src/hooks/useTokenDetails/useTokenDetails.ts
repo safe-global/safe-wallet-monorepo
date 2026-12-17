@@ -1,7 +1,7 @@
 import { selectActiveChainCurrency } from '@/src/store/chains'
 import { useAppSelector } from '@/src/store/hooks'
 import { isERC20Transfer, isERC721Transfer, isNativeTokenTransfer } from '@/src/utils/transaction-guards'
-import { TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { ellipsis } from '@safe-global/utils/utils/formatters'
 
 interface tokenDetails {

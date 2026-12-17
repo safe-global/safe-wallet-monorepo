@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Loader } from '@/src/components/Loader'
 import { Text, View } from 'tamagui'

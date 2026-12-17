@@ -33,6 +33,7 @@ describe('useSafeSponsoredTxs', () => {
     mockUseSpaceSafesGetV1Query.mockReturnValue(holding({ '1': ['0xabc'] }))
     mockUseSpacePlan.mockReturnValue({
       plan: { status: 'active' },
+      isTrialing: false,
       sponsoredTxs: meter,
       isLoading: false,
       isError: false,
@@ -47,6 +48,7 @@ describe('useSafeSponsoredTxs', () => {
     expect(result.current).toEqual({
       isEnabled: true,
       isPro: true,
+      isTrialing: false,
       meter,
       left: 30,
       spaceId: 'space-1',
@@ -108,6 +110,22 @@ describe('useSafeSponsoredTxs', () => {
     })
   })
 
+  it('flags a trial, which has nothing to sponsor with', () => {
+    mockUseSpacePlan.mockReturnValue({
+      plan: { status: 'trialing' },
+      isTrialing: true,
+      sponsoredTxs: { ...meter, used: 0, quota: 0 },
+      isLoading: false,
+    })
+
+    expect(renderHook(() => useSafeSponsoredTxs()).result.current).toMatchObject({
+      isPro: true,
+      isTrialing: true,
+      left: 0,
+      canSponsor: false,
+    })
+  })
+
   it('is not Pro for a Safe outside any Workspace, or in one without a live plan', () => {
     mockUseSpaceSafesGetV1Query.mockReturnValue(holding({}))
     expect(renderHook(() => useSafeSponsoredTxs()).result.current).toMatchObject({
@@ -135,6 +153,7 @@ describe('useSafeSponsoredTxs', () => {
     expect(result.current).toEqual({
       isEnabled: false,
       isPro: false,
+      isTrialing: false,
       meter: null,
       left: null,
       spaceId: null,

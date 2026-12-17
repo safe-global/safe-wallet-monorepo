@@ -103,7 +103,7 @@ export const getRegisterDevicePayload = async ({
 
   const timestamp = Math.floor(new Date().getTime() / 1000).toString()
 
-  let safeRegistrations: RegisterDeviceDto['safeRegistrations'] = []
+  const safeRegistrations: RegisterDeviceDto['safeRegistrations'] = []
 
   // We cannot `Promise.all` here as Ledger/Trezor return a "busy" error when signing multiple messages at once
   for (const [chainId, safeAddresses] of Object.entries(safesToRegister)) {

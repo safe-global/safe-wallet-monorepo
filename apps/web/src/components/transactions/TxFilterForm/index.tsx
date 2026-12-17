@@ -94,7 +94,9 @@ const useRecipientMatchDefault = (
   // Amount and nonce only work with the "Address called" search, so keep it when either is filled
   const hadRecipientRef = useRef(!!recipient)
   useEffect(() => {
-    if (hadRecipientRef.current === !!recipient) return
+    if (hadRecipientRef.current === !!recipient) {
+      return
+    }
     hadRecipientRef.current = !!recipient
     const hasAmountOrNonce = !!getValues(TxFilterFormFieldNames.AMOUNT) || !!getValues(TxFilterFormFieldNames.NONCE)
     const isTransfers = isAvailable && !!recipient && !hasAmountOrNonce && (chosenTransfersRef.current ?? true)

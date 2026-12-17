@@ -76,7 +76,9 @@ export const getNote = (args: {
   resolveName: ResolveName
 }): QueueTxDrawerModel['note'] => {
   const { tx, chain, execution, resolveName } = args
-  if (!chain || !hasFeature(chain, FEATURES.TX_NOTES) || !tx.note) return undefined
+  if (!chain || !hasFeature(chain, FEATURES.TX_NOTES) || !tx.note) {
+    return undefined
+  }
   return {
     text: tx.note,
     author: getNoteAuthor(execution, resolveName),

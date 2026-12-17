@@ -111,7 +111,9 @@ export const Counterparty = ({
   chainId: string
 }): ReactElement | null => {
   const counterparty = getCounterparty(txInfo)
-  if (!counterparty) return null
+  if (!counterparty) {
+    return null
+  }
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm">
       {/* A plain word in the sentence. Fixed width, the widest being "from", so the names line up whichever it is */}
@@ -163,9 +165,13 @@ const INTERACTIVE = [
 /** A click on the row itself, not on a control in it, nor text being selected */
 const isRowClick = (event: MouseEvent<HTMLElement>): boolean => {
   const { target, currentTarget } = event
-  if (!(target instanceof Element) || !currentTarget.contains(target)) return false
+  if (!(target instanceof Element) || !currentTarget.contains(target)) {
+    return false
+  }
   const control = target.closest(INTERACTIVE)
-  if (control && control !== currentTarget && currentTarget.contains(control)) return false
+  if (control && control !== currentTarget && currentTarget.contains(control)) {
+    return false
+  }
   return !window.getSelection()?.toString()
 }
 
@@ -231,10 +237,14 @@ const SpaceQueueRow = ({
   const openTx = useQueueOpenTx()
   const isActive = useIsRowActive(tx.id)
   const onClick = (event: MouseEvent<HTMLTableRowElement>) => {
-    if (openTx && isRowClick(event)) openTx(tx.id)
+    if (openTx && isRowClick(event)) {
+      openTx(tx.id)
+    }
   }
   const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
-    if (!openTx || event.key !== 'Enter' || event.target !== event.currentTarget) return
+    if (!openTx || event.key !== 'Enter' || event.target !== event.currentTarget) {
+      return
+    }
     event.preventDefault()
     openTx(tx.id)
   }
@@ -243,13 +253,18 @@ const SpaceQueueRow = ({
   const setRowRef = useCallback(
     (element: HTMLTableRowElement | null) => {
       rowRef.current = element
-      if (typeof measureRef === 'function') measureRef(element)
-      else if (measureRef) measureRef.current = element
+      if (typeof measureRef === 'function') {
+        measureRef(element)
+      } else if (measureRef) {
+        measureRef.current = element
+      }
     },
     [measureRef],
   )
   useEffect(() => {
-    if (seq !== undefined && takeFocus()) rowRef.current?.focus({ preventScroll: true })
+    if (seq !== undefined && takeFocus()) {
+      rowRef.current?.focus({ preventScroll: true })
+    }
   }, [seq, takeFocus])
 
   const gauge = executionInfo && (

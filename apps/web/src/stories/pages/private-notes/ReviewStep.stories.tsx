@@ -85,7 +85,7 @@ export const OutsideSigners: Story = {
   play: async ({ canvasElement }) => {
     const { userEvent, within } = await import('storybook/test')
     const canvas = within(canvasElement)
-    await userEvent.type(await canvas.findByLabelText('Workspace note', {}, { timeout: 10000 }), 'INV-2041')
+    await userEvent.type(await canvas.findByLabelText('Transaction note', {}, { timeout: 10000 }), 'INV-2041')
   },
 }
 

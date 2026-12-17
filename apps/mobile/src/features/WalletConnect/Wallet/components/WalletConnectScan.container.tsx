@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { ActivityIndicator } from 'react-native'
 import type { CameraPermissionStatus } from 'react-native-vision-camera'
 import { Text, View, YStack } from 'tamagui'

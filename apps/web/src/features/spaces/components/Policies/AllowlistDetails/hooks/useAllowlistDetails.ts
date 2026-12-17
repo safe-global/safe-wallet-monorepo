@@ -33,12 +33,18 @@ export const useAllowlistDetails = (policy: ActiveAllowlistPolicy, policies: Pol
   const isProposer = useIsWalletProposerOfSafe(policy.safe, { skip: base.viewer.isSigner })
 
   const uncoveredSpendingLimitCount = useMemo(() => {
-    if (policy.spendingLimitsCovered) return undefined
+    if (policy.spendingLimitsCovered) {
+      return undefined
+    }
 
     let count = 0
     for (const other of policies) {
-      if (!isSpendingLimitPolicy(other) || getPolicyStatus(other) !== 'active') continue
-      if (!isSamePolicySafe(other.safe, { chainId, address: safeAddress })) continue
+      if (!isSpendingLimitPolicy(other) || getPolicyStatus(other) !== 'active') {
+        continue
+      }
+      if (!isSamePolicySafe(other.safe, { chainId, address: safeAddress })) {
+        continue
+      }
       count += other.data.spenders.reduce(
         (sum, { isActive, allowances }) => (isActive === false ? sum : sum + allowances.length),
         0,

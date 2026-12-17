@@ -12,10 +12,11 @@
 /** The gateway of the isolated stack. Read at use: `run.mjs` lists the specs before the stack is up. */
 export function cgwBaseUrl(): string {
   const url = process.env.SAFE_CGW_BASE_URL
-  if (!url)
+  if (!url) {
     throw new Error(
       'SAFE_CGW_BASE_URL is not set: run the specs with `yarn workspace @safe-global/web e2e:env playwright`',
     )
+  }
   return url
 }
 

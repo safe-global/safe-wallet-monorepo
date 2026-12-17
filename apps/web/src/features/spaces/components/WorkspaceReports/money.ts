@@ -29,7 +29,9 @@ export const addDecimals = (values: string[]): string | null => {
   let sum = 0n
   for (const value of values) {
     const scaled = toScaled(value)
-    if (scaled === null) return null
+    if (scaled === null) {
+      return null
+    }
     sum += scaled
   }
   return fromScaled(sum)
@@ -43,7 +45,9 @@ export const subtractDecimals = (a: string, b: string): string | null => {
 
 export const decimalSign = (value: string): -1 | 0 | 1 | null => {
   const scaled = toScaled(value)
-  if (scaled === null) return null
+  if (scaled === null) {
+    return null
+  }
   return scaled === 0n ? 0 : scaled > 0n ? 1 : -1
 }
 
@@ -72,7 +76,9 @@ export const formatQuantity = (value: string, signed = false): string =>
 /** "+2.6%" for a change against the value before it; undefined when there was nothing before. */
 export const formatChangePercent = (change: string, current: string): string | undefined => {
   const previous = subtractDecimals(current, change)
-  if (previous === null || decimalSign(previous) === 0) return undefined
+  if (previous === null || decimalSign(previous) === 0) {
+    return undefined
+  }
   // A ratio for display only; the amounts themselves are never summed as numbers
   const ratio = Number(change) / Math.abs(Number(previous))
   return withMinus(PERCENT.format(ratio))

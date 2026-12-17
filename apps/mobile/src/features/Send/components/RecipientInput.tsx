@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { Input, View, Text } from 'tamagui'
 import { Pressable } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'

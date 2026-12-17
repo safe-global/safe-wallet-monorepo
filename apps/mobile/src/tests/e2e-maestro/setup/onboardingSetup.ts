@@ -3,7 +3,7 @@ import type { ImperativeRouter } from 'expo-router'
 import { addSafe } from '@/src/store/safesSlice'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
 import { updatePromptAttempts } from '@/src/store/notificationsSlice'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import {
   mockedActiveAccount,
   mockedActiveSafeInfo,
