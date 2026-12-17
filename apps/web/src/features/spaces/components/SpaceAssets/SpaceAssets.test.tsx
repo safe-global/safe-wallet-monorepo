@@ -284,6 +284,35 @@ describe('SpaceAssets', () => {
       expect(holderRows()[0]).toHaveTextContent('Operations')
     })
 
+    it('shows the full address of a Safe without a name on hover', async () => {
+      givenSpaceSafes(
+        { address: treasury, chainId: '1', name: 'Treasury' },
+        { address: treasury, chainId: '100', name: 'Treasury' },
+        { address: ops, chainId: '1' },
+      )
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.click(screen.getByRole('button', { name: /ETH token/ }))
+
+      const name = within(holderRows()[1]).getByTestId('space-assets-holder-link')
+      expect(name.textContent).toBe(shortenAddress(ops))
+      expect(name).toHaveAttribute('title', ops)
+    })
+
+    it('shows the full name of a Safe on hover', async () => {
+      const longName = faker.lorem.words(12)
+      givenSpaceSafes(
+        { address: treasury, chainId: '1', name: longName },
+        { address: treasury, chainId: '100', name: longName },
+        { address: ops, chainId: '1', name: 'Operations' },
+      )
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.click(screen.getByRole('button', { name: /ETH token/ }))
+
+      expect(within(holderRows()[0]).getByTestId('space-assets-holder-link')).toHaveAttribute('title', longName)
+    })
+
     it('narrows the tokens to the Safe whose address is searched, and opens them', async () => {
       const { user } = renderWithUserEvent(<SpaceAssets />)
 
