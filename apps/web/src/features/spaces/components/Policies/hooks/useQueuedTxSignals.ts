@@ -66,10 +66,14 @@ export const useQueuedTxSignals = (rows: QueuedPolicy[], spaceId: string | null)
   // A transaction proposed after the last poll is missing from the queue too, so only one seen in it can leave it.
   const [seen, setSeen] = useState<SeenInQueue>({ spaceId, txIds: NO_IDS })
   useEffect(() => {
-    if (!queuedTxIds) return
+    if (!queuedTxIds) {
+      return
+    }
     setSeen((current) => {
       const known = current.spaceId === spaceId ? current.txIds : NO_IDS
-      if (current.spaceId === spaceId && [...queuedTxIds].every((txId) => known.has(txId))) return current
+      if (current.spaceId === spaceId && [...queuedTxIds].every((txId) => known.has(txId))) {
+        return current
+      }
       return { spaceId, txIds: new Set([...known, ...queuedTxIds]) }
     })
   }, [queuedTxIds, spaceId])
@@ -90,8 +94,12 @@ export const useQueuedTxSignals = (rows: QueuedPolicy[], spaceId: string | null)
       const details = cachedTxs[index]
       const outcome = details && PENDING_TX_OUTCOME_BY_STATUS[details.txStatus]
 
-      if (executing.has(txId.toLowerCase()) || outcome === 'executed') executed.add(txId)
-      if (outcome === 'failed' || outcome === 'replaced') failed.add(txId)
+      if (executing.has(txId.toLowerCase()) || outcome === 'executed') {
+        executed.add(txId)
+      }
+      if (outcome === 'failed' || outcome === 'replaced') {
+        failed.add(txId)
+      }
       if (details && isMultisigDetailedExecutionInfo(details.detailedExecutionInfo)) {
         confirmations.set(txId, details.detailedExecutionInfo.confirmations.length)
       }

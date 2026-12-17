@@ -61,12 +61,16 @@ const useDrawerSections = (open: boolean, spaceId: string) => {
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
-    if (open) setSectionsState(DEFAULT_SECTIONS)
+    if (open) {
+      setSectionsState(DEFAULT_SECTIONS)
+    }
   }
   // Tracks the mode each press asks for: the state lags while a toggle's transition is pending
   const requestedMode = useRef(DEFAULT_SECTIONS.mode)
   useEffect(() => {
-    if (open) requestedMode.current = DEFAULT_SECTIONS.mode
+    if (open) {
+      requestedMode.current = DEFAULT_SECTIONS.mode
+    }
   }, [open])
   // A transition: opening every section is a large render, and the button should answer at once
   const onToggleSections = useCallback(() => {
@@ -82,7 +86,9 @@ const useDrawerQueue = (spaceId: string, open: boolean) => {
   // Unfiltered and the same cache entry the page polls: conflicts need the whole queue
   const { queue: liveQueue, isError, refetch } = useSpaceQueue(spaceId)
   const [queue, setQueue] = useState(liveQueue)
-  if (open && liveQueue !== queue) setQueue(liveQueue)
+  if (open && liveQueue !== queue) {
+    setQueue(liveQueue)
+  }
   return { queue, isError, refetch }
 }
 
@@ -122,7 +128,9 @@ const useDrawerNavigation = (
   const { index, count, previousId, nextId } = getNavigation(visibleIds, shownId)
   const stepTo = useCallback(
     (txId: string | undefined, direction: 'previous' | 'next') => {
-      if (!txId) return
+      if (!txId) {
+        return
+      }
       trackEvent(SPACE_EVENTS.QUEUE_DRAWER_NAVIGATED, { workspace_id: spaceId, direction })
       openTx(txId)
     },
@@ -147,13 +155,17 @@ const useDrawerNavigation = (
 const useRevealEntry = (open: boolean, entry: QueueTxEntry | undefined, revealRow: QueueDrawerBridge['reveal']) => {
   const reveal = useEffectEvent(() => {
     const nonce = entry && getNonce(entry.item.transaction)
-    if (!entry || nonce === undefined) return
+    if (!entry || nonce === undefined) {
+      return
+    }
     const { safeAddress, chainId, status } = entry
     revealRow({ safeAddress, chainId, nonce, status }, entry.item.transaction.id)
   })
   const entryId = open ? entry?.item.transaction.id : undefined
   useEffect(() => {
-    if (entryId) reveal()
+    if (entryId) {
+      reveal()
+    }
   }, [entryId])
 }
 
@@ -167,8 +179,12 @@ const QueueTxDrawerFallback = ({
   isError: boolean
   onRetry: () => void
 }): ReactElement => {
-  if (hasQueue) return <QueueTxDrawerNotFound />
-  if (isError) return <QueueTxDrawerLoadError onRetry={onRetry} />
+  if (hasQueue) {
+    return <QueueTxDrawerNotFound />
+  }
+  if (isError) {
+    return <QueueTxDrawerLoadError onRetry={onRetry} />
+  }
   return <QueueTxDrawerLoading />
 }
 
@@ -177,7 +193,9 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
   const open = !!txId
   // Kept while the drawer slides out, so it doesn't empty as it closes
   const [shownId, setShownId] = useState(txId)
-  if (txId && txId !== shownId) setShownId(txId)
+  if (txId && txId !== shownId) {
+    setShownId(txId)
+  }
 
   const { sectionsState, onToggleSections } = useDrawerSections(open, spaceId)
   const { queue, isError, refetch } = useDrawerQueue(spaceId, open)
@@ -187,7 +205,9 @@ const SpaceQueueTxDrawer = ({ spaceId, txId, openTx, closeTx }: SpaceQueueTxDraw
 
   const { copied, copy } = useCopyToClipboard(COPIED_TOOLTIP_MS)
   const onCopyLink = useCallback(() => {
-    if (!shownId) return
+    if (!shownId) {
+      return
+    }
     trackEvent(SPACE_EVENTS.QUEUE_DRAWER_LINK_COPIED, { workspace_id: spaceId })
     copy(getDrawerLink(window.location.href, shownId))
   }, [copy, shownId, spaceId])

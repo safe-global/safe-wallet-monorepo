@@ -11,7 +11,9 @@ import { useWorkspaceNoteDraft } from '../../public/hooks/useWorkspaceNoteDraft'
 const WorkspaceNoteField = ({ onChange }: { onChange: (note: string) => void }): ReactElement | null => {
   const accessState = useWorkspaceNoteAccess()
   const { getDraft } = useWorkspaceNoteDraft()
-  if (!accessState) return null
+  if (!accessState) {
+    return null
+  }
 
   return (
     <div className="pt-6">
@@ -32,7 +34,9 @@ export default function TxNoteForm({
   const isWorkspaceNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true
   const { note: workspaceNote } = useWorkspaceNote(txDetails)
 
-  if (!isCreation && !txDetails?.note && !workspaceNote) return null
+  if (!isCreation && !txDetails?.note && !workspaceNote) {
+    return null
+  }
 
   if (!isCreation) {
     return (

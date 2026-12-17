@@ -10,11 +10,19 @@ export const getNestedTxSlot = (
   details: TransactionDetails | undefined,
   detailsFailed: boolean,
 ): ReactElement | undefined => {
-  if (!isNestedConfirmationTxInfo(tx.txInfo) || detailsFailed) return undefined
-  if (!details) return <Skeleton className="h-24 w-full" />
+  if (!isNestedConfirmationTxInfo(tx.txInfo) || detailsFailed) {
+    return undefined
+  }
+  if (!details) {
+    return <Skeleton className="h-24 w-full" />
+  }
   const { txData } = details
   // isConfirmationView only hides the call header: Summary and Transaction data already show the call
-  if (isOnChainConfirmationTxData(txData)) return <OnChainConfirmation data={txData} isConfirmationView />
-  if (isExecTxData(txData)) return <ExecTransaction data={txData} isConfirmationView />
+  if (isOnChainConfirmationTxData(txData)) {
+    return <OnChainConfirmation data={txData} isConfirmationView />
+  }
+  if (isExecTxData(txData)) {
+    return <ExecTransaction data={txData} isConfirmationView />
+  }
   return undefined
 }

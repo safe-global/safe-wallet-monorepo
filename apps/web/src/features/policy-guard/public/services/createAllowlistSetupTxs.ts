@@ -40,7 +40,9 @@ export const createAllowlistSetupTxs = ({
   const installed =
     guardState.status === 'none' ? withFirstSetupDefaults(chainId, safeAddress, configurations) : configurations
   const limitError = getConfigurationLimitError(installed)
-  if (limitError) throw new Error(limitError)
+  if (limitError) {
+    throw new Error(limitError)
+  }
   if (estimateConfigurationGas(installed) > MAX_TRANSACTION_GAS) {
     throw new Error(TRANSACTION_TOO_LARGE_ERROR)
   }
@@ -48,7 +50,9 @@ export const createAllowlistSetupTxs = ({
 
   if (guardState.status === 'none') {
     const tokenCallbackHandler = getTokenCallbackHandlerAddress(chainId)
-    if (!tokenCallbackHandler) throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+    if (!tokenCallbackHandler) {
+      throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+    }
     const fallbackHandler = isTokenCallbackHandler(chainId, currentFallbackHandler) ? undefined : tokenCallbackHandler
     return {
       ...setup,
@@ -59,7 +63,9 @@ export const createAllowlistSetupTxs = ({
 
   const requestTxs = createRequestConfigurationTxs(guardAddress, [setup.root], heldRoots)
   const requests = [setup]
-  if (guardState.status === 'known') return { ...setup, txs: requestTxs, requests }
+  if (guardState.status === 'known') {
+    return { ...setup, txs: requestTxs, requests }
+  }
 
   const setMissingGuard =
     guardState.missingSlot === 'transaction'

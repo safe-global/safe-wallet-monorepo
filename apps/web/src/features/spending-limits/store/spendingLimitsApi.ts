@@ -65,14 +65,20 @@ export const spendingLimitsApi = gatewayApi.injectEndpoints({
   endpoints: (builder) => ({
     getSpendingLimits: builder.query<SpendingLimitState[], SpendingLimitsArgs>({
       async queryFn(args, { getState }) {
-        if (args.moduleAddresses.length === 0) return { data: [] }
+        if (args.moduleAddresses.length === 0) {
+          return { data: [] }
+        }
 
         let provider: JsonRpcProvider | undefined
         try {
           const chain = selectChain(getState() as RootState, args.chainId)
-          if (!chain) throw new Error(`Chain config not found for chain ${args.chainId}`)
+          if (!chain) {
+            throw new Error(`Chain config not found for chain ${args.chainId}`)
+          }
           provider = await getReadOnlyProvider(chain, args.customRpc)
-          if (!provider) throw new Error(`No RPC is configured for chain ${args.chainId}`)
+          if (!provider) {
+            throw new Error(`No RPC is configured for chain ${args.chainId}`)
+          }
           return { data: await readSpendingLimits(provider, chain, args) }
         } catch (error) {
           logError(Errors._609, error, getRpcErrorContext(provider))

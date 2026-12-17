@@ -3,7 +3,9 @@ import type { GuardCheckTransaction } from '@safe-global/utils/services/policy-g
 
 /** A built transaction as the one call the guard sees; a batch stays one DELEGATECALL to MultiSend. */
 export const toGuardCheckCalls = (safeTx: SafeTransaction | undefined): GuardCheckTransaction[] | undefined => {
-  if (!safeTx) return undefined
+  if (!safeTx) {
+    return undefined
+  }
 
   const {
     to,

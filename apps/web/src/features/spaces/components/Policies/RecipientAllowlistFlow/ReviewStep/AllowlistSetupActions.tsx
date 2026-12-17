@@ -64,8 +64,12 @@ const nameSetterParam = (
   getAddressInfo: (address: string) => AllowlistAddressInfo,
 ): AllowlistAddressInfo['name'] => {
   // Removing the guard sets the slot to the zero address, which isn't the guard
-  if (sameAddress(value, ZERO_ADDRESS)) return undefined
-  if (name !== 'handler') return isPolicyGuardOnChain(chainId, value) ? POLICY_GUARD_NAME : getAddressInfo(value).name
+  if (sameAddress(value, ZERO_ADDRESS)) {
+    return undefined
+  }
+  if (name !== 'handler') {
+    return isPolicyGuardOnChain(chainId, value) ? POLICY_GUARD_NAME : getAddressInfo(value).name
+  }
   return isTokenCallbackHandler(chainId, value) ? TOKEN_CALLBACK_HANDLER_NAME : getAddressInfo(value).name
 }
 

@@ -42,7 +42,7 @@ const ProMarker = ({ upgradeHref, onUpgradeClick }: UpgradeProps): ReactElement 
 
 const Title = ({ upgrade }: { upgrade?: UpgradeProps }): ReactElement => (
   <TxSectionTitle>
-    Workspace note
+    Transaction note
     {upgrade && <ProMarker {...upgrade} />}
   </TxSectionTitle>
 )
@@ -59,7 +59,7 @@ const LOCKED: Record<Exclude<WorkspaceNoteFieldAccess, 'ready'>, LockedCopy> = {
   // The Safe page asks a signed-out user to sign in to the Workspace of its URL
   signedOut: {
     testId: 'tx-note-signed-out',
-    line: 'Sign in to add a Workspace note',
+    line: 'Sign in to add a transaction note',
     help: ({ workspaceName }) => `Only members of ${workspaceName} can write and read its notes.`,
     pro: false,
   },
@@ -83,7 +83,7 @@ const LockedField = ({ copy, ...props }: { copy: LockedCopy } & LockedProps): Re
   <div className="flex flex-col gap-2">
     <Title upgrade={copy.pro ? props : undefined} />
     <InputGroup data-testid={copy.testId} inputSize="hero">
-      <InputGroupInput disabled aria-label="Workspace note" aria-describedby="tx-note-help" placeholder={copy.line} />
+      <InputGroupInput disabled aria-label="Transaction note" aria-describedby="tx-note-help" placeholder={copy.line} />
     </InputGroup>
     <Typography id="tx-note-help" data-testid="tx-note-alert" variant="paragraph-small" color="muted">
       {copy.help(props)}
@@ -128,7 +128,7 @@ const WorkspaceNoteField = ({
           <InputGroupTextarea
             name={name}
             id="tx-note-input"
-            aria-label="Workspace note"
+            aria-label="Transaction note"
             aria-describedby="tx-note-help"
             placeholder="Optional. For example an invoice number, or who approved this."
             rows={1}

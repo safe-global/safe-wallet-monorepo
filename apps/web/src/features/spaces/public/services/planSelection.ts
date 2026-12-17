@@ -21,7 +21,9 @@ export const trackPlanSelectionStarted = (props: Props): void => {
 export const takePlansEntry = (): Props => {
   const entry = pendingEntry.get()
   pendingEntry.remove()
-  if (entry && Date.now() - entry.startedAt < PLANS_ENTRY_TTL_MS) return entry.props
+  if (entry && Date.now() - entry.startedAt < PLANS_ENTRY_TTL_MS) {
+    return entry.props
+  }
   const direct = { [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.DIRECT }
   trackEvent(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, direct)
   return direct

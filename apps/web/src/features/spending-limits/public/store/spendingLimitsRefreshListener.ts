@@ -12,7 +12,9 @@ const selectSafeHistoryVersion = (state: RootState) => {
 export const spendingLimitsRefreshListener = (listenerMiddleware: typeof listenerMiddlewareInstance) => {
   listenerMiddleware.startListening({
     predicate: (action, currentState, originalState) => {
-      if (!safeInfoSlice.actions.set.match(action)) return false
+      if (!safeInfoSlice.actions.set.match(action)) {
+        return false
+      }
       const current = selectSafeHistoryVersion(currentState)
       const previous = selectSafeHistoryVersion(originalState)
       return (
@@ -25,7 +27,9 @@ export const spendingLimitsRefreshListener = (listenerMiddleware: typeof listene
     },
     effect: (_action, listenerApi) => {
       const safe = selectSafeHistoryVersion(listenerApi.getState())
-      if (!safe) return
+      if (!safe) {
+        return
+      }
       const id = makeSpendingLimitsTag(safe.chainId, safe.safeAddress)
       listenerApi.dispatch(gatewayApi.util.invalidateTags([{ type: 'SpendingLimits', id }]))
     },

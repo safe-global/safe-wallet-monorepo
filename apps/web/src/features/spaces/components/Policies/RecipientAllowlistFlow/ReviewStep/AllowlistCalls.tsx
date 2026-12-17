@@ -35,7 +35,9 @@ const AllowlistCalls = ({
     [requestedConfigurations],
   )
 
-  if (!chainId || !safeAddress || !calls || !isAllowlistEnabled) return null
+  if (!chainId || !safeAddress || !calls || !isAllowlistEnabled) {
+    return null
+  }
 
   const isRootMismatch = !!requestedConfigurations && isRequestedRootMismatch(chainId, calls, requestedConfigurations)
 

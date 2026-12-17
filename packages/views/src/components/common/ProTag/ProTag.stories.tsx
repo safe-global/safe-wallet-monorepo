@@ -28,7 +28,7 @@ export const OpenOnHover: Story = {
 export const AfterALabel: Story = {
   render: (args) => (
     <span className="flex items-center gap-2 text-sm font-semibold">
-      Workspace note
+      Transaction note
       <ProTag {...args} />
     </span>
   ),

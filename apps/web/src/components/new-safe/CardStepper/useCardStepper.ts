@@ -47,13 +47,17 @@ export const useCardStepper = <TData>({
 
   const handleNext = () => {
     setActiveStep((prevActiveStep) => prevActiveStep + 1)
-    if (setWidgetStep) setWidgetStep((prevActiveStep) => prevActiveStep + 1)
+    if (setWidgetStep) {
+      setWidgetStep((prevActiveStep) => prevActiveStep + 1)
+    }
     trackEvent({ category: eventCategory, action: lastStep ? 'Submit' : 'Next', label: activeStep })
   }
 
   const handleBack = (data?: Partial<TData>) => {
     setActiveStep((prevActiveStep) => prevActiveStep - 1)
-    if (setWidgetStep) setWidgetStep((prevActiveStep) => prevActiveStep - 1)
+    if (setWidgetStep) {
+      setWidgetStep((prevActiveStep) => prevActiveStep - 1)
+    }
     trackEvent({ category: eventCategory, action: firstStep ? 'Cancel' : 'Back', label: activeStep })
 
     if (data) {
@@ -63,7 +67,9 @@ export const useCardStepper = <TData>({
 
   const setStep = (step: number) => {
     setActiveStep(step)
-    if (setWidgetStep) setWidgetStep(step)
+    if (setWidgetStep) {
+      setWidgetStep(step)
+    }
   }
 
   const firstStep = activeStep === 0

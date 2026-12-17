@@ -83,8 +83,9 @@ const routerStub = (overrides: Pick<NextRouter, 'query' | 'push' | 'replace'>): 
 const NextLikeRouter = ({ children }: { children: ReactNode }) => {
   const [query, setQuery] = useState<NextRouter['query']>({ spaceId: '1' })
   const navigate: NextRouter['push'] = (url) => {
-    if (typeof url === 'object' && url.query && typeof url.query === 'object')
+    if (typeof url === 'object' && url.query && typeof url.query === 'object') {
       setQuery(url.query as NextRouter['query'])
+    }
     return Promise.resolve(true)
   }
   const router = routerStub({ query, push: navigate, replace: navigate })

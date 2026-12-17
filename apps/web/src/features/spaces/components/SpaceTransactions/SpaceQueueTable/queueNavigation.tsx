@@ -68,7 +68,9 @@ export const createHighlightStore = () => {
       notify()
       timers = [
         setTimeout(() => {
-          if (state) state = { ...state, phase: 'fading' }
+          if (state) {
+            state = { ...state, phase: 'fading' }
+          }
           notify()
         }, HIGHLIGHT_MS),
         setTimeout(() => {
@@ -82,7 +84,9 @@ export const createHighlightStore = () => {
     getSeq: (txId: string): number | undefined => (state?.txId === txId ? state.seq : undefined),
     /** True once, for the highlighted row: it takes the focus when it mounts or is highlighted */
     takeFocus: (txId: string): boolean => {
-      if (state?.txId !== txId || !state.focus) return false
+      if (state?.txId !== txId || !state.focus) {
+        return false
+      }
       state = { ...state, focus: false }
       return true
     },
@@ -104,7 +108,9 @@ export const createActiveStore = () => {
   const listeners = new Set<() => void>()
   return {
     set: (txId: string | undefined) => {
-      if (txId === activeId) return
+      if (txId === activeId) {
+        return
+      }
       activeId = txId
       listeners.forEach((listener) => listener())
     },
@@ -145,13 +151,18 @@ export const createQueueDrawerBridge = () => {
     setOpener: (next: (txId: string) => void) => {
       opener = next
       return () => {
-        if (opener === next) opener = undefined
+        if (opener === next) {
+          opener = undefined
+        }
       }
     },
     /** Scrolls the table to a row without highlighting it, or once the table is there */
     reveal: (target: QueueTarget, txId: string) => {
-      if (revealer) revealer(target, txId)
-      else pendingReveal = [target, txId]
+      if (revealer) {
+        revealer(target, txId)
+      } else {
+        pendingReveal = [target, txId]
+      }
     },
     /** Drops a reveal still waiting for the table, as the drawer closes */
     cancelReveal: () => {
@@ -165,7 +176,9 @@ export const createQueueDrawerBridge = () => {
         next(target, txId)
       }
       return () => {
-        if (revealer === next) revealer = undefined
+        if (revealer === next) {
+          revealer = undefined
+        }
       }
     },
     /** The rows the table shows, in order: J and K step through these */
@@ -175,7 +188,9 @@ export const createQueueDrawerBridge = () => {
     setVisible: (rows: QueueTxRow[]) => {
       // Rows, not only ids: a row the drawer falls back to refreshes when its data changes
       const update = (next: QueueTxRow[]) => {
-        if (next.length === visible.length && next.every((row, index) => row === visible[index])) return
+        if (next.length === visible.length && next.every((row, index) => row === visible[index])) {
+          return
+        }
         visible = next
         visibleIds = next.map((row) => row.item.transaction.id)
         listeners.forEach((listener) => listener())
@@ -185,7 +200,9 @@ export const createQueueDrawerBridge = () => {
       update(rows)
       return () =>
         queueMicrotask(() => {
-          if (lastCall === call) update([])
+          if (lastCall === call) {
+            update([])
+          }
         })
     },
     subscribeVisible: (listener: () => void) => {
@@ -210,7 +227,9 @@ export const QueueDrawerProvider = ({ children }: { children: ReactNode }): Reac
 
 const useRequiredBridge = (): QueueDrawerBridge => {
   const bridge = useContext(QueueDrawerContext)
-  if (!bridge) throw new Error('The queue drawer must be used within a QueueDrawerProvider')
+  if (!bridge) {
+    throw new Error('The queue drawer must be used within a QueueDrawerProvider')
+  }
   return bridge
 }
 
@@ -234,7 +253,9 @@ export const useQueueDrawerHost = (txId: string | undefined, openTx: (txId: stri
   useEffect(() => bridge.setOpener(openTx), [bridge, openTx])
   useEffect(() => {
     bridge.active.set(txId)
-    if (!txId) bridge.cancelReveal()
+    if (!txId) {
+      bridge.cancelReveal()
+    }
   }, [bridge, txId])
 }
 

@@ -18,7 +18,9 @@ const PolicyGuardRules = ({ transaction, isExecuted = false }: PolicyGuardRulesP
   const chainId = useChainId()
   const calls = useTransactionCalls(transaction) ?? NO_CALLS
 
-  if (!hasPolicyGuardCall(chainId, calls)) return null
+  if (!hasPolicyGuardCall(chainId, calls)) {
+    return null
+  }
 
   return <AllowlistCalls calls={calls} requestLookup={isExecuted ? 'quiet' : 'warn'} />
 }

@@ -40,7 +40,9 @@ const WidgetItem = ({
     href || onClick
       ? () => {
           onClick?.()
-          if (href) router.push(href)
+          if (href) {
+            router.push(href)
+          }
         }
       : undefined
 
