@@ -1,3 +1,4 @@
+import { DISCARD_AFTER_CANCEL_HELPER } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import { MOCK_VIEWERS } from '../../../../public/utils/policies'
 import {
@@ -347,13 +348,15 @@ describe('withRelatedTransactions on the panel of a change with a queued cancel'
     })
   })
 
-  it('should, when the change expired, link to its cancel and still offer no action', () => {
+  it('should, when the change expired, link to its cancel and disable the discard until the cancel is cleaned up', () => {
     const { state } = changePanelOf(withChangeRoot(mockExpiredRequestAllowlist('update')))
 
     expect(state).toEqual({
       kind: 'expired-request',
       operation: 'update',
-      action: 'none',
+      action: 'discard',
+      disabled: true,
+      helper: DISCARD_AFTER_CANCEL_HELPER,
       notice: { lines: ['A cancel of this edit is queued.'], linksToCancel: true },
     })
   })
@@ -427,8 +430,9 @@ describe('withRelatedTransactions on the panel of a change whose cancel is execu
   it('should say the cancel is executed on an expired change', () => {
     const { state } = afterCancelOf(withChangeRoot(mockExpiredRequestAllowlist('update')))
 
-    expect(state).toMatchObject({
+    expect(state).toEqual({
       kind: 'expired-request',
+      operation: 'update',
       action: 'none',
       notice: { lines: [expect.stringMatching(/^The cancel of this edit is executed/)], linksToCancel: true },
     })
@@ -487,14 +491,6 @@ describe('withRelatedTransactions on an expired change whose apply is still queu
 
     expect(own).toMatchObject({ kind: 'expired-request', operation: 'update', action: 'discard' })
     expect(state).toBe(own)
-  })
-
-  it('should hold back the discard, when only a cancel of the change is queued', () => {
-    const policy = withChangeRoot(EXPIRED)
-
-    const { state } = panelOf({ policy, related: { hasQueuedApply: false, cancel: mockAllowlistCancel(policy) } })
-
-    expect(state).toMatchObject({ kind: 'expired-request', action: 'none', helper: undefined })
   })
 
   it('should offer the reject and link to the cancel, when a cancel is queued as well', () => {

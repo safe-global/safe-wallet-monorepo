@@ -211,6 +211,10 @@ export const APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER =
 /** Offered on an expired request once nothing of it is left in the queue, so its row does not stay for good. */
 export const DISCARD_LABEL = 'Discard'
 
+/** Discard stays disabled while a cancel of the expired change is queued. */
+export const DISCARD_AFTER_CANCEL_HELPER =
+  'A cancel of this change is still in the queue. Clean it up before you discard the change.'
+
 export const DISCARD_ERROR = "Couldn't discard the request. Try again."
 
 export const EXPIRED_REQUEST_HELPER: Record<ApplyOperation, string> = {
