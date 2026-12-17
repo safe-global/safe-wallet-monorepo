@@ -7,14 +7,14 @@ import { isLegacyVersion } from '@safe-global/utils/services/contracts/utils'
 import { isValidMasterCopy } from '@safe-global/utils/services/contracts/safeContracts'
 import type { SafeCoreSDKProps } from '@safe-global/utils/hooks/coreSDK/types'
 import { isInDeployments } from '@safe-global/utils/hooks/coreSDK/utils'
+import { resolveChainAgnosticContractAddresses } from '@safe-global/utils/services/contracts/deployments'
 import {
   getCanonicalMultiSendAddress,
   getCanonicalMultiSendCallOnlyAddress,
   getDeploymentTypeForMasterCopy,
   isCanonicalDeployment,
   isChainAgnosticVersion,
-  resolveChainAgnosticContractAddresses,
-} from '@safe-global/utils/services/contracts/deployments'
+} from '@safe-global/utils/services/contracts/deploymentTypes'
 
 const singletonSafeSDK = new Map<string, Safe>()
 

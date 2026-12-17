@@ -27,11 +27,8 @@ import {
 import { ECOSYSTEM_ID_ADDRESS } from '@/config/constants'
 import type { ReplayedSafeProps, UndeployedSafeProps } from '@safe-global/utils/features/counterfactual/store/types'
 import { isPredictedSafeProps } from '@/features/counterfactual/public/utils/typeGuards'
-import {
-  getSafeContractDeployment,
-  getChainAgnosticAddress,
-  getSafeToL2SetupVersion,
-} from '@safe-global/utils/services/contracts/deployments'
+import { getSafeContractDeployment, getSafeToL2SetupVersion } from '@safe-global/utils/services/contracts/deployments'
+import { getChainAgnosticAddress } from '@safe-global/utils/services/contracts/deploymentTypes'
 import {
   Safe__factory,
   Safe_proxy_factory__factory,

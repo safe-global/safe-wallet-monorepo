@@ -10,15 +10,17 @@ import { isInDeployments } from '@safe-global/utils/hooks/coreSDK/utils'
 import type { SafeCoreSDKProps } from '@safe-global/utils/hooks/coreSDK/types'
 import { keccak256 } from 'ethers'
 import {
-  getCanonicalMultiSendAddress,
-  getCanonicalMultiSendCallOnlyAddress,
-  getDeploymentTypeForMasterCopy,
   getL2MasterCopyVersionByCodeHash,
-  isCanonicalDeployment,
-  isChainAgnosticVersion,
   isL2MasterCopyCodeHash,
   resolveChainAgnosticContractAddresses,
 } from '@safe-global/utils/services/contracts/deployments'
+import {
+  getCanonicalMultiSendAddress,
+  getCanonicalMultiSendCallOnlyAddress,
+  getDeploymentTypeForMasterCopy,
+  isCanonicalDeployment,
+  isChainAgnosticVersion,
+} from '@safe-global/utils/services/contracts/deploymentTypes'
 import { logError, Errors } from '@/services/exceptions'
 // Imported from `context` directly so this always-loaded module depends on nothing but the React context.
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
