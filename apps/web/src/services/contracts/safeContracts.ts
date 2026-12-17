@@ -1,8 +1,8 @@
+import { _isL2 } from '@safe-global/utils/services/contracts/deployments'
 import {
-  _isL2,
   isCanonicalDeployment,
   getCanonicalMultiSendCallOnlyAddress,
-} from '@safe-global/utils/services/contracts/deployments'
+} from '@safe-global/utils/services/contracts/deploymentAddresses'
 import { getAndValidateSafeSDK, getSafeProvider } from '@/services/tx/tx-sender/sdk'
 import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import {

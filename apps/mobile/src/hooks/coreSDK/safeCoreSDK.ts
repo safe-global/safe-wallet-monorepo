@@ -9,12 +9,14 @@ import type { SafeCoreSDKProps } from '@safe-global/utils/hooks/coreSDK/types'
 import { isInDeployments } from '@safe-global/utils/hooks/coreSDK/utils'
 import {
   getCanonicalMultiSendAddress,
+  resolveChainAgnosticContractAddresses,
+} from '@safe-global/utils/services/contracts/deployments'
+import {
   getCanonicalMultiSendCallOnlyAddress,
   getDeploymentTypeForMasterCopy,
   isCanonicalDeployment,
   isChainAgnosticVersion,
-  resolveChainAgnosticContractAddresses,
-} from '@safe-global/utils/services/contracts/deployments'
+} from '@safe-global/utils/services/contracts/deploymentAddresses'
 
 const singletonSafeSDK = new Map<string, Safe>()
 

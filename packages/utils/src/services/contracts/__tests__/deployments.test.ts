@@ -6,23 +6,25 @@ import {
 } from '@safe-global/safe-deployments'
 import {
   getCanonicalOrFirstAddress,
-  getChainAgnosticAddress,
   getDeploymentAddresses,
-  getDeploymentTypeForMasterCopy,
   getSafeToL2SetupVersion,
   getSafeToL2SetupVersionByAddress,
   hasCanonicalDeployment,
   hasMatchingDeployment,
   identifyOfficialFallbackHandler,
+  isOfficialMasterCopy,
+  getCanonicalMultiSendAddress,
+  resolveChainAgnosticContractAddresses,
+} from '../../contracts/deployments'
+import {
+  getChainAgnosticAddress,
+  getDeploymentTypeForMasterCopy,
   isCanonicalDeployment,
   isChainAgnosticVersion,
   isEraVmChain,
-  isOfficialMasterCopy,
   getCanonicalMultiSendCallOnlyAddress,
-  getCanonicalMultiSendAddress,
-  resolveChainAgnosticContractAddresses,
   resolveMultiSendCallOnlyAddress,
-} from '../../contracts/deployments'
+} from '../../contracts/deploymentAddresses'
 import { ZKSYNC_ERA_CHAIN_ID } from '../../../config/chainIds'
 
 describe('deployments utils', () => {

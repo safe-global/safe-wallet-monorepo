@@ -6,7 +6,7 @@ import { _getValidatedGetContractProps } from '@safe-global/utils/services/contr
 import {
   isCanonicalDeployment,
   getCanonicalMultiSendCallOnlyAddress,
-} from '@safe-global/utils/services/contracts/deployments'
+} from '@safe-global/utils/services/contracts/deploymentAddresses'
 
 const getGnosisSafeContract = async (safe: SafeInfo, safeProvider: SafeProvider) => {
   return getSafeContract({

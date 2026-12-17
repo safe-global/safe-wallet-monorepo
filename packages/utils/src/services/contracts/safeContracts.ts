@@ -5,12 +5,12 @@ import semverSatisfies from 'semver/functions/satisfies'
 import { assertValidSafeVersion } from '@safe-global/utils/services/contracts/utils'
 import { getSafeMigrationDeployments } from '@safe-global/safe-deployments'
 import { LATEST_SAFE_VERSION } from '@safe-global/utils/config/constants'
+import { isOfficialMasterCopy } from '@safe-global/utils/services/contracts/deployments'
 import {
   getChainAgnosticAddress,
   getDeploymentTypeForMasterCopy,
   isEraVmChain,
-  isOfficialMasterCopy,
-} from '@safe-global/utils/services/contracts/deployments'
+} from '@safe-global/utils/services/contracts/deploymentAddresses'
 import { isSupportedMigrationVersion, type BytecodeComparisonResult } from './bytecodeComparison'
 
 // `UNKNOWN` is returned if the mastercopy does not match supported ones

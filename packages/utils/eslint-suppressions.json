@@ -209,7 +209,7 @@
       "count": 1
     }
   },
-  "src/services/contracts/deployments.ts": {
+  "src/services/contracts/deploymentAddresses.ts": {
     "complexity": {
       "count": 2
     }

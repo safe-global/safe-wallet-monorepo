@@ -1,12 +1,12 @@
 import type { TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Safe_migration__factory } from '@safe-global/utils/types/contracts'
 import { getCompatibilityFallbackHandlerDeployments, getSafeMigrationDeployments } from '@safe-global/safe-deployments'
+import { hasMatchingDeployment } from '@safe-global/utils/services/contracts/deployments'
 import {
   getChainAgnosticAddress,
   getDeploymentTypeForMasterCopy,
-  hasMatchingDeployment,
   type DeploymentType,
-} from '@safe-global/utils/services/contracts/deployments'
+} from '@safe-global/utils/services/contracts/deploymentAddresses'
 import { type MetaTransactionData, OperationType, type SafeVersion } from '@safe-global/types-kit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'

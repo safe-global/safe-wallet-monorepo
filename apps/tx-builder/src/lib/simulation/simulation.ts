@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { Interface } from 'ethers'
 import { BaseTransaction } from '@safe-global/safe-apps-sdk'
-import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deployments'
+import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deploymentAddresses'
 
 import { TenderlySimulatePayload, TenderlySimulation, StateObject } from './types'
 import { encodeMultiSendCall } from './multisend'

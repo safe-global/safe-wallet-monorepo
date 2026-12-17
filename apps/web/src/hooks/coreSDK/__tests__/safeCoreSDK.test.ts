@@ -15,7 +15,7 @@ import {
 } from '@safe-global/safe-deployments'
 import { initSafeSDK } from '../safeCoreSDK'
 import { isValidSafeVersion } from '@safe-global/utils/services/contracts/utils'
-import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deployments'
+import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deploymentAddresses'
 import { faker } from '@faker-js/faker'
 
 const NON_SAFE_BYTECODE = '0x6080'
