@@ -213,10 +213,12 @@ describe('QueueTxDrawerContent', () => {
     expect(onRetry).toHaveBeenCalled()
   })
 
-  it('says Safenet has no data yet, in place of a result', () => {
+  it('shows no Safenet row in the security checks', () => {
     renderContent(baseModel, {}, { mode: 'expanded', version: 1 })
 
-    expect(screen.getByText('Not available yet')).toBeInTheDocument()
+    expect(screen.getByText('Simulation')).toBeInTheDocument()
+    expect(screen.queryByText(/safenet/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Safenet' })).not.toBeInTheDocument()
   })
 
   it('puts the main action first and the menu beside it', () => {
