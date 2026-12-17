@@ -40,9 +40,10 @@ export class WorkspaceReportsPage {
   /** Sets the Workspace currency in the general settings and confirms the change */
   async changeCurrency(workspaceId: string, optionLabel: string): Promise<void> {
     await this.page.goto(`${ROUTES.spacesSettingsGeneral}?spaceId=${workspaceId}`)
-    await this.page.getByLabel('Workspace currency').click()
+    const currencySection = this.page.getByRole('region', { name: 'Currency' })
+    await currencySection.getByLabel('Workspace currency').click()
     await this.page.getByRole('option', { name: optionLabel }).click()
-    await this.page.getByRole('button', { name: 'Save', exact: true }).click()
+    await currencySection.getByRole('button', { name: 'Save', exact: true }).click()
     await this.page.getByRole('button', { name: 'Change currency' }).click()
   }
 }
