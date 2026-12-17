@@ -191,7 +191,9 @@ export const getInvalidatedRoot = (call: Pick<MetaTransactionData, 'data'>): str
 
 /** The root of the configurations an `applyConfiguration` call commits, lower-cased; undefined for any other call. */
 export const getAppliedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined => {
-  if (policyGuardInterface.getFunction(call.data.slice(0, 10))?.name !== 'applyConfiguration') return undefined
+  if (policyGuardInterface.getFunction(call.data.slice(0, 10))?.name !== 'applyConfiguration') {
+    return undefined
+  }
 
   const configurations = getCallConfigurations(call)
   return configurations && getConfigurationRoot(configurations)

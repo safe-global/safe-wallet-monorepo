@@ -277,8 +277,12 @@ const resolveScheduled = (
 ): ScheduledDrawerState | ReadyToApplyDrawerState | ExpiredRequestDrawerState => {
   const { operation } = change
   const stage = getApplyStage(change, nowMs)
-  if (stage === 'expired') return resolveExpired(operation)
-  if (stage === 'ready') return resolveReadyToApply(operation, viewer)
+  if (stage === 'expired') {
+    return resolveExpired(operation)
+  }
+  if (stage === 'ready') {
+    return resolveReadyToApply(operation, viewer)
+  }
 
   const cancel = resolveCancel(operation, viewer)
 
@@ -286,7 +290,9 @@ const resolveScheduled = (
 }
 
 const pendingBannerTitle = (policy: PendingAllowlistPolicy): string => {
-  if (policy.step === 'cancel') return CANCEL_BANNER_TITLE[delayedChangeOf(policy.operation)]
+  if (policy.step === 'cancel') {
+    return CANCEL_BANNER_TITLE[delayedChangeOf(policy.operation)]
+  }
 
   return policy.step === 'remove-guard' ? GUARD_REMOVAL_PENDING_BANNER_TITLE : PENDING_BANNER_TITLE[policy.operation]
 }
@@ -357,10 +363,18 @@ const resolvePending = (
 }
 
 const executedLine = (policy: PendingAllowlistPolicy, changeDelay: string): string => {
-  if (policy.appliesOnExecution) return APPLIED_ON_EXECUTION_LINE
-  if (policy.step === 'cancel') return CANCEL_EXECUTED_LINE[delayedChangeOf(policy.operation)]
-  if (policy.step === 'apply') return APPLY_EXECUTED_LINE[policy.operation]
-  if (policy.step === 'remove-guard') return GUARD_REMOVED_LINE
+  if (policy.appliesOnExecution) {
+    return APPLIED_ON_EXECUTION_LINE
+  }
+  if (policy.step === 'cancel') {
+    return CANCEL_EXECUTED_LINE[delayedChangeOf(policy.operation)]
+  }
+  if (policy.step === 'apply') {
+    return APPLY_EXECUTED_LINE[policy.operation]
+  }
+  if (policy.step === 'remove-guard') {
+    return GUARD_REMOVED_LINE
+  }
 
   return outcomeLine('executed', policy.operation, changeDelay)
 }

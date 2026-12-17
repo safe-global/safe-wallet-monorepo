@@ -20,7 +20,9 @@ const findQueuedApply = async (
       logError(Errors._603, error)
       return undefined
     })
-    if (apply) return apply
+    if (apply) {
+      return apply
+    }
   }
   return undefined
 }
@@ -47,7 +49,9 @@ export const useQueuedApplyOfExpiredChange = (policy: AllowlistRow, isExpired: b
   // The last result stays while the queue is read again, tagged so that it never answers for another change.
   const [found] = useAsync(
     async () => {
-      if (!isAsked || !guardAddress || !root) return undefined
+      if (!isAsked || !guardAddress || !root) {
+        return undefined
+      }
 
       const apply = await findQueuedApply(candidateIds, async (id) => {
         const details = await fetchDetails({ chainId, id }, true).unwrap()

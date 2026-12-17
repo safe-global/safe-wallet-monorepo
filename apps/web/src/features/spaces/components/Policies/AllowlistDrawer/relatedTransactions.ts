@@ -62,7 +62,9 @@ const sharesNonce = (cancel: AllowlistCancelRow, change: AllowlistRow): boolean 
   isQueuedApply(change) && change.nonce === cancel.nonce
 
 const applyHelper = (viewer: Viewer): string | undefined => {
-  if (!viewer.address) return APPLY_ONLY_CONNECT_HELPER
+  if (!viewer.address) {
+    return APPLY_ONLY_CONNECT_HELPER
+  }
 
   return cannotStartTransaction(viewer) ? reasonOnceKnown(viewer, APPLY_ONLY_NOT_A_SIGNER_HELPER) : APPLY_SIGNER_HELPER
 }
@@ -113,7 +115,9 @@ const withQueuedCancel = (
 }
 
 const withQueuedApply = (state: ExpiredRequestDrawerState, viewer: Viewer): ExpiredRequestDrawerState => {
-  if (!viewer.address) return { ...state, action: 'connect', helper: EXPIRED_APPLY_CONNECT_HELPER }
+  if (!viewer.address) {
+    return { ...state, action: 'connect', helper: EXPIRED_APPLY_CONNECT_HELPER }
+  }
   if (cannotStartTransaction(viewer)) {
     return {
       ...state,
@@ -132,7 +136,9 @@ const withApplyCleanup = (
   viewer: Viewer,
   nowMs: number,
 ): AllowlistDrawerState => {
-  if (state.kind === 'expired-request') return withQueuedApply(state, viewer)
+  if (state.kind === 'expired-request') {
+    return withQueuedApply(state, viewer)
+  }
 
   // The local clock can expire a queued apply before CGW returns the expired request.
   if (state.kind === 'closed' && isQueuedApply(policy) && isExpiredChange(policy, nowMs)) {
@@ -157,7 +163,9 @@ const withCancelledChange = (
   { cancelledChange: change, isApplyBehindLowerNonce }: RelatedTransactions,
   nowMs: number,
 ): AllowlistPendingDrawerState => {
-  if (!change) return state
+  if (!change) {
+    return state
+  }
 
   if (isExpiredChange(change, nowMs)) {
     const notice = { lines: [CANCEL_OF_EXPIRED_NOTE[delayedChangeOf(cancel.operation)]] }
@@ -188,7 +196,9 @@ export const withRelatedTransactions = (
   const cleaned = related.hasQueuedApply ? withApplyCleanup(state, policy, viewer, nowMs) : state
   const { cancel } = related
   // A cancel that failed or was replaced stops nothing.
-  if (!cancel || cancel.status === 'failed' || !showsChange(cleaned)) return cleaned
+  if (!cancel || cancel.status === 'failed' || !showsChange(cleaned)) {
+    return cleaned
+  }
 
   return withQueuedCancel(cleaned, policy, cancel, viewer)
 }

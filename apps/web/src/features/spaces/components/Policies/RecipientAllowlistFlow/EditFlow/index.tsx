@@ -107,7 +107,9 @@ const EditFlowBody = ({ policy, onSubmit }: EditRecipientAllowlistFlowProps): Re
     })
   }
 
-  if (initialData) return <EditTxFlow initialData={initialData} onSubmit={onSubmit} />
+  if (initialData) {
+    return <EditTxFlow initialData={initialData} onSubmit={onSubmit} />
+  }
 
   return (
     <Chrome>

@@ -20,7 +20,9 @@ export const useOpenRejectTransaction = (
   const { nonce, safeTxHash, proposer } = transaction ?? {}
 
   const open = useCallback(() => {
-    if (nonce === undefined) return
+    if (nonce === undefined) {
+      return
+    }
     setTxFlow(
       <SafeScopeProvider initial={{ chainId, safeAddress }}>
         <ReplaceTxFlow txNonce={nonce} safeTxHash={safeTxHash} proposer={proposer} />
