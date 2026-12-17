@@ -72,7 +72,7 @@ export default function WorkspaceNoteInput({
             field.onBlur()
             onBlur()
           }}
-          upgradeHref={AppRoutes.welcome.spaces}
+          exploreHref={AppRoutes.welcome.spaces}
           onUpgradeClick={() => trackNotesUpgradeClick(prompt)}
           membersHref={{ pathname: AppRoutes.spaces.members, query: spaceId ? { spaceId } : undefined }}
           workspaceName={workspaceName}

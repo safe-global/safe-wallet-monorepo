@@ -44,9 +44,8 @@ const LABELS = {
 
 const HINTS = {
   workspace:
-    'A Safe Pro note. Only members of your Workspace can read it. It is not part of the transaction and Safe does not verify it.',
-  hidden:
-    'Notes are now private and part of Safe Pro, for Safes in a Workspace. Public notes already written stay readable. Your Workspace keeps this one: members can read it again on Safe Pro.',
+    'Written by a member of your Workspace. Only members can read it. It is not part of the transaction and Safe does not verify it.',
+  hidden: 'Your Workspace keeps this note. Members can read it again on Safe Pro.',
   public: 'Stored with the transaction. Anyone who looks up this transaction can read it.',
 }
 

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { useState, type ReactNode } from 'react'
-import ProTag from '@safe-global/views/components/common/ProTag'
+import { Button } from '@safe-global/views/components/ui/button'
 import type {
   FeePayerView,
   GasDetailName,
@@ -63,7 +63,16 @@ const renderTokenIcon: TokenIconRenderer = ({ logoUri, symbol }) => (
 
 const storyFooter = (footer: FeePayerView['footer']): ReactNode => {
   if (footer.kind === 'none') return null
-  if (footer.kind === 'upsell') return <ProUpsell upgradeButton={<ProTag href="/welcome/spaces" />} />
+  if (footer.kind === 'upsell')
+    return (
+      <ProUpsell
+        upgradeButton={
+          <Button variant="outline" size="xs">
+            Upgrade to Pro
+          </Button>
+        }
+      />
+    )
   if (footer.kind === 'campaign') return <CampaignQuota left={footer.left} limit={footer.limit} />
   if (footer.isSubscription && footer.left !== null && footer.quota !== null)
     return <SponsoredQuota left={footer.left} resetsAt="Nov 11, 00:00 UTC" />

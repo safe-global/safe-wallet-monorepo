@@ -1,10 +1,16 @@
 import type { ChangeEvent, FocusEventHandler, ReactElement } from 'react'
 import Link, { type LinkProps } from 'next/link'
-import { TriangleAlert } from 'lucide-react'
-import ProTag from '@safe-global/views/components/common/ProTag'
+import { ArrowRight, LockKeyhole, TriangleAlert } from 'lucide-react'
+import { Badge } from '@safe-global/views/components/ui/badge'
+import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { Field } from '@safe-global/views/components/ui/field'
-import { InputGroup, InputGroupInput, InputGroupTextarea } from '@safe-global/views/components/ui/input-group'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupTextarea,
+} from '@safe-global/views/components/ui/input-group'
 import { cn } from '@safe-global/views/utils/cn'
 import TxSectionTitle from '@safe-global/views/components/tx-flow/common/TxSectionTitle'
 
@@ -19,8 +25,7 @@ export type WorkspaceNoteFieldProps = {
   name: string
   maxLength: number
   deleteWindowMinutes: number
-  /** Where the PRO tag's "Try for free" goes */
-  upgradeHref: string
+  exploreHref: LinkProps['href']
   onUpgradeClick?: () => void
   membersHref: LinkProps['href']
   workspaceName: string
@@ -28,14 +33,17 @@ export type WorkspaceNoteFieldProps = {
   outsideSigners: number
 }
 
-type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 'upgradeHref' | 'onUpgradeClick'>
+type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 'exploreHref' | 'onUpgradeClick'>
 
-type UpgradeProps = Pick<WorkspaceNoteFieldProps, 'upgradeHref' | 'onUpgradeClick'>
-
-const Title = ({ upgrade }: { upgrade?: UpgradeProps }): ReactElement => (
+const Title = ({ locked = false }: { locked?: boolean }): ReactElement => (
   <TxSectionTitle>
     Transaction note
-    {upgrade && <ProTag href={upgrade.upgradeHref} onUpgradeClick={upgrade.onUpgradeClick} />}
+    {locked && (
+      <Badge variant="subtle" size="status" shape="status">
+        <LockKeyhole aria-hidden />
+        Pro
+      </Badge>
+    )}
   </TxSectionTitle>
 )
 
@@ -45,6 +53,7 @@ type LockedCopy = {
   line: string
   help: (props: LockedProps) => string
   oldNotes?: boolean
+  action?: (props: LockedProps) => ReactElement
   pro: boolean
 }
 
@@ -71,16 +80,23 @@ const LOCKED: Record<Exclude<WorkspaceNoteFieldAccess, 'ready'>, LockedCopy> = {
     line: 'Tell your signers why this transaction exists',
     help: () => 'Notes are now private and part of Safe Pro, for Safes in a Workspace.',
     oldNotes: true,
+    action: ({ exploreHref, onUpgradeClick }) => (
+      <Button size="sm" render={<Link href={exploreHref} />} onClick={onUpgradeClick}>
+        Explore Safe Pro
+        <ArrowRight aria-hidden />
+      </Button>
+    ),
     pro: true,
   },
 }
 
-/** The field when the proposer cannot write a note: disabled, one line, with the PRO tag when Safe Pro unlocks it */
+/** The field when the proposer cannot write a note: disabled, one line, at most one action */
 const LockedField = ({ copy, ...props }: { copy: LockedCopy } & LockedProps): ReactElement => (
   <div className="flex flex-col gap-2">
-    <Title upgrade={copy.pro ? props : undefined} />
+    <Title locked={copy.pro} />
     <InputGroup data-testid={copy.testId} inputSize="hero">
       <InputGroupInput disabled aria-label="Transaction note" aria-describedby="tx-note-help" placeholder={copy.line} />
+      {copy.action && <InputGroupAddon align="inline-end">{copy.action(props)}</InputGroupAddon>}
     </InputGroup>
     <Typography id="tx-note-help" data-testid="tx-note-alert" variant="paragraph-small" color="muted">
       {copy.help(props)}
@@ -98,7 +114,7 @@ const WorkspaceNoteField = ({
   name,
   maxLength,
   deleteWindowMinutes,
-  upgradeHref,
+  exploreHref,
   onUpgradeClick,
   membersHref,
   workspaceName,
@@ -111,7 +127,7 @@ const WorkspaceNoteField = ({
         copy={LOCKED[access]}
         workspaceName={workspaceName}
         planName={planName}
-        upgradeHref={upgradeHref}
+        exploreHref={exploreHref}
         onUpgradeClick={onUpgradeClick}
       />
     )
