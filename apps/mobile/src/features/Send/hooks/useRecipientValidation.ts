@@ -5,7 +5,7 @@ import { useAddressBookCheck } from '@safe-global/utils/features/safe-shield/hoo
 import { RecipientStatus } from '@safe-global/utils/features/safe-shield/types'
 import { useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { type Contact, selectAddressBookState } from '@/src/store/addressBookSlice'
+import { type Contact, isContactOnChain, selectAddressBookState } from '@/src/store/addressBookSlice'
 import { selectSigners } from '@/src/store/signersSlice'
 import { selectAllSafes } from '@/src/store/safesSlice'
 import { useSuspiciousAddressDetection, type SuspiciousAddressMatch } from './useSuspiciousAddressDetection'
@@ -28,9 +28,9 @@ function findContact(contacts: Record<string, Contact>, addr: string): Contact |
   )
 }
 
-function resolveContactName(contacts: Record<string, Contact>, addr: string): string {
+function resolveContactName(contacts: Record<string, Contact>, addr: string, chainId: string): string {
   const contact = findContact(contacts, addr)
-  return contact ? contact.name : 'My Safe'
+  return contact && isContactOnChain(contact, chainId) ? contact.name : 'My Safe'
 }
 
 function resolveSignerName(
@@ -43,6 +43,7 @@ function resolveSignerName(
 
 interface AddressContext {
   activeSafeAddress: string
+  chainId: string
   addressBookCheck: Record<string, { type: string }> | undefined
   contacts: Record<string, Contact>
   signers: Record<string, { name?: string | null; value: string }>
@@ -68,7 +69,7 @@ function resolveKnownAddress(trimmed: string, ctx: AddressContext): RecipientVal
 
   const shieldResult = ctx.addressBookCheck?.[trimmed]
   if (shieldResult?.type === RecipientStatus.KNOWN_RECIPIENT) {
-    const contactName = resolveContactName(ctx.contacts, trimmed)
+    const contactName = resolveContactName(ctx.contacts, trimmed, ctx.chainId)
     return { state: 'known', contactName, isValid: true, canContinue: true }
   }
 
@@ -117,10 +118,7 @@ export function useRecipientValidation(address: string): RecipientValidationResu
   const isInAddressBook = useMemo(() => {
     return (addr: string, checkChainId: string): boolean => {
       const contact = findContact(addressBookState.contacts, addr)
-      if (!contact) {
-        return false
-      }
-      return contact.chainIds.length === 0 || contact.chainIds.includes(checkChainId)
+      return !!contact && isContactOnChain(contact, checkChainId)
     }
   }, [addressBookState.contacts])
 
@@ -142,6 +140,7 @@ export function useRecipientValidation(address: string): RecipientValidationResu
   const result = useMemo((): RecipientValidationResult => {
     const baseResult = resolveAddressState(trimmed, {
       activeSafeAddress: activeSafe.address,
+      chainId: activeSafe.chainId,
       addressBookCheck,
       contacts: addressBookState.contacts,
       signers,

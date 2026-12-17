@@ -1,4 +1,5 @@
-import { selectTotalContactCount } from '../addressBookSlice'
+import { faker } from '@faker-js/faker'
+import { selectContactOnActiveSafeChain, selectTotalContactCount } from '../addressBookSlice'
 import { RootState } from '../index'
 
 describe('addressBookSlice selectors', () => {
@@ -60,6 +61,42 @@ describe('addressBookSlice selectors', () => {
 
       const result = selectTotalContactCount(state)
       expect(result).toBe(100)
+    })
+  })
+
+  describe('selectContactOnActiveSafeChain', () => {
+    const address = faker.finance.ethereumAddress()
+    const stateWithContact = (chainIds: string[], activeChainId: string | null = '100') =>
+      ({
+        activeSafe: activeChainId ? { address: faker.finance.ethereumAddress(), chainId: activeChainId } : null,
+        addressBook: {
+          contacts: { [address]: { value: address, name: faker.person.firstName(), chainIds } },
+          selectedContact: null,
+        },
+      }) as unknown as RootState
+
+    it('returns the contact when it is saved for the chain of the active Safe', () => {
+      const result = selectContactOnActiveSafeChain(address)(stateWithContact(['1', '100']))
+
+      expect(result?.value).toBe(address)
+    })
+
+    it('returns null when the contact is saved only for other chains', () => {
+      const result = selectContactOnActiveSafeChain(address)(stateWithContact(['1']))
+
+      expect(result).toBeNull()
+    })
+
+    it('returns the contact on any chain when it is saved without networks', () => {
+      const result = selectContactOnActiveSafeChain(address)(stateWithContact([]))
+
+      expect(result?.value).toBe(address)
+    })
+
+    it('returns null for a chain-restricted contact when there is no active Safe', () => {
+      const result = selectContactOnActiveSafeChain(address)(stateWithContact(['1'], null))
+
+      expect(result).toBeNull()
     })
   })
 })
