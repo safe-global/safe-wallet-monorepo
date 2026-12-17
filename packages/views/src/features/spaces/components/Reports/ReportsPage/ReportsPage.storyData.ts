@@ -335,8 +335,12 @@ const inEuro = (reportRow: ReportRow): ReportRow =>
 
 /** The currency changed from USD to EUR in November: October and older stay in USD and do not compare. */
 export const MIXED_CURRENCY_ROWS: ReportRow[] = REPORT_ROWS.map((reportRow) => {
-  if (reportRow.id === 'now') return inEuro(reportRow)
-  if (reportRow.id === NOVEMBER) return inEuro({ ...reportRow, change: DASH })
+  if (reportRow.id === 'now') {
+    return inEuro(reportRow)
+  }
+  if (reportRow.id === NOVEMBER) {
+    return inEuro({ ...reportRow, change: DASH })
+  }
   return reportRow
 })
 

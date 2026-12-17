@@ -96,7 +96,9 @@ const toNativeTokenResolver = (chains: Chain[]): NativeTokenResolver => {
 
 /** A queued row as CGW's details of its transaction tell it, which the table and the panel then both read. */
 const withCachedTx = (policy: Policy, { failed, confirmations }: QueuedTxSignals): Policy => {
-  if (!isPendingPolicy(policy) || policy.status !== 'pending') return policy
+  if (!isPendingPolicy(policy) || policy.status !== 'pending') {
+    return policy
+  }
 
   const txId = getPendingTxId(policy)
   const signed = confirmations.get(txId)

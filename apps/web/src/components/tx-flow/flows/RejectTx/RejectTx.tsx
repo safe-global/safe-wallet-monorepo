@@ -16,12 +16,16 @@ const RejectTx = ({ onSubmit, children }: ReviewTransactionProps): ReactElement 
   const { setSafeTx, setSafeTxError, setNonce } = useContext(SafeTxContext)
 
   useEffect(() => {
-    if (txNonce == undefined) return
+    if (txNonce == undefined) {
+      return
+    }
 
     setNonce(txNonce)
 
     // The SDK (app-wide or the Space scope's) is undefined until it is initialised; building without it fails.
-    if (!safeSDK) return
+    if (!safeSDK) {
+      return
+    }
     createRejectTx(txNonce, scope).then(setSafeTx).catch(setSafeTxError)
   }, [txNonce, scope, safeSDK, setNonce, setSafeTx, setSafeTxError])
 

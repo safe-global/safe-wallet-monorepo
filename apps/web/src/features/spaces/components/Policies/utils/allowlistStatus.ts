@@ -74,12 +74,20 @@ export const isQueuedTxExpired = (policy: AllowlistRow, nowMs: number): boolean 
 
 const resolveQueued = (policy: PendingAllowlistPolicy, nowMs: number): AllowlistState => {
   const isSigned = isFullySigned(policy)
-  if (policy.appliesOnExecution) return isSigned ? 'setup-ready-to-execute' : 'setup-pending'
-  if (policy.step === 'remove-guard') return isSigned ? 'guard-removal-ready-to-execute' : 'guard-removal-pending'
+  if (policy.appliesOnExecution) {
+    return isSigned ? 'setup-ready-to-execute' : 'setup-pending'
+  }
+  if (policy.step === 'remove-guard') {
+    return isSigned ? 'guard-removal-ready-to-execute' : 'guard-removal-pending'
+  }
 
   const states = changeStatesOf(policy.operation)
-  if (isQueuedTxExpired(policy, nowMs)) return states.expired
-  if (policy.step === 'apply') return isSigned ? states.applyReadyToExecute : states.applyPending
+  if (isQueuedTxExpired(policy, nowMs)) {
+    return states.expired
+  }
+  if (policy.step === 'apply') {
+    return isSigned ? states.applyReadyToExecute : states.applyPending
+  }
 
   return isSigned ? states.readyToExecute : states.pending
 }
@@ -89,7 +97,9 @@ export const getApplyStage = (
   { appliesAt, expiresAt }: Pick<AllowlistScheduledChange, 'appliesAt' | 'expiresAt'>,
   nowMs: number,
 ): ApplyStage => {
-  if (expiresAt !== undefined && expiresAt * 1_000 <= nowMs) return 'expired'
+  if (expiresAt !== undefined && expiresAt * 1_000 <= nowMs) {
+    return 'expired'
+  }
 
   return appliesAt * 1_000 <= nowMs ? 'ready' : 'waiting'
 }
@@ -97,18 +107,30 @@ export const getApplyStage = (
 const resolveScheduled = (change: AllowlistScheduledChange, nowMs: number) => {
   const states = changeStatesOf(change.operation)
   const stage = getApplyStage(change, nowMs)
-  if (stage === 'expired') return states.expired
+  if (stage === 'expired') {
+    return states.expired
+  }
 
   return stage === 'ready' ? states.readyToApply : states.inDelay
 }
 
 /** Which state the allowlist is in, as far as its row tells. */
 export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): AllowlistState => {
-  if (policy.status === 'activating') return 'processing'
-  if (policy.status === 'failed') return 'failed'
-  if (policy.status !== 'active') return resolveQueued(policy, nowMs)
-  if (policy.awaitingGuardRemoval) return 'guard-removal-pending'
-  if (policy.scheduledChange) return resolveScheduled(policy.scheduledChange, nowMs)
+  if (policy.status === 'activating') {
+    return 'processing'
+  }
+  if (policy.status === 'failed') {
+    return 'failed'
+  }
+  if (policy.status !== 'active') {
+    return resolveQueued(policy, nowMs)
+  }
+  if (policy.awaitingGuardRemoval) {
+    return 'guard-removal-pending'
+  }
+  if (policy.scheduledChange) {
+    return resolveScheduled(policy.scheduledChange, nowMs)
+  }
 
   return policy.enabled ? 'active' : 'unenforced'
 }
@@ -116,11 +138,17 @@ export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): Allo
 /** The change a queued, executing or requested transaction makes; unset while the allowlist is in none. */
 export const resolveAllowlistChange = (policy: AllowlistRow): AllowlistChange | undefined => {
   if (policy.status === 'active') {
-    if (policy.awaitingGuardRemoval) return 'guard-removal'
+    if (policy.awaitingGuardRemoval) {
+      return 'guard-removal'
+    }
     return policy.scheduledChange && delayedChangeOf(policy.scheduledChange.operation)
   }
-  if (policy.appliesOnExecution) return 'setup'
-  if (policy.step === 'remove-guard') return 'guard-removal'
+  if (policy.appliesOnExecution) {
+    return 'setup'
+  }
+  if (policy.step === 'remove-guard') {
+    return 'guard-removal'
+  }
 
   return delayedChangeOf(policy.operation)
 }
@@ -151,14 +179,20 @@ export const getAllowlistOutcome = (
   nowMs: number,
   failureReason?: Extract<AllowlistTxOutcome, 'replaced' | 'deleted'>,
 ): AllowlistTxOutcome | undefined => {
-  if (policy.status === 'activating') return 'executed'
-  if (policy.status === 'failed') return failureReason ?? 'failed'
+  if (policy.status === 'activating') {
+    return 'executed'
+  }
+  if (policy.status === 'failed') {
+    return failureReason ?? 'failed'
+  }
 
   return isQueuedTxExpired(policy, nowMs) ? 'expired' : undefined
 }
 
 const getQueuedTooltip = (policy: PendingAllowlistPolicy, state: AllowlistState): string => {
-  if (state === 'edit-expired' || state === 'removal-expired') return SIGNING_EXPIRED_TOOLTIP
+  if (state === 'edit-expired' || state === 'removal-expired') {
+    return SIGNING_EXPIRED_TOOLTIP
+  }
 
   const waitingFor = isFullySigned(policy)
     ? AWAITING_EXECUTION_TOOLTIP
@@ -171,15 +205,29 @@ const getQueuedTooltip = (policy: PendingAllowlistPolicy, state: AllowlistState)
 }
 
 const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number): string | undefined => {
-  if (state === 'processing') return PROCESSING_TOOLTIP
-  if (state === 'failed') return FAILED_TOOLTIP
-  if (policy.status === 'pending') return getQueuedTooltip(policy, state)
-  if (policy.status !== 'active') return undefined
-  if (state === 'guard-removal-pending') return GUARD_REMOVAL_TOOLTIP
+  if (state === 'processing') {
+    return PROCESSING_TOOLTIP
+  }
+  if (state === 'failed') {
+    return FAILED_TOOLTIP
+  }
+  if (policy.status === 'pending') {
+    return getQueuedTooltip(policy, state)
+  }
+  if (policy.status !== 'active') {
+    return undefined
+  }
+  if (state === 'guard-removal-pending') {
+    return GUARD_REMOVAL_TOOLTIP
+  }
 
   const change = policy.scheduledChange
-  if (!change) return undefined
-  if (state === 'edit-expired' || state === 'removal-expired') return EXPIRED_TOOLTIP
+  if (!change) {
+    return undefined
+  }
+  if (state === 'edit-expired' || state === 'removal-expired') {
+    return EXPIRED_TOOLTIP
+  }
   if (state === 'edit-ready-to-apply' || state === 'removal-ready-to-apply') {
     return readyToApplyTooltip(change.expiresAt)
   }

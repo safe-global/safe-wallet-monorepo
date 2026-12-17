@@ -83,7 +83,9 @@ const WithHint = QueueSummary
 
 const getSettingsHint = (tx: Transaction, txInfo: SettingsChangeTransaction): string | undefined => {
   const { settingsInfo } = txInfo
-  if (!settingsInfo) return undefined
+  if (!settingsInfo) {
+    return undefined
+  }
   if (settingsInfo.type === 'ADD_OWNER' || settingsInfo.type === 'REMOVE_OWNER') {
     return `Threshold ${settingsInfo.threshold} after the change`
   }
@@ -143,11 +145,15 @@ const OrderSummary = ({ info }: { info: OrderTransactionInfo }): ReactElement =>
 }
 
 const getDefaultHint = (txInfo: Transaction['txInfo']): string | undefined => {
-  if (isMultiSendTxInfo(txInfo)) return `${txInfo.actionCount} actions in one transaction`
+  if (isMultiSendTxInfo(txInfo)) {
+    return `${txInfo.actionCount} actions in one transaction`
+  }
   if (isStakingTxDepositInfo(txInfo)) {
     return `Deposits into ${txInfo.numValidators} validator${maybePlural(txInfo.numValidators)} with Kiln`
   }
-  if (isStakingTxWithdrawInfo(txInfo)) return 'Claims exited stake from Kiln'
+  if (isStakingTxWithdrawInfo(txInfo)) {
+    return 'Claims exited stake from Kiln'
+  }
   return undefined
 }
 
@@ -186,7 +192,9 @@ const QueueTxSummary = ({ tx }: { tx: Transaction }): ReactElement => {
     )
   }
 
-  if (isBridgeOrderTxInfo(txInfo)) return <BridgeSummary info={txInfo} />
+  if (isBridgeOrderTxInfo(txInfo)) {
+    return <BridgeSummary info={txInfo} />
+  }
 
   if (isLifiSwapTxInfo(txInfo)) {
     const from = toQueueAmount(txInfo.fromAmount, txInfo.fromToken)
@@ -198,7 +206,9 @@ const QueueTxSummary = ({ tx }: { tx: Transaction }): ReactElement => {
     )
   }
 
-  if (isOrderTxInfo(txInfo)) return <OrderSummary info={txInfo} />
+  if (isOrderTxInfo(txInfo)) {
+    return <OrderSummary info={txInfo} />
+  }
 
   if (isStakingTxExitInfo(txInfo)) {
     return (

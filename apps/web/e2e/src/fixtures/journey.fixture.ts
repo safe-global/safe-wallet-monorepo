@@ -46,7 +46,9 @@ export const test = base.extend<{ journey: Journey }>({
     const owners = createOwners()
     const wallet = new WalletPage(safePage)
     const { baseURL } = testInfo.project.use
-    if (!baseURL) throw new Error('Journeys need a baseURL for the cookie that names the connected owner')
+    if (!baseURL) {
+      throw new Error('Journeys need a baseURL for the cookie that names the connected owner')
+    }
     await seedSwitchableWallet(safePage, {
       keys: Object.fromEntries(OWNER_NAMES.map((name) => [name, owners[name].privateKey])),
       initial: 'alice',
@@ -61,7 +63,9 @@ export const test = base.extend<{ journey: Journey }>({
       owners,
       connectAs: async (owner) => {
         await safePage.context().addCookies([{ name: CONNECTED_OWNER_COOKIE, value: owner, url: baseURL }])
-        if (safePage.url() === 'about:blank') return
+        if (safePage.url() === 'about:blank') {
+          return
+        }
         await safePage.reload()
         await wallet.accountCenter.filter({ hasText: short(owners[owner].address) }).waitFor()
       },

@@ -83,7 +83,9 @@ export class WalletPage {
     await this.openWalletOption(this.walletConnectOption)
     await this.walletConnectQrCode.waitFor({ state: 'attached' })
     const uri = await this.walletConnectQrCode.getAttribute('uri')
-    if (!uri?.startsWith('wc:')) throw new Error(`The WalletConnect modal shows no pairing URI: ${uri}`)
+    if (!uri?.startsWith('wc:')) {
+      throw new Error(`The WalletConnect modal shows no pairing URI: ${uri}`)
+    }
     return uri
   }
 
@@ -132,7 +134,9 @@ export class WalletPage {
    */
   private async openWalletOption(option: Locator): Promise<void> {
     for (let attempt = 0; attempt < 6; attempt++) {
-      if (await option.isVisible()) break
+      if (await option.isVisible()) {
+        break
+      }
       await this.connectWalletBtn
         .filter({ visible: true })
         .first()

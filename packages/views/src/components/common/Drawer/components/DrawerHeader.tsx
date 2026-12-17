@@ -54,7 +54,9 @@ const FittedTitle = ({ children }: { children: ReactNode }): ReactElement => {
 
   useLayoutEffect(() => {
     const element = ref.current
-    if (!element || typeof ResizeObserver === 'undefined') return
+    if (!element || typeof ResizeObserver === 'undefined') {
+      return
+    }
     const measure = () => setOverflowing(element.scrollWidth > element.clientWidth + 1)
     measure()
     const observer = new ResizeObserver(measure)
@@ -107,7 +109,9 @@ const backButtons = (onBack?: () => void): KeyedAction[] =>
   onBack ? [{ label: 'Back', icon: <ArrowLeft />, onClick: onBack }] : []
 
 const navigationButtons = (navigation?: DrawerHeaderNavigation): KeyedAction[] => {
-  if (!navigation?.onPrevious && !navigation?.onNext) return []
+  if (!navigation?.onPrevious && !navigation?.onNext) {
+    return []
+  }
   return [
     {
       label: 'Previous',
@@ -127,7 +131,9 @@ const navigationButtons = (navigation?: DrawerHeaderNavigation): KeyedAction[] =
 }
 
 const fullScreenButtons = (drawer: DrawerContextValue | null): KeyedAction[] => {
-  if (!drawer?.toggleFullScreen) return []
+  if (!drawer?.toggleFullScreen) {
+    return []
+  }
   return [
     drawer.fullScreen
       ? { key: 'full-screen', label: 'Exit full screen', icon: <Minimize2 />, onClick: drawer.toggleFullScreen }
@@ -158,7 +164,9 @@ const HeaderTitle = ({
 )
 
 const HeaderButtons = ({ buttons }: { buttons: KeyedAction[] }): ReactElement | null => {
-  if (buttons.length === 0) return null
+  if (buttons.length === 0) {
+    return null
+  }
   return (
     <ButtonGroup aria-label="Drawer actions" className="shrink-0">
       {buttons.map(({ key, ...button }) => (

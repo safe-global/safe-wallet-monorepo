@@ -57,10 +57,18 @@ export type ChainAssetsLoad = {
 }
 
 export const toChainAssetsState = (load: ChainAssetsLoad): ChainAssetsState => {
-  if (load.skip) return 'pending'
-  if (load.isUnsupported) return 'unsupported'
-  if (!load.isDeployed) return 'inactive'
-  if (load.hasBalances && !load.isLoading) return 'ready'
+  if (load.skip) {
+    return 'pending'
+  }
+  if (load.isUnsupported) {
+    return 'unsupported'
+  }
+  if (!load.isDeployed) {
+    return 'inactive'
+  }
+  if (load.hasBalances && !load.isLoading) {
+    return 'ready'
+  }
   return load.hasError ? 'error' : 'loading'
 }
 
@@ -73,8 +81,12 @@ export const toAssetsSafes = (
   for (const { chainId, address, name } of safeItems) {
     const key = address.toLowerCase()
     const safe = byAddress.get(key) ?? { address, chainIds: [] }
-    if (!safe.chainIds.includes(chainId)) safe.chainIds.push(chainId)
-    if (!safe.name && name) safe.name = name
+    if (!safe.chainIds.includes(chainId)) {
+      safe.chainIds.push(chainId)
+    }
+    if (!safe.name && name) {
+      safe.name = name
+    }
     byAddress.set(key, safe)
   }
   return [...byAddress.values()]
@@ -99,7 +111,9 @@ const toNumber = (value: string | number | undefined): number => {
 }
 
 const toChange = (value: string | null | undefined): number | undefined => {
-  if (value === null || value === undefined || value === '') return undefined
+  if (value === null || value === undefined || value === '') {
+    return undefined
+  }
   const number = Number(value)
   return Number.isFinite(number) ? number : undefined
 }
@@ -118,7 +132,9 @@ type TokenInfo = PortfolioBalances['items'][number]['tokenInfo'] & { trusted?: b
 const tokenKey = (chainId: string, tokenInfo: TokenInfo, isTestnet: boolean): string => {
   const isNative = tokenInfo.type === 'NATIVE_TOKEN'
   // Testnet tokens are worth nothing, so Sepolia ETH or USDC is never summed with the mainnet one
-  if (isTestnet) return isNative ? `${chainId}:native` : `${chainId}:${tokenInfo.address.toLowerCase()}`
+  if (isTestnet) {
+    return isNative ? `${chainId}:native` : `${chainId}:${tokenInfo.address.toLowerCase()}`
+  }
   return isNative || tokenInfo.trusted === true
     ? tokenInfo.symbol.toUpperCase()
     : `${chainId}:${tokenInfo.address.toLowerCase()}`
@@ -221,7 +237,9 @@ export const searchHoldings = (
   describe: (holding: AssetHolding) => string[],
 ): HoldingsSearch => {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return { holdings, expandedRowIds: new Set() }
+  if (words.length === 0) {
+    return { holdings, expandedRowIds: new Set() }
+  }
 
   const assetRows = new Set(holdings.filter((holding) => matchesEvery(words, assetTexts(holding))).map(toRowId))
   const byHolder = new Set(
@@ -348,8 +366,12 @@ const toSafeShares = (items: AssetHolding[]): SafeShare[] => {
 const weightedChange = (items: AssetHolding[]): number | undefined => {
   const withChange = items.filter((item) => item.change !== undefined)
   const weight = withChange.reduce((total, item) => total + Math.abs(item.fiat), 0)
-  if (withChange.length === 0) return undefined
-  if (weight === 0) return withChange[0].change
+  if (withChange.length === 0) {
+    return undefined
+  }
+  if (weight === 0) {
+    return withChange[0].change
+  }
   return withChange.reduce((total, item) => total + (item.change ?? 0) * Math.abs(item.fiat), 0) / weight
 }
 

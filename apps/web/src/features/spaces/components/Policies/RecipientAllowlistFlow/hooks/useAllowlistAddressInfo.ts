@@ -23,7 +23,9 @@ export const useAllowlistAddressInfo = (
   return useCallback(
     (address: string) => {
       const token = findTokenOption(options, address)
-      if (token) return { name: tokenOptionLabel(token), logoUri: token.logoUri }
+      if (token) {
+        return { name: tokenOptionLabel(token), logoUri: token.logoUri }
+      }
       const known = named.find((item) => sameAddress(item.address, address))
       return { name: known?.name || resolveName(address, chainId) || undefined }
     },

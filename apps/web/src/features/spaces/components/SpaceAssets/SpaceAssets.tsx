@@ -76,7 +76,9 @@ const SpaceAssets = (): ReactElement => {
   // Pins the first column only while the table is wider than its panel, as in the queue
   useLayoutEffect(() => {
     const table = panel?.querySelector('table')
-    if (!panel || !table) return
+    if (!panel || !table) {
+      return
+    }
     const update = () => setScrollsX(panel.scrollWidth > panel.clientWidth)
     update()
     const observer = new ResizeObserver(update)
@@ -129,9 +131,15 @@ const SpaceAssets = (): ReactElement => {
     setSearchKey((key) => key + 1)
   }
 
-  if (isError) return <SpaceAssetsLoadError onRetry={refetch} />
-  if (isLoading) return <SkeletonTxList />
-  if (safes.length === 0) return <SpaceAssetsEmpty />
+  if (isError) {
+    return <SpaceAssetsLoadError onRetry={refetch} />
+  }
+  if (isLoading) {
+    return <SkeletonTxList />
+  }
+  if (safes.length === 0) {
+    return <SpaceAssetsEmpty />
+  }
 
   const isNarrowed = hasAssetsFilters(filters) || search !== ''
   const rowsOf = (id: AssetsTab) => groups.find((group) => group.id === id)?.rows ?? []
@@ -141,7 +149,9 @@ const SpaceAssets = (): ReactElement => {
     const hasNoMatches =
       shownSafes.length === 0 || (isNarrowed && !isLoadingAssets && rows.length === 0 && failedPairs.length === 0)
 
-    if (hasNoMatches) return <SpaceAssetsNoMatches onClear={clearAll} />
+    if (hasNoMatches) {
+      return <SpaceAssetsNoMatches onClear={clearAll} />
+    }
 
     return (
       <SpaceAssetsTable panelRef={setPanel} scrollsX={scrollsX}>

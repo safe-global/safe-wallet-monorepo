@@ -17,7 +17,9 @@ const SAFE_SETUP_METHODS = ['setGuard', 'setModuleGuard', 'setFallbackHandler']
 export const describeSetupCall = ({ data }: Pick<MetaTransactionData, 'data'>): SetupCallDescription | undefined => {
   const selector = data.slice(0, 10)
   const guardFunction = policyGuardInterface.getFunction(selector)
-  if (guardFunction) return { method: guardFunction.name, target: 'guard' }
+  if (guardFunction) {
+    return { method: guardFunction.name, target: 'guard' }
+  }
 
   let safeCall: TransactionDescription | null
   try {
@@ -25,7 +27,9 @@ export const describeSetupCall = ({ data }: Pick<MetaTransactionData, 'data'>): 
   } catch {
     return undefined
   }
-  if (!safeCall || !SAFE_SETUP_METHODS.includes(safeCall.name)) return undefined
+  if (!safeCall || !SAFE_SETUP_METHODS.includes(safeCall.name)) {
+    return undefined
+  }
   return {
     method: safeCall.name,
     target: 'safe',
@@ -132,7 +136,9 @@ export const getCallConfigurations = (
   requested?: PolicyConfiguration[],
 ): PolicyConfiguration[] | undefined => {
   const fragment = policyGuardInterface.getFunction(data.slice(0, 10))
-  if (!fragment) return undefined
+  if (!fragment) {
+    return undefined
+  }
 
   let decoded: Result
   try {
@@ -142,9 +148,15 @@ export const getCallConfigurations = (
   }
 
   const [arg] = decoded
-  if (fragment.name === 'invalidateRoot') return undefined
-  if (fragment.name !== 'requestConfiguration') return Array.from(arg, toPolicyConfiguration)
-  if (!requested) return undefined
+  if (fragment.name === 'invalidateRoot') {
+    return undefined
+  }
+  if (fragment.name !== 'requestConfiguration') {
+    return Array.from(arg, toPolicyConfiguration)
+  }
+  if (!requested) {
+    return undefined
+  }
   try {
     return getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
   } catch {
@@ -155,7 +167,9 @@ export const getCallConfigurations = (
 
 /** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
 export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): string | undefined => {
-  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') return undefined
+  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') {
+    return undefined
+  }
 
   try {
     const [root] = policyGuardInterface.decodeFunctionData('requestConfiguration', data)

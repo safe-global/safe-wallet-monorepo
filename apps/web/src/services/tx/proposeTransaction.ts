@@ -69,13 +69,17 @@ const proposeWithWorkspaceNote = async (
   )
 
   if ('error' in result) {
-    if (!isNoteRefused(result.error)) throw asError(result.error)
+    if (!isNoteRefused(result.error)) {
+      throw asError(result.error)
+    }
     logError(Errors._824, result.error)
     return undefined
   }
 
   // The transaction was proposed; CGW reports a note it could not save as null
-  if (!result.data.workspaceNote) notifyNoteNotSaved()
+  if (!result.data.workspaceNote) {
+    notifyNoteNotSaved()
+  }
   return result.data
 }
 
@@ -121,7 +125,9 @@ const proposeTx = async (
   let noteRefused = false
   if (workspaceNote) {
     const proposedTx = await proposeWithWorkspaceNote(chainId, safeAddress, proposeTransactionDto, workspaceNote)
-    if (proposedTx) return proposedTx
+    if (proposedTx) {
+      return proposedTx
+    }
     noteRefused = true
   }
 
@@ -139,7 +145,9 @@ const proposeTx = async (
     throw asError(result.error)
   }
 
-  if (noteRefused) notifyNoteNotSaved()
+  if (noteRefused) {
+    notifyNoteNotSaved()
+  }
 
   return result.data
 }

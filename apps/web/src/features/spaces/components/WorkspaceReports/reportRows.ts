@@ -47,8 +47,12 @@ export const toChange = (
   formatAmount: (value: string) => string,
 ): ReportChange => {
   const sign = change === null ? null : decimalSign(change)
-  if (change === null || sign === null) return NOT_COMPARABLE
-  if (sign === 0) return NO_CHANGE
+  if (change === null || sign === null) {
+    return NOT_COMPARABLE
+  }
+  if (sign === 0) {
+    return NO_CHANGE
+  }
   const percent = current === null ? undefined : formatChangePercent(change, current)
   return { amount: formatAmount(change), percent, tone: sign > 0 ? 'up' : 'down' }
 }
@@ -135,7 +139,9 @@ export const toSafeLines = (
 ): ReportSafeLine[] => groupByAddress(bySafe).map((entries) => toSafeLine(rowId, entries, configs, currency))
 
 const assetKind = (asset: AssetBreakdownDto): string => {
-  if (asset.type === 'wallet') return TOKEN_KIND
+  if (asset.type === 'wallet') {
+    return TOKEN_KIND
+  }
   return asset.protocol ? positionKind(asset.protocol) : capitalize(asset.type)
 }
 

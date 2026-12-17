@@ -92,8 +92,12 @@ test('cleans a partially started stack and preserves the original failure', asyn
   await assert.rejects(
     checkEnvironment(async (action) => {
       calls.push(action)
-      if (action === 'up') throw failure
-      if (action === 'reset') throw new Error('cleanup failed')
+      if (action === 'up') {
+        throw failure
+      }
+      if (action === 'reset') {
+        throw new Error('cleanup failed')
+      }
     }),
     (error) => error === failure,
   )
@@ -105,7 +109,9 @@ test('runs both backend gates and fails if cleanup fails', async () => {
   await assert.rejects(
     checkEnvironment(async (action) => {
       calls.push(action)
-      if (action === 'reset') throw new Error('cleanup failed')
+      if (action === 'reset') {
+        throw new Error('cleanup failed')
+      }
     }),
     /cleanup failed/,
   )

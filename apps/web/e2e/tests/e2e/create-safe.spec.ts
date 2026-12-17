@@ -14,7 +14,9 @@ async function deployerOf(
   safeAddress: string,
 ): Promise<string | null> {
   const creationTxHash = await safeApiClient.findCreationTxHash(safeAddress)
-  if (!creationTxHash) return null
+  if (!creationTxHash) {
+    return null
+  }
   return senderOf(env, creationTxHash)
 }
 

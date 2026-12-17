@@ -71,7 +71,9 @@ const useViewportWidth = (active: boolean): number | null => {
   const [viewportWidth, setViewportWidth] = useState<number | null>(null)
 
   useEffect(() => {
-    if (!active) return
+    if (!active) {
+      return
+    }
     const update = () => setViewportWidth(window.innerWidth)
     update()
     window.addEventListener('resize', update)
@@ -142,7 +144,9 @@ export const Drawer = ({
   )
 
   const handleOpenChange = (isOpen: boolean, details: { reason: string }) => {
-    if (isOpen) return
+    if (isOpen) {
+      return
+    }
     // Escape steps back out of full screen first, then closes
     if (expanded && details.reason === 'escape-key') {
       setExpanded(false)

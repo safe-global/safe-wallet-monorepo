@@ -22,7 +22,9 @@ const fixture: PolicyEngineFixture = JSON.parse(
 
 const addressOf = (name: ContractName): string => {
   const contract = fixture.contracts.find((entry) => entry.name === name)
-  if (!contract) throw new Error(`policy-engine-contracts.json has no ${name}`)
+  if (!contract) {
+    throw new Error(`policy-engine-contracts.json has no ${name}`)
+  }
   return getAddress(contract.address)
 }
 
@@ -56,7 +58,9 @@ const safeInterface = new Interface(SAFE_SETTERS)
 
 const multiSendCallOnly = getMultiSendCallOnlyDeployments({ version: '1.5.0', network: CHAIN_IDS.sepolia })
   ?.networkAddresses[CHAIN_IDS.sepolia]
-if (!multiSendCallOnly) throw new Error('No MultiSendCallOnly 1.5.0 deployment on Sepolia')
+if (!multiSendCallOnly) {
+  throw new Error('No MultiSendCallOnly 1.5.0 deployment on Sepolia')
+}
 
 /** The MultiSendCallOnly of Safe 1.5.0 on Sepolia, the only one the wallet's first setup binds */
 const MULTI_SEND_CALL_ONLY = [multiSendCallOnly].flat().map((address) => getAddress(address))
@@ -142,7 +146,9 @@ export function removalRootOf(safe: string, allowlist: TokenAllowlist): string {
 async function installPolicyEngine(env: JourneyEnvironment): Promise<void> {
   await readChain(env, async (provider) => {
     for (const { address, code } of fixture.contracts) {
-      if ((await provider.getCode(address)) === code) continue
+      if ((await provider.getCode(address)) === code) {
+        continue
+      }
       await provider.send('anvil_setCode', [address, code])
     }
   })
@@ -170,7 +176,9 @@ export async function seedAllowlist(
   const { context } = safe
   const tokenCallbackHandler = getTokenCallbackHandlerDeployment({ version: '1.5.0', network: CHAIN_IDS.sepolia })
     ?.networkAddresses[CHAIN_IDS.sepolia]
-  if (!tokenCallbackHandler) throw new Error('No TokenCallbackHandler 1.5.0 deployment on Sepolia')
+  if (!tokenCallbackHandler) {
+    throw new Error('No TokenCallbackHandler 1.5.0 deployment on Sepolia')
+  }
   let setup = await context.safe.createTransaction({
     transactions: [
       {

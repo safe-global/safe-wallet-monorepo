@@ -39,7 +39,9 @@ const summaryKey = (trusted: boolean, chainId: string, address: string) =>
 
 // Every cached summaries list in one currency, from any screen
 const selectCachedSummaries = (state: RootState, currency: string | undefined): CachedSummaries[] => {
-  if (!currency) return []
+  if (!currency) {
+    return []
+  }
   const { util, endpoints } = portfolioSummariesRtkApi
   return util
     .selectCachedArgsForQuery(state, 'portfolioGetSummariesForMany')
@@ -77,7 +79,9 @@ const pickNewest = (cached: CachedSummaries[]) => {
       const key = summaryKey(trusted, summary.chainId, summary.address)
       const current = newest.get(key)
       const candidate = { summary, fetchedAt }
-      if (!current || isNewer(candidate, current)) newest.set(key, candidate)
+      if (!current || isNewer(candidate, current)) {
+        newest.set(key, candidate)
+      }
     }
   }
   return newest
@@ -123,7 +127,9 @@ const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   const getSummary = useCallback(
     (chainId: string, address: string): PortfolioSummary | undefined => {
       const chain = enabledChains.get(chainId)
-      if (!chain) return undefined
+      if (!chain) {
+        return undefined
+      }
       return newestSummaries.get(summaryKey(isTrustedTokenList(chain, tokenList), chainId, address))?.summary
     },
     [enabledChains, newestSummaries, tokenList],
