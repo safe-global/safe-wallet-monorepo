@@ -42,7 +42,7 @@ Environment variables, tests and platform setup (iOS/Android) are in the [web RE
 
 Run a workspace script with `yarn workspace <workspace-name> <script>`, for example `yarn workspace @safe-global/web dev`.
 
-The root `lint`, `type-check` and `test` scripts run through Turborepo for all workspaces:
+The root `lint`, `type-check` and `test` scripts run in all workspaces:
 
 ```bash
 yarn lint

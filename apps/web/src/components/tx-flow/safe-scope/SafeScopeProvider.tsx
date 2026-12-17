@@ -66,7 +66,8 @@ export const SafeScopeProvider = ({
   // while B is still in flight.
   const { currentData, error, isLoading, isFetching } = useSafesGetSafeV1Query(
     target ? { chainId: target.chainId, safeAddress: target.safeAddress } : skipToken,
-    { pollingInterval: pollSafeInfo ? POLLING_INTERVAL : 0 },
+    // A cached nonce from a flow just executed would make the next flow sign and queue instead of executing
+    { pollingInterval: pollSafeInfo ? POLLING_INTERVAL : 0, refetchOnMountOrArgChange: pollSafeInfo },
   )
   // CGW only serves deployed Safes, so a 200 here IS the deployment proof — same as `useLoadSafeInfo`.
   // Counterfactual (undeployed) Safes are local-only and out of scope for Space flows (see WA-3147).

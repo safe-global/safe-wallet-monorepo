@@ -2232,11 +2232,6 @@
       "count": 1
     }
   },
-  "src/features/spaces/components/Policies/RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/features/spaces/components/Policies/RecipientAllowlistFlow/ReviewStep/buildAllowlistSetup.ts": {
     "complexity": {
       "count": 1

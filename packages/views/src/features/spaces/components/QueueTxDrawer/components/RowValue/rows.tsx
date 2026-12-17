@@ -13,7 +13,7 @@ const TAG_VARIANTS: Record<QueueTxSeverity, 'destructive' | 'warning' | 'outline
 
 /** Values that run over several lines, so the label sits beside their first line */
 const isStacked = (value: QueueTxValue): boolean =>
-  (value.kind === 'party' && !value.inline) || (value.kind === 'code' && !!value.target)
+  (value.kind === 'party' && !value.inline) || value.kind === 'parties' || (value.kind === 'code' && !!value.target)
 
 export const renderRows = (
   rows: QueueTxRow[],

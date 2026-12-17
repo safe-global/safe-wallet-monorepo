@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { fakerChecksummedAddress, fireEvent, render, screen } from '@/tests/test-utils'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { encodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import {
@@ -14,16 +13,15 @@ import {
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
+import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import ReviewQueuedAllowlist from '../ReviewQueuedAllowlist'
 
 jest.mock('@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx', () => ({
   __esModule: true,
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
-}))
+jest.mock('@/hooks/useChainId')
+jest.mock('@/hooks/useSafeInfo')
 
 const CHAIN_ID = '11155111'
 const GUARD = getPolicyGuardAddress(CHAIN_ID)!
@@ -55,11 +53,8 @@ const renderReview = (requestedConfigurations?: PolicyConfiguration[]) =>
 describe('ReviewQueuedAllowlist', () => {
   beforeEach(() => {
     jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
-    jest
-      .mocked(useSafeScope)
-      .mockReturnValue({ chainId: CHAIN_ID, safeAddress: fakerChecksummedAddress() } as unknown as ReturnType<
-        typeof useSafeScope
-      >)
+    mockChainId(CHAIN_ID)
+    mockSafeInfo()
   })
 
   it('should, when the stored configurations hash to the queued request, list their rules', () => {

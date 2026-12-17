@@ -30,6 +30,7 @@ import { MOCK_SPACE_ID } from '@/stories/mocks/ids'
 import { createChainData, createChainsPageData } from '@/stories/mocks/chains'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { createChainsPageDataV2 } from '@/stories/mocks/chains'
+import ConfirmTxFlow from '@/components/tx-flow/flows/ConfirmTx'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { GUARD_STORAGE_SLOT, MODULE_GUARD_STORAGE_SLOT } from '@/features/policy-guard/public/constants'
 import {
@@ -746,6 +747,44 @@ export const ConfirmQueuedReview: Story = {
   ),
   parameters: { msw: { handlers: [queuedTxDetailsHandler, ...guardInstalledHandlers] } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+const storedRequestHandler = (status: number) =>
+  http.get(/\/v1\/spaces\/[^/]+\/chains\/\d+\/safes\/0x[a-fA-F0-9]+\/policies\/requests\/0x[a-f0-9]+$/, () =>
+    HttpResponse.json(
+      { root: getConfigurationRoot(allowlistConfigurations), configurations: allowlistConfigurations },
+      { status },
+    ),
+  )
+
+const renderConfirmFromQueue = () => (
+  <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>
+    <ConfirmTxFlow txSummary={queuedTxSummary} />
+  </SafeScopeProvider>
+)
+
+/** The same queued edit confirmed from the transaction queue: the review reads the rules behind the root from the server. */
+export const ConfirmFromQueueReview: Story = {
+  render: renderConfirmFromQueue,
+  parameters: { msw: { handlers: [storedRequestHandler(200), queuedTxDetailsHandler, ...guardInstalledHandlers] } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByTestId('expande-all-btn'))
+    await expect(await within(canvasElement).findAllByTestId('allowlist-rule')).toHaveLength(
+      allowlistConfigurations.length,
+    )
+  },
+}
+
+/** The server stores no rules for the requested root, so the review says that it cannot show them. */
+export const ConfirmFromQueueRulesUnavailable: Story = {
+  render: renderConfirmFromQueue,
+  parameters: { msw: { handlers: [storedRequestHandler(404), queuedTxDetailsHandler, ...guardInstalledHandlers] } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByTestId('allowlist-configuration-unavailable', {}, LOAD),
+    ).toBeInTheDocument()
+  },
 }
 
 const MULTI_SEND_CALL_ONLY =

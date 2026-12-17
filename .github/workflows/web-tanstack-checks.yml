@@ -45,7 +45,6 @@ jobs:
             .yarn/patches/**
             config/**
             yarn.config.cjs
-            turbo.json
             .prettierrc
             .prettierignore
             scripts/verify.mjs

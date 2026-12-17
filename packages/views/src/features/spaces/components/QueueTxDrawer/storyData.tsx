@@ -11,6 +11,7 @@ import type { RenderParty } from './components/RowValue/RowValue'
 import type {
   QueueTxDrawerModel,
   QueueTxParty,
+  QueueTxRow,
   QueueTxSecurity,
   QueueTxSecurityIssue,
   QueueTxTechnical,
@@ -216,7 +217,7 @@ const usdcTransfer = (id: string): BatchAction => ({
   method: 'transfer',
   to: { address: USDC, name: 'USD Coin' },
   parameters: [
-    { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: OWNER_A } },
+    { id: 'parameter-0', label: 'to', value: { kind: 'party', party: { address: OWNER_A } } },
     { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000000' } },
   ],
   transfer: { amount: '1,500 USDC', symbol: 'USDC', recipient: { address: OWNER_A, name: 'Alice' } },
@@ -227,7 +228,7 @@ const usdcApprove = (id: string): BatchAction => ({
   method: 'approve',
   to: { address: USDC, name: 'USD Coin' },
   parameters: [
-    { id: 'parameter-0', label: 'spender', value: { kind: 'mono', text: RECIPIENT } },
+    { id: 'parameter-0', label: 'spender', value: { kind: 'party', party: { address: RECIPIENT } } },
     { id: 'parameter-1', label: 'amount', value: { kind: 'mono', text: '1500000000' } },
   ],
 })
@@ -237,6 +238,21 @@ const BATCH_ACTION_KINDS = [nativeTransfer, usdcTransfer, usdcApprove]
 const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) =>
   BATCH_ACTION_KINDS[index % BATCH_ACTION_KINDS.length](String(index)),
 )
+
+/** A call whose arguments include an `address` and an `address[]`, beside one that stays text */
+export const ADDRESS_ARGUMENT_ROWS: QueueTxRow[] = [
+  { label: 'Method', value: { kind: 'code', method: 'setup' } },
+  { id: 'parameter-0', label: 'fallbackHandler', value: { kind: 'party', party: { address: USDC, name: 'USD Coin' } } },
+  {
+    id: 'parameter-1',
+    label: '_owners',
+    value: {
+      kind: 'parties',
+      parties: [{ address: OWNER_A, name: 'Alice' }, { address: OWNER_B }, { address: OWNER_C, name: 'Carol' }],
+    },
+  },
+  { id: 'parameter-2', label: '_threshold', value: { kind: 'mono', text: '2' } },
+]
 
 export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE>, TypeSectionProps> = {
   [TypeSectionKind.BATCH]: {

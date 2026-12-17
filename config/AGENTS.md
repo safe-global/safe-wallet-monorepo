@@ -7,10 +7,9 @@ Guidance for the workspaces under `config/` (`test`, `eslint`, `tsconfig`). For 
 `yarn verify:changed` **silently skips** files under `config/`, so a green verify run says nothing about a config/ change. `@safe-global/test` has no test/lint/type-check scripts of its own; verify through its consumers instead:
 
 ```bash
-yarn turbo run test --filter=@safe-global/web --filter=@safe-global/mobile --force
+yarn workspace @safe-global/web test
+yarn workspace @safe-global/mobile test
 ```
-
-`--force` is required: turbo's `test` task doesn't hash `config/test` files, so a cached green pass can hide a breaking change.
 
 ## MSW fixtures are mostly generated (never edit those by hand)
 
