@@ -1,3 +1,4 @@
+import { skipToken } from '@reduxjs/toolkit/query'
 import { useMemo } from 'react'
 import { useRouter } from 'next/router'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
@@ -11,10 +12,10 @@ import type { MultiChainSafeItem } from '@safe-global/views/hooks/safes/types'
 import { getComparator } from '@/hooks/safes/comparators'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import useWallet from '@/hooks/wallets/useWallet'
-import { selectCurrency } from '@/store/settingsSlice'
 import useChains from '@/hooks/useChains'
 import { selectOrderByPreference } from '@/store/orderByPreferenceSlice'
 import { useIsSpaceRoute } from '@/hooks/useIsSpaceRoute'
+import useCurrency from '@/hooks/useCurrency'
 
 export function useMultiAccountItemData(multiSafeAccountItem: MultiChainSafeItem) {
   const { address, safes, isPinned, name } = multiSafeAccountItem
@@ -50,10 +51,12 @@ export function useMultiAccountItemData(multiSafeAccountItem: MultiChainSafeItem
     [isFullyUndeployed, sortedSafes, undeployedSafes],
   )
 
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const { address: walletAddress } = useWallet() || {}
 
-  const { data: safeOverviews } = useGetMultipleSafeOverviewsQuery({ currency, walletAddress, safes: deployedSafes })
+  const { data: safeOverviews } = useGetMultipleSafeOverviewsQuery(
+    currency ? { currency, walletAddress, safes: deployedSafes } : skipToken,
+  )
 
   const safeSetups = useMemo(
     () => getSafeSetups(sortedSafes, safeOverviews ?? [], undeployedSafes),

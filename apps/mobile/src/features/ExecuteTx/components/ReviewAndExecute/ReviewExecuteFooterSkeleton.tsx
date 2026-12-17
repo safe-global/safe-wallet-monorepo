@@ -1,4 +1,3 @@
-import React from 'react'
 import { View } from 'tamagui'
 import { SafeSkeleton } from '@/src/components/SafeSkeleton'
 import { Container } from '@/src/components/Container'
@@ -12,9 +11,9 @@ export function ReviewExecuteFooterSkeleton() {
       <View paddingHorizontal="$4" gap="$3" paddingBottom={insets.bottom ? insets.bottom : '$4'}>
         <Container
           backgroundColor="transparent"
-          gap={'$2'}
+          gap="$2"
           borderWidth={1}
-          paddingVertical={'$3'}
+          paddingVertical="$3"
           borderColor="$borderLight"
         >
           {/* EstimatedNetworkFee skeleton */}

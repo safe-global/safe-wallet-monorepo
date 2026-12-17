@@ -11,7 +11,9 @@ const sendAs = (provider, from, contract, method, args) =>
 
 // Points the name at the address and the address back at the name, as the wallet checks both directions.
 export async function setEnsName(env, name, address) {
-  if (!name?.endsWith('.eth') || !isAddress(address)) throw new Error('ENS setup requires a .eth name and an address')
+  if (!name?.endsWith('.eth') || !isAddress(address)) {
+    throw new Error('ENS setup requires a .eth name and an address')
+  }
   const provider = localProvider(env.SAFE_RPC_URL)
   try {
     const node = namehash(name)

@@ -43,7 +43,7 @@ const GroupBand = ({ title, count, showColumns }: { title: string; count: number
       <Badge variant="subtle">{count}</Badge>
     </div>
   )
-  if (!showColumns)
+  if (!showColumns) {
     return (
       <TableRow data-no-hover data-no-divider>
         <TableCell colSpan={COLUMN_COUNT} className={`rounded-lg ${BAND_CELL}`}>
@@ -51,6 +51,7 @@ const GroupBand = ({ title, count, showColumns }: { title: string; count: number
         </TableCell>
       </TableRow>
     )
+  }
   return (
     <TableRow data-no-hover data-no-divider>
       <TableCell className={`rounded-l-lg ${BAND_CELL}`}>{label}</TableCell>
@@ -142,7 +143,7 @@ export const OpportunityMark = ({
   opportunity?: Opportunity
   invested?: boolean
 }) => {
-  if (!opportunity)
+  if (!opportunity) {
     return (
       <span
         className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
@@ -151,6 +152,7 @@ export const OpportunityMark = ({
         <Sprout className="size-4" />
       </span>
     )
+  }
   return (
     <Avatar size="sm" className="rounded-md" aria-hidden>
       {opportunity.logo && <AvatarImage src={opportunity.logo} alt="" className="rounded-md" />}
@@ -201,16 +203,22 @@ const SelectMark = ({
 
 /** A badge only when someone needs to act: unsigned deposits first, then a budget that can't cover the next top-up. */
 export const alertFor = (holding?: Holding, operation?: Operation): { label: string; detail: string } | undefined => {
-  if (holding && holding.pending > 0)
+  if (holding && holding.pending > 0) {
     return {
       label: OPS.alerts.needsSignatures,
       detail: OPS.alerts.needsSignaturesDetail(formatCompactUsd(holding.pending)),
     }
-  if (!operation) return undefined
+  }
+  if (!operation) {
+    return undefined
+  }
   const left = budgetLeft(operation)
-  if (left === 0) return { label: OPS.alerts.budgetUsed, detail: OPS.alerts.budgetUsedDetail }
-  if (operation.recurring && left < operation.recurring.amount)
+  if (left === 0) {
+    return { label: OPS.alerts.budgetUsed, detail: OPS.alerts.budgetUsedDetail }
+  }
+  if (operation.recurring && left < operation.recurring.amount) {
     return { label: OPS.alerts.budgetLow, detail: OPS.budgetLeft(formatCompactUsd(left)) }
+  }
   return undefined
 }
 
@@ -327,7 +335,9 @@ export const NetworkLogos = ({ chains }: { chains: string[] }) => (
 const Empty = () => <span className="text-muted-foreground">—</span>
 
 export const PositionCell = ({ holding, safes }: { holding?: Holding; safes?: string[] }) => {
-  if (!holding) return <Empty />
+  if (!holding) {
+    return <Empty />
+  }
   return (
     <span className="flex min-w-0 flex-col gap-0.5 tabular-nums">
       {holding.invested > 0 && (

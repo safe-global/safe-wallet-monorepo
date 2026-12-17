@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from 'react'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { SpendingLimitState } from '@safe-global/views/features/spending-limits/types'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useSafeSpendingLimits } from '@/features/spending-limits/public/hooks/useSpendingLimits'

@@ -1,5 +1,4 @@
 import { COMING_SOON_MESSAGE, COMING_SOON_TITLE } from '@/src/config/constants'
-import React from 'react'
 import { H3, Text, View } from 'tamagui'
 
 export const NotificationsCenterContainer = () => {

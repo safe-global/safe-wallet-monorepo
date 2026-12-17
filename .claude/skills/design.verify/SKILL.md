@@ -19,8 +19,6 @@ Verify the implementation of **$ARGUMENTS** matches Figma specs.
 
 ### Phase 1: Component Inventory
 
-**Goal:** Create a complete list of all components to verify.
-
 1. Fetch design context from Figma
 2. **Check for changelog comments** - Look for documented changes in Figma component comments
 3. Extract all unique node IDs and types
@@ -45,7 +43,7 @@ mcp__figma-remote-mcp__get_design_context(fileKey, nodeId)
 
 ### Phase 2: Visual Comparison
 
-**Goal:** Compare Figma screenshot vs implementation.
+Compare the Figma screenshot with the implementation.
 
 ```
 mcp__figma-remote-mcp__get_screenshot(fileKey, nodeId)
@@ -64,37 +62,11 @@ mcp__figma-remote-mcp__get_screenshot(fileKey, nodeId)
 
 ### Phase 3: Attribute-by-Attribute Verification
 
-**For each component, verify:**
+For each component, compare the Figma value with the implementation value of each attribute:
 
-#### Layout & Spacing
-
-| Attribute     | Figma | Implementation | Match? |
-| ------------- | ----- | -------------- | ------ |
-| width         |       |                |        |
-| height        |       |                |        |
-| padding       |       |                |        |
-| gap           |       |                |        |
-| layout ratios |       |                |        |
-
-**Important:** Verify layout ratios match Figma (e.g., 2-column grid with 50/50 split, or specific width ratios). Custom Tailwind classes are only allowed for layout, not for styling shadcn components.
-
-#### Typography
-
-| Attribute   | Figma | Implementation | Match? |
-| ----------- | ----- | -------------- | ------ |
-| font-size   |       |                |        |
-| font-weight |       |                |        |
-| line-height |       |                |        |
-| text-color  |       |                |        |
-
-#### Visual Styling
-
-| Attribute     | Figma | Implementation | Match? |
-| ------------- | ----- | -------------- | ------ |
-| background    |       |                |        |
-| border        |       |                |        |
-| border-radius |       |                |        |
-| box-shadow    |       |                |        |
+- **Layout & spacing:** width, height, padding, gap, layout ratios (e.g., 2-column grid with 50/50 split, or specific width ratios)
+- **Typography:** font-size, font-weight, line-height, text-color
+- **Visual styling:** background, border, border-radius, box-shadow
 
 ### Phase 4: Interactive States
 
@@ -154,11 +126,10 @@ yarn workspace @safe-global/web type-check
 ## Project Notes
 
 - **Components Path**: `packages/views/src/components/ui/`
-- **Utility Path**: `apps/web/src/utils/cn.ts`
+- **Utility Path**: `@safe-global/views/utils/cn`
 - **Icon Library**: `lucide-react`
 
 **Component Usage Rules:**
 
 - Must use existing shadcn components from `/ui/` - do not alter or override them
 - Custom styling/Tailwind is only allowed for layout (flex, grid, gap, padding, width/height ratios)
-- Verify layout ratios match Figma exactly (e.g., grid column ratios, flex proportions)

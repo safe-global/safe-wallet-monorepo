@@ -1,0 +1,60 @@
+import type { ReactElement, ReactNode } from 'react'
+import { Card } from '@safe-global/views/components/ui/card'
+import { Typography } from '@safe-global/views/components/ui/typography'
+import { cn } from '@safe-global/views/utils/cn'
+
+type TokenRecipientsIslandProps = {
+  icon: ReactNode
+  symbol: string
+  /** What a change does to the token, beside it. */
+  badge?: ReactNode
+  isRemoved?: boolean
+  /** The recipients the token can be sent to, one `IslandRecipient` each. */
+  children: ReactNode
+}
+
+/** One token of an allowlist with its recipients, as the spending limit panel has one card per spender. */
+const TokenRecipientsIsland = ({
+  icon,
+  symbol,
+  badge,
+  isRemoved = false,
+  children,
+}: TokenRecipientsIslandProps): ReactElement => (
+  <Card variant="muted" size="none" radius="lg" data-testid="allowlist-token-island">
+    <div className="flex flex-col gap-4 p-3">
+      <div className="flex items-center justify-between gap-2" data-testid="allowlist-token">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className={cn('flex shrink-0', isRemoved && 'opacity-50')}>{icon}</span>
+          <Typography
+            as="span"
+            variant="paragraph-small-medium"
+            className={cn('truncate', isRemoved && 'text-muted-foreground line-through')}
+            data-testid="allowlist-token-symbol"
+          >
+            {symbol}
+          </Typography>
+        </span>
+        {badge}
+      </div>
+
+      <ul className="flex flex-col gap-3">{children}</ul>
+    </div>
+  </Card>
+)
+
+type IslandRecipientProps = {
+  /** The recipient's name from the address book, its address and a copy button. */
+  children: ReactNode
+  badge?: ReactNode
+  isRemoved?: boolean
+}
+
+export const IslandRecipient = ({ children, badge, isRemoved = false }: IslandRecipientProps): ReactElement => (
+  <li className="flex items-center justify-between gap-2" data-testid="allowlist-recipient">
+    <div className={cn('min-w-0 flex-1', isRemoved && 'text-muted-foreground line-through')}>{children}</div>
+    {badge}
+  </li>
+)
+
+export default TokenRecipientsIsland

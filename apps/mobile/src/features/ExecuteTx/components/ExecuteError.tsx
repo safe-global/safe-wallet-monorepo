@@ -1,4 +1,3 @@
-import React from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { getTokenValue, ScrollView, Text, useTheme, View } from 'tamagui'
 import { Badge } from '@/src/components/Badge'
@@ -47,7 +46,7 @@ export function ExecuteError({ description }: { description?: string }) {
         </View>
 
         <View paddingHorizontal="$4" gap="$4">
-          <SafeButton onPress={router.back}>Close</SafeButton>
+          <SafeButton onPress={() => router.back()}>Close</SafeButton>
         </View>
       </View>
     </View>

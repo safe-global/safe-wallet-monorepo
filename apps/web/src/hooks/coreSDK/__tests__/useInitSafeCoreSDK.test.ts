@@ -168,4 +168,54 @@ describe('useInitSafeCoreSDK hook', () => {
 
     expect(setSDKMock).not.toHaveBeenCalled()
   })
+
+  describe('init error', () => {
+    const renderWithInitError = () =>
+      renderHook(() => {
+        useInitSafeCoreSDK()
+        return coreSDK.useSafeSDKInitError()
+      })
+
+    afterEach(() => coreSDK.setSafeSDKInitError(undefined))
+
+    it('reports that the SDK is unavailable when initialization settles without one', async () => {
+      jest.spyOn(coreSDK, 'initSafeSDK').mockResolvedValue(undefined)
+
+      const { result } = renderWithInitError()
+
+      await waitFor(() => expect(result.current).toBeInstanceOf(coreSDK.SafeSDKUnavailableError))
+      expect(result.current?.message).toBe(coreSDK.SAFE_SDK_UNSUPPORTED_MESSAGE)
+    })
+
+    it('reports that the SDK is unavailable when initialization fails', async () => {
+      jest.spyOn(coreSDK, 'initSafeSDK').mockRejectedValue(new Error('RPC unreachable'))
+
+      const { result } = renderWithInitError()
+
+      await waitFor(() => expect(result.current).toBeInstanceOf(coreSDK.SafeSDKUnavailableError))
+      expect(result.current?.message).toBe('Error connecting to the blockchain. Please try reloading the page.')
+    })
+
+    it('reports no error while initialization is pending or once it yields an SDK', async () => {
+      const { promise, resolve } = deferred()
+      jest.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(promise)
+
+      const { result } = renderWithInitError()
+      expect(result.current).toBeUndefined()
+
+      resolve({} as Safe)
+      await flushMicrotasks()
+
+      expect(result.current).toBeUndefined()
+    })
+
+    it('clears the error when a new initialization starts', async () => {
+      coreSDK.setSafeSDKInitError(new coreSDK.SafeSDKUnavailableError())
+      jest.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(deferred().promise)
+
+      const { result } = renderWithInitError()
+
+      expect(result.current).toBeUndefined()
+    })
+  })
 })

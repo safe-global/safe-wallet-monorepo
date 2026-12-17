@@ -187,6 +187,18 @@ const injectedRtkApi = api
         query: () => ({ url: `/v1/spaces/safes` }),
         providesTags: ['spaces'],
       }),
+      spaceSettingsGetV1: build.query<SpaceSettingsGetV1ApiResponse, SpaceSettingsGetV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/settings` }),
+        providesTags: ['spaces'],
+      }),
+      spaceSettingsUpdateV1: build.mutation<SpaceSettingsUpdateV1ApiResponse, SpaceSettingsUpdateV1ApiArg>({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/settings`,
+          method: 'PATCH',
+          body: queryArg.updateSpaceSettingsDto,
+        }),
+        invalidatesTags: ['spaces'],
+      }),
       membersInviteUserV1: build.mutation<MembersInviteUserV1ApiResponse, MembersInviteUserV1ApiArg>({
         query: (queryArg) => ({
           url: `/v1/spaces/${queryArg.spaceId}/members/invite`,
@@ -272,6 +284,40 @@ const injectedRtkApi = api
         }),
         providesTags: ['transactions'],
       }),
+      spaceTransactionsProposeTransactionV1: build.mutation<
+        SpaceTransactionsProposeTransactionV1ApiResponse,
+        SpaceTransactionsProposeTransactionV1ApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/transactions/${queryArg.chainId}/${queryArg.safeAddress}/propose`,
+          method: 'POST',
+          body: queryArg.spaceProposeTransactionDto,
+        }),
+        invalidatesTags: ['transactions'],
+      }),
+      spaceTransactionsGetNotesV1: build.query<
+        SpaceTransactionsGetNotesV1ApiResponse,
+        SpaceTransactionsGetNotesV1ApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/transactions/notes`,
+          params: {
+            chainId: queryArg.chainId,
+            safeTxHashes: queryArg.safeTxHashes,
+          },
+        }),
+        providesTags: ['transactions'],
+      }),
+      spaceTransactionsDeleteNoteV1: build.mutation<
+        SpaceTransactionsDeleteNoteV1ApiResponse,
+        SpaceTransactionsDeleteNoteV1ApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/transactions/notes/${queryArg.chainId}/${queryArg.safeTxHash}`,
+          method: 'DELETE',
+        }),
+        invalidatesTags: ['transactions'],
+      }),
       policiesCreateConfigurationRequestV1: build.mutation<
         PoliciesCreateConfigurationRequestV1ApiResponse,
         PoliciesCreateConfigurationRequestV1ApiArg
@@ -282,6 +328,15 @@ const injectedRtkApi = api
           body: queryArg.createPolicyConfigurationRequestDto,
         }),
         invalidatesTags: ['spaces'],
+      }),
+      policiesGetConfigurationRequestV1: build.query<
+        PoliciesGetConfigurationRequestV1ApiResponse,
+        PoliciesGetConfigurationRequestV1ApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/policies/requests/${queryArg.root}`,
+        }),
+        providesTags: ['spaces'],
       }),
       policiesDeleteConfigurationRequestV1: build.mutation<
         PoliciesDeleteConfigurationRequestV1ApiResponse,
@@ -318,6 +373,18 @@ const injectedRtkApi = api
             include_guard_installation: queryArg.includeGuardInstallation,
           },
         }),
+        providesTags: ['spaces'],
+      }),
+      reportsGetReportsV1: build.query<ReportsGetReportsV1ApiResponse, ReportsGetReportsV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports` }),
+        providesTags: ['spaces'],
+      }),
+      reportsGetReportV1: build.query<ReportsGetReportV1ApiResponse, ReportsGetReportV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports/${queryArg.period}` }),
+        providesTags: ['spaces'],
+      }),
+      reportsGetStatementV1: build.query<ReportsGetStatementV1ApiResponse, ReportsGetStatementV1ApiArg>({
+        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports/${queryArg.period}/statement` }),
         providesTags: ['spaces'],
       }),
     }),
@@ -487,6 +554,17 @@ export type SpaceSafesDeleteV1ApiArg = {
 export type SpaceSafesGetAllV1ApiResponse =
   /** status 200 Safes of all spaces retrieved successfully */ GetSpacesSafesResponse[]
 export type SpaceSafesGetAllV1ApiArg = void
+export type SpaceSettingsGetV1ApiResponse = /** status 200  */ SpaceSettingsDto
+export type SpaceSettingsGetV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+}
+export type SpaceSettingsUpdateV1ApiResponse = /** status 200  */ SpaceSettingsDto
+export type SpaceSettingsUpdateV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+  updateSpaceSettingsDto: UpdateSpaceSettingsDto
+}
 export type MembersInviteUserV1ApiResponse = /** status 200 Users invited successfully */ Invitation[]
 export type MembersInviteUserV1ApiArg = {
   /** Space UUID to invite users to */
@@ -578,6 +656,31 @@ export type SpaceTransactionsGetTransactionQueueV1ApiArg = {
   /** Space UUID */
   spaceId: string
 }
+export type SpaceTransactionsProposeTransactionV1ApiResponse =
+  /** status 200 The proposed transaction, with the outcome of its note */ SpaceProposedTransaction
+export type SpaceTransactionsProposeTransactionV1ApiArg = {
+  chainId: string
+  /** The Safe proposing the transaction */
+  safeAddress: string
+  /** Space UUID */
+  spaceId: string
+  spaceProposeTransactionDto: SpaceProposeTransactionDto
+}
+export type SpaceTransactionsGetNotesV1ApiResponse = /** status 200  */ WorkspaceNotesDto
+export type SpaceTransactionsGetNotesV1ApiArg = {
+  chainId: string
+  /** The safeTxHashes, comma-separated, at most 100 */
+  safeTxHashes: string
+  /** Space UUID */
+  spaceId: string
+}
+export type SpaceTransactionsDeleteNoteV1ApiResponse = unknown
+export type SpaceTransactionsDeleteNoteV1ApiArg = {
+  chainId: string
+  safeTxHash: string
+  /** Space UUID */
+  spaceId: string
+}
 export type PoliciesCreateConfigurationRequestV1ApiResponse =
   /** status 201  */ CreatePolicyConfigurationRequestResponse
 export type PoliciesCreateConfigurationRequestV1ApiArg = {
@@ -588,6 +691,17 @@ export type PoliciesCreateConfigurationRequestV1ApiArg = {
   /** Safe contract address, must be registered to the Space */
   safeAddress: string
   createPolicyConfigurationRequestDto: CreatePolicyConfigurationRequestDto
+}
+export type PoliciesGetConfigurationRequestV1ApiResponse = /** status 200  */ PolicyConfigurationRequestDto
+export type PoliciesGetConfigurationRequestV1ApiArg = {
+  /** Space UUID the Safe belongs to */
+  spaceId: string
+  /** Chain ID where the Safe is deployed */
+  chainId: string
+  /** Safe contract address, must be registered to the Space */
+  safeAddress: string
+  /** The stored configuration root, a 32-byte hex */
+  root: string
 }
 export type PoliciesDeleteConfigurationRequestV1ApiResponse = unknown
 export type PoliciesDeleteConfigurationRequestV1ApiArg = {
@@ -622,16 +736,38 @@ export type SpacePoliciesGetPendingPoliciesV1ApiResponse = /** status 200  */ (
   | ({
       kind: 'delayed-guard-policies'
     } & PendingDelayedGuardPoliciesDto)
+  | ({
+      kind: 'guard-policies-cancellation'
+    } & PendingGuardPoliciesCancellationDto)
 )[]
 export type SpacePoliciesGetPendingPoliciesV1ApiArg = {
   /** Space UUID */
   spaceId: string
-  /** The policy types to report, comma-separated. `spending-limit` returns queued AllowanceModule changes. A guard type (`allow`, `deny`, `cosigner`, `erc20-transfer`, `multisend`, `native-transfer`) returns the delayed `SafePolicyGuard` configurations that may set a policy of that type. `proposer` and `recovery` return none. */
+  /** The policy types to report, comma-separated. `spending-limit` returns queued AllowanceModule changes. A guard type (`allow`, `deny`, `cosigner`, `erc20-transfer`, `multisend`, `native-transfer`) returns the delayed `SafePolicyGuard` configurations that may set a policy of that type, each followed by its queued cancel if there is one. `proposer` and `recovery` return none. */
   types: string[]
   /** Narrow the read to a subset of the Space's Safes, comma-separated as `{chainId}:{safeAddress}` */
   safes?: string[]
   /** Also report the queued `setGuard` and `setModuleGuard` calls that install, replace or remove a `SafePolicyGuard` on each Safe, as `guard-installation` items. */
   includeGuardInstallation?: boolean
+}
+export type ReportsGetReportsV1ApiResponse = /** status 200  */ ReportsDto
+export type ReportsGetReportsV1ApiArg = {
+  /** Space UUID */
+  spaceId: string
+}
+export type ReportsGetReportV1ApiResponse = /** status 200  */ ReportDto
+export type ReportsGetReportV1ApiArg = {
+  /** A month that ended, as YYYY-MM, or `now` for the live balances */
+  period: string
+  /** Space UUID */
+  spaceId: string
+}
+export type ReportsGetStatementV1ApiResponse = /** status 200  */ ReportStatementDto
+export type ReportsGetStatementV1ApiArg = {
+  /** A month that ended, as YYYY-MM, or `now` for the live balances */
+  period: string
+  /** Space UUID */
+  spaceId: string
 }
 export type SpaceAddressBookItemDto = {
   name: string
@@ -676,7 +812,7 @@ export type UpsertAddressBookItemsDto = {
 }
 export type SetContactTagsItem = {
   address: string
-  /** The full set of tag names for the contact. 'Workspace Safe' and 'Signer' aren't allowed, in any case */
+  /** The full set of tag names for the contact */
   tags: string[]
 }
 export type SetContactTagsDto = {
@@ -684,11 +820,9 @@ export type SetContactTagsDto = {
   items: SetContactTagsItem[]
 }
 export type CreateTagDto = {
-  /** 'Workspace Safe' and 'Signer' aren't allowed, in any case */
   name: string
 }
 export type RenameTagDto = {
-  /** 'Workspace Safe' and 'Signer' aren't allowed, in any case */
   name: string
 }
 export type AddressBookRequestItemDto = {
@@ -799,7 +933,7 @@ export type CreateSpaceSetupDto = {
   addressBookItems: AddressBookItem[]
   invites: (WalletInviteUserDto | EmailInviteUserDto)[]
   survey: SpaceSetupSurveyDto | null
-  /** Where the checkout returns to. Must be on an allowed redirect domain. */
+  /** Where the checkout returns to. Must be on an allowed redirect domain. A `{SPACE_ID}` in its query is replaced with the id of the Workspace, which a first setup does not know before the request. */
   returnUrl: string
 }
 export type SpaceSetupDto = {
@@ -845,6 +979,8 @@ export type SpaceAuditLogEntryDto = {
     | 'ADDRESS_BOOK_TAG_CREATED'
     | 'ADDRESS_BOOK_TAG_RENAMED'
     | 'ADDRESS_BOOK_TAG_DELETED'
+    | 'TRANSACTION_NOTE_CREATED'
+    | 'TRANSACTION_NOTE_DELETED'
   actorUserId: number
   /** Resolved (and masked) display string of the acting user. */
   actor: string
@@ -884,6 +1020,14 @@ export type GetSpacesSafesResponse = {
   }
   /** Space UUID */
   spaceUuid: string
+}
+export type SpaceSettingsDto = {
+  /** Currency of all values of the Workspace. USD when not set */
+  currency: string
+}
+export type UpdateSpaceSettingsDto = {
+  /** Currency of all values of the Workspace. One of GET /v1/balances/supported-fiat-codes */
+  currency?: string
 }
 export type Invitation = {
   userId: number
@@ -1030,9 +1174,13 @@ export type ChangeThreshold = {
 }
 export type DeleteGuard = {
   type: 'DELETE_GUARD'
+  /** The current guard of the Safe while the transaction is queued, otherwise null */
+  guard: AddressInfo | null
 }
 export type DeleteModuleGuard = {
   type: 'DELETE_MODULE_GUARD'
+  /** The current module guard of the Safe while the transaction is queued, otherwise null */
+  moduleGuard: AddressInfo | null
 }
 export type DisableModule = {
   type: 'DISABLE_MODULE'
@@ -1441,10 +1589,24 @@ export type Transaction = {
   safeAppInfo?: SafeAppInfo | null
   note?: string | null
 }
-export type TransactionQueuedItem = {
+export type WorkspaceNoteDto = {
+  chainId: string
+  safeTxHash: string
+  /** True when the Workspace plan does not include notes: text, author and createdAt are then null */
+  hidden: boolean
+  text: string | null
+  /** Null when the author is no longer an active member */
+  author: string | null
+  createdAt: string | null
+  /** True when the caller wrote the note */
+  isMine: boolean
+}
+export type SpaceTransactionQueuedItem = {
   type: 'TRANSACTION'
   transaction: Transaction
   conflictType: 'None' | 'HasNext' | 'End'
+  /** The Workspace note on this transaction, which only members of the Space can read. Not the public `transaction.note`. */
+  note: WorkspaceNoteDto | null
 }
 export type SpaceQueueSafe = {
   chainId: string
@@ -1498,7 +1660,7 @@ export type SpaceQueuedItemPage = {
   /** Queued items, keyed by Safe address and then by chain ID, each list in nonce order. */
   results: {
     [key: string]: {
-      [key: string]: (ConflictHeaderQueuedItem | LabelQueuedItem | TransactionQueuedItem)[]
+      [key: string]: (ConflictHeaderQueuedItem | LabelQueuedItem | SpaceTransactionQueuedItem)[]
     }
   }
   /** Space Safes whose queue is missing from this response because their Safe information could not be loaded or the Space exceeds the Safes one request can cover. */
@@ -1506,9 +1668,177 @@ export type SpaceQueuedItemPage = {
   /** Faceted counts of the queue read: each applies every filter but its own. The status counts skip the status filters (`status`, `conflicting`, `stale`); `safes`, `chains` and `signers` skip `safes`, `chainIds` and `signers`. The search narrows every count. */
   counts: SpaceQueueCounts
 }
+export type NativeToken = {
+  address: string
+  decimals: number
+  logoUri: string
+  name: string
+  symbol: string
+  type: 'NATIVE_TOKEN'
+}
+export type Erc20Token = {
+  address: string
+  decimals: number
+  logoUri: string
+  name: string
+  symbol: string
+  type: 'ERC20'
+}
+export type Erc721Token = {
+  address: string
+  decimals: number
+  logoUri: string
+  name: string
+  symbol: string
+  type: 'ERC721'
+}
+export type TransactionData = {
+  hexData?: string | null
+  dataDecoded?: DataDecoded | null
+  to: AddressInfo
+  value?: string | null
+  /** Operation type: 0 for CALL, 1 for DELEGATE */
+  operation: Operation
+  trustedDelegateCallTarget?: boolean | null
+  addressInfoIndex?: {
+    [key: string]: AddressInfo
+  } | null
+  tokenInfoIndex?: {
+    [key: string]: NativeToken | Erc20Token | Erc721Token
+  } | null
+}
+export type MultisigConfirmationDetails = {
+  signer: AddressInfo
+  signature?: string | null
+  submittedAt: number
+}
+export type MultisigExecutionDetails = {
+  type: 'MULTISIG'
+  submittedAt: number
+  nonce: number
+  safeTxGas: string
+  baseGas: string
+  gasPrice: string
+  gasToken: string
+  fee: string
+  payment: string
+  refundReceiver: AddressInfo
+  safeTxHash: string
+  executor?: AddressInfo | null
+  signers: AddressInfo[]
+  confirmationsRequired: number
+  confirmations: MultisigConfirmationDetails[]
+  rejectors: AddressInfo[]
+  gasTokenInfo?: (NativeToken | Erc20Token | Erc721Token) | null
+  trusted: boolean
+  proposer?: AddressInfo | null
+  proposedByDelegate?: AddressInfo | null
+}
+export type ModuleExecutionDetails = {
+  type: 'MODULE'
+  address: AddressInfo
+}
+export type SpaceProposedTransaction = {
+  txInfo:
+    | CreationTransactionInfo
+    | CustomTransactionInfo
+    | MultiSendTransactionInfo
+    | SettingsChangeTransaction
+    | TransferTransactionInfo
+    | SwapOrderTransactionInfo
+    | BridgeAndSwapTransactionInfo
+    | SwapTransactionInfo
+    | SwapTransferTransactionInfo
+    | TwapOrderTransactionInfo
+    | NativeStakingDepositTransactionInfo
+    | NativeStakingValidatorsExitTransactionInfo
+    | NativeStakingWithdrawTransactionInfo
+    | VaultDepositTransactionInfo
+    | VaultRedeemTransactionInfo
+  safeAddress: string
+  txId: string
+  executedAt?: number | null
+  txStatus: 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'AWAITING_CONFIRMATIONS' | 'AWAITING_EXECUTION'
+  txData?: TransactionData | null
+  detailedExecutionInfo?: (MultisigExecutionDetails | ModuleExecutionDetails) | null
+  txHash?: string | null
+  safeAppInfo?: SafeAppInfo | null
+  note?: string | null
+  /** The note saved with the proposal: null when none was sent, or when the transaction was proposed but its note could not be saved */
+  workspaceNote: WorkspaceNoteDto | null
+}
+export type NestedTransactionDto = {
+  to?: string | null
+  value: string
+  data?: string | null
+  /** Operation type: 0 for CALL, 1 for DELEGATE */
+  operation: Operation
+  safeTxGas: string
+  baseGas: string
+  gasPrice: string
+  gasToken?: string | null
+  refundReceiver?: string | null
+  /** The nested Safe's nonce */
+  nonce: string
+  /** A public note. Rejected with text on a chain with Workspace notes, where public notes are read-only. */
+  notes?: string | null
+}
+export type DeclaredAttributionDto = {
+  /** Where the user started the request. Known values: NATIVE_TRANSFER, NATIVE_BATCH, SAFE_APP, WALLET_CONNECT, WIDGET, DIRECT, MCP, CLI. Truncated to 64 characters. */
+  channel?: string | null
+  /** App name. Truncated to 256 characters. */
+  appName?: string | null
+  /** App origin and path. Truncated to 2048 characters. */
+  appUrl?: string | null
+  /** ID of a listed Safe App. */
+  appId?: number | null
+}
+export type SpaceProposeTransactionDto = {
+  to: string
+  value: string
+  data?: string | null
+  nonce: string
+  /** Operation type: 0 for CALL, 1 for DELEGATE */
+  operation: Operation
+  safeTxGas: string
+  baseGas: string
+  gasPrice: string
+  gasToken: string
+  refundReceiver?: string | null
+  safeTxHash: string
+  sender: string
+  signature?: string | null
+  /** JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only. */
+  origin?: string | null
+  /** A child transaction for a second Safe, authorised by the parent transaction being an `approveHash` call committing to its hash. Unknown keys are rejected. */
+  nestedTransaction?: NestedTransactionDto | null
+  /** Where the request came from, as reported by the client. */
+  declared?: DeclaredAttributionDto | null
+  /** A note readable by Workspace members only, saved on the transaction (on the child transaction of a nested proposal). Markup is stripped. */
+  workspaceNote?: string | null
+}
+export type WorkspaceNotesDto = {
+  notes: WorkspaceNoteDto[]
+}
 export type CreatePolicyConfigurationRequestResponse = {
   /** The stored configuration root */
   root: string
+}
+export type PolicyConfigurationRequestErrorResponse = {
+  /** Stable identifier of why the request is rejected. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract). */
+  code?:
+    | 'TRANSACTION_UNKNOWN'
+    | 'TRANSACTION_SUPERSEDED'
+    | 'SAFE_TX_HASH_MISMATCH'
+    | 'NOT_REQUEST_CONFIGURATION'
+    | 'NOT_SAFE_GUARD'
+    | 'ROOT_NOT_PENDING'
+    | 'NOT_SIGNED'
+    | 'ROOT_ON_CHAIN'
+    | 'ROOT_QUEUED'
+  /** Human-readable description of the error. Informational only; do not parse. */
+  message: string
+  statusCode: number
 }
 export type PolicyConfigurationDto = {
   /** Contract the guarded call targets */
@@ -1523,8 +1853,15 @@ export type PolicyConfigurationDto = {
   data: string
 }
 export type CreatePolicyConfigurationRequestDto = {
-  /** keccak256(abi.encode(Configuration[])), as requested on-chain */
+  /** The configurations whose root, keccak256(abi.encode(Configuration[])), the Safe transaction requests */
+  configurations: PolicyConfigurationDto[]
+  /** Hash of the Safe transaction calling requestConfiguration(root) on the Safe's policy guard, directly or in a MultiSend batch. Queued, and confirmed by a current owner or proposed by a proposer of one, or executed and confirmed by a current owner. */
+  safeTxHash: string
+}
+export type PolicyConfigurationRequestDto = {
+  /** The stored configuration root, keccak256(abi.encode(Configuration[])) */
   root: string
+  /** The configurations behind the root, in the order the root hashes them */
   configurations: PolicyConfigurationDto[]
 }
 export type ModuleEnforcementDto = {
@@ -1852,6 +2189,29 @@ export type PendingGuardInstallationDto = {
   )[]
   transaction: PendingTransactionDto
 }
+export type PendingPolicyConfigurationDto = {
+  /** Contract the guarded call targets */
+  target: string
+  /** 4-byte function selector */
+  selector: string
+  /** 0 = CALL, 1 = DELEGATECALL */
+  operation: 0 | 1
+  /** Policy contract to bind. The zero address removes the policy of this access. */
+  policy: string
+  /** Policy payload, abi-encoded as passed to the guard. At most 64 KiB (65,536 bytes). */
+  data: string
+  /** Metadata of `target` for an ERC20 transfer allowlist; null for any other configuration, or when the token could not be resolved */
+  tokenMetadata:
+    | (
+        | ({
+            type: 'NATIVE_TOKEN'
+          } & NativeTokenMetadataDto)
+        | ({
+            type: 'ERC20'
+          } & Erc20TokenMetadataDto)
+      )
+    | null
+}
 export type PendingImmediateGuardPoliciesDto = {
   kind: 'immediate-guard-policies'
   status: 'in-signing' | 'ready'
@@ -1860,7 +2220,7 @@ export type PendingImmediateGuardPoliciesDto = {
   /** The SafePolicyGuard the policies are bound on */
   guard: string
   /** The configurations configureImmediately binds */
-  configurations: PolicyConfigurationDto[]
+  configurations: PendingPolicyConfigurationDto[]
   transaction: PendingTransactionDto
 }
 export type PendingDelayedGuardPoliciesDto = {
@@ -1880,7 +2240,9 @@ export type PendingDelayedGuardPoliciesDto = {
   /** keccak256(abi.encode(Configuration[])) */
   root: string
   /** The configurations behind the root; null when CGW does not know them */
-  configurations: PolicyConfigurationDto[] | null
+  configurations: PendingPolicyConfigurationDto[] | null
+  /** Unix seconds of the block requestConfiguration executed in; null until the root is requested on-chain, or when the request was not indexed */
+  requestedAt: number | null
   /** Unix seconds applyConfiguration is valid from; null until the root is requested on-chain */
   readyAt: number | null
   /** Unix seconds the application window closes; null until the root is requested on-chain */
@@ -1889,6 +2251,159 @@ export type PendingDelayedGuardPoliciesDto = {
   transaction: PendingTransactionDto | null
   /** Unix seconds the change was first seen: when CGW stored its configurations, else when its queued transaction was proposed. Null for a root requested outside the wallet. */
   createdAt: number | null
+}
+export type PendingGuardPoliciesCancellationDto = {
+  kind: 'guard-policies-cancellation'
+  /** in-signing: invalidateRoot is queued and collecting signatures. ready: invalidateRoot is signed and can execute; no delay applies. */
+  status: 'in-signing' | 'ready'
+  /** The Safe the transaction is queued on */
+  safe: SafeRefDto
+  /** The SafePolicyGuard of the root */
+  guard: string
+  /** The root being cancelled. The change it stops is the delayed-guard-policies item with the same guard and root; compare the nonces of both transactions to tell which can execute. */
+  root: string
+  /** The queued cancel transaction. One cancel can cover several roots, so items can share it. */
+  transaction: PendingTransactionDto
+}
+export type ReportSummaryDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the fetched Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live fetch */
+  capturedAt: string
+  closedAt: string | null
+  /** The period the change is against */
+  previousPeriod: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type ReportsDto = {
+  /** The live balances */
+  now: ReportSummaryDto
+  /** The newest month ends, newest first */
+  periods: ReportSummaryDto[]
+}
+export type SafeBreakdownDto = {
+  chainId: string
+  address: string
+  /** Name in the Workspace address book */
+  name: string | null
+  /** `removed` for a Safe of the period before that is not in this one */
+  status: 'pending' | 'ok' | 'unavailable' | 'removed'
+  /** `tx_service` values tokens only, without positions */
+  source: ('zerion' | 'tx_service') | null
+  fetchedAt: string | null
+  /** A decimal string */
+  total: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type NetworkBreakdownDto = {
+  chainId: string
+  /** A decimal string */
+  total: string
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+}
+export type AssetBreakdownDto = {
+  /** The ID of the asset on every network, such as `eth` for ether, else `{chainId}:{tokenAddress}` or `{chainId}:native` */
+  assetId: string
+  symbol: string
+  name: string
+  /** `wallet` for a token, else the position type */
+  type: string
+  protocol: string | null
+  chainIds: string[]
+  /** Negative for debt */
+  quantity: string
+  /** Negative for debt; null when no holding has a price */
+  value: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  quantityChange: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  valueChange: string | null
+}
+export type ReportDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the fetched Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live fetch */
+  capturedAt: string
+  closedAt: string | null
+  /** The period the change is against */
+  previousPeriod: string | null
+  /** Change against the period before. Null unless both periods are complete and in the same currency */
+  change: string | null
+  /** Whether both periods are complete and in the same currency; the changes are null otherwise */
+  comparable: boolean
+  bySafe: SafeBreakdownDto[]
+  byNetwork: NetworkBreakdownDto[]
+  byAsset: AssetBreakdownDto[]
+}
+export type HoldingDto = {
+  chainId: string
+  /** Null for the native token */
+  tokenAddress: string | null
+  /** The ID of the asset on every network; null when the Transaction Service valued the Safe */
+  fungibleId: string | null
+  type: string
+  protocol: string | null
+  symbol: string
+  name: string
+  /** Negative for debt */
+  quantity: string
+  /** Unit price; null when the source gives none, as for every DeFi position, whose value is still set */
+  price: string | null
+  /** Negative for debt */
+  value: string | null
+}
+export type StatementSafeDto = {
+  chainId: string
+  address: string
+  /** Name in the Workspace address book */
+  name: string | null
+  /** `removed` for a Safe of the period before that is not in this one */
+  status: 'pending' | 'ok' | 'unavailable' | 'removed'
+  /** `tx_service` values tokens only, without positions */
+  source: ('zerion' | 'tx_service') | null
+  fetchedAt: string | null
+  /** A decimal string */
+  total: string | null
+  /** Empty when the Safe was not fetched */
+  holdings: HoldingDto[]
+}
+export type ReportStatementDto = {
+  /** YYYY-MM, or `now` */
+  period: string
+  /** Last day of the month; null for `now` */
+  periodEnd: string | null
+  state: 'in_progress' | 'complete' | 'incomplete'
+  /** Currency of every value of the period */
+  fiatCode: string
+  /** Sum of the fetched Safes; null while in progress */
+  total: string | null
+  /** Number of Safes in the period */
+  safeCount: number
+  /** Start of the capture, or the time of the live fetch */
+  capturedAt: string
+  closedAt: string | null
+  safes: StatementSafeDto[]
 }
 export const {
   useAddressBooksGetAddressBookItemsV1Query,
@@ -1925,6 +2440,9 @@ export const {
   useSpaceSafesDeleteV1Mutation,
   useSpaceSafesGetAllV1Query,
   useLazySpaceSafesGetAllV1Query,
+  useSpaceSettingsGetV1Query,
+  useLazySpaceSettingsGetV1Query,
+  useSpaceSettingsUpdateV1Mutation,
   useMembersInviteUserV1Mutation,
   useMembersAcceptInviteV1Mutation,
   useMembersDeclineInviteV1Mutation,
@@ -1941,10 +2459,22 @@ export const {
   useLazySpaceCounterfactualSafesGetV1Query,
   useSpaceTransactionsGetTransactionQueueV1Query,
   useLazySpaceTransactionsGetTransactionQueueV1Query,
+  useSpaceTransactionsProposeTransactionV1Mutation,
+  useSpaceTransactionsGetNotesV1Query,
+  useLazySpaceTransactionsGetNotesV1Query,
+  useSpaceTransactionsDeleteNoteV1Mutation,
   usePoliciesCreateConfigurationRequestV1Mutation,
+  usePoliciesGetConfigurationRequestV1Query,
+  useLazyPoliciesGetConfigurationRequestV1Query,
   usePoliciesDeleteConfigurationRequestV1Mutation,
   useSpacePoliciesGetActivePoliciesV1Query,
   useLazySpacePoliciesGetActivePoliciesV1Query,
   useSpacePoliciesGetPendingPoliciesV1Query,
   useLazySpacePoliciesGetPendingPoliciesV1Query,
+  useReportsGetReportsV1Query,
+  useLazyReportsGetReportsV1Query,
+  useReportsGetReportV1Query,
+  useLazyReportsGetReportV1Query,
+  useReportsGetStatementV1Query,
+  useLazyReportsGetStatementV1Query,
 } = injectedRtkApi

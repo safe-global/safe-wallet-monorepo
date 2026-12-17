@@ -1,6 +1,5 @@
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import React from 'react'
 import { styled, Text, View, getTokenValue } from 'tamagui'
 import { Link } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -26,7 +25,7 @@ export function MyAccountsFooter() {
       marginBottom={-bottom}
       paddingBottom={bottom + getTokenValue('$4')}
     >
-      <Link href={'/(import-accounts)'} asChild>
+      <Link href="/(import-accounts)" asChild>
         <MyAccountsButton testID="add-existing-account">
           <Badge themeName="badge_skeleton" circleSize="$10" content={<SafeFontIcon size={24} name="plus" />} />
 

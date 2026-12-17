@@ -6,7 +6,10 @@ import { Kbd } from '@safe-global/views/components/ui/kbd'
 import { SheetTitle } from '@safe-global/views/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import { useDrawerContext } from '@safe-global/views/components/common/Drawer/components/DrawerContext'
+import {
+  useDrawerContext,
+  type DrawerContextValue,
+} from '@safe-global/views/components/common/Drawer/components/DrawerContext'
 
 export type DrawerHeaderAction = {
   label: string
@@ -34,13 +37,11 @@ export type DrawerHeaderProps = {
   title: ReactNode
   /** Leading visual: an icon tile, an identicon or a token mark. */
   media?: ReactNode
-  /** Second line under the title. */
   subtitle?: ReactNode
   /** Takes the second line in place of the subtitle, so the drawer never says two things there. */
   status?: ReactNode
   onBack?: () => void
   navigation?: DrawerHeaderNavigation
-  /** Extra icon buttons, placed in the button group before close. */
   actions?: DrawerHeaderAction[]
 }
 
@@ -53,7 +54,9 @@ const FittedTitle = ({ children }: { children: ReactNode }): ReactElement => {
 
   useLayoutEffect(() => {
     const element = ref.current
-    if (!element || typeof ResizeObserver === 'undefined') return
+    if (!element || typeof ResizeObserver === 'undefined') {
+      return
+    }
     const measure = () => setOverflowing(element.scrollWidth > element.clientWidth + 1)
     measure()
     const observer = new ResizeObserver(measure)
@@ -99,6 +102,80 @@ const HeaderButton = ({ label, icon, onClick, disabled, pressed, shortcut }: Dra
   </Tooltip>
 )
 
+// A stable key per button, so the expand button keeps focus when its label flips
+type KeyedAction = DrawerHeaderAction & { key?: string }
+
+const backButtons = (onBack?: () => void): KeyedAction[] =>
+  onBack ? [{ label: 'Back', icon: <ArrowLeft />, onClick: onBack }] : []
+
+const navigationButtons = (navigation?: DrawerHeaderNavigation): KeyedAction[] => {
+  if (!navigation?.onPrevious && !navigation?.onNext) {
+    return []
+  }
+  return [
+    {
+      label: 'Previous',
+      icon: <ChevronUp />,
+      onClick: navigation.onPrevious,
+      disabled: !navigation.hasPrevious,
+      shortcut: navigation.shortcuts?.previous,
+    },
+    {
+      label: 'Next',
+      icon: <ChevronDown />,
+      onClick: navigation.onNext,
+      disabled: !navigation.hasNext,
+      shortcut: navigation.shortcuts?.next,
+    },
+  ]
+}
+
+const fullScreenButtons = (drawer: DrawerContextValue | null): KeyedAction[] => {
+  if (!drawer?.toggleFullScreen) {
+    return []
+  }
+  return [
+    drawer.fullScreen
+      ? { key: 'full-screen', label: 'Exit full screen', icon: <Minimize2 />, onClick: drawer.toggleFullScreen }
+      : { key: 'full-screen', label: 'Expand to full screen', icon: <Maximize2 />, onClick: drawer.toggleFullScreen },
+  ]
+}
+
+const closeButtons = (drawer: DrawerContextValue | null): KeyedAction[] =>
+  drawer ? [{ label: 'Close', icon: <X />, onClick: drawer.onClose }] : []
+
+const HeaderTitle = ({
+  title,
+  secondLine,
+  namesDialog,
+}: {
+  title: ReactNode
+  secondLine: ReactNode
+  namesDialog?: boolean
+}): ReactElement => (
+  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <Typography as={namesDialog ? DialogHeading : 'h2'} variant="paragraph-bold" className="min-w-0 leading-tight">
+      <FittedTitle>{title}</FittedTitle>
+    </Typography>
+    {secondLine && (
+      <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground tabular-nums">{secondLine}</div>
+    )}
+  </div>
+)
+
+const HeaderButtons = ({ buttons }: { buttons: KeyedAction[] }): ReactElement | null => {
+  if (buttons.length === 0) {
+    return null
+  }
+  return (
+    <ButtonGroup aria-label="Drawer actions" className="shrink-0">
+      {buttons.map(({ key, ...button }) => (
+        <HeaderButton key={key ?? button.label} {...button} />
+      ))}
+    </ButtonGroup>
+  )
+}
+
 /** Buttons sit in the row rather than over it, so the title always knows how much room it has. */
 export const DrawerHeader = ({
   title,
@@ -115,79 +192,27 @@ export const DrawerHeader = ({
   // Layout effect, so the Drawer drops its fallback close before the first paint
   useLayoutEffect(() => registerHeader?.(), [registerHeader])
 
-  const secondLine = status ?? subtitle
-  const hasNavigation = Boolean(navigation?.onPrevious || navigation?.onNext)
-
-  // A stable key per button, so the expand button keeps focus when its label flips
-  const buttons: (DrawerHeaderAction & { key?: string })[] = [
-    ...(onBack ? [{ label: 'Back', icon: <ArrowLeft />, onClick: onBack }] : []),
-    ...(hasNavigation
-      ? [
-          {
-            label: 'Previous',
-            icon: <ChevronUp />,
-            onClick: navigation?.onPrevious,
-            disabled: !navigation?.hasPrevious,
-            shortcut: navigation?.shortcuts?.previous,
-          },
-          {
-            label: 'Next',
-            icon: <ChevronDown />,
-            onClick: navigation?.onNext,
-            disabled: !navigation?.hasNext,
-            shortcut: navigation?.shortcuts?.next,
-          },
-        ]
-      : []),
+  const buttons = [
+    ...backButtons(onBack),
+    ...navigationButtons(navigation),
     ...actions,
-    ...(drawer?.toggleFullScreen
-      ? [
-          drawer.fullScreen
-            ? { key: 'full-screen', label: 'Exit full screen', icon: <Minimize2 />, onClick: drawer.toggleFullScreen }
-            : {
-                key: 'full-screen',
-                label: 'Expand to full screen',
-                icon: <Maximize2 />,
-                onClick: drawer.toggleFullScreen,
-              },
-        ]
-      : []),
-    ...(drawer ? [{ label: 'Close', icon: <X />, onClick: drawer.onClose }] : []),
+    ...fullScreenButtons(drawer),
+    ...closeButtons(drawer),
   ]
 
   return (
     <header data-slot="drawer-header" className="flex items-center gap-3 px-6 pt-6">
       {media && <div className="flex shrink-0 items-center">{media}</div>}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Typography
-          as={drawer?.titleNamesDialog ? DialogHeading : 'h2'}
-          variant="paragraph-bold"
-          className="min-w-0 leading-tight"
-        >
-          <FittedTitle>{title}</FittedTitle>
-        </Typography>
-        {secondLine && (
-          <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground tabular-nums">{secondLine}</div>
-        )}
-      </div>
+      <HeaderTitle title={title} secondLine={status ?? subtitle} namesDialog={drawer?.titleNamesDialog} />
 
       {navigation?.position && (
-        <span
-          className={drawer?.fullScreen ? 'shrink-0 text-xs text-muted-foreground tabular-nums' : 'sr-only'}
-          aria-live="polite"
-        >
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums" aria-live="polite">
           {navigation.position}
         </span>
       )}
 
-      {buttons.length > 0 && (
-        <ButtonGroup aria-label="Drawer actions" className="shrink-0">
-          {buttons.map(({ key, ...button }) => (
-            <HeaderButton key={key ?? button.label} {...button} />
-          ))}
-        </ButtonGroup>
-      )}
+      <HeaderButtons buttons={buttons} />
     </header>
   )
 }

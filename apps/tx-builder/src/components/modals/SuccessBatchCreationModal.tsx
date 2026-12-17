@@ -20,7 +20,7 @@ const SuccessBatchCreationModal = ({ count, onClick, onClose }: SuccessBatchCrea
       title="Batch Created!"
       withoutBodyPadding
       body={
-        <StyledBodyWrapper display="flex" flexDirection={'column'} alignItems="center" justifyContent="center">
+        <StyledBodyWrapper display="flex" flexDirection="column" alignItems="center" justifyContent="center">
           {/* Image Success */}
           <SuccessBatchSVG />
 

@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit'
-import { RootState } from '.'
+import type { RootState } from '.'
 
 export interface NotificationsSliceItem {
   isDeviceNotificationsEnabled: boolean

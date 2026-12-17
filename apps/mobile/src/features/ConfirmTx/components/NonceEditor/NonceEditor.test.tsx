@@ -1,4 +1,3 @@
-import React from 'react'
 import { faker } from '@faker-js/faker'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { act, createTestStore, fireEvent, renderWithStore, waitFor } from '@/src/tests/test-utils'
@@ -48,6 +47,7 @@ const buildDraft = (executionInfo?: object): DraftTx => ({
     txId: DRAFT_HASH,
     detailedExecutionInfo: executionInfo ?? { type: 'MULTISIG', nonce: 7, signers: owners, confirmationsRequired: 1 },
   } as TransactionDetails,
+  declared: { channel: 'NATIVE_TRANSFER' },
 })
 
 const createStoreWithDraft = () =>

@@ -1,5 +1,6 @@
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
-import { StatusGroup, type AnalysisResult, StatusGroupType, type RecipientAnalysisResults } from '../types'
+import type { StatusGroup, StatusGroupType } from '../types'
+import { type AnalysisResult, type RecipientAnalysisResults } from '../types'
 import { RecipientAddressBuilder } from './recipient-address.builder'
 import { RecipientAnalysisResultBuilder } from './recipient-analysis-result.builder'
 

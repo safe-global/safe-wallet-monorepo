@@ -18,7 +18,9 @@ const SpendingLimitsCache = ({
   useState(() => {
     const state = store.getState()
     const safe = selectSafeInfo(state).data
-    if (!safe) throw new Error('withSpendingLimits needs a Safe in the store: put it inside createMockStory')
+    if (!safe) {
+      throw new Error('withSpendingLimits needs a Safe in the store: put it inside createMockStory')
+    }
     const args = toSpendingLimitsArgs(safe, selectRpc(state))
     store.dispatch(
       spendingLimitsApi.util.upsertQueryEntries([

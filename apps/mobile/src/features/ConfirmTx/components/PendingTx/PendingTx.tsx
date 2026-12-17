@@ -1,6 +1,5 @@
 import { Text, XStack, YStack } from 'tamagui'
 import { Loader } from '@/src/components/Loader'
-import React from 'react'
 
 export const PendingTx = () => {
   return (

@@ -1,7 +1,7 @@
 import { render } from '@/src/tests/test-utils'
 import { TxSafeAppCard } from '.'
 import { mockTransferWithInfo } from '@/src/tests/mocks'
-import { MultiSend } from '@safe-global/store/gateway/types'
+import type { MultiSend } from '@safe-global/store/gateway/types'
 
 describe('TxSafeAppCard', () => {
   it('should render the default markup', () => {

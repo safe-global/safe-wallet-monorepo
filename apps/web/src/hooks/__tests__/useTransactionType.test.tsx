@@ -170,7 +170,7 @@ describe('getTransactionType', () => {
     })
 
     it('relabels setGuard as deleteGuard when the guard is removed', () => {
-      const txInfo = settingsChangeTxInfo('setGuard', { type: SettingsInfoType.DELETE_GUARD })
+      const txInfo = settingsChangeTxInfo('setGuard', { type: SettingsInfoType.DELETE_GUARD, guard: null })
 
       const result = getTransactionType(makeTx({ txInfo }), {})
 

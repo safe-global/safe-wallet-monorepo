@@ -49,9 +49,6 @@ export function coreHandlers(chainData: Chain, features: FeatureFlags = {}): Req
   ]
 }
 
-/**
- * Safe info handlers
- */
 export function safeInfoHandlers(safeData: SafeState): RequestHandler[] {
   return [http.get(/\/v1\/chains\/\d+\/safes\/0x[a-fA-F0-9]+$/, () => HttpResponse.json(safeData))]
 }
@@ -79,9 +76,6 @@ export function positionsHandlers(positionsData: Protocol[]): RequestHandler[] {
   ]
 }
 
-/**
- * Safe Apps handlers
- */
 export function safeAppsHandlers(safeAppsData: SafeApp[]): RequestHandler[] {
   return [http.get(/\/v1\/chains\/\d+\/safe-apps/, () => HttpResponse.json(safeAppsData))]
 }
@@ -993,7 +987,9 @@ export function createHandlers(config: MockStoryConfig = {}): RequestHandler[] {
     safeProAnnouncement: features.safeProAnnouncement ?? false,
     policyRecipientAllowlist: features.policyRecipientAllowlist ?? false,
     spaceAuditLog: features.spaceAuditLog ?? false,
+    workspaceNotes: features.workspaceNotes ?? false,
     spaceOnboardingSurvey: features.spaceOnboardingSurvey ?? false,
+    outgoingTransfersFilter: features.outgoingTransfersFilter ?? false,
   }
 
   // Build handlers array

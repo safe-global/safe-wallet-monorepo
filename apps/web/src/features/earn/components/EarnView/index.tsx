@@ -12,9 +12,13 @@ const EarnView = () => {
   const { asset_id } = router.query
   const defiV1 = useDefiV1()
 
-  if (defiV1) return <DefiV1Page config={defiV1} />
+  if (defiV1) {
+    return <DefiV1Page config={defiV1} />
+  }
 
-  if (infoHidden) return <EarnWidget asset={asset_id ? String(asset_id) : undefined} />
+  if (infoHidden) {
+    return <EarnWidget asset={asset_id ? String(asset_id) : undefined} />
+  }
 
   return <EarnInfo onGetStarted={() => setInfoHidden(true)} />
 }

@@ -1,4 +1,3 @@
-import React from 'react'
 import { View } from 'tamagui'
 import { ImportSignersContainer } from '@/src/features/ImportSigners'
 

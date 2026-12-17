@@ -1,7 +1,6 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { TxHistoryList } from './TxHistoryList'
-import { HistoryTransactionItems } from '@safe-global/store/gateway/types'
+import type { HistoryTransactionItems } from '@safe-global/store/gateway/types'
 
 jest.mock('@shopify/flash-list', () => {
   const { FlatList } = require('react-native')

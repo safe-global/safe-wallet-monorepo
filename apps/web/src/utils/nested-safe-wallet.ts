@@ -19,6 +19,7 @@ import {
   type NestedTxEnvelope,
 } from '@/services/tx/nestedTxEnvelope'
 import { getChildDeclared } from '@/services/tx/nestedSignerDeclared'
+import { getChildWorkspaceNote } from '@/services/tx/nestedSignerWorkspaceNote'
 import type { TransactionResult } from '@safe-global/types-kit'
 import { withSpaceId } from '@/hooks/useUrlSpaceId'
 import { getNonces } from '@/utils/transactions'
@@ -120,6 +121,8 @@ export const getNestedWallet = (
 
       const safeTxHash = await connectedSDK.getTransactionHash(safeTx)
       const declared = childSafeTxHash ? getChildDeclared(childSafeTxHash) : undefined
+      // CGW saves a note on the child only when the child is proposed here as `nestedTransaction`
+      const workspaceNote = nestedChildTx && childSafeTxHash ? getChildWorkspaceNote(childSafeTxHash) : undefined
 
       let result: TransactionResult | null = null
 
@@ -132,6 +135,7 @@ export const getNestedWallet = (
           await proposeTx(safeInfo.chainId, safeInfo.address.value, actualWallet.address, safeTx, safeTxHash, {
             nestedTransaction: nestedChildTx,
             declared,
+            workspaceNote,
           })
           result = await connectedSDK.approveTransactionHash(safeTxHash)
         } else {
@@ -140,6 +144,7 @@ export const getNestedWallet = (
           await proposeTx(safeInfo.chainId, safeInfo.address.value, actualWallet.address, signedTx, safeTxHash, {
             nestedTransaction: nestedChildTx,
             declared,
+            workspaceNote,
           })
         }
       } catch (err) {

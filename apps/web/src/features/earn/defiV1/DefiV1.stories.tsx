@@ -54,13 +54,17 @@ const PrototypePage = ({ page }: { page: Page }) => {
   useEffect(() => {
     const go = (url: unknown) => {
       const next = PAGE_BY_PATH[pathOf(url)]
-      if (!next) return
+      if (!next) {
+        return
+      }
       setCurrent(next)
       window.scrollTo(0, 0)
     }
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest?.('a[href]')
-      if (link) go(new URL(link.getAttribute('href') ?? '', window.location.href).pathname)
+      if (link) {
+        go(new URL(link.getAttribute('href') ?? '', window.location.href).pathname)
+      }
     }
     getRouter().push.mockImplementation(async (url: unknown) => {
       go(url)

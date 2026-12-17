@@ -73,8 +73,12 @@ const AddressBookTable = ({
     minWidth: 240,
     sortValue: (contact) => contact.tags?.map((tag) => tag.name.toLowerCase()).sort()[0] ?? null,
     cell: (contact) => {
-      if (contact.tags?.length) return <TagChips tags={contact.tags} />
-      if (onEditTags) return <AddTagButton onClick={() => onEditTags(contact)} />
+      if (contact.tags?.length) {
+        return <TagChips tags={contact.tags} />
+      }
+      if (onEditTags) {
+        return <AddTagButton onClick={() => onEditTags(contact)} />
+      }
       return <EmptyCell />
     },
   }

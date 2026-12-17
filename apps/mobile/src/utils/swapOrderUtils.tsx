@@ -1,12 +1,12 @@
-import React from 'react'
 import { Logo } from '@/src/components/Logo'
 import { View, Text } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { OrderTransactionInfo, StartTimeValue } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import { StartTimeValue } from '@safe-global/store/gateway/types'
 import { formatWithSchema, getPeriod } from '@safe-global/utils/utils/date'
 import { formatValue, getLimitPrice, ellipsis } from '@/src/utils/formatters'
-import { TwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { TwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
 import { CopyButton } from '@/src/components/CopyButton'
 import {
@@ -69,7 +69,7 @@ export const orderIdRow = (order: OrderTransactionInfo) => {
     render: () => (
       <View flexDirection="row" alignItems="center" gap="$2">
         <Text fontSize="$4">{ellipsis(order.uid, 6)}</Text>
-        <CopyButton value={order.uid} color={'$textSecondaryLight'} />
+        <CopyButton value={order.uid} color="$textSecondaryLight" />
         <TouchableOpacity onPress={openCowExplorer}>
           <SafeFontIcon name="external-link" size={14} color="$textSecondaryLight" />
         </TouchableOpacity>
@@ -215,7 +215,7 @@ export const formatTwapOrderItemsForConfirmation = (order: TwapOrderTransactionI
       renderRow: () => (
         <View flexDirection="row" alignItems="center" gap="$2">
           <Text fontSize="$4">Order will be split in</Text>
-          <Text fontSize="$4" fontWeight={'700'}>
+          <Text fontSize="$4" fontWeight="700">
             {order.numberOfParts} equal parts
           </Text>
         </View>

@@ -39,7 +39,9 @@ export class WalletConnectPage {
 
   /** Opens the popover, unless it is already open. */
   async open(): Promise<void> {
-    if (!(await this.pairingInput.isVisible())) await this.headerButton.click()
+    if (!(await this.pairingInput.isVisible())) {
+      await this.headerButton.click()
+    }
   }
 
   async disconnect(dappName: string): Promise<void> {

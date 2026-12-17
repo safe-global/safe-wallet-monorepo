@@ -1,23 +1,12 @@
 name: Web Deploy to Dockerhub
 
 on:
-  pull_request:
-    branches:
-      - docker
-    paths:
-      - apps/web/**
-      - packages/**
-
   push:
     branches:
-      - main
       - dev
     paths:
       - apps/web/**
       - packages/**
-
-  release:
-    types: [released]
 
   workflow_dispatch:
     inputs:
@@ -28,17 +17,19 @@ on:
 
 permissions: {}
 
+concurrency:
+  # Release images wait for each other, so each run decides about :latest after the one before it.
+  group: >-
+    ${{ github.event_name == 'workflow_dispatch' && 'web-docker-release'
+    || format('web-docker-{0}', github.ref) }}
+  cancel-in-progress: false
+
 jobs:
   dockerhub-push:
     runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
       packages: write
-    if: >-
-      github.ref == 'refs/heads/main' ||
-      github.ref == 'refs/heads/dev' ||
-      (github.event_name == 'release' && github.event.action == 'released') ||
-      github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: docker/setup-qemu-action@v4.4.0
@@ -56,21 +47,12 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Deploy Main
-        if: github.ref == 'refs/heads/main'
-        uses: docker/build-push-action@v7.4.0
-        with:
-          push: true
-          tags: |
-            safeglobal/safe-wallet-web:staging
-            ghcr.io/safe-global/safe-wallet-web:staging
-          platforms: |
-            linux/amd64
-            linux/arm64
       - name: Deploy Develop
-        if: github.ref == 'refs/heads/dev'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         uses: docker/build-push-action@v7.4.0
         with:
+          # Keep .git: the app reads its commit with git rev-parse when the container starts.
+          build-args: BUILDKIT_CONTEXT_KEEP_GIT_DIR=1
           push: true
           tags: |
             safeglobal/safe-wallet-web:dev
@@ -78,23 +60,31 @@ jobs:
           platforms: |
             linux/amd64
             linux/arm64
-      - name: Resolve Docker tag
-        if: (github.event_name == 'release' && github.event.action == 'released') || github.event_name == 'workflow_dispatch'
-        id: docker_tag
+      - name: Resolve release tag
+        if: github.event_name == 'workflow_dispatch'
+        id: release
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          RAW_TAG="${{ github.event.release.tag_name || inputs.tag }}"
-          # Strip app prefix if present (e.g. web-v1.85.0 -> v1.85.0)
-          echo "tag=${RAW_TAG#web-}" >> $GITHUB_OUTPUT
+          info=$(bash apps/web/scripts/release/web-release.sh tag-info "$RELEASE_TAG")
+          echo "$info" >> "$GITHUB_OUTPUT"
+          echo "$info"
       - name: Deploy Tag
-        if: (github.event_name == 'release' && github.event.action == 'released') || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch'
         uses: docker/build-push-action@v7.4.0
         with:
+          # The release workflow dispatches this from dev, so build the tagged commit explicitly.
+          context: https://github.com/${{ github.repository }}.git#${{ steps.release.outputs.tag_commit }}
+          # Release branches do not commit the version, so the image takes it from the tag.
+          build-args: |
+            BUILDKIT_CONTEXT_KEEP_GIT_DIR=1
+            APP_VERSION=${{ steps.release.outputs.version }}
           push: true
           tags: |
-            safeglobal/safe-wallet-web:${{ steps.docker_tag.outputs.tag }}
-            safeglobal/safe-wallet-web:latest
-            ghcr.io/safe-global/safe-wallet-web:${{ steps.docker_tag.outputs.tag }}
-            ghcr.io/safe-global/safe-wallet-web:latest
+            safeglobal/safe-wallet-web:v${{ steps.release.outputs.version }}
+            ghcr.io/safe-global/safe-wallet-web:v${{ steps.release.outputs.version }}
+            ${{ steps.release.outputs.latest == 'true' && 'safeglobal/safe-wallet-web:latest' || '' }}
+            ${{ steps.release.outputs.latest == 'true' && 'ghcr.io/safe-global/safe-wallet-web:latest' || '' }}
           platforms: |
             linux/amd64
             linux/arm64

@@ -1,5 +1,4 @@
 import { formatVisualAmount, maybePlural, shortenAddress } from '@safe-global/utils/utils/formatters'
-import { getAllowlistRecipients } from './allowlistRecipients'
 import {
   hasRecoveryData,
   isAllowlistPolicy,
@@ -63,8 +62,12 @@ const getAllowances = (policy: Extract<Policy, { type: 'spending-limit' }>): Pol
 const describeSpendingLimit = (policy: Extract<Policy, { type: 'spending-limit' }>): string => {
   const allowances = getAllowances(policy)
 
-  if (allowances.length === 0) return 'No limits set'
-  if (allowances.length === 1) return formatAllowance(allowances[0])
+  if (allowances.length === 0) {
+    return 'No limits set'
+  }
+  if (allowances.length === 1) {
+    return formatAllowance(allowances[0])
+  }
 
   const spenderCount = policy.data.spenders.length
   const spenders = `${spenderCount} spender${maybePlural(spenderCount)}`
@@ -74,23 +77,26 @@ const describeSpendingLimit = (policy: Extract<Policy, { type: 'spending-limit' 
 }
 
 /**
- * The line shown under the policy type. A spending limit with several spenders and tokens has no
- * single allowance that represents it, so the summary counts them instead.
+ * The line shown under the policy type; an allowlist has none. A spending limit with several spenders and tokens has
+ * no single allowance that represents it, so the summary counts them instead.
  */
-export const getPolicySummary = (policy: Policy): string => {
+export const getPolicySummary = (policy: Policy): string | undefined => {
   if (isSpendingLimitPolicy(policy)) {
-    if (!isPendingPolicy(policy) || policy.operation !== 'remove') return describeSpendingLimit(policy)
+    if (!isPendingPolicy(policy) || policy.operation !== 'remove') {
+      return describeSpendingLimit(policy)
+    }
 
     // Still enforced until the transaction executes, so the copy is in progress, not done.
-    if (getAllowances(policy).length > 0) return `Removing ${describeSpendingLimit(policy)}`
+    if (getAllowances(policy).length > 0) {
+      return `Removing ${describeSpendingLimit(policy)}`
+    }
 
     const { spenders } = policy.data
     return `Removing ${spenders.length} spender${maybePlural(spenders)}`
   }
 
   if (isAllowlistPolicy(policy)) {
-    const count = getAllowlistRecipients(policy.data).length
-    return `${count} recipient${maybePlural(count)}`
+    return undefined
   }
 
   if (hasRecoveryData(policy)) {

@@ -53,11 +53,11 @@ describe('validateWorkspaceRows', () => {
   it('names the first row with a tag the workspace rejects', () => {
     const rows: AddressBookCSVRow[] = [
       [newAddress(), 'Treasury', '1', 'Ops'],
-      [newAddress(), 'Payroll', '1', 'Ops;Signer'],
+      [newAddress(), 'Payroll', '1', 'Ops;Vendor!'],
     ]
 
     expect(validateWorkspaceRows(rows, [], [], SUPPORTED)).toBe(
-      "Row 3: 'Signer' is added automatically and can't be used as a tag name",
+      'Row 3: Tags can only contain letters, numbers, spaces and the characters - _ & /',
     )
   })
 

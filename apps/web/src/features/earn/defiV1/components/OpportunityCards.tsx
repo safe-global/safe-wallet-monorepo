@@ -129,12 +129,13 @@ export const OpportunityCards = ({
   holdingOf: (item: Opportunity) => Holding | undefined
   heldInOf: (item: Opportunity) => Operation | undefined
 }) => {
-  if (groups.every((group) => group.items.length === 0))
+  if (groups.every((group) => group.items.length === 0)) {
     return (
       <Typography variant="paragraph-small" color="muted" className="py-6 text-center">
         {DEFI_V1_COPY.noMatches}
       </Typography>
     )
+  }
   return (
     <div className="flex flex-col gap-6" data-testid="defi-opportunities">
       {groups.map((group) =>

@@ -57,7 +57,9 @@ const DEFAULT_DIRECTION: Record<SortKey, Sort['direction']> = {
 
 /** Each click on a header goes default direction, reversed, then back to the default order. */
 const nextSort = (current: Sort | null, key: SortKey): Sort | null => {
-  if (current?.key !== key) return { key, direction: DEFAULT_DIRECTION[key] }
+  if (current?.key !== key) {
+    return { key, direction: DEFAULT_DIRECTION[key] }
+  }
   return current.direction === DEFAULT_DIRECTION[key]
     ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
     : null
@@ -72,7 +74,9 @@ const toPositions = (list: typeof EXISTING_POSITIONS, safe?: string): Position[]
   })
 
 const initialPositions = ({ scope }: DefiV1Config): Position[] => {
-  if (scope === 'workspace') return WORKSPACE_SAFES.flatMap((safe) => toPositions(safe.positions, safe.name))
+  if (scope === 'workspace') {
+    return WORKSPACE_SAFES.flatMap((safe) => toPositions(safe.positions, safe.name))
+  }
   return toPositions(EXISTING_POSITIONS)
 }
 
@@ -146,7 +150,9 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
       RANKED.filter((item) => matches(item, search)),
       filters,
     )
-    if (!sort) return investedFirst(found, investedIds)
+    if (!sort) {
+      return investedFirst(found, investedIds)
+    }
     return sortOpportunities(found, sort, (item) => {
       const holding = holdingsFor(positions, item.id)
       return holding ? holding.invested + holding.pending : 0
@@ -161,14 +167,17 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const hiddenCount = visible.length - listed.length
   const hasInvestments = groupBy === 'none' && listed.some((item) => investedIds.includes(item.id))
   const groups = useMemo<OpportunityGroup[]>(() => {
-    if (groupBy !== 'none')
+    if (groupBy !== 'none') {
       return groupOpportunities(listed, groupBy).map((group) => ({
         ...group,
         title: groupBy === 'type' ? DEFI_V1_COPY.assetType[group.key as AssetType].label : group.key,
       }))
+    }
     const unheld = listed.filter((item) => !investedIds.includes(item.id))
     const others = sort ? unheld : sponsoredFirst(unheld)
-    if (!hasInvestments) return [{ key: 'opportunities', items: others }]
+    if (!hasInvestments) {
+      return [{ key: 'opportunities', items: others }]
+    }
     return [
       { key: 'invested', items: listed.filter((item) => investedIds.includes(item.id)) },
       { key: 'opportunities', title: DEFI_V1_COPY.sections.opportunities, showColumns: true, items: others },
@@ -177,7 +186,9 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const heldInOf = (item: Opportunity) => (isPro ? heldIn(operations, item.id) : undefined)
   const setupOptions = RANKED.filter((item) => !locked(item))
   const createInvestment = ({ operation, opportunity, amount, safe }: CreatedInvestment) => {
-    if (operation) setOperations((current) => [...current, operation])
+    if (operation) {
+      setOperations((current) => [...current, operation])
+    }
     setPositions((current) => [{ opportunity, principal: amount, earned: 0, pending: true, safe }, ...current])
   }
   const openHub = (tab: HubTab, item: Opportunity | null = null) => {
@@ -216,7 +227,9 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   }
 
   const onWithdrawn = ({ opportunity, amount, pending }: ActionResult) => {
-    if (pending) return
+    if (pending) {
+      return
+    }
     setPositions((current) =>
       current.map((position) =>
         position.opportunity.id === opportunity.id && !position.pending

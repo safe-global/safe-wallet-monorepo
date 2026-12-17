@@ -24,14 +24,7 @@
  * })
  * ```
  */
-import React, {
-  createContext,
-  type ReactNode,
-  type ComponentType,
-  useState,
-  useCallback,
-  type PropsWithChildren,
-} from 'react'
+import { createContext, type ReactNode, type ComponentType, useState, useCallback, type PropsWithChildren } from 'react'
 import type { SubmitCallback } from '@safe-global/views/components/tx-flow/types'
 import type { TransactionPreview } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
@@ -137,7 +130,9 @@ export const SlotProvider = ({ children }: { children: ReactNode }) => {
   const getSlotIds = useCallback(
     (slotName: SlotName): string[] => {
       const slot = slots[slotName]
-      if (!slot) return []
+      if (!slot) {
+        return []
+      }
       return Object.keys(slot).filter((id) => !!slot?.[id])
     },
     [slots],

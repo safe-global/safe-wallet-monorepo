@@ -9,6 +9,11 @@ import {
   mockProposerPolicy,
   mockUnenforcedPolicy,
 } from '../../../public/utils/policies'
+import {
+  asAllowlistChangeRow,
+  mockActiveAllowlist,
+  mockPendingAllowlistUpdate,
+} from '../../../public/utils/allowlistPolicies'
 import PoliciesList from '../PoliciesList'
 
 const mockResolveName = jest.fn()
@@ -18,9 +23,16 @@ jest.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => mockResolveName,
 }))
 
+let mockIsAllowlistAvailable = true
+
+jest.mock('@/features/policy-guard/public/hooks/useAllowlistAvailability', () => ({
+  useIsAllowlistAvailableInSpace: () => mockIsAllowlistAvailable,
+}))
+
 describe('PoliciesList', () => {
   beforeEach(() => {
     mockResolveName.mockReturnValue('')
+    mockIsAllowlistAvailable = true
   })
 
   it('should, when given policies, render the Add policy button, the search field and the sort control', () => {
@@ -119,6 +131,60 @@ describe('PoliciesList', () => {
     expect(screen.getByTestId('policies-filter-spending-limit')).toHaveAttribute('aria-pressed', 'false')
     expect(rules).toHaveLength(1)
     expect(rules[0]).toHaveTextContent('Proposer')
+  })
+
+  it('should, when the allowlist filter is picked, show only allowlists', async () => {
+    const { user } = renderWithUserEvent(<PoliciesList policies={[...mockPolicies(), mockActiveAllowlist()]} />)
+
+    await user.click(screen.getByTestId('policies-filter-allowlist'))
+
+    const rules = screen.getAllByTestId('policy-cell-rule')
+
+    expect(screen.getByTestId('policies-filter-allowlist')).toHaveTextContent('Allowlists')
+    expect(screen.getByTestId('policies-filter-allowlist')).toHaveAttribute('aria-pressed', 'true')
+    expect(rules).toHaveLength(1)
+    expect(rules[0]).toHaveTextContent('Allowlist')
+  })
+
+  it('should, when an edit changes an active allowlist, count and show both of its rows under the allowlist filter', async () => {
+    const active = mockActiveAllowlist()
+    const { user } = renderWithUserEvent(
+      <PoliciesList
+        policies={[...mockPolicies(), active, asAllowlistChangeRow(active, mockPendingAllowlistUpdate())]}
+      />,
+    )
+
+    await user.click(screen.getByTestId('policies-filter-allowlist'))
+
+    expect(screen.getByTestId('policies-filter-allowlist')).toHaveTextContent('Allowlists2')
+    expect(screen.getAllByTestId('policy-cell-rule')).toHaveLength(2)
+  })
+
+  it('should, when no sort is chosen, put the row of an edit that waits for signatures above the rules in force', () => {
+    const active = mockActiveAllowlist()
+    render(<PoliciesList policies={[active, asAllowlistChangeRow(active, mockPendingAllowlistUpdate())]} />)
+
+    const statuses = screen.getAllByTestId('policy-cell-status')
+
+    expect(statuses[0]).toHaveTextContent('Pending · 1/2')
+    expect(statuses[1]).toHaveTextContent('Active')
+  })
+
+  it('should, when the allowlist flag is off, leave out the Allowlists filter', () => {
+    mockIsAllowlistAvailable = false
+
+    render(<PoliciesList policies={mockPolicies()} />)
+
+    expect(screen.queryByTestId('policies-filter-allowlist')).not.toBeInTheDocument()
+    expect(screen.getByTestId('policies-filter-proposer')).toBeInTheDocument()
+  })
+
+  it('should, when the allowlist flag is on, show the Allowlists filter', () => {
+    mockIsAllowlistAvailable = true
+
+    render(<PoliciesList policies={mockPolicies()} />)
+
+    expect(screen.getByTestId('policies-filter-allowlist')).toHaveTextContent('Allowlists')
   })
 
   it('should, when another type filter is picked, switch to that type', async () => {

@@ -27,7 +27,9 @@ export class TxHistoryPage {
     )
     await this.page.goto(`${ROUTES.transactionsHistory}?safe=${safe}`)
     const response = await history
-    if (!response.ok()) throw new Error(`The history request answered ${response.status()}: ${response.url()}`)
+    if (!response.ok()) {
+      throw new Error(`The history request answered ${response.status()}: ${response.url()}`)
+    }
   }
 
   /** Expand the row of `transaction` to its details */
@@ -39,6 +41,15 @@ export class TxHistoryPage {
   async filterByType(type: string): Promise<void> {
     await this.filterButton.click()
     await this.page.getByRole('radio', { name: type }).click()
+    await this.applyFilterButton.click()
+  }
+
+  /** Filter the outgoing history by `recipient`, matched as `match` */
+  async filterOutgoingByRecipient(recipient: string, match: 'Who was paid' | 'Address called'): Promise<void> {
+    await this.filterButton.click()
+    await this.page.getByRole('radio', { name: 'Outgoing' }).click()
+    await this.page.getByLabel('Recipient', { exact: true }).fill(recipient)
+    await this.page.getByRole('radio', { name: match }).check()
     await this.applyFilterButton.click()
   }
 

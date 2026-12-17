@@ -28,7 +28,9 @@ export const formatApy = (value: number) => percent.format(value)
 export const formatLiveFor = (liveSince: string, today = new Date()): string => {
   const [year, month] = liveSince.split('-').map(Number)
   const months = (today.getFullYear() - year) * 12 + (today.getMonth() + 1 - month)
-  if (months < 12) return `${Math.max(months, 1)} months`
+  if (months < 12) {
+    return `${Math.max(months, 1)} months`
+  }
   const years = Math.floor(months / 12)
   return `${years} year${years > 1 ? 's' : ''}`
 }

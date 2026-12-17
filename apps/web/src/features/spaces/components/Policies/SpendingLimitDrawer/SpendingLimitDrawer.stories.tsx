@@ -16,6 +16,7 @@ import {
   mockUnenforcedPolicy,
   asActivePolicy,
 } from '../../../public/utils/policies'
+import { mockBlockedSpendingLimit, mockPartiallyBlockedSpendingLimit } from '../../../public/utils/allowlistPolicies'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import SpendingLimitDrawer from './SpendingLimitDrawer'
 
@@ -186,4 +187,14 @@ export const WithSpenderNames: Story = {
       [MOCK_ADDRESSES.bob]: 'Marketing lead',
     },
   },
+}
+
+/** The Safe's recipient allowlist leaves out every token of the limit, so no spender can use it. */
+export const Blocked: Story = {
+  args: { policy: mockBlockedSpendingLimit(), onOpenAllowlist: fn() },
+}
+
+/** The Safe's recipient allowlist leaves out one of its tokens; the others still work. */
+export const PartiallyBlocked: Story = {
+  args: { policy: mockPartiallyBlockedSpendingLimit(), onOpenAllowlist: fn() },
 }

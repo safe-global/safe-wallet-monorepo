@@ -1,10 +1,9 @@
-import React from 'react'
 import { getTokenValue, H2, ScrollView, Text, View } from 'tamagui'
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { SafeButton } from '@/src/components/SafeButton'
 import { router, useGlobalSearchParams } from 'expo-router'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation } from 'expo-router/react-navigation'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AbsoluteLinearGradient } from '@/src/components/LinearGradient'
 import { useTheme } from '@/src/theme/hooks/useTheme'
@@ -41,7 +40,7 @@ export const ExecuteSuccess = () => {
               />
 
               <View margin="$4" width="100%" alignItems="center" gap="$4" padding="$4">
-                <H2 textAlign="center" fontWeight={'600'} lineHeight={32}>
+                <H2 textAlign="center" fontWeight="600" lineHeight={32}>
                   We are processing your transaction
                 </H2>
 

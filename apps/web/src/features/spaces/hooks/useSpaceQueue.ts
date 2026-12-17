@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSelector, useStore } from 'react-redux'
 import { cgwClient } from '@safe-global/store/gateway/cgwClient'
 import {
+  cgwApi as spacesApi,
   useSpaceTransactionsGetTransactionQueueV1Query,
   type SpaceQueueCounts,
   type SpaceQueuedItemPage,
   type SpaceQueueSafe,
   type SpaceTransactionsGetTransactionQueueV1ApiArg,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
+import { TransactionListItemType } from '@safe-global/store/gateway/types'
 import { POLLING_INTERVAL } from '@/config/constants'
 import { TxEvent, txSubscribe } from '@/services/tx/txEvents'
 import type { RootState } from '@/store'
@@ -17,6 +20,10 @@ import { selectSpaceQueuePolling, toSpaceQueueKey } from '../public/store/spaceQ
 export type SpaceQueueItems = SpaceQueuedItemPage['results'][string][string]
 export type SpaceQueueChain = { chainId: string; items: SpaceQueueItems }
 export type SpaceQueueSection = { safeAddress: string; chains: SpaceQueueChain[] }
+
+/** A Workspace queue transaction, with the `note` CGW sends on each one */
+export const isSpaceQueuedTransaction = (item: { type: string }): item is SpaceTransactionQueuedItem =>
+  item.type === TransactionListItemType.TRANSACTION
 
 export const SPACE_QUEUE_STATUSES = ['execute', 'sign', 'blocked', 'waiting'] as const
 export const SPACE_QUEUE_FLAGS = ['conflicting', 'stale'] as const
@@ -103,6 +110,13 @@ const toQueryArgs = (spaceId: string, { filters = NO_SPACE_QUEUE_FILTERS, search
   } satisfies SpaceTransactionsGetTransactionQueueV1ApiArg
 }
 
+/** The unfiltered Space queue as last loaded, which useSpaceQueuePolling keeps fresh; reading it sends no request */
+export const selectSpaceQueuePage = (state: RootState, spaceId: string): SpaceQueuedItemPage | undefined => {
+  const select = spacesApi.endpoints.spaceTransactionsGetTransactionQueueV1.select(toQueryArgs(spaceId, {}))
+  // RootState types the shared gateway reducer without the spaces tags; the cache entries are the same
+  return select(state as unknown as Parameters<typeof select>[0]).data
+}
+
 /** The Space queue grouped by Safe and chain, refetched after a tx event and, with `poll`, polled with backoff */
 export const useSpaceQueue = (
   spaceId: string,
@@ -123,25 +137,35 @@ export const useSpaceQueue = (
   // A query that failed stays failed while Try again refetches it, so the error view doesn't flash other content
   const argsKey = JSON.stringify(args)
   const [failedArgsKey, setFailedArgsKey] = useState<string>()
-  if (isError && !currentData && failedArgsKey !== argsKey) setFailedArgsKey(argsKey)
-  if (currentData && failedArgsKey === argsKey) setFailedArgsKey(undefined)
+  if (isError && !currentData && failedArgsKey !== argsKey) {
+    setFailedArgsKey(argsKey)
+  }
+  if (currentData && failedArgsKey === argsKey) {
+    setFailedArgsKey(undefined)
+  }
   const isRetryingError = !isError && !currentData && !skip && failedArgsKey === argsKey
   const hasError = isError || isRetryingError
 
   // A second refetch of an entry already loading sends no request, so the page and the poller can both listen
   useEffect(() => {
-    if (skip) return
+    if (skip) {
+      return
+    }
     const unsubscribers = REFETCH_EVENTS.map((event) => txSubscribe(event, () => refetch()))
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe())
   }, [skip, refetch])
 
   // Not RTK Query's pollingInterval: it only ever reschedules sooner, so it can't back off
   useEffect(() => {
-    if (skip || !poll || isFetching || !isFocused) return
+    if (skip || !poll || isFetching || !isFocused) {
+      return
+    }
     const timer = setInterval(() => {
       // Another view polling the same queue may have just asked for it
       const { lastStartedAt } = selectSpaceQueuePolling(store.getState(), queueKey)
-      if (Date.now() - lastStartedAt >= interval) refetch()
+      if (Date.now() - lastStartedAt >= interval) {
+        refetch()
+      }
     }, interval)
     return () => clearInterval(timer)
   }, [skip, poll, queueKey, isFetching, isFocused, interval, refetch, requestId, store])

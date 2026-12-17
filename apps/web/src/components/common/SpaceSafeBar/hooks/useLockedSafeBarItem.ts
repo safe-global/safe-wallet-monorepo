@@ -1,3 +1,4 @@
+import { skipToken } from '@reduxjs/toolkit/query'
 import { useMemo } from 'react'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import type { SafeItemData } from '@safe-global/views/features/spaces/components/SafeSelectorDropdown/types'
@@ -9,8 +10,8 @@ import { useSafeDisplayName } from '@/hooks/useSafeDisplayName'
 import useWallet from '@/hooks/wallets/useWallet'
 import { useAppSelector } from '@/store'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
-import { selectCurrency } from '@/store/settingsSlice'
 import { buildSingleChainItem, useResolveBalance } from './useSpaceSafeSelectorItems'
+import useCurrency from '@/hooks/useCurrency'
 
 // Threshold and owners come from the overview (`isCurrentSafe` is false below), not the URL Safe
 const NO_URL_SAFE = { threshold: 0 }
@@ -21,7 +22,7 @@ export function useLockedSafeBarItem({ chainId, safeAddress }: SafeScopeTarget):
   chain: ChainInfo
 } {
   const { configs: chainConfigs } = useChains()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const undeployedSafes = useAppSelector(selectUndeployedSafes)
   const { address: walletAddress } = useWallet() || {}
   const name = useSafeDisplayName(safeAddress, chainId)
@@ -31,12 +32,10 @@ export function useLockedSafeBarItem({ chainId, safeAddress }: SafeScopeTarget):
     [chainId, safeAddress, name],
   )
 
-  const { data: overviews, isLoading: overviewsLoading } = useGetMultipleSafeOverviewsQuery({
-    safes,
-    currency,
-    walletAddress,
-  })
-  const resolveBalance = useResolveBalance(safes, overviewsLoading)
+  const { data: overviews, isLoading } = useGetMultipleSafeOverviewsQuery(
+    currency ? { safes, currency, walletAddress } : skipToken,
+  )
+  const resolveBalance = useResolveBalance(safes, isLoading || !currency)
 
   return useMemo(() => {
     const item = buildSingleChainItem(

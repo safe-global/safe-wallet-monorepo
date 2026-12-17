@@ -46,7 +46,9 @@ function hasEmitCheck(engine: unknown): engine is { isValidEmit: EmitCheck } {
  */
 function handleEarlySessionEvents(client: SignClientInstance): void {
   const engine: unknown = client.engine
-  if (!hasEmitCheck(engine)) throw new Error('sign-client has no engine.isValidEmit; remove handleEarlySessionEvents')
+  if (!hasEmitCheck(engine)) {
+    throw new Error('sign-client has no engine.isValidEmit; remove handleEarlySessionEvents')
+  }
   const check = engine.isValidEmit.bind(engine)
   engine.isValidEmit = (params) => {
     const result = check(params)
@@ -57,7 +59,9 @@ function handleEarlySessionEvents(client: SignClientInstance): void {
 
 function projectId(): string {
   const id = process.env.NEXT_PUBLIC_WC_PROJECT_ID
-  if (!id) throw new Error('NEXT_PUBLIC_WC_PROJECT_ID is not set; the dApp needs it to reach the WalletConnect relay')
+  if (!id) {
+    throw new Error('NEXT_PUBLIC_WC_PROJECT_ID is not set; the dApp needs it to reach the WalletConnect relay')
+  }
   return id
 }
 
@@ -92,19 +96,25 @@ export class WalletConnectDapp {
     const { uri, approval } = await this.client.connect({
       optionalNamespaces: { eip155: { chains: [this.chain], methods: METHODS, events: EVENTS } },
     })
-    if (!uri) throw new Error('WalletConnect returned no pairing URI')
+    if (!uri) {
+      throw new Error('WalletConnect returned no pairing URI')
+    }
     this.approval = approval
     return uri
   }
 
   /** Resolves with the session once the wallet approves the proposal. */
   async waitForSession(): Promise<Session> {
-    if (!this.approval) throw new Error('Call connect() before waitForSession()')
+    if (!this.approval) {
+      throw new Error('Call connect() before waitForSession()')
+    }
     const session = await this.approval()
     this.session = session
     this.deleted = new Promise((resolve) => {
       this.client.on('session_delete', ({ topic }) => {
-        if (topic === session.topic) resolve()
+        if (topic === session.topic) {
+          resolve()
+        }
       })
     })
     this.log.push(`session ${JSON.stringify(session.namespaces)}`)
@@ -118,7 +128,9 @@ export class WalletConnectDapp {
 
   /** Sends a request in the session and waits for the wallet's answer. */
   async request(method: string, params: unknown[]): Promise<RpcResponse> {
-    if (!this.session) throw new Error(`No session for ${method}; wait for the session first`)
+    if (!this.session) {
+      throw new Error(`No session for ${method}; wait for the session first`)
+    }
     this.log.push(`request ${method} ${JSON.stringify(params)}`)
     let response: RpcResponse
     try {
@@ -129,7 +141,9 @@ export class WalletConnectDapp {
       })
       response = { result }
     } catch (error) {
-      if (!isRpcError(error)) throw error
+      if (!isRpcError(error)) {
+        throw error
+      }
       response = { error: { code: error.code, message: error.message } }
     }
     this.log.push(`response ${method} ${JSON.stringify(response)}`)
@@ -138,7 +152,9 @@ export class WalletConnectDapp {
 
   /** Resolves when the wallet ends the session. */
   waitForSessionDelete(): Promise<void> {
-    if (!this.deleted) throw new Error('No session to wait for; wait for the session first')
+    if (!this.deleted) {
+      throw new Error('No session to wait for; wait for the session first')
+    }
     return this.deleted
   }
 

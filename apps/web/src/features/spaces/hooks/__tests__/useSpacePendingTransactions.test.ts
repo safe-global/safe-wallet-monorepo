@@ -5,7 +5,7 @@ import type { QueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/t
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
-import { multisigTransactionBuilder, queuedTransactionItem } from '@/tests/builders/queuedTransaction'
+import { multisigTransactionBuilder, spaceQueuedTransactionItem } from '@/tests/builders/queuedTransaction'
 import { useSpacePendingTransactions } from '../useSpacePendingTransactions'
 
 jest.mock('@/hooks/useChains', () => ({
@@ -33,8 +33,8 @@ const signedInAuth = {
   isSessionCheckPending: false,
 }
 
-const queuedItemAt = (timestamp: number, conflictType?: Parameters<typeof queuedTransactionItem>[1]) =>
-  queuedTransactionItem(multisigTransactionBuilder().with({ timestamp }).build(), conflictType)
+const queuedItemAt = (timestamp: number, conflictType?: Parameters<typeof spaceQueuedTransactionItem>[1]) =>
+  spaceQueuedTransactionItem(multisigTransactionBuilder().with({ timestamp }).build(), conflictType)
 
 const createPage = (results: SpaceQueuedItemPage['results'], count: number | null = null): SpaceQueuedItemPage => ({
   count,

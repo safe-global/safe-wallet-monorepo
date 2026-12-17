@@ -2,6 +2,7 @@ import type {
   IncomingTransferPage,
   MultisigTransactionPage,
   ModuleTransactionPage,
+  TransferTransactionItemPage,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useMemo } from 'react'
 import { useRouter } from 'next/router'
@@ -9,8 +10,16 @@ import type { ParsedUrlQuery } from 'querystring'
 import { startOfDay, endOfDay, isValid } from 'date-fns'
 
 import type { TxFilterFormState } from '@/components/transactions/TxFilterForm'
-import { getModuleTransactions, getIncomingTransfers, getMultisigTransactions } from '@/utils/transactions'
+import {
+  getModuleTransactions,
+  getIncomingTransfers,
+  getMultisigTransactions,
+  getOutgoingTransfers,
+} from '@/utils/transactions'
+import { parsePrefixedAddress } from '@safe-global/utils/utils/addresses'
 import { useSafeLinkQuery } from '@/hooks/useSafeLinkQuery'
+import { useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 
 // Filter types using snake_case for backward compatibility with forms
 // These correspond to the query parameters (excluding chainId/safeAddress) from the RTK Query API
@@ -30,6 +39,8 @@ type MultisigTxFilter = {
   value?: string
   nonce?: string
   executed?: string
+  transfers?: 'true'
+  token_address?: string
 }
 
 type ModuleTxFilter = {
@@ -61,13 +72,48 @@ export const _isValidTxFilterType = (type: unknown) => {
   return !!type && Object.values(TxFilterType).includes(type as TxFilterType)
 }
 
+export const isTransfersOnlyFilter = ({ type, filter }: TxFilter): boolean => {
+  return type === TxFilterType.MULTISIG && 'transfers' in filter && filter.transfers === 'true'
+}
+
+// The transfers route can't filter by amount or nonce
+export const toTransfersFilter = ({ type, filter }: TxFilter): TxFilter => {
+  const { value: _value, nonce: _nonce, ...rest } = filter as { value?: string; nonce?: string }
+  return { type, filter: { ...rest, transfers: 'true' } }
+}
+
+export const toAddressCalledFilter = ({ type, filter }: TxFilter): TxFilter => {
+  const {
+    transfers: _transfers,
+    token_address: _tokenAddress,
+    ...rest
+  } = filter as {
+    transfers?: string
+    token_address?: string
+  }
+  return { type, filter: rest }
+}
+
+const withoutChainPrefix = (address: string | undefined): string | undefined => {
+  return address ? parsePrefixedAddress(address).address : undefined
+}
+
+// A hand-edited URL can carry prefixed addresses, e.g. `?to=eth:0x…`
+const withoutChainPrefixes = (filter: TxFilter['filter']): TxFilter['filter'] => ({
+  ...filter,
+  to: withoutChainPrefix(filter.to),
+  ...('token_address' in filter && { token_address: withoutChainPrefix(filter.token_address) }),
+})
+
 export const _isModuleFilter = (filter: TxFilter['filter']): filter is ModuleTxFilter => {
   return 'module' in filter
 }
 
 // The query string is user-editable, so drop a nonsense date rather than seeding the form with it
 const parseFilterDate = (value: string | undefined): Date | null => {
-  if (!value) return null
+  if (!value) {
+    return null
+  }
   const date = new Date(value)
   return isValid(date) ? date : null
 }
@@ -79,7 +125,9 @@ type TxFilterUrlQuery = {
 
 export const txFilter = {
   parseUrlQuery: ({ type, ...filter }: ParsedUrlQuery): TxFilter | null => {
-    if (!_isValidTxFilterType(type)) return null
+    if (!_isValidTxFilterType(type)) {
+      return null
+    }
 
     return {
       type: type as TxFilterType,
@@ -97,6 +145,7 @@ export const txFilter = {
         ? endOfDay(formData.execution_date__lte).toISOString()
         : undefined,
       value: formData.value,
+      transfers: formData.transfers ? 'true' : undefined,
     })
 
     return {
@@ -112,12 +161,14 @@ export const txFilter = {
     }
   },
 
-  formatFormData: ({ type, filter }: TxFilter): Partial<TxFilterFormState> => {
+  formatFormData: (txFilterData: TxFilter): Partial<TxFilterFormState> => {
+    const { type, filter } = txFilterData
     const isModule = _isModuleFilter(filter)
 
     return {
       type,
       ...filter,
+      transfers: isTransfersOnlyFilter(txFilterData),
       execution_date__gte: isModule ? null : parseFilterDate(filter.execution_date__gte),
       execution_date__lte: isModule ? null : parseFilterDate(filter.execution_date__lte),
       value: isModule ? '' : filter.value,
@@ -143,6 +194,18 @@ export const useTxFilter = (): [TxFilter | null, (filter: TxFilter | null) => vo
   return [filter, setQuery]
 }
 
+/** The URL filter, with a "Who was paid" search falling back to "Address called" on a chain without it */
+export const useSupportedTxFilter = (): ReturnType<typeof useTxFilter> => {
+  const [filter, setFilter] = useTxFilter()
+  const hasOutgoingTransfers = useHasFeature(FEATURES.OUTGOING_TRANSFERS_FILTER)
+  const supportedFilter = useMemo(
+    () => (filter && !hasOutgoingTransfers && isTransfersOnlyFilter(filter) ? toAddressCalledFilter(filter) : filter),
+    [filter, hasOutgoingTransfers],
+  )
+
+  return [supportedFilter, setFilter]
+}
+
 export const fetchFilteredTxHistory = async (
   chainId: string,
   safeAddress: string,
@@ -150,9 +213,9 @@ export const fetchFilteredTxHistory = async (
   hideUntrustedTxs: boolean,
   hideImitationTxs: boolean,
   pageUrl?: string,
-): Promise<IncomingTransferPage | MultisigTransactionPage | ModuleTransactionPage> => {
+): Promise<IncomingTransferPage | MultisigTransactionPage | ModuleTransactionPage | TransferTransactionItemPage> => {
   const fetchPage = () => {
-    const filter = filterData.filter
+    const filter = withoutChainPrefixes(filterData.filter)
 
     switch (filterData.type) {
       case TxFilterType.INCOMING: {
@@ -171,6 +234,21 @@ export const fetchFilteredTxHistory = async (
         )
       }
       case TxFilterType.MULTISIG: {
+        if (isTransfersOnlyFilter(filterData)) {
+          return getOutgoingTransfers(
+            chainId,
+            safeAddress,
+            {
+              trusted: hideUntrustedTxs,
+              execution_date__gte: 'execution_date__gte' in filter ? filter.execution_date__gte : undefined,
+              execution_date__lte: 'execution_date__lte' in filter ? filter.execution_date__lte : undefined,
+              to: filter.to,
+              token_address: 'token_address' in filter ? filter.token_address : undefined,
+            },
+            pageUrl,
+          )
+        }
+
         return getMultisigTransactions(
           chainId,
           safeAddress,

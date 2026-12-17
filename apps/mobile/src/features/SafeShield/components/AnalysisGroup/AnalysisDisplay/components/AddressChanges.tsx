@@ -1,4 +1,3 @@
-import React from 'react'
 import type { MasterCopyChangeThreatAnalysisResult } from '@safe-global/utils/features/safe-shield/types'
 import { Text, View } from 'tamagui'
 

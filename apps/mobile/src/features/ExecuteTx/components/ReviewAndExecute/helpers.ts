@@ -1,11 +1,11 @@
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 import { isMultisigDetailedExecutionInfo } from '@/src/utils/transaction-guards'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { FeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
-import { Signer } from '@/src/store/signersSlice'
+import type { FeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
+import type { Signer } from '@/src/store/signersSlice'
 import { BIOMETRY_ROTATION_DESCRIPTION, BiometryInvalidationError } from '@/src/services/key-storage'
 
 export const txRequiresRelay = (txDetails?: TransactionDetails): boolean => {

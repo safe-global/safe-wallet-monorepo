@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, YStack, XStack, styled, H2 } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { TouchableOpacity } from 'react-native'
@@ -29,9 +28,9 @@ interface HelpImportViewProps {
 export const HelpImportView = ({ bottomInset, onPressProceedToImport, onPressNeedHelp }: HelpImportViewProps) => {
   return (
     <YStack flex={1} testID="help-import-screen">
-      <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginTop={'$4'}>
+      <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginTop="$4">
         <YStack gap="$6">
-          <H2 fontWeight={'600'} textAlign="center" marginHorizontal={'$4'}>
+          <H2 fontWeight="600" textAlign="center" marginHorizontal="$4">
             How to move your data
           </H2>
 

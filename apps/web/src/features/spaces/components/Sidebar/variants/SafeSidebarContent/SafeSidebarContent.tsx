@@ -60,10 +60,15 @@ export const SafeSidebarContent = ({
 
   const isItemDisabled = useCallback(
     (item: SidebarItemConfig) => {
-      if (isBlockedCountry && geoBlockedRoutes.includes(item.href)) return true
-      if (!safe.deployed && UNDEPLOYED_SAFE_BLOCKED_ROUTES.includes(item.href)) return true
-      if (earnLabel && item.href === AppRoutes.earn)
+      if (isBlockedCountry && geoBlockedRoutes.includes(item.href)) {
+        return true
+      }
+      if (!safe.deployed && UNDEPLOYED_SAFE_BLOCKED_ROUTES.includes(item.href)) {
+        return true
+      }
+      if (earnLabel && item.href === AppRoutes.earn) {
         return !isRouteEnabled(AppRoutes.stake, chain) && !isRouteEnabled(item.href, chain)
+      }
       return !isRouteEnabled(item.href, chain)
     },
     [isBlockedCountry, safe.deployed, chain, earnLabel],
@@ -85,20 +90,28 @@ export const SafeSidebarContent = ({
   // Filter visible items by geoblocking and chain features
   const visibleMainNavigation = useMemo(() => {
     const items = safeMainNavigation.filter((item) => {
-      if (isBlockedCountry && geoBlockedRoutes.includes(item.href)) return false
+      if (isBlockedCountry && geoBlockedRoutes.includes(item.href)) {
+        return false
+      }
       return isRouteEnabled(item.href, chain)
     })
     const earn = safeDefiGroup.items.find((item) => item.href === AppRoutes.earn)
     const hasYield = isRouteEnabled(AppRoutes.earn, chain) || isRouteEnabled(AppRoutes.stake, chain)
-    if (!earnLabel || !earn || !hasYield || isBlockedCountry) return items
+    if (!earnLabel || !earn || !hasYield || isBlockedCountry) {
+      return items
+    }
     const after = items.findIndex((item) => item.href === AppRoutes.transactions.history) + 1
     return [...items.slice(0, after), { ...earn, label: earnLabel }, ...items.slice(after)]
   }, [chain, isBlockedCountry, earnLabel])
 
   const visibleDefiGroup = useMemo(() => {
     const filteredItems = safeDefiGroup.items.filter((item) => {
-      if (earnLabel && (item.href === AppRoutes.earn || item.href === AppRoutes.stake)) return false
-      if (isBlockedCountry && geoBlockedRoutes.includes(item.href)) return false
+      if (earnLabel && (item.href === AppRoutes.earn || item.href === AppRoutes.stake)) {
+        return false
+      }
+      if (isBlockedCountry && geoBlockedRoutes.includes(item.href)) {
+        return false
+      }
       return isRouteEnabled(item.href, chain)
     })
     return { ...safeDefiGroup, label: earnLabel ? 'Trade' : safeDefiGroup.label, items: filteredItems }

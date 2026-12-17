@@ -29,7 +29,9 @@ export const SpacesSidebarContent = ({
   const isSecurityHubEnabled = useHasFeature(FEATURES.SECURITY_HUB)
   const isAuditLogEnabled = useHasFeature(FEATURES.SPACE_AUDIT_LOG)
   const isTransactionsEnabled = useHasFeature(FEATURES.SPACE_TRANSACTIONS)
+  const isAssetsEnabled = useHasFeature(FEATURES.SPACE_ASSETS)
   const isPoliciesEnabled = useHasFeature(FEATURES.POLICIES)
+  const isReportsEnabled = useHasFeature(FEATURES.WORKSPACE_REPORTS)
   const isAnnounced = useIsSafeProAnnouncementEnabled()
   const isSafePro = useIsSafeProEnabled()
   const defiV1 = useDefiV1()
@@ -47,14 +49,18 @@ export const SpacesSidebarContent = ({
   // The spaces index (/spaces) is exact-match only — otherwise every space
   // sub-route would also highlight Home.
   const isItemActive = (item: SidebarItemConfig, pathname: string) => {
-    if (item.href === TREASURY.href) return isOnTreasury
-    if (item.href === AppRoutes.spaces.index) return pathname === item.href && !isOnTreasury
+    if (item.href === TREASURY.href) {
+      return isOnTreasury
+    }
+    if (item.href === AppRoutes.spaces.index) {
+      return pathname === item.href && !isOnTreasury
+    }
     return pathname === item.href || pathname.startsWith(`${item.href}/`)
   }
 
   // Drop flag-gated entries when their chain feature flag is explicitly off. `undefined` means
-  // the chain config is still loading — keep the item to avoid flicker. Plans is the inverse: it shows
-  // only once either Safe Pro flag is known to be on, so a slow chain config can't flash it in and out.
+  // the chain config is still loading — keep the item to avoid flicker. Plans and Assets are the inverse: they show
+  // only once their flag is known to be on, so a slow chain config can't flash them in and out.
   const gatedOffHrefs = useMemo(
     () =>
       new Set(
@@ -63,14 +69,25 @@ export const SpacesSidebarContent = ({
             [AppRoutes.spaces.security, isSecurityHubEnabled],
             [AppRoutes.spaces.activity, isAuditLogEnabled],
             [AppRoutes.spaces.transactions, isTransactionsEnabled],
+            [AppRoutes.spaces.assets, isAssetsEnabled === true],
             [AppRoutes.spaces.policies, isPoliciesEnabled],
+            [AppRoutes.spaces.reports, isReportsEnabled],
             [AppRoutes.spaces.plans, isAnnounced || isSafePro],
           ] as const
         )
           .filter(([, isEnabled]) => isEnabled === false)
           .map(([href]) => href),
       ),
-    [isSecurityHubEnabled, isAuditLogEnabled, isTransactionsEnabled, isPoliciesEnabled, isAnnounced, isSafePro],
+    [
+      isSecurityHubEnabled,
+      isAuditLogEnabled,
+      isTransactionsEnabled,
+      isAssetsEnabled,
+      isPoliciesEnabled,
+      isReportsEnabled,
+      isAnnounced,
+      isSafePro,
+    ],
   )
 
   const filteredSetupGroup = useMemo(
@@ -83,7 +100,9 @@ export const SpacesSidebarContent = ({
 
   const filteredMainNavigation = useMemo(() => {
     const items = spacesMainNavigation.filter((i) => !gatedOffHrefs.has(i.href))
-    if (!defiV1) return items
+    if (!defiV1) {
+      return items
+    }
     const after = items.findIndex((i) => i.href === AppRoutes.spaces.index) + 1
     return [...items.slice(0, after), TREASURY, ...items.slice(after)]
   }, [gatedOffHrefs, defiV1])

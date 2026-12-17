@@ -4,11 +4,17 @@ import usePolicySearch from '../usePolicySearch'
 import {
   MOCK_ADDRESSES,
   MOCK_SAFES,
+  MOCK_TOKENS,
   asActivePolicy,
   mockPolicies,
   mockProposerPolicy,
   mockSpendingLimitPolicy,
 } from '../../../../public/utils/policies'
+import {
+  asAllowlistChangeRow,
+  mockAllowlistPolicy,
+  mockPendingAllowlistUpdate,
+} from '../../../../public/utils/allowlistPolicies'
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 
 const mockChains = [
@@ -210,5 +216,66 @@ describe('usePolicySearch', () => {
     rerender({ query: 'zzzznothing' })
 
     expect(result.current.policies).toHaveLength(0)
+  })
+
+  it('should, when the query is the address of an allowlist recipient, return that allowlist', () => {
+    const recipient = '0x7E3a9C1b5D2f4A6c8E0b1D3f5A7c9E2b4D6f8A1c'
+    const allowlist = asActivePolicy(
+      mockAllowlistPolicy({
+        data: { entries: [{ token: MOCK_TOKENS.usdc, recipients: [{ account: recipient, permission: 'ALWAYS' }] }] },
+      }),
+    )
+    const proposer = asActivePolicy(mockProposerPolicy())
+
+    const { result } = renderHook(() => usePolicySearch([allowlist, proposer], recipient))
+
+    expect(result.current.policies).toEqual([allowlist])
+  })
+
+  it('should, when the query is the address book name of an allowlist recipient, return that allowlist', () => {
+    const recipient = '0x7E3a9C1b5D2f4A6c8E0b1D3f5A7c9E2b4D6f8A1c'
+    mockResolveName.mockImplementation((address: string) => (address === recipient ? 'Payroll provider' : ''))
+    const allowlist = asActivePolicy(
+      mockAllowlistPolicy({
+        data: { entries: [{ token: MOCK_TOKENS.usdc, recipients: [{ account: recipient, permission: 'ALWAYS' }] }] },
+      }),
+    )
+    const proposer = asActivePolicy(mockProposerPolicy())
+
+    const { result } = renderHook(() => usePolicySearch([allowlist, proposer], 'Payroll provider'))
+
+    expect(result.current.policies).toEqual([allowlist])
+  })
+
+  it('should, when the query is a recipient that an edit removes, return the rules in force and the row of the edit', () => {
+    const kept = '0x7E3a9C1b5D2f4A6c8E0b1D3f5A7c9E2b4D6f8A1c'
+    const removed = '0x2C5e7A9b1D3f6E8a0C2b4D6f8A1c3E5b7D9f2A4e'
+    const active = asActivePolicy(
+      mockAllowlistPolicy({
+        data: {
+          entries: [
+            {
+              token: MOCK_TOKENS.usdc,
+              recipients: [
+                { account: kept, permission: 'ALWAYS' },
+                { account: removed, permission: 'ALWAYS' },
+              ],
+            },
+          ],
+        },
+      }),
+    )
+    const edit = asAllowlistChangeRow(active, {
+      ...mockPendingAllowlistUpdate(),
+      data: {
+        entries: [{ token: MOCK_TOKENS.usdc, recipients: [{ account: kept, permission: 'ALWAYS' }] }],
+        baseline: active.data.entries,
+      },
+    })
+    const proposer = asActivePolicy(mockProposerPolicy())
+
+    const { result } = renderHook(() => usePolicySearch([active, edit, proposer], removed))
+
+    expect(result.current.policies).toEqual([active, edit])
   })
 })

@@ -6,7 +6,7 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
-import { CHAINALYSIS_OFAC_CONTRACT } from '@/config/constants'
+import { SANCTIONS_ORACLE_CONTRACT } from '@/config/constants'
 import { useGetIsSanctionedQuery } from './ofac'
 
 type RpcRequest = { id: number; method: string; params: Array<{ to: string; data: string }> }
@@ -31,7 +31,9 @@ const serveChains = (chains: Chain[]) => {
 const serveRpc = (rpcUrl: string, reply: RpcReply): EthCall[] => {
   const ethCalls: EthCall[] = []
   const answer = ({ id, method, params }: RpcRequest) => {
-    if (method === 'eth_call') ethCalls.push({ to: params[0].to, data: params[0].data })
+    if (method === 'eth_call') {
+      ethCalls.push({ to: params[0].to, data: params[0].data })
+    }
     return { jsonrpc: '2.0', id, ...reply }
   }
   server.use(
@@ -58,7 +60,7 @@ describe('useGetIsSanctionedQuery', () => {
     address = fakerChecksummedAddress()
   })
 
-  it('reports an address as sanctioned when the Chainalysis oracle on Ethereum says so', async () => {
+  it('reports an address as sanctioned when the sanctions oracle on Ethereum says so', async () => {
     serveChains([polygon, mainnet])
     const mainnetCalls = serveRpc(mainnetRpcUrl, oracleAnswer(true))
     const polygonCalls = serveRpc(polygonRpcUrl, oracleAnswer(false))
@@ -69,7 +71,7 @@ describe('useGetIsSanctionedQuery', () => {
     expect(result.current.data).toBe(true)
     expect(polygonCalls).toHaveLength(0)
     expect(mainnetCalls).toHaveLength(1)
-    expect(mainnetCalls[0].to.toLowerCase()).toBe(CHAINALYSIS_OFAC_CONTRACT.toLowerCase())
+    expect(mainnetCalls[0].to.toLowerCase()).toBe(SANCTIONS_ORACLE_CONTRACT.toLowerCase())
     expect(mainnetCalls[0].data).toBe(sanctionsOracle.encodeFunctionData('isSanctioned', [address]))
   })
 

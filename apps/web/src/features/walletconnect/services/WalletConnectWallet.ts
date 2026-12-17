@@ -30,7 +30,9 @@ class WalletConnectWallet {
    * Initialize WalletConnect wallet SDK
    */
   public async init() {
-    if (this.web3Wallet) return
+    if (this.web3Wallet) {
+      return
+    }
 
     const core = new Core({
       projectId: WC_PROJECT_ID,
@@ -258,9 +260,6 @@ class WalletConnectWallet {
     this.web3Wallet.events.emit('session_delete', session)
   }
 
-  /**
-   * Get active sessions
-   */
   public getActiveSessions(): SessionTypes.Struct[] {
     const sessionsMap = this.web3Wallet?.getActiveSessions() || {}
     return Object.values(sessionsMap)

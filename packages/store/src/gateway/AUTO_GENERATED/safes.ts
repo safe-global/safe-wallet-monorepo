@@ -33,8 +33,8 @@ const injectedRtkApi = api
           params: {
             currency: queryArg.currency,
             safes: queryArg.safes,
-            trusted: queryArg.trusted,
             wallet_address: queryArg.walletAddress,
+            trusted: queryArg.trusted,
           },
         }),
         providesTags: ['safes'],
@@ -78,10 +78,10 @@ export type SafesGetSafeOverviewV2ApiArg = {
   currency: string
   /** Comma-separated list of Safe addresses in chainId:address format */
   safes: string
-  /** If true, only includes trusted tokens in balance calculations. */
-  trusted?: boolean
   /** Optional wallet address to filter Safes where this address is an owner */
   walletAddress?: string
+  /** If true, only includes trusted tokens in balance calculations. Defaults to true, like GET /v1/portfolio. Chains without a default token list always include all tokens. */
+  trusted?: boolean
 }
 export type AddressInfo = {
   value: string
