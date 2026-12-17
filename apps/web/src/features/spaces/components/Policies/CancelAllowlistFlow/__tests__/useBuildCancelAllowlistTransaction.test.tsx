@@ -28,7 +28,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 describe('useBuildCancelAllowlistTransaction', () => {
   const chainId = '11155111'
-  const guardAddress = getPolicyGuardAddress(chainId)!
+  const guardAddress = getPolicyGuardAddress(chainId) ?? ''
   const scope = { chainId, safeAddress: faker.finance.ethereumAddress(), sdk: {} }
   const builtTx = { data: { to: guardAddress } }
 

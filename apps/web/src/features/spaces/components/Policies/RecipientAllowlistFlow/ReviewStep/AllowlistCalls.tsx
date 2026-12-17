@@ -48,7 +48,9 @@ const AllowlistCalls = ({
     (call: MetaTransactionData) => {
       const invalidatedRoot = invalidatedConfigurations && getInvalidatedRoot(call)
 
-      if (!invalidatedRoot) return getCallConfigurations(call, requestedConfigurations)
+      if (!invalidatedRoot) {
+        return getCallConfigurations(call, requestedConfigurations)
+      }
       return getConfigurationRoot(invalidatedConfigurations) === invalidatedRoot ? invalidatedConfigurations : undefined
     },
     [requestedConfigurations, invalidatedConfigurations],

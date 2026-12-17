@@ -516,7 +516,7 @@ describe('resolveAllowlistDrawerState', () => {
 
   it('should, when no wallet is connected, ask for one to apply or cancel a removal whose delay is over', () => {
     const policy = mockAllowlistRemovalScheduled()
-    const afterDelay = (policy.scheduledChange!.appliesAt + 60) * 1_000
+    const afterDelay = ((policy.scheduledChange?.appliesAt ?? 0) + 60) * 1_000
 
     expect(resolveAllowlistDrawerState(policy, MOCK_VIEWERS.disconnected, 'Treasury', undefined, afterDelay)).toEqual({
       kind: 'ready-to-apply',
