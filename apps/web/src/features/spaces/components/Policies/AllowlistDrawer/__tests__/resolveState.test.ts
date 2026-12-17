@@ -15,7 +15,7 @@ import {
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
-import { EXPIRED_SETUP_HELPER } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import { EXPIRED_REQUEST_HELPER } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import type { AllowlistCancelRow } from '../../utils/allowlistCancel'
 import { resolveAllowlistDrawerState, type LowerNonceCheck } from '../resolveState'
@@ -567,20 +567,14 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
-  it.each(['update', 'remove'] as const)(
-    'should offer no action and no helper on a %s request whose apply window closed',
+  it.each(['create', 'update', 'remove'] as const)(
+    'should offer to discard a %s request whose apply window closed, and say how to go on',
     (operation) => {
       expect(
         resolveAllowlistDrawerState(mockExpiredRequestAllowlist(operation), MOCK_VIEWERS.signer, 'Treasury'),
-      ).toEqual({ kind: 'expired-request', operation, action: 'none' })
+      ).toEqual({ kind: 'expired-request', operation, action: 'discard', helper: EXPIRED_REQUEST_HELPER[operation] })
     },
   )
-
-  it('should offer to discard a first setup whose apply window closed, and say how to go on', () => {
-    expect(resolveAllowlistDrawerState(mockExpiredRequestAllowlist('create'), MOCK_VIEWERS.signer, 'Treasury')).toEqual(
-      { kind: 'expired-request', operation: 'create', action: 'discard', helper: EXPIRED_SETUP_HELPER },
-    )
-  })
 
   it('should resolve the waiting state against the time passed in', () => {
     const policy = mockActivatingAllowlist()

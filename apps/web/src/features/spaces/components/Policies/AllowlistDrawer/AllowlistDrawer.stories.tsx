@@ -271,7 +271,7 @@ export const ReadyToApplyChangeLocked: Story = {
 /** The Safe's setup has not loaded, so the banner cannot count the signatures yet. */
 export const ReadyToApplySignaturesLoading: Story = { args: { policy: mockReadyToApplyAllowlist() } }
 
-/** Nobody applied the first setup before its window closed: it can only be discarded. */
+/** Nobody applied the first setup before its window closed: it can only be discarded. Same for an edit or removal. */
 export const ExpiredRequest: Story = { args: { policy: mockExpiredRequestAllowlist() } }
 
 export const ExpiredRequestChange: Story = { args: { policy: mockExpiredRequestAllowlist('update') } }
