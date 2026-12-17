@@ -3,7 +3,6 @@ import { OperationType } from '@safe-global/types-kit'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { Typography } from '@safe-global/views/components/ui/typography'
 import PolicyConfigurationsReview from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/PolicyConfigurationsReview'
 import type {
   ReviewRule,
@@ -14,11 +13,8 @@ import {
   POLICY_LABELS,
   REJECT_RULE_DESCRIPTION,
   RULE_DELEGATE_CALL_LABEL,
-  RULE_POLICY_LABEL,
-  RULE_TARGET_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import TokenIcon from '@/components/common/TokenIcon'
-import { HexEncodedData } from '@/components/transactions/HexEncodedData'
 import { generateDataRowValue, TxDataRow } from '@/components/transactions/TxDetails/Summary/TxDataRow'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
@@ -26,7 +22,7 @@ import { useChain } from '@/hooks/useChains'
 import AccountIdentity from '../../components/AccountIdentity/AccountIdentity'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { toPolicyReview, type RuleReview, type TransferReview } from './policyReview'
-import { getRuleKind, type RuleKind } from './ruleKind'
+import type { RuleKind } from './ruleKind'
 
 type GetAddressInfo = (address: string) => AllowlistAddressInfo
 
@@ -43,41 +39,17 @@ const RULE_DESCRIPTIONS: Partial<Record<RuleKind, string>> = {
 
 const ruleId = ({ target, selector, operation }: PolicyConfiguration): string => `${target}-${selector}-${operation}`
 
-const RuleContractData = ({
-  chainId,
-  safeAddress,
-  configuration,
-  getAddressInfo,
-}: {
-  chainId: string
-  safeAddress: string
-  configuration: PolicyConfiguration
-  getAddressInfo: GetAddressInfo
-}): ReactElement => {
-  const kind = getRuleKind(chainId, configuration, safeAddress)
+const CONFIGURATION_FIELDS = ['target', 'selector', 'operation', 'policy', 'data'] as const
 
-  return (
-    <div className="flex flex-col gap-1.5">
-      <TxDataRow title={RULE_POLICY_LABEL}>
-        <Typography variant="paragraph-small" as="div" className="flex flex-wrap items-center gap-2">
-          {POLICY_LABELS[kind]}
-          {kind !== 'removal' && <span className="text-muted-foreground">{shortenAddress(configuration.policy)}</span>}
-        </Typography>
+const RuleContractData = ({ configuration }: { configuration: PolicyConfiguration }): ReactElement => (
+  <div className="flex flex-col gap-1.5" data-testid="rule-configuration">
+    {CONFIGURATION_FIELDS.map((field) => (
+      <TxDataRow key={field} title={field}>
+        {generateDataRowValue(String(configuration[field]), 'rawData')}
       </TxDataRow>
-
-      <TxDataRow title={RULE_TARGET_LABEL}>
-        <div className="flex flex-col gap-0.5">
-          <RuleAddress address={configuration.target} info={targetInfo(configuration, getAddressInfo)} />
-          {/* Indented past the 20px identicon and its gap, to the address text. */}
-          <Typography variant="paragraph-small" color="muted" as="div" className="pl-7">
-            <HexEncodedData hexData={configuration.selector} highlightFirstBytes={false} />
-            {configuration.operation === OperationType.DelegateCall && ` · ${RULE_DELEGATE_CALL_LABEL}`}
-          </Typography>
-        </div>
-      </TxDataRow>
-    </div>
-  )
-}
+    ))}
+  </div>
+)
 
 type PolicyRulesReviewProps = {
   chainId: string
@@ -97,13 +69,7 @@ const PolicyRulesReview = ({
   const review = toPolicyReview(chainId, safeAddress, configurations)
 
   const contractData = (configuration: PolicyConfiguration): ReactElement => (
-    <RuleContractData
-      key={ruleId(configuration)}
-      chainId={chainId}
-      safeAddress={safeAddress}
-      configuration={configuration}
-      getAddressInfo={getAddressInfo}
-    />
+    <RuleContractData key={ruleId(configuration)} configuration={configuration} />
   )
 
   const tokenInfo = (token: string): AllowlistAddressInfo => {
@@ -117,7 +83,8 @@ const PolicyRulesReview = ({
     const symbol = name ?? shortenAddress(transfer.token)
 
     return {
-      address: transfer.token,
+      id: transfer.token,
+      address: name && !sameAddress(transfer.token, ZERO_ADDRESS) ? transfer.token : undefined,
       symbol,
       icon: <TokenIcon logoUri={logoUri ?? undefined} tokenSymbol={symbol} size={24} />,
       change: transfer.isRemoved ? 'removed' : undefined,

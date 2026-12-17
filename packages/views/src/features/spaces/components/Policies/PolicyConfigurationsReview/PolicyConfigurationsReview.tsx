@@ -34,8 +34,8 @@ const PolicyConfigurationsReview = ({
   <div className="flex flex-col gap-6" data-testid="policy-configurations-review">
     {transfers.length > 0 && (
       <PolicyGroup title="Allowed transfers">
-        {transfers.map(({ address, ...token }) => (
-          <TokenTransfersCard key={address} {...token} />
+        {transfers.map(({ id, ...token }) => (
+          <TokenTransfersCard key={id} {...token} />
         ))}
       </PolicyGroup>
     )}

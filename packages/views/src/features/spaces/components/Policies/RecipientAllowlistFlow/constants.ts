@@ -97,8 +97,6 @@ export const CONFIGURATION_UNAVAILABLE_DESCRIPTION =
 
 export const POLICY_GUARD_NAME = 'SafePolicyGuard'
 export const TOKEN_CALLBACK_HANDLER_NAME = 'TokenCallbackHandler'
-export const RULE_POLICY_LABEL = 'Policy'
-export const RULE_TARGET_LABEL = 'Applies to'
 export const RULE_DELEGATE_CALL_LABEL = 'Delegate call'
 export const POLICY_LABELS = {
   erc20: 'Token withdraw allowlist',

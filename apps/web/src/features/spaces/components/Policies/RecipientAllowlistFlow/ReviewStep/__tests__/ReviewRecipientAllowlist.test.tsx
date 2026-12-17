@@ -459,14 +459,15 @@ describe('ReviewRecipientAllowlist', () => {
     const { setterDeletes } = expandFirstSetupRules()
     setterDeletes.forEach(openContractData)
 
-    expect(setterDeletes.map((rule) => within(rule).getByTestId('tx-hexData').textContent)).toEqual([
+    expect(setterDeletes.map((rule) => within(rule).getByTestId('rule-configuration').textContent)).toEqual([
       expect.stringContaining('0xe19a9dd9'),
       expect.stringContaining('0xe068df37'),
       expect.stringContaining('0xf08a0323'),
     ])
     setterDeletes.forEach((rule) => {
       expect(within(rule).getAllByText(POLICY_LABELS.removal)).not.toHaveLength(0)
-      expect(within(rule).getAllByText('This Safe account')).not.toHaveLength(0)
+      expect(within(rule).getByText('Treasury')).toBeInTheDocument()
+      expect(within(rule).getByTestId('rule-configuration')).toHaveTextContent(`target${SAFE}`)
       expect(within(rule).getByTestId('change-marker-removed')).toBeInTheDocument()
     })
   })
@@ -474,20 +475,32 @@ describe('ReviewRecipientAllowlist', () => {
   it("should, when a first setup's rules are expanded, show the native rule as the native asset with its recipients", () => {
     const { native } = expandFirstSetupRules()
 
-    openContractData(native)
-
-    expect(within(native).getByTestId('allowlist-token-symbol')).toHaveTextContent('ETH')
+    expect(within(native).getByTestId('allowlist-token')).toHaveTextContent(/^ETH/)
+    expect(within(native).getByTestId('allowlist-token')).not.toHaveTextContent('0x')
     expect(within(native).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
-    expect(within(native).getAllByText('Native transfers')).not.toHaveLength(0)
   })
 
-  it("should, when a first setup's rules are expanded, show the token rule as a token withdraw allowlist with its recipients", () => {
+  it("should, when a first setup's rules are expanded, show the token rule as the token beside its short address, with its recipients", () => {
     const { token } = expandFirstSetupRules()
+
+    expect(within(token).getByTestId('allowlist-token')).toHaveTextContent(`USDC${shortenAddress(USDC)}`)
+    expect(within(token).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
+  })
+
+  it("should, when a rule's contract data is opened, list the configuration as the guard stores it, without naming its policy or target", () => {
+    const { token } = expandFirstSetupRules()
+    const [, erc20] = configurations
 
     openContractData(token)
 
-    expect(within(token).getByText('Token withdraw allowlist')).toBeInTheDocument()
-    expect(within(token).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
+    const raw = within(token).getByTestId('rule-configuration')
+    expect(raw).toHaveTextContent(`target${erc20.target}`)
+    expect(raw).toHaveTextContent(`selector${erc20.selector}`)
+    expect(raw).toHaveTextContent(`operation${erc20.operation}`)
+    expect(raw).toHaveTextContent(`policy${erc20.policy}`)
+    expect(raw).toHaveTextContent('data0x')
+    expect(within(raw).queryByText('Token withdraw allowlist')).not.toBeInTheDocument()
+    expect(within(raw).queryByText('USDC')).not.toBeInTheDocument()
   })
 
   it("should, when a first setup's rules are expanded, show every MultiSend binding as batched transactions", () => {
@@ -502,8 +515,8 @@ describe('ReviewRecipientAllowlist', () => {
 
     openContractData(reject)
 
-    expect(within(reject).getAllByText('Reject transactions')).not.toHaveLength(0)
-    expect(within(reject).getByText('This Safe account')).toBeInTheDocument()
+    expect(within(reject).getByText('Reject transactions')).toBeInTheDocument()
+    expect(within(reject).getByTestId('rule-configuration')).toHaveTextContent(`target${SAFE}`)
   })
 
   it.each([
