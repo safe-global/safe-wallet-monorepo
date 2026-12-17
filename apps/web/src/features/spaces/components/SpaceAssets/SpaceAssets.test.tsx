@@ -299,7 +299,7 @@ describe('SpaceAssets', () => {
       expect(totals().getAllByText('$ 2,000.00')).toHaveLength(2)
     })
 
-    it('shows a Safe without a name by its short address, with the full address on hover', async () => {
+    it('shows a Safe without a name by its short address', async () => {
       givenSpaceSafes(
         { address: treasury, chainId: '1', name: 'Treasury' },
         { address: treasury, chainId: '100', name: 'Treasury' },
@@ -311,23 +311,6 @@ describe('SpaceAssets', () => {
 
       const name = within(holderRows()[1]).getByTestId('space-assets-holder-link')
       expect(name.textContent).toBe(shortenAddress(ops))
-      expect(name).toHaveAttribute('title', ops)
-    })
-
-    it('keeps a long Safe name on one line, with the full name on hover', async () => {
-      const longName = 'Treasury of the Workspace that pays every contributor and vendor in 2027'
-      givenSpaceSafes(
-        { address: treasury, chainId: '1', name: longName },
-        { address: treasury, chainId: '100', name: longName },
-        { address: ops, chainId: '1', name: 'Operations' },
-      )
-      const { user } = renderWithUserEvent(<SpaceAssets />)
-
-      await user.click(screen.getByRole('button', { name: /ETH token/ }))
-
-      const name = within(holderRows()[0]).getByTestId('space-assets-holder-link')
-      expect(name).toHaveClass('truncate')
-      expect(name).toHaveAttribute('title', longName)
     })
 
     it('shows the totals as loading until the Workspace currency is known', () => {

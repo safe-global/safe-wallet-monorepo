@@ -19,14 +19,6 @@ const AAVE_USDC = {
   decimals: 6,
 }
 
-// One after the other: both deploy from the same owner on the same fork, so in parallel their nonces collide
-async function seedSepoliaSafes(journey: Journey): Promise<[SeededSafe, SeededSafe]> {
-  const treasury = await seedSafe(journey, { owners: ['alice'], threshold: 1 })
-  const operations = await seedSafe(journey, { owners: ['alice'], threshold: 1 })
-  await Promise.all([waitForNativeBalance(treasury), waitForNativeBalance(operations)])
-  return [treasury, operations]
-}
-
 async function seedEthereumSafe(journey: Journey): Promise<SeededSafe> {
   const reserve = await seedSafe(journey, { owners: ['alice'], threshold: 1, network: 'ethereum' })
   await seedZerionPortfolio(reserve, [
@@ -69,10 +61,12 @@ test.describe('Workspace assets across networks', { tag: '@e2e' }, () => {
     const assets = new WorkspaceAssetsPage(safePage)
 
     await test.step('seed two Sepolia Safes and an Ethereum Safe in a Business Workspace', async () => {
-      const [[treasury, operations], reserve] = await Promise.all([
-        seedSepoliaSafes(journey),
+      const [treasury, operations, reserve] = await Promise.all([
+        seedSafe(journey, { owners: ['alice'], threshold: 1 }),
+        seedSafe(journey, { owners: ['alice'], threshold: 1 }),
         seedEthereumSafe(journey),
       ])
+      await Promise.all([waitForNativeBalance(treasury), waitForNativeBalance(operations)])
       const { id } = await seedBusinessWorkspace(safePage, {
         [TREASURY]: treasury,
         [OPERATIONS]: operations,

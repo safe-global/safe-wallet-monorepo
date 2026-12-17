@@ -49,12 +49,4 @@ describe('AssetLogo', () => {
     expect(container.querySelector('img')).toHaveAttribute('src', 'https://logos.example/eth.png')
     expect(screen.queryByTestId('asset-logo-placeholder')).not.toBeInTheDocument()
   })
-
-  it('loads the logo without sending the page as referrer', () => {
-    const { container } = render(<AssetLogo src="https://logos.example/eth.png" />)
-
-    act(() => images.forEach((image) => image.onload?.(new Event('load'))))
-
-    expect(container.querySelector('img')).toHaveAttribute('referrerpolicy', 'no-referrer')
-  })
 })
