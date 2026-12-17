@@ -23,6 +23,7 @@ import type {
   ReadyToApplyDrawerState,
 } from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
+import type { PolicyDrawerActionsProps } from '../../components/PolicyDrawerActions/PolicyDrawerActions'
 import CopyTransactionLink from '../../SpendingLimitDrawer/components/CopyTransactionLink/CopyTransactionLink'
 
 export type AllowlistActionsProps = {
@@ -115,6 +116,12 @@ const ApplyActions = ({ state, onApply, onCancel, isLocked }: ApplyProps): React
   </PolicyDrawerActions>
 )
 
+type HandlerActionProps = Pick<PolicyDrawerActionsProps, 'onClick' | 'hint' | 'disabled'> & { label: string }
+
+const HandlerAction = ({ label, onClick, hint, disabled }: HandlerActionProps): ReactElement => (
+  <PolicyDrawerActions actionLabel={label} onClick={onClick} hint={hint} disabled={disabled || !onClick} />
+)
+
 const AllowlistActions = ({
   state,
   onConnectWallet,
@@ -176,22 +183,15 @@ const AllowlistActions = ({
       )
 
     case 'discard':
-      return (
-        <PolicyDrawerActions
-          actionLabel={DISCARD_LABEL}
-          onClick={onDiscard}
-          hint={state.helper}
-          disabled={state.disabled || !onDiscard}
-        />
-      )
+      return <HandlerAction label={DISCARD_LABEL} onClick={onDiscard} hint={state.helper} disabled={state.disabled} />
 
     case 'reject':
       return (
-        <PolicyDrawerActions
-          actionLabel={REJECT_TRANSACTION_LABEL}
+        <HandlerAction
+          label={REJECT_TRANSACTION_LABEL}
           onClick={onReject}
           hint={state.helper}
-          disabled={state.disabled || !onReject}
+          disabled={state.disabled}
         />
       )
 
@@ -220,7 +220,9 @@ const AllowlistActions = ({
 
     case 'copy-link': {
       const second = renderSecondAction(state)
-      if (transactionLink) return <CopyTransactionLink transactionLink={transactionLink}>{second}</CopyTransactionLink>
+      if (transactionLink) {
+        return <CopyTransactionLink transactionLink={transactionLink}>{second}</CopyTransactionLink>
+      }
 
       return second ? <DrawerFooter>{second}</DrawerFooter> : null
     }

@@ -144,8 +144,11 @@ describe('AllowlistDetails', () => {
 
   it('should, when Cancel edit is clicked, open the cancel with the root of the edit', async () => {
     const pending = mockAllowlistChangePending()
+    if (!pending.scheduledChange) {
+      throw new Error('The pending allowlist has no scheduled change')
+    }
     const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    const policy = { ...pending, scheduledChange: { ...pending.scheduledChange!, root } }
+    const policy = { ...pending, scheduledChange: { ...pending.scheduledChange, root } }
     const { user, setTxFlow } = renderDetails({ policy })
 
     await user.click(screen.getByRole('button', { name: 'Cancel edit' }))

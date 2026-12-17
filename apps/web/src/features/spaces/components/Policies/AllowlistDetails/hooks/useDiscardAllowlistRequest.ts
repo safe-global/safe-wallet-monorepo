@@ -17,7 +17,9 @@ export const useDiscardAllowlistRequest = (policy: ActiveAllowlistPolicy): (() =
   const root = policy.scheduledChange?.root
   const { chainId, address: safeAddress } = policy.safe
 
-  if (!spaceId || !root || isLoading || root === discardedRoot.current) return undefined
+  if (!spaceId || !root || isLoading || root === discardedRoot.current) {
+    return undefined
+  }
 
   return async () => {
     discardedRoot.current = root

@@ -40,7 +40,9 @@ const flowProps = () => ({
 
 const renderReviewStep = () => {
   const { ReviewTransactionComponent } = mockConfirmTxFlow.mock.calls[0][0]
-  if (!ReviewTransactionComponent) throw new Error('The flow passed no review step')
+  if (!ReviewTransactionComponent) {
+    throw new Error('The flow passed no review step')
+  }
 
   render(<ReviewTransactionComponent {...({ onSubmit: jest.fn() } as ReviewTransactionProps)} />)
 }

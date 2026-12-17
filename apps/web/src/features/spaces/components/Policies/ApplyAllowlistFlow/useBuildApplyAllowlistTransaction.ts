@@ -25,7 +25,9 @@ export const useBuildApplyAllowlistTransaction = (
   const configurationsKey = JSON.stringify(configurations)
 
   useEffect(() => {
-    if (nonce !== undefined) setNonce(nonce)
+    if (nonce !== undefined) {
+      setNonce(nonce)
+    }
   }, [nonce, setNonce])
 
   useEffect(() => {

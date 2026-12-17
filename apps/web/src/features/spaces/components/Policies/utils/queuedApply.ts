@@ -37,7 +37,9 @@ export const toQueuedApply = (
   { chainId, guardAddress, root }: { chainId: string; guardAddress: string; root: string },
   { txData, detailedExecutionInfo }: TransactionDetails,
 ): QueuedApply | undefined => {
-  if (!txData || !isMultisigDetailedExecutionInfo(detailedExecutionInfo)) return undefined
+  if (!txData || !isMultisigDetailedExecutionInfo(detailedExecutionInfo)) {
+    return undefined
+  }
 
   const appliesRoot = toTransactionCalls(chainId, toMetaTransactionData(txData)).some(
     (call) =>
@@ -45,7 +47,9 @@ export const toQueuedApply = (
       sameAddress(call.to, guardAddress) &&
       getAppliedRoot(call) === root.toLowerCase(),
   )
-  if (!appliesRoot) return undefined
+  if (!appliesRoot) {
+    return undefined
+  }
 
   const { safeTxHash, nonce } = detailedExecutionInfo
   const proposer = detailedExecutionInfo.proposedByDelegate ?? detailedExecutionInfo.proposer
