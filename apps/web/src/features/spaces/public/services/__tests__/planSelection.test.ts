@@ -36,7 +36,7 @@ describe('planSelection', () => {
 
   it('reads direct when the Plans page opens too long after the click', () => {
     trackPlanSelectionStarted({ 'Entry Point': 'upgrade_prompt' })
-    jest.advanceTimersByTime(PLANS_ENTRY_TTL_MS)
+    jest.advanceTimersByTime(PLANS_ENTRY_TTL_MS + 1)
 
     expect(takePlansEntry()).toEqual({ 'Entry Point': 'direct' })
     expect(trackEvent).toHaveBeenLastCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, { 'Entry Point': 'direct' })

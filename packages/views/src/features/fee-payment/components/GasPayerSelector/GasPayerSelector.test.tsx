@@ -77,7 +77,7 @@ describe('GasPayerSelector view', () => {
     expect(screen.getByText(text)).toBeInTheDocument()
   })
 
-  it('shows no lock icon on a locked fee token, leaving the PRO tag as the only lock on the screen', () => {
+  it('shows no lock icon on a locked fee token', () => {
     renderCard({
       view: view({ gasToken: { tokens: [ETH], selected: ZERO, locked: true, lockedReason: 'SET_AT_SIGNING' } }),
     })
