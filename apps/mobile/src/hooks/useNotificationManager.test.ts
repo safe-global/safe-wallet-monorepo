@@ -1,4 +1,5 @@
-import { renderHook, act, RootState } from '@/src/tests/test-utils'
+import type { RootState } from '@/src/tests/test-utils'
+import { renderHook, act } from '@/src/tests/test-utils'
 import { useNotificationManager } from './useNotificationManager'
 import NotificationsService from '@/src/services/notifications/NotificationService'
 const mockRegisterForNotifications = jest.fn()

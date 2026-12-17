@@ -1,4 +1,3 @@
-import React from 'react'
 import { act, fireEvent, render, waitFor } from '@/src/tests/test-utils'
 import { WalletConnectManualEntryContainer } from '../WalletConnectManualEntry.container'
 

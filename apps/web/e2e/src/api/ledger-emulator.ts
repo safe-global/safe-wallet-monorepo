@@ -21,7 +21,9 @@ type Button = 'left' | 'right' | 'both'
 
 function emulatorUrl(): string {
   const url = process.env.NEXT_PUBLIC_LEDGER_EMULATOR_URL
-  if (!url) throw new Error('No Ledger emulator: start the isolated stack again, its manifest has no ledgerEmulatorUrl')
+  if (!url) {
+    throw new Error('No Ledger emulator: start the isolated stack again, its manifest has no ledgerEmulatorUrl')
+  }
   return url
 }
 
@@ -42,7 +44,9 @@ export class LedgerEmulator {
       await this.press('both')
       await this.waitForScreen((screen) => screen.includes('Enabled'))
     }
-    for (let item = 0; item < SETTINGS_AFTER_BLIND_SIGNING; item++) await this.press('right')
+    for (let item = 0; item < SETTINGS_AFTER_BLIND_SIGNING; item++) {
+      await this.press('right')
+    }
     await this.waitForScreen((screen) => screen === 'Back')
     await this.press('both')
     await this.press('left')
@@ -75,7 +79,9 @@ export class LedgerEmulator {
   /** A PNG of the device screen, for a failure report. */
   async screenshot(): Promise<Buffer> {
     const response = await fetch(`${this.baseUrl}/screenshot`)
-    if (!response.ok) throw new Error(`Ledger emulator GET /screenshot answered ${response.status}`)
+    if (!response.ok) {
+      throw new Error(`Ledger emulator GET /screenshot answered ${response.status}`)
+    }
     return Buffer.from(await response.arrayBuffer())
   }
 
@@ -83,7 +89,9 @@ export class LedgerEmulator {
     const deadline = Date.now() + SCREEN_TIMEOUT_MS
     let screen = await this.readScreen()
     while (!isExpected(screen)) {
-      if (Date.now() > deadline) throw new Error(`The Ledger screen stayed at "${screen}"`)
+      if (Date.now() > deadline) {
+        throw new Error(`The Ledger screen stayed at "${screen}"`)
+      }
       await sleep(POLL_INTERVAL_MS)
       screen = await this.readScreen()
     }
@@ -106,7 +114,9 @@ export class LedgerEmulator {
       headers: { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-    if (!response.ok) throw new Error(`Ledger emulator ${method} ${path} answered ${response.status}`)
+    if (!response.ok) {
+      throw new Error(`Ledger emulator ${method} ${path} answered ${response.status}`)
+    }
     const text = await response.text()
     return text ? JSON.parse(text) : null
   }

@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { setActiveSigner } from '@/src/store/activeSignerSlice'
 import { useAppDispatch } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { SignerInfo } from '@/src/types/address'
+import type { SignerInfo } from '@/src/types/address'
 
 export const useTxSignerActions = () => {
   const dispatch = useAppDispatch()

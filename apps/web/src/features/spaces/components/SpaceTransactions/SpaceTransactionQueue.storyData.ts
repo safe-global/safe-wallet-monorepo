@@ -274,7 +274,9 @@ export type StoryDetailsOverrides = {
 
 const toTxDetails = (item: SpaceTransactionQueuedItem, overrides: StoryDetailsOverrides = {}) => {
   const { executionInfo } = item.transaction
-  if (executionInfo?.type !== DetailedExecutionInfoType.MULTISIG) return undefined
+  if (executionInfo?.type !== DetailedExecutionInfoType.MULTISIG) {
+    return undefined
+  }
   return {
     txId: item.transaction.id,
     txStatus: item.transaction.txStatus,

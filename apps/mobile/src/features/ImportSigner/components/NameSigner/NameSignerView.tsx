@@ -1,4 +1,3 @@
-import React from 'react'
 import { KeyboardAvoidingView, Pressable, StyleSheet } from 'react-native'
 import { ScrollView, Text, View } from 'tamagui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

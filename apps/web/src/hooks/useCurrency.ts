@@ -25,9 +25,15 @@ const hasNoSettings = ({ isSignedIn, isError, settings }: CurrencySources): bool
   !isSignedIn || (isError && !settings)
 
 const toWorkspaceCurrency = (sources: CurrencySources): WorkspaceCurrency => {
-  if (!sources.spaceId || sources.isEnabled === false) return { applies: false }
-  if (isUnknownYet(sources)) return { applies: true, currency: undefined }
-  if (hasNoSettings(sources)) return { applies: false }
+  if (!sources.spaceId || sources.isEnabled === false) {
+    return { applies: false }
+  }
+  if (isUnknownYet(sources)) {
+    return { applies: true, currency: undefined }
+  }
+  if (hasNoSettings(sources)) {
+    return { applies: false }
+  }
   return { applies: true, currency: sources.settings?.currency.toLowerCase() }
 }
 

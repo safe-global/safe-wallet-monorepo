@@ -1,4 +1,5 @@
-import React, { type ReactNode } from 'react'
+import type React from 'react'
+import { type ReactNode } from 'react'
 import { StoreDecorator } from '@/stories/storeDecorator'
 import type { StoryContext } from 'storybook/internal/csf'
 import { ShadcnProvider } from '@safe-global/views/components/ui/ShadcnProvider'

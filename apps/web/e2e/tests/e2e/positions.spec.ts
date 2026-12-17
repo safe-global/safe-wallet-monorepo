@@ -28,6 +28,8 @@ test.describe('DeFi positions', { tag: '@e2e' }, () => {
     await expect(safePage).toHaveURL(/\/balances\/positions\?/)
     await expect(positions.totalValue).toBeVisible()
     await expect(positions.appSections).toHaveCount(apps.length)
-    for (const app of apps) await expect(positions.appSection(app)).toBeVisible()
+    for (const app of apps) {
+      await expect(positions.appSection(app)).toBeVisible()
+    }
   })
 })

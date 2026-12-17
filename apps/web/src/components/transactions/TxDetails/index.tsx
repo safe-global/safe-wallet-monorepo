@@ -1,6 +1,6 @@
 import type { TransactionDetails, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import useIsExpiredSwap from '@/features/swap/public/hooks/useIsExpiredSwap'
-import React, { type ReactElement, useEffect, useRef, useState, useMemo } from 'react'
+import { type ReactElement, useEffect, useRef, useState, useMemo } from 'react'
 import { Spinner } from '@safe-global/views/components/ui/spinner'
 
 import TxSigners from '@/components/transactions/TxSigners'
@@ -98,7 +98,9 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
 
   // Check if the proposer is actually a delegate
   const isProposerDelegate = useMemo(() => {
-    if (!proposer || !proposersData?.results) return false
+    if (!proposer || !proposersData?.results) {
+      return false
+    }
     return proposersData.results.some((p) => sameAddress(p.delegate, proposer))
   }, [proposer, proposersData])
 
@@ -295,7 +297,9 @@ const TxDetails = ({
   )
 
   useEffect(() => {
-    !isUninitialized && refetch()
+    if (!isUninitialized) {
+      refetch()
+    }
   }, [safe.txQueuedTag, refetch, txDetails, isUninitialized])
 
   return (

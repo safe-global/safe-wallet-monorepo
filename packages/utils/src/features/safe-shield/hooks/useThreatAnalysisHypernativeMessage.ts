@@ -67,7 +67,9 @@ export function useThreatAnalysisHypernativeMessage({
   )
 
   const fetchError = useMemo(() => {
-    if (!error) return undefined
+    if (!error) {
+      return undefined
+    }
 
     const errorMessage = isHypernativeMessageAssessmentErrorResponse(error)
       ? `${error.error.reason}: ${error.error.message}`

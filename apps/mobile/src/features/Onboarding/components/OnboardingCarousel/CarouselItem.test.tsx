@@ -1,4 +1,3 @@
-import React from 'react'
 import { CarouselItem } from './CarouselItem' // adjust the import path as necessary
 import { Text } from 'tamagui'
 import { render } from '@/src/tests/test-utils'

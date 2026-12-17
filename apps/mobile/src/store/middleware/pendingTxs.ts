@@ -1,9 +1,9 @@
-import { Action } from '@reduxjs/toolkit'
-import { AppListenerEffectAPI, AppStartListening, RootState } from '..'
+import type { Action } from '@reduxjs/toolkit'
+import type { AppListenerEffectAPI, AppStartListening, RootState } from '..'
+import type { PendingTxsState } from '../pendingTxsSlice'
 import {
   setPendingTxStatus,
   PendingStatus,
-  PendingTxsState,
   pendingTxsSlice,
   clearPendingTx,
   setRelayTxHash,

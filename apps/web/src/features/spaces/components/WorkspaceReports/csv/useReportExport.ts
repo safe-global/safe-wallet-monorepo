@@ -44,7 +44,9 @@ export const useReportExport = (spaceId: string): ReportExport => {
       } catch (error) {
         const reason = toReportsError(error)
         // The rate limit and a lapsed subscription are expected answers, not faults
-        if (reason !== 'rateLimited' && !isNoSubscriptionError(error)) logError(Errors._663, error)
+        if (reason !== 'rateLimited' && !isNoSubscriptionError(error)) {
+          logError(Errors._663, error)
+        }
         setExportError(reason)
       } finally {
         setExportingRowId(undefined)

@@ -105,7 +105,9 @@ describe('policiesCreateConfigurationRequestV1', () => {
     server.use(
       http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/pending`, async () => {
         pendingReads++
-        if (pendingReads === 2) await runningRead
+        if (pendingReads === 2) {
+          await runningRead
+        }
         return HttpResponse.json([])
       }),
       http.post(`${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests`, () =>

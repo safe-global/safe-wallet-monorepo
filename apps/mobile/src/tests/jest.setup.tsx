@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 
 import '@testing-library/react-native'
 import 'react-native-gesture-handler/jestSetup'

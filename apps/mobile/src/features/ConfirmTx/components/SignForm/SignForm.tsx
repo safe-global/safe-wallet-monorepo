@@ -1,4 +1,3 @@
-import React from 'react'
 import { getTokenValue, View, YStack } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { router } from 'expo-router'
@@ -24,7 +23,7 @@ export function SignForm({ txId, riskAcknowledged, onRiskAcknowledgedChange, sho
 
   return (
     <View gap="$4" paddingBottom={Math.max(bottom, getTokenValue('$4'))}>
-      <View paddingHorizontal={'$4'} gap="$2" flexDirection="row">
+      <View paddingHorizontal="$4" gap="$2" flexDirection="row">
         <YStack justifyContent="center" gap="$2" width="100%">
           {showRiskCheckbox && (
             <RiskAcknowledgmentCheckbox

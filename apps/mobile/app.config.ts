@@ -1,4 +1,4 @@
-import { ExpoConfig } from 'expo/config'
+import type { ExpoConfig } from 'expo/config'
 
 const IS_DEV = process.env.APP_VARIANT === 'development'
 
@@ -40,7 +40,7 @@ const sslPinningDomains = {
 const name = IS_DEV ? 'Dev-Safe{Mobile}' : 'Safe{Mobile}'
 
 const config: ExpoConfig = {
-  name: name,
+  name,
   slug: 'safe-mobileapp',
   owner: 'safeglobal',
   version: '1.0.17',
@@ -217,7 +217,7 @@ const config: ExpoConfig = {
       {
         iosDeploymentTarget: '15.1',
         apsEnvMode: IS_DEV ? 'development' : 'production',
-        appleDevTeamId: appleDevTeamId,
+        appleDevTeamId,
         appGroupIdentifier: IS_DEV ? 'group.global.safe.mobileapp.ios.dev' : 'group.global.safe.mobileapp.ios',
       },
     ],

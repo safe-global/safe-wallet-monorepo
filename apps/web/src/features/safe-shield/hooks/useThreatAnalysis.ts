@@ -111,7 +111,9 @@ export function useThreatAnalysis(
   )
 
   const threatWithLocalChecks = useMemo((): AsyncResult<ThreatAnalysisResults> => {
-    if (!swapWithOtherActions) return combinedThreatAnalysis
+    if (!swapWithOtherActions) {
+      return combinedThreatAnalysis
+    }
     const [result, error, loading] = combinedThreatAnalysis
     return [{ ...result, THREAT: [swapWithOtherActions, ...(result?.THREAT ?? [])] }, error, loading]
   }, [combinedThreatAnalysis, swapWithOtherActions])

@@ -13,7 +13,9 @@ export default function SpaceReportsPage() {
   const isEnabled = useHasFeature(FEATURES.WORKSPACE_REPORTS)
   useRedirectWhenOff(isEnabled, AppRoutes.spaces.index)
 
-  if (!router.isReady || !spaceId || isEnabled !== true) return null
+  if (!router.isReady || !spaceId || isEnabled !== true) {
+    return null
+  }
 
   return (
     <>

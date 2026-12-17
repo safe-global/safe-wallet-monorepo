@@ -1,6 +1,7 @@
-import React from 'react'
+import type React from 'react'
 import type { ViewProps } from 'react-native'
-import { Text, TextProps } from 'tamagui'
+import type { TextProps } from 'tamagui'
+import { Text } from 'tamagui'
 import { LinearGradient } from 'expo-linear-gradient'
 import MaskedViewBase from '@react-native-masked-view/masked-view'
 

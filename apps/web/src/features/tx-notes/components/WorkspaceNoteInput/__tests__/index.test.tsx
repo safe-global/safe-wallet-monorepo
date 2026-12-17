@@ -53,7 +53,7 @@ describe('WorkspaceNoteInput', () => {
   // Helper functions to reduce code duplication
   const setupInput = () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
-    return screen.getByLabelText('Workspace note') as HTMLInputElement
+    return screen.getByLabelText('Transaction note') as HTMLInputElement
   }
 
   const changeAndBlur = (input: HTMLInputElement, value: string) => {
@@ -77,7 +77,7 @@ describe('WorkspaceNoteInput', () => {
   it('should render with default empty value', () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    const input = screen.getByLabelText('Workspace note') as HTMLInputElement
+    const input = screen.getByLabelText('Transaction note') as HTMLInputElement
     expect(input).toBeInTheDocument()
     expect(input).toHaveValue('')
     expect(input).toHaveAttribute('placeholder', expect.stringMatching(/^Optional/))
@@ -87,7 +87,7 @@ describe('WorkspaceNoteInput', () => {
   it('should say who reads the note and that it can only be deleted, for the delete window', () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    expect(screen.getByText('Workspace note')).toBeInTheDocument()
+    expect(screen.getByText('Transaction note')).toBeInTheDocument()
     expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
       `Only members of ${accessState.workspaceName} can read this. You can delete it for ${WORKSPACE_NOTE_DELETE_WINDOW_MINUTES} minutes, but not edit it.`,
     )
@@ -96,7 +96,7 @@ describe('WorkspaceNoteInput', () => {
   it('should call onChange when user types', async () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    const input = screen.getByLabelText('Workspace note') as HTMLInputElement
+    const input = screen.getByLabelText('Transaction note') as HTMLInputElement
 
     fireEvent.change(input, { target: { value: 'Test note' } })
 
@@ -109,7 +109,7 @@ describe('WorkspaceNoteInput', () => {
   it('should update character counter as user types', async () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    const input = screen.getByLabelText('Workspace note') as HTMLInputElement
+    const input = screen.getByLabelText('Transaction note') as HTMLInputElement
 
     fireEvent.change(input, { target: { value: 'Hello' } })
 
@@ -127,7 +127,7 @@ describe('WorkspaceNoteInput', () => {
   it('should enforce maximum length of 280 characters', async () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    const input = screen.getByLabelText('Workspace note') as HTMLInputElement
+    const input = screen.getByLabelText('Transaction note') as HTMLInputElement
     const longText = 'a'.repeat(300)
 
     fireEvent.change(input, { target: { value: longText } })
@@ -142,7 +142,7 @@ describe('WorkspaceNoteInput', () => {
   it('should not track analytics on focus without changes', () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    const input = screen.getByLabelText('Workspace note') as HTMLInputElement
+    const input = screen.getByLabelText('Transaction note') as HTMLInputElement
 
     fireEvent.focus(input)
     fireEvent.blur(input)
@@ -153,7 +153,7 @@ describe('WorkspaceNoteInput', () => {
   it('should not track analytics when note is empty on blur', async () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    const input = screen.getByLabelText('Workspace note') as HTMLInputElement
+    const input = screen.getByLabelText('Transaction note') as HTMLInputElement
 
     // Type and then clear
     fireEvent.change(input, { target: { value: 'Test' } })
@@ -168,7 +168,7 @@ describe('WorkspaceNoteInput', () => {
   it('should track analytics when note is changed and non-empty on blur', async () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    const input = screen.getByLabelText('Workspace note') as HTMLInputElement
+    const input = screen.getByLabelText('Transaction note') as HTMLInputElement
 
     fireEvent.change(input, { target: { value: 'Test note' } })
     fireEvent.blur(input)
@@ -216,7 +216,7 @@ describe('WorkspaceNoteInput', () => {
   it('should allow clearing the input', async () => {
     render(<WorkspaceNoteInput onChange={mockOnChange} accessState={accessState} />)
 
-    const input = screen.getByLabelText('Workspace note') as HTMLInputElement
+    const input = screen.getByLabelText('Transaction note') as HTMLInputElement
 
     // Add text
     fireEvent.change(input, { target: { value: 'Some text' } })
@@ -247,7 +247,7 @@ describe('WorkspaceNoteInput', () => {
 
       expect(screen.queryByTestId('tx-note-outside-signers')).not.toBeInTheDocument()
 
-      fireEvent.change(screen.getByLabelText('Workspace note'), { target: { value: faker.lorem.words(2) } })
+      fireEvent.change(screen.getByLabelText('Transaction note'), { target: { value: faker.lorem.words(2) } })
 
       expect(screen.getByTestId('tx-note-outside-signers')).toHaveTextContent(
         '2 signers are not in this Workspace and will not see this note.',
@@ -258,7 +258,7 @@ describe('WorkspaceNoteInput', () => {
     it('disables the field for a signed-out user, leaving sign-in to the Safe page', () => {
       const { workspaceName } = renderWith({ access: 'signedOut' })
 
-      expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
+      expect(screen.getByRole('textbox', { name: 'Transaction note' })).toBeDisabled()
       expect(screen.queryByRole('button')).not.toBeInTheDocument()
       expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
         `Only members of ${workspaceName} can write and read its notes.`,
@@ -268,7 +268,7 @@ describe('WorkspaceNoteInput', () => {
     it('disables the field without an upgrade button when the plan of the Workspace has no notes', () => {
       const { workspaceName, planName } = renderWith({ access: 'lockedPlan' })
 
-      expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
+      expect(screen.getByRole('textbox', { name: 'Transaction note' })).toBeDisabled()
       expect(screen.queryByRole('link', { name: 'Upgrade to Pro' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button')).not.toBeInTheDocument()
       expect(screen.getByTestId('tx-note-alert')).toHaveTextContent(
@@ -279,7 +279,7 @@ describe('WorkspaceNoteInput', () => {
     it('disables the field for a Safe outside a Workspace', () => {
       renderWith({ access: 'noWorkspace', spaceId: null })
 
-      expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
+      expect(screen.getByRole('textbox', { name: 'Transaction note' })).toBeDisabled()
       expect(screen.getByRole('link', { name: 'Explore Safe Pro' })).toBeInTheDocument()
     })
 

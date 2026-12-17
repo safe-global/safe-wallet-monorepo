@@ -138,7 +138,7 @@ export const ExecuteThroughRoleForm = ({
     if (getWorkspaceNote()) {
       dispatch(
         showNotification({
-          message: 'The Workspace note was not saved: a transaction executed through a role is not proposed.',
+          message: 'The transaction note was not saved: a transaction executed through a role is not proposed.',
           variant: 'warning',
           groupKey: 'workspace-note-not-saved-role',
         }),

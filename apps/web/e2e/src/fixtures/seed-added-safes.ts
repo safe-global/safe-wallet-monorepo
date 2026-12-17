@@ -13,7 +13,9 @@ type Network = keyof typeof NETWORK_PREFIXES
 export async function addSafeToAccounts(page: Page, safe: string): Promise<void> {
   const [prefix, address] = safe.split(':')
   const network = (Object.keys(NETWORK_PREFIXES) as Network[]).find((name) => NETWORK_PREFIXES[name] === prefix)
-  if (!network || !address) throw new Error(`Expected a Safe as <network prefix>:<address>, got "${safe}"`)
+  if (!network || !address) {
+    throw new Error(`Expected a Safe as <network prefix>:<address>, got "${safe}"`)
+  }
 
   await page.addInitScript(
     ({ key, chain, safeAddress }) => {

@@ -239,7 +239,7 @@ describe('useFetchMultiRecipientAnalysis', () => {
         const recipients = useMemo(() => [mockRecipient1], [])
         return useFetchMultiRecipientAnalysis({
           safeAddress: mockSafeAddress,
-          chainId: chainId,
+          chainId,
           recipientAddresses: recipients,
         })
       },
@@ -286,7 +286,7 @@ describe('useFetchMultiRecipientAnalysis', () => {
       ({ safeAddress }) => {
         const recipients = useMemo(() => [mockRecipient1], [])
         return useFetchMultiRecipientAnalysis({
-          safeAddress: safeAddress,
+          safeAddress,
           chainId: mockChainId,
           recipientAddresses: recipients,
         })

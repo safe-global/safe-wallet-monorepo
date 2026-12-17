@@ -1,4 +1,4 @@
-import React, { useRef } from 'react'
+import { useRef } from 'react'
 import { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { getVariable, useTheme } from 'tamagui'
 import { useAppSelector } from '@/src/store/hooks'

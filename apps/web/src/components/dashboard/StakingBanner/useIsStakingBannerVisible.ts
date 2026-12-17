@@ -22,7 +22,7 @@ const useIsStakingBannerVisible = () => {
     Number(formatUnits(nativeTokenBalance.balance, nativeTokenBalance.tokenInfo.decimals ?? 0)) >=
       MIN_NATIVE_TOKEN_BALANCE
 
-  return isStakingBannerEnabled && !Boolean(sanctionedAddress) && hasSufficientFunds
+  return isStakingBannerEnabled && !sanctionedAddress && hasSufficientFunds
 }
 
 export default useIsStakingBannerVisible

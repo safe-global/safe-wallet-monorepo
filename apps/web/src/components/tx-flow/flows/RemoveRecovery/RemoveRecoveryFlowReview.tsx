@@ -20,7 +20,9 @@ export function RemoveRecoveryFlowReview({
   const safeSDK = useSafeSDK()
 
   useEffect(() => {
-    if (!safeSDK) return
+    if (!safeSDK) {
+      return
+    }
 
     createRemoveModuleTx(delayModifier.address).then(setSafeTx).catch(setSafeTxError)
   }, [delayModifier.address, safeSDK, setSafeTx, setSafeTxError])

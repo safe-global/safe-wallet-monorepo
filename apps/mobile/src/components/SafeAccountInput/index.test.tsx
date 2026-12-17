@@ -1,4 +1,3 @@
-import React from 'react'
 import { Pressable } from 'react-native'
 import { FormProvider, useForm } from 'react-hook-form'
 import { render, fireEvent, waitFor } from '@/src/tests/test-utils'

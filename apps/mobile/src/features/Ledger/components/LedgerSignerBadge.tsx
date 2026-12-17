@@ -1,4 +1,3 @@
-import React from 'react'
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 

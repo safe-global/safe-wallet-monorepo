@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'

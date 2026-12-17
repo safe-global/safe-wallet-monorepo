@@ -1,6 +1,5 @@
-import React from 'react'
 import { YStack, Text, View } from 'tamagui'
-import {
+import type {
   NativeStakingWithdrawTransactionInfo,
   TransactionData,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

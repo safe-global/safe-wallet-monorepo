@@ -1,4 +1,5 @@
-import { Wallet, HDNodeWallet } from 'ethers'
+import type { HDNodeWallet } from 'ethers'
+import { Wallet } from 'ethers'
 import Logger from '@/src/utils/logger'
 
 export interface IWalletService {

@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Text } from 'react-native'
 import { fireEvent, render } from '@/src/tests/test-utils'
 import { QrCamera } from './QrCamera'

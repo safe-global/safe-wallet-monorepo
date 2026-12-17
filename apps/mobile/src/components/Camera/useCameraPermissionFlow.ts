@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
 import { Linking } from 'react-native'
 import { useFocusEffect } from 'expo-router'
-import { Camera, CameraPermissionStatus } from 'react-native-vision-camera'
+import type { CameraPermissionStatus } from 'react-native-vision-camera'
+import { Camera } from 'react-native-vision-camera'
 
 /**
  * Owns the camera permission state for a screen and exposes the only sanctioned

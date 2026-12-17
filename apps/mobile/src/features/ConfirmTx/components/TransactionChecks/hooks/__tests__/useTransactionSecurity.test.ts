@@ -7,7 +7,7 @@ import { useHasFeature } from '@/src/hooks/useHasFeature'
 import { createExistingTx } from '@/src/services/tx/tx-sender'
 import extractTxInfo from '@/src/services/tx/extractTx'
 import { SecuritySeverity } from '@safe-global/utils/services/security/modules/types'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { SafeTransaction } from '@safe-global/types-kit'
 
 // Mock all dependencies

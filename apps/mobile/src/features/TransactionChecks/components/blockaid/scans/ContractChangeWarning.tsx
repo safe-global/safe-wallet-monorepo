@@ -1,4 +1,3 @@
-import React from 'react'
 import { View, YStack, Text } from 'tamagui'
 import type {
   ModulesChangeManagement,
@@ -6,7 +5,7 @@ import type {
   ProxyUpgradeManagement,
 } from '@safe-global/utils/services/security/modules/BlockaidModule/types'
 import { EthAddress } from '@/src/components/EthAddress'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { CONTRACT_CHANGE_TITLES_MAPPING } from '@safe-global/utils/components/tx/security/blockaid/utils'
 import { Alert } from '@/src/components/Alert'
 

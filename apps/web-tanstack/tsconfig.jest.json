@@ -3,6 +3,7 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "module": "CommonJS",
+    "rootDir": "../..",
     "isolatedModules": false,
     "verbatimModuleSyntax": false,
     "types": ["jest", "node", "@testing-library/jest-dom"]

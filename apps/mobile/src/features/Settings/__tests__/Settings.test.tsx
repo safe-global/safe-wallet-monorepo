@@ -1,8 +1,7 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { Settings } from '../Settings'
-import { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { RootState } from '@/src/store'
+import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { RootState } from '@/src/store'
 
 // Mock expo-router
 jest.mock('expo-router', () => ({

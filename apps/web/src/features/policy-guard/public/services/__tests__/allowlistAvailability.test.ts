@@ -15,7 +15,9 @@ const loadWithDelay = (delay: string): typeof AllowlistAvailability & typeof Pol
     modules = { ...require('../allowlistAvailability'), ...require('../policyEngineDeployments') }
   })
   delete process.env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS
-  if (!modules) throw new Error('allowlistAvailability did not load')
+  if (!modules) {
+    throw new Error('allowlistAvailability did not load')
+  }
   return modules
 }
 
