@@ -1,6 +1,5 @@
 import { getTokenValue } from 'tamagui'
-import type { Theme } from '@react-navigation/native'
-import { DarkTheme, DefaultTheme } from '@react-navigation/native'
+import { type Theme, DarkTheme, DefaultTheme } from 'expo-router/react-navigation'
 export const NavDarkTheme: Theme = {
   ...DarkTheme,
   dark: true,

@@ -109,7 +109,7 @@ const mockSafeShield = ({ needsRiskConfirmation = false, isRiskConfirmed = false
     addToTrustedList: jest.fn(),
   })
 
-let mockProvider = {
+const mockProvider = {
   request: jest.fn,
 } as unknown as EIP1193Provider
 

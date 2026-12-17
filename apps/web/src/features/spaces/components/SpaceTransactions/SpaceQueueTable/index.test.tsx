@@ -16,6 +16,7 @@ import {
   renderOnFakeClock,
   renderWithUserEvent,
   screen,
+  waitFor,
   within,
 } from '@/tests/test-utils'
 import local from '@/services/local-storage/local'
@@ -34,7 +35,12 @@ import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/saf
 import type { SpaceQueueChain, SpaceQueueSection } from '../../../hooks/useSpaceQueue'
 import SpaceQueueTable from '.'
 import { buildGroupedQueueList, buildQueueList } from './queueList'
-import { createHighlightStore, QueueNavigationContext } from './queueNavigation'
+import {
+  createHighlightStore,
+  createQueueDrawerBridge,
+  QueueDrawerContext,
+  QueueNavigationContext,
+} from './queueNavigation'
 import { DeleteTxDialogProvider } from '../RowActionsMenu/DeleteTxDialog'
 import { Table, TableBody } from '@safe-global/views/components/ui/table'
 import type SpaceQueueRowType from '../SpaceQueueRow'
@@ -875,6 +881,75 @@ describe('SpaceQueueTable', () => {
       expect(screen.getByRole('button', { name: 'Collapse Next in line' })).toBeInTheDocument()
       expect(getStoreInstance().getState()[spaceQueueViewSlice.name]).toMatchObject({ collapseAll: true })
       expect(mockScrollToIndex).toHaveBeenCalledWith(3, expect.anything())
+    })
+  })
+
+  describe('with the transaction drawer', () => {
+    const first = transactionItem('AWAITING_CONFIRMATIONS', 3, 'HasNext')
+    const second = transactionItem('AWAITING_EXECUTION', 3, 'End')
+    const conflict = section(safeA, [
+      { chainId, items: [{ type: 'LABEL', label: 'Next' }, { type: 'CONFLICT_HEADER', nonce: 3 }, first, second] },
+    ])
+    const rowOf = (item: SpaceTransactionQueuedItem) =>
+      renderedRows().find((row) => row.textContent?.startsWith(item.transaction.id))
+
+    beforeEach(() => mockScrollToIndex.mockClear())
+
+    it('tells the drawer the transactions it shows, in order, and none once gone', async () => {
+      const drawer = createQueueDrawerBridge()
+      const { unmount } = render(
+        <QueueDrawerContext.Provider value={drawer}>
+          <SpaceQueueTable sections={[conflict]} groupBy="safe" />
+        </QueueDrawerContext.Provider>,
+      )
+
+      expect(drawer.getVisibleIds()).toEqual([second.transaction.id, first.transaction.id])
+      expect(drawer.getVisible()[1]).toMatchObject({ safeAddress: safeA, item: first })
+      unmount()
+      await waitFor(() => expect(drawer.getVisibleIds()).toEqual([]))
+    })
+
+    it('reveals a row the drawer asked for before the table mounted', () => {
+      const drawer = createQueueDrawerBridge()
+      drawer.reveal({ safeAddress: safeA, chainId, nonce: 3 }, first.transaction.id)
+
+      render(
+        <QueueDrawerContext.Provider value={drawer}>
+          <SpaceQueueTable sections={[conflict]} groupBy="safe" />
+        </QueueDrawerContext.Provider>,
+      )
+
+      expect(mockScrollToIndex).toHaveBeenCalledWith(4, { align: 'auto' })
+      expect(drawer.getVisibleIds()).toContain(first.transaction.id)
+    })
+
+    it('scrolls quietly to the very option the drawer opened, without highlighting it', () => {
+      const drawer = createQueueDrawerBridge()
+      render(
+        <QueueDrawerContext.Provider value={drawer}>
+          <SpaceQueueTable sections={[conflict]} groupBy="safe" />
+        </QueueDrawerContext.Provider>,
+      )
+
+      act(() => drawer.reveal({ safeAddress: safeA, chainId, nonce: 3 }, first.transaction.id))
+
+      expect(mockScrollToIndex).toHaveBeenCalledWith(4, { align: 'auto' })
+      expect(rowOf(first)).not.toHaveAttribute('data-highlighted')
+    })
+
+    it('expands the collapsed band of the transaction the drawer opened', () => {
+      const drawer = createQueueDrawerBridge()
+      render(
+        <QueueDrawerContext.Provider value={drawer}>
+          <SpaceQueueTable sections={[conflict]} groupBy="safe" />
+        </QueueDrawerContext.Provider>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+      expect(rowOf(second)).toBeUndefined()
+
+      act(() => drawer.reveal({ safeAddress: safeA, chainId, nonce: 3 }, second.transaction.id))
+
+      expect(rowOf(second)).toBeDefined()
     })
   })
 

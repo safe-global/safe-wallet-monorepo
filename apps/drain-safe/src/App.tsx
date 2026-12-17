@@ -6,7 +6,9 @@ import DrainForm from './components/DrainForm'
 function App() {
   const { assets, loaded, error } = useBalances()
 
-  if (!loaded) return <AppLoader />
+  if (!loaded) {
+    return <AppLoader />
+  }
 
   return (
     <Stack component="main" gap={2} sx={{ maxWidth: 800, p: 4 }}>
@@ -21,7 +23,7 @@ function App() {
 
       {assets.length > 0 && <DrainForm assets={assets} />}
 
-      {!error && assets.length === 0 && <Typography>{"You don't have any transferable assets"}</Typography>}
+      {!error && assets.length === 0 && <Typography>You don't have any transferable assets</Typography>}
     </Stack>
   )
 }

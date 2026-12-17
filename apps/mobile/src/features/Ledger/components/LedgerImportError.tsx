@@ -4,7 +4,6 @@ import { SafeButton } from '@/src/components/SafeButton/SafeButton'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { LargeHeaderTitle } from '@/src/components/Title/LargeHeaderTitle'
 import { Link, useLocalSearchParams } from 'expo-router'
-import React from 'react'
 import { ScrollView } from 'react-native'
 import { Text, View } from 'tamagui'
 
@@ -43,7 +42,7 @@ export function LedgerImportError() {
       </View>
 
       <View paddingHorizontal="$3" gap="$6">
-        <Link href={'../'} asChild>
+        <Link href="../" asChild>
           <SafeButton>Import again</SafeButton>
         </Link>
       </View>

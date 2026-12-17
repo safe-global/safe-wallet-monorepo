@@ -1,8 +1,7 @@
-import React from 'react'
 import { View, getTokenValue } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { Alert } from '@/src/components/Alert'
-import { Signer } from '@/src/store/signersSlice'
+import type { Signer } from '@/src/store/signersSlice'
 
 interface FooterActionProps {
   exceedsBalance: boolean

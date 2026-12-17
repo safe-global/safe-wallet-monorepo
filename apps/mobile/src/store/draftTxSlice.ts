@@ -1,4 +1,5 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import type { PayloadAction } from '@reduxjs/toolkit'
+import { createSlice } from '@reduxjs/toolkit'
 import { cgwApi } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { SafeTransactionDataPartial } from '@safe-global/types-kit'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

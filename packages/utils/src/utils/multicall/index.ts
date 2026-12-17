@@ -1,4 +1,5 @@
-import { Contract, AbstractProvider } from 'ethers'
+import type { AbstractProvider } from 'ethers'
+import { Contract } from 'ethers'
 import { CANONICAL_MULTICALL_ADDRESSS, MULTICALL_DEPLOYMENTS } from './deployments'
 import { asError } from '../../services/exceptions/utils'
 
@@ -39,7 +40,6 @@ const fallbackMulticall = async (provider: AbstractProvider, calls: { to: string
  * Execute multiple calls in a single RPC request using the multicall contract
  * @param provider The ethers provider to use
  * @param calls Array of calls to execute, each containing target address and call data
- * @param chainId The chain ID to execute the calls on
  * @returns Array of return data from each call
  */
 export const multicall = async (

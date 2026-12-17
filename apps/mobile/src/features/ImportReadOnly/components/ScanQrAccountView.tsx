@@ -1,9 +1,8 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { QrCamera, ScanErrorOverlay } from '@/src/components/Camera'
-import { CameraPermissionStatus, Code } from 'react-native-vision-camera'
+import type { CameraPermissionStatus, Code } from 'react-native-vision-camera'
 
 type QrCameraViewProps = {
   permission: CameraPermissionStatus
@@ -77,7 +76,7 @@ export const QrCameraView = ({
             secondary
             icon={<SafeFontIcon name="copy" size={18} />}
             onPress={onEnterManuallyPress}
-            testID={'enter-manually'}
+            testID="enter-manually"
             size="$sm"
           >
             Enter manually

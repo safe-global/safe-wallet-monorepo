@@ -1,8 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { Platform } from 'react-native'
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import * as Application from 'expo-application'
-
 // Mock the required dependencies
 jest.mock('react-native', () => ({
   Platform: {

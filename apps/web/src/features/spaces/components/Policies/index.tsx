@@ -28,8 +28,7 @@ import { PROPOSER_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/comp
 import AllowlistDetails from './AllowlistDetails'
 import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
-import type { GuardRemovalCleanup } from './utils/mapDelayedGuardRequests'
-import { toAllowlistId } from './utils/mapAllowlists'
+import { toAllowlistChangeId, toAllowlistId } from './utils/mapAllowlists'
 import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
 import { toQueuedRowKey } from './hooks/useActivatingPolicies'
 import ProposerDetails from './ProposerDetails'
@@ -62,8 +61,6 @@ interface PoliciesProps {
   policies?: Policy[]
   /** What the apply flow replays for an allowlist whose guard delay has passed, keyed by row id. */
   allowlistApplyRequests?: ReadonlyMap<string, ApplyAllowlistFlowData>
-  /** A removal's second root, which the guard removal applies with it, keyed by row id. */
-  guardRemovalCleanups?: ReadonlyMap<string, GuardRemovalCleanup>
   /** The queued rows whose executed change CGW now serves, by `toQueuedRowKey`. */
   servedRows?: ReadonlySet<string>
   isLoading?: boolean
@@ -95,12 +92,22 @@ const findReplacement = (
   if (isAllowlistPolicy(left)) {
     const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))
     // A request's row comes back in delay or says why it left, unless CGW served it.
-    if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) return inForce
-    if (!isServed) return undefined
+    if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) {
+      return inForce
+    }
+    // An applied removal takes the rules in force off the list and leaves the row that removes the guard.
+    if (left.id === toAllowlistId(left.safe)) {
+      return policies.find((policy) => policy.id === toAllowlistChangeId(left.safe))
+    }
+    if (!isServed) {
+      return undefined
+    }
     return policies.find((policy) => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, left.safe)) ?? null
   }
 
-  if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') return undefined
+  if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') {
+    return undefined
+  }
   const { moduleAddress } = left.enforcement
   return (
     policies.find(
@@ -131,7 +138,6 @@ const openRequestPolicyForm = () => {
 const Policies = ({
   policies = [],
   allowlistApplyRequests,
-  guardRemovalCleanups,
   servedRows,
   isLoading = false,
   isError = false,
@@ -168,7 +174,9 @@ const Policies = ({
   }
 
   const closeDetails = useCallback(() => {
-    if (openPolicy) dismissNewAllowlist(openPolicy.id)
+    if (openPolicy) {
+      dismissNewAllowlist(openPolicy.id)
+    }
     setOpenPolicy(null)
   }, [openPolicy, dismissNewAllowlist])
 
@@ -180,7 +188,9 @@ const Policies = ({
   )
   const replacement =
     openPolicy && !listedPolicy ? findReplacement(openPolicy, policies, servedRows ?? NO_SERVED_ROWS) : undefined
-  if (replacement !== undefined) setOpenPolicy(replacement)
+  if (replacement !== undefined) {
+    setOpenPolicy(replacement)
+  }
   const openedPolicy = listedPolicy ?? (openPolicy && isPendingPolicy(openPolicy) ? openPolicy : null)
   const isSpendingLimitLocked = locked?.lockedPolicies.includes('spending-limit')
   const isAllowlistLocked = locked?.lockedPolicies.includes('recipient-allowlist')
@@ -195,7 +205,9 @@ const Policies = ({
 
   const enableSpendingLimitModule = useCallback(
     ({ safe, enforcement, data }: Pick<SpendingLimitPolicy, 'safe' | 'enforcement' | 'data'>) => {
-      if (enforcement.via !== 'module') return
+      if (enforcement.via !== 'module') {
+        return
+      }
       setTxFlow(
         <EnableSpendingLimitModuleFlow
           safe={safe}
@@ -239,7 +251,9 @@ const Policies = ({
           return
 
         case 'recipient-allowlist':
-          if (canCreateAllowlist) allowlistIntro.request()
+          if (canCreateAllowlist) {
+            allowlistIntro.request()
+          }
           return
 
         // Not offered yet: ADD_POLICY_OPTIONS leaves it out.
@@ -353,7 +367,6 @@ const Policies = ({
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
           onApply={applyAllowlist(openedPolicy.id)}
-          guardRemovalCleanup={guardRemovalCleanups?.get(openedPolicy.id)}
           isLocked={isAllowlistLocked}
         />
       )}

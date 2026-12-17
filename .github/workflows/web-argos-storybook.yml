@@ -120,9 +120,6 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: $/.github/actions/yarn
-        with:
-          turbo-token: ${{ secrets.TURBO_TOKEN }}
-          turbo-team: ${{ vars.TURBO_TEAM }}
 
       # No --with-deps: it only adds fonts, and the stories and sheet labels render DM Sans
       - name: Install Chromium headless shell
@@ -185,9 +182,6 @@ jobs:
           fetch-depth: 0
 
       - uses: $/.github/actions/yarn
-        with:
-          turbo-token: ${{ secrets.TURBO_TOKEN }}
-          turbo-team: ${{ vars.TURBO_TEAM }}
 
       # With dev, not the PR's base branch: Argos compares every PR with dev, and only dev commits have a manifest
       - name: Find the PR's merge base with dev

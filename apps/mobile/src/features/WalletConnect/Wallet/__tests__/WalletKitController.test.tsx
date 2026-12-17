@@ -1,4 +1,3 @@
-import React from 'react'
 import { waitFor } from '@testing-library/react-native'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { WalletKitController } from '../WalletKitController'

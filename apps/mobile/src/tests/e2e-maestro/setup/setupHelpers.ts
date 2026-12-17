@@ -1,17 +1,18 @@
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { ImperativeRouter } from 'expo-router'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { cgwClient } from '@safe-global/store/gateway/cgwClient'
 import { apiSliceWithChainsConfig } from '@safe-global/store/gateway/chains'
 import { hypernativeApi } from '@safe-global/store/hypernative/hypernativeApi'
 import { store } from '@/src/store'
-import { Address, SafeInfo } from '@/src/types/address'
+import type { Address, SafeInfo } from '@/src/types/address'
 import { CONFIG_SERVICE_KEY } from '@/src/config/constants'
 import { updateSettings } from '@/src/store/settingsSlice'
 import { updatePromptAttempts } from '@/src/store/notificationsSlice'
 import { addSafe } from '@/src/store/safesSlice'
 import { addContact } from '@/src/store/addressBookSlice'
-import { addSigner, Signer } from '@/src/store/signersSlice'
+import type { Signer } from '@/src/store/signersSlice'
+import { addSigner } from '@/src/store/signersSlice'
 import { setActiveSigner } from '@/src/store/activeSignerSlice'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
 import { resetE2EState } from '@/src/store/resetE2EState'
@@ -63,7 +64,7 @@ export const setupBaseConfig = (dispatch: Dispatch) => {
 }
 
 /** Onboard with the primary test Safe and navigate to the home tab. */
-export const onboardAndNavigate = (dispatch: Dispatch, router: Router) => {
+export const onboardAndNavigate = (dispatch: Dispatch, router: ImperativeRouter) => {
   dispatch(
     addSafe({
       address: mockedActiveSafeInfo.address.value as Address,

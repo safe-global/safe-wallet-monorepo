@@ -24,11 +24,11 @@ const labels: Record<OrderByOption, string> = {
  * Sort control for the Safe lists (account selector dropdown + All accounts modal).
  * Reads/writes the shared, persisted orderByPreference so every Safe list stays in sync.
  *
- * @param className - Overrides the trigger's border/shadow/hover. Defaults suit card and dialog
- *   surfaces; on the muted page background pass `border-border shadow-xs` plus
- *   `hover:bg-foreground/[0.06]`, where the `bg-muted` hover would be invisible.
- * @param size - Match the other controls on the row (e.g. `lg` beside a `size="lg"` CTA and an
- *   `inputSize="lg"` search field).
+ * `className` overrides the trigger's border/shadow/hover. Defaults suit card and dialog
+ * surfaces; on the muted page background pass `border-border shadow-xs` plus
+ * `hover:bg-foreground/[0.06]`, where the `bg-muted` hover would be invisible.
+ * Set `size` to match the other controls on the row (e.g. `lg` beside a `size="lg"` CTA and an
+ * `inputSize="lg"` search field).
  */
 const SafeListSortToggle = ({
   className,

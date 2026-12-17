@@ -1,6 +1,7 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { RootState } from '@/src/store'
-import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
+import type { PayloadAction } from '@reduxjs/toolkit'
+import { createSlice } from '@reduxjs/toolkit'
+import type { RootState } from '@/src/store'
+import type { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
 
 interface ExecutingState {
   status: 'executing' | 'success' | 'error'

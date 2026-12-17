@@ -95,7 +95,9 @@ const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactEleme
     })
   }
 
-  if (initialData) return <EditTxFlow initialData={initialData} />
+  if (initialData) {
+    return <EditTxFlow initialData={initialData} />
+  }
 
   return (
     <Chrome>

@@ -40,6 +40,8 @@ import {
   findTargetGroupId,
   findTargetIndex,
   QueueNavigationContext,
+  useQueueDrawerTable,
+  type GoToOptions,
   type QueueTarget,
 } from './queueNavigation'
 import { createScopeStore, PooledScope, ScopePool, type ScopeStore, type ScopeTarget } from './scopePool'
@@ -60,7 +62,9 @@ const OVERSCAN = 12
 
 const toggle = (set: ReadonlySet<string>, id: string): Set<string> => {
   const next = new Set(set)
-  if (!next.delete(id)) next.add(id)
+  if (!next.delete(id)) {
+    next.add(id)
+  }
   return next
 }
 
@@ -93,7 +97,9 @@ const toTarget = ({ scopeKey, chainId, safeAddress, nextNonce }: ScopedItem): Sc
 const getScopeTargets = (items: QueueListItem[]): ScopeTarget[] => {
   const targets = new Map<string, ScopeTarget>()
   for (const item of items) {
-    if (isScoped(item) && !targets.has(item.scopeKey)) targets.set(item.scopeKey, toTarget(item))
+    if (isScoped(item) && !targets.has(item.scopeKey)) {
+      targets.set(item.scopeKey, toTarget(item))
+    }
   }
   return [...targets.values()]
 }
@@ -218,6 +224,21 @@ const VirtualRow = memo(function VirtualRow({
   }
 })
 
+/** How the notes column shows: not at all without the features, inline on compact screens, else as the panel fits */
+const useNoteDisplay = (compact: boolean, panelNoteDisplay: QueueNoteDisplay): QueueNoteDisplay => {
+  const hasTxNotes = useHasFeature(FEATURES.TX_NOTES) === true
+  const hasNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true && hasTxNotes
+  return !hasNotes ? 'none' : compact ? 'inline' : panelNoteDisplay
+}
+
+/** The row to go to: the transaction asked for by id when it is listed, else the target's row */
+const findGoToIndex = (items: QueueListItem[], target: QueueTarget, options?: GoToOptions): number => {
+  const byId = options?.txId
+    ? items.findIndex((item) => item.kind === 'transaction' && item.item.transaction.id === options.txId)
+    : -1
+  return byId >= 0 ? byId : findTargetIndex(items, target)
+}
+
 const prefersReducedMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 const SpaceQueueTable = ({
@@ -281,7 +302,9 @@ const SpaceQueueTable = ({
   const [scrollMargin, setScrollMargin] = useState(0)
   useLayoutEffect(() => {
     const body = bodyRef.current
-    if (!body) return
+    if (!body) {
+      return
+    }
     const update = () => setScrollMargin(body.getBoundingClientRect().top + window.scrollY)
     update()
     const observer = new ResizeObserver(update)
@@ -293,13 +316,13 @@ const SpaceQueueTable = ({
   const panelRef = useRef<HTMLDivElement>(null)
   const [scrollsX, setScrollsX] = useState(false)
   const [panelNoteDisplay, setPanelNoteDisplay] = useState<QueueNoteDisplay>('inline')
-  const hasTxNotes = useHasFeature(FEATURES.TX_NOTES) === true
-  const hasNotes = useHasFeature(FEATURES.WORKSPACE_NOTES) === true && hasTxNotes
-  const noteDisplay = !hasNotes ? 'none' : compact ? 'inline' : panelNoteDisplay
+  const noteDisplay = useNoteDisplay(compact, panelNoteDisplay)
   useLayoutEffect(() => {
     const panel = panelRef.current
     const table = panel?.querySelector('table')
-    if (!panel || !table) return
+    if (!panel || !table) {
+      return
+    }
     const update = () => {
       setScrollsX(panel.scrollWidth > panel.clientWidth)
       setPanelNoteDisplay(getQueueNoteDisplay(panel.clientWidth))
@@ -331,33 +354,51 @@ const SpaceQueueTable = ({
   // The go-to reads the latest bands through a ref, so the context value, and the rows reading it, stay the same
   const [highlights] = useState(createHighlightStore)
   useEffect(() => highlights.dispose, [highlights])
-  const [goToTarget, setGoToTarget] = useState<QueueTarget>()
+  const [goToTarget, setGoToTarget] = useState<{ target: QueueTarget; options?: GoToOptions }>()
   const latest = useRef({ groups, collapsedGroups, collapsedSafes, collapsedChains })
   latest.current = { groups, collapsedGroups, collapsedSafes, collapsedChains }
 
-  const goTo = useCallback((target: QueueTarget) => {
+  const goTo = useCallback((target: QueueTarget, options?: GoToOptions) => {
     const { groups, collapsedGroups, collapsedSafes } = latest.current
     // Expanded with the one-by-one toggles, so the saved Collapse all pick stays as it is
     if (groups) {
       const groupId = findTargetGroupId(groups, target)
-      if (groupId && collapsedGroups.has(groupId)) setToggledGroups((prev) => toggle(prev, groupId))
+      if (groupId && collapsedGroups.has(groupId)) {
+        setToggledGroups((prev) => toggle(prev, groupId))
+      }
     } else {
       const safeKey = getSafeKey(target.safeAddress)
-      if (collapsedSafes.has(safeKey)) setToggledSafes((prev) => toggle(prev, safeKey))
+      if (collapsedSafes.has(safeKey)) {
+        setToggledSafes((prev) => toggle(prev, safeKey))
+      }
       const chainKey = getChainKey(target.safeAddress, target.chainId)
       setCollapsedChains((prev) => (prev.has(chainKey) ? toggle(prev, chainKey) : prev))
     }
-    setGoToTarget(target)
+    setGoToTarget({ target, options })
   }, [])
-  const navigation = useMemo(() => ({ goTo, highlights }), [goTo, highlights])
+
+  const drawer = useQueueDrawerTable(items, goTo)
+  const navigation = useMemo(
+    () => ({ goTo, highlights, openTx: drawer?.openTx, active: drawer?.active }),
+    [goTo, highlights, drawer],
+  )
 
   // Once the target's band is open, its row is in `items`: scroll it into view and highlight it
   useEffect(() => {
-    if (!goToTarget) return
+    if (!goToTarget) {
+      return
+    }
     setGoToTarget(undefined)
-    const index = findTargetIndex(items, goToTarget)
+    const { target, options } = goToTarget
+    const index = findGoToIndex(items, target, options)
     const item = items[index]
-    if (item?.kind !== 'transaction') return
+    if (item?.kind !== 'transaction') {
+      return
+    }
+    if (options?.quiet) {
+      virtualizer.scrollToIndex(index, { align: 'auto' })
+      return
+    }
     virtualizer.scrollToIndex(index, { align: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
     highlights.highlight(item.item.transaction.id)
   }, [goToTarget, items, virtualizer, highlights])
@@ -381,12 +422,17 @@ const SpaceQueueTable = ({
     const target = getChainKey(section.safeAddress, chainId)
     const keys = section.chains.map((chain) => getChainKey(section.safeAddress, chain.chainId))
     const showAll = !bandCollapsed && keys.every((key) => collapsedChains.has(key) === (key !== target))
-    if (bandCollapsed) setToggledSafes((prev) => toggle(prev, safeKey))
+    if (bandCollapsed) {
+      setToggledSafes((prev) => toggle(prev, safeKey))
+    }
     setCollapsedChains((prev) => {
       const next = new Set(prev)
       for (const key of keys) {
-        if (showAll || key === target) next.delete(key)
-        else next.add(key)
+        if (showAll || key === target) {
+          next.delete(key)
+        } else {
+          next.add(key)
+        }
       }
       return next
     })

@@ -1,12 +1,12 @@
-import React from 'react'
+import type React from 'react'
 import { View, YStack, Text } from 'tamagui'
 import { HistoryTransactionHeader } from '@/src/features/HistoryTransactionDetails/components/HistoryTransactionHeader'
 import { Container } from '@/src/components/Container'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { HashDisplay } from '@/src/components/HashDisplay'
 import { HistoryAdvancedDetailsButton } from '@/src/features/HistoryTransactionDetails/components/HistoryAdvancedDetailsButton'
-import { IconName } from '@/src/types/iconTypes'
-import { BadgeThemeTypes } from '@/src/components/Logo/Logo'
+import type { IconName } from '@/src/types/iconTypes'
+import type { BadgeThemeTypes } from '@/src/components/Logo/Logo'
 import { NetworkDisplay } from '../shared'
 
 interface HistoryTransactionBaseProps {

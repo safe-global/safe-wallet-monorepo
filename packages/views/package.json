@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Presentational React views and shadcn/ui primitives shared by the web apps",
   "scripts": {
-    "lint": "eslint src",
+    "lint": "eslint .",
     "type-check": "yarn run -T -B tsc --noEmit",
     "prettier": "prettier --check . --config ../../.prettierrc --ignore-path ../../.prettierignore",
     "prettier:fix": "prettier --write . --config ../../.prettierrc --ignore-path ../../.prettierignore"
@@ -34,16 +34,16 @@
   "peerDependencies": {
     "next": "*",
     "next-themes": "^0.4.6",
-    "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
     "@shadcn/lint": "^0.2.5",
     "eslint": "^9.39.4",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.72.1"
   },

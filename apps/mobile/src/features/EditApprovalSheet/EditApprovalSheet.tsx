@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import { Keyboard, Platform } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { FormProvider } from 'react-hook-form'

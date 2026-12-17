@@ -1,10 +1,9 @@
-import React from 'react'
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
 import { isSwapOrderTxInfo, isSwapTransferOrderTxInfo, isTwapOrderTxInfo } from '@/src/utils/transaction-guards'
 import { SellOrder } from '@/src/components/transactions-list/Card/TxOrderCard/SellOrder'
 import { TwapOrder } from '@/src/components/transactions-list/Card/TxOrderCard/TwapOrder'
 import { getOrderClass } from '@/src/hooks/useTransactionType'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 
 type TxSwapCardProps = {
   txInfo: OrderTransactionInfo

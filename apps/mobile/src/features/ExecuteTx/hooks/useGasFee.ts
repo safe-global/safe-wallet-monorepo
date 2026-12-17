@@ -2,9 +2,10 @@ import { useAppSelector } from '@/src/store/hooks'
 import { selectActiveChain } from '@/src/store/chains'
 import { getTotalFee } from '@safe-global/utils/hooks/useDefaultGasPrice'
 import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
-import { useFeeParams, UseFeeParamsSettings } from '@/src/hooks/useFeeParams/useFeeParams'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
+import type { UseFeeParamsSettings } from '@/src/hooks/useFeeParams/useFeeParams'
+import { useFeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
 
 const useGasFee = (
   txDetails: TransactionDetails | undefined,

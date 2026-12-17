@@ -1,4 +1,4 @@
-import { TextFieldProps } from '@mui/material'
+import type { TextFieldProps } from '@mui/material'
 import { css } from 'styled-components'
 
 export const inputLabelStyles = css<TextFieldProps>`

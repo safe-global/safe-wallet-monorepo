@@ -1,4 +1,5 @@
-import { Code, useCameraPermission } from 'react-native-vision-camera'
+import type { Code } from 'react-native-vision-camera'
+import { useCameraPermission } from 'react-native-vision-camera'
 import { useCallback, useRef, useState } from 'react'
 import { useRouter, useFocusEffect } from 'expo-router'
 

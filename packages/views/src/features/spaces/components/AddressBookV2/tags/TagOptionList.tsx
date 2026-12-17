@@ -76,7 +76,9 @@ function TagOptionList<T>({ options, value, onChange, onCreate, tagEditing, head
           tagEditing &&
           (async (optionValue) => {
             const option = optionOf(optionValue)
-            if (option) await tagEditing.onDelete(option.tag)
+            if (option) {
+              await tagEditing.onDelete(option.tag)
+            }
           })
         }
         deleteConfirmation={(facetOption) => {

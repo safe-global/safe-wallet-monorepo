@@ -1,6 +1,6 @@
-import { AnyAction } from '@reduxjs/toolkit'
-import { MiddlewareAPI, Dispatch } from 'redux'
-import { Strategy } from '@/src/store/utils/strategy/Strategy'
+import type { AnyAction } from '@reduxjs/toolkit'
+import type { MiddlewareAPI, Dispatch } from 'redux'
+import type { Strategy } from '@/src/store/utils/strategy/Strategy'
 
 export class StrategyManager<TState, TStore extends MiddlewareAPI<Dispatch, TState> = MiddlewareAPI<Dispatch, TState>> {
   private strategies: Map<string, Strategy<TState, TStore>>

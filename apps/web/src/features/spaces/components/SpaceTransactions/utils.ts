@@ -6,9 +6,9 @@ import type {
   Transaction,
   VaultInfo,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { TransactionInfo } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo, TransactionInfo } from '@safe-global/store/gateway/types'
 import { groupConflictingTxs } from '@/utils/tx-list'
-import { ellipsis, formatVisualAmount, shortenAddress } from '@safe-global/utils/utils/formatters'
+import { ellipsis, formatVisualAmount, maybePlural, shortenAddress } from '@safe-global/utils/utils/formatters'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { isImitation, isTrustedTx } from '@/utils/transactions'
 import {
@@ -32,6 +32,7 @@ import {
   isStakingTxExitInfo,
   isStakingTxWithdrawInfo,
   isTransferTxInfo,
+  isTwapOrderTxInfo,
   isLabelListItem,
   isMultisigExecutionInfo,
   isVaultDepositTxInfo,
@@ -39,6 +40,12 @@ import {
 } from '@/utils/transaction-guards'
 import type { ConflictOption, QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import { isSpaceQueuedTransaction, type SpaceQueueItems } from '../../hooks/useSpaceQueue'
+
+/** The `entry_point` of the Workspace transactions started from the Transactions page */
+export const SPACE_TRANSACTIONS_ENTRY_POINT = 'space_transactions'
+
+/** The `entry_point` of the Workspace transactions started from the queue drawer */
+export const QUEUE_DRAWER_ENTRY_POINT = 'queue_drawer'
 
 export const getSafeKey = (safeAddress: string): string => safeAddress.toLowerCase()
 
@@ -50,7 +57,9 @@ export type SignerWallets = ReadonlySet<string>
 
 /** `sign` when one of the caller's wallets is still a missing signer of the transaction */
 export const getQueueStatus = (tx: Transaction, isNext: boolean, signers: SignerWallets): QueueStatus => {
-  if (isAwaitingExecution(tx.txStatus)) return isNext ? 'execute' : 'blocked'
+  if (isAwaitingExecution(tx.txStatus)) {
+    return isNext ? 'execute' : 'blocked'
+  }
   const missingSigners = isMultisigExecutionInfo(tx.executionInfo) ? (tx.executionInfo.missingSigners ?? []) : []
   return missingSigners.some(({ value }) => signers.has(value.toLowerCase())) ? 'sign' : 'waiting'
 }
@@ -65,7 +74,9 @@ export const getSectionRows = (items: SpaceQueueItems): QueueRowData[] => {
   return groupConflictingTxs(items).flatMap<QueueRowData>((entry) => {
     if (Array.isArray(entry)) {
       const transactions = entry.filter(isSpaceQueuedTransaction)
-      if (transactions.length === 0) return []
+      if (transactions.length === 0) {
+        return []
+      }
       return [
         { kind: 'conflict', nonce: getNonce(transactions[0].transaction), size: transactions.length },
         ...transactions.map((item, index) => ({
@@ -104,19 +115,35 @@ export const getCounterparty = (txInfo: TransactionInfo): Counterparty | undefin
     return isIncomingTransfer(txInfo) ? { join: 'from', party: txInfo.sender } : { join: 'to', party: txInfo.recipient }
   }
   // A rejection is an empty call to the Safe itself
-  if (isCancellationTxInfo(txInfo)) return undefined
-  if (isMultiSendTxInfo(txInfo)) return { join: 'via', party: txInfo.to }
+  if (isCancellationTxInfo(txInfo)) {
+    return undefined
+  }
+  if (isMultiSendTxInfo(txInfo)) {
+    return { join: 'via', party: txInfo.to }
+  }
   if (isCustomTxInfo(txInfo)) {
     // Read `to` before the migration guard, which narrows txInfo to never when it returns false
     const { to } = txInfo
     return isMigrateToL2TxInfo(txInfo) ? undefined : { join: 'on', party: to }
   }
-  if (isBridgeOrderTxInfo(txInfo)) return { join: 'via', protocol: LIFI }
-  if (isLifiSwapTxInfo(txInfo)) return { join: 'on', protocol: LIFI }
-  if (isOrderTxInfo(txInfo)) return { join: 'on', protocol: COW_PROTOCOL }
-  if (isAnyStakingTxInfo(txInfo)) return { join: 'via', protocol: KILN }
-  if (isVaultDepositTxInfo(txInfo)) return { join: 'to', party: vaultParty(txInfo.vaultInfo) }
-  if (isVaultRedeemTxInfo(txInfo)) return { join: 'from', party: vaultParty(txInfo.vaultInfo) }
+  if (isBridgeOrderTxInfo(txInfo)) {
+    return { join: 'via', protocol: LIFI }
+  }
+  if (isLifiSwapTxInfo(txInfo)) {
+    return { join: 'on', protocol: LIFI }
+  }
+  if (isOrderTxInfo(txInfo)) {
+    return { join: 'on', protocol: COW_PROTOCOL }
+  }
+  if (isAnyStakingTxInfo(txInfo)) {
+    return { join: 'via', protocol: KILN }
+  }
+  if (isVaultDepositTxInfo(txInfo)) {
+    return { join: 'to', party: vaultParty(txInfo.vaultInfo) }
+  }
+  if (isVaultRedeemTxInfo(txInfo)) {
+    return { join: 'from', party: vaultParty(txInfo.vaultInfo) }
+  }
   return undefined
 }
 
@@ -125,11 +152,15 @@ export type QueueTypeLabel = 'Settings' | 'Contract' | 'Nested'
 
 export const getQueueTypeLabel = (tx: Transaction): QueueTypeLabel | undefined => {
   const { txInfo } = tx
-  if (isSettingsChangeTxInfo(txInfo) || isMigrateToL2TxInfo(txInfo)) return 'Settings'
+  if (isSettingsChangeTxInfo(txInfo) || isMigrateToL2TxInfo(txInfo)) {
+    return 'Settings'
+  }
   if (!isCustomTxInfo(txInfo) || tx.safeAppInfo || isMultiSendTxInfo(txInfo) || isCancellationTxInfo(txInfo)) {
     return undefined
   }
-  if (isModuleExecutionInfo(tx.executionInfo)) return undefined
+  if (isModuleExecutionInfo(tx.executionInfo)) {
+    return undefined
+  }
   return isNestedConfirmationTxInfo(txInfo) ? 'Nested' : 'Contract'
 }
 
@@ -172,7 +203,9 @@ export const getSettingsSummary = (txInfo: SettingsChangeTransaction): string =>
 export const getRejectedNonces = (rows: QueueRowData[]): Set<number> =>
   new Set(
     rows.flatMap((row) => {
-      if (row.kind !== 'transaction') return []
+      if (row.kind !== 'transaction') {
+        return []
+      }
       const { txInfo } = row.item.transaction
       const nonce = getNonce(row.item.transaction)
       return isCustomTxInfo(txInfo) && txInfo.isCancellation && nonce !== undefined ? [nonce] : []
@@ -197,15 +230,23 @@ export const getNextStatus = (
     const row = rows[index]
     return row.kind === 'transaction' && row.isNext
   })
-  if (next.length === 0) return undefined
-  if (next.includes('execute')) return 'execute'
+  if (next.length === 0) {
+    return undefined
+  }
+  if (next.includes('execute')) {
+    return 'execute'
+  }
   return next.includes('sign') ? 'sign' : 'waiting'
 }
 
 /** The Blocked by button's tooltip: what the user has to do about the nonce holding the row back */
 export const getBlockedByHint = (nonce: number, nextStatus?: QueueStatus): string => {
-  if (nextStatus === 'execute') return `#${nonce} is fully signed. Execute it first.`
-  if (nextStatus === 'sign') return `#${nonce} needs your signature first.`
+  if (nextStatus === 'execute') {
+    return `#${nonce} is fully signed. Execute it first.`
+  }
+  if (nextStatus === 'sign') {
+    return `#${nonce} needs your signature first.`
+  }
   return `#${nonce} is waiting on other signers.`
 }
 
@@ -214,8 +255,12 @@ export const getBlockedByHint = (nonce: number, nextStatus?: QueueStatus): strin
  * Safe's next nonce. Undefined when the user can sign or execute it, or the next nonce isn't loaded.
  */
 export const getBlockedBy = (status: QueueStatus, nonce?: number, nextNonce?: number): number | undefined => {
-  if (nextNonce === undefined) return undefined
-  if (status === 'blocked') return nextNonce
+  if (nextNonce === undefined) {
+    return undefined
+  }
+  if (status === 'blocked') {
+    return nextNonce
+  }
   return status === 'waiting' && nonce !== undefined && nonce > nextNonce ? nextNonce : undefined
 }
 
@@ -247,7 +292,9 @@ export const getNonceHint = (
             : 'Needs your signature.',
       }
     case 'waiting':
-      if (isBehind) return blocked
+      if (isBehind) {
+        return blocked
+      }
       return {
         state: 'Signing',
         hint: isNext ? 'Next in line. Waiting on other signers.' : 'Waiting on other signers.',
@@ -279,17 +326,37 @@ export const getTypeHint = (tx: Transaction): string | undefined => {
     return `Created in the ${tx.safeAppInfo.name} Safe App. ${TYPE_HINTS.Contract}`
   }
   const label = getQueueTypeLabel(tx)
-  if (label) return TYPE_HINTS[label]
-  if (isTransferTxInfo(txInfo)) return isIncomingTransfer(txInfo) ? undefined : TYPE_HINTS.Send
-  if (isOrderTxInfo(txInfo) || isLifiSwapTxInfo(txInfo)) return TYPE_HINTS.Swap
-  if (isBridgeOrderTxInfo(txInfo)) return TYPE_HINTS.Bridge
-  if (isMultiSendTxInfo(txInfo)) return TYPE_HINTS.Batch
-  if (isCancellationTxInfo(txInfo)) return TYPE_HINTS.Rejection
-  if (isStakingTxDepositInfo(txInfo)) return TYPE_HINTS.Stake
-  if (isStakingTxExitInfo(txInfo)) return TYPE_HINTS.WithdrawRequest
-  if (isStakingTxWithdrawInfo(txInfo)) return TYPE_HINTS.Claim
+  if (label) {
+    return TYPE_HINTS[label]
+  }
+  if (isTransferTxInfo(txInfo)) {
+    return isIncomingTransfer(txInfo) ? undefined : TYPE_HINTS.Send
+  }
+  if (isOrderTxInfo(txInfo) || isLifiSwapTxInfo(txInfo)) {
+    return TYPE_HINTS.Swap
+  }
+  if (isBridgeOrderTxInfo(txInfo)) {
+    return TYPE_HINTS.Bridge
+  }
+  if (isMultiSendTxInfo(txInfo)) {
+    return TYPE_HINTS.Batch
+  }
+  if (isCancellationTxInfo(txInfo)) {
+    return TYPE_HINTS.Rejection
+  }
+  if (isStakingTxDepositInfo(txInfo)) {
+    return TYPE_HINTS.Stake
+  }
+  if (isStakingTxExitInfo(txInfo)) {
+    return TYPE_HINTS.WithdrawRequest
+  }
+  if (isStakingTxWithdrawInfo(txInfo)) {
+    return TYPE_HINTS.Claim
+  }
   // A module's call: the queue's own Contract label leaves it to the shared type, which names the contract
-  if (isCustomTxInfo(txInfo)) return TYPE_HINTS.Contract
+  if (isCustomTxInfo(txInfo)) {
+    return TYPE_HINTS.Contract
+  }
   return undefined
 }
 
@@ -343,7 +410,9 @@ const getMissingSigners = (tx: Transaction): string[] =>
 export const getSignedOtherOptions = (rows: QueueRowData[], signers: SignerWallets): Set<string> => {
   const byNonce = new Map<number | undefined, Transaction[]>()
   for (const row of rows) {
-    if (row.kind !== 'transaction' || !row.conflict) continue
+    if (row.kind !== 'transaction' || !row.conflict) {
+      continue
+    }
     const tx = row.item.transaction
     byNonce.set(getNonce(tx), [...(byNonce.get(getNonce(tx)) ?? []), tx])
   }
@@ -355,7 +424,9 @@ export const getSignedOtherOptions = (rows: QueueRowData[], signers: SignerWalle
         const missing = getMissingSigners(other)
         return other !== tx && missing.length > 0 && mine.some((address) => !missing.includes(address))
       })
-      if (signedOther) ids.add(tx.id)
+      if (signedOther) {
+        ids.add(tx.id)
+      }
     }
   }
   return ids
@@ -369,9 +440,13 @@ export const getSignHint = (args: {
   signedOther?: boolean
 }): string | undefined => {
   const { tx, status } = args
-  if (status !== 'sign') return undefined
+  if (status !== 'sign') {
+    return undefined
+  }
   const nonce = getNonce(tx)
-  if (args.signedOther) return `You signed another option at #${nonce}. Only one can execute.`
+  if (args.signedOther) {
+    return `You signed another option at #${nonce}. Only one can execute.`
+  }
   const isLast =
     isMultisigExecutionInfo(tx.executionInfo) &&
     tx.executionInfo.confirmationsRequired - tx.executionInfo.confirmationsSubmitted === 1
@@ -400,7 +475,9 @@ export const getSafeBandDetails = (
       const value = format(chain)
       return value === undefined ? [] : [{ chain, value }]
     })
-    if (known.length === 0) return undefined
+    if (known.length === 0) {
+      return undefined
+    }
     const values = new Set(known.map(({ value }) => value))
     return chains.length === 1 || (values.size === 1 && known.length === chains.length)
       ? [[{ text: known[0].value }]]
@@ -485,8 +562,45 @@ export const getQueueAmount = (
     }
     return undefined
   }
-  if (isStakingTxDepositInfo(txInfo) || isStakingTxWithdrawInfo(txInfo))
+  if (isStakingTxDepositInfo(txInfo) || isStakingTxWithdrawInfo(txInfo)) {
     return toQueueAmount(txInfo.value, txInfo.tokenInfo)
-  if (isVaultDepositTxInfo(txInfo) || isVaultRedeemTxInfo(txInfo)) return toQueueAmount(txInfo.value, txInfo.tokenInfo)
+  }
+  if (isVaultDepositTxInfo(txInfo) || isVaultRedeemTxInfo(txInfo)) {
+    return toQueueAmount(txInfo.value, txInfo.tokenInfo)
+  }
   return undefined
+}
+
+const ORDER_CLASSES: Partial<Record<string, string>> = { market: 'Market', limit: 'Limit', liquidity: 'Liquidity' }
+
+const getOrderClass = (info: OrderTransactionInfo): string | undefined =>
+  isTwapOrderTxInfo(info) ? 'TWAP' : ORDER_CLASSES[info.orderClass]
+
+/** "TWAP order", "Market order", "Limit order" or "Liquidity order"; undefined for a class the queue doesn't name */
+export const getOrderClassLabel = (info: OrderTransactionInfo): string | undefined => {
+  const orderClass = getOrderClass(info)
+  return orderClass && `${orderClass} order`
+}
+
+/** "Market sell order", "Limit buy order", "TWAP sell order"…, leaving out what the order doesn't say */
+export const getOrderLabel = (info: OrderTransactionInfo): string => {
+  const words = [getOrderClass(info), info.kind === 'unknown' ? undefined : info.kind, 'order'].filter(Boolean)
+  const label = words.join(' ')
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/** "3 actions" */
+export const getActionCount = (count: number): string => `${count} action${maybePlural(count)}`
+
+/** What TxInfo shows for the types without an amount, as text */
+export const getPlainSummary = (txInfo: Transaction['txInfo']): string | undefined => {
+  if (isMultiSendTxInfo(txInfo)) {
+    return getActionCount(txInfo.actionCount)
+  }
+  if (!isCustomTxInfo(txInfo)) {
+    return undefined
+  }
+  // Read the method before the migration guard, which narrows txInfo to never when it returns false
+  const { methodName } = txInfo
+  return isMigrateToL2TxInfo(txInfo) ? 'Migrate base contract' : (methodName ?? undefined)
 }

@@ -30,9 +30,13 @@ export const encodeErc20TransferPolicyData = (recipients: string[], permission =
 
 export const requirePolicy = (chainId: string, contract: PolicyEngineContract): string => {
   const policy = getPolicyEngineAddress(chainId, contract)
-  if (!policy) throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+  if (!policy) {
+    throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+  }
   return policy
 }
+
+const isNative = (tokenAddress: string): boolean => sameAddress(tokenAddress, ZERO_ADDRESS)
 
 export type Erc20TransferRecipients = { recipients: AllowlistRecipient[]; revoked: string[] }
 
@@ -85,7 +89,7 @@ export const buildAllowlistRemovalConfigurations = ({
   rules: AllowlistRule[]
 }): PolicyConfiguration[] => {
   const removals = rules.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] =>
-    sameAddress(tokenAddress, ZERO_ADDRESS)
+    isNative(tokenAddress)
       ? recipients.map((recipient) => unbind(recipient, NATIVE_TRANSFER_SELECTOR))
       : [
           {
@@ -100,7 +104,9 @@ export const buildAllowlistRemovalConfigurations = ({
   )
   const configurations = [...removals, ...guardExitConfigurations(safeAddress, requirePolicy(chainId, 'AllowPolicy'))]
 
-  if (configurations.length > MAX_POLICY_CONFIGURATIONS) throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
+    throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  }
 
   return configurations
 }
@@ -115,7 +121,7 @@ export const buildAllowlistConfigurations = (chainId: string, rules: AllowlistRu
   }
 
   const configurations = rules.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] => {
-    if (sameAddress(tokenAddress, ZERO_ADDRESS)) {
+    if (isNative(tokenAddress)) {
       const policy = requirePolicy(chainId, 'NativeTransferPolicy')
 
       return recipients.map((recipient) => ({
@@ -138,7 +144,9 @@ export const buildAllowlistConfigurations = (chainId: string, rules: AllowlistRu
     ]
   })
 
-  if (configurations.length > MAX_POLICY_CONFIGURATIONS) throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
+    throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  }
 
   return configurations
 }
@@ -177,7 +185,6 @@ export const buildAllowlistChangeConfigurations = (
 
   const baselineKeys = getAllowlistPairKeys(baseline)
   const desiredKeys = getAllowlistPairKeys(desired)
-  const isNative = (tokenAddress: string) => sameAddress(tokenAddress, ZERO_ADDRESS)
   const tokens = (rules: AllowlistRule[]) =>
     uniqBy(
       rules.map(({ tokenAddress }) => tokenAddress),
@@ -227,7 +234,9 @@ export const buildAllowlistChangeConfigurations = (
 
   const configurations = [...erc20Changes, ...tokenRemovals, ...nativeAdds, ...nativeRemovals]
 
-  if (configurations.length > MAX_POLICY_CONFIGURATIONS) throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
+    throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  }
 
   return configurations
 }

@@ -30,15 +30,14 @@ import { MOCK_SPACE_ID } from '@/stories/mocks/ids'
 import { createChainData, createChainsPageData } from '@/stories/mocks/chains'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { createChainsPageDataV2 } from '@/stories/mocks/chains'
+import ConfirmTxFlow from '@/components/tx-flow/flows/ConfirmTx'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { GUARD_STORAGE_SLOT, MODULE_GUARD_STORAGE_SLOT } from '@/features/policy-guard/public/constants'
 import {
   buildAllowlistConfigurations,
   buildAllowlistRemovalConfigurations,
-  clearGuardExitConfigurations,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
-import { buildGuardRemovalCleanupConfigurations } from '@/features/policy-guard/public/services/guardRemoval'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
   createRequestConfigurationTx,
@@ -52,6 +51,7 @@ import { mockAllowlistPolicy } from '../../../public/utils/allowlistPolicies'
 import { asActivePolicy } from '../../../public/utils/policies'
 import ApplyAllowlistFlow from '../ApplyAllowlistFlow'
 import ConfirmAllowlistFlow from '../ConfirmAllowlistFlow'
+import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import RecipientAllowlistFlow from '.'
 import EditRecipientAllowlistFlow from './EditFlow'
@@ -253,17 +253,25 @@ const rpcHandler = (moduleGuard: string, txGuard = ZERO_ADDRESS) =>
       [GUARD_STORAGE_SLOT]: txGuard,
     }
     const respond = ({ id, method, params }: RpcRequest) => {
-      if (method === 'eth_chainId') return { jsonrpc: '2.0', id, result: `0x${Number(CHAIN_ID).toString(16)}` }
+      if (method === 'eth_chainId') {
+        return { jsonrpc: '2.0', id, result: `0x${Number(CHAIN_ID).toString(16)}` }
+      }
       if (method === 'eth_getStorageAt') {
         const guard = guardBySlot[String(params?.[1]).toLowerCase()] ?? ZERO_ADDRESS
         return { jsonrpc: '2.0', id, result: `0x${guard.slice(2).padStart(64, '0')}` }
       }
-      if (method === 'eth_blockNumber') return { jsonrpc: '2.0', id, result: '0x1' }
-      if (method === 'eth_getCode') return { jsonrpc: '2.0', id, result: '0x6080' }
+      if (method === 'eth_blockNumber') {
+        return { jsonrpc: '2.0', id, result: '0x1' }
+      }
+      if (method === 'eth_getCode') {
+        return { jsonrpc: '2.0', id, result: '0x6080' }
+      }
       if (method === 'eth_call') {
         const selector = String((params?.[0] as { data?: string })?.data).slice(0, 10)
         const result = CALL_RESULTS[selector]
-        if (result) return { jsonrpc: '2.0', id, result }
+        if (result) {
+          return { jsonrpc: '2.0', id, result }
+        }
       }
       return { jsonrpc: '2.0', id, result: null }
     }
@@ -372,7 +380,9 @@ const pickRecipients = async (canvasElement: HTMLElement, cardIndex: number, nam
 
 /** Adds a card, then picks its token and its recipients. */
 const addTokenCard = async (canvasElement: HTMLElement, cardIndex: number, symbol: string, names: string[]) => {
-  if (cardIndex > 0) await userEvent.click(within(canvasElement).getByRole('button', { name: 'Add token' }))
+  if (cardIndex > 0) {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Add token' }))
+  }
   await pickToken(canvasElement, cardIndex, symbol)
   await pickRecipients(canvasElement, cardIndex, names)
 }
@@ -403,7 +413,7 @@ export const Create: Story = {
   play: ({ canvasElement }) => createAllowlist(canvasElement),
 }
 
-/** No guard yet: the review lists configureImmediately, with the MultiSend bindings and fallbacks, then both setters. */
+/** No guard yet: the review lists configureImmediately, with the three setter deletes, the MultiSend policy and fallbacks, then both setters. */
 export const Review: Story = {
   play: async ({ canvasElement }) => {
     await createAllowlist(canvasElement)
@@ -494,6 +504,7 @@ const queuedSetup: SpacePoliciesGetPendingPoliciesV1ApiResponse = [
         operation: 0,
         policy: POLICY_GUARD,
         data: AbiCoder.defaultAbiCoder().encode(['tuple(address recipient, uint8 permission)[]'], [[[PAYROLL, 2]]]),
+        tokenMetadata: { ...token(SEPOLIA_USDC, 'USDC', 'USD Coin', USDC_LOGO), type: 'ERC20', trusted: true },
       },
     ],
     transaction: {
@@ -641,6 +652,15 @@ export const ApplyReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
+/** The first transaction of a removal: one request, whose root deletes the rules and lets the guard be taken off. */
+export const RemoveReview: Story = {
+  render: () => (
+    <RemoveAllowlistFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} guardAddress={POLICY_GUARD} rules={allowlistRules} />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
 /** A removal's delay is over: applying it revokes every recipient and lets the guard be taken off. */
 export const ApplyRemovalReview: Story = {
   render: () => (
@@ -659,16 +679,9 @@ export const ApplyRemovalReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
-/** The last transaction of a removal: both guard slots emptied, the fallback handler set back and the clean-up applied. */
+/** The last transaction of a removal: both guard slots emptied and the fallback handler set back. */
 export const RemoveGuardReview: Story = {
-  render: () => (
-    <RemoveGuardFlow
-      chainId={CHAIN_ID}
-      safeAddress={EF_SAFE}
-      guardAddress={POLICY_GUARD}
-      cleanupConfigurations={buildGuardRemovalCleanupConfigurations(CHAIN_ID, EF_SAFE)}
-    />
-  ),
+  render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
   parameters: { msw: { handlers: guardInstalledHandlers } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
@@ -746,6 +759,44 @@ export const ConfirmQueuedReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
+const storedRequestHandler = (status: number) =>
+  http.get(/\/v1\/spaces\/[^/]+\/chains\/\d+\/safes\/0x[a-fA-F0-9]+\/policies\/requests\/0x[a-f0-9]+$/, () =>
+    HttpResponse.json(
+      { root: getConfigurationRoot(allowlistConfigurations), configurations: allowlistConfigurations },
+      { status },
+    ),
+  )
+
+const renderConfirmFromQueue = () => (
+  <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>
+    <ConfirmTxFlow txSummary={queuedTxSummary} />
+  </SafeScopeProvider>
+)
+
+/** The same queued edit confirmed from the transaction queue: the review reads the rules behind the root from the server. */
+export const ConfirmFromQueueReview: Story = {
+  render: renderConfirmFromQueue,
+  parameters: { msw: { handlers: [storedRequestHandler(200), queuedTxDetailsHandler, ...guardInstalledHandlers] } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByTestId('expande-all-btn'))
+    await expect(await within(canvasElement).findAllByTestId('allowlist-rule')).toHaveLength(
+      allowlistConfigurations.length,
+    )
+  },
+}
+
+/** The server stores no rules for the requested root, so the review says that it cannot show them. */
+export const ConfirmFromQueueRulesUnavailable: Story = {
+  render: renderConfirmFromQueue,
+  parameters: { msw: { handlers: [storedRequestHandler(404), queuedTxDetailsHandler, ...guardInstalledHandlers] } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByTestId('allowlist-configuration-unavailable', {}, LOAD),
+    ).toBeInTheDocument()
+  },
+}
+
 const MULTI_SEND_CALL_ONLY =
   getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ZERO_ADDRESS
 const firstSetup = createAllowlistSetupTxs({
@@ -753,7 +804,7 @@ const firstSetup = createAllowlistSetupTxs({
   safeAddress: EF_SAFE,
   guardAddress: POLICY_GUARD,
   guardState: { status: 'none' },
-  configurations: [...clearGuardExitConfigurations(EF_SAFE), ...allowlistConfigurations],
+  configurations: allowlistConfigurations,
 })
 const firstSetupTx = new EthSafeTransaction({
   to: MULTI_SEND_CALL_ONLY,
@@ -770,7 +821,7 @@ const firstSetupTx = new EthSafeTransaction({
   nonce: 12,
 })
 
-/** The calls of a first setup, each expanded: the rules configureImmediately sets, then the setters. */
+/** The calls of a first setup, each expanded: the three setter deletes and the rules configureImmediately sets, then the setters. */
 export const TransactionCallsFirstSetup: Story = {
   render: () => (
     <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>

@@ -1,8 +1,8 @@
 import React from 'react'
 import { View } from 'tamagui'
-import { HistoryTransactionItems } from '@safe-global/store/gateway/types'
+import type { HistoryTransactionItems } from '@safe-global/store/gateway/types'
 import { TxInfo } from '@/src/components/TxInfo'
-import { TxCardPress } from '@/src/components/TxInfo/types'
+import type { TxCardPress } from '@/src/components/TxInfo/types'
 
 interface TransactionListItemProps {
   item: HistoryTransactionItems

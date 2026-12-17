@@ -17,7 +17,9 @@ import type {
 } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 
 const getEligibility = (isSigner: boolean, isProposer: boolean): SafeAccountEligibility => {
-  if (isSigner && isProposer) return 'signer-and-proposer'
+  if (isSigner && isProposer) {
+    return 'signer-and-proposer'
+  }
   return isSigner ? 'signer' : 'proposer'
 }
 
@@ -78,14 +80,18 @@ export const useEligibleSafeAccounts = ({ signersOnly = false }: EligibleSafeAcc
   }, [chains])
 
   const accounts = useMemo<SafeAccountEntry[]>(() => {
-    if (!wallet || isLoading) return []
+    if (!wallet || isLoading) {
+      return []
+    }
 
     const options = safeItems.flatMap<SafeAccountOption>((item) => {
       const isSigner = !item.isReadOnly
       const isProposer =
         !signersOnly && (proposerSafes?.[item.chainId] ?? []).some((safe) => sameAddress(safe, item.address))
 
-      if (!isSigner && !isProposer) return []
+      if (!isSigner && !isProposer) {
+        return []
+      }
 
       const overview = overviewsByKey.get(safeKey(item.chainId, item.address))
 
@@ -109,7 +115,9 @@ export const useEligibleSafeAccounts = ({ signersOnly = false }: EligibleSafeAcc
   }, [wallet, isLoading, safeItems, signersOnly, proposerSafes, overviewsByKey, chainsById, undeployedSafes])
 
   const refetch = useCallback(() => {
-    if (!isSpaceSafesUninitialized) refetchSpaceSafes()
+    if (!isSpaceSafesUninitialized) {
+      refetchSpaceSafes()
+    }
     refetchRoles()
   }, [isSpaceSafesUninitialized, refetchSpaceSafes, refetchRoles])
 

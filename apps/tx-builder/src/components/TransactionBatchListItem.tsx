@@ -1,9 +1,9 @@
 import { AccordionDetails, IconButton } from '@mui/material'
 import { memo, useState } from 'react'
-import { DraggableProvided, DraggableStateSnapshot } from '@hello-pangea/dnd'
+import type { DraggableProvided, DraggableStateSnapshot } from '@hello-pangea/dnd'
 import styled from 'styled-components'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
-import { ProposedTransaction } from '../typings/models'
+import type { ProposedTransaction } from '../typings/models'
 import TransactionDetails from './TransactionDetails'
 import { getTransactionText } from '../utils'
 import Text from './Text'
@@ -159,7 +159,7 @@ const TransactionBatchListItem = memo(
                     size="medium"
                     aria-label="Expand transaction details"
                   >
-                    <StyledArrow isTxExpanded={isTxExpanded} type={'chevronDown'} />
+                    <StyledArrow isTxExpanded={isTxExpanded} type="chevronDown" />
                   </TransactionActionButton>
                 </Tooltip>
               )}

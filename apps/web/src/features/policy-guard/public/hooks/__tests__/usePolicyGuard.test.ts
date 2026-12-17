@@ -266,7 +266,9 @@ describe('usePolicyGuard', () => {
       mockSafe()
       const { refetch } = mockGuardSlots({ isError: true, error: new Error('No RPC is configured for this chain') })
       renderHook(() => usePolicyGuard())
-      for (let i = 0; i < 5; i++) act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      for (let i = 0; i < 5; i++) {
+        act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      }
       expect(refetch).toHaveBeenCalledTimes(3)
     })
 
@@ -274,7 +276,9 @@ describe('usePolicyGuard', () => {
       mockSafe()
       const { refetch } = mockGuardSlots({ currentData: slots(GUARD, ZERO_ADDRESS) })
       renderHook(() => usePolicyGuard())
-      for (let i = 0; i < 5; i++) act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      for (let i = 0; i < 5; i++) {
+        act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      }
       expect(refetch).toHaveBeenCalledTimes(3)
     })
 
@@ -282,7 +286,9 @@ describe('usePolicyGuard', () => {
       const safe = mockSafe({ txHistoryTag: '1' })
       const { refetch } = mockGuardSlots({ currentData: slots(GUARD, ZERO_ADDRESS) })
       const { rerender } = renderHook(() => usePolicyGuard())
-      for (let i = 0; i < 4; i++) act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      for (let i = 0; i < 4; i++) {
+        act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      }
       mockSafe({ txHistoryTag: '2', address: safe.address })
       rerender()
       act(() => jest.advanceTimersByTime(POLLING_INTERVAL))

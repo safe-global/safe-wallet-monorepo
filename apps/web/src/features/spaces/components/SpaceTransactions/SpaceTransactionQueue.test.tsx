@@ -58,6 +58,11 @@ jest.mock('./SpaceQueueTable', () => ({
   ),
 }))
 
+jest.mock('./QueueTxDrawer/QueueTxDrawerHost', () => ({
+  __esModule: true,
+  default: ({ spaceId }: { spaceId: string }) => <div data-testid="queue-tx-drawer-host">{spaceId}</div>,
+}))
+
 const transactions = (count: number): SpaceTransactionQueuedItem[] =>
   Array.from({ length: count }, () => ({
     type: TransactionListItemType.TRANSACTION,
@@ -204,7 +209,9 @@ describe('SpaceTransactionQueue', () => {
         if (!new URL(request.url).searchParams.has('status')) {
           return HttpResponse.json(page({ [safeA]: { '1': transactions(1) } }))
         }
-        if (failFilter) return new HttpResponse(null, { status: 500 })
+        if (failFilter) {
+          return new HttpResponse(null, { status: 500 })
+        }
         await retryReleased
         return HttpResponse.json(page({ [safeB]: { '1': transactions(1) } }))
       }),
@@ -305,6 +312,18 @@ describe('SpaceTransactionQueue', () => {
 
     expect(await screen.findByText('No proposals match these filters')).toBeInTheDocument()
     expect(screen.queryByText('Pending transactions of your Safe accounts will appear here')).not.toBeInTheDocument()
+  })
+
+  it('keeps the transaction drawer while the table is gone', async () => {
+    respondWith(page({}, { count: 0 }))
+    render(<SpaceTransactionQueue spaceId={spaceId} />)
+
+    expect(screen.getByTestId('queue-tx-drawer-host')).toHaveTextContent(spaceId)
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by sign' }))
+    await screen.findByText('No proposals match these filters')
+
+    expect(screen.queryByTestId('space-queue-table')).not.toBeInTheDocument()
+    expect(screen.getByTestId('queue-tx-drawer-host')).toBeInTheDocument()
   })
 
   it('clears the filters and the search from the no-match state', async () => {
@@ -467,7 +486,9 @@ describe('SpaceTransactionQueue', () => {
     const counts = { ...page({}).counts, total: 3, execute: 1, sign: 2 }
     server.use(
       http.get(queueUrl, async ({ request }) => {
-        if (new URL(request.url).searchParams.has('status')) await delay('infinite')
+        if (new URL(request.url).searchParams.has('status')) {
+          await delay('infinite')
+        }
         return HttpResponse.json(page({ [safeA]: { '1': transactions(3) } }, { count: 3, counts }))
       }),
     )
@@ -488,7 +509,9 @@ describe('SpaceTransactionQueue', () => {
       const released = new Promise<void>((resolve) => (release = resolve))
       server.use(
         http.get(queueUrl, async ({ request }) => {
-          if (!new URL(request.url).searchParams.has('status')) return HttpResponse.json(unfiltered)
+          if (!new URL(request.url).searchParams.has('status')) {
+            return HttpResponse.json(unfiltered)
+          }
           await released
           return HttpResponse.json(filtered)
         }),
@@ -536,7 +559,9 @@ describe('SpaceTransactionQueue', () => {
             await bReleased
             return HttpResponse.json(page({ [safeB]: { '1': transactions(1) } }))
           }
-          if (search === 'c') return HttpResponse.json(page({ [otherSafe]: { '1': transactions(1) } }))
+          if (search === 'c') {
+            return HttpResponse.json(page({ [otherSafe]: { '1': transactions(1) } }))
+          }
           return HttpResponse.json(page({ [safeA]: { '1': transactions(1) } }))
         }),
       )
@@ -564,7 +589,9 @@ describe('SpaceTransactionQueue', () => {
         http.get(queueUrl, async ({ request }) => {
           requests.push(request)
           const isSearched = new URL(request.url).searchParams.has('search')
-          if (!isSearched && requests.length > 1) await delay('infinite')
+          if (!isSearched && requests.length > 1) {
+            await delay('infinite')
+          }
           return HttpResponse.json(page({ [isSearched ? otherSafe : safeA]: { '1': transactions(1) } }))
         }),
       )

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { ContractAnalysisResults, RecipientAnalysisResults, Severity, ThreatAnalysisResults } from '../types'
+import type { ContractAnalysisResults, RecipientAnalysisResults, ThreatAnalysisResults } from '../types'
+import { Severity } from '../types'
 import { getPrimaryAnalysisResult } from '../utils/getPrimaryAnalysisResult'
 import { normalizeThreatData, SEVERITY_PRIORITY } from '../utils'
 

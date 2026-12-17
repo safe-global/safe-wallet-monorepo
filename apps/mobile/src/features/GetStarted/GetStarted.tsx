@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { Link, useRouter } from 'expo-router'
 import { View, Text, YStack, styled, getTokenValue } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
@@ -41,7 +41,7 @@ export const GetStarted = () => {
   }, [router])
 
   return (
-    <YStack justifyContent={'flex-end'} flex={1} testID={'get-started-screen'}>
+    <YStack justifyContent="flex-end" flex={1} testID="get-started-screen">
       <BlurView
         intensity={100}
         style={[
@@ -65,53 +65,53 @@ export const GetStarted = () => {
         ></View>
       </BlurView>
       <YStack
-        gap={'$3'}
-        paddingHorizontal={'$4'}
-        backgroundColor={'$background'}
+        gap="$3"
+        paddingHorizontal="$4"
+        backgroundColor="$background"
         paddingBottom={insets.bottom + getTokenValue(Platform.OS === 'ios' ? '$0' : '$4')}
-        paddingTop={'$5'}
-        borderTopLeftRadius={'$9'}
-        borderTopRightRadius={'$9'}
+        paddingTop="$5"
+        borderTopLeftRadius="$9"
+        borderTopRightRadius="$9"
       >
         <Text
-          fontSize={'$6'}
-          fontWeight={'600'}
-          textAlign={'center'}
-          marginBottom={'$2'}
-          paddingHorizontal={'$10'}
-          lineHeight={'$9'}
+          fontSize="$6"
+          fontWeight="600"
+          textAlign="center"
+          marginBottom="$2"
+          paddingHorizontal="$10"
+          lineHeight="$9"
         >
           How would you like to continue?
         </Text>
 
         <SafeButton
           outlined
-          icon={<SafeFontIcon name={'plus-outlined'} />}
-          testID={'add-account-button'}
+          icon={<SafeFontIcon name="plus-outlined" />}
+          testID="add-account-button"
           onPress={onPressAddAccount}
         >
           Add account
         </SafeButton>
         {!isAndroid && (
-          <SafeButton outlined icon={<SafeFontIcon name={'upload'} />} onPress={onPressImportAccount}>
+          <SafeButton outlined icon={<SafeFontIcon name="upload" />} onPress={onPressImportAccount}>
             Migrate old app
           </SafeButton>
         )}
         <View
-          paddingHorizontal={'$10'}
-          marginTop={'$2'}
+          paddingHorizontal="$10"
+          marginTop="$2"
           flexDirection="row"
           alignItems="center"
           flexWrap="wrap"
           justifyContent="center"
         >
           <StyledText>By continuing, you agree to our </StyledText>
-          <Link href={TERMS_OF_USE_URL} target={'_blank'} asChild>
-            <StyledText textDecorationLine={'underline'}>User Terms</StyledText>
+          <Link href={TERMS_OF_USE_URL} target="_blank" asChild>
+            <StyledText textDecorationLine="underline">User Terms</StyledText>
           </Link>
           <StyledText> and </StyledText>
-          <Link href={PRIVACY_POLICY_URL} target={'_blank'} asChild>
-            <StyledText textDecorationLine={'underline'}>Privacy Policy</StyledText>
+          <Link href={PRIVACY_POLICY_URL} target="_blank" asChild>
+            <StyledText textDecorationLine="underline">Privacy Policy</StyledText>
           </Link>
           <StyledText>.</StyledText>
         </View>

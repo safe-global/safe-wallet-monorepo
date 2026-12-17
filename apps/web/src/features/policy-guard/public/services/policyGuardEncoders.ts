@@ -17,7 +17,9 @@ const SAFE_SETUP_METHODS = ['setGuard', 'setModuleGuard', 'setFallbackHandler']
 export const describeSetupCall = ({ data }: Pick<MetaTransactionData, 'data'>): SetupCallDescription | undefined => {
   const selector = data.slice(0, 10)
   const guardFunction = policyGuardInterface.getFunction(selector)
-  if (guardFunction) return { method: guardFunction.name, target: 'guard' }
+  if (guardFunction) {
+    return { method: guardFunction.name, target: 'guard' }
+  }
 
   let safeCall: TransactionDescription | null
   try {
@@ -25,7 +27,9 @@ export const describeSetupCall = ({ data }: Pick<MetaTransactionData, 'data'>): 
   } catch {
     return undefined
   }
-  if (!safeCall || !SAFE_SETUP_METHODS.includes(safeCall.name)) return undefined
+  if (!safeCall || !SAFE_SETUP_METHODS.includes(safeCall.name)) {
+    return undefined
+  }
   return {
     method: safeCall.name,
     target: 'safe',
@@ -51,25 +55,11 @@ export const createSetFallbackHandlerTx = (safeAddress: string, handler: string)
   data: safeInterface.encodeFunctionData('setFallbackHandler', [handler]),
 })
 
-/**
- * Takes the guard off both slots and sets the fallback handler back, once an applied removal lets the three setters and
- * their batch through. Applies the removal's second root last, while the guard still checks the batch.
- */
-export const createRemoveGuardTxs = ({
-  safeAddress,
-  guardAddress,
-  fallbackHandler,
-  cleanupConfigurations,
-}: {
-  safeAddress: string
-  guardAddress: string
-  fallbackHandler: string
-  cleanupConfigurations?: PolicyConfiguration[]
-}): MetaTransactionData[] => [
+/** Takes the guard off both slots and sets the fallback handler back, which only an applied removal lets through. */
+export const createRemoveGuardTxs = (safeAddress: string, fallbackHandler: string): MetaTransactionData[] => [
   createSetGuardTx(safeAddress, ZERO_ADDRESS),
   createSetModuleGuardTx(safeAddress, ZERO_ADDRESS),
   createSetFallbackHandlerTx(safeAddress, fallbackHandler),
-  ...(cleanupConfigurations ? [createApplyConfigurationTx(guardAddress, cleanupConfigurations)] : []),
 ]
 
 // configureImmediately reverts once our guard is in either slot, so it must run before both setters
@@ -146,7 +136,9 @@ export const getCallConfigurations = (
   requested?: PolicyConfiguration[],
 ): PolicyConfiguration[] | undefined => {
   const fragment = policyGuardInterface.getFunction(data.slice(0, 10))
-  if (!fragment) return undefined
+  if (!fragment) {
+    return undefined
+  }
 
   let decoded: Result
   try {
@@ -156,14 +148,28 @@ export const getCallConfigurations = (
   }
 
   const [arg] = decoded
-  if (fragment.name === 'invalidateRoot') return undefined
-  if (fragment.name !== 'requestConfiguration') return Array.from(arg, toPolicyConfiguration)
-  return requested && getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
+  if (fragment.name === 'invalidateRoot') {
+    return undefined
+  }
+  if (fragment.name !== 'requestConfiguration') {
+    return Array.from(arg, toPolicyConfiguration)
+  }
+  if (!requested) {
+    return undefined
+  }
+  try {
+    return getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
+  } catch {
+    // A set that cannot be hashed is not the requested one
+    return undefined
+  }
 }
 
 /** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
 export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): string | undefined => {
-  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') return undefined
+  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') {
+    return undefined
+  }
 
   try {
     const [root] = policyGuardInterface.decodeFunctionData('requestConfiguration', data)
@@ -173,21 +179,25 @@ export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): s
   }
 }
 
+const isPolicyGuardCall = (chainId: string, call: MetaTransactionData): boolean =>
+  (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
+
+export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
+  calls.some((call) => isPolicyGuardCall(chainId, call))
+
+/** The roots that the calls request from a known guard, lower-cased and in call order. */
+export const getRequestedRoots = (chainId: string, calls: MetaTransactionData[]): string[] =>
+  calls.flatMap((call) => {
+    const root = isPolicyGuardCall(chainId, call) ? getRequestedRoot(call) : undefined
+    return root ? [root] : []
+  })
+
 /**
- * Whether a configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules are
- * not the ones a signer approves.
+ * Whether the configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules
+ * are not the ones a signer approves.
  */
 export const isRequestedRootMismatch = (
   chainId: string,
   calls: MetaTransactionData[],
-  configurations: PolicyConfiguration[][],
-): boolean => {
-  const roots = calls.flatMap((call) => {
-    const isGuardCall =
-      (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
-    const root = isGuardCall ? getRequestedRoot(call) : undefined
-    return root ? [root] : []
-  })
-
-  return configurations.some((configuration) => !roots.includes(getConfigurationRoot(configuration)))
-}
+  configurations: PolicyConfiguration[],
+): boolean => !getRequestedRoots(chainId, calls).includes(getConfigurationRoot(configurations))
