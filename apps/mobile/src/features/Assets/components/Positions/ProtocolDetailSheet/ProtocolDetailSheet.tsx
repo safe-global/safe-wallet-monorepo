@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { PositionItem } from '../PositionItem'
 import type { Protocol } from '@safe-global/store/gateway/AUTO_GENERATED/positions'

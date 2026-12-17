@@ -1,5 +1,4 @@
 import { SignForm } from '../SignForm'
-import React from 'react'
 import { ExecuteForm } from '../ExecuteForm'
 import { AlreadySigned } from '../confirmation-views/AlreadySigned'
 import { CanNotSign } from '../CanNotSign'

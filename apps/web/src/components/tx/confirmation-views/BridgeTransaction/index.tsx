@@ -146,7 +146,7 @@ function BridgeTransaction({ txInfo }: BridgeTransactionProps) {
 
   const totalFee = getTotalBridgeFee(txInfo.fees)
 
-  let rows = []
+  const rows = []
   if (txInfo.status === 'PENDING' || txInfo.status === 'AWAITING_EXECUTION') {
     rows.push(...pendingBridgeTransactionRows(txInfo as BridgeAndSwapTransactionInfo & { status: 'PENDING' }))
   } else if (txInfo.status === 'FAILED') {

@@ -1,4 +1,3 @@
-import React from 'react'
 import { HistoryTransactionDetailsContainer } from '@/src/features/HistoryTransactionDetails'
 import { View } from 'tamagui'
 

@@ -37,33 +37,47 @@ export const getRestoreFailedMessage = (safes: SpaceSafeDto[]): string => {
 }
 
 const getAddErrorMessage = (error: MutationError): string => {
-  if (isElevationRequiredError(error)) return VERIFICATION_CANCELLED_MESSAGE
+  if (isElevationRequiredError(error)) {
+    return VERIFICATION_CANCELLED_MESSAGE
+  }
   const message = getRtkQueryErrorMessage(error) || ADD_FAILED_MESSAGE
   return message.replace(/:\s*Key\s*\(.*$/, '')
 }
 
 const restoreRemovedSafes = async (args: SaveWorkspaceSafesArgs): Promise<boolean> => {
   const { error } = await args.addSafes({ safes: args.safesToRemove })
-  if (!error) return true
+  if (!error) {
+    return true
+  }
   logError(ErrorCodes._664, error)
   return false
 }
 
 const applyRemovals = async (args: SaveWorkspaceSafesArgs): Promise<SaveWorkspaceSafesResult | undefined> => {
   const { error } = await args.removeSafes({ safes: args.safesToRemove })
-  if (isElevationRequiredError(error)) return { status: 'elevation-required' }
-  if (error) return { status: 'failed', error, message: getRtkQueryErrorMessage(error) || REMOVE_FAILED_MESSAGE }
+  if (isElevationRequiredError(error)) {
+    return { status: 'elevation-required' }
+  }
+  if (error) {
+    return { status: 'failed', error, message: getRtkQueryErrorMessage(error) || REMOVE_FAILED_MESSAGE }
+  }
   return undefined
 }
 
 const applyAdditions = async (args: SaveWorkspaceSafesArgs): Promise<SaveWorkspaceSafesResult> => {
   const hasRemovals = args.safesToRemove.length > 0
   const { error } = await args.addSafes({ safes: args.safesToAdd, addressBookItems: args.addressBookItems })
-  if (!error) return { status: 'saved' }
-  if (!hasRemovals && isElevationRequiredError(error)) return { status: 'elevation-required' }
+  if (!error) {
+    return { status: 'saved' }
+  }
+  if (!hasRemovals && isElevationRequiredError(error)) {
+    return { status: 'elevation-required' }
+  }
 
   const message = getAddErrorMessage(error)
-  if (!hasRemovals) return { status: 'failed', error, message }
+  if (!hasRemovals) {
+    return { status: 'failed', error, message }
+  }
 
   const isRestored = await restoreRemovedSafes(args)
   return {
@@ -77,10 +91,14 @@ const applyAdditions = async (args: SaveWorkspaceSafesArgs): Promise<SaveWorkspa
 export const saveWorkspaceSafes = async (args: SaveWorkspaceSafesArgs): Promise<SaveWorkspaceSafesResult> => {
   if (args.safesToRemove.length > 0) {
     const removeFailure = await applyRemovals(args)
-    if (removeFailure) return removeFailure
+    if (removeFailure) {
+      return removeFailure
+    }
   }
 
-  if (args.safesToAdd.length === 0) return { status: 'saved' }
+  if (args.safesToAdd.length === 0) {
+    return { status: 'saved' }
+  }
 
   return applyAdditions(args)
 }

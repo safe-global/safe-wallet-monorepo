@@ -1,6 +1,6 @@
-import React from 'react'
 import { Alert } from '@/src/components/Alert'
-import { getAlertType, SecurityState } from '../utils/transactionChecksUtils'
+import type { SecurityState } from '../utils/transactionChecksUtils'
+import { getAlertType } from '../utils/transactionChecksUtils'
 
 interface TransactionChecksBottomContentProps {
   security: SecurityState

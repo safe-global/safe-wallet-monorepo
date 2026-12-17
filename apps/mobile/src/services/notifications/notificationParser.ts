@@ -1,5 +1,5 @@
 import { formatUnits } from 'ethers'
-import { NotificationTypeEnum } from '@safe-global/store/gateway/AUTO_GENERATED/notifications'
+import type { NotificationTypeEnum } from '@safe-global/store/gateway/AUTO_GENERATED/notifications'
 import { selectChainById } from '@/src/store/chains'
 import { shortenAddress } from '@/src/utils/formatters'
 import { selectContactByAddress } from '@/src/store/addressBookSlice'

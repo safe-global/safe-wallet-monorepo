@@ -9,7 +9,9 @@ const isValid = ({ address, chainId, name, abi }) =>
 
 /** Registers the contracts in one decoder process, because each process start takes about 1.5 s. */
 async function registerContracts(env, contracts) {
-  if (!contracts.every(isValid)) throw new Error('Contract metadata requires a Sepolia address, name and ABI')
+  if (!contracts.every(isValid)) {
+    throw new Error('Contract metadata requires a Sepolia address, name and ABI')
+  }
   const script = await readFile(new URL('./register-contract.py', import.meta.url), 'utf8')
   await runInLocalService(
     env,

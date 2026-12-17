@@ -112,7 +112,9 @@ const useSyncSafeMessageSigner = ({
 
     const isMounted = () => isMountedRef.current
     const closeIfMounted = () => {
-      if (isMounted()) onClose()
+      if (isMounted()) {
+        onClose()
+      }
     }
 
     try {

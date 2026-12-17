@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { usePopupInitialFocus } from '@safe-global/views/hooks/use-popup-initial-focus'
 import { cva, type VariantProps } from 'class-variance-authority'

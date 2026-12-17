@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View, XStack } from 'tamagui'
 import type { TokenAssetDetailsDto } from '@safe-global/store/gateway/AUTO_GENERATED/safe-shield'
 import { Logo } from '@/src/components/Logo'

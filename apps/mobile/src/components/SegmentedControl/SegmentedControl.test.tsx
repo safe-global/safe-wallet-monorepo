@@ -1,4 +1,3 @@
-import React from 'react'
 import { StyleSheet } from 'react-native'
 import { fireEvent, render } from '@/src/tests/test-utils'
 import { SegmentedControl, type SegmentedControlOption } from './SegmentedControl'

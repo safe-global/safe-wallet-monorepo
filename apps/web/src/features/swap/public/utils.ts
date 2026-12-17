@@ -153,10 +153,16 @@ const hasExecutedAmounts = (order: Pick<OrderTransactionInfo, 'executedSellAmoun
  * order. Undefined before any fill, without executed amounts, or for an order of an unknown side.
  */
 export const getOrderSurplus = (order: OrderTransactionInfo): { amount: number; token: TokenInfo } | undefined => {
-  if (order.kind !== OrderKind.SELL && order.kind !== OrderKind.BUY) return undefined
-  if (!hasExecutedAmounts(order)) return undefined
+  if (order.kind !== OrderKind.SELL && order.kind !== OrderKind.BUY) {
+    return undefined
+  }
+  if (!hasExecutedAmounts(order)) {
+    return undefined
+  }
   const partlyFilled = isOrderPartiallyFilled(order)
-  if (order.status !== 'fulfilled' && !partlyFilled) return undefined
+  if (order.status !== 'fulfilled' && !partlyFilled) {
+    return undefined
+  }
   return {
     amount: partlyFilled ? getPartiallyFilledSurplus(order) : getSurplusPrice(order),
     token: order.kind === OrderKind.SELL ? order.buyToken : order.sellToken,

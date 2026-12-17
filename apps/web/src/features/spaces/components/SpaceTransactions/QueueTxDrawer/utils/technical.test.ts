@@ -33,7 +33,9 @@ const technical = (args: Partial<Parameters<typeof getTechnical>[0]> = {}) =>
   })
 
 const ready = (result: QueueTxTechnical) => {
-  if (result.state !== 'ready') throw new Error(`Expected ready, got ${result.state}`)
+  if (result.state !== 'ready') {
+    throw new Error(`Expected ready, got ${result.state}`)
+  }
   return result
 }
 

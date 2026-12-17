@@ -101,7 +101,9 @@ function patchTurbopackRuntime() {
   for (const name of runtimeFiles) {
     const filePath = path.join(CHUNKS_DIR, name)
     const content = fs.readFileSync(filePath, 'utf8')
-    if (content.includes(SRI_LOOKUP_MARKER)) continue
+    if (content.includes(SRI_LOOKUP_MARKER)) {
+      continue
+    }
 
     const loaderCount = (content.match(TURBOPACK_SCRIPT_LOADER) || []).length
     if (loaderCount !== 1) {

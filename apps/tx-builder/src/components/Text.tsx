@@ -1,7 +1,8 @@
-import React from 'react'
+import type React from 'react'
 import MuiTooltip from '@mui/material/Tooltip'
 import { alpha, styled as muiStyled, type Theme } from '@mui/material/styles'
-import { Typography, TypographyProps } from '@mui/material'
+import type { TypographyProps } from '@mui/material'
+import { Typography } from '@mui/material'
 
 type Props = {
   children: React.ReactNode

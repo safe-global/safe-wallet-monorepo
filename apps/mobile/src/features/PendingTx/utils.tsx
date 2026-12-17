@@ -1,4 +1,4 @@
-import { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import {
   getBulkGroupTxHash,
   getTxHash,
@@ -14,9 +14,9 @@ import { TxGroupedCard } from '@/src/components/transactions-list/Card/TxGrouped
 import { TxConflictingCard } from '@/src/components/transactions-list/Card/TxConflictingCard'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { TxInfo } from '@/src/components/TxInfo'
-import React, { useCallback } from 'react'
-import { GroupedPendingTxsWithTitle } from './components/PendingTxList/PendingTxList.container'
-import { TxCardPress } from '@/src/components/TxInfo/types'
+import { useCallback } from 'react'
+import type { GroupedPendingTxsWithTitle } from './components/PendingTxList/PendingTxList.container'
+import type { TxCardPress } from '@/src/components/TxInfo/types'
 import { useRouter } from 'expo-router'
 
 type GroupedTxs = (PendingTransactionItems | TransactionQueuedItem[])[]

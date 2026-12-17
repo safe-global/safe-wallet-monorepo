@@ -42,9 +42,13 @@ const ChainAssetsLoader = ({ chainId, address, skip, retryKey, onReport }: Chain
 
   const handledRetryKey = useRef(retryKey)
   useEffect(() => {
-    if (handledRetryKey.current === retryKey) return
+    if (handledRetryKey.current === retryKey) {
+      return
+    }
     handledRetryKey.current = retryKey
-    if (canRetry) refetch()
+    if (canRetry) {
+      refetch()
+    }
   }, [retryKey, canRetry, refetch])
 
   return null

@@ -24,9 +24,8 @@ jest.mock('@safe-global/utils/components/tx/security/tenderly/utils', () => ({
   isTxSimulationEnabled: () => true,
 }))
 jest.mock('../useNestedTransaction', () => ({ useNestedTransaction: () => ({ isNested: false }) }))
-let mockProSpaceId: string | null = null
 jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
-  useSafeProAccess: () => ({ hasProFeatures: false, isLoading: false, spaceId: mockProSpaceId }),
+  useSafeProAccess: () => ({ hasProFeatures: false, isLoading: false, spaceId: null }),
 }))
 jest.mock('@/hooks/useSafeInfo', () => ({
   __esModule: true,

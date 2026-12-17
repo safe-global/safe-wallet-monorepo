@@ -1,4 +1,3 @@
-import React from 'react'
 import TransactionParameters from '@/src/app/transaction-parameters/(tabs)/parameters'
 import TransactionData from '@/src/app/transaction-parameters/(tabs)/index'
 import { SafeTab } from '@/src/components/SafeTab'

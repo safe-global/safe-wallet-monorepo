@@ -1,7 +1,6 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { AccountItem } from './AccountItem'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { faker } from '@faker-js/faker'
 import { shortenAddress } from '@/src/utils/formatters'
 

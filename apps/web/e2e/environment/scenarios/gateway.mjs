@@ -25,7 +25,9 @@ async function post(env, path, body) {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   })
-  if (!response.ok) throw new Error(`CGW POST ${path} failed with ${response.status}: ${await response.text()}`)
+  if (!response.ok) {
+    throw new Error(`CGW POST ${path} failed with ${response.status}: ${await response.text()}`)
+  }
 }
 
 /** Proposes the Safe transaction `data` with `hash`, signed by `sender`. */

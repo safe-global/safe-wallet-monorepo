@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { H1, H2, View, XStack } from 'tamagui'
 import { formatCurrency, formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
 import { splitCurrencyParts } from '@/src/utils/formatters'
@@ -24,10 +24,10 @@ export const Fiat = ({ value, currency, maxLength, precise }: FiatProps) => {
   }, [preciseFiat])
 
   return (
-    <View flexDirection="row" alignItems="center" testID={'fiat-balance-display'}>
+    <View flexDirection="row" alignItems="center" testID="fiat-balance-display">
       {precise ? (
         <XStack>
-          <H2 fontWeight={'600'} alignSelf={'flex-end'} marginBottom={'$2'} fontSize={27} testID="fiat-balance-symbol">
+          <H2 fontWeight="600" alignSelf="flex-end" marginBottom="$2" fontSize={27} testID="fiat-balance-symbol">
             {symbol}
           </H2>
           <H1 fontWeight="600">{whole}</H1>

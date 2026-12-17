@@ -31,7 +31,9 @@ export const ReviewOwner = ({
   const { newOwner, removedOwner, threshold } = params
 
   useEffect(() => {
-    if (!chain || !safeSDK) return
+    if (!chain || !safeSDK) {
+      return
+    }
 
     const promise = removedOwner
       ? createSwapOwnerTx(chain, safe.deployed, {

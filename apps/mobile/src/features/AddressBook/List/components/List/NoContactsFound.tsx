@@ -1,4 +1,3 @@
-import React from 'react'
 import { useTheme } from '@/src/theme/hooks/useTheme'
 import { Text, View } from 'tamagui'
 import EmptyAddressBookLight from './EmptyAddressBookLight'

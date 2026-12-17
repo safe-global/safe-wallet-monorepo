@@ -1,6 +1,6 @@
-import { z } from 'zod'
-import { formSchema } from '@/src/features/ImportReadOnly/schema'
-import { useLazySafesGetOverviewForManyQuery } from '@safe-global/store/gateway/safes'
+import type { z } from 'zod'
+import type { formSchema } from '@/src/features/ImportReadOnly/schema'
+import type { useLazySafesGetOverviewForManyQuery } from '@safe-global/store/gateway/safes'
 
 type LazyQueryResult = ReturnType<typeof useLazySafesGetOverviewForManyQuery>[1]
 

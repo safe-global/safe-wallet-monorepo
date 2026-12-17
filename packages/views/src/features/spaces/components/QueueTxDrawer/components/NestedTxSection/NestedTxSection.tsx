@@ -12,7 +12,9 @@ const NestedTxSection = ({
 }): ReactElement | null => {
   // Open by default: signers approve a bare hash otherwise
   const section = useSectionOpen(sections, true)
-  if (!nested) return null
+  if (!nested) {
+    return null
+  }
   return (
     <DrawerSection collapsible title="Original transaction" {...section}>
       {nested}

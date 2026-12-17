@@ -30,7 +30,9 @@ export const useQueueTxDrawerUrl = (): {
   // The page's URL, without the tx param, when the drawer pushed its own history entry; undefined when it pushed none
   const pushedFromRef = useRef<string>(undefined)
   useLayoutEffect(() => {
-    if (!txId) pushedFromRef.current = undefined
+    if (!txId) {
+      pushedFromRef.current = undefined
+    }
   }, [txId])
 
   const setTx = useCallback((next: string | undefined, navigate: 'push' | 'replace') => {
@@ -47,7 +49,9 @@ export const useQueueTxDrawerUrl = (): {
   const openTx = useCallback(
     (next: string) => {
       const isOpen = Boolean(routerRef.current.query[TX_QUERY_PARAM])
-      if (!isOpen) pushedFromRef.current = pageKey(routerRef.current.query)
+      if (!isOpen) {
+        pushedFromRef.current = pageKey(routerRef.current.query)
+      }
       setTx(next, isOpen ? 'replace' : 'push')
     },
     [setTx],
@@ -58,7 +62,9 @@ export const useQueueTxDrawerUrl = (): {
   const closeTx = useCallback(() => {
     const pushedFrom = pushedFromRef.current
     pushedFromRef.current = undefined
-    if (pushedFrom !== pageKey(routerRef.current.query)) return setTx(undefined, 'replace')
+    if (pushedFrom !== pageKey(routerRef.current.query)) {
+      return setTx(undefined, 'replace')
+    }
     routerRef.current.back()
   }, [setTx])
 

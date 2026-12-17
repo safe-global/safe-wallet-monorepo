@@ -12,14 +12,22 @@ let hasAttemptedRegistration = false
  * `sw.js` is briefly unreachable), so failures are caught and logged here. See WA-2949.
  */
 export const registerServiceWorker = async (): Promise<void> => {
-  if (hasAttemptedRegistration) return
+  if (hasAttemptedRegistration) {
+    return
+  }
   hasAttemptedRegistration = true
 
   // Only production builds emit sw.js; `next dev` and E2E builds have no worker to register.
-  if (process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED !== 'true') return
+  if (process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED !== 'true') {
+    return
+  }
 
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
-  if (typeof window === 'undefined' || typeof caches === 'undefined') return
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return
+  }
+  if (typeof window === 'undefined' || typeof caches === 'undefined') {
+    return
+  }
 
   try {
     await new Workbox(window.location.origin + SERVICE_WORKER_URL, { scope: '/' }).register()

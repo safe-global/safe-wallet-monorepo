@@ -56,7 +56,9 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
   ),
   code: (value, renderParty) => {
     const method = <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{value.method}</code>
-    if (!value.target) return <span className="flex justify-end">{method}</span>
+    if (!value.target) {
+      return <span className="flex justify-end">{method}</span>
+    }
     return (
       <span className="flex min-w-0 flex-col items-end gap-1">
         <span className="flex h-6 items-center gap-1.5">{method} on</span>

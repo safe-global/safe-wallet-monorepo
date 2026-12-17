@@ -80,7 +80,9 @@ const ShareLinkButton = ({ linkCopied, onCopyLink }: { linkCopied: boolean; onCo
 )
 
 const FooterActions = ({ primary, menu }: { primary?: ReactNode; menu?: ReactNode }): ReactElement | null => {
-  if (!primary && !menu) return null
+  if (!primary && !menu) {
+    return null
+  }
   return (
     <DrawerActions
       // The app's action buttons sit inside their own wrappers, so the cell stretches the button itself

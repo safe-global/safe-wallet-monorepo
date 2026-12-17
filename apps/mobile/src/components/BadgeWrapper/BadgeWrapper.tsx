@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { View } from 'tamagui'
 
 export type BadgePosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'

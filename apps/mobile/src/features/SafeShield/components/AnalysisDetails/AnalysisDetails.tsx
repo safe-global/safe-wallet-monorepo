@@ -1,11 +1,10 @@
-import { AsyncResult } from '@safe-global/utils/hooks/useAsync'
-import {
+import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
+import type {
   ContractAnalysisResults,
   RecipientAnalysisResults,
   ThreatAnalysisResults,
-  Severity,
 } from '@safe-global/utils/features/safe-shield/types'
-import React from 'react'
+import { Severity } from '@safe-global/utils/features/safe-shield/types'
 import { View } from 'tamagui'
 import { getOverallStatus } from '@safe-global/utils/features/safe-shield/utils'
 import { AnalysisDetailsHeader } from './AnalysisDetailsHeader'

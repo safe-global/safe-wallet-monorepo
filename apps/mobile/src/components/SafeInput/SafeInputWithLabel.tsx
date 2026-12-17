@@ -1,6 +1,6 @@
 import { Input, styled, View, Text, Theme } from 'tamagui'
 import type { ColorTokens, GetProps } from 'tamagui'
-import React from 'react'
+import type React from 'react'
 import { Platform } from 'react-native'
 
 interface Props {
@@ -67,18 +67,13 @@ export const SafeInputWithLabel = ({
   ...props
 }: Props & Omit<GetProps<typeof StyledInput>, 'left' | 'right' | 'editable'>) => {
   return (
-    <Theme name={'input_with_label'}>
-      <StyledInputContainer
-        testID={testID ? testID : 'safe-input-with-label'}
-        success={success}
-        error={error}
-        gap={'$1'}
-      >
+    <Theme name="input_with_label">
+      <StyledInputContainer testID={testID ? testID : 'safe-input-with-label'} success={success} error={error} gap="$1">
         <View flex={1} flexDirection="row" alignItems="center">
-          {left ? <View marginRight={'$2'}>{left}</View> : null}
+          {left ? <View marginRight="$2">{left}</View> : null}
 
           <View flex={1}>
-            <Text color={'$colorSecondary'}>{label}</Text>
+            <Text color="$colorSecondary">{label}</Text>
             <View flex={1} flexDirection="row" alignItems="center">
               <StyledInput
                 size="$5"
@@ -90,7 +85,7 @@ export const SafeInputWithLabel = ({
             </View>
           </View>
 
-          {right ? <View marginLeft={'$2'}>{right}</View> : null}
+          {right ? <View marginLeft="$2">{right}</View> : null}
         </View>
       </StyledInputContainer>
     </Theme>

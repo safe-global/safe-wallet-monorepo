@@ -40,8 +40,12 @@ const CurrencySection = (): ReactElement => {
     { skip: !isSignedIn || !spaceId },
   )
 
-  if (isError) return <CurrencySectionLoadFailed />
-  if (!spaceId || !settings) return <CurrencySectionView {...loadingProps(isAdmin)} />
+  if (isError) {
+    return <CurrencySectionLoadFailed />
+  }
+  if (!spaceId || !settings) {
+    return <CurrencySectionView {...loadingProps(isAdmin)} />
+  }
   return <LoadedCurrencySection spaceId={spaceId} current={settings.currency} />
 }
 

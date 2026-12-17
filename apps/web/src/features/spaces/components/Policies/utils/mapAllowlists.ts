@@ -64,8 +64,12 @@ const isGuardExitDto = (dto: ActivePolicyDto): dto is ActivePolicyDto & { enforc
 const isEnforced = (guards: GuardSlotsDto): boolean => !!guards.transactionGuard
 
 const toNativeRecipient = ({ target, selector, operation }: PolicyAccessDto): string | null => {
-  if (operation !== 'CALL' || selector.toLowerCase() !== NATIVE_TRANSFER_SELECTOR) return null
-  if (isFallbackAccess({ target, selector })) return null
+  if (operation !== 'CALL' || selector.toLowerCase() !== NATIVE_TRANSFER_SELECTOR) {
+    return null
+  }
+  if (isFallbackAccess({ target, selector })) {
+    return null
+  }
 
   return target
 }
@@ -80,8 +84,9 @@ const addToGroup = (group: AllowlistGroup, dto: AllowlistDto): void => {
   if (dto.type === 'native-transfer') {
     const recipient = toNativeRecipient(dto.enforcement.access)
     // The native policy has no permission, so a listed recipient is allowed outright.
-    if (recipient)
+    if (recipient) {
       group.nativeRecipients = addRecipients(group.nativeRecipients, [{ account: recipient, permission: 'ALWAYS' }])
+    }
     return
   }
 
@@ -99,7 +104,9 @@ const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResol
     ...group.tokens.values(),
   ]
   // A removal deleted every rule, but its row stays to offer taking the guard off.
-  if (entries.length === 0 && !group.awaitingGuardRemoval) return []
+  if (entries.length === 0 && !group.awaitingGuardRemoval) {
+    return []
+  }
 
   return [
     {
@@ -142,8 +149,11 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
   }
 
   for (const dto of dtos) {
-    if (isGuardExitDto(dto)) groupFor(dto).awaitingGuardRemoval = true
-    else if (isAllowlistDto(dto)) addToGroup(groupFor(dto), dto)
+    if (isGuardExitDto(dto)) {
+      groupFor(dto).awaitingGuardRemoval = true
+    } else if (isAllowlistDto(dto)) {
+      addToGroup(groupFor(dto), dto)
+    }
   }
 
   return [...bySafe.values()].flatMap((group) => toAllowlist(group, resolveNativeToken))

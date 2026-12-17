@@ -1,5 +1,5 @@
 import type { BlockaidModuleResponse } from '@safe-global/utils/services/security/modules/BlockaidModule'
-import { SecuritySeverity } from '@safe-global/utils/services/security/modules/types'
+import type { SecuritySeverity } from '@safe-global/utils/services/security/modules/types'
 import type { Dispatch, SetStateAction } from 'react'
 
 export type TxSecurityContextProps = {
