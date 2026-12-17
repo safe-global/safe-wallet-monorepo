@@ -7,6 +7,7 @@ import {
   CANCEL_EXECUTED_NOTICE,
   CANCEL_OF_EXPIRED_NOTE,
   CANCEL_QUEUED_NOTICE,
+  DISCARD_AFTER_CANCEL_HELPER,
   EXPIRED_APPLY_CONNECT_HELPER,
   EXPIRED_APPLY_NOT_A_SIGNER_HELPER,
   EXPIRED_APPLY_QUEUED_HELPER,
@@ -67,12 +68,14 @@ const applyHelper = (viewer: Viewer): string | undefined => {
 }
 
 /** An expired request is discarded only once its queued cancel is cleaned up, which its own row offers. */
-const withoutDiscard = (state: ExpiredRequestDrawerState): ExpiredRequestDrawerState =>
-  state.action === 'discard' ? { ...state, action: 'none', helper: undefined } : state
+const withDiscardAfterCancel = (state: ExpiredRequestDrawerState): ExpiredRequestDrawerState =>
+  state.action === 'discard' ? { ...state, disabled: true, helper: DISCARD_AFTER_CANCEL_HELPER } : state
 
 /** The notice stands in for the panel's own cancel: a change gets no second one. */
 const withNotice = (state: ChangeDrawerState, notice: CancelNotice): ChangeDrawerState =>
-  state.kind === 'expired-request' ? { ...withoutDiscard(state), notice } : { ...state, cancel: undefined, notice }
+  state.kind === 'expired-request'
+    ? { ...withDiscardAfterCancel(state), notice }
+    : { ...state, cancel: undefined, notice }
 
 /** A cancelled change can never run, so its own action is switched off until CGW takes its row away. */
 const afterExecutedCancel = (state: ChangeDrawerState, notice: CancelNotice): ChangeDrawerState => {
@@ -81,6 +84,8 @@ const afterExecutedCancel = (state: ChangeDrawerState, notice: CancelNotice): Ch
       return { kind: state.kind, operation: state.operation, action: 'apply', disabled: true, notice }
     case 'pending':
       return { ...state, cancel: undefined, bannerLine2: undefined, helper: undefined, disabled: true, notice }
+    case 'expired-request':
+      return { kind: state.kind, operation: state.operation, action: 'none', notice }
     default:
       return withNotice(state, notice)
   }

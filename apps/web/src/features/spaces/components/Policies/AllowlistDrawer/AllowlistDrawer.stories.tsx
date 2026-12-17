@@ -362,6 +362,11 @@ export const ReadyToApplyChangeCancelExecuted: Story = {
   },
 }
 
+/** A cancel of the expired edit is still queued: Discard waits until the cancel is cleaned up from its own row. */
+export const ExpiredRequestChangeCancelQueued: Story = {
+  args: { policy: EXPIRED_EDIT, related: { cancel: mockAllowlistCancel(EXPIRED_EDIT) } },
+}
+
 /** The apply of the expired edit is still in the Safe's queue: the reject flow of the Safe cleans it up. */
 export const ExpiredRequestChangeApplyQueued: Story = {
   args: { policy: EXPIRED_EDIT, related: { hasQueuedApply: true } },
