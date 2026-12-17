@@ -16,6 +16,7 @@ const protectedRoutes: string[] = [
   'notifications-opt-in',
   'biometrics-opt-in',
   'confirm-transaction',
+  'review-and-confirm',
 ]
 
 // WalletConnect links (pairing, request foregrounding, raw wc:, universal /wc) and AppKit's bare
