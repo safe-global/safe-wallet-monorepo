@@ -28,7 +28,7 @@ import { PROPOSER_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/comp
 import AllowlistDetails from './AllowlistDetails'
 import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
-import { toAllowlistId } from './utils/mapAllowlists'
+import { toAllowlistChangeId, toAllowlistId } from './utils/mapAllowlists'
 import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
 import { toQueuedRowKey } from './hooks/useActivatingPolicies'
 import ProposerDetails from './ProposerDetails'
@@ -93,6 +93,9 @@ const findReplacement = (
     const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))
     // A request's row comes back in delay or says why it left, unless CGW served it.
     if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) return inForce
+    // An applied removal takes the rules in force off the list and leaves the row that removes the guard.
+    if (left.id === toAllowlistId(left.safe))
+      return policies.find((policy) => policy.id === toAllowlistChangeId(left.safe))
     if (!isServed) return undefined
     return policies.find((policy) => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, left.safe)) ?? null
   }

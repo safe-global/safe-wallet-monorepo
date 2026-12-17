@@ -1,7 +1,38 @@
 import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
+import type { QueueTxParty } from '../../../types'
 import RowValue, { type RenderParty } from '../RowValue'
 
 describe('RowValue', () => {
+  const renderParty: RenderParty = (party: QueueTxParty) => (
+    <span data-testid="party">{party.name ?? party.address}</span>
+  )
+
+  describe('parties', () => {
+    it('shows each address of a list through the app, in order', () => {
+      const first = fakerChecksummedAddress()
+      const second = fakerChecksummedAddress()
+
+      render(
+        <RowValue
+          value={{ kind: 'parties', parties: [{ address: first }, { address: second, name: 'Alice' }] }}
+          renderParty={renderParty}
+        />,
+      )
+
+      expect(screen.getAllByTestId('party').map((party) => party.textContent)).toEqual([first, 'Alice'])
+    })
+  })
+
+  describe('party', () => {
+    it('shows a single address through the app', () => {
+      const address = fakerChecksummedAddress()
+
+      render(<RowValue value={{ kind: 'party', party: { address } }} renderParty={renderParty} />)
+
+      expect(screen.getByTestId('party')).toHaveTextContent(address)
+    })
+  })
+
   describe('code', () => {
     it('shows the contract a method is called on through the app party', () => {
       const target = { address: fakerChecksummedAddress(), name: 'Safe: MultiSendCallOnly 1.4.1' }

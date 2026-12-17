@@ -1,6 +1,7 @@
 import { decodeMultiSendData } from '@safe-global/protocol-kit'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
-import { isOfficialMultiSendCallOnly } from '@/features/policy-guard/public/services/officialMultiSend'
+import type { TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { isOfficialMultiSendCallOnly } from './officialMultiSend'
 import { isMultiSendCalldata } from '@/utils/transaction-calldata'
 
 /** The calls of a batch, which is a delegate call to an official MultiSendCallOnly; any other transaction is one call. */
@@ -16,3 +17,11 @@ export const toTransactionCalls = (chainId: string, call: MetaTransactionData): 
     return [call]
   }
 }
+
+/** A transaction as CGW serves it, in the shape the protocol kit and {@link toTransactionCalls} take. */
+export const toMetaTransactionData = (txData: TransactionData): MetaTransactionData => ({
+  to: txData.to.value,
+  value: txData.value ?? '0',
+  data: txData.hexData ?? '0x',
+  operation: txData.operation,
+})

@@ -12,6 +12,8 @@ export type QueueTxValue =
   | { kind: 'mono'; text: string }
   /** `inline` is the one-line identity, for a party that's context rather than a destination; `tag` sits beside it */
   | { kind: 'party'; party: QueueTxParty; inline?: boolean; tag?: string }
+  /** A list of addresses, such as an `address[]` argument, each shown like a `party` */
+  | { kind: 'parties'; parties: QueueTxParty[] }
   | { kind: 'token'; amount: string; logoUri?: string; detail?: string }
   | { kind: 'network'; name: string; logoUri?: string; tone?: 'warning' }
   | { kind: 'badge'; text: string; variant: 'outline' | 'warning' | 'success' }

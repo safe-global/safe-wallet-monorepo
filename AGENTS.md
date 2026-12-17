@@ -25,19 +25,9 @@ When adding new guidance, place it in the most-specific subtree it applies to. W
 
 `yarn install` (Yarn 4 via corepack) also generates the contract types for web (`after-install`).
 
-Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) with `yarn workspace @safe-global/<name> …`; the root package.json only has `verify:*`, `knip`, `prettier:fix`, and the Turborepo-backed `lint`/`type-check`/`test`.
+Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) with `yarn workspace @safe-global/<name> …`; the root package.json only has `verify:*`, `knip`, `prettier:fix`, and `lint`/`type-check`/`test`, which run in every workspace.
 
-## Turborepo
-
-Root `lint`, `type-check` and `test` run through Turborepo and are cached on the local disk only.
-
-```bash
-yarn type-check                                        # all workspaces (cached)
-yarn turbo run type-check --filter=@safe-global/web    # scoped
-yarn turbo run test --filter=...@safe-global/utils     # package + dependents
-```
-
-### Two TypeScript compilers
+## Two TypeScript compilers
 
 `tsc` and every `type-check` script run TypeScript 7 (`@typescript/native`, root). Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), which typescript-eslint, ts-jest, ts-node and Next use.
 
