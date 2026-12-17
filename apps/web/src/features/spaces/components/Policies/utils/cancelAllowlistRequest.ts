@@ -15,8 +15,12 @@ export type CancelAllowlistRequest = {
 const getRequestedChange = (
   policy: AllowlistRow,
 ): { operation: 'create' | 'update' | 'remove'; root?: string; nonce?: number } | undefined => {
-  if (policy.status === 'active') return policy.scheduledChange
-  if (policy.status === 'pending' && policy.step === 'apply') return policy
+  if (policy.status === 'active') {
+    return policy.scheduledChange
+  }
+  if (policy.status === 'pending' && policy.step === 'apply') {
+    return policy
+  }
 
   return undefined
 }
@@ -28,7 +32,9 @@ export const getCancelAllowlistRequest = (
 ): CancelAllowlistRequest | undefined => {
   const requested = getRequestedChange(policy)
   const change = requested && cancellableChangeOf(requested.operation)
-  if (!requested?.root || !change) return undefined
+  if (!requested?.root || !change) {
+    return undefined
+  }
 
   return { change, root: requested.root, configurations, nonce: requested.nonce }
 }

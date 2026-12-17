@@ -18,29 +18,39 @@ export const useBuildCancelAllowlistTransaction = (guardAddress: string, root: s
   const chainId = scope?.chainId
 
   useEffect(() => {
-    if (nonce !== undefined) setNonce(nonce)
+    if (nonce !== undefined) {
+      setNonce(nonce)
+    }
   }, [nonce, setNonce])
 
   useEffect(() => {
     setSafeTx(undefined)
     setSafeTxError(undefined)
-    if (!isAllowlistEnabled || !chainId || !root) return
+    if (!isAllowlistEnabled || !chainId || !root) {
+      return
+    }
     // CGW supplies the guard address, so never ask a signer to call one that isn't ours
     if (!isPolicyGuardOnChain(chainId, guardAddress)) {
       setSafeTxError(new Error(GUARD_NOT_SUPPORTED_ERROR))
       return
     }
-    if (!sdk) return
+    if (!sdk) {
+      return
+    }
 
     let isStale = false
     // Encoding a root that is no bytes32 throws, so it runs inside the chain to reach the catch
     Promise.resolve()
       .then(() => createTx(createInvalidateRootTx(guardAddress, root), nonce, scope))
       .then((tx) => {
-        if (!isStale) setSafeTx(tx)
+        if (!isStale) {
+          setSafeTx(tx)
+        }
       })
       .catch((e) => {
-        if (!isStale) setSafeTxError(asError(e))
+        if (!isStale) {
+          setSafeTxError(asError(e))
+        }
       })
     return () => {
       isStale = true

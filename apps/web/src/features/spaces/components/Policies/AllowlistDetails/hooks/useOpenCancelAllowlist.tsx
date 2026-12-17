@@ -15,7 +15,9 @@ export const useOpenCancelAllowlist = (
   const cancelRequest = getCancelAllowlistRequest(policy, requestedConfigurations)
   const { enforcement, safe } = policy
 
-  if (!cancelRequest || enforcement.via !== 'guard') return undefined
+  if (!cancelRequest || enforcement.via !== 'guard') {
+    return undefined
+  }
 
   // A signed or proposed cancel has no row of its own yet, so the panel closes rather than offer it again.
   return () =>

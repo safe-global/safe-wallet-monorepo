@@ -126,11 +126,14 @@ describe('AllowlistDetails', () => {
       const setTxFlow = jest.fn()
       const onClose = jest.fn()
       const pending = mockAllowlistChangePending()
+      if (!pending.scheduledChange) {
+        throw new Error('The pending allowlist has no scheduled change')
+      }
       const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
       const policy = {
         ...pending,
         enforcement: { via: 'guard', guardAddress: fakerChecksummedAddress() },
-        scheduledChange: { ...pending.scheduledChange!, root },
+        scheduledChange: { ...pending.scheduledChange, root },
       } as const
       const { user } = renderWithUserEvent(
         <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
