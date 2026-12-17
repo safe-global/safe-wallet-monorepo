@@ -13,7 +13,9 @@ const SIDEBAR_ITEMS = [...spacesMainNavigation, ...spacesSetupGroup.items]
 
 const sidebarItem = (href: string) => {
   const item = SIDEBAR_ITEMS.find((candidate) => candidate.href === href)
-  if (!item) throw new Error(`The workspace sidebar has no item that links to ${href}`)
+  if (!item) {
+    throw new Error(`The workspace sidebar has no item that links to ${href}`)
+  }
   return byTestId(getSidebarItemTestId(item.label))
 }
 

@@ -48,14 +48,22 @@ const cases = TOUR_STEPS.flatMap((step) => (PAGES[step.route] ?? []).map((page) 
 const waitForElement = (selector: string) =>
   waitFor(() => {
     const element = document.querySelector(selector)
-    if (!element) throw new Error(`Nothing on the page matches ${selector}`)
+    if (!element) {
+      throw new Error(`Nothing on the page matches ${selector}`)
+    }
     return element
   })
 
 const findTargets = async (step: TourStep) => {
-  if (step.tabToClick) fireEvent.click(await waitForElement(step.tabToClick))
-  if (step.anchor) await waitForElement(step.anchor)
-  if (step.sidebarItem) await waitForElement(step.sidebarItem)
+  if (step.tabToClick) {
+    fireEvent.click(await waitForElement(step.tabToClick))
+  }
+  if (step.anchor) {
+    await waitForElement(step.anchor)
+  }
+  if (step.sidebarItem) {
+    await waitForElement(step.sidebarItem)
+  }
 }
 
 describe('Workspace tour targets', () => {
