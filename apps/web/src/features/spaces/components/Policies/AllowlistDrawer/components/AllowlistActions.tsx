@@ -83,7 +83,9 @@ const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElemen
 type ApplyProps = Pick<AllowlistActionsProps, 'onApply' | 'onCancel' | 'isLocked'> & { state: ReadyToApplyDrawerState }
 
 const applyHint = (state: ReadyToApplyDrawerState, isLocked: boolean | undefined): string | undefined => {
-  if (!isLocked || state.disabled) return state.helper
+  if (!isLocked || state.disabled) {
+    return state.helper
+  }
 
   return state.cancel ? APPLY_OR_CANCEL_LOCKED_HELPER : APPLY_LOCKED_HELPER
 }
@@ -120,7 +122,9 @@ const AllowlistActions = ({
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
   const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined => {
-    if (!cancel || (cancel.action === 'cancel' && !onCancel)) return undefined
+    if (!cancel || (cancel.action === 'cancel' && !onCancel)) {
+      return undefined
+    }
 
     return (
       <RequestedChangeCancel
@@ -189,7 +193,9 @@ const AllowlistActions = ({
 
     case 'copy-link': {
       const cancel = renderCancel(state.cancel)
-      if (transactionLink) return <CopyTransactionLink transactionLink={transactionLink}>{cancel}</CopyTransactionLink>
+      if (transactionLink) {
+        return <CopyTransactionLink transactionLink={transactionLink}>{cancel}</CopyTransactionLink>
+      }
 
       return cancel ? <DrawerFooter>{cancel}</DrawerFooter> : null
     }
