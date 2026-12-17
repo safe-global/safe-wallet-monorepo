@@ -69,7 +69,7 @@ const SpeedUpModal = ({ open, handleClose, pendingTx, txId, txHash, signerAddres
     return createExistingTx(chainInfo.chainId, txId, undefined, scope)
   }, [txId, chainInfo?.chainId, scope])
 
-  const safeTxHasSignatures = !!safeTx?.signatures?.size ? true : false
+  const safeTxHasSignatures = safeTx?.signatures?.size ? true : false
 
   const onCancel = () => {
     trackEvent(MODALS_EVENTS.CANCEL_SPEED_UP)

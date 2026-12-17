@@ -40,7 +40,7 @@ function composeBlocks(): Map<string, string> {
   let inServices = false
   for (const line of compose.split('\n')) {
     const topLevel = /^([\w-]+):/.exec(line)
-    const service = inServices ? /^  ([\w-]+):/.exec(line) : null
+    const service = inServices ? /^ {2}([\w-]+):/.exec(line) : null
     if (topLevel) inServices = topLevel[1] === 'services'
     if (topLevel || service) name = (topLevel ?? service)?.[1] ?? name
     blocks.set(name, `${blocks.get(name) ?? ''}${line}\n`)

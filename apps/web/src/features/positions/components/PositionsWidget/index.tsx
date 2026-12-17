@@ -1,5 +1,5 @@
 import usePositionsFiatTotal from '../../hooks/usePositionsFiatTotal'
-import React, { useMemo, type ReactElement } from 'react'
+import { useMemo, type ReactElement } from 'react'
 import { AppRoutes } from '@/config/routes'
 import {
   Accordion,

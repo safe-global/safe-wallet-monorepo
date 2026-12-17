@@ -1,19 +1,13 @@
 import unusedImports from 'eslint-plugin-unused-imports'
-import typescriptEslint from '@typescript-eslint/eslint-plugin'
 import noOnlyTests from 'eslint-plugin-no-only-tests'
-import tsParser from '@typescript-eslint/parser'
 import nextPlugin from '@next/eslint-plugin-next'
-import react from 'eslint-plugin-react'
-import reactHooks from 'eslint-plugin-react-hooks'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import importPlugin from 'eslint-plugin-import'
 import globals from 'globals'
 import prettier from 'eslint-config-prettier'
 import storybook from 'eslint-plugin-storybook'
 import { designSystemSyntaxRules } from '../../packages/views/eslint-design-system.mjs'
-import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
-import cleanCodeLimits from '../../config/eslint/clean-code-limits.mjs'
-import jsdocRules from '../../config/eslint/jsdoc.mjs'
+import baseConfig from '../../config/eslint/base.mjs'
 import { noReexportRules } from '../../config/eslint/no-reexport.mjs'
 import {
   crossFeatureImportExpressionRules,
@@ -74,12 +68,11 @@ const config = [
       'next-env.d.ts',
     ],
   },
+  ...baseConfig,
   {
     // The rules of eslint-config-next, without the package: it loads next at import time.
     files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
     plugins: {
-      react,
-      'react-hooks': reactHooks,
       import: importPlugin,
       'jsx-a11y': jsxA11y,
       '@next/next': nextPlugin,
@@ -87,17 +80,10 @@ const config = [
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
     },
-    settings: {
-      react: { version: 'detect' },
-    },
     rules: {
-      ...react.configs.recommended.rules,
-      ...reactHooks.configs.recommended.rules,
       ...nextPlugin.configs.recommended.rules,
       'import/no-anonymous-default-export': 'warn',
       'react/no-unknown-property': 'off',
-      'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'off',
       'react/jsx-no-target-blank': 'off',
       'jsx-a11y/alt-text': ['warn', { elements: ['img'], img: ['Image'] }],
       'jsx-a11y/aria-props': 'warn',
@@ -113,13 +99,10 @@ const config = [
     files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
     plugins: {
       'unused-imports': unusedImports,
-      '@typescript-eslint': typescriptEslint,
       'no-only-tests': noOnlyTests,
     },
 
     languageOptions: {
-      parser: tsParser,
-      ecmaVersion: 5,
       sourceType: 'module',
 
       parserOptions: {
@@ -134,6 +117,7 @@ const config = [
       '@next/next/google-font-preconnect': 'off',
       '@next/next/no-page-custom-font': 'off',
       'unused-imports/no-unused-imports': 'error',
+      '@typescript-eslint/no-unused-vars': 'off',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/await-thenable': 'error',
       'no-constant-condition': 'warn',
@@ -146,28 +130,6 @@ const config = [
           caughtErrors: 'none',
         },
       ],
-
-      'react-hooks/exhaustive-deps': [
-        'warn',
-        {
-          additionalHooks: 'useAsync',
-        },
-      ],
-      // React Compiler rules from eslint-plugin-react-hooks 7. The app does not use the compiler yet.
-      'react-hooks/config': 'off',
-      'react-hooks/error-boundaries': 'off',
-      'react-hooks/gating': 'off',
-      'react-hooks/globals': 'off',
-      'react-hooks/immutability': 'off',
-      'react-hooks/incompatible-library': 'off',
-      'react-hooks/preserve-manual-memoization': 'off',
-      'react-hooks/purity': 'off',
-      'react-hooks/refs': 'off',
-      'react-hooks/set-state-in-effect': 'off',
-      'react-hooks/set-state-in-render': 'off',
-      'react-hooks/static-components': 'off',
-      'react-hooks/unsupported-syntax': 'off',
-      'react-hooks/use-memo': 'off',
 
       'no-only-tests/no-only-tests': 'error',
       'object-shorthand': ['error', 'properties'],
@@ -245,9 +207,6 @@ const config = [
     languageOptions: { parserOptions: { project: null } },
     rules: { '@typescript-eslint/await-thenable': 'off' },
   },
-  noExplicitAny,
-  ...cleanCodeLimits,
-  jsdocRules,
   // Tests build router mocks with a bare `safe` query, so only the design-system guards apply there.
   {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/__tests__/**', '**/*.stories.tsx', 'src/tests/**', 'src/stories/**'],

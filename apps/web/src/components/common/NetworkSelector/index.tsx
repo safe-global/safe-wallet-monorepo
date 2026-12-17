@@ -207,7 +207,7 @@ const UndeployedNetworks = ({
   }
 
   const onShowAllNetworks = () => {
-    !open && trackEvent(OVERVIEW_EVENTS.SHOW_ALL_NETWORKS)
+    if (!open) trackEvent(OVERVIEW_EVENTS.SHOW_ALL_NETWORKS)
     setOpen((prev) => !prev)
   }
 
@@ -380,7 +380,7 @@ const NetworkSelector = ({
     // This component stays mounted across close, so the next opening would start filtered.
     setSearch('')
     if (nextOpen) {
-      offerSafeCreation && trackEvent({ ...OVERVIEW_EVENTS.EXPAND_MULTI_SAFE, label: OVERVIEW_LABELS.top_bar })
+      if (offerSafeCreation) trackEvent({ ...OVERVIEW_EVENTS.EXPAND_MULTI_SAFE, label: OVERVIEW_LABELS.top_bar })
     }
   }
 

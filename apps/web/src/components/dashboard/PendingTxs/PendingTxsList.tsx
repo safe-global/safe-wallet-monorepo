@@ -1,5 +1,5 @@
 import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import React, { type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { useMemo } from 'react'
 import { useSafeQueryParam } from '@/hooks/useSafeAddressFromUrl'
 import dynamic from '@/utils/dynamic'

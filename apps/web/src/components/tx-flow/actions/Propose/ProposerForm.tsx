@@ -31,7 +31,7 @@ export const ProposerForm = ({
 }): ReactElement => {
   // Form state
   const [isSubmittable, setIsSubmittable] = useState<boolean>(true)
-  const [isRejectedByUser, setIsRejectedByUser] = useState<Boolean>(false)
+  const [isRejectedByUser, setIsRejectedByUser] = useState<boolean>(false)
 
   // Hooks
   const wallet = useWallet()

@@ -77,7 +77,7 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
   const [sessions, setSessions] = useState<SessionTypes.Struct[]>([])
 
   const updateSessions = useCallback(() => {
-    walletConnect && setSessions(walletConnect.getActiveSessions())
+    if (walletConnect) setSessions(walletConnect.getActiveSessions())
   }, [walletConnect])
 
   // Initial sessions

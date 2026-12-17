@@ -1,0 +1,7 @@
+{
+  "src/App.test.tsx": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  }
+}

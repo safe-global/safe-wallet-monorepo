@@ -19,7 +19,8 @@ export default tseslint.config(
     extends: [js.configs.recommended, ...tseslint.configs.recommended, noExplicitAny],
     plugins: { 'react-hooks': reactHooks, shadcn },
     rules: {
-      ...reactHooks.configs.recommended.rules,
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
       'shadcn/no-raw-colors': 'error',
       'no-restricted-syntax': ['error', ...designSystemSyntaxRules, ...noReexportRules],
       'no-restricted-imports': [

@@ -56,7 +56,7 @@ const DecodedTxs = ({ txs }: { txs: TransactionDetails[] | undefined }) => {
 
                 const { txParams } = extractTxInfo(transaction)
 
-                let decodedDataParams: DataDecoded = {
+                const decodedDataParams: DataDecoded = {
                   method: '',
                   parameters: undefined,
                 }

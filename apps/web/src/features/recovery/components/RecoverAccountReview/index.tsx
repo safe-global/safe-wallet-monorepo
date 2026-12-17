@@ -50,7 +50,7 @@ function RecoverAccountReview({ threshold, owners }: RecoverAccountReviewProps):
   // Form state
   const [isSubmittable, setIsSubmittable] = useState<boolean>(true)
   const [submitError, setSubmitError] = useState<Error | undefined>()
-  const [isRejectedByUser, setIsRejectedByUser] = useState<Boolean>(false)
+  const [isRejectedByUser, setIsRejectedByUser] = useState<boolean>(false)
 
   // Hooks
   const { setTxFlow } = useContext(TxModalContext)

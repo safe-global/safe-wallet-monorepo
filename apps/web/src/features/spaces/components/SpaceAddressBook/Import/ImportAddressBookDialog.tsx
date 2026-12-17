@@ -1,5 +1,5 @@
 import { FormProvider, useForm } from 'react-hook-form'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { debounce } from 'lodash'
 
 import { Alert } from '@safe-global/views/components/ui/alert'
