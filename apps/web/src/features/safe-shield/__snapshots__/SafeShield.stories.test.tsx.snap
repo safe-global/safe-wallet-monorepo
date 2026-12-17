@@ -2499,7 +2499,6 @@ exports[`./SafeShield.stories FreePlan 1`] = `
                     <button
                       aria-expanded="false"
                       aria-haspopup="dialog"
-                      aria-label="Safe Pro"
                       class="group/pro inline-flex shrink-0 cursor-pointer rounded-[5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       data-base-ui-click-trigger=""
                       data-slot="popover-trigger"
@@ -2509,7 +2508,9 @@ exports[`./SafeShield.stories FreePlan 1`] = `
                       type="button"
                     >
                       <span
-                        class="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,var(--color-static-primary))] pl-1.5 transition-colors group-hover/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,var(--color-static-primary))] group-data-[popup-open]/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,var(--color-static-primary))] [&_rect]:fill-transparent"
+                        aria-label="Safe Pro"
+                        class="inline-flex h-5 shrink-0 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,var(--color-static-primary))] pl-1.5 transition-colors group-hover/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,var(--color-static-primary))] group-data-[popup-open]/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,var(--color-static-primary))] [&_rect]:fill-transparent"
+                        role="img"
                       >
                         <svg
                           aria-hidden="true"

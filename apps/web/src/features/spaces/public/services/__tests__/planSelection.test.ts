@@ -1,5 +1,6 @@
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
+import type * as PlanSelection from '../planSelection'
 import { PLANS_ENTRY_TTL_MS, _resetPlansEntry, takePlansEntry, trackPlanSelectionStarted } from '../planSelection'
 
 jest.mock('@/services/analytics', () => ({
@@ -23,12 +24,14 @@ describe('planSelection', () => {
     expect(trackEvent).toHaveBeenLastCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, { 'Entry Point': 'direct' })
   })
 
-  it('hands the entry to a Plans page in another tab, through localStorage', () => {
+  it('hands the entry to a Plans page in another tab', () => {
     trackPlanSelectionStarted({ 'Entry Point': 'upgrade_prompt' })
 
-    expect(window.localStorage.getItem('SAFE_v2__planSelectionEntry')).toContain('upgrade_prompt')
-    expect(takePlansEntry()).toEqual({ 'Entry Point': 'upgrade_prompt' })
-    expect(window.localStorage.getItem('SAFE_v2__planSelectionEntry')).toBeNull()
+    jest.isolateModules(() => {
+      const otherTab = jest.requireActual<typeof PlanSelection>('../planSelection')
+      expect(otherTab.takePlansEntry()).toEqual({ 'Entry Point': 'upgrade_prompt' })
+    })
+    expect(takePlansEntry()).toEqual({ 'Entry Point': 'direct' })
   })
 
   it('reads direct when the Plans page opens too long after the click', () => {

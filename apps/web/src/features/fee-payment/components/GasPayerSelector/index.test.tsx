@@ -81,6 +81,18 @@ describe('GasPayerSelector', () => {
     expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ 'Entry Point': 'upgrade_prompt', ...PROMPT })
   })
 
+  it('counts the free daily sponsored transactions without an upgrade button, as the confirm screen only tags Pro', () => {
+    render(
+      <GasPayerSelector
+        selection={selectionWith({ kind: 'counter', left: 3, quota: 5, resetsAt: null, isSubscription: false })}
+      />,
+    )
+
+    expect(screen.getByTestId('sponsored-txs-left')).toHaveTextContent('3 sponsored transactions left today')
+    expect(screen.queryByTestId('sponsored-txs-upgrade')).not.toBeInTheDocument()
+    expect(trackEvent).not.toHaveBeenCalled()
+  })
+
   it('shows no PRO tag without the upsell', () => {
     render(<GasPayerSelector selection={selectionWith({ kind: 'trial' })} />)
 

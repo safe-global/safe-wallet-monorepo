@@ -1,8 +1,7 @@
 import type { ChangeEvent, FocusEventHandler, ReactElement } from 'react'
 import Link, { type LinkProps } from 'next/link'
 import { TriangleAlert } from 'lucide-react'
-import ProTag from '@safe-global/views/components/common/ProTag'
-import ProChip from '@safe-global/views/assets/images/safe-pro/pro-chip.svg'
+import ProTag, { ProPill } from '@safe-global/views/components/common/ProTag'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { Field } from '@safe-global/views/components/ui/field'
 import { InputGroup, InputGroupInput, InputGroupTextarea } from '@safe-global/views/components/ui/input-group'
@@ -34,11 +33,7 @@ type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 
 type UpgradeProps = Pick<WorkspaceNoteFieldProps, 'upgradeHref' | 'onUpgradeClick'>
 
 const ProMarker = ({ upgradeHref, onUpgradeClick }: UpgradeProps): ReactElement =>
-  upgradeHref ? (
-    <ProTag href={upgradeHref} onUpgradeClick={onUpgradeClick} />
-  ) : (
-    <ProChip role="img" aria-label="Safe Pro" className="h-5 w-[30px] shrink-0" />
-  )
+  upgradeHref ? <ProTag href={upgradeHref} onUpgradeClick={onUpgradeClick} /> : <ProPill />
 
 const Title = ({ upgrade }: { upgrade?: UpgradeProps }): ReactElement => (
   <TxSectionTitle>

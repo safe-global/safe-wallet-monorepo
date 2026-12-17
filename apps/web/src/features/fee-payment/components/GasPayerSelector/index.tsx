@@ -55,6 +55,24 @@ const ProUpsell = (): ReactElement => {
   )
 }
 
+type CounterFooter = Extract<FeePayerFooter, { kind: 'counter' }>
+
+const SponsoredCounterFooter = ({ footer }: { footer: CounterFooter }): ReactElement => {
+  if (footer.isSubscription && footer.left !== null && footer.quota !== null) {
+    return <SponsoredQuota left={footer.left} resetsAt={formatResetsAt(footer.resetsAt)} />
+  }
+  return (
+    <SponsoredTxsCounter
+      left={footer.left}
+      quota={footer.quota}
+      resetsAt={footer.resetsAt}
+      isSubscription={footer.isSubscription}
+      // The confirm screen only tags Pro, so the free daily counter offers no upgrade here
+      isPro={footer.isSubscription ? true : null}
+    />
+  )
+}
+
 const FeeCardFooter = ({ footer }: { footer: FeePayerFooter }): ReactElement | null => {
   if (footer.kind === 'none') {
     return null
@@ -68,18 +86,7 @@ const FeeCardFooter = ({ footer }: { footer: FeePayerFooter }): ReactElement | n
   if (footer.kind === 'trial') {
     return <TrialSponsoringNotice />
   }
-  if (footer.isSubscription && footer.left !== null && footer.quota !== null) {
-    return <SponsoredQuota left={footer.left} resetsAt={formatResetsAt(footer.resetsAt)} />
-  }
-  return (
-    <SponsoredTxsCounter
-      left={footer.left}
-      quota={footer.quota}
-      resetsAt={footer.resetsAt}
-      isSubscription={footer.isSubscription}
-      isPro={footer.isSubscription}
-    />
-  )
+  return <SponsoredCounterFooter footer={footer} />
 }
 
 /** The fee card for a `useGasPayerSelection` result, at signing and at execution (with the gas details from `useGasFeeDetails`). */

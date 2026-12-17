@@ -74,7 +74,7 @@ describe('GasPayerSelector view', () => {
   ] as const)('explains a fee token locked for %s', (lockedReason, text) => {
     renderCard({ view: view({ gasToken: { tokens: [ETH], selected: ZERO, locked: true, lockedReason } }) })
 
-    expect(screen.getByLabelText(text)).toBeInTheDocument()
+    expect(screen.getByText(text)).toBeInTheDocument()
   })
 
   it('shows no lock icon on a locked fee token, leaving the PRO tag as the only lock on the screen', () => {
@@ -82,7 +82,7 @@ describe('GasPayerSelector view', () => {
       view: view({ gasToken: { tokens: [ETH], selected: ZERO, locked: true, lockedReason: 'SET_AT_SIGNING' } }),
     })
 
-    expect(document.querySelector('.lucide-lock')).not.toBeInTheDocument()
+    expect(document.querySelector('svg[class*="lucide-lock"]')).not.toBeInTheDocument()
   })
 
   it('explains a fee token covered by a sponsored transaction', () => {
@@ -93,7 +93,7 @@ describe('GasPayerSelector view', () => {
       }),
     })
 
-    expect(screen.getByLabelText('Covered by a sponsored transaction.')).toBeInTheDocument()
+    expect(screen.getByText('Covered by a sponsored transaction.')).toBeInTheDocument()
   })
 
   it.each([

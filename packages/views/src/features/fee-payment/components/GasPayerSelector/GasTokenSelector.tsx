@@ -56,14 +56,11 @@ export const GasTokenSelector = ({
       <Tooltip>
         <TooltipTrigger
           render={
-            <div
-              className={cn(css.gasTokenSelector, css.gasTokenSelectorLocked)}
-              aria-label={lockedTooltip ?? SIGNER_FEE_TOOLTIP}
-              data-testid="gas-token-selector"
-            />
+            <div className={cn(css.gasTokenSelector, css.gasTokenSelectorLocked)} data-testid="gas-token-selector" />
           }
         >
           {display}
+          <span className="sr-only">{lockedTooltip ?? SIGNER_FEE_TOOLTIP}</span>
         </TooltipTrigger>
         <TooltipContent side="top">{lockedTooltip ?? SIGNER_FEE_TOOLTIP}</TooltipContent>
       </Tooltip>
