@@ -17,6 +17,7 @@ import { useCurrentChain } from '@/hooks/useChains'
 import type { ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
 import { useNestedThreatAnalysis } from './useNestedThreatAnalysis'
 import { getSwapWithOtherActionsResult } from '../utils/swapWithOtherActions'
+import { getUntrustedGasRefundResult } from '../utils/untrustedGasRefund'
 
 export function useThreatAnalysis(
   overrideSafeTx?: SafeTransaction,
@@ -110,11 +111,15 @@ export function useThreatAnalysis(
     [guardCheckParams.safeTx, chainId],
   )
 
+  // Runs on the outer tx: it walks into nested Safe transactions itself
+  const untrustedGasRefund = useMemo(() => getUntrustedGasRefundResult(safeTxToCheck), [safeTxToCheck])
+
   const threatWithLocalChecks = useMemo((): AsyncResult<ThreatAnalysisResults> => {
-    if (!swapWithOtherActions) return combinedThreatAnalysis
+    const localFindings = [untrustedGasRefund, swapWithOtherActions].filter((finding) => finding !== undefined)
+    if (localFindings.length === 0) return combinedThreatAnalysis
     const [result, error, loading] = combinedThreatAnalysis
-    return [{ ...result, THREAT: [swapWithOtherActions, ...(result?.THREAT ?? [])] }, error, loading]
-  }, [combinedThreatAnalysis, swapWithOtherActions])
+    return [{ ...result, THREAT: [...localFindings, ...(result?.THREAT ?? [])] }, error, loading]
+  }, [combinedThreatAnalysis, swapWithOtherActions, untrustedGasRefund])
 
   return useFinalizedThreatAnalysis(threatWithLocalChecks, { ...guardCheckParams, web3ReadOnly })
 }

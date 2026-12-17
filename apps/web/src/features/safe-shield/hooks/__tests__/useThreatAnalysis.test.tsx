@@ -622,3 +622,60 @@ describe('useThreatAnalysis - Swap with other actions', () => {
     })
   })
 })
+
+describe('useThreatAnalysis - Untrusted gas refund', () => {
+  const buildRefundTransaction = (refundReceiver: string): SafeTransaction => {
+    const safeTx = buildSafeTransaction('0x')
+    return { ...safeTx, data: { ...safeTx.data, gasPrice: '1', refundReceiver } }
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUseIsHypernativeEligible.mockReturnValue(buildEligibility({ isHypernativeEligible: false }))
+    mockUseThreatAnalysisHypernative.mockReturnValue([undefined, undefined, false])
+    mockUseNestedThreatAnalysis.mockReturnValue([undefined, undefined, false])
+    mockUseNestedTransaction.mockReturnValue({
+      nestedSafeInfo: undefined,
+      nestedSafeTx: undefined,
+      isNested: false,
+      isNestedLoading: false,
+    })
+  })
+
+  it('adds a critical finding to the threat results', async () => {
+    mockUseThreatAnalysisUtils.mockReturnValue(buildThreatResult(Severity.OK))
+
+    const { result } = renderHook(() => useThreatAnalysis(buildRefundTransaction(faker.finance.ethereumAddress())))
+
+    await waitFor(() => {
+      const [threatResult] = result.current
+      expect(threatResult?.THREAT?.map(({ type, severity }) => [type, severity])).toEqual([
+        [ThreatStatus.UNTRUSTED_GAS_REFUND, Severity.CRITICAL],
+        [ThreatStatus.MALICIOUS, Severity.OK],
+      ])
+    })
+  })
+
+  it('reports the finding while the threat analysis has no result', async () => {
+    mockUseThreatAnalysisUtils.mockReturnValue([undefined, undefined, true])
+
+    const { result } = renderHook(() => useThreatAnalysis(buildRefundTransaction(faker.finance.ethereumAddress())))
+
+    await waitFor(() => {
+      const [threatResult, , loading] = result.current
+      expect(threatResult?.THREAT?.[0].type).toBe(ThreatStatus.UNTRUSTED_GAS_REFUND)
+      expect(loading).toBe(true)
+    })
+  })
+
+  it('adds nothing for a transaction without a refund', async () => {
+    mockUseThreatAnalysisUtils.mockReturnValue(buildThreatResult(Severity.OK))
+
+    const { result } = renderHook(() => useThreatAnalysis(buildSafeTransaction('0x1234')))
+
+    await waitFor(() => {
+      const [threatResult] = result.current
+      expect(threatResult?.THREAT?.map(({ type }) => type)).toEqual([ThreatStatus.MALICIOUS])
+    })
+  })
+})

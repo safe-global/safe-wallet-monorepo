@@ -4,20 +4,13 @@ import { delay, http, HttpResponse } from 'msw'
 import type { TransactionDetails, TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import { renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import { mockChainId, mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
 import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/safeTx'
-import {
-  multisigExecutionDetailsBuilder,
-  transactionDataBuilder,
-  transactionDetailsBuilder,
-} from '@/tests/builders/transactionDetails'
+import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { pendingTxBuilder } from '@/tests/builders/pendingTx'
 import { TxModalContext } from '@/components/tx-flow'
 import { ExecuteBatchFlow } from '@/components/tx-flow/flows/ExecuteBatchFlow'
-import { FEE_COLLECTORS } from '@/features/fee-payment/public/constants'
-import { Safe__factory } from '@safe-global/utils/types/contracts'
-import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import BatchExecuteButton from '.'
 
 jest.mock('@/hooks/useTxQueue')
@@ -35,8 +28,6 @@ const NOT_BATCHABLE_TOOLTIP =
   'Batch execution is only available for transactions that have been fully signed and are strictly sequential in Safe account nonce.'
 const ALL_SAFE_PAID_TOOLTIP =
   "Bulk execution is not available when all ready transactions pay fees from the Safe. You'd pay gas twice, once from the Safe and once from your signer wallet."
-const UNTRUSTED_REFUND_TOOLTIP =
-  "Bulk execution is not available: a ready transaction pays, or may pay, a gas refund to an address that isn't a Safe fee collector. Open the ready transactions to find it, and reject or replace it."
 const DETAILS_LOADING_TOOLTIP = 'Loading the details of the ready transactions.'
 const DETAILS_ERROR_TOOLTIP = "Couldn't load the details of the ready transactions. Click to try again."
 
@@ -59,49 +50,11 @@ const detailsFor = (items: TransactionQueuedItem[], { safePaid }: { safePaid: bo
       .with({
         txId: item.transaction.id,
         detailedExecutionInfo: multisigExecutionDetailsBuilder()
-          .with(
-            safePaid[index]
-              ? { gasPrice: '1', baseGas: '21000', refundReceiver: { value: FEE_COLLECTORS[0] } }
-              : { gasPrice: '0' },
-          )
+          .with(safePaid[index] ? { gasPrice: '1', baseGas: '21000' } : { gasPrice: '0' })
           .build(),
       })
       .build(),
   )
-
-const refundingDetails = (item: TransactionQueuedItem, refundReceiver: string) =>
-  transactionDetailsBuilder()
-    .with({
-      txId: item.transaction.id,
-      detailedExecutionInfo: multisigExecutionDetailsBuilder()
-        .with({ gasPrice: '1', baseGas: '21000', refundReceiver: { value: refundReceiver } })
-        .build(),
-    })
-    .build()
-
-const nestedRefundingDetails = (item: TransactionQueuedItem, refundReceiver: string) =>
-  transactionDetailsBuilder()
-    .with({
-      txId: item.transaction.id,
-      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ gasPrice: '0' }).build(),
-      txData: transactionDataBuilder()
-        .with({
-          hexData: Safe__factory.createInterface().encodeFunctionData('execTransaction', [
-            fakerChecksummedAddress(),
-            0,
-            '0x',
-            0,
-            0,
-            21000,
-            1,
-            ZERO_ADDRESS,
-            refundReceiver,
-            '0x',
-          ]),
-        })
-        .build(),
-    })
-    .build()
 
 const setQueue = (items: TransactionQueuedItem[]) => {
   mockUseTxQueue.mockReturnValue({ page: { results: items }, loading: false })
@@ -315,34 +268,5 @@ describe('BatchExecuteButton', () => {
     await user.click(screen.getByRole('button', { name: 'Execute anyway' }))
 
     expect(setTxFlow.mock.lastCall[0].type).toBe(ExecuteBatchFlow)
-  })
-
-  it('is disabled and explains why when a ready transaction refunds gas to an address that is not a fee collector', async () => {
-    const items = [queuedTx(5, { signed: true }), queuedTx(6, { signed: true })]
-    setQueue(items)
-    serveDetails([
-      ...detailsFor(items.slice(0, 1), { safePaid: [false] }),
-      refundingDetails(items[1], fakerChecksummedAddress()),
-    ])
-    const { user } = renderButton()
-
-    await hoverButton(user)
-
-    expect(await screen.findByText(UNTRUSTED_REFUND_TOOLTIP)).toBeInTheDocument()
-    expect(bulkButton()).toBeDisabled()
-  })
-  it('is disabled when a ready transaction executes a nested Safe transaction that refunds gas to an address that is not a fee collector', async () => {
-    const items = [queuedTx(5, { signed: true }), queuedTx(6, { signed: true })]
-    setQueue(items)
-    serveDetails([
-      ...detailsFor(items.slice(0, 1), { safePaid: [false] }),
-      nestedRefundingDetails(items[1], fakerChecksummedAddress()),
-    ])
-    const { user } = renderButton()
-
-    await hoverButton(user)
-
-    expect(await screen.findByText(UNTRUSTED_REFUND_TOOLTIP)).toBeInTheDocument()
-    expect(bulkButton()).toBeDisabled()
   })
 })
