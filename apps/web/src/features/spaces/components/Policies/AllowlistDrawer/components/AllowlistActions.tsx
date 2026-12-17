@@ -36,7 +36,7 @@ export type AllowlistActionsProps = {
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
   onApply?: () => void
-  /** Drops an expired first setup; without it the button stays disabled. */
+  /** Drops an expired request; without it the button stays disabled. */
   onDiscard?: () => void
   /** Opens the reject flow of the single Safe for the transaction to clean up; without it the button stays disabled. */
   onReject?: () => void

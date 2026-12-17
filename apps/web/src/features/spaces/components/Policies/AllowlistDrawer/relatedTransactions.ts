@@ -66,9 +66,13 @@ const applyHelper = (viewer: Viewer): string | undefined => {
   return cannotStartTransaction(viewer) ? reasonOnceKnown(viewer, APPLY_ONLY_NOT_A_SIGNER_HELPER) : APPLY_SIGNER_HELPER
 }
 
+/** An expired request is discarded only once its queued cancel is cleaned up, which its own row offers. */
+const withoutDiscard = (state: ExpiredRequestDrawerState): ExpiredRequestDrawerState =>
+  state.action === 'discard' ? { ...state, action: 'none', helper: undefined } : state
+
 /** The notice stands in for the panel's own cancel: a change gets no second one. */
 const withNotice = (state: ChangeDrawerState, notice: CancelNotice): ChangeDrawerState =>
-  state.kind === 'expired-request' ? { ...state, notice } : { ...state, cancel: undefined, notice }
+  state.kind === 'expired-request' ? { ...withoutDiscard(state), notice } : { ...state, cancel: undefined, notice }
 
 /** A cancelled change can never run, so its own action is switched off until CGW takes its row away. */
 const afterExecutedCancel = (state: ChangeDrawerState, notice: CancelNotice): ChangeDrawerState => {

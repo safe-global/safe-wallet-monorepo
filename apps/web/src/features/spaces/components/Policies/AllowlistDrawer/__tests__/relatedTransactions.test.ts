@@ -482,11 +482,19 @@ describe('withRelatedTransactions on an expired change whose apply is still queu
     })
   })
 
-  it('should offer no action, when no apply is left in the queue', () => {
+  it('should leave the discard, when no apply is left in the queue', () => {
     const { own, state } = expiredPanelOf(MOCK_VIEWERS.signer, { hasQueuedApply: false })
 
-    expect(own).toEqual({ kind: 'expired-request', operation: 'update', action: 'none' })
+    expect(own).toMatchObject({ kind: 'expired-request', operation: 'update', action: 'discard' })
     expect(state).toBe(own)
+  })
+
+  it('should hold back the discard, when only a cancel of the change is queued', () => {
+    const policy = withChangeRoot(EXPIRED)
+
+    const { state } = panelOf({ policy, related: { hasQueuedApply: false, cancel: mockAllowlistCancel(policy) } })
+
+    expect(state).toMatchObject({ kind: 'expired-request', action: 'none', helper: undefined })
   })
 
   it('should offer the reject and link to the cancel, when a cancel is queued as well', () => {
