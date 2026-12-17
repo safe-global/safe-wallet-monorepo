@@ -1,4 +1,3 @@
-import React from 'react'
 import { NotificationsCenterContainer } from '@/src/features/Notifications'
 
 function NotificationsCenterScreen() {

@@ -10,7 +10,7 @@ import {
   isTxQueued,
 } from '@/src/utils/transaction-guards'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
-import { SwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 const getTxTo = ({ txInfo }: Pick<Transaction, 'txInfo'>): AddressInfo | undefined => {
   switch (txInfo.type) {
@@ -48,8 +48,8 @@ export const getTransactionType = (tx: Transaction): TxType => {
   switch (tx.txInfo.type) {
     case TransactionInfoType.CREATION: {
       return {
-        image: toAddress?.logoUri || <SafeFontIcon name={'settings'} />,
-        icon: toAddress?.logoUri || <SafeFontIcon name={'settings'} />,
+        image: toAddress?.logoUri || <SafeFontIcon name="settings" />,
+        icon: toAddress?.logoUri || <SafeFontIcon name="settings" />,
         text: 'Safe account created',
       }
     }
@@ -57,9 +57,9 @@ export const getTransactionType = (tx: Transaction): TxType => {
     case TransactionInfoType.TRANSFER: {
       const isSendTx = isOutgoingTransfer(tx.txInfo)
       const icon = isSendTx ? (
-        <SafeFontIcon name={'transaction-outgoing'} />
+        <SafeFontIcon name="transaction-outgoing" />
       ) : (
-        <SafeFontIcon name={'transaction-incoming'} />
+        <SafeFontIcon name="transaction-incoming" />
       )
       return {
         icon,
@@ -73,8 +73,8 @@ export const getTransactionType = (tx: Transaction): TxType => {
       const isDeleteGuard = tx.txInfo.settingsInfo?.type === SettingsInfoType.DELETE_GUARD
 
       return {
-        image: <SafeFontIcon name={'settings'} />,
-        icon: <SafeFontIcon name={'settings'} />,
+        image: <SafeFontIcon name="settings" />,
+        icon: <SafeFontIcon name="settings" />,
         text: isDeleteGuard ? 'deleteGuard' : tx.txInfo.dataDecoded.method,
       }
     }
@@ -84,60 +84,60 @@ export const getTransactionType = (tx: Transaction): TxType => {
       const altText = orderClass === 'limit' ? 'Limit order' : 'Swap order'
 
       return {
-        image: <SafeFontIcon name={'transaction-swap'} />,
-        icon: <SafeFontIcon name={'transaction-swap'} />,
+        image: <SafeFontIcon name="transaction-swap" />,
+        icon: <SafeFontIcon name="transaction-swap" />,
         text: altText,
       }
     }
     case TransactionInfoType.TWAP_ORDER: {
       return {
-        image: <SafeFontIcon name={'transaction-swap'} />,
-        icon: <SafeFontIcon name={'transaction-swap'} />,
+        image: <SafeFontIcon name="transaction-swap" />,
+        icon: <SafeFontIcon name="transaction-swap" />,
         text: 'TWAP order',
       }
     }
     case 'SwapAndBridge': {
       return {
-        image: <SafeFontIcon name={'transaction-swap'} />,
-        icon: <SafeFontIcon name={'transaction-swap'} />,
+        image: <SafeFontIcon name="transaction-swap" />,
+        icon: <SafeFontIcon name="transaction-swap" />,
         text: 'Bridge transaction',
       }
     }
     case 'Swap': {
       return {
-        image: <SafeFontIcon name={'transaction-swap'} />,
-        icon: <SafeFontIcon name={'transaction-swap'} />,
+        image: <SafeFontIcon name="transaction-swap" />,
+        icon: <SafeFontIcon name="transaction-swap" />,
         text: 'LiFi swap',
       }
     }
     case TransactionInfoType.CUSTOM: {
       if (isMultiSendTxInfo(tx.txInfo) && !tx.safeAppInfo) {
         return {
-          image: <SafeFontIcon name={'safe'} />,
-          icon: <SafeFontIcon name={'transaction-batch'} />,
+          image: <SafeFontIcon name="safe" />,
+          icon: <SafeFontIcon name="transaction-batch" />,
           text: 'Batch',
         }
       }
 
       if (isModuleExecutionInfo(tx.executionInfo)) {
         return {
-          image: toAddress?.logoUri || <SafeFontIcon name={'transaction-contract'} />,
-          icon: <SafeFontIcon name={'transaction-contract'} />,
+          image: toAddress?.logoUri || <SafeFontIcon name="transaction-contract" />,
+          icon: <SafeFontIcon name="transaction-contract" />,
           text: toAddress?.name || 'Contract interaction',
         }
       }
 
       if (isCancellationTxInfo(tx.txInfo)) {
         return {
-          image: <SafeFontIcon name={'close'} />,
-          icon: <SafeFontIcon name={'close'} />,
+          image: <SafeFontIcon name="close" />,
+          icon: <SafeFontIcon name="close" />,
           text: 'On-chain rejection',
         }
       }
 
       return {
-        image: toAddress?.logoUri || <SafeFontIcon name={'transaction-contract'} />,
-        icon: <SafeFontIcon name={'transaction-contract'} />,
+        image: toAddress?.logoUri || <SafeFontIcon name="transaction-contract" />,
+        icon: <SafeFontIcon name="transaction-contract" />,
         text: toAddress?.name || 'Contract interaction',
       }
     }
@@ -145,14 +145,14 @@ export const getTransactionType = (tx: Transaction): TxType => {
       if (tx.safeAppInfo) {
         return {
           image: tx.safeAppInfo.logoUri || '',
-          icon: <SafeFontIcon name={'safe'} />,
+          icon: <SafeFontIcon name="safe" />,
           text: tx.safeAppInfo.name,
         }
       }
 
       return {
-        icon: <SafeFontIcon name={'transaction-contract'} />,
-        image: <SafeFontIcon name={'transaction-contract'} />,
+        icon: <SafeFontIcon name="transaction-contract" />,
+        image: <SafeFontIcon name="transaction-contract" />,
         text: 'Contract interaction',
       }
     }

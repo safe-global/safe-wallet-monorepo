@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { isAddress, JsonRpcProvider } from 'ethers'
+import type { JsonRpcProvider } from 'ethers'
+import { isAddress } from 'ethers'
 import uniq from 'lodash/uniq'
 import { useAddressBookCheck } from './address-analysis/address-book-check/useAddressBookCheck'
 import { useAddressActivity } from './address-analysis/address-activity/useAddressActivity'

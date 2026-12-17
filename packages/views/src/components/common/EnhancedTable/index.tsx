@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import React, { useState } from 'react'
+import type React from 'react'
+import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import classNames from 'classnames'
 

@@ -1,7 +1,8 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { RootState } from '.'
+import type { PayloadAction } from '@reduxjs/toolkit'
+import { createSlice } from '@reduxjs/toolkit'
+import type { RootState } from '.'
 import { selectSafeInfo } from './safesSlice'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 
 export interface DelegateInfo {
   safe: string | null

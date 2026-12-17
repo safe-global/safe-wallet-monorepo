@@ -1,11 +1,10 @@
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { ListTableItem } from '@/src/features/ConfirmTx/components/ListTable'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { ListTableItem } from '@/src/features/ConfirmTx/components/ListTable'
 import { isArrayParameter } from '@/src/utils/transaction-guards'
-import { CircleProps } from 'tamagui'
+import type { CircleProps } from 'tamagui'
 import { formatValueTemplate } from '../formatters/singleValue'
 import { formatArrayValue } from '../formatters/arrayValue'
 import { Badge } from '@/src/components/Badge'
-import React from 'react'
 
 interface formatParametersProps {
   txData?: TransactionDetails['txData']

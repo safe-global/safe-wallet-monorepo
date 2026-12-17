@@ -1,6 +1,5 @@
 import { CLASSIFICATION_MAPPING, REASON_MAPPING } from '@safe-global/utils/components/tx/security/blockaid/utils'
 import { AlertTitleStyled } from '@/src/components/Alert'
-import React from 'react'
 
 export const ResultDescription = ({
   description,

@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent, render } from '@/src/tests/test-utils'
 import { ScanErrorOverlay } from './ScanErrorOverlay'
 

@@ -1,7 +1,7 @@
-import React from 'react'
+import type React from 'react'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { formatStakingDepositItems, formatStakingValidatorItems, formatStakingWithdrawRequestItems } from './utils'
-import {
+import type {
   NativeStakingDepositTransactionInfo,
   NativeStakingValidatorsExitTransactionInfo,
   Operation,

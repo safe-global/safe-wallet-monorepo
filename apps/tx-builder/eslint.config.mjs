@@ -1,5 +1,4 @@
 import baseConfig from '../../config/eslint/base.mjs'
-import tsParser from '@typescript-eslint/parser'
 
 export default [
   {
@@ -7,8 +6,8 @@ export default [
   },
   ...baseConfig,
   {
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
-      parser: tsParser,
       ecmaVersion: 2020,
       sourceType: 'module',
       parserOptions: {
@@ -16,11 +15,6 @@ export default [
       },
     },
     rules: {
-      '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-unnecessary-type-constraint': 'warn',
-      'react/display-name': 'off',
-      'react/no-unescaped-entities': 'off',
       'no-console': ['warn', { allow: ['warn', 'error', 'info'] }],
     },
   },

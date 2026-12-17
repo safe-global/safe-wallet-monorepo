@@ -1,12 +1,6 @@
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
-import {
-  StatusGroup,
-  type AnalysisResult,
-  StatusGroupType,
-  type ContractAnalysisResults,
-  ContractDetails,
-  type FallbackHandlerAnalysisResult,
-} from '../types'
+import type { StatusGroup, StatusGroupType, ContractDetails } from '../types'
+import { type AnalysisResult, type ContractAnalysisResults, type FallbackHandlerAnalysisResult } from '../types'
 import { ContractAddressBuilder, DEFAULT_INFO } from './contract-address.builder'
 import { ContractAnalysisResultBuilder } from './contract-analysis-result.builder'
 

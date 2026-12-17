@@ -1,13 +1,13 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { View } from 'tamagui'
 import { TouchableOpacity } from 'react-native'
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
-import { ListTableItem } from '../../../ListTable'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { ListTableItem } from '../../../ListTable'
 import { Identicon } from '@/src/components/Identicon'
 import { EthAddress } from '@/src/components/EthAddress'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { useOpenExplorer } from '@/src/features/ConfirmTx/hooks/useOpenExplorer'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 
 export const useRecipientItem = (order: OrderTransactionInfo): ListTableItem[] => {
   const viewRecipientOnExplorer = useOpenExplorer(order.receiver || '')

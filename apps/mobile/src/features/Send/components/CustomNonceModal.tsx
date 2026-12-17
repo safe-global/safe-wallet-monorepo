@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { TextInput, StyleSheet, Platform, type TextInputInstance } from 'react-native'
 import { Text, useTheme } from 'tamagui'
 import { DialogModal } from './DialogModal'

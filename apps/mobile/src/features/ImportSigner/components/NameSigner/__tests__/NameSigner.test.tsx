@@ -1,4 +1,3 @@
-import React from 'react'
 import { faker } from '@faker-js/faker'
 import { render, screen, fireEvent, act, waitFor } from '@/src/tests/test-utils'
 import { NameSignerContainer } from '../NameSigner.container'

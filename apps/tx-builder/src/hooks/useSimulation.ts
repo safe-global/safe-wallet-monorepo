@@ -1,5 +1,5 @@
 import { useCallback, useState, useMemo } from 'react'
-import { TenderlySimulation } from '../lib/simulation/types'
+import type { TenderlySimulation } from '../lib/simulation/types'
 import {
   getSimulationPayload,
   getSimulation,

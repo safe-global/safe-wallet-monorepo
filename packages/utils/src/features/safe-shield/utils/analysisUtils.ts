@@ -1,4 +1,4 @@
-import { AsyncResult } from '@safe-global/utils/hooks/useAsync'
+import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import {
   type AnalysisResult,
   Severity,
