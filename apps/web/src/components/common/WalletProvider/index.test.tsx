@@ -289,18 +289,21 @@ describe('WalletProvider', () => {
       expect(result.current?.getParentSafeNonce()).toBeUndefined()
     })
 
-    it('gives the nested Safe signer the zk flag of its chain', async () => {
+    it('gives the nested Safe signer the zk flag of the Safe chain, not of the wallet chain', async () => {
       const getNestedWalletSpy = jest.spyOn(nestedSafeWalletModule, 'getNestedWallet')
-      mockUseChain.mockImplementation((chainId: string) => chainBuilder().with({ chainId, zk: true }).build())
+      mockUseChain.mockImplementation((chainId: string) =>
+        chainBuilder()
+          .with({ chainId, zk: chainId === CURRENT_CHAIN_ID })
+          .build(),
+      )
       const nestedSafeAddress = fakerChecksummedAddress()
-      mockOnboard([walletState(fakerChecksummedAddress(), CURRENT_CHAIN_ID)])
+      mockOnboard([walletState(fakerChecksummedAddress(), OTHER_CHAIN_ID)])
       mockCgwSafes([safeAt(nestedSafeAddress, CURRENT_CHAIN_ID, 2)])
 
       const { result } = renderWalletContext()
       act(() => result.current?.setSignerAddress(nestedSafeAddress))
 
       await waitFor(() => expect(result.current?.signer?.isSafe).toBe(true))
-      expect(mockUseChain).toHaveBeenCalledWith(CURRENT_CHAIN_ID)
       expect(getNestedWalletSpy.mock.lastCall?.[4].isZkChain).toBe(true)
     })
 

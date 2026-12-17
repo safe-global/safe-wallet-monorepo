@@ -45,12 +45,11 @@ describe('useMultiSendContract', () => {
 
   it('asks for the contract with the zk flag of the Safe chain', async () => {
     mockUseSafeSDK.mockReturnValue({})
-    mockUseChain.mockReturnValue({ zk: true })
+    mockUseChain.mockImplementation((chainId) => ({ zk: chainId === safe.chainId }))
 
-    renderHook(() => useMultiSendContract(safe))
+    const { result } = renderHook(() => useMultiSendContract(safe))
 
-    await waitFor(() => expect(mockGetContract).toHaveBeenCalled())
-    expect(mockUseChain).toHaveBeenCalledWith(safe.chainId)
+    await waitFor(() => expect(result.current.multiSendContractAddress).toBe(MULTI_SEND_ADDRESS))
     expect(mockGetContract).toHaveBeenCalledWith(safe.version, safe.chainId, safe.implementation?.value, true)
   })
 })

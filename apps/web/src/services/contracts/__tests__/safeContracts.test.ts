@@ -110,8 +110,7 @@ describe('safeContracts', () => {
         expected: multiSendCallOnly('1.4.1').zksync!.address,
       },
       {
-        // protocol-kit's default would be the zksync address that the chain lists first
-        name: 'a 1.4.1 Safe with an unknown master copy on zkSync without the zk flag',
+        name: 'a 1.4.1 Safe with an unknown master copy on zkSync and no zk flag (protocol-kit would take the zksync address listed first)',
         chainId: ZKSYNC,
         version: '1.4.1',
         implementation: UNKNOWN_MASTER_COPY,
@@ -119,8 +118,7 @@ describe('safeContracts', () => {
         expected: multiSendCallOnly('1.4.1').canonical!.address,
       },
       {
-        // protocol-kit has no address for a chain that safe-deployments does not list
-        name: 'a 1.4.1 Safe on a chain that safe-deployments does not list',
+        name: 'a 1.4.1 Safe on a chain that safe-deployments does not list (protocol-kit has no address there)',
         chainId: UNLISTED_CHAIN,
         version: '1.4.1',
         implementation: l2Singleton('1.4.1').canonical!.address,
@@ -144,8 +142,7 @@ describe('safeContracts', () => {
         expected: multiSendCallOnly('1.3.0').zksync!.address,
       },
       {
-        // The shared resolver gives no address, so protocol-kit's default stays
-        name: 'a 1.3.0 Safe with an unknown master copy on zkSync',
+        name: "a 1.3.0 Safe with an unknown master copy on zkSync (the resolver gives no address, so protocol-kit's default stays)",
         chainId: ZKSYNC,
         version: '1.3.0',
         implementation: UNKNOWN_MASTER_COPY,
