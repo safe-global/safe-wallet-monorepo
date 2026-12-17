@@ -47,7 +47,9 @@ const withGuardExitCleared = (safeAddress: string, configurations: PolicyConfigu
 const withMultiSendBindings = (chainId: string, configurations: PolicyConfiguration[]): PolicyConfiguration[] => {
   const policy = requirePolicy(chainId, 'MultiSendPolicy')
   const targets = getFirstSetupMultiSendCallOnlyAddresses(chainId)
-  if (targets.length === 0) throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+  if (targets.length === 0) {
+    throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+  }
 
   const policies = targets
     .map((target) => ({

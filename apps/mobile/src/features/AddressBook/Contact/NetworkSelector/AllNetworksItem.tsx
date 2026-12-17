@@ -1,4 +1,3 @@
-import React from 'react'
 import { TouchableOpacity } from 'react-native'
 import { View } from 'tamagui'
 import { AssetsCard } from '@/src/components/transactions-list/Card/AssetsCard'

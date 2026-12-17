@@ -1,8 +1,8 @@
 import { render } from '@/src/tests/test-utils'
 import { AccountCard } from './AccountCard'
 import { mockedActiveSafeInfo, mockedChains } from '@/src/store/constants'
-import { Address } from '@/src/types/address'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Address } from '@/src/types/address'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { ellipsis } from '@/src/utils/formatters'
 
 describe('AccountCard', () => {

@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { render, screen } from '@/src/tests/test-utils'
 import { PositionsContainer } from './Positions.container'
 import { server } from '@/src/tests/server'

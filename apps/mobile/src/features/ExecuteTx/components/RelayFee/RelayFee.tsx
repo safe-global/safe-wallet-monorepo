@@ -1,6 +1,6 @@
 import { GradientText } from '@/src/components/GradientText'
 import { SafeSkeleton } from '@/src/components/SafeSkeleton'
-import { RelaysRemaining } from '@safe-global/store/gateway/AUTO_GENERATED/relay'
+import type { RelaysRemaining } from '@safe-global/store/gateway/AUTO_GENERATED/relay'
 
 import { getTokenValue, Text, View } from 'tamagui'
 import { CanNotEstimate } from '../CanNotEstimate'

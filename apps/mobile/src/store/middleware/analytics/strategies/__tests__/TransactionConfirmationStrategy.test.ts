@@ -5,7 +5,7 @@ import { ANALYTICS_LABELS } from '@/src/services/analytics/constants'
 import { EventType } from '@/src/services/analytics/types'
 import type { RootState } from '@/src/store'
 import type { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
-import { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
+import type { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
 
 jest.mock('@/src/services/analytics', () => ({
   trackEvent: jest.fn(),

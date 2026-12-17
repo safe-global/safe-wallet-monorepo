@@ -1,7 +1,6 @@
-import React from 'react'
 import { TouchableOpacity } from 'react-native'
 import { View } from 'tamagui'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { AssetsCard } from '@/src/components/transactions-list/Card/AssetsCard'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 

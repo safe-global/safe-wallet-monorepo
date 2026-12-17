@@ -1,5 +1,4 @@
-import { Severity } from '@safe-global/utils/features/safe-shield/types'
-import React from 'react'
+import type { Severity } from '@safe-global/utils/features/safe-shield/types'
 import { Text, Theme, View } from 'tamagui'
 import { safeShieldIcons } from '../../theme'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
@@ -15,7 +14,7 @@ export function AnalysisLabel({ label, severity, highlighted }: AnalysisLabelPro
 
   return (
     <Theme name={`safeShieldAnalysisStatus_${severity}`}>
-      <View flexDirection="row" alignItems="center" gap={'$3'}>
+      <View flexDirection="row" alignItems="center" gap="$3">
         <SafeFontIcon
           testID={`${iconName}-icon`}
           name={iconName}

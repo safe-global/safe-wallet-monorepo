@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor, waitForElementToBeRemoved, act } from '@/src/tests/test-utils'
 import { PendingTxContainer } from './PendingTx.container'
 import { server } from '@/src/tests/server'
@@ -6,8 +5,9 @@ import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/src/config/constants'
 import { faker } from '@faker-js/faker'
 import { keyExtractor } from './utils'
-import { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { PendingTransactionItems, TransactionListItemType } from '@safe-global/store/gateway/types'
+import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { PendingTransactionItems } from '@safe-global/store/gateway/types'
+import { TransactionListItemType } from '@safe-global/store/gateway/types'
 
 // Create a mutable object for the mock
 const mockSafeState = {

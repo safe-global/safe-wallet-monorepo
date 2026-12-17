@@ -1,8 +1,10 @@
-import React, { useRef } from 'react'
+import type React from 'react'
+import { useRef } from 'react'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectAllChains, selectActiveChain } from '@/src/store/chains'
 import { cgwChainsToReownNetworks } from '@/src/features/WalletConnect/Signer/utils/chains'
-import { AppKitInstance, createAppKitInstance } from '@/src/features/WalletConnect/Signer/appKit'
+import type { AppKitInstance } from '@/src/features/WalletConnect/Signer/appKit'
+import { createAppKitInstance } from '@/src/features/WalletConnect/Signer/appKit'
 import { WalletConnectProvider } from '@/src/features/WalletConnect/Signer/context/WalletConnectContext'
 import Logger from '@/src/utils/logger'
 

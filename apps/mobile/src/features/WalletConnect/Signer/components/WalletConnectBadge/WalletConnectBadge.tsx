@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Image } from 'expo-image'
 import { BadgeWrapper } from '@/src/components/BadgeWrapper'
 import { Badge } from '@/src/components/Badge'

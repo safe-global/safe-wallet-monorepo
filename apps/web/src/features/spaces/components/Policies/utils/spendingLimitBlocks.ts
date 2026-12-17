@@ -24,7 +24,9 @@ export const getAllowlistBlock = (
   allowlist: AllowlistPolicy | undefined,
 ): SpendingLimitAllowlistBlock | undefined => {
   // Without the guard in the module slot, a spender's transfer never reaches the allowlist.
-  if (!allowlist?.spendingLimitsCovered) return undefined
+  if (!allowlist?.spendingLimitsCovered) {
+    return undefined
+  }
 
   const tokens = uniqBy(
     spendingLimit.data.spenders.flatMap(({ allowances }) => allowances.map(({ token }) => token)),
@@ -33,7 +35,9 @@ export const getAllowlistBlock = (
   const blocked = tokens.filter(
     ({ address }) => !allowlist.data.entries.some(({ token }) => sameAddress(token.address, address)),
   )
-  if (blocked.length === 0) return undefined
+  if (blocked.length === 0) {
+    return undefined
+  }
 
   return { allowlistId: allowlist.id, tokens: blocked, blocksAll: blocked.length === tokens.length }
 }
@@ -41,7 +45,9 @@ export const getAllowlistBlock = (
 /** Each enforced spending limit with the tokens that the allowlist in force on its Safe blocks. */
 export const withAllowlistBlocks = (policies: Policy[]): Policy[] =>
   policies.map((policy) => {
-    if (!isSpendingLimitPolicy(policy) || policy.status !== 'active' || !policy.enabled) return policy
+    if (!isSpendingLimitPolicy(policy) || policy.status !== 'active' || !policy.enabled) {
+      return policy
+    }
 
     const allowlistBlock = getAllowlistBlock(policy, findAllowlistInForce(policies, policy.safe))
     return allowlistBlock ? { ...policy, allowlistBlock } : policy

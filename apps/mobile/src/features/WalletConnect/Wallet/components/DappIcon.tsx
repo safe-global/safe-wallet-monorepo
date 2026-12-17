@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
+import type React from 'react'
+import { useState } from 'react'
 import { Image } from 'expo-image'
 import { SvgUri } from 'react-native-svg'
 import { View, YStack } from 'tamagui'
 import { Badge } from '@/src/components/Badge'
-import { BadgeThemeTypes } from '@/src/components/Badge/Badge'
+import type { BadgeThemeTypes } from '@/src/components/Badge/Badge'
 
 type Props = {
   url?: string

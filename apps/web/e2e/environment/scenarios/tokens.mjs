@@ -13,7 +13,9 @@ const runDjango = (env, lines, input) =>
 
 /** Stores token metadata as the hosted service curates it, before the indexer reads it from the chain. */
 export async function registerTokens(env, tokens) {
-  if (!tokens.every(({ address }) => isAddress(address))) throw new Error('Token registration requires valid addresses')
+  if (!tokens.every(({ address }) => isAddress(address))) {
+    throw new Error('Token registration requires valid addresses')
+  }
   await runDjango(
     env,
     [
@@ -36,7 +38,9 @@ export async function registerTokens(env, tokens) {
 }
 
 export async function trustTokens(env, addresses) {
-  if (!addresses.every(isAddress)) throw new Error('Token registration requires valid addresses')
+  if (!addresses.every(isAddress)) {
+    throw new Error('Token registration requires valid addresses')
+  }
   await runDjango(
     env,
     [

@@ -38,7 +38,9 @@ const tryHash = (hash: () => string): string | undefined => {
 const EMPTY_CALL: CallFields = { to: '', value: '0', data: '0x', operation: 0 }
 
 const getCallFields = (txData: TransactionDetails['txData']): CallFields => {
-  if (!txData) return EMPTY_CALL
+  if (!txData) {
+    return EMPTY_CALL
+  }
   return {
     to: txData.to.value ?? EMPTY_CALL.to,
     value: txData.value ?? EMPTY_CALL.value,

@@ -14,7 +14,9 @@ export const mapImmediateGuardPolicies = (
   // The reject rule shares the native transfer's empty selector, but the Safe is not its own recipient
   const configurations = dto.configurations.filter((configuration) => !isRejectAccess(configuration, dto.safe.address))
   const data = toAllowlistData(configurations, nativeToken)
-  if (data.entries.length === 0) return undefined
+  if (data.entries.length === 0) {
+    return undefined
+  }
 
   return {
     id: `${dto.safe.chainId}:${dto.safe.address}:${dto.transaction.safeTxHash}`,

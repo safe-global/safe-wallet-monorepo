@@ -8,7 +8,9 @@ export const usePollAfterTx = (events: TxEvent[], enabled: boolean): boolean => 
   const [isPolling, setIsPolling] = useState(false)
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled) {
+      return
+    }
     let timeout: ReturnType<typeof setTimeout> | undefined
 
     const unsubscribes = events.map((event) =>

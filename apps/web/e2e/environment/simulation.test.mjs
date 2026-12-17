@@ -45,7 +45,9 @@ async function listen(server, t) {
 function fakeRpc(reply, calls = []) {
   return createServer(async (request, response) => {
     const chunks = []
-    for await (const chunk of request) chunks.push(chunk)
+    for await (const chunk of request) {
+      chunks.push(chunk)
+    }
     const body = JSON.parse(Buffer.concat(chunks).toString())
     calls.push(body)
     response.setHeader('Content-Type', 'application/json')

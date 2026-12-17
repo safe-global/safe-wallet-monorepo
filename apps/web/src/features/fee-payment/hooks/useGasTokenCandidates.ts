@@ -38,7 +38,9 @@ const isNativeBalance = ({ tokenInfo }: Balance): boolean =>
 
 const nativeFirstThenByFiat = (a: Balance, z: Balance): number => {
   const aNative = isNativeBalance(a)
-  if (aNative !== isNativeBalance(z)) return aNative ? -1 : 1
+  if (aNative !== isNativeBalance(z)) {
+    return aNative ? -1 : 1
+  }
   return parseFiatBalance(z.fiatBalance) - parseFiatBalance(a.fiatBalance)
 }
 
@@ -53,7 +55,9 @@ export const useGasTokenCandidates = (tx: FeePreviewTx | undefined): GasTokenCan
   )
 
   const candidates = useMemo<GasTokenCandidate[]>(() => {
-    if (!tx || !balances?.items || !chain?.chainId || safe.threshold <= 0) return []
+    if (!tx || !balances?.items || !chain?.chainId || safe.threshold <= 0) {
+      return []
+    }
 
     const canPayGas = (balance: Balance) =>
       isNativeBalance(balance) ||

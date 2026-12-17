@@ -253,17 +253,25 @@ const rpcHandler = (moduleGuard: string, txGuard = ZERO_ADDRESS) =>
       [GUARD_STORAGE_SLOT]: txGuard,
     }
     const respond = ({ id, method, params }: RpcRequest) => {
-      if (method === 'eth_chainId') return { jsonrpc: '2.0', id, result: `0x${Number(CHAIN_ID).toString(16)}` }
+      if (method === 'eth_chainId') {
+        return { jsonrpc: '2.0', id, result: `0x${Number(CHAIN_ID).toString(16)}` }
+      }
       if (method === 'eth_getStorageAt') {
         const guard = guardBySlot[String(params?.[1]).toLowerCase()] ?? ZERO_ADDRESS
         return { jsonrpc: '2.0', id, result: `0x${guard.slice(2).padStart(64, '0')}` }
       }
-      if (method === 'eth_blockNumber') return { jsonrpc: '2.0', id, result: '0x1' }
-      if (method === 'eth_getCode') return { jsonrpc: '2.0', id, result: '0x6080' }
+      if (method === 'eth_blockNumber') {
+        return { jsonrpc: '2.0', id, result: '0x1' }
+      }
+      if (method === 'eth_getCode') {
+        return { jsonrpc: '2.0', id, result: '0x6080' }
+      }
       if (method === 'eth_call') {
         const selector = String((params?.[0] as { data?: string })?.data).slice(0, 10)
         const result = CALL_RESULTS[selector]
-        if (result) return { jsonrpc: '2.0', id, result }
+        if (result) {
+          return { jsonrpc: '2.0', id, result }
+        }
       }
       return { jsonrpc: '2.0', id, result: null }
     }
@@ -372,7 +380,9 @@ const pickRecipients = async (canvasElement: HTMLElement, cardIndex: number, nam
 
 /** Adds a card, then picks its token and its recipients. */
 const addTokenCard = async (canvasElement: HTMLElement, cardIndex: number, symbol: string, names: string[]) => {
-  if (cardIndex > 0) await userEvent.click(within(canvasElement).getByRole('button', { name: 'Add token' }))
+  if (cardIndex > 0) {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Add token' }))
+  }
   await pickToken(canvasElement, cardIndex, symbol)
   await pickRecipients(canvasElement, cardIndex, names)
 }

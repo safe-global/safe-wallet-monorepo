@@ -11,8 +11,12 @@ const QueueTxDrawerHost = ({ spaceId }: { spaceId: string }): ReactElement | nul
 
   // Mounted from the first opening on, so it can slide out when closed
   const [opened, setOpened] = useState(!!txId)
-  if (txId && !opened) setOpened(true)
-  if (!opened) return null
+  if (txId && !opened) {
+    setOpened(true)
+  }
+  if (!opened) {
+    return null
+  }
 
   return <SpaceQueueTxDrawer spaceId={spaceId} txId={txId} openTx={openTx} closeTx={closeTx} />
 }

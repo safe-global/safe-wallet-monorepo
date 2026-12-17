@@ -20,7 +20,9 @@ export const useIsRequestRootMismatch = (
   const txData = currentData?.txData
 
   return useMemo(() => {
-    if (!isRequest || !configurations || !txData) return false
+    if (!isRequest || !configurations || !txData) {
+      return false
+    }
 
     const calls = toTransactionCalls(chainId, toMetaTransactionData(txData))
     return isRequestedRootMismatch(chainId, calls, configurations)

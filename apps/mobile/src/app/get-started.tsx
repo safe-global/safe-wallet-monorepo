@@ -1,4 +1,3 @@
-import React from 'react'
 import { GetStarted } from '@/src/features/GetStarted'
 
 function getStartedScreen() {

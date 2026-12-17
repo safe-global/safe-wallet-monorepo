@@ -36,7 +36,9 @@ export const toAllowlistTokens = (
 ): AllowlistToken[] =>
   addresses.map((address) => {
     const option = findTokenOption(options, address)
-    if (option) return { address, symbol: tokenOptionLabel(option), logoUri: option.logoUri }
+    if (option) {
+      return { address, symbol: tokenOptionLabel(option), logoUri: option.logoUri }
+    }
     const knownToken = known.find((token) => sameAddress(token.address, address))
     return { address, symbol: knownToken?.symbol ?? shortenAddress(address), logoUri: knownToken?.logoUri }
   })
@@ -66,7 +68,9 @@ export const toAllowlistRuleDisplays = (
 
   const current = rules.map(({ tokenAddress, recipients }): AllowlistRuleDisplay => {
     const shown = recipients.map(toRecipient)
-    if (!baseline) return { token: toToken(tokenAddress), recipients: shown }
+    if (!baseline) {
+      return { token: toToken(tokenAddress), recipients: shown }
+    }
 
     const live = findLive(tokenAddress)
     return {

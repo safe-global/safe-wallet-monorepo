@@ -92,7 +92,9 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
       toToken: (address) => toAllowlistTokens([address], tokenOptions, knownTokens)[0],
       toRecipient: (address) => {
         const picked = recipients.find((recipient) => sameAddress(recipient.address, address))
-        if (picked) return picked
+        if (picked) {
+          return picked
+        }
         const name = chainId ? resolveName(address, chainId) : ''
         return { address, name: name || undefined, isInAddressBook: Boolean(name) }
       },
@@ -100,7 +102,9 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
   }, [rules, baselineRules, tokenOptions, pickedTokens, liveTokens, recipients, chainId, resolveName])
 
   const otherSigners = useMemo(() => {
-    if (!chainId) return ''
+    if (!chainId) {
+      return ''
+    }
     const names = safe.owners
       .filter(({ value }) => !wallet || !sameAddress(value, wallet.address))
       .map(({ value }) => spenderDisplayName({ address: value, name: resolveName(value, chainId) }))

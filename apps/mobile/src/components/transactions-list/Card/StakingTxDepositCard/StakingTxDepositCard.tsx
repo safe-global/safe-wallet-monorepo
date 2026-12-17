@@ -2,7 +2,7 @@ import type { NativeStakingDepositTransactionInfo } from '@safe-global/store/gat
 import { TokenAmount } from '@/src/components/TokenAmount'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { TokenIcon } from '@/src/components/TokenIcon'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 
 export const StakingTxDepositCard = ({
   info,
@@ -12,9 +12,9 @@ export const StakingTxDepositCard = ({
 } & Partial<SafeListItemProps>) => {
   return (
     <SafeListItem
-      label={`Deposit`}
+      label="Deposit"
       icon="transaction-stake"
-      type={'Stake'}
+      type="Stake"
       rightNode={
         <TokenAmount value={info.value} tokenSymbol={info.tokenInfo.symbol} decimals={info.tokenInfo.decimals} />
       }

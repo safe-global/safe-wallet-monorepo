@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { fireEvent } from '@testing-library/react-native'
 import { render } from '@/src/tests/test-utils'
 import { DisconnectConfirmModal } from '../DisconnectConfirmModal'

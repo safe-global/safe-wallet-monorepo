@@ -1,5 +1,6 @@
-import { AppDispatch, RootState } from '.'
-import { addSigner, Signer } from './signersSlice'
+import type { AppDispatch, RootState } from '.'
+import type { Signer } from './signersSlice'
+import { addSigner } from './signersSlice'
 import { setActiveSigner } from './activeSignerSlice'
 import { addContact } from './addressBookSlice'
 import { selectAllSafes } from './safesSlice'

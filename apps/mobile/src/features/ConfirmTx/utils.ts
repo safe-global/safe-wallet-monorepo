@@ -1,5 +1,5 @@
-import { SignerInfo } from '@/src/types/address'
-import { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SignerInfo } from '@/src/types/address'
+import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 export const extractAppSigners = (
   signers: Record<string, SignerInfo>,

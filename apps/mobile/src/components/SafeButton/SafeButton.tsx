@@ -151,7 +151,8 @@ export const SafeButton = React.forwardRef<React.ElementRef<typeof BaseButton>, 
     const buttonText = loading && loadingText ? loadingText : children
     const buttonIcon = loading ? <Loader size={16} thickness={1} /> : icon
     const isDisabled = loading || disabled
-    const resolvedTextColor = textColorOverride ?? useTextColor({ ...props, disabled: isDisabled })
+    const defaultTextColor = useTextColor({ ...props, disabled: isDisabled })
+    const resolvedTextColor = textColorOverride ?? defaultTextColor
 
     // Strip type variants when disabled so disabled bg takes effect
     const frameProps = isDisabled

@@ -36,7 +36,9 @@ export const tokenValue = (
 })
 
 const parseValue = (value: string | null | undefined): bigint | undefined => {
-  if (!value) return undefined
+  if (!value) {
+    return undefined
+  }
   try {
     return BigInt(value)
   } catch {
@@ -50,13 +52,17 @@ export const isZeroValue = (value: string | null | undefined): boolean => parseV
 /** A native value as a row shows it: "0 ETH" only for a real zero, unavailable when the amount or currency is unknown */
 export const nativeValue = (value: string | null | undefined, native?: NativeCurrency): QueueTxValue => {
   const amount = parseValue(value)
-  if (!native || amount === undefined) return UNAVAILABLE
+  if (!native || amount === undefined) {
+    return UNAVAILABLE
+  }
   return text(`${formatVisualAmount(amount, native.decimals)} ${native.symbol}`)
 }
 
 /** A native value, or undefined when it is zero or the chain's currency is unknown */
 export const formatNativeValue = (value: string | null | undefined, native?: NativeCurrency): string | undefined => {
   const amount = parseValue(value)
-  if (!native || !amount) return undefined
+  if (!native || !amount) {
+    return undefined
+  }
   return `${formatVisualAmount(amount, native.decimals)} ${native.symbol}`
 }

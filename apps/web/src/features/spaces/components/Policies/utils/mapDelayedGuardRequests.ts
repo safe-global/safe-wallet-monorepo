@@ -70,7 +70,9 @@ export const mapDelayedGuardRequest = (
   dto: PendingDelayedGuardPoliciesDto,
   { operation, nativeToken }: MapOptions,
 ): ActiveAllowlistPolicy | QueuedAllowlistPolicy | undefined => {
-  if (!dto.guard || !dto.configurations) return undefined
+  if (!dto.guard || !dto.configurations) {
+    return undefined
+  }
 
   const base = {
     id: `${dto.safe.chainId}:${dto.safe.address}:${dto.root}`,
@@ -86,7 +88,9 @@ export const mapDelayedGuardRequest = (
   switch (dto.status) {
     case 'pending-application':
     case 'expired':
-      if (dto.readyAt === null) return undefined
+      if (dto.readyAt === null) {
+        return undefined
+      }
       return {
         ...base,
         status: 'active',
@@ -102,7 +106,9 @@ export const mapDelayedGuardRequest = (
     case 'configuration-in-signing':
     case 'application-in-signing':
     case 'application-ready':
-      if (!dto.transaction) return undefined
+      if (!dto.transaction) {
+        return undefined
+      }
       return {
         ...base,
         status: 'pending',
@@ -175,7 +181,9 @@ export const mergeDelayedGuardRequests = (
     )
     // An applied removal left no rule in force to change.
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
-    if (live && changeRows.has(live.id)) continue
+    if (live && changeRows.has(live.id)) {
+      continue
+    }
 
     const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
     const nativeToken = resolveNativeToken(dto.safe.chainId)
@@ -183,7 +191,9 @@ export const mergeDelayedGuardRequests = (
       operation: isRemoval ? 'remove' : live ? 'update' : 'create',
       nativeToken,
     })
-    if (!row) continue
+    if (!row) {
+      continue
+    }
 
     let data = row.data
     if (live && dto.configurations) {
@@ -201,7 +211,9 @@ export const mergeDelayedGuardRequests = (
       added.push(shown)
     }
     const request = getApplyAllowlistRequest(dto)
-    if (request) applyRequests.set(shown.id, request)
+    if (request) {
+      applyRequests.set(shown.id, request)
+    }
   }
 
   return {

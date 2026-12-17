@@ -1,5 +1,6 @@
 import { Severity } from '@safe-global/utils/features/safe-shield/types'
-import { SafeShieldSeverityType, safeShieldIcons } from '../../theme'
+import type { SafeShieldSeverityType } from '../../theme'
+import { safeShieldIcons } from '../../theme'
 
 const titles: Record<SafeShieldSeverityType, string> = {
   [`safeShield_${Severity.OK}`]: 'Checks passed',

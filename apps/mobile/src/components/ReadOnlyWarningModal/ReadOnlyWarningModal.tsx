@@ -1,4 +1,5 @@
-import React, { useCallback, useRef } from 'react'
+import type React from 'react'
+import { useCallback, useRef } from 'react'
 import { BottomSheetScrollView, BottomSheetModal, TouchableOpacity } from '@gorhom/bottom-sheet'
 import { getVariable, Text, View, useTheme, H4, YStack, XStack } from 'tamagui'
 import { BackdropComponent, BackgroundComponent } from '@/src/components/Dropdown/sheetComponents'

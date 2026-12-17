@@ -1,5 +1,6 @@
-import React, { forwardRef, useCallback, useState } from 'react'
-import { Pressable, Platform, NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
+import { forwardRef, useCallback, useState } from 'react'
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
+import { Pressable, Platform } from 'react-native'
 import { BottomSheetFooter, BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import type { BottomSheetFooterProps } from '@gorhom/bottom-sheet'
 import { Loader } from '@/src/components/Loader'

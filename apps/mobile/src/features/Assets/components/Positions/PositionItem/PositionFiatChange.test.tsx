@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen } from '@/src/tests/test-utils'
 import { PositionFiatChange } from './PositionFiatChange'
 

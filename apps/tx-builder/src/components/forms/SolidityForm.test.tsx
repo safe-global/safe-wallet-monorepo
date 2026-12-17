@@ -1,7 +1,7 @@
 import { screen, waitFor, act, getByText, fireEvent } from '@testing-library/react'
 
 import { render } from '../../test-utils'
-import { ContractInterface } from '../../typings/models'
+import type { ContractInterface } from '../../typings/models'
 import SolidityForm, {
   CONTRACT_METHOD_INDEX_FIELD_NAME,
   NATIVE_VALUE_FORMAT_HINT,
@@ -50,13 +50,13 @@ describe('<SolidityForm>', () => {
   it('Renders SolidityForm component', async () => {
     render(
       <SolidityForm
-        id={'test-form'}
+        id="test-form"
         onSubmit={jest.fn()}
         getAddressFromDomain={jest.fn()}
         initialValues={initialValues}
         contract={testContract}
-        nativeCurrencySymbol={'ETH'}
-        networkPrefix={'rin'}
+        nativeCurrencySymbol="ETH"
+        networkPrefix="rin"
         showHexEncodedData={false}
       >
         <button type="submit">submit</button>
@@ -71,13 +71,13 @@ describe('<SolidityForm>', () => {
   it('Show correct field contract params', async () => {
     render(
       <SolidityForm
-        id={'test-form'}
+        id="test-form"
         onSubmit={jest.fn()}
         getAddressFromDomain={jest.fn()}
         initialValues={initialValues}
         contract={testContract}
-        nativeCurrencySymbol={'ETH'}
-        networkPrefix={'rin'}
+        nativeCurrencySymbol="ETH"
+        networkPrefix="rin"
         showHexEncodedData={false}
       >
         <button type="submit">submit</button>
@@ -109,13 +109,13 @@ describe('<SolidityForm>', () => {
 
     render(
       <SolidityForm
-        id={'test-form'}
+        id="test-form"
         onSubmit={onSubmit}
         getAddressFromDomain={jest.fn()}
         initialValues={initialValues}
         contract={testContract}
-        nativeCurrencySymbol={'ETH'}
-        networkPrefix={'rin'}
+        nativeCurrencySymbol="ETH"
+        networkPrefix="rin"
         showHexEncodedData={false}
       >
         <button type="submit">submit</button>
@@ -151,13 +151,13 @@ describe('<SolidityForm>', () => {
   xit('Avoid collisions between parameters with the same name and different types when changing contract methods', async () => {
     render(
       <SolidityForm
-        id={'test-form'}
+        id="test-form"
         onSubmit={jest.fn()}
         getAddressFromDomain={jest.fn()}
         initialValues={initialValues}
         contract={testContract}
-        nativeCurrencySymbol={'ETH'}
-        networkPrefix={'rin'}
+        nativeCurrencySymbol="ETH"
+        networkPrefix="rin"
         showHexEncodedData={false}
       >
         <button type="submit">submit</button>
@@ -223,13 +223,13 @@ describe('<SolidityForm>', () => {
     const renderForm = (nativeCurrencySymbol: string | undefined = 'ETH') =>
       render(
         <SolidityForm
-          id={'test-form'}
+          id="test-form"
           onSubmit={jest.fn()}
           getAddressFromDomain={jest.fn()}
           initialValues={initialValues}
           contract={null}
           nativeCurrencySymbol={nativeCurrencySymbol}
-          networkPrefix={'rin'}
+          networkPrefix="rin"
           showHexEncodedData={false}
         >
           <button type="submit">submit</button>

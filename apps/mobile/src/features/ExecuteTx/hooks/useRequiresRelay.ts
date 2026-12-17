@@ -1,5 +1,5 @@
 import { useAppSelector } from '@/src/store/hooks'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import {

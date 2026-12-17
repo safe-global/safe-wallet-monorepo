@@ -1,4 +1,4 @@
-import { Operation, TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Operation, TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { formatParameters } from './formatParameters'
 
 // Mock dependencies with minimal implementation

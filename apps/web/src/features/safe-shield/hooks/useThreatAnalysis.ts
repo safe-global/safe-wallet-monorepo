@@ -116,7 +116,9 @@ export function useThreatAnalysis(
 
   const threatWithLocalChecks = useMemo((): AsyncResult<ThreatAnalysisResults> => {
     const localFindings = [untrustedGasRefund, swapWithOtherActions].filter((finding) => finding !== undefined)
-    if (localFindings.length === 0) return combinedThreatAnalysis
+    if (localFindings.length === 0) {
+      return combinedThreatAnalysis
+    }
     const [result, error, loading] = combinedThreatAnalysis
     return [{ ...result, THREAT: [...localFindings, ...(result?.THREAT ?? [])] }, error, loading]
   }, [combinedThreatAnalysis, swapWithOtherActions, untrustedGasRefund])

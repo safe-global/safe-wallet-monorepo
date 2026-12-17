@@ -1,4 +1,3 @@
-import React from 'react'
 import { ImportAccountFormContainer } from '@/src/features/ImportReadOnly'
 import { View } from 'tamagui'
 

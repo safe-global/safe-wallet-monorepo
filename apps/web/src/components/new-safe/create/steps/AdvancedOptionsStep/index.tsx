@@ -73,7 +73,9 @@ const AdvancedOptionsStep = ({ onSubmit, onBack, data, setStep }: StepRenderProp
   )
 
   const [predictedSafeAddress] = useAsync(async () => {
-    if (!provider || !newSafeProps) return
+    if (!provider || !newSafeProps) {
+      return
+    }
 
     const replayedSafeWithNonce = { ...newSafeProps, saltNonce: selectedSaltNonce.toString() }
 
@@ -177,7 +179,7 @@ const AdvancedOptionsStep = ({ onSubmit, onBack, data, setStep }: StepRenderProp
               error={Boolean(formState.errors[AdvancedOptionsFields.saltNonce]) || Boolean(isDeployed)}
               helperText={
                 formState.errors[AdvancedOptionsFields.saltNonce]?.message ||
-                (Boolean(isDeployed) ? 'The Safe is already deployed. Use a different salt nonce.' : undefined)
+                (isDeployed ? 'The Safe is already deployed. Use a different salt nonce.' : undefined)
               }
             />
 
@@ -220,9 +222,7 @@ const AdvancedOptionsStep = ({ onSubmit, onBack, data, setStep }: StepRenderProp
                       aria-invalid={isInvalid || undefined}
                       error={
                         fieldState.error?.message ||
-                        (Boolean(isDeployed)
-                          ? 'The Safe is already deployed. Use a different payment receiver.'
-                          : undefined)
+                        (isDeployed ? 'The Safe is already deployed. Use a different payment receiver.' : undefined)
                       }
                     />
                   </Field>
