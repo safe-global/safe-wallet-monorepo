@@ -16,9 +16,24 @@ import {
 import { initSafeSDK } from '../safeCoreSDK'
 import { isValidSafeVersion } from '@safe-global/utils/services/contracts/utils'
 import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deploymentAddresses'
+import {
+  getL2MasterCopyVersionByCodeHash,
+  isL2MasterCopyCodeHash,
+} from '@safe-global/utils/services/contracts/deployments'
 import { faker } from '@faker-js/faker'
 
 const NON_SAFE_BYTECODE = '0x6080'
+
+// The code-hash lookups keep their real behaviour unless a test fakes the bytecode of a custom L2 master copy
+jest.mock('@safe-global/utils/services/contracts/deployments', () => {
+  const actual = jest.requireActual('@safe-global/utils/services/contracts/deployments')
+  return {
+    __esModule: true,
+    ...actual,
+    isL2MasterCopyCodeHash: jest.fn(actual.isL2MasterCopyCodeHash),
+    getL2MasterCopyVersionByCodeHash: jest.fn(actual.getL2MasterCopyVersionByCodeHash),
+  }
+})
 
 jest.mock('@/services/contracts/safeContracts', () => {
   return {
@@ -93,6 +108,7 @@ describe('safeCoreSDK', () => {
   describe('initSafeSDK', () => {
     const MAINNET_MASTER_COPY = '0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552' // L1
     const POLYGON_MASTER_COPY = '0x3E5c63644E683549055b9Be8653de26E0B4CD36E' // L2
+    const MULTI_SEND_CALL_ONLY_130 = getMultiSendCallOnlyDeployments({ version: '1.3.0' })!.deployments
 
     ;(getSafeProxyFactoryContract as jest.Mock).mockImplementation(async () => {
       return await Promise.resolve({
@@ -164,6 +180,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: true,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130.canonical!.address } },
         })
       })
 
@@ -187,6 +204,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: false,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130.canonical!.address } },
         })
       })
 
@@ -210,6 +228,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: true,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130.canonical!.address } },
         })
       })
 
@@ -233,6 +252,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: true,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130.eip155!.address } },
         })
       })
     })
@@ -345,6 +365,61 @@ describe('safeCoreSDK', () => {
           expect(await getSdkMultiSendCallOnlyAddress(chainId, version)).toBe(expected)
         },
       )
+
+      it('batches a 1.4.1 Safe with the canonical master copy on zkSync through the canonical address without chain flags', async () => {
+        const chainId = '324'
+        const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
+        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+
+        // A nested Safe gets no isL2Chain or isZkChain
+        await initSafeSDK({
+          provider: mockProvider,
+          chainId,
+          address: toBeHex('0x1', 20),
+          version: '1.4.1',
+          implementation: l2Singleton('1.4.1').canonical!.address,
+          implementationVersionState: ImplementationVersionState.UP_TO_DATE,
+        })
+
+        expect(await getSdkMultiSendCallOnlyAddress(chainId, '1.4.1')).toBe(
+          multiSendCallOnly('1.4.1').canonical!.address,
+        )
+      })
+
+      describe('with a custom L2 master copy recognized by its bytecode', () => {
+        const initWithCustomMasterCopy = async (chainId: string) => {
+          const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
+          mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+          mockProvider.getCode = jest.fn().mockResolvedValue(NON_SAFE_BYTECODE)
+          jest.mocked(isL2MasterCopyCodeHash).mockReturnValueOnce(true)
+          jest.mocked(getL2MasterCopyVersionByCodeHash).mockReturnValueOnce('1.3.0+L2')
+
+          await initSafeSDK({
+            provider: mockProvider,
+            chainId,
+            address: toBeHex('0x1', 20),
+            version: '1.3.0',
+            implementation: faker.finance.ethereumAddress(),
+            implementationVersionState: ImplementationVersionState.UNKNOWN,
+            isL2Chain: true,
+            isZkChain: false,
+          })
+        }
+
+        it('batches through the MultiSendCallOnly that the chain lists first', async () => {
+          await initWithCustomMasterCopy('10')
+
+          expect(await getSdkMultiSendCallOnlyAddress('10', '1.3.0')).toBe(multiSendCallOnly('1.3.0').eip155!.address)
+        })
+
+        it('keeps the canonical MultiSendCallOnly on a chain that safe-deployments does not list', async () => {
+          await initWithCustomMasterCopy('99999999')
+
+          expect(await getSdkMultiSendCallOnlyAddress('99999999', '1.3.0')).toBe(
+            multiSendCallOnly('1.3.0').canonical!.address,
+          )
+        })
+      })
     })
 
     describe('Unsupported contracts', () => {
@@ -390,6 +465,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: true,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130.canonical!.address } },
         })
       })
 

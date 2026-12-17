@@ -57,16 +57,9 @@ export const initSafeSDK = async ({
       isL1: !isL2Chain,
     })
     const resolved = resolveChainAgnosticContractAddresses(chainId, safeVersion, !isL1, deploymentType)
-    // Transaction Builder simulates batches with the same resolver
-    const multiSendCallOnlyAddress = resolveMultiSendCallOnlyAddress({
-      chainId,
-      version: safeVersion,
-      implementation,
-      isZkChain,
-    })
 
     if (resolved) {
-      contractNetworks = { [chainId]: { ...resolved, ...(multiSendCallOnlyAddress && { multiSendCallOnlyAddress }) } }
+      contractNetworks = { [chainId]: resolved }
       isL1SafeSingleton = isL1
     }
   }
@@ -138,28 +131,33 @@ export const initSafeSDK = async ({
   }
 
   // zkSync Safes using a canonical (EVM bytecode) master copy cannot delegatecall
-  // the zksync-specific (EraVM) MultiSend/MultiSendCallOnly, so force the canonical
-  // aux-contract addresses. Only runs for versions below the chain-agnostic threshold
-  // (<1.4.1); for >=1.4.1 the chain-agnostic resolver already picks the correct flavour
-  // from the master copy, and a second writer on the same fields would only risk drift.
-  // For any other Safe below 1.4.1, protocol-kit's default MultiSendCallOnly is the address that
-  // resolveMultiSendCallOnlyAddress returns, so Transaction Builder simulates the same batch.
+  // the zksync-specific (EraVM) MultiSend, so force the canonical MultiSend.
+  // Only runs for versions below the chain-agnostic threshold (<1.4.1); for >=1.4.1
+  // the chain-agnostic resolver already picks the correct flavour from the master copy.
   if (!isChainAgnosticVersion(safeVersion) && isCanonicalDeployment(implementation, chainId, safeVersion)) {
-    const multiSendCallOnlyAddress = resolveMultiSendCallOnlyAddress({
-      chainId,
-      version: safeVersion,
-      implementation,
-      isZkChain,
-    })
     const canonicalMultiSend = getCanonicalMultiSendAddress(safeVersion)
 
+    if (canonicalMultiSend) {
+      contractNetworks = {
+        ...contractNetworks,
+        [chainId]: { ...contractNetworks?.[chainId], multiSendAddress: canonicalMultiSend },
+      }
+    }
+  }
+
+  // One resolver picks the MultiSendCallOnly for every Safe, and Transaction Builder simulates
+  // batches with it. It finds no address for a Safe below 1.4.1 on a chain that safe-deployments
+  // does not list; the address chosen above (or protocol-kit's default) stays then.
+  const multiSendCallOnlyAddress = resolveMultiSendCallOnlyAddress({
+    chainId,
+    version: safeVersion,
+    implementation,
+    isZkChain,
+  })
+  if (multiSendCallOnlyAddress) {
     contractNetworks = {
       ...contractNetworks,
-      [chainId]: {
-        ...contractNetworks?.[chainId],
-        ...(multiSendCallOnlyAddress && { multiSendCallOnlyAddress }),
-        ...(canonicalMultiSend && { multiSendAddress: canonicalMultiSend }),
-      },
+      [chainId]: { ...contractNetworks?.[chainId], multiSendCallOnlyAddress },
     }
   }
 
