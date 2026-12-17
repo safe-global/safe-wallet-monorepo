@@ -11,7 +11,7 @@ import {
   CANCEL_LOCKED_HELPER,
   DISCARD_LABEL,
   MANAGE_LOCKED_HELPER,
-  NONCE_CHECK_NOTE,
+  QUEUE_CHECK_NOTE,
   REJECT_TRANSACTION_LABEL,
   REMOVE_GUARD_LABEL,
   REMOVE_GUARD_LOCKED_HELPER,
@@ -211,7 +211,7 @@ const AllowlistActions = ({
           actionLabel="Review transaction"
           onClick={onReviewTransaction}
           hint={state.helper}
-          note={state.nonceUnknown && NONCE_CHECK_NOTE[state.nonceUnknown]}
+          note={state.nonceUnknown && QUEUE_CHECK_NOTE[state.nonceUnknown]}
           disabled={state.disabled || state.waitsForLowerNonce || !!state.nonceUnknown || !onReviewTransaction}
         >
           {renderSecondAction(state)}
