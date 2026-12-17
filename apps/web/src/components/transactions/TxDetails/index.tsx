@@ -1,6 +1,6 @@
 import type { TransactionDetails, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import useIsExpiredSwap from '@/features/swap/public/hooks/useIsExpiredSwap'
-import React, { type ReactElement, useEffect, useRef, useState, useMemo } from 'react'
+import { type ReactElement, useEffect, useRef, useState, useMemo } from 'react'
 import { Spinner } from '@safe-global/views/components/ui/spinner'
 
 import TxSigners from '@/components/transactions/TxSigners'
@@ -49,6 +49,9 @@ import { useIsSafenetChecksEnabled } from '@/features/safenet-checks/public/hook
 import TxNote from '@/features/tx-notes/public/components/TxNote'
 import SafenetDetailsCard from '@/features/safenet-checks/public/components/SafenetDetailsCard'
 import HnSecuritySection from '@/features/hypernative/public/components/HnSecuritySection'
+import { useHasPolicyGuardCall } from '@/features/policy-guard/public/hooks/useHasPolicyGuardCall'
+import { toMetaTransactionData } from '@/features/policy-guard/public/services/transactionCalls'
+import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
 
 export const NOT_AVAILABLE = 'n/a'
 
@@ -95,7 +98,9 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
 
   // Check if the proposer is actually a delegate
   const isProposerDelegate = useMemo(() => {
-    if (!proposer || !proposersData?.results) return false
+    if (!proposer || !proposersData?.results) {
+      return false
+    }
     return proposersData.results.some((p) => sameAddress(p.delegate, proposer))
   }, [proposer, proposersData])
 
@@ -108,6 +113,17 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
   const moduleAddressInfo = moduleAddress ? txDetails.txData?.addressInfoIndex?.[moduleAddress.value] : undefined
 
   const { safe } = useSafeInfo()
+
+  const policyGuardTransaction = useMemo(
+    () => (txDetails.txData ? toMetaTransactionData(txDetails.txData) : undefined),
+    [txDetails.txData],
+  )
+  const isPolicyGuardTx = useHasPolicyGuardCall(policyGuardTransaction)
+  const hasActionsList =
+    isMultiSendTxInfo(txDetails.txInfo) ||
+    isOrderTxInfo(txDetails.txInfo) ||
+    isBridgeOrderTxInfo(txDetails.txInfo) ||
+    isLifiSwapTxInfo(txDetails.txInfo)
 
   const isModuleExecution = isModuleDetailedExecutionInfo(txDetails.detailedExecutionInfo)
   const isSafenetEnabled = useIsSafenetChecksEnabled()
@@ -195,10 +211,15 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
           </ParsingErrorBoundary>
         </div>
 
-        {(isMultiSendTxInfo(txDetails.txInfo) ||
-          isOrderTxInfo(txDetails.txInfo) ||
-          isBridgeOrderTxInfo(txDetails.txInfo) ||
-          isLifiSwapTxInfo(txDetails.txInfo)) && (
+        {isPolicyGuardTx && (
+          <div className={css.policyGuardRules} data-testid="tx-policy-guard-rules">
+            <ParsingErrorBoundary>
+              <PolicyGuardRules transaction={policyGuardTransaction} isExecuted={!!txDetails.executedAt} />
+            </ParsingErrorBoundary>
+          </div>
+        )}
+
+        {hasActionsList && !isPolicyGuardTx && (
           <div className={css.multiSend}>
             <ParsingErrorBoundary>
               <Multisend txData={txDetails.txData} isExecuted={!!txDetails.executedAt} />
@@ -276,7 +297,9 @@ const TxDetails = ({
   )
 
   useEffect(() => {
-    !isUninitialized && refetch()
+    if (!isUninitialized) {
+      refetch()
+    }
   }, [safe.txQueuedTag, refetch, txDetails, isUninitialized])
 
   return (

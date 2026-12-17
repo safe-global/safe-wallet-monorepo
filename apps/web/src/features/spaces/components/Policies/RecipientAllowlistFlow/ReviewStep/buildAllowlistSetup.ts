@@ -58,7 +58,9 @@ export const buildAllowlistSetup = ({
   const configurations = edit
     ? buildAllowlistChangeConfigurations(chainId, edit.rulesInForce, rules)
     : [...clearGuardExitConfigurations(safeAddress), ...buildAllowlistConfigurations(chainId, rules)]
-  if (configurations.length === 0) throw new Error(EMPTY_ALLOWLIST_ERROR)
+  if (configurations.length === 0) {
+    throw new Error(EMPTY_ALLOWLIST_ERROR)
+  }
 
   const setup = createAllowlistSetupTxs({
     chainId,
@@ -69,6 +71,8 @@ export const buildAllowlistSetup = ({
     currentFallbackHandler,
     heldRoots,
   })
-  if (!isAllowlistRemovable(rules)) throw new Error(REMOVAL_TOO_LARGE_ERROR)
+  if (!isAllowlistRemovable(rules)) {
+    throw new Error(REMOVAL_TOO_LARGE_ERROR)
+  }
   return setup
 }

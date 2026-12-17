@@ -11,7 +11,9 @@ export default function SpaceAddressBookPage() {
   const { spaceId } = router.query
   useFeatureRedirect(FEATURES.WORKSPACES_ADDRESS_BOOK_V2, AppRoutes.spaces.index)
 
-  if (!router.isReady || !spaceId) return null
+  if (!router.isReady || !spaceId) {
+    return null
+  }
 
   return (
     <>

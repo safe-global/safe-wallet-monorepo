@@ -1,11 +1,11 @@
 import type { Dispatch } from '@reduxjs/toolkit'
 import type { ImperativeRouter } from 'expo-router'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { addSafe } from '@/src/store/safesSlice'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
 import { updatePromptAttempts } from '@/src/store/notificationsSlice'
 import { addContact } from '@/src/store/addressBookSlice'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { assetsTestData, mockedActiveAccount } from './mockData'
 
 /**

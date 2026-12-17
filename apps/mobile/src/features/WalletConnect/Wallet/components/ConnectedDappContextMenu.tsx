@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Platform } from 'react-native'
 import { FloatingMenu, NATIVE_MENU_DESTRUCTIVE_COLOR } from '@/src/features/Settings/components/FloatingMenu'
 

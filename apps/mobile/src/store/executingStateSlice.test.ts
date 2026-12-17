@@ -6,7 +6,7 @@ import executingStateReducer, {
   selectExecutingState,
   selectIsExecuting,
 } from './executingStateSlice'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
 
 type ExecutingStateSlice = ReturnType<typeof executingStateReducer>

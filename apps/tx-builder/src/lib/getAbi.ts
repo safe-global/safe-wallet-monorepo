@@ -1,6 +1,6 @@
 import axios from 'axios'
-import { ChainInfo } from '@safe-global/safe-apps-sdk'
-import { ContractMethod } from '../typings/models'
+import type { ChainInfo } from '@safe-global/safe-apps-sdk'
+import type { ContractMethod } from '../typings/models'
 import { getGatewayUrl } from '../utils/env'
 
 enum PROVIDER {

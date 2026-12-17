@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { act, fireEvent, render } from '@/src/tests/test-utils'
 import { ScanQrSendContainer } from './ScanQrSend.container'
 

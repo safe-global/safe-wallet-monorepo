@@ -1,4 +1,4 @@
-import { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
+import type { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
 
 /**
  * Converts string fee parameters from route params to typed EstimatedFeeValues

@@ -37,12 +37,16 @@ export const useCurrencyChange = (spaceId: string, current: string): CurrencyCha
   }
 
   const confirm = async () => {
-    if (isSavingRef.current) return
+    if (isSavingRef.current) {
+      return
+    }
     isSavingRef.current = true
     const result = await updateSettings({ spaceId, updateSpaceSettingsDto: { currency: selected } })
     isSavingRef.current = false
     // The client retries after a verified step-up, so this error means the user closed the step-up dialog.
-    if (isElevationRequiredError(result.error)) return
+    if (isElevationRequiredError(result.error)) {
+      return
+    }
     if (result.error) {
       logError(Errors._662, result.error)
       setSaveError(getRtkQueryErrorMessage(result.error))

@@ -54,8 +54,12 @@ const tokenIcon = ({ symbol, logoUri }: AllowlistToken): ReactElement => (
 )
 
 const tokenDetail = (option: TokenOption): string | undefined => {
-  if (option.untrusted) return UNTRUSTED_TOKEN_WARNING
-  if (option.symbol && option.name) return option.name
+  if (option.untrusted) {
+    return UNTRUSTED_TOKEN_WARNING
+  }
+  if (option.symbol && option.name) {
+    return option.name
+  }
   return option.symbol || option.name ? shortenAddress(option.address) : UNKNOWN_TOKEN_DETAIL
 }
 
@@ -113,7 +117,9 @@ const TokenField = ({
   const groups = useMemo<SearchPickerGroup[]>(() => {
     const inSpendingLimits = options.filter(({ address }) => isListed(spendingLimits.tokens, address))
     const others = options.filter((option) => !inSpendingLimits.includes(option))
-    if (inSpendingLimits.length === 0) return [{ id: 'tokens', items: others.map((option) => toPickerItem(option)) }]
+    if (inSpendingLimits.length === 0) {
+      return [{ id: 'tokens', items: others.map((option) => toPickerItem(option)) }]
+    }
 
     return [
       {
@@ -147,7 +153,9 @@ const TokenField = ({
 
   const pick = ({ id }: SearchPickerItem) => {
     const option = findTokenOption(pastedOption ? [...options, pastedOption] : options, id)
-    if (option) onChange(toAllowlistToken(option))
+    if (option) {
+      onChange(toAllowlistToken(option))
+    }
   }
 
   const emptyLabel = isTakenAddress

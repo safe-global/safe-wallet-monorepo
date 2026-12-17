@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Text, View } from 'tamagui'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { TokenIcon } from '@/src/components/TokenIcon'
@@ -42,7 +42,7 @@ export function AssetsCard({
         </View>
       }
       transparent={transparent}
-      leftNode={<TokenIcon logoUri={logoUri} accessibilityLabel={accessibilityLabel} size={'$8'} />}
+      leftNode={<TokenIcon logoUri={logoUri} accessibilityLabel={accessibilityLabel} size="$8" />}
       rightNode={
         typeof rightNode === 'string' ? (
           <Text fontSize="$4" fontWeight={400} color="$color">
@@ -52,7 +52,7 @@ export function AssetsCard({
           rightNode
         )
       }
-      paddingVertical={'$3'}
+      paddingVertical="$3"
     />
   )
 }

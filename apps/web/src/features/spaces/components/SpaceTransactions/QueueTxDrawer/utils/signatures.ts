@@ -25,8 +25,12 @@ export const getKnownNestedOwner = (
   wallets: SignerWallets,
   connected?: string,
 ): boolean | undefined => {
-  if (isNestedOwner === true) return true
-  if (isNestedOwner === false && [...wallets].every((wallet) => wallet === connected?.toLowerCase())) return false
+  if (isNestedOwner === true) {
+    return true
+  }
+  if (isNestedOwner === false && [...wallets].every((wallet) => wallet === connected?.toLowerCase())) {
+    return false
+  }
   return undefined
 }
 
@@ -69,7 +73,9 @@ const getRows = (args: {
 }
 
 const getProgress = (tx: Transaction, execution?: MultisigExecutionDetails) => {
-  if (execution) return { count: execution.confirmations.length, threshold: execution.confirmationsRequired }
+  if (execution) {
+    return { count: execution.confirmations.length, threshold: execution.confirmationsRequired }
+  }
   const summary = isMultisigExecutionInfo(tx.executionInfo) ? tx.executionInfo : undefined
   return { count: summary?.confirmationsSubmitted ?? 0, threshold: summary?.confirmationsRequired ?? 0 }
 }

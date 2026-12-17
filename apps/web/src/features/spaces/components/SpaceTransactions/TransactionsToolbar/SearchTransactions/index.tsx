@@ -23,7 +23,9 @@ const SearchTransactions = ({
   const lastQuery = useRef('')
 
   useEffect(() => {
-    if (debouncedQuery === lastQuery.current) return
+    if (debouncedQuery === lastQuery.current) {
+      return
+    }
     lastQuery.current = debouncedQuery
     onSearch(debouncedQuery)
   }, [debouncedQuery, onSearch])

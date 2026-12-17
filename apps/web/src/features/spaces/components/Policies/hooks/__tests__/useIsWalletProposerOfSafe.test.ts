@@ -216,7 +216,9 @@ describe('useIsWalletProposerOfSafe', () => {
     useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, async ({ request }) => {
-        if (new URL(request.url).searchParams.get('safe') === loadingSafe.address) await delay('infinite')
+        if (new URL(request.url).searchParams.get('safe') === loadingSafe.address) {
+          await delay('infinite')
+        }
         return HttpResponse.json({
           results: [{ delegate: walletAddress, delegator: fakerChecksummedAddress(), label: faker.word.noun() }],
         })

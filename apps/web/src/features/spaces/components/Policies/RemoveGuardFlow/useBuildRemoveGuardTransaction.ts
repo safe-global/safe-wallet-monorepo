@@ -27,15 +27,21 @@ export const useBuildRemoveGuardTransaction = (fallbackHandler?: string | null):
       setSafeTxError(new Error(ALLOWLIST_UNAVAILABLE_ERROR))
       return
     }
-    if (!isAllowlistEnabled || !sdk || !safeAddress || !fallbackHandler) return
+    if (!isAllowlistEnabled || !sdk || !safeAddress || !fallbackHandler) {
+      return
+    }
 
     let isStale = false
     createMultiSendCallOnlyTx(createRemoveGuardTxs(safeAddress, fallbackHandler), scope)
       .then((tx) => {
-        if (!isStale) setSafeTx(tx)
+        if (!isStale) {
+          setSafeTx(tx)
+        }
       })
       .catch((e) => {
-        if (!isStale) setSafeTxError(asError(e))
+        if (!isStale) {
+          setSafeTxError(asError(e))
+        }
       })
     return () => {
       isStale = true

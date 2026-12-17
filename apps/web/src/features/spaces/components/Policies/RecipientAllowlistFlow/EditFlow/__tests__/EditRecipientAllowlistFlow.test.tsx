@@ -69,7 +69,9 @@ jest.mock('@/components/tx-flow/TxFlow', () => ({
           step,
           data,
           onNext: (next?: RecipientAllowlistFlowData) => {
-            if (next) setData(next)
+            if (next) {
+              setData(next)
+            }
             setStep((current) => current + 1)
           },
           updateTxLayoutProps: (layout) => setTitle(layout.title),

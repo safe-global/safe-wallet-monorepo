@@ -67,8 +67,12 @@ describe('SpaceAssets with the gateway balances', () => {
       http.get<{ safeAddress: string }>(
         `${GATEWAY_URL}/v1/chains/${CHAIN_ID}/safes/:safeAddress/balances/:currency`,
         ({ params }) => {
-          if (params.safeAddress === treasury) return HttpResponse.json(ethBalances('2000'))
-          if (isOperationsDown()) return new HttpResponse(null, { status: 500 })
+          if (params.safeAddress === treasury) {
+            return HttpResponse.json(ethBalances('2000'))
+          }
+          if (isOperationsDown()) {
+            return new HttpResponse(null, { status: 500 })
+          }
           return HttpResponse.json(ethBalances('1000'))
         },
       ),

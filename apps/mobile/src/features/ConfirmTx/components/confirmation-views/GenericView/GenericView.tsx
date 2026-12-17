@@ -1,13 +1,13 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { YStack } from 'tamagui'
 import { formatGenericViewItems } from './utils'
-import {
+import type {
   MultisigExecutionDetails,
   TransactionData,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
 import { useAppSelector } from '@/src/store/hooks'
 import { ListTable } from '../../ListTable'

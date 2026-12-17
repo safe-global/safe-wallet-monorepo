@@ -1,4 +1,3 @@
-import React from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { getTokenValue, ScrollView, Text, useTheme, View } from 'tamagui'
 import { Badge } from '@/src/components/Badge'

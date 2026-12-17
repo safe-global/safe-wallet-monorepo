@@ -15,7 +15,9 @@ export const getSummaryStatus = (args: {
 }): QueueTxStatus | undefined => {
   const { status, nonce, nextNonce } = args
   const behind = nonce !== undefined && nextNonce !== undefined && nonce > nextNonce
-  if (status === 'blocked' || (status === 'waiting' && behind)) return undefined
+  if (status === 'blocked' || (status === 'waiting' && behind)) {
+    return undefined
+  }
   const hint = getStatusHint(args)
   const label = status === 'sign' && behind ? 'Sign ahead' : getStatusTitle(status, nextNonce)
   return { label, tone: getGaugeTone(status), hint }

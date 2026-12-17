@@ -122,7 +122,7 @@ const preview: Preview = {
               <SafeAreaProvider>
                 <StorybookThemeProvider theme={theme}>
                   <SafeToastProvider>
-                    <View style={{ padding: 16, flex: 1 }} backgroundColor={'$background'}>
+                    <View style={{ padding: 16, flex: 1 }} backgroundColor="$background">
                       <Story />
                     </View>
                   </SafeToastProvider>

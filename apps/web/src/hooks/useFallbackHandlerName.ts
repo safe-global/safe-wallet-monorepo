@@ -20,7 +20,9 @@ export const useFallbackHandlerName = (): string | undefined => {
   const isRecipientAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
 
   return useMemo(() => {
-    if (!address) return undefined
+    if (!address) {
+      return undefined
+    }
 
     const officialHandler = identifyOfficialFallbackHandler(address, chainId, isRecipientAllowlistEnabled)
     if (officialHandler === 'compatibility') {

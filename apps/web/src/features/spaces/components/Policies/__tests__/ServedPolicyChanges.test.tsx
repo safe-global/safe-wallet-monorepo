@@ -110,7 +110,9 @@ const liveAllowlist = (workspace: AllowlistWorkspace): ActivePolicyDto =>
 
 const guardExit = (workspace: AllowlistWorkspace): ActivePolicyDto => {
   const dto = mockGuardExitDto({ safe: safeOf(workspace) })
-  if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
+  if (dto.enforcement.via !== 'guard') {
+    throw new Error('expected a guard policy')
+  }
   return {
     ...dto,
     enforcement: { ...dto.enforcement, access: { ...dto.enforcement.access, target: workspace.safe.address.value } },
@@ -322,7 +324,9 @@ const openRowWithStatus = async ({ user }: ReturnType<typeof renderPage>, status
   const row = (await screen.findAllByTestId('table-row')).find((candidate) =>
     status.test(within(candidate).getByTestId('policy-cell-status').textContent ?? ''),
   )
-  if (!row) throw new Error(`No row with status ${status}`)
+  if (!row) {
+    throw new Error(`No row with status ${status}`)
+  }
   await user.click(within(row).getByTestId('policy-open-button'))
   return screen.findByRole('dialog')
 }

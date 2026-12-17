@@ -40,8 +40,12 @@ export const useBuildRemoveAllowlistTransaction = (
   const rulesKey = JSON.stringify(rules)
 
   const planned = useMemo((): PlannedRemoval => {
-    if (heldRequestsError) return { error: new Error(GUARD_READ_ERROR, { cause: heldRequestsError }) }
-    if (!isAllowlistEnabled || !sdk || !chainId || !safeAddress || !heldRoots) return {}
+    if (heldRequestsError) {
+      return { error: new Error(GUARD_READ_ERROR, { cause: heldRequestsError }) }
+    }
+    if (!isAllowlistEnabled || !sdk || !chainId || !safeAddress || !heldRoots) {
+      return {}
+    }
 
     let configurations: PolicyConfigurationRequest['configurations']
     try {
@@ -59,18 +63,24 @@ export const useBuildRemoveAllowlistTransaction = (
     setRequest(undefined)
     setSafeTx(undefined)
     setSafeTxError(planned.error)
-    if (!planned.request || !planned.heldRoots) return
+    if (!planned.request || !planned.heldRoots) {
+      return
+    }
 
     const { request, heldRoots } = planned
     let isStale = false
     createMultiSendCallOnlyTx(createRequestConfigurationTxs(guardAddress, [request.root], heldRoots), scope)
       .then((tx) => {
-        if (isStale) return
+        if (isStale) {
+          return
+        }
         setSafeTx(tx)
         setRequest(request)
       })
       .catch((e) => {
-        if (!isStale) setSafeTxError(asError(e))
+        if (!isStale) {
+          setSafeTxError(asError(e))
+        }
       })
     return () => {
       isStale = true

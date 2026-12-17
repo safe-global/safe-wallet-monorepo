@@ -27,6 +27,15 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
   text: (value) => <span className={cn('break-words', value.tone && TONE_CLASSES[value.tone])}>{value.text}</span>,
   mono: (value) => <span className="block break-all font-mono text-xs">{value.text}</span>,
   party: (value, renderParty) => <>{renderParty(value.party, { inline: value.inline, tag: value.tag })}</>,
+  parties: (value, renderParty) => (
+    <span className="flex flex-col gap-2">
+      {value.parties.map((party, index) => (
+        <span key={`${party.address}-${index}`} className="flex w-full min-w-0 justify-end">
+          {renderParty(party)}
+        </span>
+      ))}
+    </span>
+  ),
   token: (value) => (
     <span className="flex min-w-0 items-center justify-end gap-2">
       <Logo src={value.logoUri} fallback={value.amount.replace(/[^a-z]/gi, '') || '?'} />
@@ -47,7 +56,9 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
   ),
   code: (value, renderParty) => {
     const method = <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{value.method}</code>
-    if (!value.target) return <span className="flex justify-end">{method}</span>
+    if (!value.target) {
+      return <span className="flex justify-end">{method}</span>
+    }
     return (
       <span className="flex min-w-0 flex-col items-end gap-1">
         <span className="flex h-6 items-center gap-1.5">{method} on</span>

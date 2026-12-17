@@ -1,4 +1,3 @@
-import React from 'react'
 import { View } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { useOpenExplorer } from '@/src/features/ConfirmTx/hooks/useOpenExplorer'

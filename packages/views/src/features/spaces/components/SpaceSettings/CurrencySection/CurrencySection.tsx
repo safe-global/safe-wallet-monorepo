@@ -130,7 +130,9 @@ const ConfirmationDialog = ({
 )
 
 const CurrencyField = (props: CurrencySectionProps): ReactElement => {
-  if (props.isLoading) return <Skeleton className="h-12 w-full rounded-xl" />
+  if (props.isLoading) {
+    return <Skeleton className="h-12 w-full rounded-xl" />
+  }
   if (!props.canEdit) {
     return (
       <div id="workspace-currency" className={READ_ONLY_FIELD}>

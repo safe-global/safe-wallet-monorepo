@@ -1,8 +1,7 @@
-import React from 'react'
 import { SafeInput } from '../SafeInput'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
-import { FormValues } from '@/src/features/ImportReadOnly/types'
+import type { FormValues } from '@/src/features/ImportReadOnly/types'
 import { parsePrefixedAddress } from '@safe-global/utils/utils/addresses'
 import { Identicon } from '../Identicon'
 import { View } from 'tamagui'
@@ -36,7 +35,7 @@ function SafeAccountInput() {
             left={addressWithoutPrefix ? <Identicon address={addressWithoutPrefix as `0x${string}`} size={32} /> : null}
             right={
               result?.data?.length && !errors.safeAddress && !result?.isFetching ? (
-                <SafeFontIcon name={'check-filled'} size={20} color={'$success'} testID={'success-icon'} />
+                <SafeFontIcon name="check-filled" size={20} color="$success" testID="success-icon" />
               ) : (
                 <View width={20} />
               )

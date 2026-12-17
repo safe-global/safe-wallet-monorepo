@@ -4,7 +4,7 @@ import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
 import { Interface } from 'ethers'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
-import { toTransactionCalls } from '../transactionCalls'
+import { toMetaTransactionData, toTransactionCalls } from '../transactionCalls'
 
 const CHAIN_ID = '11155111'
 const MULTI_SEND =
@@ -43,5 +43,23 @@ describe('toTransactionCalls', () => {
     const batch = batchOf(fakerChecksummedAddress(), multiSendData())
 
     expect(toTransactionCalls(CHAIN_ID, batch)).toEqual([batch])
+  })
+})
+
+describe('toMetaTransactionData', () => {
+  it('maps the target, value, calldata and operation of a transaction from CGW', () => {
+    const to = fakerChecksummedAddress()
+
+    const transaction = toMetaTransactionData({ to: { value: to }, value: '7', hexData: '0x1234', operation: 1 })
+
+    expect(transaction).toEqual({ to, value: '7', data: '0x1234', operation: 1 })
+  })
+
+  it('uses a zero value and empty calldata when CGW serves neither', () => {
+    const to = fakerChecksummedAddress()
+
+    const transaction = toMetaTransactionData({ to: { value: to }, value: null, hexData: null, operation: 0 })
+
+    expect(transaction).toEqual({ to, value: '0', data: '0x', operation: 0 })
   })
 })

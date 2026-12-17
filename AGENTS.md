@@ -25,19 +25,9 @@ When adding new guidance, place it in the most-specific subtree it applies to. W
 
 `yarn install` (Yarn 4 via corepack) also generates the contract types for web (`after-install`).
 
-Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) with `yarn workspace @safe-global/<name> …`; the root package.json only has `verify:*`, `knip`, `prettier:fix`, and the Turborepo-backed `lint`/`type-check`/`test`.
+Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) with `yarn workspace @safe-global/<name> …`; the root package.json only has `verify:*`, `knip`, `prettier:fix`, and `lint`/`type-check`/`test`, which run in every workspace.
 
-## Turborepo
-
-Root `lint`, `type-check` and `test` run through Turborepo and are cached on the local disk only.
-
-```bash
-yarn type-check                                        # all workspaces (cached)
-yarn turbo run type-check --filter=@safe-global/web    # scoped
-yarn turbo run test --filter=...@safe-global/utils     # package + dependents
-```
-
-### Two TypeScript compilers
+## Two TypeScript compilers
 
 `tsc` and every `type-check` script run TypeScript 7 (`@typescript/native`, root). Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), which typescript-eslint, ts-jest, ts-node and Next use.
 
@@ -86,7 +76,8 @@ Run the repo's `verify` scripts before committing — they type-check, lint, pre
 - Run the scoped check for the workspace you changed, fix every error before moving on, and don't commit without a clean pass.
 - Run verify, type-check, lint and test in a sub-agent, not the main context: the runs are long. Wait for the result only when you need the pass (before committing). `verify` snapshots the changed files when it starts, so if the worktree changes during a run, stop it and start a fresh one — only a run started after the last edit counts.
 - If a significant code change has no colocated unit test, write one before committing.
-- ESLint limits function size and shape: `complexity` 8, `max-depth` 3, `max-params` 5, `max-lines-per-function` 100 (`config/eslint/clean-code-limits.mjs`). Each workspace's `eslint-suppressions.json` records the old violations, so only a new one fails. Never add an entry to that file and never disable these rules — change the code. When you fix a recorded violation, run `yarn workspace @safe-global/<name> lint --prune-suppressions` and commit the file.
+- ESLint limits function size and shape: `complexity` 8, `max-depth` 3, `max-params` 5, `max-lines-per-function` 100 (`config/eslint/clean-code-limits.mjs`). Each workspace's `eslint-suppressions.json` records the old violations of these and other rules, so only a new one fails. Never add an entry to that file, unless your PR turns on a new rule: then record that rule's existing violations with `lint --suppress-rule <rule>`. Never disable these rules — change the code. When you fix a recorded violation, run `yarn workspace @safe-global/<name> lint --prune-suppressions` and commit the file.
+- Every workspace's ESLint config starts from `config/eslint/base.mjs`. Put a rule for all workspaces there, keep only platform rules in a workspace config, and weaken a base rule in a workspace only for a platform reason, stated in a one-line comment.
 - Don't run type-check, lint, prettier and test separately — `verify` runs them all. It only checks formatting; on formatting errors run `yarn prettier:fix` once and re-check. CI rejects unformatted code.
 
 ### Pre-implementation regression checklist

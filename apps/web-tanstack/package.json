@@ -10,7 +10,7 @@
     "preview": "vite preview --port 3001",
     "serve": "sh -c 'npx -y serve dist -p ${PORT:=3001}'",
     "type-check": "yarn run -T -B tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint .",
     "eslint": "eslint",
     "prettier": "prettier --check . --config ../../.prettierrc --ignore-path ../../.prettierignore",
     "prettier:fix": "prettier --write . --config ../../.prettierrc --ignore-path ../../.prettierignore",

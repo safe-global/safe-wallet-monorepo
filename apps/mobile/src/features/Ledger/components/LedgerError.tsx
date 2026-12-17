@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { View, Text, H4, getTokenValue } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton/SafeButton'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

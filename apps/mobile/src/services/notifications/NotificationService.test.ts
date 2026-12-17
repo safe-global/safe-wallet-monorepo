@@ -1,6 +1,6 @@
 import { AuthorizationStatus, EventType } from '@notifee/react-native'
 import { Linking, Platform } from 'react-native'
-import { ChannelId } from '@/src/utils/notifications'
+import type { ChannelId } from '@/src/utils/notifications'
 
 jest.mock('./notificationParser', () => ({
   parseNotification: jest.fn(() => ({ title: 'Test Title', body: 'Test Body' })),

@@ -111,8 +111,12 @@ const SecuritySection = ({
     const reviewed = seen.current.reviewRequest !== reviewRequest
     const turnedOpen = openOnItsOwn && !seen.current.openOnItsOwn
     seen.current = { reviewRequest, openOnItsOwn }
-    if (reviewed || turnedOpen) onOpenChange(true)
-    if (reviewed) rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (reviewed || turnedOpen) {
+      onOpenChange(true)
+    }
+    if (reviewed) {
+      rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
   }, [reviewRequest, openOnItsOwn, onOpenChange])
 
   return (

@@ -30,7 +30,9 @@ export const filterHiddenTokens = (items: PortfolioBalances['items'], hiddenAsse
   items.filter((balanceItem) => !hiddenAssets.includes(balanceItem.tokenInfo.address))
 
 export const filterDustTokens = (items: PortfolioBalances['items'], hideDust: boolean) => {
-  if (!hideDust) return items
+  if (!hideDust) {
+    return items
+  }
   return items.filter((balanceItem) => Number(balanceItem.fiatBalance) >= DUST_THRESHOLD)
 }
 

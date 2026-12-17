@@ -414,7 +414,7 @@ describe('getTypeSection', () => {
       expect(section(batchTx(), { details })).toMatchObject({ actions: { state: 'ready', items: [] } })
     })
 
-    it('lists each decoded call with its method, target, value and parameters', () => {
+    it('lists each decoded call with its method, target, value and parameters, leaving out a zero value', () => {
       const token = randomAddress()
       const recipient = randomAddress()
       const unknown = randomAddress()
@@ -449,9 +449,9 @@ describe('getTypeSection', () => {
               id: '0',
               method: 'transfer',
               to: { address: token, name: 'USDC', logoUri: 'usdc.png' },
-              value: plain('0 ETH'),
+              value: undefined,
               parameters: [
-                { id: 'parameter-0', label: 'to', value: { kind: 'mono', text: recipient } },
+                { id: 'parameter-0', label: 'to', value: { kind: 'party', party: { address: recipient } } },
                 { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000' } },
               ],
             },
@@ -462,8 +462,45 @@ describe('getTypeSection', () => {
               value: plain('1 ETH'),
               parameters: [],
             },
-            { id: '2', method: 'Native transfer', to: { address: recipient }, value: plain('0 ETH') },
-            { id: '3', method: 'Unknown method', to: { address: unknown }, value: plain('0 ETH') },
+            { id: '2', method: 'Native transfer', to: { address: recipient }, value: undefined },
+            { id: '3', method: 'Unknown method', to: { address: unknown }, value: undefined },
+          ],
+        },
+      })
+    })
+
+    it('names the items of an address[] argument of a call from the address index', () => {
+      const owners = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+      const calls: MultiSend[] = [
+        {
+          operation: 0,
+          value: '0',
+          to: fakerChecksummedAddress(),
+          data: '0x12345678',
+          dataDecoded: { method: 'addOwners', parameters: [{ name: 'owners', type: 'address[]', value: owners }] },
+        },
+      ]
+      const txData = multiSendData(calls, {
+        addressInfoIndex: { [owners[0]]: { value: owners[0], name: 'Alice', logoUri: 'alice.png' } },
+      })
+      const details = transactionDetailsBuilder().with({ txData }).build()
+
+      expect(section(batchTx(), { details })).toMatchObject({
+        actions: {
+          state: 'ready',
+          items: [
+            {
+              parameters: [
+                {
+                  id: 'parameter-0',
+                  label: 'owners',
+                  value: {
+                    kind: 'parties',
+                    parties: [{ address: owners[0], name: 'Alice', logoUri: 'alice.png' }, { address: owners[1] }],
+                  },
+                },
+              ],
+            },
           ],
         },
       })
@@ -653,15 +690,122 @@ describe('getTypeSection', () => {
           { label: 'Method', value: { kind: 'code', method: 'approve' } },
           { label: 'Value', value: plain('0.5 ETH') },
           { label: 'Contract verification', value: UNAVAILABLE },
-          { id: 'parameter-0', label: 'spender', value: { kind: 'mono', text: spender } },
+          { id: 'parameter-0', label: 'spender', value: { kind: 'party', party: { address: spender } } },
           { id: 'parameter-1', label: 'uint256[]', value: { kind: 'mono', text: '[1, 2]' } },
         ],
       })
     })
 
-    it('shows a zero value as 0, and an unknown native currency as unavailable', () => {
-      expect(section(call({ value: '0' }))).toMatchObject({
-        rows: expect.arrayContaining([{ label: 'Value', value: plain('0 ETH') }]),
+    it('shows an address argument as a party, named by the gateway when it knows it', () => {
+      const spender = fakerChecksummedAddress()
+      const details = detailsFor({
+        dataDecoded: { method: 'approve', parameters: [{ name: 'spender', type: 'address', value: spender }] },
+        addressInfoIndex: { [spender]: { value: spender, name: 'Uniswap Router', logoUri: 'uniswap.png' } },
+      })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            id: 'parameter-0',
+            label: 'spender',
+            value: { kind: 'party', party: { address: spender, name: 'Uniswap Router', logoUri: 'uniswap.png' } },
+          },
+        ]),
+      })
+    })
+
+    it('shows each item of an address[] argument as a party', () => {
+      const owners = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+      const details = detailsFor({
+        dataDecoded: { method: 'setup', parameters: [{ name: '_owners', type: 'address[]', value: owners }] },
+        addressInfoIndex: { [owners[1]]: { value: owners[1], name: 'Alice' } },
+      })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            id: 'parameter-0',
+            label: '_owners',
+            value: {
+              kind: 'parties',
+              parties: [{ address: owners[0] }, { address: owners[1], name: 'Alice' }],
+            },
+          },
+        ]),
+      })
+    })
+
+    it('shows each item of an address[] argument sent as a JSON string as a party', () => {
+      const owners = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+      const details = detailsFor({
+        dataDecoded: {
+          method: 'setup',
+          parameters: [{ name: '_owners', type: 'address[]', value: JSON.stringify(owners) }],
+        },
+      })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            id: 'parameter-0',
+            label: '_owners',
+            value: { kind: 'parties', parties: [{ address: owners[0] }, { address: owners[1] }] },
+          },
+        ]),
+      })
+    })
+
+    it('shows each item of a fixed-size address[2] argument as a party', () => {
+      const pair = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+      const details = detailsFor({
+        dataDecoded: { method: 'swap', parameters: [{ name: 'path', type: 'address[2]', value: pair }] },
+      })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([
+          {
+            id: 'parameter-0',
+            label: 'path',
+            value: { kind: 'parties', parties: [{ address: pair[0] }, { address: pair[1] }] },
+          },
+        ]),
+      })
+    })
+
+    it.each([
+      ['a uint256', { name: 'amount', type: 'uint256', value: '1500000' }, '1500000'],
+      ['a bool', { name: 'approved', type: 'bool', value: 'true' }, 'true'],
+      ['a bytes32', { name: 'salt', type: 'bytes32', value: '0xabcd' }, '0xabcd'],
+      ['an empty address[]', { name: '_owners', type: 'address[]', value: [] }, '[]'],
+      [
+        'a nested address[][]',
+        { name: 'routes', type: 'address[][]', value: '[["0x1"],["0x2"]]' },
+        '[["0x1"],["0x2"]]',
+      ],
+    ])('keeps %s argument as text', (_, parameter, text) => {
+      const details = detailsFor({ dataDecoded: { method: 'call', parameters: [parameter] } })
+
+      expect(section(call(), { details })).toMatchObject({
+        rows: expect.arrayContaining([{ id: 'parameter-0', label: parameter.name, value: { kind: 'mono', text } }]),
+      })
+    })
+
+    it('leaves out the Value row when the call sends a zero value', () => {
+      const result = section(call({ value: '0' }))
+
+      expect(result).toMatchObject({ kind: TypeSectionKind.CONTRACT_CALL })
+      expect(result).not.toMatchObject({ rows: expect.arrayContaining([expect.objectContaining({ label: 'Value' })]) })
+    })
+
+    it('shows a missing value as unavailable', () => {
+      expect(section(call({ value: null }))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),
+      })
+    })
+
+    it('shows a value it cannot read, or an unknown native currency, as unavailable', () => {
+      expect(section(call({ value: 'not-a-number' }))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),
       })
       expect(section(call({ value: '1' }), {}, { native: undefined })).toMatchObject({
         rows: expect.arrayContaining([{ label: 'Value', value: UNAVAILABLE }]),

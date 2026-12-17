@@ -11,7 +11,9 @@ function upstreamAnswering(...answers: Answer[]): Post & { calls: number } {
     async (): Promise<Answer> => {
       post.calls += 1
       const answer = answers.shift()
-      if (!answer) throw new Error('No more answers')
+      if (!answer) {
+        throw new Error('No more answers')
+      }
       return answer
     },
     { calls: 0 },

@@ -1,8 +1,10 @@
-import React from 'react'
 import { View } from 'tamagui'
-import { CustomTransactionInfo, MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  CustomTransactionInfo,
+  MultisigExecutionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { HistoryTransactionBase } from './HistoryTransactionBase'
 
 interface CancelTxProps {

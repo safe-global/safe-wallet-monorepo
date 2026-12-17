@@ -45,8 +45,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isUnixSeconds = (value: unknown): boolean => typeof value === 'string' && /^\d+$/.test(value)
 
 function rowsOf(value: unknown, field: string, chainId: number, safe: string): Record<string, unknown>[] {
-  if (value === undefined) return []
-  if (!Array.isArray(value) || !value.every(isRecord)) throw new InvalidState(`${field} must be a list of rows`)
+  if (value === undefined) {
+    return []
+  }
+  if (!Array.isArray(value) || !value.every(isRecord)) {
+    throw new InvalidState(`${field} must be a list of rows`)
+  }
   for (const row of value) {
     if (row.chainId !== chainId || typeof row.safe !== 'string' || row.safe.toLowerCase() !== safe.toLowerCase()) {
       throw new InvalidState(`Every ${field} row must name chain ${chainId} and Safe ${safe}`)
@@ -62,10 +66,14 @@ export function parseState(body: string, chainId: number, safe: string): SafeSta
   } catch {
     throw new InvalidState('The state is not JSON')
   }
-  if (!isRecord(parsed)) throw new InvalidState('The state must be an object')
+  if (!isRecord(parsed)) {
+    throw new InvalidState('The state must be an object')
+  }
   const roots = rowsOf(parsed.ConfigurationRoot, 'ConfigurationRoot', chainId, safe)
   for (const root of roots) {
-    if (!ROOT_STATUSES.includes(String(root.status))) throw new InvalidState(`Unknown root status ${root.status}`)
+    if (!ROOT_STATUSES.includes(String(root.status))) {
+      throw new InvalidState(`Unknown root status ${root.status}`)
+    }
     if (!isUnixSeconds(root.readyAt) || !isUnixSeconds(root.expiresAt)) {
       throw new InvalidState('readyAt and expiresAt must be decimal strings of unix seconds')
     }
@@ -79,12 +87,20 @@ export function parseState(body: string, chainId: number, safe: string): SafeSta
 /** The Safes that the query's `{ chainId: { _eq }, safe: { _in } }` groups name, as registry keys. */
 function requestedSafes(groups: unknown): Set<string> {
   const keys = new Set<string>()
-  if (!Array.isArray(groups)) return keys
+  if (!Array.isArray(groups)) {
+    return keys
+  }
   for (const group of groups as SafeFilter[]) {
     const chainId = group?.chainId?._eq
     const safes = group?.safe?._in
-    if (typeof chainId !== 'number' || !Array.isArray(safes)) continue
-    for (const safe of safes) if (typeof safe === 'string') keys.add(safeKey(chainId, safe))
+    if (typeof chainId !== 'number' || !Array.isArray(safes)) {
+      continue
+    }
+    for (const safe of safes) {
+      if (typeof safe === 'string') {
+        keys.add(safeKey(chainId, safe))
+      }
+    }
   }
   return keys
 }
@@ -105,14 +121,23 @@ export function topLevelFields(query: string): string[] {
   let parens = 0
   let aliased = false
   for (const [token] of query.matchAll(/[A-Za-z_][A-Za-z0-9_]*|[{}():]/g)) {
-    if (token === '{') braces++
-    else if (token === '}') braces--
-    else if (token === '(') parens++
-    else if (token === ')') parens--
-    else if (braces !== 1 || parens !== 0) continue
-    else if (token === ':') aliased = true
-    else if (aliased) aliased = false
-    else fields.push(token)
+    if (token === '{') {
+      braces++
+    } else if (token === '}') {
+      braces--
+    } else if (token === '(') {
+      parens++
+    } else if (token === ')') {
+      parens--
+    } else if (braces !== 1 || parens !== 0) {
+      continue
+    } else if (token === ':') {
+      aliased = true
+    } else if (aliased) {
+      aliased = false
+    } else {
+      fields.push(token)
+    }
   }
   return fields
 }
@@ -125,7 +150,9 @@ export function queryState(registry: Registry, body: string): Reply {
     return json(400, { errors: [{ message: 'The request body is not JSON' }] })
   }
   const fields = typeof query === 'string' ? topLevelFields(query) : []
-  if (fields.length === 0) return json(400, { errors: [{ message: 'The request has no query fields' }] })
+  if (fields.length === 0) {
+    return json(400, { errors: [{ message: 'The request has no query fields' }] })
+  }
 
   const variables = variablesOf(body)
   const kinds = Array.isArray(variables.guardPolicyKinds) ? variables.guardPolicyKinds : []
@@ -145,7 +172,9 @@ function register(registry: Registry, chainId: number, safe: string, body: strin
     registry.set(safeKey(chainId, safe), parseState(body, chainId, safe))
     return json(200, { chainId, safe })
   } catch (error) {
-    if (error instanceof InvalidState) return json(400, { message: error.message })
+    if (error instanceof InvalidState) {
+      return json(400, { message: error.message })
+    }
     throw error
   }
 }
@@ -154,10 +183,16 @@ export function dispatch(
   { method, path, body }: Pick<MockRequest, 'method' | 'path' | 'body'>,
   registry: Registry,
 ): Reply {
-  if (path === '/health') return json(200, { ready: true })
+  if (path === '/health') {
+    return json(200, { ready: true })
+  }
   const registration = REGISTER_PATH.exec(path)
-  if (method === 'POST' && registration) return register(registry, Number(registration[1]), registration[2], body)
-  if (method === 'POST' && path === '/v1/graphql') return queryState(registry, body)
+  if (method === 'POST' && registration) {
+    return register(registry, Number(registration[1]), registration[2], body)
+  }
+  if (method === 'POST' && path === '/v1/graphql') {
+    return queryState(registry, body)
+  }
   return json(404, { errors: [{ message: 'No policy indexer fixture' }] })
 }
 
@@ -167,7 +202,9 @@ async function registerWithServer(chainId: string, safe: string): Promise<void> 
     method: 'POST',
     body,
   })
-  if (reply.status !== 200) throw new Error(`The policy indexer mock refused the state: ${reply.body}`)
+  if (reply.status !== 200) {
+    throw new Error(`The policy indexer mock refused the state: ${reply.body}`)
+  }
 }
 
 if (isMain(import.meta.url)) {

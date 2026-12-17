@@ -11,14 +11,18 @@ export const useSaveRequestsAfterSigning = <T extends WithConfigurationRequests>
   return useCallback<SubmitCallbackWithData<T>>(
     ({ txId, data } = {}) => {
       const requests = data?.configurationRequests ?? []
-      if (requests.length === 0) return
+      if (requests.length === 0) {
+        return
+      }
       const safeTxHash = txId ? getSafeTxHashFromTxId(txId) : undefined
       if (!safeTxHash) {
         // A role execution is a module transaction, which CGW cannot read the request from
         fail(new Error(`No Safe transaction to store the configuration requests with: ${txId ?? 'no txId'}`))
         return
       }
-      for (const { configurations } of requests) void save(configurations, safeTxHash)
+      for (const { configurations } of requests) {
+        void save(configurations, safeTxHash)
+      }
     },
     [save, fail],
   )

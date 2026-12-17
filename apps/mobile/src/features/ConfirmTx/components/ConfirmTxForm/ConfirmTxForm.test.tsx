@@ -1,4 +1,3 @@
-import React from 'react'
 import { act, render } from '@/src/tests/test-utils'
 import { View, Text } from 'react-native'
 import type Safe from '@safe-global/protocol-kit'

@@ -46,8 +46,12 @@ export const useSafeRoleQueries = (safes: SafeRef[], { skipProposers = false }: 
 
   // `refetch()` throws on a query that never started.
   const refetch = useCallback(() => {
-    if (!isOverviewsUninitialized) refetchOverviews()
-    if (!isProposerSafesUninitialized) refetchProposerSafes()
+    if (!isOverviewsUninitialized) {
+      refetchOverviews()
+    }
+    if (!isProposerSafesUninitialized) {
+      refetchProposerSafes()
+    }
   }, [isOverviewsUninitialized, refetchOverviews, isProposerSafesUninitialized, refetchProposerSafes])
 
   return { overviews, proposerSafes, isOverviewsResolved, isProposerResolved, isOverviewsError, refetch }

@@ -162,7 +162,9 @@ const SpaceAssetsToolbar = ({
       statuses={[]}
       signerNames={[]}
       onRemove={(filter) => {
-        if (filter === 'safes' || filter === 'chainIds') onRemove(filter)
+        if (filter === 'safes' || filter === 'chainIds') {
+          onRemove(filter)
+        }
       }}
       onClear={onClear}
     />
