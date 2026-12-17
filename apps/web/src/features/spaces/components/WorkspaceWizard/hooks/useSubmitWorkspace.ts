@@ -33,7 +33,9 @@ export const useSubmitWorkspace = (returnPathname: string) => {
 
   const submit = useCallback(
     async (lastChanges: Partial<WorkspaceDraftFields> = {}) => {
-      if (inFlight.current) return
+      if (inFlight.current) {
+        return
+      }
       inFlight.current = true
       setError(undefined)
       setIsSubmitting(true)
@@ -50,14 +52,18 @@ export const useSubmitWorkspace = (returnPathname: string) => {
 
       if (result.error) {
         setIsSubmitting(false)
-        if (isElevationRequiredError(result.error)) return
+        if (isElevationRequiredError(result.error)) {
+          return
+        }
         if (existingId && isNotFound(result.error)) {
           update({ createdSpaceId: null })
           setError('This Workspace no longer exists. Submit again to create a new one.')
           return
         }
         const createdId = createdSpaceIdOf(result.error)
-        if (createdId) update({ createdSpaceId: createdId })
+        if (createdId) {
+          update({ createdSpaceId: createdId })
+        }
         setError(getRtkQueryErrorMessage(result.error) || 'We couldn’t create the Workspace. Please try again.')
         return
       }

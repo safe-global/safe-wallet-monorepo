@@ -28,6 +28,14 @@ describe('getQuotaExceededMessage', () => {
     )
   })
 
+  it('explains a zero allowance as starting with the paid plan', () => {
+    expect(
+      getQuotaExceededMessage(
+        quotaError({ feature: 'sponsored_transactions', quota: 0, used: 0, resetsAt: '2026-11-01T00:00:00.000Z' }),
+      ),
+    ).toBe('Sponsored transactions start with your paid plan. Pay the gas with your connected wallet instead.')
+  })
+
   it('returns undefined for a feature without copy', () => {
     expect(getQuotaExceededMessage(quotaError({ feature: 'address_book_entries' }))).toBeUndefined()
     expect(getQuotaExceededMessage(quotaError({}))).toBeUndefined()

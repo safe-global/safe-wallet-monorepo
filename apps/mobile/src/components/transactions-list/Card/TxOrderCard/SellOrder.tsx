@@ -2,12 +2,11 @@ import { SafeListItem } from '@/src/components/SafeListItem'
 import { Text, Theme, View } from 'tamagui'
 import { ellipsis, formatValue } from '@/src/utils/formatters'
 import { TokenIcon } from '@/src/components/TokenIcon'
-import React from 'react'
-import {
+import type {
   SwapOrderTransactionInfo,
   SwapTransferTransactionInfo,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 
 type TxSellOrderCardProps = {
   order: SwapOrderTransactionInfo | SwapTransferTransactionInfo

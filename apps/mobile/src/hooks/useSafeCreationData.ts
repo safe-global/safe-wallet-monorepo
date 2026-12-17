@@ -1,6 +1,6 @@
 import semverSatisfies from 'semver/functions/satisfies'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import { ReplayedSafeProps } from '@safe-global/utils/features/counterfactual/store/types'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { ReplayedSafeProps } from '@safe-global/utils/features/counterfactual/store/types'
 import { useLazyTransactionsGetCreationTransactionV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectChainById } from '@/src/store/chains'
@@ -11,7 +11,7 @@ import { Safe_proxy_factory__factory } from '@safe-global/utils/types/contracts'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { createWeb3ReadOnly } from '@/src/hooks/wallets/web3'
 import useAsync from '@safe-global/utils/hooks/useAsync'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import {
   decodeSetupData,
   determineMasterCopyVersion,

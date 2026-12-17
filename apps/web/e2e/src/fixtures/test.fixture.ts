@@ -120,7 +120,9 @@ async function attachFailureEvidence(
   consoleWarnings: string[],
   failedRequests: string[],
 ): Promise<void> {
-  if (testInfo.status === 'passed') return
+  if (testInfo.status === 'passed') {
+    return
+  }
 
   // Page URL at failure — the single most useful debug signal
   await testInfo.attach('page-url-on-failure', {

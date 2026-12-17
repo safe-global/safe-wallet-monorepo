@@ -49,9 +49,13 @@ export class SafeApiClient {
           headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         })
-        if (response.status < 500 || isLastAttempt) return response
+        if (response.status < 500 || isLastAttempt) {
+          return response
+        }
       } catch (err) {
-        if (isLastAttempt) throw err
+        if (isLastAttempt) {
+          throw err
+        }
       }
       await new Promise((r) => setTimeout(r, RETRY_DELAY_MS))
     }
@@ -59,7 +63,9 @@ export class SafeApiClient {
 
   private async get<T>(path: string, retries = 1): Promise<T> {
     const response = await this.request(path, retries)
-    if (!response.ok) throw await apiError(response)
+    if (!response.ok) {
+      throw await apiError(response)
+    }
     return response.json() as Promise<T>
   }
 
@@ -115,8 +121,12 @@ export class SafeApiClient {
   /** Get a transaction by its ID (`multisig_<safe>_<safeTxHash>`); null when CGW does not know it */
   async findTransaction(txId: string): Promise<TransactionDetails | null> {
     const response = await this.request(`/v1/chains/${this.chainId}/transactions/${txId}`)
-    if (response.status === 404) return null
-    if (!response.ok) throw await apiError(response)
+    if (response.status === 404) {
+      return null
+    }
+    if (!response.ok) {
+      throw await apiError(response)
+    }
     return response.json() as Promise<TransactionDetails>
   }
 
@@ -130,15 +140,21 @@ export class SafeApiClient {
   /** Get the hash of the chain transaction that executed the multisig transaction at `nonce` */
   async getExecutionTxHash(safeAddress: string, nonce: number): Promise<string> {
     const txHash = (await this.findExecutedTransaction(safeAddress, nonce))?.txHash
-    if (!txHash) throw new Error(`CGW has no execution hash for nonce ${nonce} of ${safeAddress}`)
+    if (!txHash) {
+      throw new Error(`CGW has no execution hash for nonce ${nonce} of ${safeAddress}`)
+    }
     return txHash
   }
 
   /** Get the hash of the chain transaction that deployed the Safe; null until CGW has indexed the creation */
   async findCreationTxHash(safeAddress: string): Promise<string | null> {
     const response = await this.request(`/v1/chains/${this.chainId}/safes/${safeAddress}/transactions/creation`)
-    if (response.status === 404) return null
-    if (!response.ok) throw await apiError(response)
+    if (response.status === 404) {
+      return null
+    }
+    if (!response.ok) {
+      throw await apiError(response)
+    }
     const creation = (await response.json()) as CreationTransaction
     return creation.transactionHash
   }

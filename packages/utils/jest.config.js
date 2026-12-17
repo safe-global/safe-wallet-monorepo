@@ -6,6 +6,6 @@ module.exports = {
   collectCoverageFrom: ['<rootDir>/src/**/*.ts'],
   testEnvironment: 'jest-fixed-jsdom',
   // Opt-in integration specs (`*.integration.test.ts`) hit live Gnosis and are
-  // run separately via `yarn test:integration` — never in the default/turbo run.
+  // run separately via `yarn test:integration` — never in the default run.
   testPathIgnorePatterns: [...(preset.testPathIgnorePatterns ?? []), '\\.integration\\.test\\.ts$'],
 }

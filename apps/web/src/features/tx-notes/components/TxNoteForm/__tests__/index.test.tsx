@@ -36,7 +36,7 @@ describe('TxNoteForm', () => {
   it('shows the Workspace note input when creating a transaction', () => {
     render(<TxNoteForm isCreation onChange={jest.fn()} />)
 
-    expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Transaction note' })).toBeInTheDocument()
   })
 
   it('shows the draft again when the Review step mounts after Back', () => {
@@ -49,12 +49,12 @@ describe('TxNoteForm', () => {
       <WorkspaceNoteDraftProvider>{onReview && <ReviewStep />}</WorkspaceNoteDraftProvider>
     )
     const { rerender } = render(<Flow onReview />)
-    fireEvent.change(screen.getByRole('textbox', { name: 'Workspace note' }), { target: { value: text } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Transaction note' }), { target: { value: text } })
 
     rerender(<Flow onReview={false} />)
     rerender(<Flow onReview />)
 
-    expect(screen.getByRole('textbox', { name: 'Workspace note' })).toHaveValue(text)
+    expect(screen.getByRole('textbox', { name: 'Transaction note' })).toHaveValue(text)
     expect(screen.getByText(`${text.length}/${WORKSPACE_NOTE_MAX_LENGTH}`)).toBeInTheDocument()
   })
 

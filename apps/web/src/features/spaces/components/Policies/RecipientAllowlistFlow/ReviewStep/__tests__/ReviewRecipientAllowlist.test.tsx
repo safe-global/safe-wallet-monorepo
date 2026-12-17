@@ -207,7 +207,9 @@ const setupFor = (guardState: PolicyGuardState, input = configurations) =>
   createAllowlistSetupTxs({ chainId: SEPOLIA, safeAddress: SAFE, guardAddress, guardState, configurations: input })
 
 const built = (guardState?: PolicyGuardState) => {
-  if (!guardState) return mockBuild.mockReturnValue({})
+  if (!guardState) {
+    return mockBuild.mockReturnValue({})
+  }
   const setup = setupFor(guardState)
   return mockBuild.mockReturnValue({
     guardState,

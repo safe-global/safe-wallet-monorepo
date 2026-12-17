@@ -33,14 +33,18 @@ export const useIndexingTxWatcher = (): void => {
   }, [watched])
 
   useEffect(() => {
-    if (!watchedKey) return
+    if (!watchedKey) {
+      return
+    }
     let isCurrent = true
 
     const poll = () =>
       latestWatched.current.forEach(async ([txId, tx]) => {
         // A failed request is retried on the next poll.
         const details = await getTransactionDetails(tx.chainId, txId).catch(() => undefined)
-        if (!isCurrent || !details) return
+        if (!isCurrent || !details) {
+          return
+        }
 
         // The same outcomes the history listener reports: indexed, or its nonce taken by another transaction.
         if (details.txStatus === 'CANCELLED') {

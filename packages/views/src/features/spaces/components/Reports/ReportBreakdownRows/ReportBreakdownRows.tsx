@@ -26,12 +26,13 @@ const LAST_LINE = 'pb-4.5'
 const SKELETON_LINES = ['first', 'second', 'third']
 
 const SafeLineBalance = ({ line, onCopy }: { line: ReportSafeLine; onCopy: (value: string) => void }) => {
-  if (line.isUnavailable)
+  if (line.isUnavailable) {
     return (
       <Badge variant="warning" className="mr-9">
         Unavailable
       </Badge>
     )
+  }
   return (
     <span className="flex items-center justify-end gap-2">
       {line.isPartial && <Badge variant="warning">Partial</Badge>}
@@ -337,7 +338,9 @@ const EmptyBreakdown = ({ view }: { view: BreakdownView }): ReactElement => (
 
 const BreakdownLines = (props: BreakdownLinesProps): ReactElement => {
   const { bySafeAccount, byAsset, onCopy } = props
-  if ((props.view === 'asset' ? byAsset : bySafeAccount).length === 0) return <EmptyBreakdown view={props.view} />
+  if ((props.view === 'asset' ? byAsset : bySafeAccount).length === 0) {
+    return <EmptyBreakdown view={props.view} />
+  }
   if (props.view === 'asset') {
     return (
       <>
@@ -364,9 +367,13 @@ const BreakdownLines = (props: BreakdownLinesProps): ReactElement => {
 }
 
 const breakdownBody = (isLoading: boolean, isFailed: boolean, lines: BreakdownLinesProps): ReactElement | null => {
-  if (isLoading) return <BreakdownSkeleton />
+  if (isLoading) {
+    return <BreakdownSkeleton />
+  }
   // The page says why it failed; the empty state would claim the report has no lines
-  if (isFailed) return null
+  if (isFailed) {
+    return null
+  }
   return <BreakdownLines {...lines} />
 }
 

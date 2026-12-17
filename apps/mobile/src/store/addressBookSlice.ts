@@ -1,7 +1,8 @@
-import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { PayloadAction } from '@reduxjs/toolkit'
+import { createSelector, createSlice } from '@reduxjs/toolkit'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-import { RootState } from '.'
+import type { RootState } from '.'
 
 export type Contact = Omit<AddressInfo, 'name'> & {
   name: string

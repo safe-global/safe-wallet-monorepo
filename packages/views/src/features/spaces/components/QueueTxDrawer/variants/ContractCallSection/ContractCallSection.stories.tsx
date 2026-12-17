@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import ContractCallSection from './ContractCallSection'
-import { EXPANDED_SECTIONS, renderStoryParty, TYPE_SECTIONS } from '../../storyData'
+import { ADDRESS_ARGUMENT_ROWS, EXPANDED_SECTIONS, renderStoryParty, TYPE_SECTIONS } from '../../storyData'
 import { TypeSectionKind, type TypeSectionProps } from '../types'
 
 const { kind: _kind, ...call } = TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL] as Extract<
@@ -26,3 +26,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+/** `address` arguments show as parties, and each item of an `address[]` the same way */
+export const AddressArguments: Story = { args: { rows: ADDRESS_ARGUMENT_ROWS } }

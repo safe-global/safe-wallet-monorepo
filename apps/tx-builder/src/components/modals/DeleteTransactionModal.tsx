@@ -16,7 +16,7 @@ const DeleteTransactionModal = ({ txIndex, txDescription, onClick, onClose }: De
   const positionLabel = txIndex + 1
   return (
     <GenericModal
-      title={'Delete from batch?'}
+      title="Delete from batch?"
       withoutBodyPadding
       body={
         <StyledModalBodyWrapper>
@@ -25,7 +25,7 @@ const DeleteTransactionModal = ({ txIndex, txDescription, onClick, onClose }: De
           </StyledModalDot>
 
           <StyledModalText>{`${txDescription} will be permanently deleted from the batch`}</StyledModalText>
-          <StyledModalButtonsWrapper display="flex" alignItems="center" justifyContent="center" maxWidth={'450px'}>
+          <StyledModalButtonsWrapper display="flex" alignItems="center" justifyContent="center" maxWidth="450px">
             <Button variant="bordered" onClick={onClose}>
               Back
             </Button>

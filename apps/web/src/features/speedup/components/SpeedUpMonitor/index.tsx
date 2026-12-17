@@ -37,7 +37,9 @@ const SpeedUpMonitor = ({
 
   // Before paint, so the caller's placeholder and this button never show together
   useLayoutEffect(() => {
-    if (isAvailable) onShow?.()
+    if (isAvailable) {
+      onShow?.()
+    }
   }, [isAvailable, onShow])
 
   if (!isAvailable) {

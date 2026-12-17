@@ -63,7 +63,9 @@ const UnavailableSafesAlert = ({
     [failedSafes, getName, configs],
   )
 
-  if (rows.length === 0) return null
+  if (rows.length === 0) {
+    return null
+  }
 
   return (
     <UnavailableSafesAlertView

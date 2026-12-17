@@ -73,8 +73,11 @@ describe('workspaceReports', () => {
     const safes = [{ chainId: '1', address: faker.finance.ethereumAddress() }]
 
     await act(async () => {
-      if (mutation === 'addSafes') await result.current.addSafes({ spaceId: SPACE_ID, createSpaceSafesDto: { safes } })
-      else await result.current.removeSafes({ spaceId: SPACE_ID, deleteSpaceSafesDto: { safes } })
+      if (mutation === 'addSafes') {
+        await result.current.addSafes({ spaceId: SPACE_ID, createSpaceSafesDto: { safes } })
+      } else {
+        await result.current.removeSafes({ spaceId: SPACE_ID, deleteSpaceSafesDto: { safes } })
+      }
     })
 
     await waitFor(() => expect(requests).toHaveLength(2))

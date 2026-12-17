@@ -40,7 +40,9 @@ const getRecipients = (policy: Policy): string[] =>
   isAllowlistPolicy(policy) ? getAllowlistRowRecipients(policy.data) : []
 
 const getProposerLabels = (policy: Policy): string[] => {
-  if (policy.type !== 'proposer') return []
+  if (policy.type !== 'proposer') {
+    return []
+  }
   return policy.data.proposers.flatMap((proposer) => proposer.delegatedBy.map((grant) => grant.label))
 }
 
@@ -103,14 +105,18 @@ const usePolicySearch = (policies: Policy[], query: string): PolicySearchResult 
   )
 
   return useMemo(() => {
-    if (!query) return { policies, matchedSpenderNames: new Map() }
+    if (!query) {
+      return { policies, matchedSpenderNames: new Map() }
+    }
 
     const results = fuse.search(query)
     const matchedSpenderNames = new Map<string, string>()
 
     for (const { item, matches } of results) {
       const spenderName = matches?.find((match) => match.key === 'spenderNames')?.value
-      if (spenderName) matchedSpenderNames.set(item.policy.id, spenderName)
+      if (spenderName) {
+        matchedSpenderNames.set(item.policy.id, spenderName)
+      }
     }
 
     return { policies: results.map((result) => result.item.policy), matchedSpenderNames }

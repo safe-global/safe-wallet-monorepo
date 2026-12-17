@@ -1,10 +1,10 @@
-import { DataDecodedParameter } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { ListTableItem } from '@/src/features/ConfirmTx/components/ListTable'
+import type { DataDecodedParameter } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { ListTableItem } from '@/src/features/ConfirmTx/components/ListTable'
 import { shortenText } from '@safe-global/utils/utils/formatters'
 import { Text, View } from 'tamagui'
 import { CopyButton } from '@/src/components/CopyButton'
 import { EthAddress } from '@/src/components/EthAddress'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { Identicon } from '@/src/components/Identicon'
 import { InfoSheet } from '@/src/components/InfoSheet'
 
@@ -27,14 +27,14 @@ export const DisplayValue = ({ type, value }: { type: string; value: string }) =
       return (
         <View flexDirection="row" alignItems="center" gap="$1">
           <Text>{shortenText(value, characterDisplayLimit)}</Text>
-          <CopyButton value={value} color={'$textSecondaryLight'} text="Data copied." />
+          <CopyButton value={value} color="$textSecondaryLight" text="Data copied." />
         </View>
       )
     default:
       return (
         <View flexDirection="row" alignItems="center" gap="$1">
           <Text>{isLong ? shortenText(value, characterDisplayLimit) : value}</Text>
-          {isLong && <CopyButton value={value} color={'$textSecondaryLight'} text="Data copied." />}
+          {isLong && <CopyButton value={value} color="$textSecondaryLight" text="Data copied." />}
         </View>
       )
   }

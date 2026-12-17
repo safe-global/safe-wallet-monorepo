@@ -167,7 +167,7 @@ export function TestCtrls() {
 
   return (
     <>
-      <View position={'absolute'} top={100} right={0} zIndex={99999} pointerEvents="box-none">
+      <View position="absolute" top={100} right={0} zIndex={99999} pointerEvents="box-none">
         {/* Onboarding */}
         <Pressable
           testID="e2eOnboardedAccount"

@@ -18,7 +18,9 @@ export const ReviewRemoveModule = ({
   const safeSDK = useSafeSDK()
 
   useEffect(() => {
-    if (!safeSDK) return
+    if (!safeSDK) {
+      return
+    }
 
     createRemoveModuleTx(params.address).then(setSafeTx).catch(setSafeTxError)
   }, [params.address, safeSDK, setSafeTx, setSafeTxError])

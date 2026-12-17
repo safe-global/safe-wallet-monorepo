@@ -38,7 +38,9 @@ test.describe('Ledger signing', { tag: '@e2e' }, () => {
   })
 
   test.afterEach(async ({}, testInfo) => {
-    if (testInfo.status === testInfo.expectedStatus) return
+    if (testInfo.status === testInfo.expectedStatus) {
+      return
+    }
     await testInfo.attach('ledger-screen', { body: await device.screenshot(), contentType: 'image/png' })
   })
 

@@ -20,10 +20,14 @@ const isGuardRemoval = (dto: PendingGuardInstallationDto): boolean =>
  */
 export const mergeGuardRemovals = (dtos: readonly PendingGuardInstallationDto[], policies: Policy[]): Policy[] =>
   policies.map((policy) => {
-    if (!isActiveAllowlistPolicy(policy) || !policy.awaitingGuardRemoval) return policy
+    if (!isActiveAllowlistPolicy(policy) || !policy.awaitingGuardRemoval) {
+      return policy
+    }
 
     const dto = dtos.find((candidate) => isGuardRemoval(candidate) && isSamePolicySafe(candidate.safe, policy.safe))
-    if (!dto) return policy
+    if (!dto) {
+      return policy
+    }
 
     return {
       id: policy.id,

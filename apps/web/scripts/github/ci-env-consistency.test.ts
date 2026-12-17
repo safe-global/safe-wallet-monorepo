@@ -68,13 +68,17 @@ const buildStepSecrets = (workflow: string): Map<string, string> => {
       current = []
     }
   }
-  if (current.length > 0) blocks.push(current)
+  if (current.length > 0) {
+    blocks.push(current)
+  }
 
   const secrets = new Map<string, string>()
   for (const block of blocks.filter((b) => b.some((l) => l.includes('NEXT_PUBLIC_')))) {
     for (const line of block) {
       const match = line.match(/^\s+([A-Z0-9_]+): \$\{\{ secrets\.([A-Z0-9_]+) \}\}$/)
-      if (match && !match[1].startsWith('NEXT_PUBLIC_')) secrets.set(match[1], match[2])
+      if (match && !match[1].startsWith('NEXT_PUBLIC_')) {
+        secrets.set(match[1], match[2])
+      }
     }
   }
   return secrets
@@ -93,8 +97,12 @@ describe('CI build env consistency', () => {
     for (const [workflow, entries] of perWorkflow) {
       const missing = [...enumerated].filter((v) => !entries.has(v))
       const extra = [...entries.keys()].filter((v) => !enumerated.has(v))
-      if (missing.length > 0) problems.push(`${workflow} is missing: ${missing.join(', ')}`)
-      if (extra.length > 0) problems.push(`${workflow} has extra: ${extra.join(', ')}`)
+      if (missing.length > 0) {
+        problems.push(`${workflow} is missing: ${missing.join(', ')}`)
+      }
+      if (extra.length > 0) {
+        problems.push(`${workflow} has extra: ${extra.join(', ')}`)
+      }
     }
     expect(report(`Workflow env blocks diverged (baseline: ${WORKFLOWS[0]})`, problems)).toBe('')
   })
@@ -103,7 +111,9 @@ describe('CI build env consistency', () => {
     const problems: string[] = []
     for (const [workflow, entries] of perWorkflow) {
       for (const [name, value] of entries) {
-        if (value !== `\${{ secrets.${name} }}`) problems.push(`${workflow}: ${name}: ${value}`)
+        if (value !== `\${{ secrets.${name} }}`) {
+          problems.push(`${workflow}: ${name}: ${value}`)
+        }
       }
     }
     expect(report('Env entries must be `NAME: ${{ secrets.NAME }}`', problems)).toBe('')

@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { View, Text, YStack } from 'tamagui'
 import { CurrencyItem } from '../CurrencyItem'
 import { getCurrencyName, getCurrencySymbol } from '@/src/utils/currency'

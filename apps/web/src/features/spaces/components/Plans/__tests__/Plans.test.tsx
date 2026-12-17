@@ -383,6 +383,20 @@ describe('Plans', () => {
     expect(screen.getAllByTestId('meter-left')[0]).not.toHaveClass('text-destructive')
   })
 
+  it('says sponsored transactions start with the paid plan on a trial, without flagging the meter as spent', () => {
+    render(
+      <Plans
+        plan={trialing(14)}
+        safeAccounts={meters.safeAccounts}
+        sponsoredTxs={{ used: 0, quota: 0 }}
+        tiers={buildPlanTiers([])}
+      />,
+    )
+
+    expect(screen.getByTestId('meter-notice')).toHaveTextContent('Starts with your paid plan')
+    expect(screen.queryByTestId('meter-exhausted')).not.toBeInTheDocument()
+  })
+
   it('shows the locked state and sells an offered plan when the Workspace has none', () => {
     const onSubscribe = jest.fn()
     render(

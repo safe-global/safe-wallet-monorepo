@@ -80,7 +80,9 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   const { refetch: refetchPositions } = positionsQuery
   const refetch = useCallback(() => {
     refetchTotals()
-    if (shouldUsePositionsEndpoint) refetchPositions()
+    if (shouldUsePositionsEndpoint) {
+      refetchPositions()
+    }
   }, [refetchTotals, refetchPositions, shouldUsePositionsEndpoint])
 
   return useMemo<SafeAssets>(() => {

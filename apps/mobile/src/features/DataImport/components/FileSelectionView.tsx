@@ -1,7 +1,6 @@
-import React from 'react'
 import { Text, YStack, Image, styled, H2 } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
-import { ColorScheme } from '@/src/types/theme'
+import type { ColorScheme } from '@/src/types/theme'
 import ImportDataSelectFilesDark from '@/assets/images/import-data-select-files-dark.png'
 import ImportDataSelectFilesLight from '@/assets/images/import-data-select-files-light.png'
 import { TouchableOpacity } from 'react-native'
@@ -22,9 +21,9 @@ interface FileSelectionViewProps {
 export const FileSelectionView = ({ colorScheme, bottomInset, onFileSelect, onImagePress }: FileSelectionViewProps) => {
   return (
     <YStack flex={1} testID="file-selection-screen" paddingBottom={bottomInset}>
-      <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginTop={'$4'}>
+      <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginTop="$4">
         <YStack gap="$4" flex={1}>
-          <H2 fontWeight={'600'} textAlign="center" marginHorizontal={'$4'}>
+          <H2 fontWeight="600" textAlign="center" marginHorizontal="$4">
             Import your file
           </H2>
 

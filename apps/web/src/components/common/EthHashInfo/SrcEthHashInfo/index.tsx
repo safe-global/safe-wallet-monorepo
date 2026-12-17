@@ -114,7 +114,7 @@ const SrcEthHashInfo = ({
       )}
 
       <div className={classnames('gap-1 overflow-hidden', { [css.inline]: onlyName })}>
-        {!!name ? (
+        {name ? (
           <div
             title={name}
             className={classnames('ethHashInfo-name flex items-center gap-1', { 'font-bold': boldLabel })}

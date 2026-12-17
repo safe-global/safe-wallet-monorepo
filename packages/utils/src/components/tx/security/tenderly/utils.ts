@@ -7,9 +7,9 @@ import {
   TENDERLY_SIMULATE_ENDPOINT_URL,
 } from '@safe-global/utils/config/constants'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
+import type { NestedTxStatus } from '@safe-global/utils/components/tx/security/tenderly/types'
 import {
   FETCH_STATUS,
-  NestedTxStatus,
   type StateObject,
   type TenderlySimulatePayload,
   type TenderlySimulation,
@@ -17,7 +17,7 @@ import {
 import type { EnvState } from '@safe-global/store/settingsSlice'
 import { toBeHex } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import { UseSimulationReturn } from './useSimulation'
+import type { UseSimulationReturn } from './useSimulation'
 
 const TENDERLY_DASHBOARD_URL = 'https://dashboard.tenderly.co'
 

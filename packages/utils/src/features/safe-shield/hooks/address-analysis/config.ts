@@ -1,4 +1,5 @@
-import { AnalysisResult, CommonSharedStatus, RecipientStatus, Severity } from '../../types'
+import type { AnalysisResult, CommonSharedStatus } from '../../types'
+import { RecipientStatus, Severity } from '../../types'
 import { ErrorType, getErrorInfo } from '../../utils/errors'
 
 // Address check messages

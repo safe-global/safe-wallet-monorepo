@@ -45,12 +45,20 @@ function relayFees(chainId: string, safeAddress: string, body: string): Reply {
 }
 
 export function dispatch({ method, path, body }: Pick<MockRequest, 'method' | 'path' | 'body'>): Reply {
-  if (method === 'GET' && path === '/health') return json(200, { ready: true })
+  if (method === 'GET' && path === '/health') {
+    return json(200, { ready: true })
+  }
   const fees = RELAY_FEES.exec(path)
-  if (method === 'POST' && fees) return relayFees(fees[1], fees[2], body)
+  if (method === 'POST' && fees) {
+    return relayFees(fees[1], fees[2], body)
+  }
   // Every quoted transaction may be relayed; the hosted service also checks the hash against its quotes.
-  if (method === 'GET' && CAN_RELAY.test(path)) return json(200, { canRelay: true })
+  if (method === 'GET' && CAN_RELAY.test(path)) {
+    return json(200, { canRelay: true })
+  }
   return json(404, { errors: [{ message: `No route for ${method} ${path}` }] })
 }
 
-if (isMain(import.meta.url)) serve(PORT, dispatch)
+if (isMain(import.meta.url)) {
+  serve(PORT, dispatch)
+}

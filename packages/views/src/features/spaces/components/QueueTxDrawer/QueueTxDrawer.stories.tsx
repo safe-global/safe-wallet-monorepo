@@ -1,5 +1,5 @@
 import { startTransition, useState, type ReactNode } from 'react'
-import { ArrowUpRight, Code, Layers, Repeat } from 'lucide-react'
+import { ArrowUpRight, Code, GitBranch, Layers, Repeat } from 'lucide-react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { expect, fn, screen, userEvent } from 'storybook/test'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -17,8 +17,10 @@ import {
   SECURITY_ISSUES,
   DEFAULT_SECTIONS,
   loadingModel,
+  nestedApprovalModel,
   renderStoryMenu,
   renderStoryParty,
+  storyNestedTx,
   storySlots,
   TYPE_SECTIONS,
 } from './storyData'
@@ -27,10 +29,12 @@ const DrawerStory = ({
   model,
   withPrimary = true,
   typeIcon = <ArrowUpRight className="text-destructive" />,
+  nested,
 }: {
   model: QueueTxDrawerModel
   withPrimary?: boolean
   typeIcon?: ReactNode
+  nested?: ReactNode
 }) => {
   const [sections, setSections] = useState<SectionsState>(DEFAULT_SECTIONS)
   return (
@@ -40,6 +44,7 @@ const DrawerStory = ({
         slots={{
           ...storySlots,
           typeIcon,
+          nested,
           primary: withPrimary ? <Button>Sign</Button> : undefined,
           menu: renderStoryMenu(withPrimary ? 'ghost' : 'outline'),
         }}
@@ -111,6 +116,10 @@ export const ContractCall: Story = {
     },
     typeIcon: <Code />,
   },
+}
+
+export const NestedSafeApproval: Story = {
+  args: { model: nestedApprovalModel, nested: storyNestedTx, typeIcon: <GitBranch /> },
 }
 
 export const Conflicts: Story = { args: { model: conflictsModel, withPrimary: false } }

@@ -99,7 +99,9 @@ const ManageTrustedSafesContent = ({ modal, secondaryLabel, onSecondary, onSaved
   const selectedKeys = useMemo(() => {
     const keys = new Set<string>()
     for (const item of visibleItems) {
-      if (!selectedAddresses.has(item.address.toLowerCase())) continue
+      if (!selectedAddresses.has(item.address.toLowerCase())) {
+        continue
+      }
       const leaves = isSelectableMultiChainSafe(item) ? item.safes : [item]
       leaves.forEach((safe) => keys.add(`${safe.chainId}:${safe.address}`))
     }

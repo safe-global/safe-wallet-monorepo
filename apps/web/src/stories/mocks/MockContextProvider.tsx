@@ -1,4 +1,4 @@
-import React, { useEffect, type ReactNode, type ReactElement } from 'react'
+import { useEffect, type ReactNode, type ReactElement } from 'react'
 import { WalletContext, type WalletContextType } from '@/components/common/WalletProvider/WalletContext'
 import { TxModalContext, type TxModalContextType } from '@/components/tx-flow'
 import { StoreDecorator } from '@/stories/storeDecorator'

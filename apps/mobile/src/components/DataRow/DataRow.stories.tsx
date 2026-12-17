@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Container } from '@/src/components/Container'
 import { DataRow } from '@/src/components/DataRow'
 import { XStack, Text } from 'tamagui'

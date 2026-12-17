@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { ScrollView } from 'react-native'
 import Seed from '@/assets/images/seed.png'
 import Wallet from '@/assets/images/wallet.png'

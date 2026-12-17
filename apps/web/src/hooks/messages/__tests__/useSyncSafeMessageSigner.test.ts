@@ -236,7 +236,9 @@ describe('useSyncSafeMessageSigner', () => {
         server.use(
           http.get(`${GATEWAY_URL}/v1/chains/:chainId/messages/:messageHash`, async () => {
             reads++
-            if (reads === 1) return HttpResponse.json({ message: 'Example error' }, { status: 404 })
+            if (reads === 1) {
+              return HttpResponse.json({ message: 'Example error' }, { status: 404 })
+            }
             await heldRead
             return HttpResponse.json(signedMessage)
           }),

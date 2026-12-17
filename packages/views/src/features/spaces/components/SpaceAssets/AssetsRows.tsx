@@ -137,7 +137,9 @@ const HolderRow = ({ holder, symbol, onOpen, isLast }: HolderRowProps) => {
 
   // The name is the real link, for the keyboard and modifier-clicks; a click on it is left to it
   const onRowClick = (event: MouseEvent<HTMLElement>) => {
-    if ((event.target as HTMLElement).closest('a, button')) return
+    if ((event.target as HTMLElement).closest('a, button')) {
+      return
+    }
     onOpen?.(holder)
   }
 

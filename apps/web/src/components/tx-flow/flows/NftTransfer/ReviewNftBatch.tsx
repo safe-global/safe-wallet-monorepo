@@ -20,7 +20,9 @@ const ReviewNftBatch = ({ onSubmit, children }: ReviewTransactionProps): ReactEl
   const { tokens = [] } = data || {}
 
   useEffect(() => {
-    if (!safeAddress || !data || !safeSDK) return
+    if (!safeAddress || !data || !safeSDK) {
+      return
+    }
 
     const calls = tokens.map((token) => {
       return createNftTransferParams(safeAddress, data.recipient, token.id, token.address)
