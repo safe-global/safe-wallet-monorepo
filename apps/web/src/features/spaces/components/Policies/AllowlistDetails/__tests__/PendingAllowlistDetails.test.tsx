@@ -180,6 +180,18 @@ describe('PendingAllowlistDetails', () => {
     })
   })
 
+  it('should offer no rejection for the queued apply of a first setup that expired', () => {
+    const apply = mockPendingAllowlist({
+      operation: 'create',
+      step: 'apply',
+      expiresAt: Math.floor(Date.now() / 1_000) - 1,
+    })
+
+    renderDetails(false, apply)
+
+    expect(screen.queryByRole('button', { name: 'Reject transaction' })).not.toBeInTheDocument()
+  })
+
   it('should offer no rejection for an expired apply that has left the queue', () => {
     const apply = mockPendingAllowlist({
       operation: 'update',
