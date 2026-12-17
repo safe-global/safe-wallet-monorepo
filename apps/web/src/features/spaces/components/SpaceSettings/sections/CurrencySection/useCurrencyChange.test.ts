@@ -59,7 +59,9 @@ describe('useCurrencyChange', () => {
     server.use(
       http.get(SETTINGS_URL, async () => {
         settingsRequests += 1
-        if (settingsRequests === 1) return HttpResponse.json({ currency: 'USD' })
+        if (settingsRequests === 1) {
+          return HttpResponse.json({ currency: 'USD' })
+        }
         await new Promise<void>((resolve) => (releaseReload = resolve))
         return HttpResponse.json({ currency: 'EUR' })
       }),

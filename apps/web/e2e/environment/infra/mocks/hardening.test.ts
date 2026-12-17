@@ -41,8 +41,12 @@ function composeBlocks(): Map<string, string> {
   for (const line of compose.split('\n')) {
     const topLevel = /^([\w-]+):/.exec(line)
     const service = inServices ? /^ {2}([\w-]+):/.exec(line) : null
-    if (topLevel) inServices = topLevel[1] === 'services'
-    if (topLevel || service) name = (topLevel ?? service)?.[1] ?? name
+    if (topLevel) {
+      inServices = topLevel[1] === 'services'
+    }
+    if (topLevel || service) {
+      name = (topLevel ?? service)?.[1] ?? name
+    }
     blocks.set(name, `${blocks.get(name) ?? ''}${line}\n`)
   }
   return blocks
@@ -61,7 +65,9 @@ describe('mock hardening', () => {
     })
 
     it(`${name} starts no process, writes no file and evaluates no code`, () => {
-      for (const pattern of FORBIDDEN) assert.doesNotMatch(source, pattern, `${name} matches ${pattern}`)
+      for (const pattern of FORBIDDEN) {
+        assert.doesNotMatch(source, pattern, `${name} matches ${pattern}`)
+      }
       for (const clause of fsImportClauses(source)) {
         assert.match(clause, ALLOWED_FS_IMPORT, `${name} imports ${clause} from node:fs; only readFileSync is allowed`)
       }
@@ -74,7 +80,9 @@ describe('mock hardening', () => {
     try {
       assert.equal(listenHost(), '127.0.0.1')
     } finally {
-      if (previous !== undefined) process.env.MOCK_HOST = previous
+      if (previous !== undefined) {
+        process.env.MOCK_HOST = previous
+      }
     }
   })
 

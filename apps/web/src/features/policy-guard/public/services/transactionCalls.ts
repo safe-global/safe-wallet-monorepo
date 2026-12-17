@@ -10,7 +10,9 @@ export const toTransactionCalls = (chainId: string, call: MetaTransactionData): 
     call.operation === OperationType.DelegateCall &&
     isOfficialMultiSendCallOnly(chainId, call.to) &&
     isMultiSendCalldata(call.data)
-  if (!isBatch) return [call]
+  if (!isBatch) {
+    return [call]
+  }
   try {
     return decodeMultiSendData(call.data)
   } catch {

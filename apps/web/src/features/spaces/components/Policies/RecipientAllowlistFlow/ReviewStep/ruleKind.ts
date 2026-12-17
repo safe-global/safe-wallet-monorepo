@@ -31,12 +31,20 @@ const getPolicyKind = (chainId: string, policy: string): RuleKind =>
   RULE_POLICIES.find(([, contract]) => sameAddress(getPolicyEngineAddress(chainId, contract), policy))?.[0] ?? 'unknown'
 
 export const getRuleKind = (chainId: string, configuration: PolicyConfiguration, safeAddress: string): RuleKind => {
-  if (sameAddress(configuration.policy, ZERO_ADDRESS)) return 'removal'
+  if (sameAddress(configuration.policy, ZERO_ADDRESS)) {
+    return 'removal'
+  }
 
   const kind = getPolicyKind(chainId, configuration.policy)
-  if (kind === 'allow' && isRejectAccess(configuration, safeAddress)) return 'reject'
-  if (kind === 'allow' && !isFallbackAccess(configuration)) return 'allowCall'
-  if (kind === 'erc20' && revokesEveryRecipient(configuration.data)) return 'erc20Revoke'
+  if (kind === 'allow' && isRejectAccess(configuration, safeAddress)) {
+    return 'reject'
+  }
+  if (kind === 'allow' && !isFallbackAccess(configuration)) {
+    return 'allowCall'
+  }
+  if (kind === 'erc20' && revokesEveryRecipient(configuration.data)) {
+    return 'erc20Revoke'
+  }
   return kind
 }
 
@@ -50,6 +58,8 @@ export const getInstalledFallback = (
   const fallback = configurations.find(
     (configuration) => isFallbackAccess(configuration) && configuration.operation === OperationType.Call,
   )
-  if (!fallback) return undefined
+  if (!fallback) {
+    return undefined
+  }
   return getPolicyKind(chainId, fallback.policy) === 'deny' ? 'deny' : undefined
 }

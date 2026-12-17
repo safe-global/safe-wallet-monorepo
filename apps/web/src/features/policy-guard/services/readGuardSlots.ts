@@ -18,7 +18,9 @@ export const readGuardSlots = async (provider: JsonRpcProvider, safeAddress: str
     ])
     return { txGuard: toAddress(txGuard), moduleGuard: toAddress(moduleGuard) }
   } catch (error) {
-    if (!isRateLimitError(error)) logError(ErrorCodes._653, error, getRpcErrorContext(provider))
+    if (!isRateLimitError(error)) {
+      logError(ErrorCodes._653, error, getRpcErrorContext(provider))
+    }
     throw error
   }
 }

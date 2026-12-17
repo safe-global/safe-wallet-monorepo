@@ -31,11 +31,16 @@ export async function runInLocalService(env, service, args, input = '') {
     ],
     { timeout: 10000 },
   )
-  if (stdout.trim() !== `${project}:${service}`) throw new Error('Container does not match the isolated service')
+  if (stdout.trim() !== `${project}:${service}`) {
+    throw new Error('Container does not match the isolated service')
+  }
   await new Promise((resolve, reject) => {
     const child = execFile('docker', ['exec', '-i', container, ...args], { timeout: 30000 }, (error) => {
-      if (error) reject(error)
-      else resolve()
+      if (error) {
+        reject(error)
+      } else {
+        resolve()
+      }
     })
     child.stdin.on('error', reject)
     child.stdin.end(input)

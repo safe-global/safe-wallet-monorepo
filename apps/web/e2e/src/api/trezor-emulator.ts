@@ -16,7 +16,9 @@ export type TrezorScreen = { title: string; body: string }
 
 function emulatorUrl(): string {
   const url = process.env.TREZOR_EMULATOR_URL
-  if (!url) throw new Error('No Trezor emulator: start the isolated stack again, its manifest has no trezorEmulatorUrl')
+  if (!url) {
+    throw new Error('No Trezor emulator: start the isolated stack again, its manifest has no trezorEmulatorUrl')
+  }
   return url
 }
 
@@ -61,7 +63,9 @@ export class TrezorEmulator {
     const deadline = Date.now() + timeoutMs
     let screen = await this.readScreen()
     while (!isExpected(screen)) {
-      if (Date.now() > deadline) throw new Error(`The Trezor screen stayed at "${describe(screen)}"`)
+      if (Date.now() > deadline) {
+        throw new Error(`The Trezor screen stayed at "${describe(screen)}"`)
+      }
       await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
       screen = await this.readScreen()
     }
@@ -75,7 +79,9 @@ export class TrezorEmulator {
   private async request(method: string, path: string): Promise<unknown> {
     const response = await fetch(`${this.baseUrl}${path}`, { method })
     const body = (await response.json()) as { error?: string }
-    if (!response.ok) throw new Error(`Trezor emulator ${method} ${path} answered ${response.status}: ${body.error}`)
+    if (!response.ok) {
+      throw new Error(`Trezor emulator ${method} ${path} answered ${response.status}: ${body.error}`)
+    }
     return body
   }
 }

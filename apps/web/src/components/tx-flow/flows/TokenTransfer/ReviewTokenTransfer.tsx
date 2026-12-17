@@ -37,18 +37,26 @@ const ReviewTokenTransfer = ({
       setNonce(txNonce)
     }
 
-    if (!balances) return
-    if (scope ? !scope.sdk : !safeSDK) return
+    if (!balances) {
+      return
+    }
+    if (scope ? !scope.sdk : !safeSDK) {
+      return
+    }
 
     const transfers = createMultiTokenTransferParams(recipients, balances.items)
     const transfer = JSON.stringify({ scope: scope?.scopeKey, transfers })
     shownTransfer.current = transfer
     createMultiSendCallOnlyTx(transfers, scope)
       .then((tx) => {
-        if (shownTransfer.current === transfer) setSafeTx(tx)
+        if (shownTransfer.current === transfer) {
+          setSafeTx(tx)
+        }
       })
       .catch((error) => {
-        if (shownTransfer.current === transfer) setSafeTxError(error)
+        if (shownTransfer.current === transfer) {
+          setSafeTxError(error)
+        }
       })
   }, [recipients, txNonce, setNonce, balances, scope, safeSDK, setSafeTx, setSafeTxError])
 

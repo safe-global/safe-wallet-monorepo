@@ -78,7 +78,9 @@ export function expireConfigurationRequest(
     const slot = keccak256(coder.encode(['bytes32', 'bytes32'], [root, requestsOfSafe]))
     await provider.send('anvil_setStorageAt', [guard, slot, toBeHex(readyAt, 32)])
     const stored: bigint = await contract.getFunction('rootConfigured')(safe, root)
-    if (Number(stored) !== readyAt) throw new Error(`SafePolicyGuard does not keep the request of ${root} in that slot`)
+    if (Number(stored) !== readyAt) {
+      throw new Error(`SafePolicyGuard does not keep the request of ${root} in that slot`)
+    }
     return readyAt
   })
 }
@@ -116,7 +118,9 @@ export function readUsdcPermission(env: JourneyEnvironment, safe: string, recipi
 function mineBlockAt(env: JourneyEnvironment, timestamp: number): Promise<void> {
   return readChain(env, async (provider) => {
     const latest = await provider.getBlock('latest')
-    if (latest && latest.timestamp >= timestamp) return
+    if (latest && latest.timestamp >= timestamp) {
+      return
+    }
     await provider.send('evm_setNextBlockTimestamp', [timestamp])
     await provider.send('evm_mine', [])
   })

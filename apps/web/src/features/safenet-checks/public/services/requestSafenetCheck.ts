@@ -47,9 +47,15 @@ const notSubmittedReason = (error: unknown, failure: Failure): SafenetNotSubmitt
 
 const classifyFailure = (error: unknown): Failure => {
   const status = getHttpStatusFromError(error)
-  if (status === undefined) return isNetworkError(error) ? 'transient' : 'fault'
-  if (status === 429) return hasJsonBody(error) ? 'refusal' : 'transient'
-  if (REFUSAL_STATUSES.includes(status)) return 'refusal'
+  if (status === undefined) {
+    return isNetworkError(error) ? 'transient' : 'fault'
+  }
+  if (status === 429) {
+    return hasJsonBody(error) ? 'refusal' : 'transient'
+  }
+  if (REFUSAL_STATUSES.includes(status)) {
+    return 'refusal'
+  }
   return status === 408 || status >= 500 ? 'transient' : 'fault'
 }
 
@@ -60,7 +66,9 @@ const sendWithRetry = async (send: () => Promise<unknown>): Promise<void> => {
       await send()
       return
     } catch (error) {
-      if (classifyFailure(error) !== 'transient' || attempt >= RETRY_DELAYS_MS.length) throw error
+      if (classifyFailure(error) !== 'transient' || attempt >= RETRY_DELAYS_MS.length) {
+        throw error
+      }
       await delay(RETRY_DELAYS_MS[attempt])
     }
   }
@@ -77,7 +85,9 @@ type Submission = { safeTxHash: string; isFirstSignature: boolean }
 
 // Only the first signature reports, so each eligible transaction gets one Submitted or one Not Submitted
 const trackSubmission = ({ safeTxHash, isFirstSignature }: Submission, reason?: SafenetNotSubmittedReason): void => {
-  if (!isFirstSignature) return
+  if (!isFirstSignature) {
+    return
+  }
   trackEvent(reason ? SAFENET_EVENTS.NOT_SUBMITTED : SAFENET_EVENTS.SUBMITTED, {
     [MixpanelEventParams.SAFE_TX_HASH]: safeTxHash,
     ...(reason && { [MixpanelEventParams.FAILURE_REASON]: reason }),
@@ -104,7 +114,9 @@ export const requestSafenetCheck = async ({
   try {
     const store = getStoreInstance()
     const state = store.getState()
-    if (!isEnabledOnChain(state, chainId)) return
+    if (!isEnabledOnChain(state, chainId)) {
+      return
+    }
 
     const spaceId = parseSpaceId(getLocationSpaceId())
     // CGW accepts only a Workspace UUID in the route
@@ -124,7 +136,9 @@ export const requestSafenetCheck = async ({
     trackSubmission(submission)
   } catch (error) {
     const failure = classifyFailure(error)
-    if (failure !== 'refusal') logError(Errors._652, error)
+    if (failure !== 'refusal') {
+      logError(Errors._652, error)
+    }
     trackSubmission(submission, notSubmittedReason(error, failure))
   }
 }

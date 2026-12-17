@@ -207,7 +207,9 @@ const UndeployedNetworks = ({
   }
 
   const onShowAllNetworks = () => {
-    if (!open) trackEvent(OVERVIEW_EVENTS.SHOW_ALL_NETWORKS)
+    if (!open) {
+      trackEvent(OVERVIEW_EVENTS.SHOW_ALL_NETWORKS)
+    }
     setOpen((prev) => !prev)
   }
 
@@ -270,7 +272,9 @@ const NetworkSelector = ({
 
   const registerRow = useCallback(
     (chainId: string) => (node: HTMLElement | null) => {
-      if (!node) return
+      if (!node) {
+        return
+      }
       rowRefs.current.set(chainId, node)
       return () => {
         rowRefs.current.delete(chainId)
@@ -318,7 +322,9 @@ const NetworkSelector = ({
   const renderMenuItem = useCallback(
     (chainId: string, isSelected: boolean) => {
       const chain = configs.find((chain) => chain.chainId === chainId)
-      if (!chain) return null
+      if (!chain) {
+        return null
+      }
 
       const onSwitchNetwork = () => {
         trackEvent({ ...OVERVIEW_EVENTS.SWITCH_NETWORK, label: chainId })
@@ -357,7 +363,9 @@ const NetworkSelector = ({
   const focusRow = (edge: 'first' | 'last') => {
     const rendered = [...prodNets, ...testNets]
     const chain = edge === 'first' ? rendered[0] : rendered[rendered.length - 1]
-    if (!chain) return
+    if (!chain) {
+      return
+    }
     rowRefs.current.get(chain.chainId)?.focus()
   }
 
@@ -380,7 +388,9 @@ const NetworkSelector = ({
     // This component stays mounted across close, so the next opening would start filtered.
     setSearch('')
     if (nextOpen) {
-      if (offerSafeCreation) trackEvent({ ...OVERVIEW_EVENTS.EXPAND_MULTI_SAFE, label: OVERVIEW_LABELS.top_bar })
+      if (offerSafeCreation) {
+        trackEvent({ ...OVERVIEW_EVENTS.EXPAND_MULTI_SAFE, label: OVERVIEW_LABELS.top_bar })
+      }
     }
   }
 
@@ -390,7 +400,9 @@ const NetworkSelector = ({
 
   const renderSelectedValue = () => {
     const chain = configs.find((chain) => chain.chainId === chainId)
-    if (!chain) return null
+    if (!chain) {
+      return null
+    }
     return <ChainIndicator responsive chainId={chain.chainId} inline onlyLogo={compactButton} />
   }
 

@@ -21,7 +21,9 @@ import type { HoldingsRow, SafeShare } from './utils'
 const positiveTotal = (values: number[]) => values.reduce((sum, value) => sum + Math.max(value, 0), 0)
 
 const weightOf = (fiat: number, base: number) => {
-  if (base <= 0) return undefined
+  if (base <= 0) {
+    return undefined
+  }
   const share = formatPercentage(Math.abs(fiat) / base)
   return fiat < 0 && share !== formatPercentage(0) ? `-${share}` : share
 }

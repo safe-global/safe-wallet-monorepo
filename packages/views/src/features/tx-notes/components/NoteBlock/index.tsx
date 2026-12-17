@@ -61,7 +61,9 @@ const DeleteNote = ({
   onDelete: () => void
 }): ReactElement | null => {
   const msLeft = deleteUntil - now
-  if (msLeft <= 0) return null
+  if (msLeft <= 0) {
+    return null
+  }
 
   return (
     <span data-testid="tx-note-delete" className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">

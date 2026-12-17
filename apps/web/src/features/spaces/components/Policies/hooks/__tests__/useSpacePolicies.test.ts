@@ -156,7 +156,9 @@ const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'dela
 /** The rule an applied removal leaves on the Safe's own setGuard. */
 const guardExitOnGrants = (): ActivePolicyDto => {
   const dto = mockGuardExitDto({ safe: MOCK_SAFES.grants })
-  if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
+  if (dto.enforcement.via !== 'guard') {
+    throw new Error('expected a guard policy')
+  }
   return {
     ...dto,
     enforcement: { ...dto.enforcement, access: { ...dto.enforcement.access, target: MOCK_SAFES.grants.address } },
@@ -260,7 +262,9 @@ describe('useSpacePolicies', () => {
 
     const { result } = renderHook(() => useSpacePolicies())
     const [policy] = result.current.policies
-    if (policy.type !== 'spending-limit') throw new Error('expected a spending limit')
+    if (policy.type !== 'spending-limit') {
+      throw new Error('expected a spending limit')
+    }
 
     expect(result.current.isLoading).toBe(false)
     expect(policy.data.spenders[0].allowances[0].token).toEqual(MOCK_TOKENS.usdc)
@@ -409,7 +413,9 @@ describe('useSpacePolicies', () => {
     mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockPendingDto({ confirmations: 1 })] })
     const { result: before } = renderHook(() => useSpacePolicies())
     const [queued] = before.current.policies
-    if (queued.status !== 'pending') throw new Error('expected a queued row')
+    if (queued.status !== 'pending') {
+      throw new Error('expected a queued row')
+    }
     mockUseQueuedTxSignals.mockReturnValue({ ...NO_SIGNALS, confirmations: new Map([[getPendingTxId(queued), 2]]) })
 
     const { result } = renderHook(() => useSpacePolicies())
@@ -628,7 +634,9 @@ describe('useSpacePolicies', () => {
       mockPendingQuery.mockReturnValue({ ...idle, currentData: [setup] })
       const { result: before } = renderHook(() => useSpacePolicies())
       const [queued] = before.current.policies
-      if (queued.status !== 'pending') throw new Error('expected a queued row')
+      if (queued.status !== 'pending') {
+        throw new Error('expected a queued row')
+      }
       mockUseQueuedTxSignals.mockReturnValue({ ...NO_SIGNALS, failed: new Set([getPendingTxId(queued)]) })
 
       const { result } = renderHook(() => useSpacePolicies())

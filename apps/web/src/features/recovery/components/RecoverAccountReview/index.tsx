@@ -72,7 +72,9 @@ function RecoverAccountReview({ threshold, owners }: RecoverAccountReviewProps):
   const newOwners = owners
 
   useEffect(() => {
-    if (!safeSDK) return
+    if (!safeSDK) {
+      return
+    }
 
     const transactions = getRecoveryProposalTransactions({
       safe,

@@ -63,7 +63,9 @@ export async function seedSafe(
     context: await openSafe(env, journey.owners[signer], address),
   }
   journey.recordSafe(safe)
-  if (inAccounts) await journey.addToAccounts(safe)
+  if (inAccounts) {
+    await journey.addToAccounts(safe)
+  }
   return safe
 }
 
@@ -142,7 +144,9 @@ const safeMigration = new Interface(['function migrateL2WithFallbackHandler()'])
 export async function upgradeToSafe150(safe: SeededSafe): Promise<void> {
   const { context } = safe
   const migration = getSafeMigrationDeployment({ version: '1.5.0' })?.deployments.canonical?.address
-  if (!migration) throw new Error('No canonical SafeMigration 1.5.0 deployment')
+  if (!migration) {
+    throw new Error('No canonical SafeMigration 1.5.0 deployment')
+  }
   const upgrade = await context.safe.createTransaction({
     transactions: [
       {

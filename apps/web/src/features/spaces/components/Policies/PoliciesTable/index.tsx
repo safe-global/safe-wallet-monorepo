@@ -124,7 +124,9 @@ const PoliciesTable = ({ policies, matchedSpenderNames, onSelect }: PoliciesTabl
         }
 
         const [proposer] = policy.data.proposers
-        if (!proposer) return null
+        if (!proposer) {
+          return null
+        }
 
         return (
           <EthHashInfo
