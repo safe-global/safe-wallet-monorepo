@@ -158,7 +158,7 @@ exports[`./SafeShield.stories BridgeDifferentSetup 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -536,7 +536,7 @@ exports[`./SafeShield.stories BridgeIncompatibleSafe 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -914,7 +914,7 @@ exports[`./SafeShield.stories BridgeMissingOwnership 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -1292,7 +1292,7 @@ exports[`./SafeShield.stories BridgeUnsupportedNetwork 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -1670,7 +1670,7 @@ exports[`./SafeShield.stories ChecksPassed 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -2115,7 +2115,7 @@ exports[`./SafeShield.stories FailedThreatAnalysis 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -2335,6 +2335,264 @@ exports[`./SafeShield.stories FailedThreatAnalysis 1`] = `
 </div>
 `;
 
+exports[`./SafeShield.stories FreePlan 1`] = `
+<div
+  style="background-color: rgb(255, 255, 255); padding: 1rem;"
+>
+  <div
+    class="shadcn-scope"
+  >
+    <div
+      class="bg-background rounded-lg p-4"
+    >
+      <div
+        class="w-80"
+      >
+        <div
+          class="flex flex-col gap-2"
+          data-testid="safe-shield-widget"
+        >
+          <div
+            class="overflow-hidden rounded-lg bg-card"
+          >
+            <div
+              class="px-1 pt-1"
+            >
+              <div
+                class="flex flex-row rounded-md px-4 py-2"
+                data-testid="safe-shield-status"
+                style="background-color: var(--color-success-background);"
+              >
+                <span
+                  class="m-0 text-xs leading-4 font-semibold uppercase"
+                  data-slot="typography"
+                  data-variant="paragraph-mini-bold"
+                  style="color: var(--color-success-main);"
+                >
+                  2 of 4 checks passed
+                </span>
+              </div>
+            </div>
+            <div
+              class="px-1 pb-1"
+            >
+              <div
+                class="relative overflow-hidden rounded-b-md"
+              >
+                <div
+                  data-testid="open-checks-list"
+                >
+                  <div
+                    class="reveal"
+                    data-closed=""
+                    data-slot="collapsible"
+                    data-testid="threat-analysis-group-card"
+                    style="animation-delay: 300ms;"
+                  >
+                    <div
+                      aria-expanded="false"
+                      class="flex cursor-pointer flex-row items-center justify-between p-3"
+                      data-slot="collapsible-trigger"
+                      role="button"
+                      tabindex="0"
+                    >
+                      <div
+                        class="flex flex-row items-center gap-2"
+                      >
+                        <mock-icon
+                          height="16"
+                          style="color: var(--color-success-main);"
+                          width="16"
+                        />
+                        <span
+                          class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                          data-slot="typography"
+                          data-variant="paragraph-small"
+                        >
+                          No threat detected
+                        </span>
+                      </div>
+                      <svg
+                        aria-hidden="true"
+                        class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
+                        fill="none"
+                        height="24"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                        width="24"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="m6 9 6 6 6-6"
+                        />
+                      </svg>
+                    </div>
+                    <div
+                      data-closed=""
+                      data-slot="collapsible-content"
+                      hidden=""
+                      id="base-ui-_r_i_"
+                      style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
+                    >
+                      <div
+                        class="px-3 pt-1 pb-4"
+                      >
+                        <div
+                          class="flex flex-col gap-2"
+                        >
+                          <div
+                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                          >
+                            <div
+                              class="border-l-4 p-3"
+                              style="border-left-color: var(--color-success-main);"
+                            >
+                              <div
+                                class="flex flex-col gap-4"
+                              >
+                                <span
+                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  data-slot="typography"
+                                  data-variant="paragraph-small"
+                                >
+                                  Threat analysis found no issues
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <div
+                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                          >
+                            <div
+                              class="border-l-4 p-3"
+                              style="border-left-color: var(--color-border-main);"
+                            >
+                              <div
+                                class="flex flex-col gap-4"
+                              >
+                                <span
+                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  data-slot="typography"
+                                  data-variant="paragraph-small"
+                                >
+                                  Threat analysis found no issues
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="mt-1 flex flex-col rounded-md bg-muted"
+                  data-testid="pro-checks-section"
+                >
+                  <div
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    data-testid="pro-checks-row"
+                  >
+                    <span
+                      aria-label="Safe Pro"
+                      class="group/pro inline-flex shrink-0 cursor-default rounded-[5px]"
+                      data-slot="hover-card-trigger"
+                      data-testid="pro-tag"
+                      id="base-ui-_r_k_"
+                      tabindex="0"
+                    >
+                      <span
+                        class="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,white)] pl-1.5 transition-colors group-hover/pro:bg-mint group-data-[popup-open]/pro:bg-mint [&_rect]:fill-transparent"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          class="lucide lucide-lock-keyhole size-3 text-[var(--color-static-light)]"
+                          fill="none"
+                          height="24"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <circle
+                            cx="12"
+                            cy="16"
+                            r="1"
+                          />
+                          <rect
+                            height="12"
+                            rx="2"
+                            width="18"
+                            x="3"
+                            y="10"
+                          />
+                          <path
+                            d="M7 10V7a5 5 0 0 1 10 0v3"
+                          />
+                        </svg>
+                        <mock-icon
+                          aria-hidden=""
+                          class="-ml-0.5 h-5 w-[30px]"
+                        />
+                      </span>
+                    </span>
+                  </div>
+                  <div
+                    class="flex flex-col gap-1 px-1 pb-1 [&>*]:rounded-md [&>*]:bg-muted-secondary"
+                  >
+                    <div
+                      class="flex h-11 flex-row items-center gap-2 pr-3 pl-3"
+                      data-testid="recipient-analysis-locked"
+                    >
+                      <span
+                        class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                        data-slot="typography"
+                        data-variant="paragraph-small"
+                      >
+                        Known recipient
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="flex flex-row items-center self-end"
+          >
+            <a
+              class="underline-offset-4 transition-colors hover:underline outline-none rounded-xs focus-visible:ring-ring/50 focus-visible:ring-[3px] [&>svg]:inline [&>svg]:size-4 font-bold text-primary underline decoration-primary/40 hover:text-[var(--color-primary-light)] hover:decoration-current"
+              data-slot="link"
+              data-variant="default"
+              href="https://help.safe.global/articles/6434169802-understanding-safe-shield-copilot"
+              rel="noreferrer noopener"
+              target="_blank"
+            >
+              <span
+                class="inline-flex cursor-pointer items-center gap-0.5"
+              >
+                <mock-icon
+                  class="cursor-pointer [&_.shield-img]:transition-[fill] [&_.shield-lines]:transition-[fill] [&_.shield-text]:transition-[fill] hover:[&_.shield-bg]:fill-[var(--color-background-secondary)] hover:[&_.shield-img]:fill-[var(--color-static-text-brand)] hover:[&_.shield-lines]:fill-[var(--color-static-main)] hover:[&_.shield-text]:fill-[var(--color-text-primary)]"
+                  data-testid="safe-shield-logo"
+                  height="18"
+                  width="78"
+                />
+              </span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
 exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
@@ -2434,7 +2692,7 @@ exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_i_"
+                      id="base-ui-_r_l_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -2473,7 +2731,7 @@ exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -2540,7 +2798,7 @@ exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_j_"
+                        id="base-ui-_r_m_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -2707,7 +2965,7 @@ exports[`./SafeShield.stories HypernativeGuardActive 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_k_"
+                      id="base-ui-_r_n_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -2746,7 +3004,7 @@ exports[`./SafeShield.stories HypernativeGuardActive 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -2813,7 +3071,7 @@ exports[`./SafeShield.stories HypernativeGuardActive 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_l_"
+                        id="base-ui-_r_o_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -2980,7 +3238,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_m_"
+                      id="base-ui-_r_p_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -3021,7 +3279,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_o_"
+                                          id="base-ui-_r_r_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -3040,7 +3298,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_q_"
+                                            id="base-ui-_r_t_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -3076,7 +3334,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_s_"
+                                          id="base-ui-_r_v_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -3095,7 +3353,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_u_"
+                                            id="base-ui-_r_11_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -3131,7 +3389,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_10_"
+                                          id="base-ui-_r_13_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -3150,7 +3408,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_12_"
+                                            id="base-ui-_r_15_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -3236,7 +3494,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -3303,7 +3561,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_13_"
+                        id="base-ui-_r_16_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -3464,7 +3722,7 @@ exports[`./SafeShield.stories HypernativeNotLoggedIn 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -3531,7 +3789,7 @@ exports[`./SafeShield.stories HypernativeNotLoggedIn 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_14_"
+                        id="base-ui-_r_17_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -3878,7 +4136,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_15_"
+                      id="base-ui-_r_18_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -3919,7 +4177,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_17_"
+                                          id="base-ui-_r_1a_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -3938,7 +4196,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_19_"
+                                            id="base-ui-_r_1c_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -3974,7 +4232,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_1b_"
+                                          id="base-ui-_r_1e_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -3993,7 +4251,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_1d_"
+                                            id="base-ui-_r_1g_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -4029,7 +4287,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_1f_"
+                                          id="base-ui-_r_1i_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -4048,7 +4306,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_1h_"
+                                            id="base-ui-_r_1k_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -4134,401 +4392,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
-                    data-testid="pro-checks-row"
-                  >
-                    <span
-                      aria-label="Safe Pro"
-                      class="block h-5 w-8"
-                    >
-                      <mock-icon
-                        class="size-full"
-                      />
-                    </span>
-                  </div>
-                  <div
-                    class="flex flex-col gap-1 px-1 pb-1 [&>*]:rounded-md [&>*]:bg-muted-secondary"
-                  >
-                    <div
-                      class="reveal"
-                      data-closed=""
-                      data-slot="collapsible"
-                      data-testid="recipient-analysis-group-card"
-                      style="animation-delay: 450ms;"
-                    >
-                      <div
-                        aria-expanded="false"
-                        class="flex cursor-pointer flex-row items-center justify-between p-3"
-                        data-slot="collapsible-trigger"
-                        role="button"
-                        tabindex="0"
-                      >
-                        <div
-                          class="flex flex-row items-center gap-2"
-                        >
-                          <mock-icon
-                            height="16"
-                            style="color: var(--color-border-main);"
-                            width="16"
-                          />
-                          <span
-                            class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
-                            data-slot="typography"
-                            data-variant="paragraph-small"
-                          >
-                            Known recipient
-                          </span>
-                        </div>
-                        <svg
-                          aria-hidden="true"
-                          class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
-                          fill="none"
-                          height="24"
-                          stroke="currentColor"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          viewBox="0 0 24 24"
-                          width="24"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="m6 9 6 6 6-6"
-                          />
-                        </svg>
-                      </div>
-                      <div
-                        data-closed=""
-                        data-slot="collapsible-content"
-                        hidden=""
-                        id="base-ui-_r_1i_"
-                        style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
-                      >
-                        <div
-                          class="px-3 pt-1 pb-4"
-                        >
-                          <div
-                            class="flex flex-col gap-2"
-                          >
-                            <div
-                              class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
-                            >
-                              <div
-                                class="border-l-4 p-3"
-                                style="border-left-color: var(--color-border-main);"
-                              >
-                                <div
-                                  class="flex flex-col gap-4"
-                                >
-                                  <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
-                                    data-slot="typography"
-                                    data-variant="paragraph-small"
-                                  >
-                                    This address is in your address book. 
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div
-                      class="reveal"
-                      data-closed=""
-                      data-slot="collapsible"
-                      data-testid="contract-analysis-group-card"
-                      style="animation-delay: 600ms;"
-                    >
-                      <div
-                        aria-expanded="false"
-                        class="flex cursor-pointer flex-row items-center justify-between p-3"
-                        data-slot="collapsible-trigger"
-                        role="button"
-                        tabindex="0"
-                      >
-                        <div
-                          class="flex flex-row items-center gap-2"
-                        >
-                          <mock-icon
-                            height="16"
-                            style="color: var(--color-border-main);"
-                            width="16"
-                          />
-                          <span
-                            class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
-                            data-slot="typography"
-                            data-variant="paragraph-small"
-                          >
-                            Verified contract
-                          </span>
-                        </div>
-                        <svg
-                          aria-hidden="true"
-                          class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
-                          fill="none"
-                          height="24"
-                          stroke="currentColor"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          viewBox="0 0 24 24"
-                          width="24"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="m6 9 6 6 6-6"
-                          />
-                        </svg>
-                      </div>
-                      <div
-                        data-closed=""
-                        data-slot="collapsible-content"
-                        hidden=""
-                        id="base-ui-_r_1j_"
-                        style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
-                      >
-                        <div
-                          class="px-3 pt-1 pb-4"
-                        >
-                          <div
-                            class="flex flex-col gap-2"
-                          >
-                            <div
-                              class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
-                            >
-                              <div
-                                class="border-l-4 p-3"
-                                style="border-left-color: var(--color-border-main);"
-                              >
-                                <div
-                                  class="flex flex-col gap-4"
-                                >
-                                  <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
-                                    data-slot="typography"
-                                    data-variant="paragraph-small"
-                                  >
-                                    This contract is verified as "Lido staking v2".
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            class="flex flex-row items-center self-end"
-          >
-            <a
-              class="underline-offset-4 transition-colors hover:underline outline-none rounded-xs focus-visible:ring-ring/50 focus-visible:ring-[3px] [&>svg]:inline [&>svg]:size-4 font-bold text-primary underline decoration-primary/40 hover:text-[var(--color-primary-light)] hover:decoration-current"
-              data-slot="link"
-              data-variant="default"
-              href="https://help.safe.global/articles/6434169802-understanding-safe-shield-copilot"
-              rel="noreferrer noopener"
-              target="_blank"
-            >
-              <span
-                class="inline-flex cursor-pointer items-center gap-0.5"
-              >
-                <mock-icon
-                  class="cursor-pointer [&_.shield-img]:transition-[fill] [&_.shield-lines]:transition-[fill] [&_.shield-text]:transition-[fill] hover:[&_.shield-bg]:fill-[var(--color-background-secondary)] hover:[&_.shield-img]:fill-[var(--color-static-text-brand)] hover:[&_.shield-lines]:fill-[var(--color-static-main)] hover:[&_.shield-text]:fill-[var(--color-text-primary)]"
-                  data-testid="safe-shield-logo"
-                  height="18"
-                  width="78"
-                />
-              </span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-`;
-
-exports[`./SafeShield.stories MastercopyChange 1`] = `
-<div
-  style="background-color: rgb(255, 255, 255); padding: 1rem;"
->
-  <div
-    class="shadcn-scope"
-  >
-    <div
-      class="bg-background rounded-lg p-4"
-    >
-      <div
-        class="w-80"
-      >
-        <div
-          class="flex flex-col gap-2"
-          data-testid="safe-shield-widget"
-        >
-          <div
-            class="overflow-hidden rounded-lg bg-card"
-          >
-            <div
-              class="px-1 pt-1"
-            >
-              <div
-                class="flex flex-row rounded-md px-4 py-2"
-                data-testid="safe-shield-status"
-                style="background-color: var(--color-warning-background);"
-              >
-                <span
-                  class="m-0 text-xs leading-4 font-semibold uppercase"
-                  data-slot="typography"
-                  data-variant="paragraph-mini-bold"
-                  style="color: var(--color-warning-main);"
-                >
-                  Issues found
-                </span>
-              </div>
-            </div>
-            <div
-              class="px-1 pb-1"
-            >
-              <div
-                class="relative overflow-hidden rounded-b-md"
-              >
-                <div
-                  data-testid="open-checks-list"
-                >
-                  <div
-                    class="reveal"
-                    data-closed=""
-                    data-slot="collapsible"
-                    data-testid="threat-analysis-group-card"
-                    style="animation-delay: 300ms;"
-                  >
-                    <div
-                      aria-expanded="false"
-                      class="flex cursor-pointer flex-row items-center justify-between p-3"
-                      data-slot="collapsible-trigger"
-                      role="button"
-                      tabindex="0"
-                    >
-                      <div
-                        class="flex flex-row items-center gap-2"
-                      >
-                        <mock-icon
-                          height="16"
-                          style="color: var(--color-warning-main);"
-                          width="16"
-                        />
-                        <span
-                          class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
-                          data-slot="typography"
-                          data-variant="paragraph-small"
-                        >
-                          Mastercopy change
-                        </span>
-                      </div>
-                      <svg
-                        aria-hidden="true"
-                        class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
-                        fill="none"
-                        height="24"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        viewBox="0 0 24 24"
-                        width="24"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="m6 9 6 6 6-6"
-                        />
-                      </svg>
-                    </div>
-                    <div
-                      data-closed=""
-                      data-slot="collapsible-content"
-                      hidden=""
-                      id="base-ui-_r_1k_"
-                      style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
-                    >
-                      <div
-                        class="px-3 pt-1 pb-4"
-                      >
-                        <div
-                          class="flex flex-col gap-2"
-                        >
-                          <div
-                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
-                          >
-                            <div
-                              class="border-l-4 p-3"
-                              style="border-left-color: var(--color-warning-main);"
-                            >
-                              <div
-                                class="flex flex-col gap-4"
-                              >
-                                <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
-                                  data-slot="typography"
-                                  data-variant="paragraph-small"
-                                >
-                                  Verify this change as it may overwrite account ownership.
-                                </span>
-                                <div
-                                  class="flex flex-col gap-2 overflow-hidden rounded-[4px] bg-[var(--color-background-paper)] p-2"
-                                >
-                                  <span
-                                    class="m-0 text-xs leading-4 font-normal text-[var(--color-text-secondary)]"
-                                    data-slot="typography"
-                                    data-variant="paragraph-mini"
-                                  >
-                                    CURRENT MASTERCOPY:
-                                  </span>
-                                  <span
-                                    class="m-0 text-sm leading-5 font-normal break-all whitespace-pre-wrap"
-                                    data-slot="typography"
-                                    data-variant="paragraph-small"
-                                  >
-                                    0x1234567890123456789012345678901234567890
-                                  </span>
-                                </div>
-                                <div
-                                  class="flex flex-col gap-2 overflow-hidden rounded-[4px] bg-[var(--color-background-paper)] p-2"
-                                >
-                                  <span
-                                    class="m-0 text-xs leading-4 font-normal text-[var(--color-text-secondary)]"
-                                    data-slot="typography"
-                                    data-variant="paragraph-mini"
-                                  >
-                                    NEW MASTERCOPY:
-                                  </span>
-                                  <span
-                                    class="m-0 text-sm leading-5 font-normal break-all whitespace-pre-wrap"
-                                    data-slot="typography"
-                                    data-variant="paragraph-small"
-                                  >
-                                    0x1234567890123456789012345678901234567891
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div
-                  class="mt-1 flex flex-col rounded-md bg-muted"
-                  data-testid="pro-checks-section"
-                >
-                  <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -4748,7 +4612,7 @@ exports[`./SafeShield.stories MastercopyChange 1`] = `
 </div>
 `;
 
-exports[`./SafeShield.stories ModerateThreat 1`] = `
+exports[`./SafeShield.stories MastercopyChange 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -4822,7 +4686,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                           data-slot="typography"
                           data-variant="paragraph-small"
                         >
-                          Moderate threat detected
+                          Mastercopy change
                         </span>
                       </div>
                       <svg
@@ -4871,27 +4735,43 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
-                                  The transaction {reason_phrase} {classification_phrase}. Cancel this transaction.
+                                  Verify this change as it may overwrite account ownership.
                                 </span>
                                 <div
-                                  class="flex flex-col gap-2"
+                                  class="flex flex-col gap-2 overflow-hidden rounded-[4px] bg-[var(--color-background-paper)] p-2"
                                 >
-                                  <div
-                                    class="flex flex-col overflow-hidden rounded-[4px] bg-[var(--color-background-paper)]"
+                                  <span
+                                    class="m-0 text-xs leading-4 font-normal text-[var(--color-text-secondary)]"
+                                    data-slot="typography"
+                                    data-variant="paragraph-mini"
                                   >
-                                    <div
-                                      class="px-2 py-1"
-                                      style="background-color: transparent;"
-                                    >
-                                      <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
-                                        data-slot="typography"
-                                        data-variant="paragraph-mini"
-                                      >
-                                        Bulleted list from validation.features, grouped by Malicious first, then Warnings.
-                                      </span>
-                                    </div>
-                                  </div>
+                                    CURRENT MASTERCOPY:
+                                  </span>
+                                  <span
+                                    class="m-0 text-sm leading-5 font-normal break-all whitespace-pre-wrap"
+                                    data-slot="typography"
+                                    data-variant="paragraph-small"
+                                  >
+                                    0x1234567890123456789012345678901234567890
+                                  </span>
+                                </div>
+                                <div
+                                  class="flex flex-col gap-2 overflow-hidden rounded-[4px] bg-[var(--color-background-paper)] p-2"
+                                >
+                                  <span
+                                    class="m-0 text-xs leading-4 font-normal text-[var(--color-text-secondary)]"
+                                    data-slot="typography"
+                                    data-variant="paragraph-mini"
+                                  >
+                                    NEW MASTERCOPY:
+                                  </span>
+                                  <span
+                                    class="m-0 text-sm leading-5 font-normal break-all whitespace-pre-wrap"
+                                    data-slot="typography"
+                                    data-variant="paragraph-small"
+                                  >
+                                    0x1234567890123456789012345678901234567891
+                                  </span>
                                 </div>
                               </div>
                             </div>
@@ -4906,7 +4786,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -5126,7 +5006,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
 </div>
 `;
 
-exports[`./SafeShield.stories ModulesChange 1`] = `
+exports[`./SafeShield.stories ModerateThreat 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -5200,7 +5080,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                           data-slot="typography"
                           data-variant="paragraph-small"
                         >
-                          Modules change
+                          Moderate threat detected
                         </span>
                       </div>
                       <svg
@@ -5249,8 +5129,28 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
-                                  Verify this change before proceeding as it will change Safe modules.
+                                  The transaction {reason_phrase} {classification_phrase}. Cancel this transaction.
                                 </span>
+                                <div
+                                  class="flex flex-col gap-2"
+                                >
+                                  <div
+                                    class="flex flex-col overflow-hidden rounded-[4px] bg-[var(--color-background-paper)]"
+                                  >
+                                    <div
+                                      class="px-2 py-1"
+                                      style="background-color: transparent;"
+                                    >
+                                      <span
+                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        data-slot="typography"
+                                        data-variant="paragraph-mini"
+                                      >
+                                        Bulleted list from validation.features, grouped by Malicious first, then Warnings.
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -5264,7 +5164,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -5484,6 +5384,364 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
 </div>
 `;
 
+exports[`./SafeShield.stories ModulesChange 1`] = `
+<div
+  style="background-color: rgb(255, 255, 255); padding: 1rem;"
+>
+  <div
+    class="shadcn-scope"
+  >
+    <div
+      class="bg-background rounded-lg p-4"
+    >
+      <div
+        class="w-80"
+      >
+        <div
+          class="flex flex-col gap-2"
+          data-testid="safe-shield-widget"
+        >
+          <div
+            class="overflow-hidden rounded-lg bg-card"
+          >
+            <div
+              class="px-1 pt-1"
+            >
+              <div
+                class="flex flex-row rounded-md px-4 py-2"
+                data-testid="safe-shield-status"
+                style="background-color: var(--color-warning-background);"
+              >
+                <span
+                  class="m-0 text-xs leading-4 font-semibold uppercase"
+                  data-slot="typography"
+                  data-variant="paragraph-mini-bold"
+                  style="color: var(--color-warning-main);"
+                >
+                  Issues found
+                </span>
+              </div>
+            </div>
+            <div
+              class="px-1 pb-1"
+            >
+              <div
+                class="relative overflow-hidden rounded-b-md"
+              >
+                <div
+                  data-testid="open-checks-list"
+                >
+                  <div
+                    class="reveal"
+                    data-closed=""
+                    data-slot="collapsible"
+                    data-testid="threat-analysis-group-card"
+                    style="animation-delay: 300ms;"
+                  >
+                    <div
+                      aria-expanded="false"
+                      class="flex cursor-pointer flex-row items-center justify-between p-3"
+                      data-slot="collapsible-trigger"
+                      role="button"
+                      tabindex="0"
+                    >
+                      <div
+                        class="flex flex-row items-center gap-2"
+                      >
+                        <mock-icon
+                          height="16"
+                          style="color: var(--color-warning-main);"
+                          width="16"
+                        />
+                        <span
+                          class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                          data-slot="typography"
+                          data-variant="paragraph-small"
+                        >
+                          Modules change
+                        </span>
+                      </div>
+                      <svg
+                        aria-hidden="true"
+                        class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
+                        fill="none"
+                        height="24"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                        width="24"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="m6 9 6 6 6-6"
+                        />
+                      </svg>
+                    </div>
+                    <div
+                      data-closed=""
+                      data-slot="collapsible-content"
+                      hidden=""
+                      id="base-ui-_r_1t_"
+                      style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
+                    >
+                      <div
+                        class="px-3 pt-1 pb-4"
+                      >
+                        <div
+                          class="flex flex-col gap-2"
+                        >
+                          <div
+                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                          >
+                            <div
+                              class="border-l-4 p-3"
+                              style="border-left-color: var(--color-warning-main);"
+                            >
+                              <div
+                                class="flex flex-col gap-4"
+                              >
+                                <span
+                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  data-slot="typography"
+                                  data-variant="paragraph-small"
+                                >
+                                  Verify this change before proceeding as it will change Safe modules.
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="mt-1 flex flex-col rounded-md bg-muted"
+                  data-testid="pro-checks-section"
+                >
+                  <div
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    data-testid="pro-checks-row"
+                  >
+                    <span
+                      aria-label="Safe Pro"
+                      class="block h-5 w-8"
+                    >
+                      <mock-icon
+                        class="size-full"
+                      />
+                    </span>
+                  </div>
+                  <div
+                    class="flex flex-col gap-1 px-1 pb-1 [&>*]:rounded-md [&>*]:bg-muted-secondary"
+                  >
+                    <div
+                      class="reveal"
+                      data-closed=""
+                      data-slot="collapsible"
+                      data-testid="recipient-analysis-group-card"
+                      style="animation-delay: 450ms;"
+                    >
+                      <div
+                        aria-expanded="false"
+                        class="flex cursor-pointer flex-row items-center justify-between p-3"
+                        data-slot="collapsible-trigger"
+                        role="button"
+                        tabindex="0"
+                      >
+                        <div
+                          class="flex flex-row items-center gap-2"
+                        >
+                          <mock-icon
+                            height="16"
+                            style="color: var(--color-border-main);"
+                            width="16"
+                          />
+                          <span
+                            class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                            data-slot="typography"
+                            data-variant="paragraph-small"
+                          >
+                            Known recipient
+                          </span>
+                        </div>
+                        <svg
+                          aria-hidden="true"
+                          class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
+                          fill="none"
+                          height="24"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="m6 9 6 6 6-6"
+                          />
+                        </svg>
+                      </div>
+                      <div
+                        data-closed=""
+                        data-slot="collapsible-content"
+                        hidden=""
+                        id="base-ui-_r_1u_"
+                        style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
+                      >
+                        <div
+                          class="px-3 pt-1 pb-4"
+                        >
+                          <div
+                            class="flex flex-col gap-2"
+                          >
+                            <div
+                              class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                            >
+                              <div
+                                class="border-l-4 p-3"
+                                style="border-left-color: var(--color-border-main);"
+                              >
+                                <div
+                                  class="flex flex-col gap-4"
+                                >
+                                  <span
+                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    data-slot="typography"
+                                    data-variant="paragraph-small"
+                                  >
+                                    This address is in your address book. 
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      class="reveal"
+                      data-closed=""
+                      data-slot="collapsible"
+                      data-testid="contract-analysis-group-card"
+                      style="animation-delay: 600ms;"
+                    >
+                      <div
+                        aria-expanded="false"
+                        class="flex cursor-pointer flex-row items-center justify-between p-3"
+                        data-slot="collapsible-trigger"
+                        role="button"
+                        tabindex="0"
+                      >
+                        <div
+                          class="flex flex-row items-center gap-2"
+                        >
+                          <mock-icon
+                            height="16"
+                            style="color: var(--color-border-main);"
+                            width="16"
+                          />
+                          <span
+                            class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                            data-slot="typography"
+                            data-variant="paragraph-small"
+                          >
+                            Verified contract
+                          </span>
+                        </div>
+                        <svg
+                          aria-hidden="true"
+                          class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
+                          fill="none"
+                          height="24"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="m6 9 6 6 6-6"
+                          />
+                        </svg>
+                      </div>
+                      <div
+                        data-closed=""
+                        data-slot="collapsible-content"
+                        hidden=""
+                        id="base-ui-_r_1v_"
+                        style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
+                      >
+                        <div
+                          class="px-3 pt-1 pb-4"
+                        >
+                          <div
+                            class="flex flex-col gap-2"
+                          >
+                            <div
+                              class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                            >
+                              <div
+                                class="border-l-4 p-3"
+                                style="border-left-color: var(--color-border-main);"
+                              >
+                                <div
+                                  class="flex flex-col gap-4"
+                                >
+                                  <span
+                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    data-slot="typography"
+                                    data-variant="paragraph-small"
+                                  >
+                                    This contract is verified as "Lido staking v2".
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="flex flex-row items-center self-end"
+          >
+            <a
+              class="underline-offset-4 transition-colors hover:underline outline-none rounded-xs focus-visible:ring-ring/50 focus-visible:ring-[3px] [&>svg]:inline [&>svg]:size-4 font-bold text-primary underline decoration-primary/40 hover:text-[var(--color-primary-light)] hover:decoration-current"
+              data-slot="link"
+              data-variant="default"
+              href="https://help.safe.global/articles/6434169802-understanding-safe-shield-copilot"
+              rel="noreferrer noopener"
+              target="_blank"
+            >
+              <span
+                class="inline-flex cursor-pointer items-center gap-0.5"
+              >
+                <mock-icon
+                  class="cursor-pointer [&_.shield-img]:transition-[fill] [&_.shield-lines]:transition-[fill] [&_.shield-text]:transition-[fill] hover:[&_.shield-bg]:fill-[var(--color-background-secondary)] hover:[&_.shield-img]:fill-[var(--color-static-text-brand)] hover:[&_.shield-lines]:fill-[var(--color-static-main)] hover:[&_.shield-text]:fill-[var(--color-text-primary)]"
+                  data-testid="safe-shield-logo"
+                  height="18"
+                  width="78"
+                />
+              </span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
 exports[`./SafeShield.stories MultipleCounterparties 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
@@ -5583,7 +5841,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_1t_"
+                      id="base-ui-_r_20_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -5642,7 +5900,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -5709,7 +5967,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1u_"
+                        id="base-ui-_r_21_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -5782,7 +6040,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_1v_"
+                                      id="base-ui-_r_22_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -5800,7 +6058,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_21_"
+                                                id="base-ui-_r_24_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -5819,7 +6077,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xce3d3d0e8b0a22cdfffbb275d1acb1d8f180834b"
-                                                  id="base-ui-_r_23_"
+                                                  id="base-ui-_r_26_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -5901,7 +6159,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_24_"
+                                      id="base-ui-_r_27_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -5919,7 +6177,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_26_"
+                                                id="base-ui-_r_29_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -5938,7 +6196,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xce3d3d0e8b0a22cdfffbb275d1acb1d8f180834b"
-                                                  id="base-ui-_r_28_"
+                                                  id="base-ui-_r_2b_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6020,7 +6278,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_29_"
+                                      id="base-ui-_r_2c_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -6038,7 +6296,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2b_"
+                                                id="base-ui-_r_2e_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6057,7 +6315,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xce3d3d0e8b0a22cdfffbb275d1acb1d8f180834b"
-                                                  id="base-ui-_r_2d_"
+                                                  id="base-ui-_r_2g_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6081,7 +6339,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2f_"
+                                                id="base-ui-_r_2i_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6100,7 +6358,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0x75a4a3378eb9be1d6cd40847aa7fac5d66b99cfe"
-                                                  id="base-ui-_r_2h_"
+                                                  id="base-ui-_r_2k_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6182,7 +6440,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_2i_"
+                                      id="base-ui-_r_2l_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -6200,7 +6458,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2k_"
+                                                id="base-ui-_r_2n_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6219,7 +6477,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xce3d3d0e8b0a22cdfffbb275d1acb1d8f180834b"
-                                                  id="base-ui-_r_2m_"
+                                                  id="base-ui-_r_2p_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6243,7 +6501,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2o_"
+                                                id="base-ui-_r_2r_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6262,7 +6520,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0x9648b1e4ad3eecbae513afb45e7ea8b2918e91ff"
-                                                  id="base-ui-_r_2q_"
+                                                  id="base-ui-_r_2t_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6336,7 +6594,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_2r_"
+                        id="base-ui-_r_2u_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -6409,7 +6667,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_2s_"
+                                      id="base-ui-_r_2v_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -6439,7 +6697,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2u_"
+                                                id="base-ui-_r_31_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6458,7 +6716,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0x53bbddda3398c3facefe325073bc424fcb946d7a"
-                                                  id="base-ui-_r_30_"
+                                                  id="base-ui-_r_33_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6494,7 +6752,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_32_"
+                                                id="base-ui-_r_35_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6513,7 +6771,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xcf00af6ed21dbbd45c8f46ca1c9be8f6ebb0a4a2"
-                                                  id="base-ui-_r_34_"
+                                                  id="base-ui-_r_37_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6669,7 +6927,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_35_"
+                      id="base-ui-_r_38_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -6708,7 +6966,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -6775,7 +7033,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_36_"
+                        id="base-ui-_r_39_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -6920,7 +7178,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_37_"
+                        id="base-ui-_r_3a_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -7141,7 +7399,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_38_"
+                      id="base-ui-_r_3b_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -7200,7 +7458,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -7267,7 +7525,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_39_"
+                        id="base-ui-_r_3c_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -7352,7 +7610,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3a_"
+                        id="base-ui-_r_3d_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -7519,7 +7777,7 @@ exports[`./SafeShield.stories OverflowFindings 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3b_"
+                      id="base-ui-_r_3e_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -7785,7 +8043,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3c_"
+                      id="base-ui-_r_3f_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -7824,7 +8082,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -7891,7 +8149,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3d_"
+                        id="base-ui-_r_3g_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -7976,7 +8234,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3e_"
+                        id="base-ui-_r_3h_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -8143,405 +8401,6 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3f_"
-                      style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
-                    >
-                      <div
-                        class="px-3 pt-1 pb-4"
-                      >
-                        <div
-                          class="flex flex-col gap-2"
-                        >
-                          <div
-                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
-                          >
-                            <div
-                              class="border-l-4 p-3"
-                              style="border-left-color: var(--color-success-main);"
-                            >
-                              <div
-                                class="flex flex-col gap-4"
-                              >
-                                <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
-                                  data-slot="typography"
-                                  data-variant="paragraph-small"
-                                >
-                                  Threat analysis found no issues
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                          <div
-                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
-                          >
-                            <div
-                              class="border-l-4 p-3"
-                              style="border-left-color: var(--color-border-main);"
-                            >
-                              <div
-                                class="flex flex-col gap-4"
-                              >
-                                <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
-                                  data-slot="typography"
-                                  data-variant="paragraph-small"
-                                >
-                                  Threat analysis found no issues
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div
-                  class="mt-1 flex flex-col rounded-md bg-muted"
-                  data-testid="pro-checks-section"
-                >
-                  <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
-                    data-testid="pro-checks-row"
-                  >
-                    <span
-                      aria-label="Safe Pro"
-                      class="block h-5 w-8"
-                    >
-                      <mock-icon
-                        class="size-full"
-                      />
-                    </span>
-                  </div>
-                  <div
-                    class="flex flex-col gap-1 px-1 pb-1 [&>*]:rounded-md [&>*]:bg-muted-secondary"
-                  >
-                    <div
-                      class="flex flex-row items-start gap-2 p-3"
-                      data-testid="policy-guard-check"
-                    >
-                      <span
-                        class="mt-0.5 flex shrink-0"
-                      >
-                        <mock-icon
-                          height="16"
-                          style="color: var(--color-success-main);"
-                          width="16"
-                        />
-                      </span>
-                      <span
-                        class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
-                        data-slot="typography"
-                        data-variant="paragraph-small"
-                      >
-                        Policy checks passed
-                      </span>
-                    </div>
-                    <div
-                      class="reveal"
-                      data-closed=""
-                      data-slot="collapsible"
-                      data-testid="recipient-analysis-group-card"
-                      style="animation-delay: 450ms;"
-                    >
-                      <div
-                        aria-expanded="false"
-                        class="flex cursor-pointer flex-row items-center justify-between p-3"
-                        data-slot="collapsible-trigger"
-                        role="button"
-                        tabindex="0"
-                      >
-                        <div
-                          class="flex flex-row items-center gap-2"
-                        >
-                          <mock-icon
-                            height="16"
-                            style="color: var(--color-success-main);"
-                            width="16"
-                          />
-                          <span
-                            class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
-                            data-slot="typography"
-                            data-variant="paragraph-small"
-                          >
-                            Known recipient
-                          </span>
-                        </div>
-                        <svg
-                          aria-hidden="true"
-                          class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
-                          fill="none"
-                          height="24"
-                          stroke="currentColor"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          viewBox="0 0 24 24"
-                          width="24"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="m6 9 6 6 6-6"
-                          />
-                        </svg>
-                      </div>
-                      <div
-                        data-closed=""
-                        data-slot="collapsible-content"
-                        hidden=""
-                        id="base-ui-_r_3g_"
-                        style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
-                      >
-                        <div
-                          class="px-3 pt-1 pb-4"
-                        >
-                          <div
-                            class="flex flex-col gap-2"
-                          >
-                            <div
-                              class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
-                            >
-                              <div
-                                class="border-l-4 p-3"
-                                style="border-left-color: var(--color-success-main);"
-                              >
-                                <div
-                                  class="flex flex-col gap-4"
-                                >
-                                  <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
-                                    data-slot="typography"
-                                    data-variant="paragraph-small"
-                                  >
-                                    This address is in your address book. 
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div
-                      class="reveal"
-                      data-closed=""
-                      data-slot="collapsible"
-                      data-testid="contract-analysis-group-card"
-                      style="animation-delay: 600ms;"
-                    >
-                      <div
-                        aria-expanded="false"
-                        class="flex cursor-pointer flex-row items-center justify-between p-3"
-                        data-slot="collapsible-trigger"
-                        role="button"
-                        tabindex="0"
-                      >
-                        <div
-                          class="flex flex-row items-center gap-2"
-                        >
-                          <mock-icon
-                            height="16"
-                            style="color: var(--color-success-main);"
-                            width="16"
-                          />
-                          <span
-                            class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
-                            data-slot="typography"
-                            data-variant="paragraph-small"
-                          >
-                            Verified contract
-                          </span>
-                        </div>
-                        <svg
-                          aria-hidden="true"
-                          class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
-                          fill="none"
-                          height="24"
-                          stroke="currentColor"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          viewBox="0 0 24 24"
-                          width="24"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="m6 9 6 6 6-6"
-                          />
-                        </svg>
-                      </div>
-                      <div
-                        data-closed=""
-                        data-slot="collapsible-content"
-                        hidden=""
-                        id="base-ui-_r_3h_"
-                        style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
-                      >
-                        <div
-                          class="px-3 pt-1 pb-4"
-                        >
-                          <div
-                            class="flex flex-col gap-2"
-                          >
-                            <div
-                              class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
-                            >
-                              <div
-                                class="border-l-4 p-3"
-                                style="border-left-color: var(--color-success-main);"
-                              >
-                                <div
-                                  class="flex flex-col gap-4"
-                                >
-                                  <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
-                                    data-slot="typography"
-                                    data-variant="paragraph-small"
-                                  >
-                                    This contract is verified as "Lido staking v2".
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            class="flex flex-row items-center self-end"
-          >
-            <a
-              class="underline-offset-4 transition-colors hover:underline outline-none rounded-xs focus-visible:ring-ring/50 focus-visible:ring-[3px] [&>svg]:inline [&>svg]:size-4 font-bold text-primary underline decoration-primary/40 hover:text-[var(--color-primary-light)] hover:decoration-current"
-              data-slot="link"
-              data-variant="default"
-              href="https://help.safe.global/articles/6434169802-understanding-safe-shield-copilot"
-              rel="noreferrer noopener"
-              target="_blank"
-            >
-              <span
-                class="inline-flex cursor-pointer items-center gap-0.5"
-              >
-                <mock-icon
-                  class="cursor-pointer [&_.shield-img]:transition-[fill] [&_.shield-lines]:transition-[fill] [&_.shield-text]:transition-[fill] hover:[&_.shield-bg]:fill-[var(--color-background-secondary)] hover:[&_.shield-img]:fill-[var(--color-static-text-brand)] hover:[&_.shield-lines]:fill-[var(--color-static-main)] hover:[&_.shield-text]:fill-[var(--color-text-primary)]"
-                  data-testid="safe-shield-logo"
-                  height="18"
-                  width="78"
-                />
-              </span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-`;
-
-exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
-<div
-  style="background-color: rgb(255, 255, 255); padding: 1rem;"
->
-  <div
-    class="shadcn-scope"
-  >
-    <div
-      class="bg-background rounded-lg p-4"
-    >
-      <div
-        class="w-80"
-      >
-        <div
-          class="flex flex-col gap-2"
-          data-testid="safe-shield-widget"
-        >
-          <div
-            class="overflow-hidden rounded-lg bg-card"
-          >
-            <div
-              class="px-1 pt-1"
-            >
-              <div
-                class="flex flex-row rounded-md px-4 py-2"
-                data-testid="safe-shield-status"
-                style="background-color: var(--color-error-background);"
-              >
-                <span
-                  class="m-0 text-xs leading-4 font-semibold uppercase"
-                  data-slot="typography"
-                  data-variant="paragraph-mini-bold"
-                  style="color: var(--color-error-main);"
-                >
-                  Blocked by policy
-                </span>
-              </div>
-            </div>
-            <div
-              class="px-1 pb-1"
-            >
-              <div
-                class="relative overflow-hidden rounded-b-md"
-              >
-                <div
-                  data-testid="open-checks-list"
-                >
-                  <div
-                    class="reveal"
-                    data-closed=""
-                    data-slot="collapsible"
-                    data-testid="threat-analysis-group-card"
-                    style="animation-delay: 300ms;"
-                  >
-                    <div
-                      aria-expanded="false"
-                      class="flex cursor-pointer flex-row items-center justify-between p-3"
-                      data-slot="collapsible-trigger"
-                      role="button"
-                      tabindex="0"
-                    >
-                      <div
-                        class="flex flex-row items-center gap-2"
-                      >
-                        <mock-icon
-                          height="16"
-                          style="color: var(--color-success-main);"
-                          width="16"
-                        />
-                        <span
-                          class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
-                          data-slot="typography"
-                          data-variant="paragraph-small"
-                        >
-                          No threat detected
-                        </span>
-                      </div>
-                      <svg
-                        aria-hidden="true"
-                        class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
-                        fill="none"
-                        height="24"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        viewBox="0 0 24 24"
-                        width="24"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="m6 9 6 6 6-6"
-                        />
-                      </svg>
-                    </div>
-                    <div
-                      data-closed=""
-                      data-slot="collapsible-content"
-                      hidden=""
                       id="base-ui-_r_3i_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
@@ -8601,7 +8460,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -8625,7 +8484,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                       >
                         <mock-icon
                           height="16"
-                          style="color: var(--color-error-main);"
+                          style="color: var(--color-success-main);"
                           width="16"
                         />
                       </span>
@@ -8634,7 +8493,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                         data-slot="typography"
                         data-variant="paragraph-small"
                       >
-                        This account's policies will refuse this transaction.
+                        Policy checks passed
                       </span>
                     </div>
                     <div
@@ -8842,7 +8701,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
 </div>
 `;
 
-exports[`./SafeShield.stories RecurringRecipient 1`] = `
+exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -8868,15 +8727,15 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
               <div
                 class="flex flex-row rounded-md px-4 py-2"
                 data-testid="safe-shield-status"
-                style="background-color: var(--color-success-background);"
+                style="background-color: var(--color-error-background);"
               >
                 <span
                   class="m-0 text-xs leading-4 font-semibold uppercase"
                   data-slot="typography"
                   data-variant="paragraph-mini-bold"
-                  style="color: var(--color-success-main);"
+                  style="color: var(--color-error-main);"
                 >
-                  3 of 4 checks passed
+                  Blocked by policy
                 </span>
               </div>
             </div>
@@ -9000,7 +8859,406 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    data-testid="pro-checks-row"
+                  >
+                    <span
+                      aria-label="Safe Pro"
+                      class="block h-5 w-8"
+                    >
+                      <mock-icon
+                        class="size-full"
+                      />
+                    </span>
+                  </div>
+                  <div
+                    class="flex flex-col gap-1 px-1 pb-1 [&>*]:rounded-md [&>*]:bg-muted-secondary"
+                  >
+                    <div
+                      class="flex flex-row items-start gap-2 p-3"
+                      data-testid="policy-guard-check"
+                    >
+                      <span
+                        class="mt-0.5 flex shrink-0"
+                      >
+                        <mock-icon
+                          height="16"
+                          style="color: var(--color-error-main);"
+                          width="16"
+                        />
+                      </span>
+                      <span
+                        class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                        data-slot="typography"
+                        data-variant="paragraph-small"
+                      >
+                        This account's policies will refuse this transaction.
+                      </span>
+                    </div>
+                    <div
+                      class="reveal"
+                      data-closed=""
+                      data-slot="collapsible"
+                      data-testid="recipient-analysis-group-card"
+                      style="animation-delay: 450ms;"
+                    >
+                      <div
+                        aria-expanded="false"
+                        class="flex cursor-pointer flex-row items-center justify-between p-3"
+                        data-slot="collapsible-trigger"
+                        role="button"
+                        tabindex="0"
+                      >
+                        <div
+                          class="flex flex-row items-center gap-2"
+                        >
+                          <mock-icon
+                            height="16"
+                            style="color: var(--color-success-main);"
+                            width="16"
+                          />
+                          <span
+                            class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                            data-slot="typography"
+                            data-variant="paragraph-small"
+                          >
+                            Known recipient
+                          </span>
+                        </div>
+                        <svg
+                          aria-hidden="true"
+                          class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
+                          fill="none"
+                          height="24"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="m6 9 6 6 6-6"
+                          />
+                        </svg>
+                      </div>
+                      <div
+                        data-closed=""
+                        data-slot="collapsible-content"
+                        hidden=""
+                        id="base-ui-_r_3m_"
+                        style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
+                      >
+                        <div
+                          class="px-3 pt-1 pb-4"
+                        >
+                          <div
+                            class="flex flex-col gap-2"
+                          >
+                            <div
+                              class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                            >
+                              <div
+                                class="border-l-4 p-3"
+                                style="border-left-color: var(--color-success-main);"
+                              >
+                                <div
+                                  class="flex flex-col gap-4"
+                                >
+                                  <span
+                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    data-slot="typography"
+                                    data-variant="paragraph-small"
+                                  >
+                                    This address is in your address book. 
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      class="reveal"
+                      data-closed=""
+                      data-slot="collapsible"
+                      data-testid="contract-analysis-group-card"
+                      style="animation-delay: 600ms;"
+                    >
+                      <div
+                        aria-expanded="false"
+                        class="flex cursor-pointer flex-row items-center justify-between p-3"
+                        data-slot="collapsible-trigger"
+                        role="button"
+                        tabindex="0"
+                      >
+                        <div
+                          class="flex flex-row items-center gap-2"
+                        >
+                          <mock-icon
+                            height="16"
+                            style="color: var(--color-success-main);"
+                            width="16"
+                          />
+                          <span
+                            class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                            data-slot="typography"
+                            data-variant="paragraph-small"
+                          >
+                            Verified contract
+                          </span>
+                        </div>
+                        <svg
+                          aria-hidden="true"
+                          class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
+                          fill="none"
+                          height="24"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          width="24"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="m6 9 6 6 6-6"
+                          />
+                        </svg>
+                      </div>
+                      <div
+                        data-closed=""
+                        data-slot="collapsible-content"
+                        hidden=""
+                        id="base-ui-_r_3n_"
+                        style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
+                      >
+                        <div
+                          class="px-3 pt-1 pb-4"
+                        >
+                          <div
+                            class="flex flex-col gap-2"
+                          >
+                            <div
+                              class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                            >
+                              <div
+                                class="border-l-4 p-3"
+                                style="border-left-color: var(--color-success-main);"
+                              >
+                                <div
+                                  class="flex flex-col gap-4"
+                                >
+                                  <span
+                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    data-slot="typography"
+                                    data-variant="paragraph-small"
+                                  >
+                                    This contract is verified as "Lido staking v2".
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="flex flex-row items-center self-end"
+          >
+            <a
+              class="underline-offset-4 transition-colors hover:underline outline-none rounded-xs focus-visible:ring-ring/50 focus-visible:ring-[3px] [&>svg]:inline [&>svg]:size-4 font-bold text-primary underline decoration-primary/40 hover:text-[var(--color-primary-light)] hover:decoration-current"
+              data-slot="link"
+              data-variant="default"
+              href="https://help.safe.global/articles/6434169802-understanding-safe-shield-copilot"
+              rel="noreferrer noopener"
+              target="_blank"
+            >
+              <span
+                class="inline-flex cursor-pointer items-center gap-0.5"
+              >
+                <mock-icon
+                  class="cursor-pointer [&_.shield-img]:transition-[fill] [&_.shield-lines]:transition-[fill] [&_.shield-text]:transition-[fill] hover:[&_.shield-bg]:fill-[var(--color-background-secondary)] hover:[&_.shield-img]:fill-[var(--color-static-text-brand)] hover:[&_.shield-lines]:fill-[var(--color-static-main)] hover:[&_.shield-text]:fill-[var(--color-text-primary)]"
+                  data-testid="safe-shield-logo"
+                  height="18"
+                  width="78"
+                />
+              </span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`./SafeShield.stories RecurringRecipient 1`] = `
+<div
+  style="background-color: rgb(255, 255, 255); padding: 1rem;"
+>
+  <div
+    class="shadcn-scope"
+  >
+    <div
+      class="bg-background rounded-lg p-4"
+    >
+      <div
+        class="w-80"
+      >
+        <div
+          class="flex flex-col gap-2"
+          data-testid="safe-shield-widget"
+        >
+          <div
+            class="overflow-hidden rounded-lg bg-card"
+          >
+            <div
+              class="px-1 pt-1"
+            >
+              <div
+                class="flex flex-row rounded-md px-4 py-2"
+                data-testid="safe-shield-status"
+                style="background-color: var(--color-success-background);"
+              >
+                <span
+                  class="m-0 text-xs leading-4 font-semibold uppercase"
+                  data-slot="typography"
+                  data-variant="paragraph-mini-bold"
+                  style="color: var(--color-success-main);"
+                >
+                  3 of 4 checks passed
+                </span>
+              </div>
+            </div>
+            <div
+              class="px-1 pb-1"
+            >
+              <div
+                class="relative overflow-hidden rounded-b-md"
+              >
+                <div
+                  data-testid="open-checks-list"
+                >
+                  <div
+                    class="reveal"
+                    data-closed=""
+                    data-slot="collapsible"
+                    data-testid="threat-analysis-group-card"
+                    style="animation-delay: 300ms;"
+                  >
+                    <div
+                      aria-expanded="false"
+                      class="flex cursor-pointer flex-row items-center justify-between p-3"
+                      data-slot="collapsible-trigger"
+                      role="button"
+                      tabindex="0"
+                    >
+                      <div
+                        class="flex flex-row items-center gap-2"
+                      >
+                        <mock-icon
+                          height="16"
+                          style="color: var(--color-success-main);"
+                          width="16"
+                        />
+                        <span
+                          class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
+                          data-slot="typography"
+                          data-variant="paragraph-small"
+                        >
+                          No threat detected
+                        </span>
+                      </div>
+                      <svg
+                        aria-hidden="true"
+                        class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
+                        fill="none"
+                        height="24"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                        width="24"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="m6 9 6 6 6-6"
+                        />
+                      </svg>
+                    </div>
+                    <div
+                      data-closed=""
+                      data-slot="collapsible-content"
+                      hidden=""
+                      id="base-ui-_r_3o_"
+                      style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
+                    >
+                      <div
+                        class="px-3 pt-1 pb-4"
+                      >
+                        <div
+                          class="flex flex-col gap-2"
+                        >
+                          <div
+                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                          >
+                            <div
+                              class="border-l-4 p-3"
+                              style="border-left-color: var(--color-success-main);"
+                            >
+                              <div
+                                class="flex flex-col gap-4"
+                              >
+                                <span
+                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  data-slot="typography"
+                                  data-variant="paragraph-small"
+                                >
+                                  Threat analysis found no issues
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <div
+                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
+                          >
+                            <div
+                              class="border-l-4 p-3"
+                              style="border-left-color: var(--color-border-main);"
+                            >
+                              <div
+                                class="flex flex-col gap-4"
+                              >
+                                <span
+                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  data-slot="typography"
+                                  data-variant="paragraph-small"
+                                >
+                                  Threat analysis found no issues
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="mt-1 flex flex-col rounded-md bg-muted"
+                  data-testid="pro-checks-section"
+                >
+                  <div
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -9067,7 +9325,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3m_"
+                        id="base-ui-_r_3p_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9152,7 +9410,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3n_"
+                        id="base-ui-_r_3q_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9319,7 +9577,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3o_"
+                      id="base-ui-_r_3r_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -9392,7 +9650,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                                     data-closed=""
                                     data-slot="collapsible-content"
                                     hidden=""
-                                    id="base-ui-_r_3p_"
+                                    id="base-ui-_r_3s_"
                                     style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                   >
                                     <div
@@ -9421,7 +9679,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -9488,7 +9746,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3q_"
+                        id="base-ui-_r_3t_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9573,7 +9831,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3r_"
+                        id="base-ui-_r_3u_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9740,7 +9998,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3s_"
+                      id="base-ui-_r_3v_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -9799,7 +10057,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -9866,7 +10124,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3t_"
+                        id="base-ui-_r_40_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9951,7 +10209,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3u_"
+                        id="base-ui-_r_41_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -10118,7 +10376,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3v_"
+                      id="base-ui-_r_42_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -10177,7 +10435,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -10244,7 +10502,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_40_"
+                        id="base-ui-_r_43_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -10402,7 +10660,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center justify-between rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -10469,7 +10727,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_41_"
+                        id="base-ui-_r_44_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -10554,7 +10812,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_42_"
+                        id="base-ui-_r_45_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
