@@ -18,6 +18,7 @@ export type AllowlistCallsProps = {
   /** What CGW stored for the request, whose calldata carries only its root; a set that does not match is warned about. */
   requestedConfigurations?: PolicyConfiguration[]
   requestLookup?: RequestLookup
+  defaultExpanded?: boolean
 }
 
 /** The calls of a transaction of the current Safe, with the rules that each guard call sets. */
@@ -25,6 +26,7 @@ const AllowlistCalls = ({
   calls,
   requestedConfigurations,
   requestLookup,
+  defaultExpanded,
 }: AllowlistCallsProps): ReactElement | null => {
   const isAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
   const getAddressInfo = useAllowlistAddressInfo()
@@ -51,6 +53,7 @@ const AllowlistCalls = ({
         getConfigurations={getConfigurations}
         getAddressInfo={getAddressInfo}
         requestLookup={requestLookup}
+        defaultExpanded={defaultExpanded}
       />
     </>
   )

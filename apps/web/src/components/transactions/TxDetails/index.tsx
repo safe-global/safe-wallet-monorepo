@@ -52,6 +52,7 @@ import HnSecuritySection from '@/features/hypernative/public/components/HnSecuri
 import { useHasPolicyGuardCall } from '@/features/policy-guard/public/hooks/useHasPolicyGuardCall'
 import { toMetaTransactionData } from '@/features/policy-guard/public/services/transactionCalls'
 import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
+import MethodCall from './TxData/DecodedData/MethodCall'
 
 export const NOT_AVAILABLE = 'n/a'
 
@@ -71,11 +72,6 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
   // If it was, we hide the decoded data in the Summary to avoid showing it twice
   const decodedDataRef = useRef(null)
   const [isDecodedDataVisible, setIsDecodedDataVisible] = useState(false)
-
-  useEffect(() => {
-    // If decodedDataRef.current is not null, the decoded data was rendered inside the TxData component
-    setIsDecodedDataVisible(!!decodedDataRef.current)
-  }, [])
 
   const isUnsigned =
     isMultisigExecutionInfo(txSummary.executionInfo) && txSummary.executionInfo.confirmationsSubmitted === 0
@@ -119,6 +115,15 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
     [txDetails.txData],
   )
   const isPolicyGuardTx = useHasPolicyGuardCall(policyGuardTransaction)
+  // The rules of a direct guard call replace its raw parameters, which the transaction details still list
+  const policyGuardMethod =
+    isPolicyGuardTx && !isMultiSendTxInfo(txDetails.txInfo) ? txDetails.txData?.dataDecoded?.method : undefined
+
+  useEffect(() => {
+    // If decodedDataRef.current is not null, the decoded data was rendered inside the TxData component
+    setIsDecodedDataVisible(!!decodedDataRef.current)
+  }, [policyGuardMethod])
+
   const hasActionsList =
     isMultiSendTxInfo(txDetails.txInfo) ||
     isOrderTxInfo(txDetails.txInfo) ||
@@ -153,21 +158,30 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
 
           <div className={css.txData}>
             <ParsingErrorBoundary>
-              <TxData
-                txData={txDetails.txData}
-                txInfo={txDetails.txInfo}
-                txDetails={txDetails}
-                trusted={isTrustedTransfer}
-                imitation={isImitationTransaction}
-              >
-                <div ref={decodedDataRef}>
-                  <DecodedData
-                    txData={txDetails.txData}
-                    toInfo={isCustomTxInfo(txDetails.txInfo) ? txDetails.txInfo.to : txDetails.txData?.to}
-                    isWarningEnabled
-                  />
-                </div>
-              </TxData>
+              {policyGuardMethod ? (
+                <MethodCall
+                  contractAddress={txDetails.txData?.to.value ?? ''}
+                  contractName={txDetails.txData?.to.name}
+                  contractLogo={txDetails.txData?.to.logoUri}
+                  method={policyGuardMethod}
+                />
+              ) : (
+                <TxData
+                  txData={txDetails.txData}
+                  txInfo={txDetails.txInfo}
+                  txDetails={txDetails}
+                  trusted={isTrustedTransfer}
+                  imitation={isImitationTransaction}
+                >
+                  <div ref={decodedDataRef}>
+                    <DecodedData
+                      txData={txDetails.txData}
+                      toInfo={isCustomTxInfo(txDetails.txInfo) ? txDetails.txInfo.to : txDetails.txData?.to}
+                      isWarningEnabled
+                    />
+                  </div>
+                </TxData>
+              )}
             </ParsingErrorBoundary>
           </div>
         </div>
@@ -214,7 +228,11 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
         {isPolicyGuardTx && (
           <div className={css.policyGuardRules} data-testid="tx-policy-guard-rules">
             <ParsingErrorBoundary>
-              <PolicyGuardRules transaction={policyGuardTransaction} isExecuted={!!txDetails.executedAt} />
+              <PolicyGuardRules
+                transaction={policyGuardTransaction}
+                isExecuted={!!txDetails.executedAt}
+                defaultExpanded={!!policyGuardMethod}
+              />
             </ParsingErrorBoundary>
           </div>
         )}

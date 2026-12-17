@@ -71,13 +71,13 @@ const respondForRoot = (root: string, status: number, body?: object) => {
   return requests
 }
 
-type RenderOptions = { query?: Record<string, string>; isExecuted?: boolean }
+type RenderOptions = { query?: Record<string, string>; isExecuted?: boolean; defaultExpanded?: boolean }
 
 const renderRules = (
   transaction: MetaTransactionData,
-  { query = { spaceId: SPACE_ID }, isExecuted }: RenderOptions = {},
+  { query = { spaceId: SPACE_ID }, isExecuted, defaultExpanded }: RenderOptions = {},
 ) =>
-  render(<PolicyGuardRules transaction={transaction} isExecuted={isExecuted} />, {
+  render(<PolicyGuardRules transaction={transaction} isExecuted={isExecuted} defaultExpanded={defaultExpanded} />, {
     routerProps: { query },
     initialReduxState: {
       auth: {
@@ -106,6 +106,14 @@ describe('PolicyGuardRules', () => {
 
     expect(await screen.findAllByTestId('allowlist-rule')).toHaveLength(STORED.length)
     expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
+  })
+
+  it('lists the stored rules without a click when its actions start open', async () => {
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderRules(requestOf(STORED_ROOT), { defaultExpanded: true })
+
+    expect(await screen.findAllByTestId('allowlist-rule')).toHaveLength(STORED.length)
   })
 
   it('lists the stored rules under the request when the batch first withdraws the root it requests', async () => {

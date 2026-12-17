@@ -3,6 +3,7 @@ import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import { OperationType } from '@safe-global/types-kit'
 import { Operation, TransactionStatus } from '@safe-global/store/gateway/types'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { Interface } from 'ethers'
 import { GATEWAY_URL } from '@/config/gateway'
@@ -12,11 +13,18 @@ import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import { createFirstSetupTxs } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import {
+  createApplyConfigurationTx,
+  createFirstSetupTxs,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
 import { basicTypesActions, multiSendTxDataBuilder, multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { safeTxSummaryBuilder } from '@/tests/builders/safeTx'
-import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import {
+  multisigExecutionDetailsBuilder,
+  transactionDataBuilder,
+  transactionDetailsBuilder,
+} from '@/tests/builders/transactionDetails'
 import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, within } from '@/tests/test-utils'
@@ -53,7 +61,10 @@ const setupBatchData = (): string =>
     ),
   ])
 
-const serveExecutedBatch = (txData: ReturnType<ReturnType<typeof multiSendTxDataBuilder>['build']>) =>
+const serveExecuted = (
+  txData: TransactionDetails['txData'],
+  txInfo: TransactionDetails['txInfo'] = multiSendTxInfo(3),
+) =>
   server.use(
     http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
       HttpResponse.json(
@@ -62,7 +73,7 @@ const serveExecutedBatch = (txData: ReturnType<ReturnType<typeof multiSendTxData
             safeAddress: SAFE,
             executedAt: Date.now(),
             txStatus: TransactionStatus.SUCCESS,
-            txInfo: multiSendTxInfo(3),
+            txInfo,
             txData,
             detailedExecutionInfo: multisigExecutionDetailsBuilder().build(),
           })
@@ -70,6 +81,30 @@ const serveExecutedBatch = (txData: ReturnType<ReturnType<typeof multiSendTxData
       ),
     ),
   )
+
+const CONFIGURATIONS_PARAMETER = 'configurations'
+
+const applyConfigurationTx = (): Pick<TransactionDetails, 'txData' | 'txInfo'> => ({
+  txInfo: {
+    type: 'Custom',
+    to: { value: GUARD },
+    dataSize: '0',
+    value: '0',
+    methodName: 'applyConfiguration',
+    isCancellation: false,
+  },
+  txData: transactionDataBuilder()
+    .with({
+      to: { value: GUARD },
+      hexData: createApplyConfigurationTx(GUARD, RULES).data,
+      operation: Operation.CALL,
+      dataDecoded: {
+        method: 'applyConfiguration',
+        parameters: [{ name: CONFIGURATIONS_PARAMETER, type: 'tuple[]', value: '[]' }],
+      },
+    })
+    .build(),
+})
 
 const executedSummary = () => safeTxSummaryBuilder().with({ txStatus: TransactionStatus.SUCCESS }).build()
 
@@ -87,7 +122,7 @@ describe('TxDetails of a transaction that calls a policy guard', () => {
     jest
       .spyOn(useChainsModule, 'useHasFeature')
       .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
-    serveExecutedBatch(
+    serveExecuted(
       multiSendTxDataBuilder()
         .with({ to: { value: MULTI_SEND_CALL_ONLY }, hexData: setupBatchData(), operation: Operation.DELEGATE })
         .build(),
@@ -103,7 +138,7 @@ describe('TxDetails of a transaction that calls a policy guard', () => {
 
   it('keeps the generic actions list for the same batch while the chain has the allowlist flag off', async () => {
     jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
-    serveExecutedBatch(
+    serveExecuted(
       multiSendTxDataBuilder()
         .with({ to: { value: MULTI_SEND_CALL_ONLY }, hexData: setupBatchData(), operation: Operation.DELEGATE })
         .build(),
@@ -119,11 +154,36 @@ describe('TxDetails of a transaction that calls a policy guard', () => {
     jest
       .spyOn(useChainsModule, 'useHasFeature')
       .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
-    serveExecutedBatch(multiSendTxDataBuilder(basicTypesActions()).build())
+    serveExecuted(multiSendTxDataBuilder(basicTypesActions()).build())
 
     render(<TxDetails txSummary={executedSummary()} />)
 
     expect(await screen.findByTestId('all-actions')).toBeInTheDocument()
+    expect(screen.queryByTestId('tx-policy-guard-rules')).not.toBeInTheDocument()
+  }, 15_000)
+
+  it('shows the rules of an executed applyConfiguration call at once, without its raw parameters above them', async () => {
+    jest
+      .spyOn(useChainsModule, 'useHasFeature')
+      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+    const { txData, txInfo } = applyConfigurationTx()
+    serveExecuted(txData, txInfo)
+
+    render(<TxDetails txSummary={executedSummary()} />)
+    const rules = await screen.findByTestId('tx-policy-guard-rules')
+
+    expect(await within(rules).findAllByTestId('allowlist-rule')).toHaveLength(RULES.length)
+    expect(screen.queryByText(CONFIGURATIONS_PARAMETER)).not.toBeInTheDocument()
+  }, 15_000)
+
+  it('keeps the raw parameters of an applyConfiguration call while the chain has the allowlist flag off', async () => {
+    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+    const { txData, txInfo } = applyConfigurationTx()
+    serveExecuted(txData, txInfo)
+
+    render(<TxDetails txSummary={executedSummary()} />)
+
+    expect(await screen.findByText(CONFIGURATIONS_PARAMETER)).toBeVisible()
     expect(screen.queryByTestId('tx-policy-guard-rules')).not.toBeInTheDocument()
   }, 15_000)
 })

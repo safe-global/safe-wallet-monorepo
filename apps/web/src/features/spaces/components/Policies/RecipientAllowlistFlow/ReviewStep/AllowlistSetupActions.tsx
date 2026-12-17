@@ -56,6 +56,8 @@ type AllowlistSetupActionsProps = {
   getConfigurations: (call: MetaTransactionData) => PolicyConfiguration[] | undefined
   getAddressInfo: (address: string) => AllowlistAddressInfo
   requestLookup?: RequestLookup
+  /** Whether the actions start open, until the reader expands or collapses them. */
+  defaultExpanded?: boolean
 }
 
 const nameSetterParam = (
@@ -209,7 +211,7 @@ const PolicyRuleRows = ({
   </div>
 )
 
-type CallActionProps = Omit<AllowlistSetupActionsProps, 'calls'> & {
+type CallActionProps = Omit<AllowlistSetupActionsProps, 'calls' | 'defaultExpanded'> & {
   call: MetaTransactionData
   index: number
   expanded: boolean
@@ -284,7 +286,11 @@ const CallAction = ({
 }
 
 /** The app's Multisend rebuilt so the configuring call lists "Rule N of M", which the generic decoder can't. */
-const AllowlistSetupActions = ({ calls, ...callProps }: AllowlistSetupActionsProps): ReactElement => {
+const AllowlistSetupActions = ({
+  calls,
+  defaultExpanded = false,
+  ...callProps
+}: AllowlistSetupActionsProps): ReactElement => {
   const [openMap, setOpenMap] = useState<Record<number, boolean>>()
 
   return (
@@ -301,7 +307,7 @@ const AllowlistSetupActions = ({ calls, ...callProps }: AllowlistSetupActionsPro
                   {...callProps}
                   call={call}
                   index={index}
-                  expanded={openMap?.[index] ?? false}
+                  expanded={openMap?.[index] ?? defaultExpanded}
                   onExpandedChange={(expanded) => setOpenMap((prev) => ({ ...prev, [index]: expanded }))}
                 />
               ))}
