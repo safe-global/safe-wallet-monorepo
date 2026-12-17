@@ -386,6 +386,45 @@ describe('Policies page with delayed allowlist requests', () => {
     expect(within(drawer).queryByText('Removed')).not.toBeInTheDocument()
   })
 
+  it('should, when an expired edit with no apply left in the queue is discarded, delete its stored request and show the allowlist as active again', async () => {
+    const expired = delayedGuardRequest(workspace, {
+      status: 'expired',
+      readyAt: nowSeconds() - 8 * DAY,
+      expiresAt: nowSeconds() - DAY,
+    })
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+      pending: [expired],
+    })
+    const deletedRoots: string[] = []
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`, () =>
+        HttpResponse.json({ results: [] }),
+      ),
+      http.delete(
+        `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests/:root`,
+        ({ params }) => {
+          deletedRoots.push(String(params.root))
+          server.use(
+            http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/pending`, () =>
+              HttpResponse.json([{ ...expired, configurations: null }]),
+            ),
+          )
+          return new HttpResponse(null, { status: 204 })
+        },
+      ),
+    )
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Edit', 'Expired')
+    const discard = within(drawer).getByRole('button', { name: 'Discard' })
+    await waitFor(() => expect(discard).toBeEnabled())
+    await view.user.click(discard)
+
+    await waitFor(() => expect(screen.getByTestId('policy-cell-status')).toHaveTextContent('Active'))
+    expect(deletedRoots).toEqual([expired.root])
+  })
+
   describe('cancelling a requested change', () => {
     it('should, when a signer cancels an edit in delay, open a transaction that invalidates the root of the edit', async () => {
       const edit = delayedGuardRequest(workspace, {
