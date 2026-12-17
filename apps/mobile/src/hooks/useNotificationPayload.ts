@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 import { useSiwe } from '@/src/hooks/useSiwe'
 
 import Logger from '@/src/utils/logger'
-import { HDNodeWallet, Wallet } from 'ethers'
+import type { HDNodeWallet, Wallet } from 'ethers'
 
 export function useNotificationPayload() {
   const [getNonce] = useLazyAuthGetNonceV1Query()

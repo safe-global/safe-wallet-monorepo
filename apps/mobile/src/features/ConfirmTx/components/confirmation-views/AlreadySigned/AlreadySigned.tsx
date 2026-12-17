@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, YStack } from 'tamagui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 

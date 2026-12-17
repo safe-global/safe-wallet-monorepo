@@ -31,6 +31,12 @@ describe('useIsSpaceRoute', () => {
     expect(result.current).toBe(true)
   })
 
+  it('returns true on the Workspace reports', () => {
+    mockUsePathname.mockReturnValue('/spaces/reports')
+    const { result } = renderHook(() => useIsSpaceRoute())
+    expect(result.current).toBe(true)
+  })
+
   it('returns true on a nested prefix route like /spaces/settings/general', () => {
     mockUsePathname.mockReturnValue('/spaces/settings/general')
     const { result } = renderHook(() => useIsSpaceRoute())
@@ -53,6 +59,12 @@ describe('useIsSpaceRoute', () => {
 
   it('returns true on /spaces/transactions', () => {
     mockUsePathname.mockReturnValue('/spaces/transactions')
+    const { result } = renderHook(() => useIsSpaceRoute())
+    expect(result.current).toBe(true)
+  })
+
+  it('returns true on /spaces/assets', () => {
+    mockUsePathname.mockReturnValue('/spaces/assets')
     const { result } = renderHook(() => useIsSpaceRoute())
     expect(result.current).toBe(true)
   })

@@ -3,6 +3,8 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { useTWAPFallbackHandlerAddress } from '@/features/swap/public/hooks/useIsTWAPFallbackHandler'
 import { identifyOfficialFallbackHandler } from '@safe-global/utils/services/contracts/deployments'
+import { FEATURES } from '@safe-global/utils/utils/chains'
+import { useHasFeature } from '@/hooks/useChains'
 
 /**
  * Hook to check if the Safe's fallback handler (or optionally provided addresses) contain a non-official one.
@@ -14,6 +16,7 @@ import { identifyOfficialFallbackHandler } from '@safe-global/utils/services/con
 export const useHasUntrustedFallbackHandler = (fallbackHandler?: string | string[]) => {
   const { safe } = useSafeInfo()
   const twapFallbackHandler = useTWAPFallbackHandlerAddress()
+  const isRecipientAllowlistEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
 
   const fallbackHandlerAddresses = useMemo(() => {
     if (!fallbackHandler) {
@@ -27,10 +30,10 @@ export const useHasUntrustedFallbackHandler = (fallbackHandler?: string | string
     (fallbackHandlerAddress: string) => {
       return (
         !sameAddress(fallbackHandlerAddress, twapFallbackHandler) &&
-        !identifyOfficialFallbackHandler(fallbackHandlerAddress, safe.chainId)
+        !identifyOfficialFallbackHandler(fallbackHandlerAddress, safe.chainId, isRecipientAllowlistEnabled)
       )
     },
-    [safe.chainId, twapFallbackHandler],
+    [safe.chainId, twapFallbackHandler, isRecipientAllowlistEnabled],
   )
 
   return useMemo(

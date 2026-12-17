@@ -1,7 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react'
 import type { Provider } from 'ethers'
 import { createWeb3ReadOnly } from '../services/web3'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { ERC20__factory, ERC721__factory } from '@safe-global/utils/types/contracts'
 import { ERC721_IDENTIFIER } from '@safe-global/utils/utils/tokens'
 import { TokenType } from '@safe-global/store/gateway/types'

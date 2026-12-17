@@ -1,6 +1,6 @@
 import { act, renderHook } from '@/src/tests/test-utils'
 import { useScan } from './index'
-import { Code } from 'react-native-vision-camera'
+import type { Code } from 'react-native-vision-camera'
 
 // Store the focus callback for later testing
 let mockFocusCallback: (() => void) | null = null

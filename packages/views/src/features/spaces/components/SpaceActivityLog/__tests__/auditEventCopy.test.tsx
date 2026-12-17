@@ -32,6 +32,24 @@ describe('getAuditEventDescription', () => {
       'renamed the Workspace from A to B',
     ],
     [
+      'SPACE_UPDATED (currency change)',
+      { eventType: 'SPACE_UPDATED' as const, payload: { old: { currency: 'USD' }, new: { currency: 'EUR' } } },
+      'changed the currency from USD to EUR',
+    ],
+    [
+      'SPACE_UPDATED (name and currency change)',
+      {
+        eventType: 'SPACE_UPDATED' as const,
+        payload: { old: { name: 'A', currency: 'USD' }, new: { name: 'B', currency: 'EUR' } },
+      },
+      'renamed the Workspace from A to B and changed the currency from USD to EUR',
+    ],
+    [
+      'SPACE_UPDATED (currency missing on one side)',
+      { eventType: 'SPACE_UPDATED' as const, payload: { old: {}, new: { currency: 'EUR' } } },
+      'updated the Workspace',
+    ],
+    [
       'SPACE_UPDATED (no name change)',
       { eventType: 'SPACE_UPDATED' as const, payload: { old: {}, new: {} } },
       'updated the Workspace',

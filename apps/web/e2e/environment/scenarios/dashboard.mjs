@@ -34,7 +34,9 @@ export const creationCode = (runtime) => {
 
 async function deployContract(context, runtime) {
   const receipt = await (await context.signer.sendTransaction({ data: creationCode(runtime) })).wait()
-  if (!receipt?.contractAddress) throw new Error('Scenario contract deployment failed')
+  if (!receipt?.contractAddress) {
+    throw new Error('Scenario contract deployment failed')
+  }
   return receipt.contractAddress
 }
 

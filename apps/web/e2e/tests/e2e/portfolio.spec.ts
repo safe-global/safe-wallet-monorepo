@@ -32,11 +32,15 @@ test.describe('Zerion portfolio', { tag: '@e2e' }, () => {
 
     await assets.setShowAllTokens(false)
     await expect(assets.tokenRows).toHaveCount(portfolio.length)
-    for (const symbol of portfolio) await expect(assets.rowForSymbol(symbol)).toBeVisible()
+    for (const symbol of portfolio) {
+      await expect(assets.rowForSymbol(symbol)).toBeVisible()
+    }
 
     await assets.setShowAllTokens(true)
     await expect(assets.tokenRows).toHaveCount(onChain.length)
-    for (const symbol of zerionOnly) await expect(assets.rowForSymbol(symbol)).toHaveCount(0)
+    for (const symbol of zerionOnly) {
+      await expect(assets.rowForSymbol(symbol)).toHaveCount(0)
+    }
   })
 
   test('should show the positions that Zerion reports on the dashboard', async ({ safePage, safes }) => {
@@ -50,10 +54,15 @@ test.describe('Zerion portfolio', { tag: '@e2e' }, () => {
     const home = new HomePage(safePage)
     await home.goto(safes.portfolio)
 
-    for (const app of apps) await expect(home.positionsWidget).toContainText(app)
+    for (const app of apps) {
+      await expect(home.positionsWidget).toContainText(app)
+    }
   })
 
-  test('should show the total from the Zerion portfolio summary on Home and Assets', async ({ safePage, safes }) => {
+  test('should show the Zerion portfolio summary on Home and the Zerion token total on Assets', async ({
+    safePage,
+    safes,
+  }) => {
     const address = safeAddress(safes.portfolio).toLowerCase()
     const summaries = safePage.waitForResponse(
       (response) =>
@@ -69,15 +78,14 @@ test.describe('Zerion portfolio', { tag: '@e2e' }, () => {
     expect(summary?.source).toBe('zerion')
     expect(Number(summary?.fiatTotal)).toBeGreaterThan(0)
 
-    const total = Number(summary?.fiatTotal).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
+    const toFiat = (value: string | undefined) =>
+      Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-    await expect(home.overviewWidget).toContainText(total)
+    await expect(home.overviewWidget).toContainText(toFiat(summary?.fiatTotal))
 
+    const portfolio = await new SafeApiClient(CHAIN_IDS.ethereum).getPortfolio(safeAddress(safes.portfolio))
     const assets = new AssetsPage(safePage)
     await assets.goto(safes.portfolio)
-    await expect(assets.totalValue).toContainText(total)
+    await expect(assets.totalValue).toContainText(toFiat(portfolio.totalTokenBalanceFiat))
   })
 })

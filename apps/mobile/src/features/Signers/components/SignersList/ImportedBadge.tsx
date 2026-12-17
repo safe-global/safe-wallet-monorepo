@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 

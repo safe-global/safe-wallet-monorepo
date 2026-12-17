@@ -1,9 +1,11 @@
-import React, { useState } from 'react'
+import type React from 'react'
+import { useState } from 'react'
 import { Theme, View } from 'tamagui'
 import { Image } from 'expo-image'
-import { IconProps, SafeFontIcon } from '../SafeFontIcon/SafeFontIcon'
+import type { IconProps } from '../SafeFontIcon/SafeFontIcon'
+import { SafeFontIcon } from '../SafeFontIcon/SafeFontIcon'
 import { Badge } from '../Badge/Badge'
-import { badgeTheme } from '../Badge/theme'
+import type { badgeTheme } from '../Badge/theme'
 
 type BadgeThemeKeys = keyof typeof badgeTheme
 type ExtractAfterUnderscore<T extends string> = T extends `${string}_${infer Rest}` ? Rest : never

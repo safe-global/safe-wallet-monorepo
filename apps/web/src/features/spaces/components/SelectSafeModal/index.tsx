@@ -59,8 +59,9 @@ const SelectSafeModal = () => {
     (safe: SafeItem): { disabled: boolean; tooltip?: string } => {
       if (actionType === ESafeAction.Swap) {
         const chain = chains.find((c) => c.chainId === safe.chainId)
-        if (!chain || !hasFeature(chain, FEATURES.NATIVE_SWAPS))
+        if (!chain || !hasFeature(chain, FEATURES.NATIVE_SWAPS)) {
           return { disabled: true, tooltip: SWAP_DISABLED_TOOLTIP }
+        }
         return { disabled: false }
       }
 
@@ -124,7 +125,9 @@ const SelectSafeModal = () => {
                       />
                     )
                     const key = `${safe.chainId}:${safe.address}`
-                    if (!tooltip) return <Fragment key={key}>{card}</Fragment>
+                    if (!tooltip) {
+                      return <Fragment key={key}>{card}</Fragment>
+                    }
                     // A block trigger: the card's own tooltip trigger is `display: contents`, which has no box to anchor to
                     return (
                       <Tooltip key={key}>

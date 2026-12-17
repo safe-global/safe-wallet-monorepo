@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 
 import arrowSort from './images/arrowSort'
 import connectedRinkeby from './images/connectedRinkeby'

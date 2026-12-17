@@ -8,13 +8,14 @@ import {
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
   mockErc20TransferDto,
+  mockGuardExitDto,
   mockNativeTransferDto,
   mockProposerDto,
   mockSpendingLimitDto,
   mockTreasuryAllowlistDtos,
 } from '../../mocks/activePolicies'
 import { MOCK_ADDRESSES, MOCK_SAFES, MOCK_TOKENS } from '../../../../public/utils/policies'
-import { mapActivePolicies, type Erc20TokenResolver, type NativeTokenResolver } from '../mapActivePolicies'
+import { mapActivePolicies, type NativeTokenResolver } from '../mapActivePolicies'
 
 describe('mapActivePolicies', () => {
   it('should, when given a spending limit, keep the reset in minutes and compute the remaining amount', () => {
@@ -22,7 +23,9 @@ describe('mapActivePolicies', () => {
 
     expect(policy.type).toBe('spending-limit')
     expect(policy.status).toBe('active')
-    if (policy.type !== 'spending-limit') throw new Error('expected a spending limit')
+    if (policy.type !== 'spending-limit') {
+      throw new Error('expected a spending limit')
+    }
 
     const [allowance] = policy.data.spenders[0].allowances
 
@@ -35,19 +38,25 @@ describe('mapActivePolicies', () => {
 
   it('should carry whether the spender is still registered', () => {
     const [policy] = mapActivePolicies([mockSpendingLimitDto()])
-    if (policy.type !== 'spending-limit') throw new Error('expected a spending limit')
+    if (policy.type !== 'spending-limit') {
+      throw new Error('expected a spending limit')
+    }
 
     expect(policy.data.spenders[0].isActive).toBe(true)
   })
 
   it('should, when the allowance never resets, leave the reset time empty', () => {
     const dto = mockSpendingLimitDto()
-    if (!('spenders' in dto.data)) throw new Error('expected spending limit data')
+    if (!('spenders' in dto.data)) {
+      throw new Error('expected spending limit data')
+    }
     dto.data.spenders[0].allowances[0].resetPeriodMinutes = 0
     dto.data.spenders[0].allowances[0].resetsAtMinute = null
 
     const [policy] = mapActivePolicies([dto])
-    if (policy.type !== 'spending-limit') throw new Error('expected a spending limit')
+    if (policy.type !== 'spending-limit') {
+      throw new Error('expected a spending limit')
+    }
 
     expect(policy.data.spenders[0].allowances[0].resetPeriodMinutes).toBe(0)
     expect(policy.data.spenders[0].allowances[0].resetsAtMinute).toBeNull()
@@ -55,22 +64,30 @@ describe('mapActivePolicies', () => {
 
   it('should, when more was spent than allowed, floor the remaining amount at zero', () => {
     const dto = mockSpendingLimitDto()
-    if (!('spenders' in dto.data)) throw new Error('expected spending limit data')
+    if (!('spenders' in dto.data)) {
+      throw new Error('expected spending limit data')
+    }
     dto.data.spenders[0].allowances[0].spent = '9000000000'
 
     const [policy] = mapActivePolicies([dto])
-    if (policy.type !== 'spending-limit') throw new Error('expected a spending limit')
+    if (policy.type !== 'spending-limit') {
+      throw new Error('expected a spending limit')
+    }
 
     expect(policy.data.spenders[0].allowances[0].remaining).toBe('0')
   })
 
   it('should, when CGW could not resolve the token, render its address as the symbol in base units', () => {
     const dto = mockSpendingLimitDto()
-    if (!('spenders' in dto.data)) throw new Error('expected spending limit data')
+    if (!('spenders' in dto.data)) {
+      throw new Error('expected spending limit data')
+    }
     dto.data.spenders[0].allowances[0].tokenMetadata = null
 
     const [policy] = mapActivePolicies([dto])
-    if (policy.type !== 'spending-limit') throw new Error('expected a spending limit')
+    if (policy.type !== 'spending-limit') {
+      throw new Error('expected a spending limit')
+    }
 
     expect(policy.data.spenders[0].allowances[0].token).toEqual({
       address: MOCK_TOKENS.usdc.address,
@@ -91,7 +108,9 @@ describe('mapActivePolicies', () => {
 
     expect(policy.type).toBe('proposer')
     expect(policy.enforcement).toEqual({ via: 'offchain', source: 'delegates' })
-    if (policy.type !== 'proposer') throw new Error('expected a proposer policy')
+    if (policy.type !== 'proposer') {
+      throw new Error('expected a proposer policy')
+    }
 
     expect(policy.data.proposers).toEqual([
       { proposer: MOCK_ADDRESSES.bob, delegatedBy: [{ delegator: MOCK_ADDRESSES.alice, label: 'Bob' }] },
@@ -141,7 +160,9 @@ describe('mapActivePolicies', () => {
 
   it('leaves out a spending limit whose allowances have all been removed', () => {
     const dto = mockSpendingLimitDto()
-    if (!('spenders' in dto.data)) throw new Error('expected spending limit data')
+    if (!('spenders' in dto.data)) {
+      throw new Error('expected spending limit data')
+    }
     dto.data.spenders = []
 
     expect(mapActivePolicies([dto])).toEqual([])
@@ -149,7 +170,9 @@ describe('mapActivePolicies', () => {
 
   it('leaves out a spending limit whose spender has no allowance left', () => {
     const dto = mockSpendingLimitDto()
-    if (!('spenders' in dto.data)) throw new Error('expected spending limit data')
+    if (!('spenders' in dto.data)) {
+      throw new Error('expected spending limit data')
+    }
     dto.data.spenders = dto.data.spenders.map((spender) => ({ ...spender, allowances: [] }))
 
     expect(mapActivePolicies([dto])).toEqual([])
@@ -162,17 +185,21 @@ describe('mapActivePolicies', () => {
     const CONTRACTS = { policyContract: '0x25DDa3b8974a10E93ca188F9C149A42F938Bd187', safePolicyGuard: GUARD }
 
     const withGuards = (dto: ActivePolicyDto, guards: GuardSlotsDto): ActivePolicyDto => {
-      if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
+      if (dto.enforcement.via !== 'guard') {
+        throw new Error('expected a guard policy')
+      }
       return { ...dto, enforcement: { ...dto.enforcement, guards } }
     }
 
     const withAccess = (dto: ActivePolicyDto, access: Partial<PolicyAccessDto>): ActivePolicyDto => {
-      if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
+      if (dto.enforcement.via !== 'guard') {
+        throw new Error('expected a guard policy')
+      }
       return { ...dto, enforcement: { ...dto.enforcement, access: { ...dto.enforcement.access, ...access } } }
     }
 
     const usdtDto = (recipients: AllowlistRecipient[]) =>
-      mockErc20TransferDto({ data: { tokenAddress: MOCK_TOKENS.usdt.address, recipients } })
+      mockErc20TransferDto({ data: { tokenAddress: MOCK_TOKENS.usdt.address, tokenMetadata: null, recipients } })
 
     const toAllowlists = (dtos: ActivePolicyDto[], resolver: NativeTokenResolver = resolveNativeToken) =>
       mapActivePolicies(dtos, resolver).filter(isAllowlistPolicy)
@@ -243,16 +270,10 @@ describe('mapActivePolicies', () => {
       ])
     })
 
-    it('names an ERC-20 token from the resolver and keeps the address for one it does not know', () => {
-      const resolveErc20Token: Erc20TokenResolver = (_chainId, address) =>
-        address.toLowerCase() === MOCK_TOKENS.usdc.address.toLowerCase() ? MOCK_TOKENS.usdc : undefined
-
-      const [policy] = mapActivePolicies(mockTreasuryAllowlistDtos(), resolveNativeToken, resolveErc20Token).filter(
-        isAllowlistPolicy,
-      )
+    it('names an ERC-20 token from its metadata and keeps the address for one CGW could not resolve', () => {
+      const [policy] = toAllowlists([mockErc20TransferDto(), usdtDto([])])
 
       expect(policy.data.entries.map((entry) => entry.token)).toEqual([
-        ETH,
         MOCK_TOKENS.usdc,
         { address: MOCK_TOKENS.usdt.address, symbol: '0xdAC1...1ec7', decimals: 0, logoUri: null },
       ])
@@ -304,11 +325,11 @@ describe('mapActivePolicies', () => {
     })
 
     it('takes the guard address from the deployment when no slot holds the guard', () => {
-      const [policy] = toAllowlists([withGuards(mockErc20TransferDto(), {})])
+      const [policy] = toAllowlists([withGuards(mockErc20TransferDto({ safe: MOCK_SAFES.grants }), {})])
 
       expect(policy.enforcement).toEqual({
         via: 'guard',
-        guardAddress: getPolicyGuardAddress(MOCK_SAFES.treasury.chainId),
+        guardAddress: getPolicyGuardAddress(MOCK_SAFES.grants.chainId),
       })
     })
 
@@ -339,6 +360,43 @@ describe('mapActivePolicies', () => {
       ])
 
       expect(policy.enabled).toBe(false)
+    })
+
+    it('should keep the row of the removal waiting for the guard to come off, when an applied removal left only the setGuard rule', () => {
+      const [policy, ...rest] = toAllowlists([mockGuardExitDto()])
+
+      expect(rest).toEqual([])
+      expect(policy).toMatchObject({
+        id: `allowlist:${MOCK_SAFES.treasury.chainId}:${MOCK_SAFES.treasury.address.toLowerCase()}:change`,
+        safe: MOCK_SAFES.treasury,
+        enabled: true,
+        awaitingGuardRemoval: true,
+        data: { entries: [] },
+        enforcement: { via: 'guard', guardAddress: GUARD },
+      })
+    })
+
+    it('should leave no row, when the guard came off after the removal', () => {
+      expect(toAllowlists([withGuards(mockGuardExitDto(), {})])).toEqual([])
+    })
+
+    it('should leave no row, when an allow rule is on something other than the Safe setGuard', () => {
+      expect(toAllowlists([withAccess(mockGuardExitDto(), { selector: '0xe068df37' })])).toEqual([])
+    })
+
+    it('should, when the Safe lets its signers reject, not read the reject rule as an ETH recipient', () => {
+      const rejectRule = withAccess(mockGuardExitDto(), { selector: '0x00000000' })
+
+      const [policy, ...rest] = toAllowlists([mockErc20TransferDto(), rejectRule])
+
+      expect(rest).toEqual([])
+      expect(policy.data.entries.map(({ token }) => token.address)).toEqual([MOCK_TOKENS.usdc.address])
+    })
+
+    it('should not mark an allowlist as waiting for guard removal, when no setGuard rule is bound', () => {
+      const [policy] = toAllowlists([mockErc20TransferDto()])
+
+      expect(policy).not.toHaveProperty('awaitingGuardRemoval')
     })
 
     it('marks the whole row not covering spending limits when one of its policies lacks the module slot', () => {

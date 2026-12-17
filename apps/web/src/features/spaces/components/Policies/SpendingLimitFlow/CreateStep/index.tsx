@@ -1,5 +1,6 @@
 import { useContext, useState, type ReactElement } from 'react'
-import { parseSafeScopeKey, useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope'
+import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
+import { useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
@@ -25,7 +26,8 @@ const CreateSpendingLimitPolicy = ({
   const { data: formValues, onNext } = useContext<TxFlowContextType<SpendingLimitPolicyFormValues>>(TxFlowContext)
   const { accounts, isLoading, isError, refetch, hasWallet } = useSpendingLimitSafeAccounts()
   const { setScope } = useSafeScopeControls()
-  const scopeKey = useSafeScope()?.scopeKey
+  const scope = useSafeScope()
+  const scopeKey = scope?.scopeKey
 
   // Address-poisoning check for every spender, as the Safe-level form does for its beneficiary.
   const [spenderAddresses, setSpenderAddresses] = useState<string[]>([])

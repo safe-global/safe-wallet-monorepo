@@ -25,7 +25,7 @@ import type {
 import { TxModalContext } from '@/components/tx-flow'
 import { NestedTxSuccessScreenFlow } from '@/components/tx-flow/flows/NestedTxSuccessScreenFlow'
 import { SuccessScreenFlow } from '@/components/tx-flow/flows/SuccessScreenFlow'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope'
+import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 
 jest.mock('@/hooks/useGasPrice', () => ({ __esModule: true, default: jest.fn(() => [undefined, undefined, false]) }))
@@ -129,8 +129,8 @@ jest.mock('@/components/common/CheckWallet', () => ({
   },
 }))
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope'),
+jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
   useSafeScope: jest.fn(),
 }))
 const mockUseSafeScope = useSafeScope as jest.MockedFunction<typeof useSafeScope>
@@ -158,6 +158,8 @@ describe('ExecuteForm', () => {
       setRecipientAddresses: jest.fn(),
       setPoisoningAddresses: jest.fn(),
       setSafeTx: jest.fn(),
+      setDraftTx: jest.fn(),
+      guardCheck: { isAllowed: false },
       recipient: [undefined, undefined, false] as AsyncResult<RecipientAnalysisResults>,
       contract: [undefined, undefined, false] as AsyncResult<ContractAnalysisResults>,
       threat: [undefined, undefined, false] as AsyncResult<ThreatAnalysisResults>,

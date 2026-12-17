@@ -4,6 +4,7 @@ import type {
   Transaction,
   TransactionQueuedItem,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { Builder, type IBuilder } from '@/tests/Builder'
 
 export function multisigExecutionInfoBuilder(): IBuilder<MultisigExecutionInfo> {
@@ -39,4 +40,13 @@ export function queuedTransactionItem(
   conflictType: TransactionQueuedItem['conflictType'] = 'None',
 ): TransactionQueuedItem {
   return { type: 'TRANSACTION', transaction, conflictType }
+}
+
+/** A transaction of the Workspace queue, which CGW sends with its Workspace note: none by default */
+export function spaceQueuedTransactionItem(
+  transaction: Transaction,
+  conflictType: TransactionQueuedItem['conflictType'] = 'None',
+  note: WorkspaceNoteDto | null = null,
+): SpaceTransactionQueuedItem {
+  return { ...queuedTransactionItem(transaction, conflictType), note }
 }

@@ -27,9 +27,13 @@ export const getGasPaymentSource = ({
   gasPaymentOption: GasPayer | undefined
   isPayFromSafeChain: boolean
 }): GasPaymentSource | undefined => {
-  if (isSafePaid) return 'safe'
+  if (isSafePaid) {
+    return 'safe'
+  }
   if (isExecuted && gasPaymentOption) {
-    if (gasPaymentOption === 'PAY_FROM_SAFE') return 'safe'
+    if (gasPaymentOption === 'PAY_FROM_SAFE') {
+      return 'safe'
+    }
     return gasPaymentOption === 'WALLET' ? 'signing_wallet' : 'sponsored'
   }
   return isPayFromSafeChain ? 'signing_wallet' : undefined
@@ -83,6 +87,7 @@ export function trackTxEvents(
   threshold?: number,
   gasPaymentSource?: GasPaymentSource,
   gasPaymentOption?: GasPayer,
+  isWorkspacePro?: boolean,
 ) {
   const isNestedConfirmation = !!details && isNestedConfirmationTxInfo(details.txInfo)
 
@@ -94,7 +99,7 @@ export function trackTxEvents(
 
   // Build Mixpanel properties for events that need them
   const getMixpanelProperties = () => {
-    const properties: Record<string, string | number | undefined> = {
+    const properties: Record<string, string | number | boolean | undefined> = {
       [MixpanelEventParams.TRANSACTION_TYPE]: txType,
     }
     if (threshold !== undefined) {
@@ -105,6 +110,9 @@ export function trackTxEvents(
     }
     if (gasPaymentOption !== undefined) {
       properties[MixpanelEventParams.GAS_PAYMENT_OPTION] = gasPaymentOption
+    }
+    if (isWorkspacePro !== undefined) {
+      properties[MixpanelEventParams.WORKSPACE_PRO] = isWorkspacePro
     }
     return properties
   }

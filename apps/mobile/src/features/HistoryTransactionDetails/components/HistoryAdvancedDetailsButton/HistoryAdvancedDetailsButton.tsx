@@ -1,4 +1,3 @@
-import React from 'react'
 import { ParametersButton } from '@/src/components/ParametersButton'
 
 interface HistoryAdvancedDetailsButtonProps {

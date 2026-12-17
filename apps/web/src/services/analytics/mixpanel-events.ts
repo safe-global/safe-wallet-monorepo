@@ -37,6 +37,7 @@ export enum MixpanelEvent {
   TRANSACTION_EXECUTED_VIA_ROLE = 'Transaction Executed Via Role',
   TRANSACTION_SUBMITTED = 'Transaction Submitted',
   TRANSACTION_SAFENET_SUBMITTED = 'Transaction Safenet Submitted',
+  TRANSACTION_SAFENET_NOT_SUBMITTED = 'Transaction Safenet Not Submitted',
   TRANSACTION_SAFENET_CHECKED = 'Transaction Safenet Checked',
   TRUSTED_SAFE_ADDED = 'Trusted Safe Added',
   TRUSTED_SAFE_REMOVED = 'Trusted Safe Removed',
@@ -98,6 +99,14 @@ export enum MixpanelEvent {
   SECURITY_REPORT_OPENED = 'Security Report Opened',
   ACTIVITY_LOG_VIEWED = 'Activity Log Viewed',
   ACTIVITY_LOG_FILTERED = 'Activity Log Filtered',
+  WORKSPACE_TRANSACTIONS_VIEWED = 'Workspace Transactions Viewed',
+  WORKSPACE_QUEUE_NOTIFICATION_CLICKED = 'Workspace Queue Notification Clicked',
+  WORKSPACE_QUEUE_DRAWER_VIEWED = 'Workspace Queue Drawer Viewed',
+  WORKSPACE_QUEUE_DRAWER_NAVIGATED = 'Workspace Queue Drawer Navigated',
+  WORKSPACE_QUEUE_DRAWER_SECTIONS_TOGGLED = 'Workspace Queue Drawer Sections Toggled',
+  WORKSPACE_QUEUE_DRAWER_LINK_COPIED = 'Workspace Queue Drawer Link Copied',
+  WORKSPACE_QUEUE_DRAWER_DATA_COPIED = 'Workspace Queue Drawer Data Copied',
+  WORKSPACE_QUEUE_DRAWER_SIMULATION_STARTED = 'Workspace Queue Drawer Simulation Started',
   POLICY_CATALOGUE_TILE_CLICKED = 'Policy Catalogue Tile Clicked',
   POLICY_UPSELL_UPGRADE_CLICKED = 'Policy Upsell Upgrade Clicked',
   ADD_POLICY_DIALOG_CLOSED = 'Add Policy Dialog Closed',
@@ -121,6 +130,8 @@ export enum MixpanelEvent {
   FREE_ACCESS_REMINDER_VIEWED = 'Free Access Reminder Viewed',
   WORKSPACE_LOCKED_VIEWED = 'Workspace Locked Viewed',
   UPGRADE_PROMPT_VIEWED = 'Upgrade Prompt Viewed',
+  WORKSPACE_NOTE_ADDED = 'Workspace Note Added',
+  WORKSPACE_NOTE_VIEWED = 'Workspace Note Viewed',
   LOOKALIKE_ADDRESS_WARNING_SHOWN = 'Look-alike Address Warning Shown',
   LOOKALIKE_ADDRESS_WARNING_CONTINUED = 'Look-alike Address Warning Continued',
   LOOKALIKE_ADDRESS_WARNING_DISMISSED = 'Look-alike Address Warning Dismissed',
@@ -154,6 +165,7 @@ export enum UpgradeFeature {
   SAFE_SHIELD_CHECKS = 'safe_shield_checks',
   SPONSORED_TX = 'sponsored_tx',
   SAFE_ACCOUNTS_LIMIT = 'safe_accounts_limit',
+  WORKSPACE_NOTES = 'workspace_notes',
 }
 
 /** Where a look-alike address warning was shown. */
@@ -169,6 +181,9 @@ export enum UpgradeLocation {
   TX_FLOW_SAFE_SHIELD = 'tx_flow_safe_shield',
   TX_FLOW_GAS = 'tx_flow_gas',
   SAFE_ACCOUNTS_PAGE = 'safe_accounts_page',
+  TX_FLOW_NOTE = 'tx_flow_note',
+  TX_DETAILS_NOTE = 'tx_details_note',
+  WORKSPACE_QUEUE_NOTE = 'workspace_queue_note',
 }
 
 /** Where a plan can be chosen or compared. */
@@ -205,6 +220,35 @@ export enum SafenetCheckResult {
   RISK_DETECTED = 'risk_detected',
   UNAVAILABLE = 'unavailable',
   NO_RULING = 'no_ruling',
+}
+
+/** Why a check reads as unavailable; sent with the UNAVAILABLE result only. */
+export enum SafenetUnavailableReason {
+  TIMED_OUT = 'timed_out',
+  SIGNATURE_INVALID = 'signature_invalid',
+  READ_FAILED = 'read_failed',
+  /** No check in a read window that cannot prove there is none: usually a transaction that never had one. */
+  NOT_FOUND = 'not_found',
+}
+
+/** Why a first signature on a Safenet chain started no check. */
+export enum SafenetNotSubmittedReason {
+  NO_WORKSPACE = 'no_workspace',
+  NOT_SIGNED_IN = 'not_signed_in',
+  /** CGW 402: the Workspace plan does not include Safenet checks. */
+  NO_ENTITLEMENT = 'no_entitlement',
+  /** CGW 403: the Workspace may not request checks for this Safe. */
+  WORKSPACE_REFUSED = 'workspace_refused',
+  /** CGW 429 with a JSON body: the Workspace used its daily checks. */
+  DAILY_LIMIT = 'daily_limit',
+  /** CGW 501: CGW does not offer checks on this chain. */
+  CHAIN_DISABLED = 'chain_disabled',
+  FAILED = 'failed',
+}
+
+export enum SafenetCheckLocation {
+  SIGNING_FLOW = 'signing_flow',
+  TRANSACTION_DETAILS = 'transaction_details',
 }
 
 export enum SafenetSignerRole {
@@ -322,6 +366,7 @@ export enum MixpanelEventParams {
   AMOUNT_DUE = 'Amount Due',
   OUTCOME = 'Outcome',
   FEATURE = 'Feature',
+  WORKSPACE_PRO = 'Workspace Pro',
   SPONSORED_REMAINING = 'Sponsored Remaining',
   SPONSORED_QUOTA = 'Sponsored Quota',
   DEFAULT_SEATS = 'Default Seats',

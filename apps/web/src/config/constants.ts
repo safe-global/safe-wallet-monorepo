@@ -70,7 +70,9 @@ export const DATADOG_RUM_SESSION_REPLAY_SAMPLE_RATE =
 export const DATADOG_RUM_TRACING_ENABLED = process.env.NEXT_PUBLIC_DATADOG_RUM_TRACING_ENABLED === 'true'
 
 const parseBoolean = (value: string | undefined, defaultValue: boolean): boolean => {
-  if (value === undefined) return defaultValue
+  if (value === undefined) {
+    return defaultValue
+  }
   return value === 'true'
 }
 
@@ -89,6 +91,7 @@ export const DATADOG_RUM_DEFAULT_PRIVACY_LEVEL = (process.env.NEXT_PUBLIC_DATADO
 export const WC_PROJECT_ID = process.env.NEXT_PUBLIC_WC_PROJECT_ID || ''
 export const TREZOR_APP_URL = 'app.safe.global'
 export const TREZOR_EMAIL = 'support@safe.global'
+export const TREZOR_APP_ICON = 'https://app.safe.global/favicons/android-chrome-192x192.png'
 
 // Safe Token
 export const SAFE_TOKEN_ADDRESSES: { [chainId: string]: string } = {
@@ -147,7 +150,8 @@ export const IPFS_HOSTS = /app\.safe\.eth\.limo|app\.5afedev\.eth\.limo/
 export const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || (IS_OFFICIAL_HOST ? 'Safe{Wallet}' : 'Wallet fork')
 export const BRAND_LOGO = process.env.NEXT_PUBLIC_BRAND_LOGO || ''
 
-export const CHAINALYSIS_OFAC_CONTRACT = '0x40c57923924b5c5c5455c48d93317139addac8fb'
+// RedStone Sanctions Oracle on Ethereum mainnet; Chainalysis stopped updating its oracle in March 2026
+export const SANCTIONS_ORACLE_CONTRACT = '0x574ad490fe8087b580db227a8ca7efb7c19dc8c4'
 export const SAFE_GLOBAL_DOMAIN = 'https://safe.global'
 
 export const ECOSYSTEM_ID_ADDRESS =

@@ -1,5 +1,5 @@
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { IconName } from '@/src/types/iconTypes'
+import type { IconName } from '@/src/types/iconTypes'
 import { Text, View } from 'tamagui'
 
 interface CanNotEstimateProps {

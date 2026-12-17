@@ -1,3 +1,4 @@
+import type { LegacyDataStructure, ImportProgressCallback } from './transforms'
 import {
   transformSafeData,
   transformKeyData,
@@ -6,8 +7,6 @@ import {
   storeSafeContacts,
   storeContacts,
   storeKeysWithValidation,
-  LegacyDataStructure,
-  ImportProgressCallback,
 } from './transforms'
 import { addContact, addContacts } from '@/src/store/addressBookSlice'
 import { addSignerWithEffects } from '@/src/store/signerThunks'

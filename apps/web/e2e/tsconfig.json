@@ -12,6 +12,7 @@
     "outDir": "./dist",
     "paths": {
       "@/*": ["../src/*"],
+      "@safe-global/utils/*": ["../../../packages/utils/src/*"],
       "@fixtures/*": ["./src/fixtures/*"],
       "@pages/*": ["./src/pages/*"],
       "@api/*": ["./src/api/*"],

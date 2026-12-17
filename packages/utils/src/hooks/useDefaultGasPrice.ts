@@ -1,10 +1,11 @@
 import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
-import { JsonRpcProvider, type FeeData } from 'ethers'
+import type { JsonRpcProvider } from 'ethers'
+import { type FeeData } from 'ethers'
 import { GAS_PRICE_TYPE } from '@safe-global/store/gateway/types'
 import useAsync, { type AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
-import {
+import type {
   Chain,
   GasPriceFixed,
   GasPriceFixedEip1559,
@@ -39,7 +40,9 @@ type EtherscanResult = {
 }
 
 const isEtherscanResult = (data: unknown): data is EtherscanResult => {
-  if (typeof data !== 'object' || data === null) return false
+  if (typeof data !== 'object' || data === null) {
+    return false
+  }
   return 'FastGasPrice' in data && 'suggestBaseFee' in data
 }
 
@@ -164,9 +167,11 @@ const getGasParameters = (
   }
 
   if ('gasPrice' in estimation) {
+    const tip = isEIP1559 ? feeData?.maxPriorityFeePerGas : undefined
     return {
       maxFeePerGas: estimation.gasPrice,
-      maxPriorityFeePerGas: isEIP1559 ? feeData?.maxPriorityFeePerGas : undefined,
+      // The node's suggested tip can exceed the configured price, and a tip above the fee cap is rejected
+      maxPriorityFeePerGas: tip != null && tip > estimation.gasPrice ? estimation.gasPrice : tip,
     }
   }
 
@@ -204,8 +209,8 @@ type UseGasPriceSettings = {
  * - Oracle
  * - Fixed gas prices
  * - Or using ethers' getFeeData
+ * `settings.isSpeedUp` increases the returned gas parameters.
  *
- * @param isSpeedUp if true, increases the returned gas parameters
  * @returns [gasPrice, error, loading]
  */
 export const useDefaultGasPrice = (

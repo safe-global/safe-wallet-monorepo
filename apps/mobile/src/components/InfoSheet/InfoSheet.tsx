@@ -1,4 +1,5 @@
-import React, { useCallback, useRef } from 'react'
+import type React from 'react'
+import { useCallback, useRef } from 'react'
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import { SafeFontIcon } from '../SafeFontIcon'
 import { BottomSheetModal } from '@gorhom/bottom-sheet'

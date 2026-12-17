@@ -29,20 +29,28 @@ export function specsFilter(specs) {
 
 function coverage(flag, registry, reasons) {
   const specs = specsForFlags([flag.key], registry)
-  if (specs.length) return specs.map((spec) => `\`${spec}\``).join(', ')
+  if (specs.length) {
+    return specs.map((spec) => `\`${spec}\``).join(', ')
+  }
   return `No spec. Reason: ${reasons[flag.key] ?? 'none given'}`
 }
 
 function chainsCell(flag) {
   const chains = flag.defaultChains?.join(', ')
-  if (flag.scope === 'GLOBAL') return 'All chains'
-  if (flag.scope === 'EXCLUDE_CHAINS') return chains ? `All chains except ${chains}` : 'All chains'
+  if (flag.scope === 'GLOBAL') {
+    return 'All chains'
+  }
+  if (flag.scope === 'EXCLUDE_CHAINS') {
+    return chains ? `All chains except ${chains}` : 'All chains'
+  }
   return chains || 'None, chosen in the admin'
 }
 
 /** The pull request comment that lists the released flags and what the reviewer must confirm */
 export function releaseComment(released, { registry = playwrightSpecs, reasons = {}, runUrl = '' } = {}) {
-  if (!released.length) return ''
+  if (!released.length) {
+    return ''
+  }
   const rows = released.map(
     (flag) => `| \`${flag.key}\` | ${flag.scope} | ${chainsCell(flag)} | ${coverage(flag, registry, reasons)} |`,
   )
@@ -103,7 +111,9 @@ export function releaseOutputs(baseDeclarationPath, env = process.env) {
       ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
       : ''
   const comment = releaseComment(released, { reasons, runUrl })
-  if (!comment) return 'specs=\ncomment='
+  if (!comment) {
+    return 'specs=\ncomment='
+  }
   // A random delimiter, so that no release reason in the comment can end the output early.
   const delimiter = `FLAG_RELEASE_${randomUUID()}`
   return `specs=${specsFilter(specs)}\ncomment<<${delimiter}\n${comment}\n${delimiter}`

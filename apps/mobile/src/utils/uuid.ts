@@ -2,7 +2,6 @@ import crypto from 'react-native-quick-crypto'
 
 /**
  * Converts a device ID to a proper RFC4122-compliant UUID v4
- * @param deviceId The device ID to convert
  * @returns A valid UUID v4 string in format xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
  */
 export const convertToUuid = (deviceId: string): string => {

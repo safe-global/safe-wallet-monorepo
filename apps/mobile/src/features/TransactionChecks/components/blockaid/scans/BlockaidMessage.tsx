@@ -1,6 +1,5 @@
-import React from 'react'
 import { YStack } from 'tamagui'
-import { BlockaidModuleResponse } from '@safe-global/utils/services/security/modules/BlockaidModule'
+import type { BlockaidModuleResponse } from '@safe-global/utils/services/security/modules/BlockaidModule'
 import { BlockaidHint } from './BlockaidHint'
 import groupBy from 'lodash/groupBy'
 

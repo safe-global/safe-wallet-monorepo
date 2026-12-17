@@ -2,7 +2,7 @@ import { render } from '@/src/tests/test-utils'
 import { TxGroupedCard } from '.'
 import { mockERC20Transfer, mockListItemByType, mockNFTTransfer, mockSwapTransfer } from '@/src/tests/mocks'
 import { TransactionListItemType, TransactionStatus } from '@safe-global/store/gateway/types'
-import { TransactionItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 jest.mock('@/src/store/chains', () => {
   const actualModule = jest.requireActual('@/src/store/chains') // Import the real module

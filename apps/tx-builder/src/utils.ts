@@ -1,5 +1,5 @@
 import { isAddress, formatEther, Interface } from 'ethers'
-import { ContractInput, ContractMethod, ProposedTransaction } from './typings/models'
+import type { ContractInput, ContractMethod, ProposedTransaction } from './typings/models'
 import {
   isArrayFieldType,
   isArrayOfStringsFieldType,

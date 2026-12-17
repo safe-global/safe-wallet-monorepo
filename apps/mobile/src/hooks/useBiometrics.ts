@@ -9,7 +9,7 @@ import {
 } from '@/src/store/biometricsSlice'
 import { Alert, Platform, Linking } from 'react-native'
 import Logger from '@/src/utils/logger'
-import { RootState } from '../store'
+import type { RootState } from '../store'
 
 const BIOMETRICS_KEY = 'SAFE_WALLET_BIOMETRICS'
 

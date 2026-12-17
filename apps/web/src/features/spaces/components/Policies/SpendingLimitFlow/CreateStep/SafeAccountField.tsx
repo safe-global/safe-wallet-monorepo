@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
-import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope'
+import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
 import SafeAccountSelector from '../../SafeAccountSelector'
 import {
   getNestedSafesNoticeText,
@@ -43,7 +43,9 @@ const SafeAccountField = ({
           onChange={(id) => {
             field.onChange(id)
             const target = parseSafeScopeKey(id)
-            if (target) onSafeChange(target.chainId, target.safeAddress)
+            if (target) {
+              onSafeChange(target.chainId, target.safeAddress)
+            }
           }}
           isLoading={isLoading}
           isError={isError}

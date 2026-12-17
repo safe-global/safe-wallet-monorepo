@@ -1,12 +1,11 @@
 import { Text, View } from 'tamagui'
-import React from 'react'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import useGasFee from '@/src/features/ExecuteTx/hooks/useGasFee'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -17,7 +16,7 @@ import { sanitizeDecimalInput, sanitizeIntegerInput } from '@/src/utils/formatte
 import { safeFormatUnits } from '@safe-global/utils/utils/formatters'
 import { parseFormValues } from './helpers'
 import { setEstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
-import { FeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
+import type { FeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
 import { CanNotEstimate } from '@/src/features/ExecuteTx/components/CanNotEstimate'
 
 interface ChangeEstimatedFeeFormProps {
@@ -177,7 +176,7 @@ export const ChangeEstimatedFeeForm = ({ estimatedFeeParams, txDetails }: Change
           <SafeButton outlined flex={1} onPress={onCancel}>
             Cancel
           </SafeButton>
-          <SafeButton flex={1} primary onPress={handleSubmit(onSubmit)} disabled={!isValid}>
+          <SafeButton flex={1} primary onPress={() => handleSubmit(onSubmit)()} disabled={!isValid}>
             Confirm
           </SafeButton>
         </View>

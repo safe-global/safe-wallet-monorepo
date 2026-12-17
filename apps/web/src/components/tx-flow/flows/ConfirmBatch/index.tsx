@@ -1,5 +1,6 @@
 import { useContext, useEffect } from 'react'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import BatchIcon from '@/public/images/common/batch.svg'
 import { useDraftBatch } from '@/features/batching/public/hooks/useDraftBatch'
@@ -15,18 +16,25 @@ type ConfirmBatchProps = {
 
 const ConfirmBatch = (props: ReviewTransactionProps) => {
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
   const { setTxFlow } = useContext(TxModalContext)
   const batchTxs = useDraftBatch()
   const isBatchEmpty = batchTxs.length === 0
 
   useEffect(() => {
-    if (isBatchEmpty) setTxFlow(undefined)
+    if (isBatchEmpty) {
+      setTxFlow(undefined)
+    }
   }, [isBatchEmpty, setTxFlow])
 
   useEffect(() => {
+    if (!safeSDK) {
+      return
+    }
+
     const calls = batchTxs.map((tx) => tx.txData)
     createMultiSendCallOnlyTx(calls).then(setSafeTx).catch(setSafeTxError)
-  }, [batchTxs, setSafeTx, setSafeTxError])
+  }, [batchTxs, safeSDK, setSafeTx, setSafeTxError])
 
   return <ReviewTransaction {...props} title="Confirm batch" />
 }

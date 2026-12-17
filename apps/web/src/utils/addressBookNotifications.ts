@@ -24,7 +24,9 @@ export const getImportSuccessMessage = ({
   const contactLabel = count === 1 ? 'contact' : 'contacts'
   const base = `${count} ${contactLabel} imported to ${bookLabel}`
 
-  if (networkCount <= 1) return base
+  if (networkCount <= 1) {
+    return base
+  }
   const acrossNetworks = `${base} across ${networkCount} networks`
   return showsEveryNetwork ? acrossNetworks : `${acrossNetworks}. Only contacts on the current network are shown here`
 }
@@ -36,7 +38,3 @@ export const WORKSPACE_ADDRESS_BOOK_FALLBACK_LABEL = 'the Workspace address book
 export const getWorkspaceAddressBookLabel = (spaceName: string): string => `${spaceName} address book`
 
 export const ADMIN_ONLY_RENAME_MESSAGE = 'Only Workspace admins can rename this account'
-
-export const ADMIN_ONLY_EDIT_CONTACT_MESSAGE = 'Only Workspace admins can edit contacts'
-
-export const ADMIN_ONLY_DELETE_CONTACT_MESSAGE = 'Only Workspace admins can delete contacts'

@@ -25,15 +25,8 @@ type UseThreatAnalysisHypernativeMessageProps = {
  * Hook for fetching threat analysis data for EIP-712 typed messages from Hypernative API
  * Makes a direct API call to Hypernative's EIP-712 message assessment endpoint
  * Requires an OAuth bearer token for authentication
+ * `origin` is used to extract the URL. Set `skip` when Hypernative Guard is not installed.
  *
- * @param safeAddress - The Safe contract address
- * @param chainId - The chain ID where the Safe is deployed
- * @param messageHash - The hash of the EIP-712 message
- * @param typedData - EIP-712 typed data to analyze for security threats
- * @param proposer - Optional address of the message proposer
- * @param origin - Optional origin identifier for the request (used to extract URL)
- * @param authToken - Optional OAuth bearer token from Hypernative authentication
- * @param skip - Skip the analysis (useful when Hypernative Guard is not installed)
  * @returns AsyncResult containing threat analysis results with loading and error states
  */
 export function useThreatAnalysisHypernativeMessage({
@@ -74,7 +67,9 @@ export function useThreatAnalysisHypernativeMessage({
   )
 
   const fetchError = useMemo(() => {
-    if (!error) return undefined
+    if (!error) {
+      return undefined
+    }
 
     const errorMessage = isHypernativeMessageAssessmentErrorResponse(error)
       ? `${error.error.reason}: ${error.error.message}`

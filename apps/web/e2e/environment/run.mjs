@@ -7,13 +7,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { assertProjectName, chainProfiles, localUrl } from './local-stack.mjs'
 import { playwrightSpecs } from './playwright-specs.mjs'
-import { BURN_IN_REPEATS, releaseOutputs } from './flag-release.mjs'
+import { BURN_IN_REPEATS, releaseOutputs, specsFilter } from './flag-release.mjs'
+import { flagRuns, groupByMissingFlags, missingFlags } from './fork-flags.mjs'
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const playwrightArtifacts = 'e2e/environment/artifacts/playwright'
 const walletActions = ['dev', 'build', 'playwright']
 const actions = new Set(['up', 'down', 'reset', 'status', 'logs', 'config', 'test', 'smoke', 'indexing', 'check'])
-for (const action of [...walletActions, 'plan', 'needs', 'release']) actions.add(action)
+for (const action of [...walletActions, 'plan', 'needs', 'release']) {
+  actions.add(action)
+}
 
 // Each check gets its own project, so it never touches an interactive stack.
 const defaultProject = (action) => (action === 'check' ? `safe-e2e-${randomUUID()}` : 'safe-e2e-local')
@@ -54,6 +57,8 @@ export function walletEnvironment(manifest, env = process.env) {
     // The local gateway accepts loopback returns; a developer's staging origin would send checkouts away.
     NEXT_PUBLIC_CHECKOUT_RETURN_ORIGIN: '',
     NEXT_PUBLIC_POLLING_INTERVAL: '2000',
+    // The fork holds the code of the 3-minute policy guard only, see e2e/src/seed/policy-guard.ts
+    NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS: '180',
     NEXT_PUBLIC_CONFIG_SERVICE_KEY: 'WALLET_WEB',
     NEXT_PUBLIC_GATEWAY_URL_STAGING: gatewayUrl,
     NEXT_PUBLIC_GATEWAY_URL_PRODUCTION: gatewayUrl,
@@ -70,22 +75,30 @@ export async function readManifest(infrastructure, project) {
   try {
     return JSON.parse(await readFile(path, 'utf8'))
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+    if (error.code !== 'ENOENT') {
+      throw error
+    }
     throw new Error(`No running stack for ${project}; start it with e2e:env up`, { cause: error })
   }
 }
 
 export async function assertEnvironmentReady(manifest) {
   const gateway = await fetch(`${manifest.gatewayUrl}/health/ready`, { signal: AbortSignal.timeout(5000) })
-  if (!gateway.ok) throw new Error('Local gateway is not ready')
+  if (!gateway.ok) {
+    throw new Error('Local gateway is not ready')
+  }
   if (!manifest.decoderUrl) {
     throw new Error('Local manifest is missing the decoder URL; refresh it after upgrading the stack')
   }
   const decoderUrl = localUrl(manifest.decoderUrl, 'Decoder readiness URL')
   const response = await fetch(`${decoderUrl}/health/ready`, { signal: AbortSignal.timeout(5000) })
-  if (!response.ok || !(await response.json()).ready) throw new Error('Local decoder is not ready')
+  if (!response.ok || !(await response.json()).ready) {
+    throw new Error('Local decoder is not ready')
+  }
   await assertForkReady(manifest)
-  for (const chain of Object.values(manifest.chains ?? {})) await assertForkReady(chain)
+  for (const chain of Object.values(manifest.chains ?? {})) {
+    await assertForkReady(chain)
+  }
 }
 
 async function forkIdentity(rpcUrl, forkBlock) {
@@ -98,9 +111,13 @@ async function forkIdentity(rpcUrl, forkBlock) {
     ]),
     signal: AbortSignal.timeout(5000),
   })
-  if (!response.ok) throw new Error(`RPC answered ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`RPC answered ${response.status}`)
+  }
   const results = await response.json()
-  if (!Array.isArray(results)) throw new Error('RPC answered without a batch')
+  if (!Array.isArray(results)) {
+    throw new Error('RPC answered without a batch')
+  }
   return {
     chainId: Number(results.find(({ id }) => id === 1)?.result),
     blockHash: results.find(({ id }) => id === 2)?.result?.hash?.toLowerCase(),
@@ -148,32 +165,86 @@ export async function missingShardCommands(env, manifest, infrastructure) {
 }
 
 /**
- * The GitHub Actions matrix: one entry per Playwright shard, each on its own stack. `SAFE_E2E_BURN_IN_SPECS` adds a
- * `burnin` entry that runs those specs several times, for a pull request that releases the flags they cover.
+ * The matrix entries of one flag run: the Playwright shards, plus one entry for each group of specs that declare the
+ * same flags that the run has off. Such a group runs on its own stack, with those flags as `extraFlags`. `name` labels
+ * the job, project and artifact; `shard` and `total` go to `playwright --shard`. Without `flagGroups` those specs do
+ * not run.
  */
-export function planMatrix(shardCount, env = process.env, registry = playwrightSpecs) {
-  if (!Number.isInteger(shardCount) || shardCount < 1) throw new Error('Shard count must be a positive integer')
-  // A sharded Playwright run that matches no test passes, so an unmatched filter must fail here.
-  if (!selectPlaywrightSpecs(env, registry).length) {
-    throw new Error(`SAFE_E2E_SPECS matches no registered Playwright spec: ${env.SAFE_E2E_SPECS}`)
+function runEntries({ flagMode, prefix, chainFlags }, shardCount, specs, registry, flagGroups) {
+  const groups = groupByMissingFlags(specs, chainFlags, registry)
+  const rest = groups.get('') ?? []
+  groups.delete('')
+  // Without groups the shards keep SAFE_E2E_SPECS, so a run without flagged specs plans as before.
+  const restFilter = groups.size ? { specs: specsFilter(rest) } : {}
+  const shards = rest.length
+    ? Array.from({ length: shardCount }, (_, index) => ({
+        name: `${prefix}${index + 1}`,
+        shard: index + 1,
+        total: shardCount,
+        flagMode,
+        ...restFilter,
+      }))
+    : []
+  if (!flagGroups) {
+    return shards
   }
-  const shards = Array.from({ length: shardCount }, (_, index) => ({ shard: String(index + 1), total: shardCount }))
-  const burnInSpecs = env.SAFE_E2E_BURN_IN_SPECS
-  if (!burnInSpecs) return { include: shards }
-  if (!selectPlaywrightSpecs({ SAFE_E2E_SPECS: burnInSpecs }, registry).length) {
+  const flagged = [...groups].map(([extraFlags, groupSpecs], index) => ({
+    name: `${prefix}flags${index + 1}`,
+    specs: specsFilter(groupSpecs),
+    flagMode,
+    extraFlags,
+  }))
+  return [...shards, ...flagged]
+}
+
+function burnInEntry(burnInSpecs, { flagMode, chainFlags }, registry) {
+  const specs = selectPlaywrightSpecs({ SAFE_E2E_SPECS: burnInSpecs }, registry)
+  if (!specs.length) {
     throw new Error(`SAFE_E2E_BURN_IN_SPECS matches no registered Playwright spec: ${burnInSpecs}`)
   }
-  return { include: [...shards, { shard: 'burnin', specs: burnInSpecs, repeat: BURN_IN_REPEATS }] }
+  const missing = specs.flatMap((spec) => missingFlags(spec, chainFlags, registry))
+  const extraFlags = [...new Set(missing)].sort().join(',')
+  return { name: 'burnin', specs: burnInSpecs, repeat: BURN_IN_REPEATS, flagMode, extraFlags }
+}
+
+/**
+ * The GitHub Actions matrix: for each flag mode of `SAFE_E2E_FLAG_MODES`, one entry per Playwright shard, each on
+ * its own stack. A second mode prefixes its entry names with `next`. `SAFE_E2E_BURN_IN_SPECS` adds a `burnin` entry
+ * that runs those specs several times with the last mode, for a pull request that releases the flags they cover.
+ * `SAFE_E2E_FLAG_GROUPS=off` leaves out the specs that need a flag the mode has off, as a release does.
+ */
+export function planMatrix(shardCount, env = process.env, registry = playwrightSpecs) {
+  if (!Number.isInteger(shardCount) || shardCount < 1) {
+    throw new Error('Shard count must be a positive integer')
+  }
+  const specs = selectPlaywrightSpecs(env, registry)
+  // A sharded Playwright run that matches no test passes, so an unmatched filter must fail here.
+  if (!specs.length) {
+    throw new Error(`SAFE_E2E_SPECS matches no registered Playwright spec: ${env.SAFE_E2E_SPECS}`)
+  }
+  const runs = flagRuns(env)
+  const flagGroups = env.SAFE_E2E_FLAG_GROUPS !== 'off'
+  const include = runs.flatMap((run) => runEntries(run, shardCount, specs, registry, flagGroups))
+  if (env.SAFE_E2E_BURN_IN_SPECS) {
+    include.push(burnInEntry(env.SAFE_E2E_BURN_IN_SPECS, runs.at(-1), registry))
+  }
+  return { include }
 }
 
 /** The spec files in a Playwright JSON report of `--list`, by path under e2e/tests */
 export function listedSpecs(report) {
   const files = new Set()
   const collect = (suite) => {
-    if (suite.file && suite.specs?.length) files.add(suite.file)
-    for (const child of suite.suites ?? []) collect(child)
+    if (suite.file && suite.specs?.length) {
+      files.add(suite.file)
+    }
+    for (const child of suite.suites ?? []) {
+      collect(child)
+    }
   }
-  for (const suite of report.suites ?? []) collect(suite)
+  for (const suite of report.suites ?? []) {
+    collect(suite)
+  }
   return [...files]
 }
 
@@ -243,11 +314,16 @@ export async function checkEnvironment(run, diagnostics = () => {}) {
     try {
       await run('reset')
     } catch (error) {
-      if (!failure) failure = error
-      else diagnostics(error)
+      if (!failure) {
+        failure = error
+      } else {
+        diagnostics(error)
+      }
     }
   }
-  if (failure) throw failure
+  if (failure) {
+    throw failure
+  }
 }
 
 /** Runs child processes in their own process group, so SIGINT/SIGTERM stops the whole tree. */
@@ -255,9 +331,13 @@ function createProcessRunner() {
   let child
   let interrupted = false
   const stop = () => {
-    if (interrupted) return
+    if (interrupted) {
+      return
+    }
     interrupted = true
-    if (child?.pid) process.kill(-child.pid, 'SIGTERM')
+    if (child?.pid) {
+      process.kill(-child.pid, 'SIGTERM')
+    }
   }
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
@@ -267,8 +347,11 @@ function createProcessRunner() {
       child.once('error', reject)
       child.once('exit', (code, signal) => {
         child = undefined
-        if (code === 0) accept()
-        else reject(new Error(`${command} failed (${signal || code})`))
+        if (code === 0) {
+          accept()
+        } else {
+          reject(new Error(`${command} failed (${signal || code})`))
+        }
       })
     })
   const dispose = () => {
@@ -287,7 +370,9 @@ function stackRunner(config, runner) {
   }
   const envFile = config.envFile ? ['--env-file', config.envFile] : []
   return (action) => {
-    if (runner.isInterrupted() && !['logs', 'reset'].includes(action)) throw new Error('Environment run interrupted')
+    if (runner.isInterrupted() && !['logs', 'reset'].includes(action)) {
+      throw new Error('Environment run interrupted')
+    }
     return runner.execute('python3', [script, action, '--project', config.project, ...envFile])
   }
 }
@@ -308,8 +393,11 @@ async function runWalletAction(config, runner) {
   const manifest = await readManifest(config.infrastructure, config.project)
   const env = { ...walletEnvironment(manifest), PORT: process.env.SAFE_E2E_WEB_PORT || '3080' }
   await assertEnvironmentReady(manifest)
-  if (config.action === 'playwright') await runPlaywright(config, runner, manifest, env)
-  else await runner.execute('yarn', [config.action], { env })
+  if (config.action === 'playwright') {
+    await runPlaywright(config, runner, manifest, env)
+  } else {
+    await runner.execute('yarn', [config.action], { env })
+  }
 }
 
 async function runCheck(config, runner) {
@@ -326,7 +414,9 @@ async function main() {
     return
   }
   if (config.action === 'release') {
-    if (!process.env.SAFE_E2E_BASE_DECLARATION) throw new Error('release needs SAFE_E2E_BASE_DECLARATION')
+    if (!process.env.SAFE_E2E_BASE_DECLARATION) {
+      throw new Error('release needs SAFE_E2E_BASE_DECLARATION')
+    }
     console.log(releaseOutputs(process.env.SAFE_E2E_BASE_DECLARATION))
     return
   }
@@ -338,9 +428,13 @@ async function main() {
   }
   const runner = createProcessRunner()
   try {
-    if (config.action === 'check') await runCheck(config, runner)
-    else if (walletActions.includes(config.action)) await runWalletAction(config, runner)
-    else await stackRunner(config, runner)(config.action)
+    if (config.action === 'check') {
+      await runCheck(config, runner)
+    } else if (walletActions.includes(config.action)) {
+      await runWalletAction(config, runner)
+    } else {
+      await stackRunner(config, runner)(config.action)
+    }
   } finally {
     runner.dispose()
   }

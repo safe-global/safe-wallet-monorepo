@@ -1,7 +1,6 @@
-import React from 'react'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { apiSliceWithChainsConfig, chainsAdapter, initialState } from '@safe-global/store/gateway/chains'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { CONFIG_SERVICE_KEY } from '@/src/config/constants'
 import { SupportedNetworksSheet } from './SupportedNetworksSheet'
 

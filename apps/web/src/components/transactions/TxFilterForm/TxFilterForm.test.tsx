@@ -1,4 +1,3 @@
-import React from 'react'
 import { screen, fireEvent, within } from '@testing-library/react'
 import { act, fakerChecksummedAddress, render } from '@/tests/test-utils'
 import '@testing-library/jest-dom'

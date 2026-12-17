@@ -41,7 +41,10 @@ export const INELIGIBILITY_TEXT: Record<SafeAccountIneligibility, string> = {
   'no-spending-limits':
     "The spending limit module isn't deployed on this network yet, so new spending limits can't be created here.",
   'no-recipient-allowlists': 'Not available on this network yet',
-  'unsupported-safe-version': `Requires Safe v${MIN_POLICY_GUARD_SAFE_VERSION} or newer`,
+  'unsupported-safe-version': `Update this Safe account to version ${MIN_POLICY_GUARD_SAFE_VERSION} in its settings first`,
+  'allowlist-setup-pending': 'This Safe account already has an allowlist waiting to be set up',
+  'allowlist-change-pending': "This Safe account's allowlist has a change in progress",
+  'allowlist-active': "This Safe account's recipient allowlist refuses spending limit changes",
 }
 
 export const SAFE_ACCOUNT_SELECTOR_LABEL = 'Which Safe Account does this apply to?'
@@ -51,5 +54,5 @@ export const SAFE_ACCOUNT_SELECTOR_PLACEHOLDER = 'Select Safe account'
 export const NESTED_SAFES_NOTICE_TITLE = 'Nested Safe accounts'
 
 /** Each flow names what it manages, so the notice points at the right settings page. */
-export const getNestedSafesNoticeText = (policy: 'proposers' | 'spending limits' | 'recipient allowlists') =>
+export const getNestedSafesNoticeText = (policy: 'proposers' | 'spending limits') =>
   `To manage ${policy} for the Nested Safe accounts, go to the Safe account settings.`
