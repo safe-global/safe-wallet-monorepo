@@ -40,7 +40,7 @@ const ProUpsell = (): ReactElement => {
 
   return (
     <ProUpsellView
-      upgradeButton={
+      upgradeAction={
         <ProTag
           href={AppRoutes.welcome.spaces}
           onUpgradeClick={() =>

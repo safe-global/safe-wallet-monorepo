@@ -1,26 +1,21 @@
 import { faker } from '@faker-js/faker'
-import { act, fireEvent, render, screen } from '@/tests/test-utils'
+import { fireEvent, render, screen } from '@/tests/test-utils'
+import { openProTag } from '@/tests/proTag'
 import ProTag from '..'
 
-const openHoverCard = async () => {
-  fireEvent.focus(screen.getByLabelText('Safe Pro'))
-  await act(() => jest.advanceTimersByTimeAsync(500))
-  return screen.findByRole('link', { name: 'Try for free' })
-}
-
 describe('ProTag', () => {
-  it('shows the tag without its hover card', () => {
+  it('shows the tag with its card closed', () => {
     render(<ProTag href={faker.internet.url()} />)
 
     expect(screen.getByLabelText('Safe Pro')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Try for free' })).not.toBeInTheDocument()
   })
 
-  it('offers the free trial in a new tab from its hover card', async () => {
+  it('opens its card on a click and offers the free trial in a new tab', async () => {
     const href = faker.internet.url()
     render(<ProTag href={href} />)
 
-    const tryForFree = await openHoverCard()
+    const tryForFree = await openProTag()
 
     expect(screen.getByText('Not available on the free plan')).toBeInTheDocument()
     expect(tryForFree).toHaveAttribute('href', href)
@@ -32,7 +27,7 @@ describe('ProTag', () => {
     const onUpgradeClick = jest.fn()
     render(<ProTag href={faker.internet.url()} onUpgradeClick={onUpgradeClick} />)
 
-    fireEvent.click(await openHoverCard())
+    fireEvent.click(await openProTag())
 
     expect(onUpgradeClick).toHaveBeenCalledTimes(1)
   })

@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
-import { act, fireEvent, waitFor, screen } from '@testing-library/react'
+import { fireEvent, waitFor, screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
+import { openProTag } from '@/tests/proTag'
 import WorkspaceNoteInput from '..'
 import * as analytics from '@/services/analytics'
 import type { WorkspaceNoteAccessState } from '../../../types'
@@ -45,12 +46,6 @@ const accessStateBuilder = (overrides: Partial<WorkspaceNoteAccessState> = {}): 
   outsideSigners: 0,
   ...overrides,
 })
-
-const openTryForFree = async () => {
-  fireEvent.focus(screen.getByLabelText('Safe Pro'))
-  await act(() => jest.advanceTimersByTimeAsync(500))
-  return screen.findByRole('link', { name: 'Try for free' })
-}
 
 describe('WorkspaceNoteInput', () => {
   const mockOnChange = jest.fn()
@@ -272,15 +267,24 @@ describe('WorkspaceNoteInput', () => {
       )
     })
 
-    it('disables the field and tags it Pro when the plan of the Workspace has no notes', () => {
+    it('disables the field and offers the free trial from its PRO tag when the plan of the Workspace has no notes', async () => {
+      mockUseIsWorkspacePro.mockReturnValue(false)
       const { workspaceName, planName } = renderWith({ access: 'lockedPlan' })
 
       expect(screen.getByRole('textbox', { name: 'Workspace note' })).toBeDisabled()
-      expect(screen.getByLabelText('Safe Pro')).toBeInTheDocument()
-      expect(screen.queryByRole('button')).not.toBeInTheDocument()
       expect(screen.getByTestId('tx-note-alert').textContent).toBe(
         `Notes are now private and part of Safe Pro. ${workspaceName} is on ${planName}.`,
       )
+      expect(await openProTag()).toHaveAttribute('href', '/welcome/spaces')
+    })
+
+    it('tags a locked field Pro without an offer when the plan of the Workspace is unknown, as with Safe Pro off', () => {
+      mockUseIsWorkspacePro.mockReturnValue(undefined)
+      renderWith({ access: 'lockedPlan' })
+
+      expect(screen.getByRole('img', { name: 'Safe Pro' })).toBeInTheDocument()
+      expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
     })
 
     it('disables the field for a Safe outside a Workspace and offers the free trial from its PRO tag', async () => {
@@ -290,7 +294,7 @@ describe('WorkspaceNoteInput', () => {
       expect(screen.getByTestId('tx-note-alert').textContent).toBe(
         'Notes are now private and part of Safe Pro, for Safe accounts in a Workspace.',
       )
-      const tryForFree = await openTryForFree()
+      const tryForFree = await openProTag()
       expect(tryForFree).toHaveAttribute('href', '/welcome/spaces')
       expect(tryForFree).toHaveAttribute('target', '_blank')
     })
@@ -337,7 +341,7 @@ describe('WorkspaceNoteInput', () => {
         />,
       )
 
-      fireEvent.click(await openTryForFree())
+      fireEvent.click(await openProTag())
 
       expect(analytics.trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, {
         [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,

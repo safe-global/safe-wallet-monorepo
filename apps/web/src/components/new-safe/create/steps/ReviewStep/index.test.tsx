@@ -234,7 +234,7 @@ describe('ReviewStep', () => {
     })
 
     expect(screen.getByText(/sponsored transactions left today/)).toBeInTheDocument()
-    expect(screen.queryByTestId('sponsored-txs-upgrade')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
     expect(screen.queryByRole('img', { name: 'Safe Pro' })).not.toBeInTheDocument()
   })
 

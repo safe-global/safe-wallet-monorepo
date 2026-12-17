@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker'
-import { act, fireEvent, render, screen } from '@/tests/test-utils'
+import { fireEvent, render, screen } from '@/tests/test-utils'
+import { openProTag } from '@/tests/proTag'
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import type { FeePayerFooter, FeePayerView } from '@safe-global/views/features/fee-payment/types'
@@ -48,12 +49,6 @@ const selectionWith = (footer: FeePayerFooter): GasPayerSelection => {
   }
 }
 
-const openTryForFree = async () => {
-  fireEvent.focus(screen.getByTestId('pro-tag'))
-  await act(() => jest.advanceTimersByTimeAsync(500))
-  return screen.findByRole('link', { name: 'Try for free' })
-}
-
 const PROMPT = { Feature: 'sponsored_tx', Location: 'tx_flow_gas' }
 
 describe('GasPayerSelector', () => {
@@ -64,18 +59,25 @@ describe('GasPayerSelector', () => {
   it('offers the free trial from the PRO tag of the upsell, opening the Workspaces sign-in in a new tab', async () => {
     render(<GasPayerSelector selection={selectionWith({ kind: 'upsell' })} />)
 
-    const tryForFree = await openTryForFree()
+    const tryForFree = await openProTag()
 
     expect(tryForFree).toHaveAttribute('href', '/welcome/spaces')
     expect(tryForFree).toHaveAttribute('target', '_blank')
   })
 
-  it('tracks the upsell once and the start of plan selection from "Try for free"', async () => {
+  it('tracks the upsell as viewed once', () => {
+    const { rerender } = render(<GasPayerSelector selection={selectionWith({ kind: 'upsell' })} />)
+    rerender(<GasPayerSelector selection={selectionWith({ kind: 'upsell' })} />)
+
+    expect(trackEvent).toHaveBeenCalledTimes(1)
+    expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, PROMPT)
+  })
+
+  it('tracks the start of plan selection from "Try for free"', async () => {
     render(<GasPayerSelector selection={selectionWith({ kind: 'upsell' })} />)
 
-    fireEvent.click(await openTryForFree())
+    fireEvent.click(await openProTag())
 
-    expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, PROMPT)
     expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ 'Entry Point': 'upgrade_prompt', ...PROMPT })
   })
 

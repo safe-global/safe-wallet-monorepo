@@ -2,38 +2,33 @@ import type { ReactElement } from 'react'
 import { ArrowUpRight, LockKeyhole } from 'lucide-react'
 import ProChip from '@safe-global/views/assets/images/safe-pro/pro-chip.svg'
 import { Button } from '@safe-global/views/components/ui/button'
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@safe-global/views/components/ui/hover-card'
+import { Popover, PopoverContent, PopoverTrigger } from '@safe-global/views/components/ui/popover'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import { cn } from '@safe-global/views/utils/cn'
 
 export type ProTagProps = {
   /** Where "Try for free" goes, opened in a new tab so a transaction in progress stays open */
   href: string
   onUpgradeClick?: () => void
-  className?: string
 }
 
-/** A feature that needs Safe Pro: a locked PRO pill whose hover card offers the free trial */
-const ProTag = ({ href, onUpgradeClick, className }: ProTagProps): ReactElement => (
-  <HoverCard>
-    <HoverCardTrigger
+/** A feature that needs Safe Pro: a locked PRO pill whose card offers the free trial */
+const ProTag = ({ href, onUpgradeClick }: ProTagProps): ReactElement => (
+  // A popover, not a hover card, so a tap, a click or Enter opens it too and focus can move into it
+  <Popover>
+    <PopoverTrigger
+      openOnHover
       delay={100}
       data-testid="pro-tag"
-      render={
-        <span
-          tabIndex={0}
-          aria-label="Safe Pro"
-          className={cn('group/pro inline-flex shrink-0 cursor-default rounded-[5px]', className)}
-        />
-      }
+      aria-label="Safe Pro"
+      className="group/pro inline-flex shrink-0 cursor-pointer rounded-[5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {/* Static colours: the chip's letters are dark in both themes */}
-      <span className="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,white)] pl-1.5 transition-colors group-hover/pro:bg-mint group-data-[popup-open]/pro:bg-mint [&_rect]:fill-transparent">
+      <span className="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,var(--color-static-primary))] pl-1.5 transition-colors group-hover/pro:bg-mint group-data-[popup-open]/pro:bg-mint [&_rect]:fill-transparent">
         <LockKeyhole aria-hidden className="size-3 text-[var(--color-static-light)]" />
         <ProChip aria-hidden className="-ml-0.5 h-5 w-[30px]" />
       </span>
-    </HoverCardTrigger>
-    <HoverCardContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
+    </PopoverTrigger>
+    <PopoverContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
       <div className="flex flex-col gap-1">
         <Typography variant="paragraph-small-bold">Not available on the free plan</Typography>
         <Typography variant="paragraph-small" color="muted">
@@ -48,8 +43,8 @@ const ProTag = ({ href, onUpgradeClick, className }: ProTagProps): ReactElement 
         Try for free
         <ArrowUpRight data-icon="inline-end" className="text-badge-dot-success" />
       </Button>
-    </HoverCardContent>
-  </HoverCard>
+    </PopoverContent>
+  </Popover>
 )
 
 export default ProTag

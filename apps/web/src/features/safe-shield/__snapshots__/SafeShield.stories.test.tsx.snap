@@ -2496,16 +2496,20 @@ exports[`./SafeShield.stories FreePlan 1`] = `
                     class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
                     data-testid="pro-checks-row"
                   >
-                    <span
+                    <button
+                      aria-expanded="false"
+                      aria-haspopup="dialog"
                       aria-label="Safe Pro"
-                      class="group/pro inline-flex shrink-0 cursor-default rounded-[5px]"
-                      data-slot="hover-card-trigger"
+                      class="group/pro inline-flex shrink-0 cursor-pointer rounded-[5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      data-base-ui-click-trigger=""
+                      data-slot="popover-trigger"
                       data-testid="pro-tag"
-                      id="base-ui-_r_k_"
+                      id="base-ui-_r_l_"
                       tabindex="0"
+                      type="button"
                     >
                       <span
-                        class="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,white)] pl-1.5 transition-colors group-hover/pro:bg-mint group-data-[popup-open]/pro:bg-mint [&_rect]:fill-transparent"
+                        class="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,var(--color-static-primary))] pl-1.5 transition-colors group-hover/pro:bg-mint group-data-[popup-open]/pro:bg-mint [&_rect]:fill-transparent"
                       >
                         <svg
                           aria-hidden="true"
@@ -2541,7 +2545,7 @@ exports[`./SafeShield.stories FreePlan 1`] = `
                           class="-ml-0.5 h-5 w-[30px]"
                         />
                       </span>
-                    </span>
+                    </button>
                   </div>
                   <div
                     class="flex flex-col gap-1 px-1 pb-1 [&>*]:rounded-md [&>*]:bg-muted-secondary"
@@ -2692,7 +2696,7 @@ exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_l_"
+                      id="base-ui-_r_m_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -2798,7 +2802,7 @@ exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_m_"
+                        id="base-ui-_r_n_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -2965,7 +2969,7 @@ exports[`./SafeShield.stories HypernativeGuardActive 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_n_"
+                      id="base-ui-_r_o_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -3071,7 +3075,7 @@ exports[`./SafeShield.stories HypernativeGuardActive 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_o_"
+                        id="base-ui-_r_p_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -3238,7 +3242,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_p_"
+                      id="base-ui-_r_q_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -3279,7 +3283,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_r_"
+                                          id="base-ui-_r_s_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -3298,7 +3302,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_t_"
+                                            id="base-ui-_r_u_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -3334,7 +3338,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_v_"
+                                          id="base-ui-_r_10_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -3353,7 +3357,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_11_"
+                                            id="base-ui-_r_12_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -3389,7 +3393,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_13_"
+                                          id="base-ui-_r_14_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -3408,7 +3412,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_15_"
+                                            id="base-ui-_r_16_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -3561,7 +3565,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_16_"
+                        id="base-ui-_r_17_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -3789,7 +3793,7 @@ exports[`./SafeShield.stories HypernativeNotLoggedIn 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_17_"
+                        id="base-ui-_r_18_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -4136,7 +4140,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_18_"
+                      id="base-ui-_r_19_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -4177,7 +4181,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_1a_"
+                                          id="base-ui-_r_1b_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -4196,7 +4200,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_1c_"
+                                            id="base-ui-_r_1d_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -4232,7 +4236,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_1e_"
+                                          id="base-ui-_r_1f_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -4251,7 +4255,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_1g_"
+                                            id="base-ui-_r_1h_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -4287,7 +4291,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                         <span
                                           class="inline-flex"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_1i_"
+                                          id="base-ui-_r_1j_"
                                         >
                                           <span
                                             class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -4306,7 +4310,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                             data-slot="tooltip-trigger"
                                             data-testid="explorer-btn"
                                             href="https://etherscan.io/address/0x1234567890123456789012345678901234567890"
-                                            id="base-ui-_r_1k_"
+                                            id="base-ui-_r_1l_"
                                             rel="noreferrer"
                                             target="_blank"
                                           >
@@ -4459,7 +4463,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1l_"
+                        id="base-ui-_r_1m_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -4544,7 +4548,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1m_"
+                        id="base-ui-_r_1n_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -4711,7 +4715,7 @@ exports[`./SafeShield.stories MastercopyChange 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_1n_"
+                      id="base-ui-_r_1o_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -4853,7 +4857,7 @@ exports[`./SafeShield.stories MastercopyChange 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1o_"
+                        id="base-ui-_r_1p_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -4938,7 +4942,7 @@ exports[`./SafeShield.stories MastercopyChange 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1p_"
+                        id="base-ui-_r_1q_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -5105,7 +5109,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_1q_"
+                      id="base-ui-_r_1r_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -5231,7 +5235,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1r_"
+                        id="base-ui-_r_1s_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -5316,7 +5320,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1s_"
+                        id="base-ui-_r_1t_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -5483,7 +5487,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_1t_"
+                      id="base-ui-_r_1u_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -5589,7 +5593,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1u_"
+                        id="base-ui-_r_1v_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -5674,7 +5678,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_1v_"
+                        id="base-ui-_r_20_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -5841,7 +5845,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_20_"
+                      id="base-ui-_r_21_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -5967,7 +5971,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_21_"
+                        id="base-ui-_r_22_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -6040,7 +6044,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_22_"
+                                      id="base-ui-_r_23_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -6058,7 +6062,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_24_"
+                                                id="base-ui-_r_25_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6077,7 +6081,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xce3d3d0e8b0a22cdfffbb275d1acb1d8f180834b"
-                                                  id="base-ui-_r_26_"
+                                                  id="base-ui-_r_27_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6159,7 +6163,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_27_"
+                                      id="base-ui-_r_28_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -6177,7 +6181,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_29_"
+                                                id="base-ui-_r_2a_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6196,7 +6200,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xce3d3d0e8b0a22cdfffbb275d1acb1d8f180834b"
-                                                  id="base-ui-_r_2b_"
+                                                  id="base-ui-_r_2c_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6278,7 +6282,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_2c_"
+                                      id="base-ui-_r_2d_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -6296,7 +6300,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2e_"
+                                                id="base-ui-_r_2f_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6315,7 +6319,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xce3d3d0e8b0a22cdfffbb275d1acb1d8f180834b"
-                                                  id="base-ui-_r_2g_"
+                                                  id="base-ui-_r_2h_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6339,7 +6343,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2i_"
+                                                id="base-ui-_r_2j_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6358,7 +6362,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0x75a4a3378eb9be1d6cd40847aa7fac5d66b99cfe"
-                                                  id="base-ui-_r_2k_"
+                                                  id="base-ui-_r_2l_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6440,7 +6444,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_2l_"
+                                      id="base-ui-_r_2m_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -6458,7 +6462,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2n_"
+                                                id="base-ui-_r_2o_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6477,7 +6481,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xce3d3d0e8b0a22cdfffbb275d1acb1d8f180834b"
-                                                  id="base-ui-_r_2p_"
+                                                  id="base-ui-_r_2q_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6501,7 +6505,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_2r_"
+                                                id="base-ui-_r_2s_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6520,7 +6524,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0x9648b1e4ad3eecbae513afb45e7ea8b2918e91ff"
-                                                  id="base-ui-_r_2t_"
+                                                  id="base-ui-_r_2u_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6594,7 +6598,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_2u_"
+                        id="base-ui-_r_2v_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -6667,7 +6671,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       data-closed=""
                                       data-slot="collapsible-content"
                                       hidden=""
-                                      id="base-ui-_r_2v_"
+                                      id="base-ui-_r_30_"
                                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                     >
                                       <div
@@ -6697,7 +6701,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_31_"
+                                                id="base-ui-_r_32_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6716,7 +6720,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0x53bbddda3398c3facefe325073bc424fcb946d7a"
-                                                  id="base-ui-_r_33_"
+                                                  id="base-ui-_r_34_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6752,7 +6756,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                               <span
                                                 class="inline-flex"
                                                 data-slot="tooltip-trigger"
-                                                id="base-ui-_r_35_"
+                                                id="base-ui-_r_36_"
                                               >
                                                 <span
                                                   class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
@@ -6771,7 +6775,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                   data-slot="tooltip-trigger"
                                                   data-testid="explorer-btn"
                                                   href="https://etherscan.io/address/0xcf00af6ed21dbbd45c8f46ca1c9be8f6ebb0a4a2"
-                                                  id="base-ui-_r_37_"
+                                                  id="base-ui-_r_38_"
                                                   rel="noreferrer"
                                                   target="_blank"
                                                 >
@@ -6927,7 +6931,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_38_"
+                      id="base-ui-_r_39_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -7033,7 +7037,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_39_"
+                        id="base-ui-_r_3a_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -7178,7 +7182,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3a_"
+                        id="base-ui-_r_3b_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -7399,7 +7403,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3b_"
+                      id="base-ui-_r_3c_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -7525,7 +7529,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3c_"
+                        id="base-ui-_r_3d_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -7610,7 +7614,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3d_"
+                        id="base-ui-_r_3e_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -7777,7 +7781,7 @@ exports[`./SafeShield.stories OverflowFindings 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3e_"
+                      id="base-ui-_r_3f_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -8043,7 +8047,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3f_"
+                      id="base-ui-_r_3g_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -8149,7 +8153,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3g_"
+                        id="base-ui-_r_3h_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -8234,7 +8238,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3h_"
+                        id="base-ui-_r_3i_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -8401,7 +8405,7 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3i_"
+                      id="base-ui-_r_3j_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -8548,7 +8552,7 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3j_"
+                        id="base-ui-_r_3k_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -8633,7 +8637,7 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3k_"
+                        id="base-ui-_r_3l_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -8800,7 +8804,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3l_"
+                      id="base-ui-_r_3m_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -8947,7 +8951,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3m_"
+                        id="base-ui-_r_3n_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9032,7 +9036,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3n_"
+                        id="base-ui-_r_3o_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9199,7 +9203,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3o_"
+                      id="base-ui-_r_3p_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -9325,7 +9329,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3p_"
+                        id="base-ui-_r_3q_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9410,7 +9414,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3q_"
+                        id="base-ui-_r_3r_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9577,7 +9581,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3r_"
+                      id="base-ui-_r_3s_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -9650,7 +9654,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                                     data-closed=""
                                     data-slot="collapsible-content"
                                     hidden=""
-                                    id="base-ui-_r_3s_"
+                                    id="base-ui-_r_3t_"
                                     style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                                   >
                                     <div
@@ -9746,7 +9750,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3t_"
+                        id="base-ui-_r_3u_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9831,7 +9835,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_3u_"
+                        id="base-ui-_r_3v_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -9998,7 +10002,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_3v_"
+                      id="base-ui-_r_40_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -10124,7 +10128,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_40_"
+                        id="base-ui-_r_41_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -10209,7 +10213,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_41_"
+                        id="base-ui-_r_42_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -10376,7 +10380,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_42_"
+                      id="base-ui-_r_43_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -10502,7 +10506,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_43_"
+                        id="base-ui-_r_44_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -10727,7 +10731,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_44_"
+                        id="base-ui-_r_45_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -10812,7 +10816,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_45_"
+                        id="base-ui-_r_46_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div

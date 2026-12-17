@@ -18,7 +18,7 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-export const HoverCardOpen: Story = {
+export const OpenOnHover: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.hover(within(canvasElement).getByLabelText('Safe Pro'))
     await expect(await within(document.body).findByRole('link', { name: 'Try for free' })).toBeVisible()

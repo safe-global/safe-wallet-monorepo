@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@/tests/test-utils'
+import { fireEvent, render, screen } from '@/tests/test-utils'
+import { openProTag } from '@/tests/proTag'
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import { ProChecksRow } from '../ProChecksRow'
@@ -14,12 +15,6 @@ jest.mock('@/features/spaces/public/services/planSelection', () => ({
   trackPlanSelectionStarted: (props: unknown) => mockTrackPlanSelectionStarted(props),
 }))
 
-const openTryForFree = async () => {
-  fireEvent.focus(screen.getByTestId('pro-tag'))
-  await act(() => jest.advanceTimersByTimeAsync(500))
-  return screen.findByRole('link', { name: 'Try for free' })
-}
-
 describe('ProChecksRow', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -30,7 +25,7 @@ describe('ProChecksRow', () => {
     expect(trackEvent).not.toHaveBeenCalled()
 
     render(<ProChecksRow hasProFeatures={false} />)
-    fireEvent.click(await openTryForFree())
+    fireEvent.click(await openProTag())
     const prompt = { Feature: 'safe_shield_checks', Location: 'tx_flow_safe_shield' }
     expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt)
     expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ 'Entry Point': 'upgrade_prompt', ...prompt })
@@ -39,7 +34,7 @@ describe('ProChecksRow', () => {
   it('offers the free trial from the PRO tag, opening the Workspaces sign-in in a new tab', async () => {
     render(<ProChecksRow hasProFeatures={false} />)
 
-    const tryForFree = await openTryForFree()
+    const tryForFree = await openProTag()
 
     expect(tryForFree).toHaveAttribute('href', '/welcome/spaces')
     expect(tryForFree).toHaveAttribute('target', '_blank')

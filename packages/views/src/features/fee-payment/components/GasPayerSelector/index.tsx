@@ -247,11 +247,11 @@ const FeeRow = ({ children, testId }: { children: ReactNode; testId: string }): 
   </div>
 )
 
-/** The free plan's strip; the app passes the upgrade button, which carries the link and tracking. */
-export const ProUpsell = ({ upgradeButton }: { upgradeButton: ReactNode }): ReactElement => (
+/** The free plan's strip; the app passes the upgrade action, which carries the link and tracking. */
+export const ProUpsell = ({ upgradeAction }: { upgradeAction: ReactNode }): ReactElement => (
   <div className={css.upsell} data-testid="fee-payer-upsell">
     <Typography variant="paragraph-small">Don&apos;t pay gas fees. Get sponsored transactions with Pro.</Typography>
-    {upgradeButton}
+    {upgradeAction}
   </div>
 )
 

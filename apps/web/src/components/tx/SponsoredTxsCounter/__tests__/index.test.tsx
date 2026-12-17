@@ -1,4 +1,5 @@
 import { fireEvent, render, renderWithUserEvent, screen } from '@/tests/test-utils'
+import { openProTag } from '@/tests/proTag'
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import SponsoredTxsCounter, { formatResetsAt } from '../index'
@@ -8,19 +9,26 @@ jest.mock('@/services/analytics', () => ({
   trackEvent: jest.fn(),
 }))
 
+const mockTrackPlanSelectionStarted = jest.fn()
+jest.mock('@/features/spaces/public/services/planSelection', () => ({
+  ...jest.requireActual('@/features/spaces/public/services/planSelection'),
+  trackPlanSelectionStarted: (props: unknown) => mockTrackPlanSelectionStarted(props),
+}))
+
 describe('SponsoredTxsCounter', () => {
-  it('tracks the upgrade prompt and its click only without Pro', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('tracks the upgrade prompt and its click only without Pro', async () => {
     render(<SponsoredTxsCounter left={30} quota={50} resetsAt={null} isSubscription isPro />)
     expect(trackEvent).not.toHaveBeenCalled()
 
     render(<SponsoredTxsCounter left={3} quota={5} resetsAt={null} isSubscription={false} isPro={false} />)
-    fireEvent.click(screen.getByTestId('sponsored-txs-upgrade'))
+    fireEvent.click(await openProTag())
     const prompt = { Feature: 'sponsored_tx', Location: 'tx_flow_gas' }
     expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt)
-    expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, {
-      'Entry Point': 'upgrade_prompt',
-      ...prompt,
-    })
+    expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ 'Entry Point': 'upgrade_prompt', ...prompt })
   })
 
   it('formats the reset moment in UTC and tolerates missing or broken dates', () => {
@@ -37,7 +45,7 @@ describe('SponsoredTxsCounter', () => {
       '30 sponsored transactions left this month· Resets Nov 1, 00:00 UTC',
     )
     expect(screen.getByRole('img', { name: 'Safe Pro' })).toBeInTheDocument()
-    expect(screen.queryByTestId('sponsored-txs-upgrade')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
   })
 
   it('shows the free daily allowance with its per-day limit in a tooltip otherwise', async () => {
@@ -72,24 +80,25 @@ describe('SponsoredTxsCounter', () => {
     expect(screen.getByTestId('sponsored-txs-left')).toHaveTextContent('3 sponsored transactions left today')
     expect(screen.queryByText(/left this month/)).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Safe Pro' })).toBeInTheDocument()
-    expect(screen.queryByTestId('sponsored-txs-upgrade')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
   })
 
-  it('keeps the upgrade nudge and drops the tooltip when the free daily limit is unknown', () => {
+  it('keeps the PRO tag and drops the tooltip when the free daily limit is unknown', async () => {
     render(<SponsoredTxsCounter left={0} quota={null} resetsAt={null} isSubscription={false} isPro={false} />)
 
     expect(screen.getByTestId('sponsored-txs-left')).toHaveTextContent('0 sponsored transactions left today')
     expect(screen.queryByTestId('sponsored-txs-info')).not.toBeInTheDocument()
-    expect(screen.getByTestId('sponsored-txs-upgrade')).toHaveAttribute('href', '/welcome/spaces')
-    expect(screen.getByTestId('sponsored-txs-upgrade')).toHaveTextContent('Upgrade to')
+    const tryForFree = await openProTag()
+    expect(tryForFree).toHaveAttribute('href', '/welcome/spaces')
+    expect(tryForFree).toHaveAttribute('target', '_blank')
   })
 
-  it('shows neither the PRO chip nor the upgrade nudge while the plan is unknown', () => {
+  it('shows neither the PRO chip nor the PRO tag while the plan is unknown', () => {
     render(<SponsoredTxsCounter left={3} quota={5} resetsAt={null} isSubscription={false} isPro={null} />)
 
     expect(screen.getByTestId('sponsored-txs-left')).toHaveTextContent('3 sponsored transactions left today')
     expect(screen.queryByRole('img', { name: 'Safe Pro' })).not.toBeInTheDocument()
-    expect(screen.queryByTestId('sponsored-txs-upgrade')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
   })
 
   it('reads an uncapped plan as unlimited', () => {
