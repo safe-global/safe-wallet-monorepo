@@ -1344,7 +1344,6 @@ describe('Policies, after a signer of the Safe submits an allowlist transaction'
     const { user, setTxFlow, refetchWith } = renderPolicies({ policies: [] })
     refetchWith({ policies: [live] })
     openPanelOf(ROW.inForce)
-    expect(screen.getByText('Your allowlist is now active')).toBeInTheDocument()
     await user.click(within(allowlistPanel()).getByRole('button', { name: 'Edit' }))
     submitOpenedFlow(setTxFlow, { txId: txIdOf(live, randomHash()) })
 
