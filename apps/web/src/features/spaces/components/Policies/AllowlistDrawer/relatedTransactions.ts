@@ -11,6 +11,7 @@ import {
   EXPIRED_APPLY_CONNECT_HELPER,
   EXPIRED_APPLY_NOT_A_SIGNER_HELPER,
   EXPIRED_APPLY_QUEUED_HELPER,
+  QUEUE_CHECK_NOTE,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { CANCEL_SAME_NONCE_NOTE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { isCancelRow, type AllowlistCancelRow } from '../utils/allowlistCancel'
@@ -30,6 +31,7 @@ import {
   type CancelNotice,
   type ExpiredRequestDrawerState,
   type LowerNonceCheck,
+  type QueueUnknown,
   type ReadyToApplyDrawerState,
   type ScheduledDrawerState,
 } from './resolveState'
@@ -42,8 +44,8 @@ export type RelatedTransactions = {
   cancelledChange?: AllowlistRow
   /** On a cancel: whether lower nonces go before the queued apply of the change it stops. */
   isApplyBehindLowerNonce?: LowerNonceCheck
-  /** On an expired change: its apply is still in the Safe's queue. */
-  hasQueuedApply?: boolean
+  /** On an expired change: its apply is still in the Safe's queue; unknown until the queue is read. */
+  hasQueuedApply?: boolean | QueueUnknown
 }
 
 type ChangeDrawerState =
@@ -148,6 +150,26 @@ const withApplyCleanup = (
   return state
 }
 
+/** An expired request is discarded only once the Safe's queue is known to hold no apply of it. */
+const withDiscardOnceQueueKnown = (state: AllowlistDrawerState, unknown: QueueUnknown): AllowlistDrawerState =>
+  state.kind === 'expired-request' && state.action === 'discard'
+    ? { ...state, disabled: true, helper: QUEUE_CHECK_NOTE[unknown] }
+    : state
+
+const withQueuedApplyCheck = (
+  state: AllowlistDrawerState,
+  policy: AllowlistDrawerPolicy,
+  viewer: Viewer,
+  { hasQueuedApply }: RelatedTransactions,
+  nowMs: number,
+): AllowlistDrawerState => {
+  if (typeof hasQueuedApply === 'string') {
+    return withDiscardOnceQueueKnown(state, hasQueuedApply)
+  }
+
+  return hasQueuedApply ? withApplyCleanup(state, policy, viewer, nowMs) : state
+}
+
 // The apply has every signature and no lower nonce before it, while the cancel still collects its own.
 const canApplyRunFirst = (
   cancel: AllowlistCancelRow,
@@ -193,7 +215,7 @@ export const withRelatedTransactions = (
     return state.kind === 'pending' ? withCancelledChange(state, policy, viewer, related, nowMs) : state
   }
 
-  const cleaned = related.hasQueuedApply ? withApplyCleanup(state, policy, viewer, nowMs) : state
+  const cleaned = withQueuedApplyCheck(state, policy, viewer, related, nowMs)
   const { cancel } = related
   // A cancel that failed or was replaced stops nothing.
   if (!cancel || cancel.status === 'failed' || !showsChange(cleaned)) {

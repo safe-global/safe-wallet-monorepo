@@ -54,9 +54,13 @@ const AllowlistDetails = ({
   const cancel = useMemo(() => findCancelRow(policies, policy), [policies, policy])
   const isExpiredEditOrRemoval = isExpiredChange(policy, now) && policy.scheduledChange?.operation !== 'create'
   const queuedApply = useQueuedApplyOfExpiredChange(policy, isExpiredEditOrRemoval)
-  const onReject = useOpenRejectTransaction(policy.safe, queuedApply)
+  const isQueueUnknown = typeof queuedApply === 'string'
+  const onReject = useOpenRejectTransaction(policy.safe, isQueueUnknown ? undefined : queuedApply)
   const onDiscard = useDiscardAllowlistRequest(policy)
-  const related = useMemo(() => ({ cancel, hasQueuedApply: !!queuedApply }), [cancel, queuedApply])
+  const related = useMemo(
+    () => ({ cancel, hasQueuedApply: isQueueUnknown ? queuedApply : !!queuedApply }),
+    [cancel, queuedApply, isQueueUnknown],
+  )
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const { chainId, address: safeAddress } = policy.safe
   const { enforcement } = policy

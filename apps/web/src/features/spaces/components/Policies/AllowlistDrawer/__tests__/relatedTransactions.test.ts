@@ -493,6 +493,30 @@ describe('withRelatedTransactions on an expired change whose apply is still queu
     expect(state).toBe(own)
   })
 
+  it.each([
+    ['is still read', 'loading', "Checking the Safe's queue…"],
+    ['could not be read', 'failed', "Couldn't check the Safe's queue. Reload to try again."],
+  ] as const)('should disable the discard and say why, while the queue %s', (_, hasQueuedApply, helper) => {
+    const { state } = expiredPanelOf(MOCK_VIEWERS.signer, { hasQueuedApply })
+
+    expect(state).toEqual({
+      kind: 'expired-request',
+      operation: 'update',
+      action: 'discard',
+      disabled: true,
+      helper,
+    })
+  })
+
+  it('should keep the discard of an expired first setup, whose apply is never looked for', () => {
+    const policy = mockExpiredRequestAllowlist('create')
+
+    const { own, state } = panelOf({ policy, related: { hasQueuedApply: false } })
+
+    expect(own).toMatchObject({ kind: 'expired-request', operation: 'create', action: 'discard' })
+    expect(state).toBe(own)
+  })
+
   it('should offer the reject and link to the cancel, when a cancel is queued as well', () => {
     const policy = withChangeRoot(EXPIRED)
 

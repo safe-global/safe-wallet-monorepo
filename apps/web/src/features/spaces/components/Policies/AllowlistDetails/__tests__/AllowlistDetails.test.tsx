@@ -312,6 +312,18 @@ describe('AllowlistDetails of an expired change', () => {
     expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
     expect(drawerRelated()).toEqual({ cancel: undefined, hasQueuedApply: false })
   })
+
+  it.each(['loading', 'failed'] as const)(
+    'should, while the lookup of the queued apply answers %s, tell the panel so and offer no reject',
+    (answer) => {
+      mockQueuedApply.mockReturnValue(answer)
+
+      renderDetails({ policy: mockExpiredRequestAllowlist('update') })
+
+      expect(drawerRelated()).toEqual({ cancel: undefined, hasQueuedApply: answer })
+      expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
+    },
+  )
 })
 
 describe('AllowlistDetails of an expired request', () => {
