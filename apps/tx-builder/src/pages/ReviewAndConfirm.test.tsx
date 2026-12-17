@@ -1,5 +1,7 @@
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { AbiCoder, Interface } from 'ethers'
+import { getMultiSendCallOnlyDeployments, getSafeL2SingletonDeployments } from '@safe-global/safe-deployments'
 import { screen, waitFor } from '../test-utils'
 import { SET_ADDRESS_METHOD, TEST_CONTRACT, buildBatchFile, renderApp, uploadJson } from '../test/app'
 import { SAFE_INFO, fakeSdk } from '../test/sdk'
@@ -7,6 +9,10 @@ import { SIMULATION_URL, serveAbi, server } from '../test/server'
 import { TenderlySimulatePayload } from '../lib/simulation/types'
 
 jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)
+
+const EXEC_TRANSACTION = new Interface([
+  'function execTransaction(address to, uint256 value, bytes data, uint8 operation, uint256 safeTxGas, uint256 baseGas, uint256 gasPrice, address gasToken, address refundReceiver, bytes signatures)',
+])
 
 const openReview = async (): Promise<UserEvent> => {
   const user = renderApp()
@@ -111,6 +117,77 @@ describe('Reviewing a batch', () => {
 
     expect(await screen.findByText('Success')).toBeInTheDocument()
     expect(payloads[0]).toMatchObject({ network_id: '11155111', from: SAFE_INFO.owners[0], to: SAFE_INFO.safeAddress })
+  })
+
+  describe('of two or more calls', () => {
+    const multiSendCallOnly = (version: string) => getMultiSendCallOnlyDeployments({ version })!.deployments
+    const l2Singleton = (version: string) => getSafeL2SingletonDeployments({ version })!.deployments
+
+    const openTwoCallReview = async (): Promise<UserEvent> => {
+      const [call] = buildBatchFile().transactions
+      const user = renderApp()
+      await uploadJson(user, buildBatchFile({ transactions: [call, call] }))
+      await user.click(await screen.findByRole('button', { name: 'Create Batch' }))
+      await screen.findByText('Review and Confirm')
+      return user
+    }
+
+    const simulatedSafeTxTarget = (payload: TenderlySimulatePayload): string =>
+      EXEC_TRANSACTION.decodeFunctionData('execTransaction', payload.input)[0]
+
+    it.each([
+      {
+        version: '1.3.0+L2',
+        implementation: l2Singleton('1.3.0').canonical!.address,
+        // Sepolia lists the eip155 MultiSendCallOnly 1.3.0 first, which protocol-kit selects
+        expected: multiSendCallOnly('1.3.0').eip155!.address,
+      },
+      {
+        version: '1.4.1',
+        implementation: l2Singleton('1.4.1').canonical!.address,
+        expected: multiSendCallOnly('1.4.1').canonical!.address,
+      },
+    ])(
+      'simulates a $version Safe through the MultiSendCallOnly that Safe Wallet proposes with',
+      async ({ version, implementation, expected }) => {
+        fakeSdk.safe.getInfo.mockResolvedValueOnce({ ...SAFE_INFO, version, implementation })
+        const payloads = serveSimulation(true)
+        const user = await openTwoCallReview()
+
+        await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+        expect(await screen.findByText('Success')).toBeInTheDocument()
+        expect(simulatedSafeTxTarget(payloads[0])).toBe(expected)
+      },
+    )
+
+    it('reads the version from the Safe contract when Safe Wallet does not know it', async () => {
+      fakeSdk.safe.getInfo.mockResolvedValueOnce({
+        ...SAFE_INFO,
+        version: null,
+        implementation: l2Singleton('1.4.1').canonical!.address,
+      })
+      fakeSdk.eth.call.mockResolvedValueOnce(AbiCoder.defaultAbiCoder().encode(['string'], ['1.4.1']))
+      const payloads = serveSimulation(true)
+      const user = await openTwoCallReview()
+
+      await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+      expect(await screen.findByText('Success')).toBeInTheDocument()
+      expect(simulatedSafeTxTarget(payloads[0])).toBe(multiSendCallOnly('1.4.1').canonical!.address)
+    })
+
+    it('tells that simulation is not available when the MultiSendCallOnly of the Safe is unknown', async () => {
+      // A chain that safe-deployments does not list
+      jest.replaceProperty(SAFE_INFO, 'chainId', 99999999)
+      const payloads = serveSimulation(true)
+      const user = await openTwoCallReview()
+
+      await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+      expect(await screen.findByText('Simulation is not available for this Safe')).toBeInTheDocument()
+      expect(payloads).toHaveLength(0)
+    })
   })
 
   it('shows why a failed simulation reverted', async () => {

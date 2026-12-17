@@ -19,7 +19,8 @@
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
-      "@safe-global/utils/*": ["../../packages/utils/src/*"]
+      "@safe-global/utils/*": ["../../packages/utils/src/*"],
+      "@safe-global/store/*": ["../../packages/store/src/*"]
     }
   },
   "include": ["src"],

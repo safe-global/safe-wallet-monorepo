@@ -1,10 +1,11 @@
 import axios from 'axios'
 import { Interface } from 'ethers'
 import { BaseTransaction } from '@safe-global/safe-apps-sdk'
+import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deployments'
 
 import { TenderlySimulatePayload, TenderlySimulation, StateObject } from './types'
-import { encodeMultiSendCall, getMultiSendCallOnlyAddress } from './multisend'
-import { getChainConfig, FEATURES } from '@safe-global/safe-gateway-typescript-sdk'
+import { encodeMultiSendCall } from './multisend'
+import { ChainInfo, FEATURES } from '@safe-global/safe-gateway-typescript-sdk'
 import { getTenderlyConfig } from '../../utils/env'
 
 type OptionalExceptFor<T, TRequired extends keyof T = keyof T> = Partial<Pick<T, Exclude<keyof T, TRequired>>> &
@@ -13,10 +14,18 @@ type OptionalExceptFor<T, TRequired extends keyof T = keyof T> = Partial<Pick<T,
 // api docs: https://www.notion.so/Simulate-API-Documentation-6f7009fe6d1a48c999ffeb7941efc104
 const { simulateEndpointUrl, projectName, orgName } = getTenderlyConfig()
 
-const isSimulationSupported = async (chainId: string) => {
-  const config = await getChainConfig(chainId)
-  return config.features.includes(FEATURES.TX_SIMULATION)
+/** Thrown when a batch cannot be simulated with the MultiSendCallOnly that Safe Wallet proposes it with. */
+class SimulationUnavailableError extends Error {
+  constructor() {
+    super('Simulation is not available for this Safe')
+    this.name = 'SimulationUnavailableError'
+  }
 }
+
+const isSimulationSupported = (config: ChainInfo): boolean => config.features.includes(FEATURES.TX_SIMULATION)
+
+/** The Client Gateway flags zkSync-type chains with `zk`, which its TypeScript SDK does not type. */
+const isZkChain = (config: ChainInfo): boolean => 'zk' in config && config.zk === true
 
 const getSimulation = async (tx: TenderlySimulatePayload): Promise<TenderlySimulation> => {
   const response = await axios.post<TenderlySimulation>(simulateEndpointUrl, tx)
@@ -136,6 +145,9 @@ type SimulationTxParams = {
   transactions: BaseTransaction[]
   chainId: string
   gasLimit: number
+  safeVersion: string | null
+  implementation: string
+  isZkChain: boolean
 }
 
 const getSingleTransactionExecutionData = (tx: SimulationTxParams): string => {
@@ -157,8 +169,17 @@ const getSingleTransactionExecutionData = (tx: SimulationTxParams): string => {
 }
 
 const getMultiSendExecutionData = (tx: SimulationTxParams): string => {
+  const multiSendAddress = resolveMultiSendCallOnlyAddress({
+    chainId: tx.chainId,
+    version: tx.safeVersion,
+    implementation: tx.implementation,
+    isZkChain: tx.isZkChain,
+  })
+  if (!multiSendAddress) {
+    throw new SimulationUnavailableError()
+  }
+
   const safeTransactionData = encodeMultiSendCall(tx.transactions)
-  const multiSendAddress = getMultiSendCallOnlyAddress(tx.chainId)
   const safeTransaction = buildSafeTransaction({
     to: multiSendAddress,
     value: '0',
@@ -206,4 +227,11 @@ const getSimulationPayload = (tx: SimulationTxParams): TenderlySimulatePayload =
   }
 }
 
-export { getSimulationLink, getSimulation, getSimulationPayload, isSimulationSupported }
+export {
+  getSimulationLink,
+  getSimulation,
+  getSimulationPayload,
+  isSimulationSupported,
+  isZkChain,
+  SimulationUnavailableError,
+}

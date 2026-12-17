@@ -38,8 +38,14 @@ const ReviewAndConfirm = () => {
   } = useTransactions()
   const { downloadBatch, saveBatch } = useTransactionLibrary()
   const [showSimulation, setShowSimulation] = useState<boolean>(false)
-  const { simulation, simulateTransaction, simulationRequestStatus, simulationLink, simulationSupported } =
-    useSimulation()
+  const {
+    simulation,
+    simulateTransaction,
+    simulationRequestStatus,
+    simulationLink,
+    simulationSupported,
+    simulationError,
+  } = useSimulation()
   const navigate = useNavigate()
 
   const clickSimulate = () => {
@@ -113,9 +119,7 @@ const ReviewAndConfirm = () => {
         {showSimulation && (
           <SimulationContainer>
             <StyledButton iconType="cross" iconSize="sm" color="primary" onClick={closeSimulation}></StyledButton>
-            {simulationRequestStatus === FETCH_STATUS.ERROR && (
-              <Text color="error">An unexpected error occurred during simulation.</Text>
-            )}
+            {simulationRequestStatus === FETCH_STATUS.ERROR && <Text color="error">{simulationError}</Text>}
 
             {simulationRequestStatus === FETCH_STATUS.LOADING && (
               <>
