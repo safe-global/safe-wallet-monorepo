@@ -75,13 +75,14 @@ describe('safeContracts', () => {
 
   describe('getReadOnlyMultiSendCallOnlyContract', () => {
     const ZKSYNC = '324'
+    const UNLISTED_CHAIN = '99999999'
     const UNKNOWN_MASTER_COPY = '0x000000000000000000000000000000000000dEaD'
     const multiSendCallOnly = (version: string) => getMultiSendCallOnlyDeployments({ version })!.deployments
     const l2Singleton = (version: string) => getSafeL2SingletonDeployments({ version })!.deployments
 
-    beforeEach(() => {
+    const mockSafeSdkOnChain = (chainId: string) => {
       const safeProvider = {
-        getChainId: async () => BigInt(ZKSYNC),
+        getChainId: async () => BigInt(chainId),
         getExternalProvider: () => ({}),
         getExternalSigner: async () => undefined,
         isContractDeployed: async () => true,
@@ -89,32 +90,54 @@ describe('safeContracts', () => {
       jest
         .mocked(getAndValidateSafeSDK)
         .mockReturnValue({ getSafeProvider: () => safeProvider, getContractVersion: () => '1.3.0' } as unknown as Safe)
-    })
+    }
 
     it.each([
       {
-        name: 'a 1.4.1 Safe with the canonical master copy',
+        name: 'a 1.4.1 Safe with the canonical master copy on zkSync',
+        chainId: ZKSYNC,
         version: '1.4.1',
         implementation: l2Singleton('1.4.1').canonical!.address,
         isZkChain: true,
         expected: multiSendCallOnly('1.4.1').canonical!.address,
       },
       {
-        name: 'a 1.4.1 Safe with an unknown master copy',
+        name: 'a 1.4.1 Safe with an unknown master copy on zkSync',
+        chainId: ZKSYNC,
         version: '1.4.1',
         implementation: UNKNOWN_MASTER_COPY,
         isZkChain: true,
         expected: multiSendCallOnly('1.4.1').zksync!.address,
       },
       {
-        name: 'a 1.3.0 Safe with the canonical master copy',
+        // protocol-kit's default would be the zksync address that the chain lists first
+        name: 'a 1.4.1 Safe with an unknown master copy on zkSync without the zk flag',
+        chainId: ZKSYNC,
+        version: '1.4.1',
+        implementation: UNKNOWN_MASTER_COPY,
+        isZkChain: false,
+        expected: multiSendCallOnly('1.4.1').canonical!.address,
+      },
+      {
+        // protocol-kit has no address for a chain that safe-deployments does not list
+        name: 'a 1.4.1 Safe on a chain that safe-deployments does not list',
+        chainId: UNLISTED_CHAIN,
+        version: '1.4.1',
+        implementation: l2Singleton('1.4.1').canonical!.address,
+        isZkChain: false,
+        expected: multiSendCallOnly('1.4.1').canonical!.address,
+      },
+      {
+        name: 'a 1.3.0 Safe with the canonical master copy on zkSync',
+        chainId: ZKSYNC,
         version: '1.3.0',
         implementation: l2Singleton('1.3.0').canonical!.address,
         isZkChain: true,
         expected: multiSendCallOnly('1.3.0').canonical!.address,
       },
       {
-        name: 'a 1.3.0 Safe with the zksync master copy',
+        name: 'a 1.3.0 Safe with the zksync master copy on zkSync',
+        chainId: ZKSYNC,
         version: '1.3.0',
         implementation: l2Singleton('1.3.0').zksync!.address,
         isZkChain: true,
@@ -122,16 +145,19 @@ describe('safeContracts', () => {
       },
       {
         // The shared resolver gives no address, so protocol-kit's default stays
-        name: 'a 1.3.0 Safe with an unknown master copy',
+        name: 'a 1.3.0 Safe with an unknown master copy on zkSync',
+        chainId: ZKSYNC,
         version: '1.3.0',
         implementation: UNKNOWN_MASTER_COPY,
         isZkChain: true,
         expected: multiSendCallOnly('1.3.0').zksync!.address,
       },
-    ])('batches $name on zkSync through the MultiSendCallOnly of the shared resolver', async (row) => {
+    ])('batches $name through the MultiSendCallOnly of the shared resolver', async (row) => {
+      mockSafeSdkOnChain(row.chainId)
+
       const contract = await getReadOnlyMultiSendCallOnlyContract(
         row.version,
-        ZKSYNC,
+        row.chainId,
         row.implementation,
         row.isZkChain,
       )

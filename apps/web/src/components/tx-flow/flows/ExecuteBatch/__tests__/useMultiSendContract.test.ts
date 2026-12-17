@@ -8,6 +8,9 @@ const MULTI_SEND_ADDRESS = '0x9641d764fc13c8B624c04430C7356C1C7C8102e2'
 const mockUseSafeSDK = jest.fn<object | undefined, []>()
 jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ getSafeSDK: jest.fn(), useSafeSDK: () => mockUseSafeSDK() }))
 
+const mockUseChain = jest.fn<{ zk?: boolean } | undefined, [string]>()
+jest.mock('@/hooks/useChains', () => ({ useChain: (chainId: string) => mockUseChain(chainId) }))
+
 jest.mock('@/services/contracts/safeContracts', () => ({
   getReadOnlyMultiSendCallOnlyContract: jest.fn(),
 }))
@@ -38,5 +41,16 @@ describe('useMultiSendContract', () => {
 
     await waitFor(() => expect(result.current.multiSendContractAddress).toBe(MULTI_SEND_ADDRESS))
     expect(mockGetContract).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the contract with the zk flag of the Safe chain', async () => {
+    mockUseSafeSDK.mockReturnValue({})
+    mockUseChain.mockReturnValue({ zk: true })
+
+    renderHook(() => useMultiSendContract(safe))
+
+    await waitFor(() => expect(mockGetContract).toHaveBeenCalled())
+    expect(mockUseChain).toHaveBeenCalledWith(safe.chainId)
+    expect(mockGetContract).toHaveBeenCalledWith(safe.version, safe.chainId, safe.implementation?.value, true)
   })
 })
