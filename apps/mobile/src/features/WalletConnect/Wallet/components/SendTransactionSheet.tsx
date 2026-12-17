@@ -20,7 +20,8 @@ export const SendTransactionSheet: React.FC<Props> = ({ pending, onOpenPermissio
     <DappIdentity
       title="Transaction request"
       name={meta?.name}
-      url={meta?.url}
+      origin={pending.verifyContext?.verified?.origin}
+      declaredUrl={meta?.url}
       iconUrl={meta?.icons?.[0]}
       variant={variant}
       onPressBadge={onOpenPermissions}

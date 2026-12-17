@@ -2,9 +2,9 @@ appId: ${APP_ID}
 tags:
   - walletconnect-dapps
 ---
-# Scam: synthesise a scam-flagged session_proposal (isScam) → open the
-# permissions panel via the domain pill → assert the malicious banner copy and
-# the warning line. Mirrors pair-proposal-unverified for the malicious variant.
+# Scam: synthesise a scam-flagged session_proposal (isScam) → the sheet shows the
+# scam notice and Connect is disabled → open the permissions panel via the domain
+# pill and assert the malicious banner copy.
 
 - runFlow:
     file: ../../utils/setup/app-start.yml
@@ -21,14 +21,21 @@ tags:
       id: 'wc-proposal-connect'
     timeout: 10000
 
+# Connecting to a known scam is blocked.
+- assertVisible:
+    id: 'wc-verify-notice-malicious-alert'
+- assertVisible:
+    id: 'wc-proposal-connect'
+    enabled: false
+
 # Open the permissions panel via the domain pill.
 - tapOn:
     id: 'wc-proposal-domain'
 
-# The (red) banner shows the known-scam copy + the trust warning line.
+# The (red) banner shows the known-scam copy, with no "continue" prompt.
 - extendedWaitUntil:
     visible:
       id: 'wc-permissions-banner'
     timeout: 5000
 - assertVisible: 'This domain is flagged as a known scam.'
-- assertVisible: 'Only continue if you trust the source.'
+- assertNotVisible: 'Only continue if you trust the source.'

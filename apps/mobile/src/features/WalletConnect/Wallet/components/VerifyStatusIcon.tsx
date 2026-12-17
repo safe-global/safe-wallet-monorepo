@@ -9,11 +9,14 @@ type Props = {
   onPress?: () => void
 }
 
-// Verify-status glyph shared by the proposal sheet's icon badge and the permissions
-// panel's banner: a green filled check when the domain is verified, a red filled alert
-// circle otherwise (unverified / malicious).
+const ICONS: Record<VerifyVariant, { name: IconName; color: string }> = {
+  verified: { name: 'check-filled', color: '$success' },
+  unverified: { name: 'alert-circle-filled', color: '$warning' },
+  invalid: { name: 'alert-circle-filled', color: '$error' },
+  malicious: { name: 'alert-circle-filled', color: '$error' },
+}
+
 export const VerifyStatusIcon: React.FC<Props> = ({ variant, size = 22, onPress }) => {
-  const isVerified = variant === 'verified'
-  const name: IconName = isVerified ? 'check-filled' : 'alert-circle-filled'
-  return <SafeFontIcon name={name} size={size} color={isVerified ? '$success' : '$error'} onPress={onPress} />
+  const { name, color } = ICONS[variant]
+  return <SafeFontIcon name={name} size={size} color={color} onPress={onPress} />
 }

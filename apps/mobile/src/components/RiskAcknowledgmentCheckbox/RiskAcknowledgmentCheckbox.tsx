@@ -7,11 +7,12 @@ interface RiskAcknowledgmentCheckboxProps {
   checked: boolean
   onToggle: (checked: boolean) => void
   label: string
+  testID?: string
 }
 
-export const RiskAcknowledgmentCheckbox = ({ checked, onToggle, label }: RiskAcknowledgmentCheckboxProps) => {
+export const RiskAcknowledgmentCheckbox = ({ checked, onToggle, label, testID }: RiskAcknowledgmentCheckboxProps) => {
   return (
-    <Pressable onPress={() => onToggle(!checked)}>
+    <Pressable onPress={() => onToggle(!checked)} testID={testID}>
       <View flexDirection="row" alignItems="center" gap="$3" paddingVertical="$2">
         <View
           width={20}
