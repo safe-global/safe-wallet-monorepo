@@ -21,7 +21,9 @@ const namedAction = (action: BatchAction, resolveName: ResolveName): BatchAction
 
 /** Names each action's contract and recipient from the address book, for the row titles that show a name as plain text */
 export const withAddressBookNames = (typeSection: TypeSectionProps, resolveName: ResolveName): TypeSectionProps => {
-  if (typeSection.kind !== TypeSectionKind.BATCH || typeSection.actions.state !== 'ready') return typeSection
+  if (typeSection.kind !== TypeSectionKind.BATCH || typeSection.actions.state !== 'ready') {
+    return typeSection
+  }
   return {
     ...typeSection,
     actions: { ...typeSection.actions, items: typeSection.actions.items.map((item) => namedAction(item, resolveName)) },
