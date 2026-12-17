@@ -7,33 +7,53 @@ import {
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import { Errors, logError } from '@/services/exceptions'
 import { POLLING_INTERVAL } from '@/config/constants'
+import type { QueueUnknown } from '../../AllowlistDrawer/resolveState'
 import { changeRootOf } from '../../utils/allowlistCancel'
 import type { AllowlistRow } from '../../utils/allowlistStatus'
 import { getApplyCandidates, toQueuedApply, type QueuedApply } from '../../utils/queuedApply'
 
+type Found = { changeKey: string; candidatesKey: string; apply: QueuedApply | 'failed' | undefined }
+
 const findQueuedApply = async (
   txIds: string[],
   readApply: (txId: string) => Promise<QueuedApply | undefined>,
-): Promise<QueuedApply | undefined> => {
+): Promise<Found['apply']> => {
+  let isAnyUnread = false
   for (const txId of txIds) {
     const apply = await readApply(txId).catch((error: unknown) => {
       logError(Errors._603, error)
+      isAnyUnread = true
       return undefined
     })
     if (apply) {
       return apply
     }
   }
-  return undefined
+  return isAnyUnread ? 'failed' : undefined
 }
 
-/** The queued apply of an expired change, which CGW does not report: read from the first page of the Safe's queue. */
-export const useQueuedApplyOfExpiredChange = (policy: AllowlistRow, isExpired: boolean): QueuedApply | undefined => {
+const answerOf = (
+  found: Found | undefined,
+  { changeKey, candidatesKey }: Pick<Found, 'changeKey' | 'candidatesKey'>,
+): QueuedApply | QueueUnknown | undefined => {
+  if (found?.changeKey !== changeKey) {
+    return 'loading'
+  }
+
+  // An apply stays while the queue is read again; that other candidates held none says nothing of these.
+  return found.candidatesKey === candidatesKey || typeof found.apply === 'object' ? found.apply : 'loading'
+}
+
+/** The queued apply of an expired change, from the first page of the Safe's queue; `undefined` once read without one. */
+export const useQueuedApplyOfExpiredChange = (
+  policy: AllowlistRow,
+  isExpired: boolean,
+): QueuedApply | QueueUnknown | undefined => {
   const { chainId, address: safeAddress } = policy.safe
   const guardAddress = policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : undefined
   const root = changeRootOf(policy)
   const isAsked = isExpired && !!guardAddress && !!root
-  const { currentData: queue } = useTransactionsGetTransactionQueueV1Query(
+  const { currentData: queue, isError } = useTransactionsGetTransactionQueueV1Query(
     isAsked ? { chainId, safeAddress } : skipToken,
     { pollingInterval: POLLING_INTERVAL, skipPollingIfUnfocused: true },
   )
@@ -46,7 +66,7 @@ export const useQueuedApplyOfExpiredChange = (policy: AllowlistRow, isExpired: b
 
   const changeKey = `${chainId}:${safeAddress}:${root}`
 
-  // The last result stays while the queue is read again, tagged so that it never answers for another change.
+  // The last result stays while the queue is read again, tagged with what it answers for.
   const [found] = useAsync(
     async () => {
       if (!isAsked || !guardAddress || !root) {
@@ -57,12 +77,19 @@ export const useQueuedApplyOfExpiredChange = (policy: AllowlistRow, isExpired: b
         const details = await fetchDetails({ chainId, id }, true).unwrap()
         return toQueuedApply({ chainId, guardAddress, root }, details)
       })
-      return { changeKey, apply }
+      return { changeKey, candidatesKey, apply }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `candidateIds` is a new array on every poll
     [isAsked, chainId, guardAddress, changeKey, candidatesKey, fetchDetails],
     false,
   )
 
-  return isAsked && found?.changeKey === changeKey ? found.apply : undefined
+  if (!isAsked) {
+    return undefined
+  }
+  if (!queue) {
+    return isError ? 'failed' : 'loading'
+  }
+
+  return answerOf(found, { changeKey, candidatesKey })
 }

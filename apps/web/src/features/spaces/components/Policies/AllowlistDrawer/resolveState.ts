@@ -127,13 +127,16 @@ export type UnenforcedAllowlistDrawerState = {
   bannerLine2: string
 }
 
-/** Whether a lower-nonce transaction must execute first; `loading` and `failed` while the Safe's nonce is unknown. */
-export type LowerNonceCheck = boolean | 'loading' | 'failed'
+/** The Safe's queue has not answered yet, or could not be read. */
+export type QueueUnknown = 'loading' | 'failed'
+
+/** Whether a lower-nonce transaction must execute first; unknown while the Safe's nonce is. */
+export type LowerNonceCheck = boolean | QueueUnknown
 
 /** Every signature is in, but a lower-nonce transaction in the Safe's queue has to execute first, or may have to. */
 export type AllowlistPendingDrawerState = PendingDrawerState & {
   waitsForLowerNonce?: true
-  nonceUnknown?: Exclude<LowerNonceCheck, boolean>
+  nonceUnknown?: QueueUnknown
   /** Set on a queued apply: the change it applies can still be cancelled. Unset once a cancel is queued. */
   cancel?: CancelAction
   notice?: CancelNotice

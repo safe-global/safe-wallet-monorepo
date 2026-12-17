@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { faker } from '@faker-js/faker'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { OperationType } from '@safe-global/types-kit'
 import {
   cgwApi,
@@ -184,14 +185,42 @@ describe('useQueuedApplyOfExpiredChange', () => {
     expect(result.current.queuedApply).toBeUndefined()
   })
 
-  it('should, when the details of a queued transaction cannot be read, log the failure and return nothing', async () => {
+  it('should, until the queue of the Safe is read, answer that it is loading', async () => {
+    server.use(http.get(QUEUE_URL, () => delay('infinite')))
+
+    const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(configurationsOf())), true)
+    await act(async () => {})
+
+    expect(result.current.queuedApply).toBe('loading')
+  })
+
+  it('should, until the queued calls to the guard are read, answer that it is loading', async () => {
+    const queued = queuedCallToGuard()
+    serveQueue([queued])
+    server.use(http.get(DETAILS_URL, () => delay('infinite')))
+
+    const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(configurationsOf())), true, queued.id)
+    await waitFor(() => expect(result.current.details.isLoading).toBe(true))
+
+    expect(result.current.queuedApply).toBe('loading')
+  })
+
+  it('should, when the queue of the Safe cannot be read, answer that it failed', async () => {
+    server.use(http.get(QUEUE_URL, () => HttpResponse.json(null, { status: 500 })))
+
+    const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(configurationsOf())), true)
+
+    await waitFor(() => expect(result.current.queuedApply).toBe('failed'))
+  })
+
+  it('should, when the details of a queued transaction cannot be read, log the failure and answer that it failed', async () => {
     serveQueue([queuedCallToGuard()])
     server.use(http.get(DETAILS_URL, () => HttpResponse.json(null, { status: 500 })))
 
     const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(configurationsOf())), true)
 
-    await waitFor(() => expect(logError).toHaveBeenCalledWith(Errors._603, expect.objectContaining({ status: 500 })))
-    expect(result.current.queuedApply).toBeUndefined()
+    await waitFor(() => expect(result.current.queuedApply).toBe('failed'))
+    expect(logError).toHaveBeenCalledWith(Errors._603, expect.objectContaining({ status: 500 }))
   })
 
   it('should, when the details of one queued transaction cannot be read, still find the apply behind it', async () => {
@@ -222,16 +251,16 @@ describe('useQueuedApplyOfExpiredChange', () => {
     serveDetails({ [applyOfExpiredRoot.id]: applyDetailsOf(expiredConfigurations, execution) })
     const first = changeOfRoot(getConfigurationRoot(expiredConfigurations))
     const second = { ...changeOfRoot(getConfigurationRoot(configurationsOf())), safe: first.safe }
-    const { result, rerender } = renderHook(({ policy }) => useQueuedApplyOfExpiredChange(policy, true), {
-      initialProps: { policy: first },
+    const { result } = renderHook(() => {
+      const [policy, setPolicy] = useState(first)
+      return { queuedApply: useQueuedApplyOfExpiredChange(policy, true), setPolicy }
     })
-    await waitFor(() => expect(result.current).toEqual(execution))
+    await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
 
-    rerender({ policy: second })
+    act(() => result.current.setPolicy(second))
 
-    expect(result.current).toBeUndefined()
-    await act(async () => {})
-    expect(result.current).toBeUndefined()
+    expect(result.current.queuedApply).toBe('loading')
+    await waitFor(() => expect(result.current.queuedApply).toBeUndefined())
   })
 
   it('should, while the queue of the Safe is read again, keep the apply it found', async () => {

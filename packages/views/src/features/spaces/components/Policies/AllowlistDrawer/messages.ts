@@ -340,8 +340,8 @@ export const applyInLabel = (appliesAt: number, nowMs: number): string =>
 export const timeLeftLabel = (until: number, nowMs: number): string =>
   `${isLastDay(until, nowMs) ? formatTimeUntil(until, nowMs) : daysLeft(until, nowMs)} left`
 
-/** Under the disabled review button, while it is unknown whether a lower nonce goes first. */
-export const NONCE_CHECK_NOTE: Record<'loading' | 'failed', string> = {
+/** Under a disabled action, while the Safe's queue has not said whether the action is safe. */
+export const QUEUE_CHECK_NOTE: Record<'loading' | 'failed', string> = {
   loading: "Checking the Safe's queue…",
   failed: "Couldn't check the Safe's queue. Reload to try again.",
 }
