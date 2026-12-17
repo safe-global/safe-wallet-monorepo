@@ -11,13 +11,13 @@ import type { SafeCoreSDKProps } from '@safe-global/utils/hooks/coreSDK/types'
 import { keccak256 } from 'ethers'
 import {
   getCanonicalMultiSendAddress,
-  getCanonicalMultiSendCallOnlyAddress,
   getDeploymentTypeForMasterCopy,
   getL2MasterCopyVersionByCodeHash,
   isCanonicalDeployment,
   isChainAgnosticVersion,
   isL2MasterCopyCodeHash,
   resolveChainAgnosticContractAddresses,
+  resolveMultiSendCallOnlyAddress,
 } from '@safe-global/utils/services/contracts/deployments'
 import { logError, Errors } from '@/services/exceptions'
 // Imported from `context` directly so this always-loaded module depends on nothing but the React context.
@@ -55,9 +55,16 @@ export const initSafeSDK = async ({
       isL1: !isL2Chain,
     })
     const resolved = resolveChainAgnosticContractAddresses(chainId, safeVersion, !isL1, deploymentType)
+    // Transaction Builder simulates batches with the same resolver
+    const multiSendCallOnlyAddress = resolveMultiSendCallOnlyAddress({
+      chainId,
+      version: safeVersion,
+      implementation,
+      isZkChain,
+    })
 
     if (resolved) {
-      contractNetworks = { [chainId]: resolved }
+      contractNetworks = { [chainId]: { ...resolved, ...(multiSendCallOnlyAddress && { multiSendCallOnlyAddress }) } }
       isL1SafeSingleton = isL1
     }
   }
@@ -133,15 +140,22 @@ export const initSafeSDK = async ({
   // aux-contract addresses. Only runs for versions below the chain-agnostic threshold
   // (<1.4.1); for >=1.4.1 the chain-agnostic resolver already picks the correct flavour
   // from the master copy, and a second writer on the same fields would only risk drift.
+  // For any other Safe below 1.4.1, protocol-kit's default MultiSendCallOnly is the address that
+  // resolveMultiSendCallOnlyAddress returns, so Transaction Builder simulates the same batch.
   if (!isChainAgnosticVersion(safeVersion) && isCanonicalDeployment(implementation, chainId, safeVersion)) {
-    const canonicalMultiSendCallOnly = getCanonicalMultiSendCallOnlyAddress(safeVersion)
+    const multiSendCallOnlyAddress = resolveMultiSendCallOnlyAddress({
+      chainId,
+      version: safeVersion,
+      implementation,
+      isZkChain,
+    })
     const canonicalMultiSend = getCanonicalMultiSendAddress(safeVersion)
 
     contractNetworks = {
       ...contractNetworks,
       [chainId]: {
         ...contractNetworks?.[chainId],
-        ...(canonicalMultiSendCallOnly && { multiSendCallOnlyAddress: canonicalMultiSendCallOnly }),
+        ...(multiSendCallOnlyAddress && { multiSendCallOnlyAddress }),
         ...(canonicalMultiSend && { multiSendAddress: canonicalMultiSend }),
       },
     }

@@ -576,3 +576,54 @@ export const resolveChainAgnosticContractAddresses = (
 
   return resolved as ContractNetworkConfig
 }
+
+/** protocol-kit pairs every Safe below 1.4.1 (1.0.0 up to 1.3.0) with MultiSendCallOnly 1.3.0. */
+const LEGACY_MULTI_SEND_CALL_ONLY_VERSION = '1.3.0'
+
+export type MultiSendCallOnlyTarget = {
+  chainId: string
+  version: string | null | undefined
+  implementation: string
+  isZkChain?: boolean
+}
+
+/**
+ * Returns the MultiSendCallOnly address that Safe Wallet batches through for a Safe. Transaction
+ * Builder simulates a batch with the same address, so both build the same Safe transaction.
+ *
+ * - Safe >= 1.4.1: the address of the master copy's deployment type, on any chain. `isZkChain`
+ *   decides the type only when the master copy is unknown.
+ * - Safe < 1.4.1 with a canonical master copy on an EraVM chain: the canonical address.
+ * - Other Safe < 1.4.1: the first address that safe-deployments lists for the chain, which is the
+ *   one protocol-kit selects by default.
+ *
+ * @returns the address, or undefined when the version is unknown or the chain is not listed
+ */
+export const resolveMultiSendCallOnlyAddress = ({
+  chainId,
+  version,
+  implementation,
+  isZkChain = false,
+}: MultiSendCallOnlyTarget): string | undefined => {
+  if (!version) return undefined
+
+  if (isChainAgnosticVersion(version)) {
+    const [cleanVersion] = version.split('+')
+    const { deploymentType } = getDeploymentTypeForMasterCopy(implementation, cleanVersion, {
+      deploymentType: isZkChain ? 'zksync' : 'canonical',
+      isL1: false,
+    })
+    return getChainAgnosticAddress(getMultiSendCallOnlyDeployments({ version: cleanVersion }), chainId, deploymentType)
+  }
+
+  if (isCanonicalDeployment(implementation, chainId, version)) {
+    return getCanonicalMultiSendCallOnlyAddress(version)
+  }
+
+  const deployment = getMultiSendCallOnlyDeployments({
+    version: LEGACY_MULTI_SEND_CALL_ONLY_VERSION,
+    network: chainId,
+    released: true,
+  })
+  return toNetworkAddressList(deployment?.networkAddresses[chainId] ?? [])[0]
+}

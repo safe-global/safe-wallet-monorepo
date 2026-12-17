@@ -1,5 +1,10 @@
 import type { DeploymentFilter, SingletonDeploymentV2 } from '@safe-global/safe-deployments'
 import {
+  getMultiSendCallOnlyDeployments,
+  getSafeL2SingletonDeployments,
+  getSafeSingletonDeployments,
+} from '@safe-global/safe-deployments'
+import {
   getCanonicalOrFirstAddress,
   getChainAgnosticAddress,
   getDeploymentAddresses,
@@ -16,6 +21,7 @@ import {
   getCanonicalMultiSendCallOnlyAddress,
   getCanonicalMultiSendAddress,
   resolveChainAgnosticContractAddresses,
+  resolveMultiSendCallOnlyAddress,
 } from '../../contracts/deployments'
 import { ZKSYNC_ERA_CHAIN_ID } from '../../../config/chainIds'
 
@@ -694,6 +700,113 @@ describe('deployments utils', () => {
 
     it('returns false when the implementation is undefined', () => {
       expect(isOfficialMasterCopy(undefined, '1.4.1')).toBe(false)
+    })
+  })
+
+  describe('resolveMultiSendCallOnlyAddress', () => {
+    const POLYGON = '137'
+    const OPTIMISM = '10'
+    const UNREGISTERED_CHAIN_ID = '99999999'
+
+    const multiSendCallOnly = (version: string) => getMultiSendCallOnlyDeployments({ version })!.deployments
+    const l2Singleton = (version: string) => getSafeL2SingletonDeployments({ version })!.deployments
+    const l1Singleton = (version: string) => getSafeSingletonDeployments({ version })!.deployments
+
+    it.each([
+      {
+        name: '1.3.0 on Polygon with the canonical master copy',
+        target: { chainId: POLYGON, version: '1.3.0', implementation: l2Singleton('1.3.0').canonical!.address },
+        expected: multiSendCallOnly('1.3.0').canonical!.address,
+      },
+      {
+        name: '1.3.0 on Optimism with the eip155 master copy',
+        target: { chainId: OPTIMISM, version: '1.3.0', implementation: l2Singleton('1.3.0').eip155!.address },
+        expected: multiSendCallOnly('1.3.0').eip155!.address,
+      },
+      {
+        name: '1.3.0 on zkSync with the canonical master copy',
+        target: {
+          chainId: ZKSYNC_ERA_CHAIN_ID,
+          version: '1.3.0',
+          implementation: l2Singleton('1.3.0').canonical!.address,
+          isZkChain: true,
+        },
+        expected: multiSendCallOnly('1.3.0').canonical!.address,
+      },
+      {
+        name: '1.3.0 on zkSync with the zksync master copy',
+        target: {
+          chainId: ZKSYNC_ERA_CHAIN_ID,
+          version: '1.3.0',
+          implementation: l2Singleton('1.3.0').zksync!.address,
+          isZkChain: true,
+        },
+        expected: multiSendCallOnly('1.3.0').zksync!.address,
+      },
+      {
+        name: '1.4.1 on Polygon',
+        target: { chainId: POLYGON, version: '1.4.1', implementation: l2Singleton('1.4.1').canonical!.address },
+        expected: multiSendCallOnly('1.4.1').canonical!.address,
+      },
+      {
+        name: '1.4.1 on zkSync with the zksync master copy',
+        target: {
+          chainId: ZKSYNC_ERA_CHAIN_ID,
+          version: '1.4.1',
+          implementation: l2Singleton('1.4.1').zksync!.address,
+          isZkChain: true,
+        },
+        expected: multiSendCallOnly('1.4.1').zksync!.address,
+      },
+      {
+        name: '1.5.0 on Polygon',
+        target: { chainId: POLYGON, version: '1.5.0', implementation: l2Singleton('1.5.0').canonical!.address },
+        expected: multiSendCallOnly('1.5.0').canonical!.address,
+      },
+      {
+        name: '1.1.1, which uses MultiSendCallOnly 1.3.0',
+        target: { chainId: POLYGON, version: '1.1.1', implementation: l1Singleton('1.1.1').canonical!.address },
+        expected: multiSendCallOnly('1.3.0').canonical!.address,
+      },
+      {
+        name: 'a version with the +L2 suffix',
+        target: { chainId: OPTIMISM, version: '1.3.0+L2', implementation: l2Singleton('1.3.0').eip155!.address },
+        expected: multiSendCallOnly('1.3.0').eip155!.address,
+      },
+    ])('returns the address that Safe Wallet batches through for $name', ({ target, expected }) => {
+      expect(resolveMultiSendCallOnlyAddress(target)).toBe(expected)
+    })
+
+    it('uses the chain flag only when the master copy of a 1.4.1 Safe is unknown', () => {
+      const unknownMasterCopy = '0x000000000000000000000000000000000000dEaD'
+      const onZkSync = { chainId: ZKSYNC_ERA_CHAIN_ID, version: '1.4.1', isZkChain: true }
+
+      expect(resolveMultiSendCallOnlyAddress({ ...onZkSync, implementation: unknownMasterCopy })).toBe(
+        multiSendCallOnly('1.4.1').zksync!.address,
+      )
+      expect(
+        resolveMultiSendCallOnlyAddress({ ...onZkSync, implementation: l2Singleton('1.4.1').canonical!.address }),
+      ).toBe(multiSendCallOnly('1.4.1').canonical!.address)
+    })
+
+    it('returns undefined for a Safe below 1.4.1 on a chain that safe-deployments does not list', () => {
+      expect(
+        resolveMultiSendCallOnlyAddress({
+          chainId: UNREGISTERED_CHAIN_ID,
+          version: '1.3.0',
+          implementation: l2Singleton('1.3.0').canonical!.address,
+        }),
+      ).toBeUndefined()
+    })
+
+    it('returns undefined without a version', () => {
+      expect(
+        resolveMultiSendCallOnlyAddress({
+          chainId: POLYGON,
+          version: null,
+          implementation: l2Singleton('1.3.0').canonical!.address,
+        }),
+      ).toBeUndefined()
     })
   })
 })

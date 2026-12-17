@@ -1,9 +1,21 @@
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 import { Gnosis_safe__factory } from '@safe-global/utils/types/contracts'
 import { JsonRpcProvider, toBeHex } from 'ethers'
-import Safe, { getSafeContract, getSafeProxyFactoryContract } from '@safe-global/protocol-kit'
+import Safe, {
+  getMultiSendCallOnlyContract,
+  getSafeContract,
+  getSafeProxyFactoryContract,
+  type SafeProvider,
+} from '@safe-global/protocol-kit'
+import type { SafeVersion } from '@safe-global/types-kit'
+import {
+  getMultiSendCallOnlyDeployments,
+  getSafeL2SingletonDeployments,
+  getSafeSingletonDeployments,
+} from '@safe-global/safe-deployments'
 import { initSafeSDK } from '../safeCoreSDK'
 import { isValidSafeVersion } from '@safe-global/utils/services/contracts/utils'
+import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deployments'
 import { faker } from '@faker-js/faker'
 
 const NON_SAFE_BYTECODE = '0x6080'
@@ -223,6 +235,116 @@ describe('safeCoreSDK', () => {
           safeAddress: expect.anything(),
         })
       })
+    })
+
+    describe('MultiSendCallOnly address', () => {
+      const multiSendCallOnly = (version: string) => getMultiSendCallOnlyDeployments({ version })!.deployments
+      const l1Singleton = (version: string) => getSafeSingletonDeployments({ version })!.deployments
+      const l2Singleton = (version: string) => getSafeL2SingletonDeployments({ version })!.deployments
+
+      // The address that protocol-kit batches through with the contracts that initSafeSDK gave to Safe.init
+      const getSdkMultiSendCallOnlyAddress = async (chainId: string, onChainVersion: SafeVersion): Promise<string> => {
+        const [{ contractNetworks }] = jest.mocked(Safe.init).mock.calls[0]
+        const safeProvider = {
+          getChainId: async () => BigInt(chainId),
+          getExternalProvider: () => ({}),
+          getExternalSigner: async () => undefined,
+          isContractDeployed: async () => true,
+        } as unknown as SafeProvider
+        const contract = await getMultiSendCallOnlyContract({
+          safeProvider,
+          safeVersion: onChainVersion,
+          customContracts: contractNetworks?.[chainId],
+        })
+        return contract.getAddress()
+      }
+
+      it.each([
+        {
+          name: '1.3.0 Safe on Polygon',
+          chainId: '137',
+          version: '1.3.0',
+          implementation: l2Singleton('1.3.0').canonical!.address,
+          isZkChain: false,
+          expected: multiSendCallOnly('1.3.0').canonical!.address,
+        },
+        {
+          name: '1.3.0 Safe with the eip155 master copy on Optimism',
+          chainId: '10',
+          version: '1.3.0',
+          implementation: l2Singleton('1.3.0').eip155!.address,
+          isZkChain: false,
+          expected: multiSendCallOnly('1.3.0').eip155!.address,
+        },
+        {
+          name: '1.3.0 Safe with the canonical master copy on zkSync',
+          chainId: '324',
+          version: '1.3.0',
+          implementation: l2Singleton('1.3.0').canonical!.address,
+          isZkChain: true,
+          expected: multiSendCallOnly('1.3.0').canonical!.address,
+        },
+        {
+          name: '1.3.0 Safe with the zksync master copy on zkSync',
+          chainId: '324',
+          version: '1.3.0',
+          implementation: l2Singleton('1.3.0').zksync!.address,
+          isZkChain: true,
+          expected: multiSendCallOnly('1.3.0').zksync!.address,
+        },
+        {
+          name: '1.4.1 Safe on Polygon',
+          chainId: '137',
+          version: '1.4.1',
+          implementation: l2Singleton('1.4.1').canonical!.address,
+          isZkChain: false,
+          expected: multiSendCallOnly('1.4.1').canonical!.address,
+        },
+        {
+          name: '1.4.1 Safe with the zksync master copy on zkSync',
+          chainId: '324',
+          version: '1.4.1',
+          implementation: l2Singleton('1.4.1').zksync!.address,
+          isZkChain: true,
+          expected: multiSendCallOnly('1.4.1').zksync!.address,
+        },
+        {
+          name: '1.5.0 Safe on Polygon',
+          chainId: '137',
+          version: '1.5.0',
+          implementation: l2Singleton('1.5.0').canonical!.address,
+          isZkChain: false,
+          expected: multiSendCallOnly('1.5.0').canonical!.address,
+        },
+        {
+          name: '1.1.1 Safe on Ethereum',
+          chainId: '1',
+          version: '1.1.1',
+          implementation: l1Singleton('1.1.1').canonical!.address,
+          isZkChain: false,
+          expected: multiSendCallOnly('1.3.0').canonical!.address,
+        },
+      ] as const)(
+        'batches a $name through the MultiSendCallOnly of the shared resolver',
+        async ({ chainId, version, implementation, isZkChain, expected }) => {
+          const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
+          mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+
+          await initSafeSDK({
+            provider: mockProvider,
+            chainId,
+            address: toBeHex('0x1', 20),
+            version,
+            implementation,
+            implementationVersionState: ImplementationVersionState.UP_TO_DATE,
+            isL2Chain: chainId !== '1',
+            isZkChain,
+          })
+
+          expect(resolveMultiSendCallOnlyAddress({ chainId, version, implementation, isZkChain })).toBe(expected)
+          expect(await getSdkMultiSendCallOnlyAddress(chainId, version)).toBe(expected)
+        },
+      )
     })
 
     describe('Unsupported contracts', () => {
