@@ -42,7 +42,7 @@ const isNoteRefused = (error: FetchBaseQueryError | SerializedError | undefined)
 const notifyNoteNotSaved = () => {
   getStoreInstance().dispatch(
     showNotification({
-      message: 'The transaction was created without its Workspace note.',
+      message: 'The transaction was created without its note.',
       variant: 'warning',
       groupKey: 'workspace-note-not-saved',
     }),
