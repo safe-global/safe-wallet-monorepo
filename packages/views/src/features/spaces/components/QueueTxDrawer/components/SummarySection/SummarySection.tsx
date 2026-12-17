@@ -38,7 +38,9 @@ const SummarySection = ({
 }: SummarySectionProps): ReactElement | null => {
   // Open on first view, so the drawer shows what the transaction does before anything else
   const section = useSectionOpen(sections, true)
-  if (!summary.status && !summary.app && summary.rows.length === 0) return null
+  if (!summary.status && !summary.app && summary.rows.length === 0) {
+    return null
+  }
   return (
     <PanelSection title="Summary" rightNode={summary.status && <StatusChip status={summary.status} />} {...section}>
       {summary.app && (

@@ -69,7 +69,9 @@ export const useActivatingPolicies = (
   { refetch, resetKey, enabled, signals = NO_SIGNALS }: Options,
 ): ActivatingPolicies => {
   const [executed, setExecuted] = useState<ExecutedRows>({ resetKey, byKey: new Map() })
-  if (executed.resetKey !== resetKey) setExecuted({ resetKey, byKey: new Map() })
+  if (executed.resetKey !== resetKey) {
+    setExecuted({ resetKey, byKey: new Map() })
+  }
   const [getTransaction] = useLazyTransactionsGetTransactionByIdV1Query()
   const now = usePoliciesClock()
 
@@ -77,7 +79,9 @@ export const useActivatingPolicies = (
   const markExecuted = useCallback((forKey: string | null, rows: QueuedPolicy[]) => {
     setExecuted((current) => {
       const added = rows.filter((row) => !current.byKey.has(toQueuedRowKey(row)))
-      if (current.resetKey !== forKey || added.length === 0) return current
+      if (current.resetKey !== forKey || added.length === 0) {
+        return current
+      }
       const byKey = new Map(current.byKey)
       added.forEach((row) => byKey.set(toQueuedRowKey(row), { policy: row, since: Date.now(), served: false }))
       return { resetKey: current.resetKey, byKey }
@@ -90,7 +94,9 @@ export const useActivatingPolicies = (
       const served = [...current.byKey].filter(
         ([, row]) => !row.served && !isAwaitingServe(row.policy, active, pending),
       )
-      if (served.length === 0) return current
+      if (served.length === 0) {
+        return current
+      }
       const byKey = new Map(current.byKey)
       served.forEach(([key, row]) => byKey.set(key, { ...row, served: true }))
       return { resetKey: current.resetKey, byKey }
@@ -109,7 +115,9 @@ export const useActivatingPolicies = (
     async (row: QueuedPolicy, unlessDisproved: boolean) => {
       const { data, error } = await getTransaction({ chainId: row.safe.chainId, id: getPendingTxId(row) })
       const isDeleted = !!error && 'status' in error && error.status === 404
-      if (data ? data.txStatus === 'SUCCESS' : unlessDisproved && !isDeleted) markExecuted(resetKey, [row])
+      if (data ? data.txStatus === 'SUCCESS' : unlessDisproved && !isDeleted) {
+        markExecuted(resetKey, [row])
+      }
     },
     [getTransaction, markExecuted, resetKey],
   )
@@ -127,7 +135,9 @@ export const useActivatingPolicies = (
 
   useEffect(() => {
     const forget = ({ txId }: { txId?: string }) => {
-      if (txId) forgetFailed((failedTxId) => failedTxId.toLowerCase() === txId.toLowerCase())
+      if (txId) {
+        forgetFailed((failedTxId) => failedTxId.toLowerCase() === txId.toLowerCase())
+      }
     }
     const unsubscribes = [txSubscribe(TxEvent.REVERTED, forget), txSubscribe(TxEvent.FAILED, forget)]
     return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
@@ -140,21 +150,30 @@ export const useActivatingPolicies = (
       previous.current.resetKey === resetKey ? previous.current.pending.filter((row) => !isListed(row, pending)) : []
     previous.current = { resetKey, pending }
     gone.forEach((row) => {
-      if (executed.byKey.has(toQueuedRowKey(row))) return
-      if (signals.executed.has(getPendingTxId(row))) markExecuted(resetKey, [row])
-      else void lookUp(row, true)
+      if (executed.byKey.has(toQueuedRowKey(row))) {
+        return
+      }
+      if (signals.executed.has(getPendingTxId(row))) {
+        markExecuted(resetKey, [row])
+      } else {
+        void lookUp(row, true)
+      }
     })
   }, [resetKey, pending, executed.byKey, signals.executed, markExecuted, lookUp])
 
   // A row that leaves the Space queue stays listed until CGW catches up, so its transaction is looked up once.
   const lookedUp = useRef(new Set<string>())
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled) {
+      return
+    }
     const left = pending.filter(
       (row) =>
         signals.leftQueue.has(getPendingTxId(row)) && !lookedUp.current.has(`${resetKey}:${toQueuedRowKey(row)}`),
     )
-    if (left.length === 0) return
+    if (left.length === 0) {
+      return
+    }
 
     left.forEach((row) => lookedUp.current.add(`${resetKey}:${toQueuedRowKey(row)}`))
     // Deleted and replaced transactions leave the queue too, and the pending policies tell those apart.

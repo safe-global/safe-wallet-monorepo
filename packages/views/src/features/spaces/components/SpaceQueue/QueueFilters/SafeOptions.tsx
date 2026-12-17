@@ -29,7 +29,9 @@ const SafeOptions = ({
   onToggle,
   note = 'Sorted by number of transactions',
 }: SafeOptionsProps): ReactElement => {
-  if (options.length === 0) return <NoFilterOptions>No Safe accounts</NoFilterOptions>
+  if (options.length === 0) {
+    return <NoFilterOptions>No Safe accounts</NoFilterOptions>
+  }
 
   return (
     <>

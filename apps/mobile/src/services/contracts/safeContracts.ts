@@ -1,5 +1,5 @@
-import { getSafeContract, getMultiSendCallOnlyContract, SafeProvider } from '@safe-global/protocol-kit'
-import type { SafeBaseContract } from '@safe-global/protocol-kit'
+import { getSafeContract, getMultiSendCallOnlyContract } from '@safe-global/protocol-kit'
+import type { SafeBaseContract, SafeProvider } from '@safe-global/protocol-kit'
 import type { SafeState as SafeInfo } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { getSafeSDK } from '@/src/hooks/coreSDK/safeCoreSDK'
 import { _getValidatedGetContractProps } from '@safe-global/utils/services/contracts/safeContracts'

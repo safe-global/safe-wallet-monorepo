@@ -1,5 +1,5 @@
 import { AbiCoder, Interface, getBytes } from 'ethers'
-import { BaseTransaction } from '@safe-global/safe-apps-sdk'
+import type { BaseTransaction } from '@safe-global/safe-apps-sdk'
 import { getMultiSendCallOnlyDeployments } from '@safe-global/safe-deployments'
 import {
   getCanonicalMultiSendCallOnlyAddress,
@@ -39,7 +39,9 @@ const getPerChainCallOnlyAddress = ({ chainId, safeVersion, implementation }: Mu
   const canonicalAddress = isCanonicalDeployment(implementation, chainId, safeVersion)
     ? getCanonicalMultiSendCallOnlyAddress(safeVersion)
     : undefined
-  if (canonicalAddress) return canonicalAddress
+  if (canonicalAddress) {
+    return canonicalAddress
+  }
 
   const version = PRE_CALL_ONLY_VERSIONS.has(safeVersion) ? FIRST_CALL_ONLY_VERSION : safeVersion
   const networkAddresses = getMultiSendCallOnlyDeployments({ version, network: chainId })?.networkAddresses[chainId]

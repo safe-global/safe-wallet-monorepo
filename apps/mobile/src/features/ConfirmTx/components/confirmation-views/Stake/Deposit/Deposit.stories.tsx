@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { StakingDeposit } from './Deposit'
-import {
+import type {
   NativeStakingDepositTransactionInfo,
   MultisigExecutionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

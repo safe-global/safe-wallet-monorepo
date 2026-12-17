@@ -18,7 +18,9 @@ const DEFAULT_PLAN_NAME = 'Free'
 /** Owners no active member signs in with. A member's other wallets are unknown here, so they count as outside. */
 export const countOutsideSigners = (owners: AddressInfo[], activeMembers: MemberDto[]): number => {
   // The caller is always an active member: none means the members have not loaded
-  if (activeMembers.length === 0) return 0
+  if (activeMembers.length === 0) {
+    return 0
+  }
   return owners.filter(
     (owner) => !activeMembers.some((member) => member.user.address && sameAddress(member.user.address, owner.value)),
   ).length
@@ -43,11 +45,21 @@ export const useWorkspaceNoteAccess = (): WorkspaceNoteAccessState | undefined =
     outsideSigners,
   }
 
-  if (!spaceId) return { access: 'noWorkspace', ...details }
-  if (isSessionPending) return undefined
-  if (!isSignedIn) return { access: 'signedOut', ...details }
+  if (!spaceId) {
+    return { access: 'noWorkspace', ...details }
+  }
+  if (isSessionPending) {
+    return undefined
+  }
+  if (!isSignedIn) {
+    return { access: 'signedOut', ...details }
+  }
   // CGW checks the plan before it proposes, and a refused note is proposed without it
-  if (isGrantUnknown) return { access: 'ready', ...details }
-  if (isGranted === undefined) return undefined
+  if (isGrantUnknown) {
+    return { access: 'ready', ...details }
+  }
+  if (isGranted === undefined) {
+    return undefined
+  }
   return { access: isGranted ? 'ready' : 'lockedPlan', ...details }
 }

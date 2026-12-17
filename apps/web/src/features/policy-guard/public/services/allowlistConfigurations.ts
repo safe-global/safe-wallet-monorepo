@@ -30,7 +30,9 @@ export const encodeErc20TransferPolicyData = (recipients: string[], permission =
 
 export const requirePolicy = (chainId: string, contract: PolicyEngineContract): string => {
   const policy = getPolicyEngineAddress(chainId, contract)
-  if (!policy) throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+  if (!policy) {
+    throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+  }
   return policy
 }
 
@@ -102,7 +104,9 @@ export const buildAllowlistRemovalConfigurations = ({
   )
   const configurations = [...removals, ...guardExitConfigurations(safeAddress, requirePolicy(chainId, 'AllowPolicy'))]
 
-  if (configurations.length > MAX_POLICY_CONFIGURATIONS) throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
+    throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  }
 
   return configurations
 }
@@ -140,7 +144,9 @@ export const buildAllowlistConfigurations = (chainId: string, rules: AllowlistRu
     ]
   })
 
-  if (configurations.length > MAX_POLICY_CONFIGURATIONS) throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
+    throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  }
 
   return configurations
 }
@@ -228,7 +234,9 @@ export const buildAllowlistChangeConfigurations = (
 
   const configurations = [...erc20Changes, ...tokenRemovals, ...nativeAdds, ...nativeRemovals]
 
-  if (configurations.length > MAX_POLICY_CONFIGURATIONS) throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
+    throw new Error(TOO_MANY_CONFIGURATIONS_ERROR)
+  }
 
   return configurations
 }

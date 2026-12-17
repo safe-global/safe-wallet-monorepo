@@ -1,4 +1,4 @@
-import {
+import type {
   CustomTransactionInfo,
   QueuedItemPage,
   TransactionItemPage,
@@ -16,8 +16,8 @@ import {
   ModuleExecutionDetails,
   MultisigExecutionDetails,
 } from './AUTO_GENERATED/transactions'
-import { SafeOverview } from './AUTO_GENERATED/safes'
-import { MessageItem, MessagePage, TypedData } from './AUTO_GENERATED/messages'
+import type { SafeOverview } from './AUTO_GENERATED/safes'
+import type { MessageItem, MessagePage, TypedData } from './AUTO_GENERATED/messages'
 
 export enum Operation {
   CALL = 0,

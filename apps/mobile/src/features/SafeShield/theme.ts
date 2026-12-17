@@ -1,4 +1,4 @@
-import { IconName } from '@/src/types/iconTypes'
+import type { IconName } from '@/src/types/iconTypes'
 import { Severity } from '@safe-global/utils/features/safe-shield/types'
 
 export type SafeShieldSeverityType = `safeShield_${Severity}`

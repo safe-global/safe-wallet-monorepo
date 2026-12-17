@@ -1,6 +1,6 @@
 import { render } from '@/src/tests/test-utils'
 import { formatArrayValue } from './arrayValue'
-import { DataDecodedParameter } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { DataDecodedParameter } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 type LabelValueItem = {
   label: string | React.ReactNode

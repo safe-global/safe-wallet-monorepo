@@ -826,16 +826,6 @@
               "example": true,
               "type": "boolean"
             }
-          },
-          {
-            "name": "sync",
-            "required": false,
-            "in": "query",
-            "description": "If true, waits for position data to be aggregated before responding (up to 30s)",
-            "schema": {
-              "example": false,
-              "type": "boolean"
-            }
           }
         ],
         "responses": {
@@ -873,16 +863,6 @@
             "description": "Wallet address (0x prefixed hex string)",
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "sync",
-            "required": false,
-            "in": "query",
-            "description": "If true, waits for position data to be aggregated before responding (up to 30s)",
-            "schema": {
-              "example": false,
-              "type": "boolean"
             }
           },
           {
@@ -2284,6 +2264,9 @@
           "404": {
             "description": "Space not found"
           },
+          "409": {
+            "description": "A contact with one of the new addresses was saved by another request, or an address appears more than once in the request"
+          },
           "422": {
             "description": "Invalid body - an invalid address, name or chain ID, an invalid tag name, or more tags on an entry than allowed"
           }
@@ -2722,6 +2705,9 @@
           },
           "404": {
             "description": "Request not found"
+          },
+          "409": {
+            "description": "A contact with this address was added while the request was being approved; the request is still pending"
           }
         },
         "summary": "Approve a pending address book request",
@@ -3338,6 +3324,9 @@
           },
           "404": {
             "description": "User or space not found"
+          },
+          "409": {
+            "description": "A Safe is already in the space, or a contact with one of the new addresses was saved by another request or appears more than once in the request"
           }
         },
         "summary": "Add Safes to space",
@@ -4769,8 +4758,80 @@
       }
     },
     "/v1/spaces/{spaceId}/chains/{chainId}/safes/{safeAddress}/policies/requests/{root}": {
+      "get": {
+        "description": "Returns the `Configuration[]` stored behind a root for this Safe in this Space. The calldata of `requestConfiguration(root)` and `applyConfiguration` carries only the hash, so a client reviewing such a transaction reads the configurations here and recomputes the root from them. Read-only: nothing is stored, deleted or sent upstream.",
+        "operationId": "policiesGetConfigurationRequestV1",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Space UUID the Safe belongs to",
+            "schema": {
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "chainId",
+            "required": true,
+            "in": "path",
+            "description": "Chain ID where the Safe is deployed",
+            "schema": {
+              "example": "11155111",
+              "type": "string"
+            }
+          },
+          {
+            "name": "safeAddress",
+            "required": true,
+            "in": "path",
+            "description": "Safe contract address, must be registered to the Space",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "root",
+            "required": true,
+            "in": "path",
+            "description": "The stored configuration root, a 32-byte hex",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyConfigurationRequestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid space identifier"
+          },
+          "403": {
+            "description": "Access forbidden - authentication missing or invalid, user is not a member of this space, or the Safe is not in it"
+          },
+          "404": {
+            "description": "No configuration request is stored for this root, for this Safe in this Space"
+          },
+          "422": {
+            "description": "Invalid chain ID, Safe address or root"
+          }
+        },
+        "summary": "Get the configurations of a stored configuration request",
+        "tags": [
+          "spaces"
+        ]
+      },
       "delete": {
-        "description": "Deletes the configurations stored behind a root, in any state. A root already requested on-chain stays there until invalidated.",
+        "description": "Deletes the configurations stored behind a root that nothing can still apply: never requested, its request transaction rejected or replaced, or expired or invalidated on-chain.",
         "operationId": "policiesDeleteConfigurationRequestV1",
         "parameters": [
           {
@@ -4827,6 +4888,16 @@
           },
           "404": {
             "description": "No configuration request is stored for this root"
+          },
+          "409": {
+            "description": "The root is pending or applied on the policy guard (`ROOT_ON_CHAIN`), or requested by a transaction in the Safe's queue (`ROOT_QUEUED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyConfigurationRequestErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Invalid chain ID, Safe address or root"
@@ -5500,7 +5571,7 @@
     },
     "/v1/spaces/{spaceId}/chains/{chainId}/relay": {
       "post": {
-        "description": "Relays a Safe transaction against the workspace's sponsored-transaction allowance, which its plan grants and this spends one unit of per call — a batch included. The chain must list SUBSCRIPTION among its gas payment options; no other option applies here. A call acting on an existing Safe is admitted only for a Safe the workspace holds; a Safe creation or a passkey signer deployment, having no Safe yet, is admitted as it is there.",
+        "description": "Relays a Safe transaction against the workspace's sponsored-transaction allowance, which its plan grants and this spends one unit of per call — a batch included. A trialing plan grants none: the allowance starts once the plan is paid. The chain must list SUBSCRIPTION among its gas payment options; no other option applies here. A call acting on an existing Safe is admitted only for a Safe the workspace holds; a Safe creation or a passkey signer deployment, having no Safe yet, is admitted as it is there.",
         "operationId": "spaceRelayRelayV1",
         "parameters": [
           {
@@ -5552,7 +5623,7 @@
             "description": "Authentication required"
           },
           "402": {
-            "description": "The workspace's sponsored-transaction allowance is spent. The body carries `quota`, `used` and `resetsAt` so a client can offer to pay for the transaction itself."
+            "description": "The workspace's sponsored-transaction allowance is spent, or its plan is trialing and grants none (`quota` 0). The body carries `quota`, `used` and `resetsAt` so a client can offer to pay for the transaction itself."
           },
           "403": {
             "description": "Not a member of the workspace, or the transaction was denied"
@@ -8736,7 +8807,7 @@
   "info": {
     "title": "Safe Client Gateway",
     "description": "",
-    "version": "main-865a79c",
+    "version": "main-2e95893",
     "contact": {}
   },
   "tags": [],
@@ -16574,9 +16645,11 @@
               "NOT_REQUEST_CONFIGURATION",
               "NOT_SAFE_GUARD",
               "ROOT_NOT_PENDING",
-              "NOT_SIGNED"
+              "NOT_SIGNED",
+              "ROOT_ON_CHAIN",
+              "ROOT_QUEUED"
             ],
-            "description": "Stable identifier of why the Safe transaction does not prove the request. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract)."
+            "description": "Stable identifier of why the request is rejected. Clients MUST branch on this value, not on `message`. Absent from the other 422s (invalid input, unsupported chain, unknown policy contract)."
           },
           "message": {
             "type": "string",
@@ -16590,6 +16663,27 @@
         "required": [
           "message",
           "statusCode"
+        ]
+      },
+      "PolicyConfigurationRequestDto": {
+        "type": "object",
+        "properties": {
+          "root": {
+            "type": "string",
+            "description": "The stored configuration root, keccak256(abi.encode(Configuration[]))"
+          },
+          "configurations": {
+            "minItems": 1,
+            "description": "The configurations behind the root, in the order the root hashes them",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PolicyConfigurationDto"
+            }
+          }
+        },
+        "required": [
+          "root",
+          "configurations"
         ]
       },
       "ModuleEnforcementDto": {
@@ -17581,6 +17675,63 @@
           "transaction"
         ]
       },
+      "PendingPolicyConfigurationDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Contract the guarded call targets"
+          },
+          "selector": {
+            "type": "string",
+            "description": "4-byte function selector",
+            "example": "0xa9059cbb"
+          },
+          "operation": {
+            "type": "number",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "0 = CALL, 1 = DELEGATECALL"
+          },
+          "policy": {
+            "type": "string",
+            "description": "Policy contract to bind. The zero address removes the policy of this access."
+          },
+          "data": {
+            "type": "string",
+            "description": "Policy payload, abi-encoded as passed to the guard. At most 64 KiB (65,536 bytes)."
+          },
+          "tokenMetadata": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeTokenMetadataDto"
+              },
+              {
+                "$ref": "#/components/schemas/Erc20TokenMetadataDto"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "NATIVE_TOKEN": "#/components/schemas/NativeTokenMetadataDto",
+                "ERC20": "#/components/schemas/Erc20TokenMetadataDto"
+              }
+            },
+            "nullable": true,
+            "description": "Metadata of `target` for an ERC20 transfer allowlist; null for any other configuration, or when the token could not be resolved"
+          }
+        },
+        "required": [
+          "target",
+          "selector",
+          "operation",
+          "policy",
+          "data",
+          "tokenMetadata"
+        ]
+      },
       "PendingImmediateGuardPoliciesDto": {
         "type": "object",
         "properties": {
@@ -17613,7 +17764,7 @@
             "description": "The configurations configureImmediately binds",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PolicyConfigurationDto"
+              "$ref": "#/components/schemas/PendingPolicyConfigurationDto"
             }
           },
           "transaction": {
@@ -17672,8 +17823,13 @@
             "description": "The configurations behind the root; null when CGW does not know them",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PolicyConfigurationDto"
+              "$ref": "#/components/schemas/PendingPolicyConfigurationDto"
             }
+          },
+          "requestedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "Unix seconds of the block requestConfiguration executed in; null until the root is requested on-chain, or when the request was not indexed"
           },
           "readyAt": {
             "type": "number",
@@ -17708,6 +17864,7 @@
           "guard",
           "root",
           "configurations",
+          "requestedAt",
           "readyAt",
           "expiresAt",
           "transaction",

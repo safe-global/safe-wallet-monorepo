@@ -87,7 +87,9 @@ describe('the policy guard of the configured delay', () => {
       deployments = require('../policyEngineDeployments')
     })
     delete process.env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS
-    if (!deployments) throw new Error('policyEngineDeployments did not load')
+    if (!deployments) {
+      throw new Error('policyEngineDeployments did not load')
+    }
     return deployments
   }
 

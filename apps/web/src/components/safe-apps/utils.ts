@@ -24,7 +24,7 @@ export const isTxValid = (txs: BaseTransaction[]): boolean => txs.length > 0 && 
 
 /**
  * If message is a hex value and is Utf8 encoded string we decode it, else we return the raw message
- * @param message raw input message
+ * @param message raw input message
  * @returns
  */
 export const getDecodedMessage = (message: string): string => {
@@ -76,7 +76,9 @@ export const getEmptySafeApp = (url = '', appData?: SafeAppData): SafeAppDataWit
 }
 
 export const getOrigin = (url?: string): string => {
-  if (!url) return ''
+  if (!url) {
+    return ''
+  }
 
   const { origin } = new URL(url)
 

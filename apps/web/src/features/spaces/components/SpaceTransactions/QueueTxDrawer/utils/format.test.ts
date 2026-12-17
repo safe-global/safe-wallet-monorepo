@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker'
-import { formatNativeValue, formatTokenAmount, partyValue, text, toParty, tokenValue } from './format'
+import { formatNativeValue, formatTokenAmount, isZeroValue, partyValue, text, toParty, tokenValue } from './format'
 import { NATIVE, ONE_ETH, randomAddress } from './test-helpers'
 
 describe('toParty', () => {
@@ -67,6 +67,20 @@ describe('tokenValue', () => {
       logoUri: undefined,
       detail: undefined,
     })
+  })
+})
+
+describe('isZeroValue', () => {
+  it.each([
+    ['0', true],
+    ['0x0', true],
+    ['1', false],
+    [null, false],
+    [undefined, false],
+    ['', false],
+    ['not-a-number', false],
+  ])('reads %p as zero: %p', (value, expected) => {
+    expect(isZeroValue(value)).toBe(expected)
   })
 })
 

@@ -18,7 +18,9 @@ export const ReviewRemoveModuleGuard = ({
   const safeSDK = useSafeSDK()
 
   useEffect(() => {
-    if (!safeSDK) return
+    if (!safeSDK) {
+      return
+    }
 
     createRemoveModuleGuardTx().then(setSafeTx).catch(setSafeTxError)
   }, [safeSDK, setSafeTx, setSafeTxError])

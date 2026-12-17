@@ -31,7 +31,9 @@ const useSettledGuardState = (target?: PolicyGuardTarget): { guardState?: Policy
   // Keyed by value, so that an equal state read again doesn't rebuild the transaction.
   const readKey = state ? JSON.stringify(state) : undefined
   const [settled, setSettled] = useState<{ target?: PolicyGuardTarget; key: string }>()
-  if (readKey && (settled?.key !== readKey || settled?.target !== target)) setSettled({ target, key: readKey })
+  if (readKey && (settled?.key !== readKey || settled?.target !== target)) {
+    setSettled({ target, key: readKey })
+  }
   const settledKey = settled && settled.target === target && (state || !error) ? settled.key : undefined
   const guardState = useMemo(
     () => (settledKey ? (JSON.parse(settledKey) as PolicyGuardState) : undefined),
@@ -73,12 +75,18 @@ export const useBuildAllowlistTransaction = (
 
   const planned = useMemo((): PlannedSetup => {
     if (!guardState) {
-      if (chainId && !hasPolicyGuardOnChain(chainId)) return { error: new Error(GUARD_UNAVAILABLE_ERROR) }
+      if (chainId && !hasPolicyGuardOnChain(chainId)) {
+        return { error: new Error(GUARD_UNAVAILABLE_ERROR) }
+      }
       return guardError ? { error: new Error(GUARD_READ_ERROR, { cause: guardError }) } : {}
     }
-    if (isRequest && heldRequestsError) return { error: new Error(GUARD_READ_ERROR, { cause: heldRequestsError }) }
+    if (isRequest && heldRequestsError) {
+      return { error: new Error(GUARD_READ_ERROR, { cause: heldRequestsError }) }
+    }
     const heldRoots = isRequest ? heldRootsRead : []
-    if (!isAllowlistEnabled || !sdk || !chainId || !safeAddress || !heldRoots) return {}
+    if (!isAllowlistEnabled || !sdk || !chainId || !safeAddress || !heldRoots) {
+      return {}
+    }
 
     try {
       return {
@@ -117,18 +125,24 @@ export const useBuildAllowlistTransaction = (
     setSafeTx(undefined)
     setSafeTxError(planned.error)
     const { setup } = planned
-    if (!setup || !guardState) return
+    if (!setup || !guardState) {
+      return
+    }
 
     // A build that finishes after the inputs changed must not overwrite the newer one.
     let isStale = false
     createMultiSendCallOnlyTx(setup.txs, scope)
       .then((tx) => {
-        if (isStale) return
+        if (isStale) {
+          return
+        }
         setSafeTx(tx)
         setBuilt({ ...setup, guardState })
       })
       .catch((e) => {
-        if (!isStale) setSafeTxError(asError(e))
+        if (!isStale) {
+          setSafeTxError(asError(e))
+        }
       })
     return () => {
       isStale = true

@@ -29,7 +29,7 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { type SafeVersion } from '@safe-global/types-kit'
 import { getLatestSafeVersion } from '@safe-global/utils/utils/chains'
-import { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import {
   getChainAgnosticAddress,
   toNetworkAddressList,
@@ -92,7 +92,9 @@ export const getCanonicalOrFirstAddress = (
   deployment: SingletonDeploymentV2 | undefined,
   chainId: string,
 ): string | undefined => {
-  if (!deployment) return undefined
+  if (!deployment) {
+    return undefined
+  }
 
   if (hasCanonicalDeployment(deployment, chainId)) {
     return deployment.deployments.canonical?.address
@@ -210,7 +212,9 @@ export const getSafeToL2SetupVersion = (safeVersion: string): SafeToL2SetupVersi
  * recognise multichain creations regardless of the Safe version they were built at.
  */
 export const getSafeToL2SetupVersionByAddress = (address: string | undefined): SafeToL2SetupVersion | undefined => {
-  if (!address) return undefined
+  if (!address) {
+    return undefined
+  }
   return SAFE_TO_L2_SETUP_VERSIONS.find((version) =>
     sameAddress(getSafeToL2SetupDeployment({ version })?.defaultAddress, address),
   )

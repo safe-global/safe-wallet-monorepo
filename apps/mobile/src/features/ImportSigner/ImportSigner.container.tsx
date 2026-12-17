@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { KeyboardAvoidingView, StyleSheet, TouchableOpacity } from 'react-native'
 import { View, YStack, ScrollView } from 'tamagui'
 import { useScrollableHeader } from '@/src/navigation/useScrollableHeader'
@@ -48,7 +48,7 @@ export function ImportSigner() {
               multiline={isMasked ? false : true}
               right={
                 <TouchableOpacity onPress={() => setIsMasked((prev) => !prev)} hitSlop={12}>
-                  <SafeFontIcon name={isMasked ? 'eye-on' : 'eye-off'} size={16} color={'$color'} />
+                  <SafeFontIcon name={isMasked ? 'eye-on' : 'eye-off'} size={16} color="$color" />
                 </TouchableOpacity>
               }
             />
@@ -62,7 +62,7 @@ export function ImportSigner() {
         </YStack>
       </ScrollView>
 
-      <SafeButton onPress={handleImport} testID={'import-signer-button'} disabled={!isInputValid}>
+      <SafeButton onPress={handleImport} testID="import-signer-button" disabled={!isInputValid}>
         Import signer
       </SafeButton>
     </KeyboardAvoidingView>

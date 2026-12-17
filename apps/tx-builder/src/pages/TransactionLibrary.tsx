@@ -10,7 +10,7 @@ import TransactionsBatchList from '../components/TransactionsBatchList'
 import useModal from '../hooks/useModal/useModal'
 import { getEditBatchUrl, REVIEW_AND_CONFIRM_PATH, TRANSACTION_LIBRARY_PATH } from '../routes/routes'
 import { useTransactionLibrary } from '../store'
-import { Batch } from '../typings/models'
+import type { Batch } from '../typings/models'
 import { AccordionDetails, Box, Typography } from '@mui/material'
 import EditableLabel from '../components/EditableLabel'
 import Text from '../components/Text'
@@ -72,7 +72,7 @@ const TransactionLibrary = () => {
                           })
                         }}
                       >
-                        <FixedIcon type={'arrowSentWhite'} />
+                        <FixedIcon type="arrowSentWhite" />
                       </ExecuteBatchButton>
                     </div>
                   </Tooltip>
@@ -131,7 +131,7 @@ const TransactionLibrary = () => {
           ))}
         </>
       ) : (
-        <Box display="flex" flexDirection={'column'} alignItems={'center'} height={'100%'} justifyContent="center">
+        <Box display="flex" flexDirection="column" alignItems="center" height="100%" justifyContent="center">
           {/* Empty library Screen */}
           {mode === EModes.DARK ? <EmptyLibraryDark /> : <EmptyLibraryLight />}
           <Box marginTop={4} textAlign="center">

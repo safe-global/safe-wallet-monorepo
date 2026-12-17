@@ -1,4 +1,3 @@
-import React from 'react'
 import { faker } from '@faker-js/faker'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TokenType } from '@safe-global/store/gateway/types'

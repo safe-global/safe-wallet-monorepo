@@ -1,8 +1,9 @@
-import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { PayloadAction } from '@reduxjs/toolkit'
+import { createSelector, createSlice } from '@reduxjs/toolkit'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-import { RootState } from '@/src/store'
-import { Address } from '@/src/types/address'
+import type { RootState } from '@/src/store'
+import type { Address } from '@/src/types/address'
 import { getSafeSigners } from '@/src/utils/signer'
 import logger from '@/src/utils/logger'
 

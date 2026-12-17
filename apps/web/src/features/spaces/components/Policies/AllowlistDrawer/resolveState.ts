@@ -116,8 +116,12 @@ const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefined =>
   viewer.isProposer === undefined ? undefined : reason
 
 const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawerState => {
-  if (isChangeInProgress) return { kind: 'active', action: 'manage', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
-  if (!viewer.address) return { kind: 'active', action: 'connect', disabled: false, helper: EDIT_CONNECT_HELPER }
+  if (isChangeInProgress) {
+    return { kind: 'active', action: 'manage', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
+  }
+  if (!viewer.address) {
+    return { kind: 'active', action: 'connect', disabled: false, helper: EDIT_CONNECT_HELPER }
+  }
   if (!viewer.isSigner && !viewer.isProposer) {
     return {
       kind: 'active',
@@ -144,7 +148,9 @@ const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
     bannerLine2: GUARD_REMOVAL_BANNER_LINE,
   } as const
 
-  if (!viewer.address) return { ...base, action: 'connect', disabled: false, helper: REMOVE_GUARD_CONNECT_HELPER }
+  if (!viewer.address) {
+    return { ...base, action: 'connect', disabled: false, helper: REMOVE_GUARD_CONNECT_HELPER }
+  }
   if (!viewer.isSigner && !viewer.isProposer) {
     return {
       ...base,
@@ -163,7 +169,9 @@ const resolveReadyToApply = (
 ): ReadyToApplyDrawerState => {
   const base = { kind: 'ready-to-apply', operation } as const
 
-  if (!viewer.address) return { ...base, action: 'connect', disabled: false, helper: APPLY_CONNECT_HELPER }
+  if (!viewer.address) {
+    return { ...base, action: 'connect', disabled: false, helper: APPLY_CONNECT_HELPER }
+  }
   if (!viewer.isSigner && !viewer.isProposer) {
     return { ...base, action: 'apply', disabled: true, helper: reasonOnceKnown(viewer, APPLY_NOT_A_SIGNER_HELPER) }
   }
@@ -181,7 +189,9 @@ const resolveScheduled = (
   if (stage === 'expired') {
     return { kind: 'expired-request', operation, action: 'discard', helper: EXPIRED_HELPER[operation] }
   }
-  if (stage === 'ready') return resolveReadyToApply(operation, viewer)
+  if (stage === 'ready') {
+    return resolveReadyToApply(operation, viewer)
+  }
 
   return { kind: 'scheduled', operation, action: 'apply-later', disabled: true }
 }
@@ -227,9 +237,13 @@ const resolvePending = (
       : { ...base, action: 'review', bannerLine2: executeLine(policy.operation) }
   }
 
-  if (!viewer.isSigner) return { ...base, action: 'copy-link' }
+  if (!viewer.isSigner) {
+    return { ...base, action: 'copy-link' }
+  }
 
-  if (viewer.hasSigned === undefined) return { ...base, action: 'review' }
+  if (viewer.hasSigned === undefined) {
+    return { ...base, action: 'review' }
+  }
 
   if (viewer.hasSigned) {
     const missing = policy.confirmationsRequired - policy.confirmationsSubmitted
@@ -241,9 +255,15 @@ const resolvePending = (
 }
 
 const executedLine = (policy: PendingAllowlistPolicy, changeDelay: string): string => {
-  if (policy.appliesOnExecution) return APPLIED_ON_EXECUTION_LINE
-  if (policy.step === 'apply') return APPLY_EXECUTED_LINE[policy.operation]
-  if (policy.step === 'remove-guard') return GUARD_REMOVED_LINE
+  if (policy.appliesOnExecution) {
+    return APPLIED_ON_EXECUTION_LINE
+  }
+  if (policy.step === 'apply') {
+    return APPLY_EXECUTED_LINE[policy.operation]
+  }
+  if (policy.step === 'remove-guard') {
+    return GUARD_REMOVED_LINE
+  }
 
   return outcomeLine('executed', policy.operation, changeDelay)
 }
@@ -277,8 +297,12 @@ export const resolveAllowlistDrawerState = (
       : resolvePending(policy, viewer, safeName, isBehindLowerNonce)
   }
 
-  if (policy.awaitingGuardRemoval) return resolveRemoveGuard(viewer)
-  if (policy.scheduledChange) return resolveScheduled(policy.scheduledChange, viewer, nowMs)
+  if (policy.awaitingGuardRemoval) {
+    return resolveRemoveGuard(viewer)
+  }
+  if (policy.scheduledChange) {
+    return resolveScheduled(policy.scheduledChange, viewer, nowMs)
+  }
 
   return policy.enabled ? resolveActive(viewer, isChangeInProgress) : UNENFORCED_STATE
 }

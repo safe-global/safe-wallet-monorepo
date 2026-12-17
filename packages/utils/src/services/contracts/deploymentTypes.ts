@@ -32,11 +32,15 @@ export const getChainAgnosticAddress = (
   chainId: string,
   deploymentType: DeploymentType = 'canonical',
 ): string | undefined => {
-  if (!deployment) return undefined
+  if (!deployment) {
+    return undefined
+  }
 
   const deploymentTypeAddress = deployment.deployments[deploymentType]?.address
   const networkAddresses = toNetworkAddressList(deployment.networkAddresses[chainId] ?? [])
-  if (!deploymentTypeAddress) return networkAddresses[0]
+  if (!deploymentTypeAddress) {
+    return networkAddresses[0]
+  }
 
   // Never fall back to networkAddresses[0]: it can be the other flavour (EVM↔EraVM delegatecall mismatch).
   const isRegistered = networkAddresses.some((networkAddress) => sameAddress(networkAddress, deploymentTypeAddress))
@@ -72,9 +76,13 @@ export const isEraVmChain = (chainId: string, version: SafeState['version']): bo
   const l1 = getSafeSingletonDeployments({ version: safeVersion })
 
   return [l2, l1].some((deployment) => {
-    if (!deployment) return false
+    if (!deployment) {
+      return false
+    }
     const zksyncAddress = deployment.deployments?.zksync?.address
-    if (!zksyncAddress) return false
+    if (!zksyncAddress) {
+      return false
+    }
     const networkAddresses = toNetworkAddressList(deployment.networkAddresses?.[chainId] ?? [])
     return networkAddresses.some((networkAddress) => sameAddress(networkAddress, zksyncAddress))
   })
@@ -91,8 +99,12 @@ export const isCanonicalDeployment = (
   chainId: string,
   version: SafeState['version'],
 ): boolean => {
-  if (!implementationAddress) return false
-  if (!isEraVmChain(chainId, version)) return false
+  if (!implementationAddress) {
+    return false
+  }
+  if (!isEraVmChain(chainId, version)) {
+    return false
+  }
 
   const [safeVersion] = (version ?? '1.3.0').split('+')
 
@@ -130,7 +142,9 @@ export const getCanonicalMultiSendAddress = (version: SafeState['version']): str
 const CHAIN_AGNOSTIC_VERSIONS = '>=1.4.1'
 
 export const isChainAgnosticVersion = (version: string | null | undefined): boolean => {
-  if (!version) return false
+  if (!version) {
+    return false
+  }
   const [cleanVersion] = version.split('+')
   return semverSatisfies(cleanVersion, CHAIN_AGNOSTIC_VERSIONS)
 }
@@ -176,12 +190,16 @@ export const getDeploymentTypeForMasterCopy = (
   version: string,
   defaults: MasterCopyFlavour = { deploymentType: 'canonical', isL1: false },
 ): MasterCopyFlavour => {
-  if (!implementation) return defaults
+  if (!implementation) {
+    return defaults
+  }
   const [cleanVersion] = version.split('+')
 
   for (const { getter, isL1 } of SINGLETON_TABLES) {
     const deploymentType = findDeploymentType(getter({ version: cleanVersion }), implementation)
-    if (deploymentType) return { deploymentType, isL1 }
+    if (deploymentType) {
+      return { deploymentType, isL1 }
+    }
   }
 
   return defaults

@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode, SyntheticEvent } from 'react'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import type React from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import groupBy from 'lodash/groupBy'
 import { useAppDispatch, useAppSelector } from '@/store'
 import type { Notification } from '@/store/notificationsSlice'
@@ -98,7 +99,9 @@ const getAutoHideDuration = (
   variant: NotificationVariant,
   override: Notification['autoHideDuration'],
 ): number | undefined => {
-  if (override !== undefined) return override ?? undefined
+  if (override !== undefined) {
+    return override ?? undefined
+  }
   return variant === 'info' || variant === 'success' ? AUTO_HIDE_MS : undefined
 }
 

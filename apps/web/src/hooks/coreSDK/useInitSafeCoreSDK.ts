@@ -52,13 +52,19 @@ export const useInitSafeCoreSDK = () => {
       isZkChain: chain?.zk,
     })
       .then((safeSDK) => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
         setSafeSDK(safeSDK)
         // Reviews wait for the SDK, so without this they wait forever (e.g. an unrecognized master copy)
-        if (!safeSDK) setSafeSDKInitError(new SafeSDKUnavailableError())
+        if (!safeSDK) {
+          setSafeSDKInitError(new SafeSDKUnavailableError())
+        }
       })
       .catch((_e) => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         // Leaving the previous SDK in the store would silently serve a stale
         // instance (e.g. a counterfactual one after the Safe was deployed).

@@ -38,8 +38,12 @@ const PendingTab = ({ requests, workspaceBook, isAdmin }: PendingTabProps) => {
   const visibleRows = useMemo(() => searchPendingRequests(rows, query), [rows, query])
 
   const reload = () => {
-    if (requests.isError) requests.refetch()
-    if (workspaceBook.isError) workspaceBook.refetch()
+    if (requests.isError) {
+      requests.refetch()
+    }
+    if (workspaceBook.isError) {
+      workspaceBook.refetch()
+    }
   }
 
   if (requests.isLoading || workspaceBook.isLoading) {

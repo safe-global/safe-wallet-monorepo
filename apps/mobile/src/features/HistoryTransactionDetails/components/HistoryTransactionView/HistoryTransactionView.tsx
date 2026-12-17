@@ -1,5 +1,4 @@
-import React from 'react'
-import {
+import type {
   TransactionData,
   TransactionDetails,
   TransferTransactionInfo,
@@ -11,7 +10,7 @@ import {
   NativeStakingWithdrawTransactionInfo,
   MultiSendTransactionInfo,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
 import { HistoryTokenTransfer } from '../history-views/HistoryTokenTransfer'
 import { HistorySwapOrder } from '../history-views/HistorySwapOrder'
 import { HistoryAddSigner } from '../history-views/HistoryAddSigner'
@@ -26,11 +25,14 @@ import { ETxType } from '@/src/types/txType'
 import { getTransactionType } from '@/src/utils/transactions'
 import { HistoryGenericView } from '@/src/features/HistoryTransactionDetails/components/history-views/HistoryGenericView'
 import { HistoryContract } from '@/src/features/HistoryTransactionDetails/components/history-views/HistoryContract'
-import { NormalizedSettingsChangeTransaction } from '@/src/features/ConfirmTx/components/ConfirmationView/types'
+import type { NormalizedSettingsChangeTransaction } from '@/src/features/ConfirmTx/components/ConfirmationView/types'
 import { CancelTx } from '@/src/features/HistoryTransactionDetails/components/history-views/CancelTx'
-import { CustomTransactionInfo, MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  CustomTransactionInfo,
+  MultisigExecutionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { HistoryStakeWithdraw } from '../history-views/HistoryStakeWithdraw'
-import { SettingsChangeSwapOwner } from '@/src/utils/transaction-guards'
+import type { SettingsChangeSwapOwner } from '@/src/utils/transaction-guards'
 
 interface HistoryTransactionViewProps {
   txDetails: TransactionDetails

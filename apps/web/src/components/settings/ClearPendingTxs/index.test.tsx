@@ -1,4 +1,4 @@
-import React, { act } from 'react'
+import { act } from 'react'
 import { fireEvent, screen } from '@testing-library/react'
 import { ClearPendingTxs } from '../ClearPendingTxs'
 import { render } from '@/tests/test-utils'

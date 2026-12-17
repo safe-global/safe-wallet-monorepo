@@ -95,4 +95,49 @@ describe('policiesCreateConfigurationRequestV1', () => {
     await waitFor(() => expect(pendingReads).toBe(2))
     expect(activeReads).toBe(1)
   })
+
+  it('should, when a request is stored while two refetches of the pending policies overlap, fetch the pending policies again', async () => {
+    let pendingReads = 0
+    let answerRunningRead = (): void => undefined
+    const runningRead = new Promise<void>((resolve) => {
+      answerRunningRead = resolve
+    })
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/pending`, async () => {
+        pendingReads++
+        if (pendingReads === 2) {
+          await runningRead
+        }
+        return HttpResponse.json([])
+      }),
+      http.post(`${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests`, () =>
+        HttpResponse.json({}, { status: 201 }),
+      ),
+    )
+    const { result } = renderHook(() => ({
+      pending: useSpacePoliciesGetPendingPoliciesV1Query({ spaceId: SPACE_ID, types: ['allow'] }),
+      create: usePoliciesCreateConfigurationRequestV1Mutation(),
+    }))
+    await waitFor(() => expect(result.current.pending.isSuccess).toBe(true))
+
+    act(() => {
+      result.current.pending.refetch()
+      result.current.pending.refetch()
+    })
+    await waitFor(() => expect(pendingReads).toBe(2))
+    await act(() =>
+      result.current.create[0]({
+        spaceId: SPACE_ID,
+        chainId: '11155111',
+        safeAddress: fakerChecksummedAddress(),
+        createPolicyConfigurationRequestDto: {
+          configurations: [],
+          safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+        },
+      }).unwrap(),
+    )
+    answerRunningRead()
+
+    await waitFor(() => expect(pendingReads).toBe(3))
+  })
 })

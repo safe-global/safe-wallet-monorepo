@@ -1,9 +1,5 @@
-import createFilter, {
-  createWhitelistFilter,
-  createBlacklistFilter,
-  persistFilter,
-  Path,
-} from './persistTransformFilter'
+import type { Path } from './persistTransformFilter'
+import createFilter, { createWhitelistFilter, createBlacklistFilter, persistFilter } from './persistTransformFilter'
 
 // Interface for the transform results to fix typings
 interface TransformResult {

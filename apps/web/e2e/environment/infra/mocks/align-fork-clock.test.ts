@@ -32,13 +32,17 @@ class FakeAnvil {
       case 'eth_chainId':
         return this.chainId
       case 'eth_getBlockByNumber':
-        if (params[0] === 'latest') return { timestamp: `0x${this.latest.toString(16)}` }
+        if (params[0] === 'latest') {
+          return { timestamp: `0x${this.latest.toString(16)}` }
+        }
         return params[0] === `0x${FORK_BLOCK.toString(16)}` ? { hash: this.anchor } : null
       case 'evm_setNextBlockTimestamp':
         this.nextTimestamp = params[0] as number
         return null
       case 'evm_mine':
-        if (this.mineAdvances) this.latest = this.nextTimestamp
+        if (this.mineAdvances) {
+          this.latest = this.nextTimestamp
+        }
         this.anchor = this.mineHash
         return null
       case 'anvil_setCode':

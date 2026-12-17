@@ -26,7 +26,9 @@ export class NftsPage {
 
   /** Select the NFTs by their labels and send them to `recipient`; the review opens */
   async send({ labels, recipient }: { labels: string[]; recipient: string }): Promise<void> {
-    for (const label of labels) await this.nft(label).getByRole('checkbox').click()
+    for (const label of labels) {
+      await this.nft(label).getByRole('checkbox').click()
+    }
     await this.sendButton.click()
     await this.recipientInput.fill(recipient)
     await this.nextButton.click()

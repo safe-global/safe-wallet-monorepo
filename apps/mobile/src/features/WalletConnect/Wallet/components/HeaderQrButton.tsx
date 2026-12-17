@@ -1,4 +1,5 @@
-import React, { useCallback, useRef } from 'react'
+import type React from 'react'
+import { useCallback, useRef } from 'react'
 import { Pressable } from 'react-native'
 import { Circle } from 'tamagui'
 import { router, useFocusEffect } from 'expo-router'

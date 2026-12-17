@@ -13,7 +13,9 @@ export const readGuardDelay = async (provider: JsonRpcProvider, guardAddress: st
   try {
     result = await provider.call({ to: guardAddress, data: guardInterface.encodeFunctionData('DELAY') })
   } catch (error) {
-    if (!isRateLimitError(error)) logError(ErrorCodes._657, error, getRpcErrorContext(provider))
+    if (!isRateLimitError(error)) {
+      logError(ErrorCodes._657, error, getRpcErrorContext(provider))
+    }
     throw error
   }
   const [delay] = guardInterface.decodeFunctionResult('DELAY', result)

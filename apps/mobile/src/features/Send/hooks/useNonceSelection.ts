@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Keyboard } from 'react-native'
-import { BottomSheetModal } from '@gorhom/bottom-sheet'
+import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import type { TextInputInstance } from 'react-native'
 import { useNonce } from './useNonce'
 

@@ -7,7 +7,6 @@ import type {
   NativeDiff,
 } from '@safe-global/utils/services/security/modules/BlockaidModule/types'
 import { XStack } from 'tamagui'
-import React from 'react'
 import { NFTBalanceChange } from '@/src/features/TransactionChecks/components/blockaid/balance/NFTBalanceChange'
 import { FungibleBalanceChange } from '@/src/features/TransactionChecks/components/blockaid/balance/FungibleBalanceChange'
 

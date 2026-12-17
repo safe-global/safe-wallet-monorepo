@@ -1,9 +1,10 @@
-import React, { ReactElement } from 'react'
+import type { ReactElement } from 'react'
+import type React from 'react'
 import { View, Text } from 'tamagui'
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { type BadgeThemeTypes } from '@/src/components/Badge/Badge'
-import { OrderTransactionInfo as Order } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo as Order } from '@safe-global/store/gateway/types'
 
 type CustomOrderStatuses = Order['status'] | 'partiallyFilled'
 type Props = {

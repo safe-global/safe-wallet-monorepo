@@ -1,10 +1,10 @@
 import styled from 'styled-components'
 
-import { ContractInterface } from '../../typings/models'
+import type { ContractInterface } from '../../typings/models'
 import { isValidAddress } from '../../utils'
+import type { SolidityFormValuesTypes } from './SolidityForm'
 import SolidityForm, {
   CONTRACT_METHOD_INDEX_FIELD_NAME,
-  SolidityFormValuesTypes,
   TO_ADDRESS_FIELD_NAME,
   parseFormToProposedTransaction,
 } from './SolidityForm'
@@ -53,7 +53,7 @@ const AddNewTransactionForm = ({ contract, to, showHexEncodedData }: AddNewTrans
         <ButtonContainer>
           {/* Add transaction btn */}
           <Button variant="contained" color="primary" type="submit">
-            <FixedIcon type={'plus'} />
+            <FixedIcon type="plus" />
             <StyledButtonLabel>Add new transaction</StyledButtonLabel>
           </Button>
         </ButtonContainer>

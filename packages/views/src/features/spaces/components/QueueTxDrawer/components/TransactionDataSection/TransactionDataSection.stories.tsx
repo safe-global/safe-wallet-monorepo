@@ -3,7 +3,7 @@ import { Copy } from 'lucide-react'
 import { fn, screen, userEvent } from 'storybook/test'
 import { Button } from '@safe-global/views/components/ui/button'
 import TransactionDataSection from './TransactionDataSection'
-import { EXPANDED_SECTIONS, OWNER_A, readyTechnical, USDC } from '../../storyData'
+import { EXPANDED_SECTIONS, OWNER_A, readyTechnical, renderStoryParty, USDC } from '../../storyData'
 
 const meta = {
   title: 'Features/Spaces/Transactions/QueueTxDrawer/TransactionDataSection',
@@ -16,7 +16,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { technical: readyTechnical, sections: EXPANDED_SECTIONS },
+  args: { technical: readyTechnical, sections: EXPANDED_SECTIONS, renderParty: renderStoryParty },
 } satisfies Meta<typeof TransactionDataSection>
 
 export default meta
@@ -53,17 +53,27 @@ const longJson = JSON.stringify(
   2,
 )
 
+const renderCopy = () => (
+  <Button variant="ghost" size="icon-xs" aria-label="Copy to clipboard">
+    <Copy />
+  </Button>
+)
+
 /** The JSON view wraps long values and has a copy control; the app passes its own copy button */
 export const Json: Story = {
   args: {
     technical: { ...readyTechnical, json: longJson },
-    renderCopy: () => (
-      <Button variant="ghost" size="icon-xs" aria-label="Copy to clipboard">
-        <Copy />
-      </Button>
-    ),
+    renderCopy,
   },
   play: async () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'JSON' }))
+  },
+}
+
+/** Each hash shows in full with a copy control for the full value */
+export const Hashes: Story = {
+  args: { renderCopy },
+  play: async () => {
+    await userEvent.click(await screen.findByRole('tab', { name: 'Hashes' }))
   },
 }

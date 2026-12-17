@@ -18,7 +18,7 @@ import { useSpaceOffers } from '../../hooks/billing/useSpaceOffers'
 import type { PlanLockReason } from '../../hooks/useWorkspaceLock'
 import { ENTERPRISE_TIER } from '@safe-global/views/features/spaces/components/Plans/planCatalog'
 import { PlanPicker } from './PlanPicker'
-import { InfoTip } from './PlanStatusCard'
+import { InfoTip } from '@safe-global/views/features/spaces/components/Plans/InfoTip'
 import { buildPlanTiers } from './planTiers'
 import SelectAccountsStep from './SelectAccountsStep'
 import type { PlanPick } from '@safe-global/views/features/spaces/components/Plans/types'
@@ -68,9 +68,14 @@ export default function PlanChooserModal({
   const start = () => trackEvent(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, entry)
 
   const subscribe = (picked: PlanPick) => {
-    if (!picked.option.paymentLinkId) return
-    if (needsTrim(picked.option.seats)) setPick(picked)
-    else void checkout(picked.option.paymentLinkId)
+    if (!picked.option.paymentLinkId) {
+      return
+    }
+    if (needsTrim(picked.option.seats)) {
+      setPick(picked)
+    } else {
+      void checkout(picked.option.paymentLinkId)
+    }
   }
 
   return (

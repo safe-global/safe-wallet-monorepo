@@ -66,7 +66,9 @@ export const UpdatingResults: Story = {
     msw: {
       handlers: [
         http.get(SPACE_QUEUE_URL, async ({ request }) => {
-          if (new URL(request.url).searchParams.has('search')) await delay('infinite')
+          if (new URL(request.url).searchParams.has('search')) {
+            await delay('infinite')
+          }
           return HttpResponse.json(toQueuePage(QUEUE_SECTIONS))
         }),
         ...setup.handlers,
@@ -110,7 +112,7 @@ export const PrivateNoteOpen: Story = {
     const canvas = within(canvasElement)
     const [note] = await canvas.findAllByTestId('queue-note', {}, { timeout: 10000 })
     await userEvent.hover(note)
-    await within(document.body).findByText('Workspace note · off-chain', {}, { timeout: 3000 })
+    await within(document.body).findByText('Transaction note · off-chain', {}, { timeout: 3000 })
   },
 }
 

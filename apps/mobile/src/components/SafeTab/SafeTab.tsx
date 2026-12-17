@@ -1,9 +1,12 @@
-import React, { ReactElement, useMemo } from 'react'
-import { TabBarProps, Tabs } from 'react-native-collapsible-tab-view'
-import { safeTabItem } from './types'
+import type { ReactElement } from 'react'
+import type React from 'react'
+import { useMemo } from 'react'
+import type { TabBarProps } from 'react-native-collapsible-tab-view'
+import { Tabs } from 'react-native-collapsible-tab-view'
+import type { safeTabItem } from './types'
 import { SafeTabBar } from './SafeTabBar'
 import { Theme, useTheme } from 'tamagui'
-import { StyleProp, ViewStyle } from 'react-native'
+import type { StyleProp, ViewStyle } from 'react-native'
 import { View } from 'tamagui'
 
 interface SafeTabProps<T> {
@@ -54,7 +57,7 @@ function SafeTabInner<T extends object>({
 
 export function SafeTab<T extends object>(props: SafeTabProps<T>) {
   return (
-    <Theme name={'tab'}>
+    <Theme name="tab">
       <SafeTabInner {...props} />
     </Theme>
   )

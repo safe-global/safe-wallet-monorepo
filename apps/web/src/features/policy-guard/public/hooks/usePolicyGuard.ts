@@ -37,9 +37,15 @@ export const usePolicyGuard = (target?: PolicyGuardTarget): UsePolicyGuardResult
   const readError = guardSlots ? undefined : (guardSlotsQuery.error as Error | undefined)
 
   const state = useMemo((): PolicyGuardState | undefined => {
-    if (!safeLoaded) return
-    if (isUnsupported) return { status: 'unsupported' }
-    if (!guardSlots) return
+    if (!safeLoaded) {
+      return
+    }
+    if (isUnsupported) {
+      return { status: 'unsupported' }
+    }
+    if (!guardSlots) {
+      return
+    }
     return resolvePolicyGuardState({ ...guardSlots, chainId: safe.chainId })
   }, [safeLoaded, isUnsupported, guardSlots, safe.chainId])
 
@@ -52,7 +58,9 @@ export const usePolicyGuard = (target?: PolicyGuardTarget): UsePolicyGuardResult
   const { refetch: refetchGuardSlots, isUninitialized: isGuardSlotsUninitialized } = guardSlotsQuery
   const refetch = useCallback(() => {
     refetchSafe()
-    if (!isGuardSlotsUninitialized) refetchGuardSlots()
+    if (!isGuardSlotsUninitialized) {
+      refetchGuardSlots()
+    }
   }, [refetchSafe, isGuardSlotsUninitialized, refetchGuardSlots])
 
   return {

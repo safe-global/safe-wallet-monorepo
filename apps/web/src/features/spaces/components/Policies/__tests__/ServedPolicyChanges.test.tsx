@@ -4,7 +4,7 @@ import type {
   ActivePolicyDto,
   PendingDelayedGuardPoliciesDto,
   PendingTransactionDto,
-  PolicyConfigurationDto,
+  PendingPolicyConfigurationDto,
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -37,6 +37,7 @@ import {
   buildAllowlistWorkspace,
   delayedGuardRequest,
   erc20TransferConfiguration,
+  pendingConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -109,20 +110,23 @@ const liveAllowlist = (workspace: AllowlistWorkspace): ActivePolicyDto =>
 
 const guardExit = (workspace: AllowlistWorkspace): ActivePolicyDto => {
   const dto = mockGuardExitDto({ safe: safeOf(workspace) })
-  if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
+  if (dto.enforcement.via !== 'guard') {
+    throw new Error('expected a guard policy')
+  }
   return {
     ...dto,
     enforcement: { ...dto.enforcement, access: { ...dto.enforcement.access, target: workspace.safe.address.value } },
   }
 }
 
-const removalConfigurations = (workspace: AllowlistWorkspace): PolicyConfigurationDto[] => [
+const removalConfigurations = (workspace: AllowlistWorkspace): PendingPolicyConfigurationDto[] => [
   {
     target: workspace.safe.address.value,
     selector: SET_GUARD_SELECTOR,
     operation: 0,
     policy: fakerChecksummedAddress(),
     data: '0x',
+    tokenMetadata: null,
   },
 ]
 
@@ -173,7 +177,9 @@ const queuedSetup = (workspace: AllowlistWorkspace, transaction: PendingTransact
   status: 'ready' as const,
   safe: safeOf(workspace),
   guard: workspace.guardAddress,
-  configurations: [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])],
+  configurations: [
+    pendingConfiguration(erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])),
+  ],
   transaction,
 })
 
@@ -318,7 +324,9 @@ const openRowWithStatus = async ({ user }: ReturnType<typeof renderPage>, status
   const row = (await screen.findAllByTestId('table-row')).find((candidate) =>
     status.test(within(candidate).getByTestId('policy-cell-status').textContent ?? ''),
   )
-  if (!row) throw new Error(`No row with status ${status}`)
+  if (!row) {
+    throw new Error(`No row with status ${status}`)
+  }
   await user.click(within(row).getByTestId('policy-open-button'))
   return screen.findByRole('dialog')
 }

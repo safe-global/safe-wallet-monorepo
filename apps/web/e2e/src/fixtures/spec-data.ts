@@ -46,7 +46,9 @@ function guarded(spec: string, safes: Safes): Safes {
 
 async function prepare(spec: string): Promise<SpecData> {
   const entry = registry[spec]
-  if (!entry) throw new Error(`${spec} is not registered in e2e/environment/playwright-specs.mjs`)
+  if (!entry) {
+    throw new Error(`${spec} is not registered in e2e/environment/playwright-specs.mjs`)
+  }
   const { isolatedEnvironment } = await import('../../environment/isolated-environment.mjs')
   const { createOwners } = await import('../../environment/scenarios/safe.mjs')
   const { scenarios, scenarioSafes } = await import('../../environment/scenarios/index.mjs')
@@ -56,7 +58,9 @@ async function prepare(spec: string): Promise<SpecData> {
   // Sequential: the scenarios share Alice as the sender.
   for (const name of entry.scenarios ?? []) {
     const scenario: unknown = scenarios[name]
-    if (typeof scenario !== 'function') throw new Error(`${spec} names unknown scenario ${name}`)
+    if (typeof scenario !== 'function') {
+      throw new Error(`${spec} names unknown scenario ${name}`)
+    }
     const result = await (scenario as ScenarioFunction)(env, owners)
     Object.assign(safes, returnedSafes(name, result, scenarioSafes[name as keyof typeof scenarioSafes]))
   }
