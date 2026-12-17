@@ -32,7 +32,7 @@ const useSimulation = (): UseSimulationReturn => {
   const [simulation, setSimulation] = useState<TenderlySimulation | undefined>()
   const [simulationRequestStatus, setSimulationRequestStatus] = useState<FETCH_STATUS>(FETCH_STATUS.NOT_ASKED)
   const simulationLink = useMemo(() => getSimulationLink(simulation?.simulation.id || ''), [simulation])
-  const { safe, provider } = useNetwork()
+  const { sdk, safe, provider } = useNetwork()
   const [simulationSupported = false] = useAsync(() => isSimulationSupported(safe.chainId.toString()), [safe.chainId])
 
   const simulateTransaction = useCallback(async () => {
@@ -40,6 +40,10 @@ const useSimulation = (): UseSimulationReturn => {
 
     setSimulationRequestStatus(FETCH_STATUS.LOADING)
     try {
+      const { version, implementation } = await sdk.safe.getInfo()
+      if (!version) {
+        throw new Error(`Cannot simulate: the version of Safe ${safe.safeAddress} is unknown`)
+      }
       const safeNonce = await provider.getStorage(safe.safeAddress, `0x${'3'.padStart(64, '0')}`)
       const block = await provider.getBlock('latest')
       const blockGasLimit = block?.gasLimit?.toString() || '30000000'
@@ -47,6 +51,8 @@ const useSimulation = (): UseSimulationReturn => {
       const simulationPayload = getSimulationPayload({
         chainId: safe.chainId.toString(),
         safeAddress: safe.safeAddress,
+        safeVersion: version,
+        implementation,
         executionOwner: safe.owners[0],
         safeNonce,
         transactions: transactions.map((t) => t.raw),
@@ -60,7 +66,7 @@ const useSimulation = (): UseSimulationReturn => {
       console.error(error)
       setSimulationRequestStatus(FETCH_STATUS.ERROR)
     }
-  }, [safe, transactions, provider])
+  }, [sdk, safe, transactions, provider])
 
   return {
     simulateTransaction,

@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react'
 import type SafeAppsSDK from '@safe-global/safe-apps-sdk'
-import type { ChainInfo, SafeInfo } from '@safe-global/safe-apps-sdk'
+import type { ChainInfo, SafeInfo, SafeInfoExtended } from '@safe-global/safe-apps-sdk'
 
 export const SAFE_INFO: SafeInfo = {
   safeAddress: '0x4DD4cB2299E491E1B469245DB589ccB2B16d7bde',
@@ -8,6 +8,16 @@ export const SAFE_INFO: SafeInfo = {
   threshold: 1,
   owners: ['0xc6b82bA149CFA113f8f48d5E3b1F78e933e16DfD'],
   isReadOnly: false,
+}
+
+export const SAFE_INFO_EXTENDED: SafeInfoExtended = {
+  ...SAFE_INFO,
+  nonce: 0,
+  implementation: '0xfb1bffC9d739B8D520DaF37dF666da4C687191EA',
+  modules: null,
+  fallbackHandler: null,
+  guard: null,
+  version: '1.3.0+L2',
 }
 
 export const CHAIN_INFO: ChainInfo = {
@@ -42,6 +52,7 @@ const LATEST_BLOCK = {
 export const fakeSdk = {
   safe: {
     getChainInfo: jest.fn(async () => CHAIN_INFO),
+    getInfo: jest.fn(async () => SAFE_INFO_EXTENDED),
     requestAddressBook: jest.fn(async () => []),
   },
   txs: {

@@ -131,6 +131,8 @@ const getPreValidatedSignature = (address: string): string => {
 
 type SimulationTxParams = {
   safeAddress: string
+  safeVersion: string
+  implementation: string
   safeNonce: string
   executionOwner: string
   transactions: BaseTransaction[]
@@ -158,7 +160,11 @@ const getSingleTransactionExecutionData = (tx: SimulationTxParams): string => {
 
 const getMultiSendExecutionData = (tx: SimulationTxParams): string => {
   const safeTransactionData = encodeMultiSendCall(tx.transactions)
-  const multiSendAddress = getMultiSendCallOnlyAddress(tx.chainId)
+  const multiSendAddress = getMultiSendCallOnlyAddress({
+    chainId: tx.chainId,
+    safeVersion: tx.safeVersion,
+    implementation: tx.implementation,
+  })
   const safeTransaction = buildSafeTransaction({
     to: multiSendAddress,
     value: '0',
