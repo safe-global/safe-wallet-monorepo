@@ -158,7 +158,7 @@ exports[`./SafeShield.stories BridgeDifferentSetup 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -536,7 +536,7 @@ exports[`./SafeShield.stories BridgeIncompatibleSafe 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -914,7 +914,7 @@ exports[`./SafeShield.stories BridgeMissingOwnership 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -1292,7 +1292,7 @@ exports[`./SafeShield.stories BridgeUnsupportedNetwork 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -1670,7 +1670,7 @@ exports[`./SafeShield.stories ChecksPassed 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -2115,7 +2115,7 @@ exports[`./SafeShield.stories FailedThreatAnalysis 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -2493,7 +2493,7 @@ exports[`./SafeShield.stories FreePlan 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <button
@@ -2509,7 +2509,7 @@ exports[`./SafeShield.stories FreePlan 1`] = `
                       type="button"
                     >
                       <span
-                        class="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,var(--color-static-primary))] pl-1.5 transition-colors group-hover/pro:bg-mint group-data-[popup-open]/pro:bg-mint [&_rect]:fill-transparent"
+                        class="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,var(--color-static-primary))] pl-1.5 transition-colors group-hover/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,var(--color-static-primary))] group-data-[popup-open]/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,var(--color-static-primary))] [&_rect]:fill-transparent"
                       >
                         <svg
                           aria-hidden="true"
@@ -2735,7 +2735,7 @@ exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -3008,7 +3008,7 @@ exports[`./SafeShield.stories HypernativeGuardActive 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -3498,7 +3498,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -3726,7 +3726,7 @@ exports[`./SafeShield.stories HypernativeNotLoggedIn 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -4396,7 +4396,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -4790,7 +4790,7 @@ exports[`./SafeShield.stories MastercopyChange 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -5168,7 +5168,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -5526,7 +5526,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -5904,7 +5904,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -6970,7 +6970,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -7462,7 +7462,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -8086,7 +8086,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -8464,7 +8464,7 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -8863,7 +8863,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -9262,7 +9262,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -9683,7 +9683,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -10061,7 +10061,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -10439,7 +10439,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span
@@ -10664,7 +10664,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                   data-testid="pro-checks-section"
                 >
                   <div
-                    class="flex min-h-11 items-center rounded-t-md bg-muted p-2"
+                    class="flex min-h-11 items-center rounded-t-md bg-muted p-1.5"
                     data-testid="pro-checks-row"
                   >
                     <span

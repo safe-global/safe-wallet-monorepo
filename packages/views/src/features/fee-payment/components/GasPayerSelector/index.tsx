@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { ChevronDown, Lock } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Alert, AlertDescription, AlertSeverityIcon } from '@safe-global/views/components/ui/alert'
 import {
   DropdownMenu,
@@ -122,17 +122,10 @@ const PayerChoice = ({
 const LOCKED_PILL_CLASS = cn(css.paymentSourceSelector, css.gasTokenSelectorLocked, css.payerPill)
 
 const LockedPill = ({ children, tooltip }: { children: ReactNode; tooltip?: string }): ReactElement => {
-  const content = (
-    <>
-      {children}
-      <Lock className={css.lockIcon} />
-    </>
-  )
-
   if (!tooltip) {
     return (
       <div className={LOCKED_PILL_CLASS} style={{ width: 'auto' }} data-testid="fee-payer-locked">
-        {content}
+        {children}
       </div>
     )
   }
@@ -142,7 +135,7 @@ const LockedPill = ({ children, tooltip }: { children: ReactNode; tooltip?: stri
       <TooltipTrigger
         render={<div className={LOCKED_PILL_CLASS} style={{ width: 'auto' }} data-testid="fee-payer-locked" />}
       >
-        {content}
+        {children}
       </TooltipTrigger>
       <TooltipContent side="top">{tooltip}</TooltipContent>
     </Tooltip>

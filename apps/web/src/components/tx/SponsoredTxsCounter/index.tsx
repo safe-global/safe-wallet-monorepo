@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
-import { Info } from 'lucide-react'
-import ProTag from '@safe-global/views/components/common/ProTag'
+import NextLink from 'next/link'
+import { ArrowRight, Info } from 'lucide-react'
+import { Button } from '@safe-global/views/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { AppRoutes } from '@/config/routes'
@@ -12,9 +13,9 @@ import {
   UpgradeFeature,
   UpgradeLocation,
 } from '@/services/analytics/mixpanel-events'
+import Track from '@/components/common/Track'
 import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
-import { trackPlanSelectionStarted } from '@/features/spaces/public/services/planSelection'
 
 const PROMPT = {
   [MixpanelEventParams.FEATURE]: UpgradeFeature.SPONSORED_TX,
@@ -51,7 +52,7 @@ const SponsoredTxsCounter = ({
   resetsAt: string | null
   /** Counts a plan's allowance per cycle instead of the free daily limit. */
   isSubscription: boolean
-  /** Shows the Pro chip instead of the PRO tag with its offer; null (plan unknown, or Pro does not apply as in Safe creation) shows neither. */
+  /** Shows the Pro chip instead of the upgrade button; null (plan unknown, or Pro does not apply as in Safe creation) shows neither. */
   isPro: boolean | null
 }): ReactElement => {
   const resets = formatResetsAt(resetsAt)
@@ -103,15 +104,24 @@ const SponsoredTxsCounter = ({
           <ProChip className="size-full" />
         </span>
       ) : (
-        <ProTag
-          href={AppRoutes.welcome.spaces}
-          onUpgradeClick={() =>
-            trackPlanSelectionStarted({
-              [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
-              ...PROMPT,
-            })
-          }
-        />
+        <Track
+          {...SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED}
+          mixpanelParams={{ [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT, ...PROMPT }}
+          className="shrink-0"
+        >
+          <Button
+            variant="outline"
+            size="xs"
+            render={<NextLink href={AppRoutes.welcome.spaces} />}
+            data-testid="sponsored-txs-upgrade"
+          >
+            Upgrade to
+            <span className="block h-4 w-6" aria-label="Safe Pro">
+              <ProChip className="size-full" />
+            </span>
+            <ArrowRight data-icon="inline-end" className="text-badge-dot-success" />
+          </Button>
+        </Track>
       )}
     </div>
   )

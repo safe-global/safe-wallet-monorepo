@@ -21,7 +21,7 @@ export const ProChecksRow = ({ hasProFeatures }: { hasProFeatures: boolean }): R
   useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, PROMPT, !hasProFeatures)
 
   return (
-    <div className="flex min-h-11 items-center rounded-t-md bg-muted p-2" data-testid="pro-checks-row">
+    <div className="flex min-h-11 items-center rounded-t-md bg-muted p-1.5" data-testid="pro-checks-row">
       {hasProFeatures ? (
         <span className="block h-5 w-8" aria-label="Safe Pro">
           <ProChip className="size-full" />

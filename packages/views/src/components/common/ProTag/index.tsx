@@ -23,7 +23,7 @@ const ProTag = ({ href, onUpgradeClick }: ProTagProps): ReactElement => (
       className="group/pro inline-flex shrink-0 cursor-pointer rounded-[5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {/* Static colours: the chip's letters are dark in both themes */}
-      <span className="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,var(--color-static-primary))] pl-1.5 transition-colors group-hover/pro:bg-mint group-data-[popup-open]/pro:bg-mint [&_rect]:fill-transparent">
+      <span className="inline-flex h-5 items-center rounded-[5px] bg-[color-mix(in_srgb,var(--color-static-main)_17%,var(--color-static-primary))] pl-1.5 transition-colors group-hover/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,var(--color-static-primary))] group-data-[popup-open]/pro:bg-[color-mix(in_srgb,var(--color-static-text-brand)_50%,var(--color-static-primary))] [&_rect]:fill-transparent">
         <LockKeyhole aria-hidden className="size-3 text-[var(--color-static-light)]" />
         <ProChip aria-hidden className="-ml-0.5 h-5 w-[30px]" />
       </span>

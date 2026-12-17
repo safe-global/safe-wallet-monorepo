@@ -146,7 +146,7 @@ describe('ExecutionMethodSelector', () => {
       expect(screen.queryByTestId('remaining-relays')).not.toBeInTheDocument()
     })
 
-    it('shows the free allowance with the PRO tag under SAFE_PRO, whichever method is picked', () => {
+    it('shows the free allowance with the upgrade nudge under SAFE_PRO, whichever method is picked', () => {
       mockUseIsSafeProEnabled.mockReturnValue(true)
       renderSelector(daily(), { executionMethod: ExecutionMethod.WALLET })
 
@@ -157,7 +157,7 @@ describe('ExecutionMethodSelector', () => {
         isSubscription: false,
         isPro: false,
       })
-      expect(screen.getByTestId('pro-tag')).toBeInTheDocument()
+      expect(screen.getByTestId('sponsored-txs-upgrade')).toBeInTheDocument()
       expect(screen.queryByTestId('balance-info')).not.toBeInTheDocument()
       expect(getRadio('relay-execution-method')).not.toHaveAttribute('data-disabled')
     })
@@ -176,17 +176,17 @@ describe('ExecutionMethodSelector', () => {
       })
       expect(screen.getByTestId('sponsored-txs-left')).toHaveTextContent('5 sponsored transactions left today')
       expect(screen.queryByText(/left this month/)).not.toBeInTheDocument()
-      expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('sponsored-txs-upgrade')).not.toBeInTheDocument()
       expect(screen.getByRole('img', { name: 'Safe Pro' })).toBeInTheDocument()
     })
 
-    it('keeps the daily counter without the PRO tag while the plan loads under SAFE_PRO', () => {
+    it('keeps the daily counter without the upgrade nudge while the plan loads under SAFE_PRO', () => {
       mockUseIsSafeProEnabled.mockReturnValue(true)
       renderSelector(daily(null))
 
       expect(getProps('sponsored-txs-counter-props')).toMatchObject({ isSubscription: false, isPro: null })
       expect(screen.getByTestId('sponsored-txs-left')).toHaveTextContent('5 sponsored transactions left today')
-      expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('sponsored-txs-upgrade')).not.toBeInTheDocument()
       expect(screen.queryByRole('img', { name: 'Safe Pro' })).not.toBeInTheDocument()
     })
   })
