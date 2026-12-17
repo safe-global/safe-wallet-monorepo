@@ -1,8 +1,5 @@
 import { _isL2 } from '@safe-global/utils/services/contracts/deployments'
-import {
-  isCanonicalDeployment,
-  getCanonicalMultiSendCallOnlyAddress,
-} from '@safe-global/utils/services/contracts/deploymentAddresses'
+import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deploymentAddresses'
 import { getAndValidateSafeSDK, getSafeProvider } from '@/services/tx/tx-sender/sdk'
 import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import {
@@ -88,6 +85,7 @@ export const getReadOnlyMultiSendCallOnlyContract = async (
   safeVersion: SafeState['version'],
   chainId?: string,
   implementationAddress?: string,
+  isZkChain?: boolean,
   scope?: TxSenderScope,
 ) => {
   const safeSDK = getAndValidateSafeSDK(scope)
@@ -96,18 +94,17 @@ export const getReadOnlyMultiSendCallOnlyContract = async (
   // For unsupported mastercopies, use the SDK version if available
   const version = safeVersion ?? safeSDK.getContractVersion()
 
-  // On zkSync, if the Safe uses a canonical (EVM bytecode) mastercopy,
-  // we must use canonical auxiliary contracts because EVM contracts
-  // cannot delegatecall to EraVM contracts.
-  let customContractAddress: string | undefined
-  if (chainId && implementationAddress && isCanonicalDeployment(implementationAddress, chainId, version)) {
-    customContractAddress = getCanonicalMultiSendCallOnlyAddress(version)
-  }
+  // The same resolver as initSafeSDK and Transaction Builder. Without an address from it,
+  // protocol-kit selects its default for the version.
+  const multiSendCallOnlyAddress =
+    chainId && implementationAddress
+      ? resolveMultiSendCallOnlyAddress({ chainId, version, implementation: implementationAddress, isZkChain })
+      : undefined
 
   return getMultiSendCallOnlyContract({
     safeProvider,
     safeVersion: _getValidatedGetContractProps(version).safeVersion,
-    customContracts: customContractAddress ? { multiSendCallOnlyAddress: customContractAddress } : undefined,
+    customContracts: multiSendCallOnlyAddress ? { multiSendCallOnlyAddress } : undefined,
   })
 }
 

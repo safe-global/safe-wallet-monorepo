@@ -50,12 +50,18 @@ const getChildSafeTxHash = (data: string, childTx: NestedTxEnvelope | undefined)
   return undefined
 }
 
+export type NestedWalletOptions = {
+  chosenNonce: ChosenParentSafeNonce
+  // The zk flag of the parent Safe's chain, which the Safe SDK needs to pick its MultiSendCallOnly
+  isZkChain: boolean | undefined
+}
+
 export const getNestedWallet = (
   actualWallet: ConnectedWallet,
   safeInfo: SafeState,
   web3ReadOnly: JsonRpcProvider,
   router: NextRouter,
-  chosenNonce: ChosenParentSafeNonce,
+  { chosenNonce, isZkChain }: NestedWalletOptions,
 ): NestedWallet => {
   let requestId = 0
   const nestedSafeSdk: WalletSDK = {
@@ -85,6 +91,7 @@ export const getNestedWallet = (
         version: safeInfo.version,
         implementationVersionState: safeInfo.implementationVersionState,
         implementation: safeInfo.implementation.value,
+        isZkChain,
       })
 
       const connectedSDK = await safeCoreSDK?.connect({ provider: actualWallet.provider })

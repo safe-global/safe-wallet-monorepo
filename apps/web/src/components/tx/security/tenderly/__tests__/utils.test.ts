@@ -391,6 +391,7 @@ describe('simulation utils', () => {
         '1.3.0',
         '11155111',
         undefined,
+        undefined,
         scope,
       )
     })

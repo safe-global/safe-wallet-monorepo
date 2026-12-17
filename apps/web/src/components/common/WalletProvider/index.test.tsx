@@ -276,7 +276,7 @@ describe('WalletProvider', () => {
       act(() => result.current?.setSignerAddress(nestedSafeAddress))
       await waitFor(() => expect(result.current?.signer?.isSafe).toBe(true))
       const signer = result.current?.signer
-      const chosenNonce = getNestedWalletSpy.mock.lastCall?.[4]
+      const chosenNonce = getNestedWalletSpy.mock.lastCall?.[4].chosenNonce
 
       expect(chosenNonce?.get()).toBeUndefined()
       act(() => result.current?.setParentSafeNonce(7))
@@ -342,7 +342,7 @@ describe('WalletProvider', () => {
       rerender()
 
       expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-      expect(getNestedWalletSpy.mock.lastCall?.[4].get()).toBe(QUEUED_NONCE)
+      expect(getNestedWalletSpy.mock.lastCall?.[4].chosenNonce.get()).toBe(QUEUED_NONCE)
     })
 
     it('prefers the selected nested Safe over a connected wallet that is itself a Safe', async () => {

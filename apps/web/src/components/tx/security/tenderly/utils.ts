@@ -70,6 +70,8 @@ export const _getMultiSendCallOnlyPayload = async (
     params.safe.version,
     params.safe.chainId,
     params.safe.implementation?.value,
+    // The simulation params carry no chain config; no web flow simulates a MultiSend batch here
+    undefined,
     scope,
   )
 

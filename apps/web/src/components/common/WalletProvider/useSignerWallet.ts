@@ -5,6 +5,7 @@ import { useSafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATE
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { type ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import { getNestedWallet, type ChosenParentSafeNonce } from '@/utils/nested-safe-wallet'
+import { useChain } from '@/hooks/useChains'
 import type { SignerWallet } from './WalletContext'
 
 type SignerWalletInput = {
@@ -26,6 +27,7 @@ export const useSignerWallet = ({
   chosenNonce,
 }: SignerWalletInput): SignerWallet | ConnectedWallet | null => {
   const router = useRouter()
+  const isZkChain = useChain(chainId || '')?.zk
   const { get: getParentSafeNonce, clear: clearParentSafeNonce } = chosenNonce
 
   const { currentData: nestedSafeInfo } = useSafesGetSafeV1Query(
@@ -46,13 +48,22 @@ export const useSignerWallet = ({
   return useMemo(() => {
     if (wallet && nestedSafeInfo && web3ReadOnly) {
       return getNestedWallet(wallet, nestedSafeInfo, web3ReadOnly, router, {
-        get: getParentSafeNonce,
-        clear: clearParentSafeNonce,
+        chosenNonce: { get: getParentSafeNonce, clear: clearParentSafeNonce },
+        isZkChain,
       })
     }
     if (wallet && connectedSafeInfo) {
       return { ...wallet, isConnectedSafe: true as const, threshold: connectedSafeInfo.threshold }
     }
     return wallet
-  }, [wallet, nestedSafeInfo, connectedSafeInfo, web3ReadOnly, router, getParentSafeNonce, clearParentSafeNonce])
+  }, [
+    wallet,
+    nestedSafeInfo,
+    connectedSafeInfo,
+    web3ReadOnly,
+    router,
+    getParentSafeNonce,
+    clearParentSafeNonce,
+    isZkChain,
+  ])
 }

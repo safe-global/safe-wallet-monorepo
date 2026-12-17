@@ -90,8 +90,11 @@ describe('getNestedWallet send', () => {
     }
   }
 
-  const sendTransaction = async (data: string, chosenNonce = chosenNonceOf()) => {
-    const nestedWallet = getNestedWallet(actualWallet, safeInfo, {} as JsonRpcProvider, {} as NextRouter, chosenNonce)
+  const sendTransaction = async (data: string, chosenNonce = chosenNonceOf(), isZkChain = false) => {
+    const nestedWallet = getNestedWallet(actualWallet, safeInfo, {} as JsonRpcProvider, {} as NextRouter, {
+      chosenNonce,
+      isZkChain,
+    })
     return nestedWallet.provider?.request({
       method: 'eth_sendTransaction',
       params: [{ from: PARENT_SAFE, to: CHILD_SAFE, value: '0x0', data }],
@@ -109,6 +112,12 @@ describe('getNestedWallet send', () => {
     jest.spyOn(wallets, 'isSmartContractWallet').mockResolvedValue(true)
     jest.spyOn(txSenderSdk, 'tryOffChainTxSigning').mockResolvedValue({} as SafeTransaction)
     jest.spyOn(transactions, 'getNonces').mockResolvedValue({ currentNonce: 51, recommendedNonce: 51 })
+  })
+
+  it('builds the Safe SDK with the zk flag of the chain', async () => {
+    await sendTransaction('0xdeadbeef', chosenNonceOf(), true)
+
+    expect(safeCoreSDK.initSafeSDK).toHaveBeenCalledWith(expect.objectContaining({ isZkChain: true }))
   })
 
   it('queues the nested Safe tx after its pending txs instead of reusing the on-chain nonce', async () => {
@@ -487,7 +496,7 @@ describe('getNestedWallet send', () => {
       { ...safeInfo, threshold: 1 },
       {} as JsonRpcProvider,
       {} as NextRouter,
-      chosenNonceOf(),
+      { chosenNonce: chosenNonceOf(), isZkChain: false },
     )
     const result = await nestedWallet.provider?.request({
       method: 'eth_sendTransaction',
