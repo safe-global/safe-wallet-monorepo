@@ -12,7 +12,6 @@ import {
   hasCanonicalDeployment,
   hasMatchingDeployment,
   identifyOfficialFallbackHandler,
-  isOfficialMasterCopy,
   getCanonicalMultiSendAddress,
   resolveChainAgnosticContractAddresses,
 } from '../../contracts/deployments'
@@ -22,6 +21,7 @@ import {
   isCanonicalDeployment,
   isChainAgnosticVersion,
   isEraVmChain,
+  isOfficialMasterCopy,
   getCanonicalMultiSendCallOnlyAddress,
   resolveMultiSendCallOnlyAddress,
 } from '../../contracts/deploymentAddresses'
@@ -800,6 +800,20 @@ describe('deployments utils', () => {
         }),
       ).toBeUndefined()
     })
+
+    it.each([ZKSYNC_ERA_CHAIN_ID, '232'])(
+      'returns undefined for an unknown master copy below 1.4.1 on the EraVM chain %s',
+      (chainId) => {
+        expect(
+          resolveMultiSendCallOnlyAddress({
+            chainId,
+            version: '1.3.0+L2',
+            implementation: '0x000000000000000000000000000000000000dEaD',
+            isZkChain: true,
+          }),
+        ).toBeUndefined()
+      },
+    )
 
     it('returns undefined without a version', () => {
       expect(

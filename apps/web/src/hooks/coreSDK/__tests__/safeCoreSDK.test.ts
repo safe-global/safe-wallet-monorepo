@@ -419,6 +419,15 @@ describe('safeCoreSDK', () => {
             multiSendCallOnly('1.3.0').canonical!.address,
           )
         })
+
+        it('keeps the canonical MultiSendCallOnly on an EraVM chain without the zk flag', async () => {
+          const LENS = '232'
+          await initWithCustomMasterCopy(LENS)
+
+          expect(await getSdkMultiSendCallOnlyAddress(LENS, '1.3.0')).toBe(
+            multiSendCallOnly('1.3.0').canonical!.address,
+          )
+        })
       })
     })
 

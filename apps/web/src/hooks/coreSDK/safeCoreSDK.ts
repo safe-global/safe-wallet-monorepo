@@ -147,7 +147,8 @@ export const initSafeSDK = async ({
 
   // One resolver picks the MultiSendCallOnly for every Safe, and Transaction Builder simulates
   // batches with it. It finds no address for a Safe below 1.4.1 on a chain that safe-deployments
-  // does not list; the address chosen above (or protocol-kit's default) stays then.
+  // does not list, or with an unknown master copy on an EraVM chain; the address chosen above
+  // (or protocol-kit's default) stays then.
   const multiSendCallOnlyAddress = resolveMultiSendCallOnlyAddress({
     chainId,
     version: safeVersion,

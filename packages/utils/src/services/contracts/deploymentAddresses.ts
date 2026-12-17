@@ -197,8 +197,68 @@ export const getDeploymentTypeForMasterCopy = (
   return defaults
 }
 
+/**
+ * Checks whether an implementation address is an official Safe singleton for the
+ * given version. Matches against BOTH the L1 and L2 singleton tables and ALL
+ * deployment variants (canonical, eip155, zksync). Official singletons live at
+ * deterministic addresses, so this is chain-agnostic and needs no RPC.
+ */
+export const isOfficialMasterCopy = (implementation: string | undefined, version: string): boolean => {
+  if (!implementation) {
+    return false
+  }
+
+  const [clean] = version.split('+')
+  const singletonTables = [
+    getSafeSingletonDeployments({ version: clean }),
+    getSafeL2SingletonDeployments({ version: clean }),
+  ]
+
+  return singletonTables.some((deployment) => {
+    if (!deployment) {
+      return false
+    }
+    return Object.values(deployment.deployments).some((variant) => sameAddress(variant?.address, implementation))
+  })
+}
+
 /** protocol-kit pairs every Safe below 1.4.1 (1.0.0 up to 1.3.0) with MultiSendCallOnly 1.3.0. */
 const LEGACY_MULTI_SEND_CALL_ONLY_VERSION = '1.3.0'
+
+const resolveChainAgnosticMultiSendCallOnly = (
+  chainId: string,
+  version: string,
+  implementation: string,
+  isZkChain: boolean,
+): string | undefined => {
+  const [cleanVersion] = version.split('+')
+  const { deploymentType } = getDeploymentTypeForMasterCopy(implementation, cleanVersion, {
+    deploymentType: isZkChain ? 'zksync' : 'canonical',
+    isL1: false,
+  })
+  return getChainAgnosticAddress(getMultiSendCallOnlyDeployments({ version: cleanVersion }), chainId, deploymentType)
+}
+
+const resolveLegacyMultiSendCallOnly = (
+  chainId: string,
+  version: string,
+  implementation: string,
+): string | undefined => {
+  if (isCanonicalDeployment(implementation, chainId, version)) {
+    return getCanonicalMultiSendCallOnlyAddress(version)
+  }
+
+  if (isEraVmChain(chainId, version) && !isOfficialMasterCopy(implementation, version)) {
+    return undefined
+  }
+
+  const deployment = getMultiSendCallOnlyDeployments({
+    version: LEGACY_MULTI_SEND_CALL_ONLY_VERSION,
+    network: chainId,
+    released: true,
+  })
+  return toNetworkAddressList(deployment?.networkAddresses[chainId] ?? [])[0]
+}
 
 export type MultiSendCallOnlyTarget = {
   chainId: string
@@ -214,10 +274,14 @@ export type MultiSendCallOnlyTarget = {
  * - Safe >= 1.4.1: the address of the master copy's deployment type, on any chain. `isZkChain`
  *   decides the type only when the master copy is unknown.
  * - Safe < 1.4.1 with a canonical master copy on an EraVM chain: the canonical address.
+ * - Safe < 1.4.1 with an unknown master copy on an EraVM chain: undefined. The master copy can
+ *   only delegatecall a MultiSendCallOnly of its own bytecode type (EVM or EraVM), which is
+ *   not known here.
  * - Other Safe < 1.4.1: the first address that safe-deployments lists for the chain, which is the
  *   one protocol-kit selects by default.
  *
- * @returns the address, or undefined when the version is unknown or the chain is not listed
+ * @returns the address, or undefined when the version is unknown, the chain is not listed, or the
+ *   bytecode type of the master copy is not known
  */
 export const resolveMultiSendCallOnlyAddress = ({
   chainId,
@@ -227,23 +291,7 @@ export const resolveMultiSendCallOnlyAddress = ({
 }: MultiSendCallOnlyTarget): string | undefined => {
   if (!version) return undefined
 
-  if (isChainAgnosticVersion(version)) {
-    const [cleanVersion] = version.split('+')
-    const { deploymentType } = getDeploymentTypeForMasterCopy(implementation, cleanVersion, {
-      deploymentType: isZkChain ? 'zksync' : 'canonical',
-      isL1: false,
-    })
-    return getChainAgnosticAddress(getMultiSendCallOnlyDeployments({ version: cleanVersion }), chainId, deploymentType)
-  }
-
-  if (isCanonicalDeployment(implementation, chainId, version)) {
-    return getCanonicalMultiSendCallOnlyAddress(version)
-  }
-
-  const deployment = getMultiSendCallOnlyDeployments({
-    version: LEGACY_MULTI_SEND_CALL_ONLY_VERSION,
-    network: chainId,
-    released: true,
-  })
-  return toNetworkAddressList(deployment?.networkAddresses[chainId] ?? [])[0]
+  return isChainAgnosticVersion(version)
+    ? resolveChainAgnosticMultiSendCallOnly(chainId, version, implementation, isZkChain)
+    : resolveLegacyMultiSendCallOnly(chainId, version, implementation)
 }
