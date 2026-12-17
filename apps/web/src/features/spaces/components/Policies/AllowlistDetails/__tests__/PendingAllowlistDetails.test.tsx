@@ -137,23 +137,38 @@ describe('PendingAllowlistDetails', () => {
     expect(flow.props.requestedConfigurations).toBeUndefined()
   })
 
-  it.each(['update', 'remove'] as const)(
-    'should let a signer reject a queued %s apply that expires while the drawer is open',
-    async (operation) => {
-      const apply = mockPendingAllowlist({
+  describe.each(['update', 'remove'] as const)('with a queued %s apply that expires in ten seconds', (operation) => {
+    const applyAboutToExpire = () =>
+      mockPendingAllowlist({
         operation,
         step: 'apply',
         expiresAt: Math.floor(Date.now() / 1_000) + 10,
         proposer: MOCK_ADDRESSES.alice,
       })
-      const { user, setTxFlow } = renderDetails(false, apply)
+
+    it('should offer its review and no reject, while it has not expired', () => {
+      renderDetails(false, applyAboutToExpire())
+
       expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
       expect(screen.queryByRole('button', { name: 'Reject transaction' })).not.toBeInTheDocument()
+    })
+
+    it('should offer its reject in place of its review, once it expires while the drawer is open', async () => {
+      renderDetails(false, applyAboutToExpire())
 
       await advanceClock(POLICIES_CLOCK_TICK_MS)
+
+      expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: 'Review transaction' })).not.toBeInTheDocument()
+    })
+
+    it('should open the reject flow of the Safe for it, when a signer rejects it after it expired', async () => {
+      const apply = applyAboutToExpire()
+      const { user, setTxFlow } = renderDetails(false, apply)
+      await advanceClock(POLICIES_CLOCK_TICK_MS)
+
       await user.click(screen.getByRole('button', { name: 'Reject transaction' }))
 
-      expect(screen.queryByRole('button', { name: 'Review transaction' })).not.toBeInTheDocument()
       const scope = setTxFlow.mock.calls[0][0] as ReactElement<{ initial: unknown; children: ReactElement }>
       expect(scope.props.initial).toEqual({ chainId: apply.safe.chainId, safeAddress: apply.safe.address })
       expect(scope.props.children.type).toBe(ReplaceTxFlow)
@@ -162,8 +177,8 @@ describe('PendingAllowlistDetails', () => {
         safeTxHash: apply.safeTxHash,
         proposer: apply.proposer,
       })
-    },
-  )
+    })
+  })
 
   it('should offer no rejection for an expired apply that has left the queue', () => {
     const apply = mockPendingAllowlist({
