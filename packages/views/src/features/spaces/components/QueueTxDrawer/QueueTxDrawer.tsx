@@ -27,7 +27,18 @@ type QueueTxDrawerSlots = {
   typeIcon?: ReactNode
   primary?: ReactNode
   menu?: ReactNode
+  /** The Workspace's Transaction note, shown in Notes above the public note */
+  transactionNote?: TransactionNoteSlot
 }
+
+type TransactionNoteSlot = {
+  content: ReactNode
+  /** Free plans can't read it, so it shouldn't push Summary down */
+  hidden: boolean
+}
+
+const hasReadableNote = (note: QueueTxDrawerModel['note'], transactionNote?: TransactionNoteSlot): boolean =>
+  Boolean(note) || transactionNote?.hidden === false
 
 export type QueueTxDrawerContentProps = {
   model: QueueTxDrawerModel
@@ -119,6 +130,8 @@ export const QueueTxDrawerContent = ({
     onClick: onToggleSections,
     shortcut: 'E',
   }
+  const notes = <NoteSection note={model.note} transactionNote={slots.transactionNote?.content} sections={sections} />
+  const notesFirst = hasReadableNote(model.note, slots.transactionNote)
   return (
     <>
       <DrawerHeader
@@ -156,7 +169,7 @@ export const QueueTxDrawerContent = ({
             />
           )}
           <StatusAlerts alerts={model.alerts} />
-          <NoteSection note={model.note} sections={sections} />
+          {notesFirst && notes}
           <SummarySection
             summary={model.summary}
             conflicts={model.conflicts}
@@ -164,6 +177,7 @@ export const QueueTxDrawerContent = ({
             sections={sections}
             renderParty={renderParty}
           />
+          {!notesFirst && notes}
           <SecuritySection
             security={slots.security}
             issues={model.issues}

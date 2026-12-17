@@ -176,6 +176,7 @@ export enum UpgradeLocation {
   TX_FLOW_NOTE = 'tx_flow_note',
   TX_DETAILS_NOTE = 'tx_details_note',
   WORKSPACE_QUEUE_NOTE = 'workspace_queue_note',
+  QUEUE_DRAWER_NOTE = 'queue_drawer_note',
 }
 
 /** Where a plan can be chosen or compared. */

@@ -1,7 +1,8 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Button } from '@safe-global/views/components/ui/button'
 import RowActionsMenuView from '@safe-global/views/features/spaces/components/SpaceQueue/RowActionsMenuView'
+import NoteBlockView from '@safe-global/views/features/tx-notes/components/NoteBlock'
 import PartyIdentity from './components/PartyIdentity/PartyIdentity'
 import PartyInline from './components/PartyInline/PartyInline'
 import type { RenderParty } from './components/RowValue/RowValue'
@@ -185,7 +186,7 @@ export const conflictsModel: QueueTxDrawerModel = {
     sameNonce: [{ id: 'other', nonce: 42, label: 'Reject #42', signatures: '0 of 2 signed', onOpen: noop }],
   },
   issues: [],
-  note: { text: 'Monthly payroll for the design contractors.', author: 'Alice', date: 'Nov 30, 2026' },
+  note: { text: 'Monthly payroll for the design contractors.', author: 'Alice' },
 }
 
 const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) => ({
@@ -238,3 +239,27 @@ export const loadingModel: QueueTxDrawerModel = {
 }
 
 export const EXPANDED_SECTIONS: SectionsState = { mode: 'expanded', version: 0 }
+
+const NOTE_NOW = Date.UTC(2026, 10, 30, 9, 40)
+
+/** The Workspace's Transaction note as the app renders it in the drawer */
+export const storyTransactionNoteContent = (variant: 'workspace' | 'deletable' | 'hidden'): ReactNode =>
+  variant === 'hidden' ? (
+    <NoteBlockView variant="hidden" upgradeHref="#plans" now={NOTE_NOW} />
+  ) : (
+    <NoteBlockView
+      variant="workspace"
+      text="Paying the contractors early this month, they asked before the holidays."
+      author={variant === 'deletable' ? 'You' : 'Bob'}
+      createdAt={NOTE_NOW - 4 * 60 * 1000}
+      deleteUntil={variant === 'deletable' ? NOTE_NOW + 6 * 60 * 1000 : undefined}
+      onDelete={variant === 'deletable' ? () => undefined : undefined}
+      now={NOTE_NOW}
+    />
+  )
+
+/** The drawer slot for the Transaction note */
+export const storyTransactionNote = (variant: 'workspace' | 'deletable' | 'hidden') => ({
+  content: storyTransactionNoteContent(variant),
+  hidden: variant === 'hidden',
+})

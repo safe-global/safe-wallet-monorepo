@@ -78,7 +78,8 @@ export type QueueTxSecurity = {
   verdict: QueueTxSecurityVerdict
 }
 
-export type QueueTxNote = { text: string; author?: string; date?: string }
+/** The public note stored with the transaction */
+export type QueueTxNote = { text: string; author?: string }
 
 /** `hex` renders through the app's hex data view, with show more and copy */
 export type QueueTxDataField = { label: string; value: string; mono?: boolean; hex?: boolean }

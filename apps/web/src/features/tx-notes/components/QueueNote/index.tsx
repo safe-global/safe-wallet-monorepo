@@ -9,6 +9,8 @@ import { trackNotesUpgradeClick } from '../../services/noteTracking'
 type QueueNoteProps = {
   /** The note CGW returns with the queue item */
   note: WorkspaceNoteDto | null | undefined
+  /** The public note stored with the transaction */
+  publicNote?: string | null
   spaceId: string | null
   nonce?: number
   /** The transaction's page, where the note is shown in full */
@@ -17,9 +19,30 @@ type QueueNoteProps = {
   showText?: boolean
 }
 
-/** A transaction's Workspace note in the Workspace queue: an icon in the Note column, the note in its tooltip */
-const QueueNote = ({ note, spaceId, nonce, href, showText = false }: QueueNoteProps): ReactElement | null => {
-  if (!note) return null
+/** A transaction's notes in the Workspace queue: an icon in the Note column, the notes in its tooltip */
+const QueueNote = ({
+  note,
+  publicNote,
+  spaceId,
+  nonce,
+  href,
+  showText = false,
+}: QueueNoteProps): ReactElement | null => {
+  const plansHref = getPlansHref(spaceId)
+
+  if (!note) {
+    if (!publicNote) return null
+    return (
+      <QueueNoteView
+        variant="public"
+        text={publicNote}
+        plansHref={plansHref}
+        nonce={nonce}
+        href={href}
+        showText={showText}
+      />
+    )
+  }
 
   return (
     <QueueNoteView
@@ -27,7 +50,8 @@ const QueueNote = ({ note, spaceId, nonce, href, showText = false }: QueueNotePr
       text={note.text ?? ''}
       author={getNoteAuthor(note)}
       createdAt={getNoteCreatedAt(note)}
-      plansHref={getPlansHref(spaceId)}
+      publicNote={publicNote ?? undefined}
+      plansHref={plansHref}
       onUpgradeClick={() =>
         trackNotesUpgradeClick(notesUpgradePrompt(UpgradeLocation.WORKSPACE_QUEUE_NOTE, note.chainId, false))
       }

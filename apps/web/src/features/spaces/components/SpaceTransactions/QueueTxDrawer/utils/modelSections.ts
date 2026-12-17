@@ -6,7 +6,6 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { QueueTxDrawerModel } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
-import { formatDateTime } from '@safe-global/utils/utils/date'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type useSafeInfo from '@/hooks/useSafeInfo'
 import {
@@ -80,7 +79,6 @@ export const getNote = (args: {
   return {
     text: tx.note,
     author: getNoteAuthor(execution, resolveName),
-    date: execution ? formatDateTime(execution.submittedAt) : undefined,
   }
 }
 

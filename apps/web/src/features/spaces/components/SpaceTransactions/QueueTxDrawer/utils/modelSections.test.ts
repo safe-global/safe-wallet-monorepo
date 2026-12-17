@@ -59,11 +59,10 @@ describe('getNote', () => {
     )
   })
 
-  it('has no author or date before the details load', () => {
+  it('has no author before the details load', () => {
     expect(getNote({ tx, chain: NOTES_CHAIN, resolveName: () => undefined })).toEqual({
       text: 'Pay the team',
       author: undefined,
-      date: undefined,
     })
   })
 })

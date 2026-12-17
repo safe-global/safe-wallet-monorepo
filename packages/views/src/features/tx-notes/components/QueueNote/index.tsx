@@ -6,10 +6,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/comp
 import { formatNoteDate } from '@safe-global/views/features/tx-notes/formatNoteDate'
 
 export type QueueNoteViewProps = {
-  variant: 'workspace' | 'hidden'
+  /** `public`: the transaction has only a public note, passed as `text` */
+  variant: 'workspace' | 'hidden' | 'public'
   text?: string
   author?: string
   createdAt?: number
+  /** The public note stored with the transaction, under the Workspace's note */
+  publicNote?: string
   /** Where the lock icon of a hidden note goes */
   plansHref: LinkProps['href']
   onUpgradeClick?: () => void
@@ -20,12 +23,24 @@ export type QueueNoteViewProps = {
   showText?: boolean
 }
 
-/** A transaction's Workspace note in the Workspace queue: an icon in the Note column, the note in its tooltip */
+const NoteLines = ({ title, text, byline }: { title: string; text: string; byline?: string }): ReactElement => (
+  <div>
+    <p className="font-medium">{title}</p>
+    <p className="mt-1 leading-relaxed whitespace-pre-wrap break-words">{text}</p>
+    {byline && <p className="mt-1 text-background/70">{byline}</p>}
+  </div>
+)
+
+const PublicNoteLines = ({ text }: { text?: string }): ReactElement | null =>
+  text ? <NoteLines title="Public note" text={text} /> : null
+
+/** A transaction's notes in the Workspace queue: an icon in the Note column, the notes in its tooltip */
 const QueueNoteView = ({
   variant,
   text = '',
   author,
   createdAt,
+  publicNote,
   plansHref,
   onUpgradeClick,
   nonce,
@@ -47,15 +62,16 @@ const QueueNoteView = ({
         >
           <LockKeyhole className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
         </TooltipTrigger>
-        <TooltipContent className="max-w-sm whitespace-normal">
-          <p className="font-medium">Transaction note hidden</p>
-          <p className="mt-1 leading-relaxed">Upgrade to Pro to read.</p>
+        <TooltipContent className="flex max-w-sm flex-col gap-3 whitespace-normal">
+          <NoteLines title="Private Workspace note hidden" text="Upgrade to Pro to read." />
+          <PublicNoteLines text={publicNote} />
         </TooltipContent>
       </Tooltip>
     )
   }
 
-  const byline = [author, createdAt === undefined ? undefined : formatNoteDate(createdAt)].filter(Boolean).join(' · ')
+  const date = createdAt === undefined ? undefined : formatNoteDate(createdAt)
+  const byline = [author && `By ${author}`, date].filter(Boolean).join(' · ')
 
   return (
     <Tooltip>
@@ -78,10 +94,15 @@ const QueueNoteView = ({
         {showText && <span className="line-clamp-2 text-sm break-words">{text}</span>}
       </TooltipTrigger>
       {/* Points at the icon, not the middle of the note text */}
-      <TooltipContent anchor={icon} className="max-w-sm whitespace-normal">
-        <p className="font-medium">Transaction note · off-chain</p>
-        <p className="mt-1 leading-relaxed whitespace-pre-wrap break-words">{text}</p>
-        {byline && <p className="mt-1 text-background/70">{byline}</p>}
+      <TooltipContent anchor={icon} className="flex max-w-sm flex-col gap-3 whitespace-normal">
+        {variant === 'public' ? (
+          <PublicNoteLines text={text} />
+        ) : (
+          <>
+            <NoteLines title="Private Workspace note" text={text} byline={byline || undefined} />
+            <PublicNoteLines text={publicNote} />
+          </>
+        )}
       </TooltipContent>
     </Tooltip>
   )
