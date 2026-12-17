@@ -63,18 +63,23 @@ describe('findUntrustedRefund', () => {
     it('finds a refund to an address that is not a fee collector', () => {
       const refundReceiver = fakerChecksummedAddress()
 
-      expect(findUntrustedRefund({ gasPrice: '1', refundReceiver })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ gasPrice: '1', refundReceiver })).toEqual({
+        kind: 'untrusted',
+        refundReceiver,
+        nested: false,
+      })
     })
 
     it('finds a refund to the zero address, which pays whoever executes', () => {
       expect(findUntrustedRefund({ gasPrice: '1', refundReceiver: ZERO_ADDRESS })).toEqual({
         kind: 'untrusted',
         refundReceiver: ZERO_ADDRESS,
+        nested: false,
       })
     })
 
     it('finds a refund without a receiver', () => {
-      expect(findUntrustedRefund({ gasPrice: '1' })).toEqual({ kind: 'untrusted' })
+      expect(findUntrustedRefund({ gasPrice: '1' })).toEqual({ kind: 'untrusted', nested: false })
     })
   })
 
@@ -83,7 +88,7 @@ describe('findUntrustedRefund', () => {
       const refundReceiver = fakerChecksummedAddress()
       const data = encodeExecTransaction({ gasPrice: '1', refundReceiver })
 
-      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver, nested: true })
     })
 
     it('finds a refund whose calldata has an upper-case selector', () => {
@@ -93,28 +98,28 @@ describe('findUntrustedRefund', () => {
         '0x6A761202',
       )
 
-      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver, nested: true })
     })
 
     it('finds a refund whose signatures are not padded, which a strict ABI decoder rejects', () => {
       const refundReceiver = fakerChecksummedAddress()
       const data = encodeExecTransaction({ gasPrice: '1', refundReceiver }).slice(0, -62)
 
-      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver, nested: true })
     })
 
     it('finds a refund in a Safe transaction inside a MultiSend', () => {
       const refundReceiver = fakerChecksummedAddress()
       const data = encodeMultiSend(['0x', encodeExecTransaction({ gasPrice: '1', refundReceiver })])
 
-      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver, nested: true })
     })
 
     it('finds a refund in a Safe transaction inside a MultiSend inside a MultiSend', () => {
       const refundReceiver = fakerChecksummedAddress()
       const data = wrapInMultiSends(encodeExecTransaction({ gasPrice: '1', refundReceiver }), 2)
 
-      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver, nested: true })
     })
 
     it('finds a refund in a Safe transaction that a nested Safe transaction executes', () => {
@@ -122,7 +127,7 @@ describe('findUntrustedRefund', () => {
       const innerTx = encodeExecTransaction({ gasPrice: '1', refundReceiver })
       const data = encodeExecTransaction({ gasPrice: '0', refundReceiver: ZERO_ADDRESS, data: innerTx })
 
-      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver, nested: true })
     })
 
     it('finds a refund in a MultiSend that a nested Safe transaction executes', () => {
@@ -130,14 +135,14 @@ describe('findUntrustedRefund', () => {
       const batch = encodeMultiSend([encodeExecTransaction({ gasPrice: '1', refundReceiver })])
       const data = encodeExecTransaction({ gasPrice: '0', refundReceiver: ZERO_ADDRESS, data: batch })
 
-      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver, nested: true })
     })
 
     it('finds a refund at the deepest nesting it unpacks', () => {
       const refundReceiver = fakerChecksummedAddress()
       const data = wrapInMultiSends(encodeExecTransaction({ gasPrice: '1', refundReceiver }), MAX_NESTING_DEPTH - 1)
 
-      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver })
+      expect(findUntrustedRefund({ ...noRefund, data })).toEqual({ kind: 'untrusted', refundReceiver, nested: true })
     })
 
     it('finds nothing when every nested Safe transaction refunds a fee collector', () => {

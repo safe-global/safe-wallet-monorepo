@@ -6,7 +6,8 @@ import { isFeeCollector } from '../constants'
 
 type Refund = { gasPrice?: string | null; refundReceiver?: string | null }
 
-export type UntrustedRefund = { kind: 'untrusted'; refundReceiver?: string | null } | { kind: 'unreadable' }
+export type UntrustedRefund =
+  { kind: 'untrusted'; refundReceiver?: string | null; nested: boolean } | { kind: 'unreadable' }
 
 const UNREADABLE: UntrustedRefund = { kind: 'unreadable' }
 export const MAX_NESTING_DEPTH = 5
@@ -18,11 +19,8 @@ const REFUND_RECEIVER_WORD = 8
 const EXEC_TRANSACTION_HEAD_SIZE = SELECTOR_SIZE + 10 * WORD_SIZE
 
 /** With a gas price, `execTransaction` refunds the Safe's funds to `refundReceiver` (the executor if zero), whatever the inner call does. */
-const toUntrustedRefund = ({ gasPrice, refundReceiver }: Refund): UntrustedRefund | undefined => {
-  if (!gasPrice || BigInt(gasPrice) === 0n) return
-  if (refundReceiver && isFeeCollector(refundReceiver)) return
-  return { kind: 'untrusted', refundReceiver }
-}
+const isUntrustedRefund = ({ gasPrice, refundReceiver }: Refund): boolean =>
+  !!gasPrice && BigInt(gasPrice) !== 0n && !(refundReceiver && isFeeCollector(refundReceiver))
 
 const readWord = (data: string, index: number): string => {
   const start = SELECTOR_SIZE + index * WORD_SIZE
@@ -50,11 +48,10 @@ const decodeBatch = (data: string): string[] | undefined => {
 // Reads the head words the way the contract does, so calldata a strict ABI decoder rejects is still checked
 const checkExecTransaction = (data: string, depth: number): UntrustedRefund | undefined => {
   if (!isHexString(data, true) || dataLength(data) < EXEC_TRANSACTION_HEAD_SIZE) return UNREADABLE
-  const ownRefund = toUntrustedRefund({
-    gasPrice: toBigInt(readWord(data, GAS_PRICE_WORD)).toString(),
-    refundReceiver: getAddress(dataSlice(readWord(data, REFUND_RECEIVER_WORD), WORD_SIZE - 20)),
-  })
-  if (ownRefund) return ownRefund
+  const refundReceiver = getAddress(dataSlice(readWord(data, REFUND_RECEIVER_WORD), WORD_SIZE - 20))
+  if (isUntrustedRefund({ gasPrice: toBigInt(readWord(data, GAS_PRICE_WORD)).toString(), refundReceiver })) {
+    return { kind: 'untrusted', refundReceiver, nested: true }
+  }
   const innerData = readBytesArgument(data, DATA_OFFSET_WORD)
   return innerData === undefined ? UNREADABLE : checkCall(innerData, depth + 1)
 }
@@ -81,4 +78,6 @@ function checkCall(data: string, depth: number): UntrustedRefund | undefined {
  * nested in its calldata, through execTransaction data or MultiSends. Calldata that can't be read counts as unreadable.
  */
 export const findUntrustedRefund = (tx: Refund & { data?: string | null }): UntrustedRefund | undefined =>
-  toUntrustedRefund(tx) ?? checkCall(tx.data ?? '0x', 0)
+  isUntrustedRefund(tx)
+    ? { kind: 'untrusted', refundReceiver: tx.refundReceiver, nested: false }
+    : checkCall(tx.data ?? '0x', 0)

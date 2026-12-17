@@ -25,16 +25,18 @@ export const getUntrustedGasRefundResult = (
     }
   }
 
-  const { refundReceiver } = refund
+  const { refundReceiver, nested } = refund
   const paysExecutor = !refundReceiver || sameAddress(refundReceiver, ZERO_ADDRESS)
+  const payer = nested ? 'A Safe transaction nested in this one' : 'This transaction'
+  const payee = paysExecutor
+    ? 'whoever executes it, not to a Safe fee collector'
+    : 'an address that is not a Safe fee collector'
 
   return {
     severity: Severity.CRITICAL,
     type: ThreatStatus.UNTRUSTED_GAS_REFUND,
     title: 'Gas refund to an unknown address',
-    description: paysExecutor
-      ? `This transaction pays a gas refund to whoever executes it, not to a Safe fee collector. ${REFUND_RISK}`
-      : `This transaction pays a gas refund to an address that is not a Safe fee collector. ${REFUND_RISK}`,
+    description: `${payer} pays a gas refund to ${payee}. ${REFUND_RISK}`,
     ...(!paysExecutor && { addresses: [{ address: refundReceiver }] }),
   }
 }
