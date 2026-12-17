@@ -57,9 +57,15 @@ export const getExistingAllowlistReason = (
   nowMs: number,
 ): SafeAccountIneligibility | undefined => {
   const rows = allowlistsOf(policies, safe)
-  if (rows.length === 0 || findEditableAllowlist(policies, safe, nowMs)) return undefined
-  if (rows.some(isWaitingSetup)) return 'allowlist-setup-pending'
-  if (rows.every(isUnenforced)) return undefined
+  if (rows.length === 0 || findEditableAllowlist(policies, safe, nowMs)) {
+    return undefined
+  }
+  if (rows.some(isWaitingSetup)) {
+    return 'allowlist-setup-pending'
+  }
+  if (rows.every(isUnenforced)) {
+    return undefined
+  }
   return 'allowlist-change-pending'
 }
 
@@ -71,7 +77,9 @@ export const markExistingAllowlists = (
 ): SafeAccountEntry[] =>
   groupSafeAccounts(
     flattenSafeAccounts([...entries]).map((option) => {
-      if (option.ineligibleReason) return option
+      if (option.ineligibleReason) {
+        return option
+      }
       const reason = getExistingAllowlistReason(policies, { chainId: option.chainId, address: option.address }, nowMs)
       return reason ? { ...option, ineligibleReason: reason } : option
     }),

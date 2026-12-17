@@ -94,15 +94,23 @@ const bySignatures = (
 ): AllowlistState => (isFullySigned(policy) ? ready : pending)
 
 const resolveQueued = (policy: PendingAllowlistPolicy, nowMs: number): AllowlistState => {
-  if (policy.appliesOnExecution) return bySignatures(policy, 'setup-pending', 'setup-ready-to-execute')
+  if (policy.appliesOnExecution) {
+    return bySignatures(policy, 'setup-pending', 'setup-ready-to-execute')
+  }
   if (policy.step === 'remove-guard') {
     return bySignatures(policy, 'guard-removal-pending', 'guard-removal-ready-to-execute')
   }
-  if (policy.step === 'cancel') return bySignatures(policy, 'cancel-pending', 'cancel-ready-to-execute')
+  if (policy.step === 'cancel') {
+    return bySignatures(policy, 'cancel-pending', 'cancel-ready-to-execute')
+  }
 
   const states = changeStatesOf(policy.operation)
-  if (isQueuedTxExpired(policy, nowMs)) return states.expired
-  if (policy.step === 'apply') return bySignatures(policy, states.applyPending, states.applyReadyToExecute)
+  if (isQueuedTxExpired(policy, nowMs)) {
+    return states.expired
+  }
+  if (policy.step === 'apply') {
+    return bySignatures(policy, states.applyPending, states.applyReadyToExecute)
+  }
 
   return bySignatures(policy, states.pending, states.readyToExecute)
 }
@@ -227,7 +235,9 @@ export const getAllowlistOutcome = (
 }
 
 const getQueuedTooltip = (policy: PendingAllowlistPolicy, state: AllowlistState): string => {
-  if (isExpiredState(state)) return SIGNING_EXPIRED_TOOLTIP
+  if (isExpiredState(state)) {
+    return SIGNING_EXPIRED_TOOLTIP
+  }
 
   const waitingFor = isFullySigned(policy)
     ? AWAITING_EXECUTION_TOOLTIP
@@ -240,8 +250,12 @@ const getQueuedTooltip = (policy: PendingAllowlistPolicy, state: AllowlistState)
 }
 
 const getCancelTooltip = (policy: AllowlistCancelRow, state: AllowlistState): string => {
-  if (state === 'processing') return CANCEL_PROCESSING_TOOLTIP
-  if (state === 'failed') return FAILED_TOOLTIP
+  if (state === 'processing') {
+    return CANCEL_PROCESSING_TOOLTIP
+  }
+  if (state === 'failed') {
+    return FAILED_TOOLTIP
+  }
 
   return isFullySigned(policy)
     ? CANCEL_AWAITING_EXECUTION_TOOLTIP
@@ -249,7 +263,9 @@ const getCancelTooltip = (policy: AllowlistCancelRow, state: AllowlistState): st
 }
 
 const getScheduledTooltip = (change: AllowlistScheduledChange, state: AllowlistState, nowMs: number): string => {
-  if (isExpiredState(state)) return EXPIRED_TOOLTIP
+  if (isExpiredState(state)) {
+    return EXPIRED_TOOLTIP
+  }
   if (state === 'edit-ready-to-apply' || state === 'removal-ready-to-apply') {
     return readyToApplyTooltip(change.expiresAt)
   }
@@ -258,12 +274,24 @@ const getScheduledTooltip = (change: AllowlistScheduledChange, state: AllowlistS
 }
 
 const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number): string | undefined => {
-  if (isCancelRow(policy)) return getCancelTooltip(policy, state)
-  if (state === 'processing') return PROCESSING_TOOLTIP
-  if (state === 'failed') return FAILED_TOOLTIP
-  if (policy.status === 'pending') return getQueuedTooltip(policy, state)
-  if (policy.status !== 'active') return undefined
-  if (state === 'guard-removal-pending') return GUARD_REMOVAL_TOOLTIP
+  if (isCancelRow(policy)) {
+    return getCancelTooltip(policy, state)
+  }
+  if (state === 'processing') {
+    return PROCESSING_TOOLTIP
+  }
+  if (state === 'failed') {
+    return FAILED_TOOLTIP
+  }
+  if (policy.status === 'pending') {
+    return getQueuedTooltip(policy, state)
+  }
+  if (policy.status !== 'active') {
+    return undefined
+  }
+  if (state === 'guard-removal-pending') {
+    return GUARD_REMOVAL_TOOLTIP
+  }
 
   return policy.scheduledChange && getScheduledTooltip(policy.scheduledChange, state, nowMs)
 }

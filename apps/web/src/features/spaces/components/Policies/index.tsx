@@ -91,7 +91,9 @@ const findReplacement = (
 ): Policy | null | undefined => {
   const isServed = isPendingPolicy(left) && servedRows.has(toQueuedRowKey(left))
   // A served cancel took its change away with it; one that left the queue any other way says so.
-  if (isCancelRow(left)) return isServed ? null : undefined
+  if (isCancelRow(left)) {
+    return isServed ? null : undefined
+  }
 
   if (isAllowlistPolicy(left)) {
     const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))

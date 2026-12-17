@@ -28,7 +28,9 @@ const toCancelRow = (
 ): AllowlistCancelRow | undefined => {
   const operation = changeOperationOf(change)
   const root = changeRootOf(change)
-  if (!operation || !root) return undefined
+  if (!operation || !root) {
+    return undefined
+  }
 
   return {
     id: toAllowlistCancelId(change.id),
@@ -50,11 +52,15 @@ export const mergeGuardCancellations = (
   dtos: readonly PendingGuardPoliciesCancellationDto[],
   policies: Policy[],
 ): Policy[] => {
-  if (dtos.length === 0) return policies
+  if (dtos.length === 0) {
+    return policies
+  }
   const ranked = [...dtos].sort(byExecutionOrder)
 
   return policies.flatMap((policy): Policy[] => {
-    if (!isAllowlistPolicy(policy)) return [policy]
+    if (!isAllowlistPolicy(policy)) {
+      return [policy]
+    }
 
     const dto = ranked.find((candidate) => stops(candidate, policy))
     const cancel = dto && toCancelRow(dto, policy)

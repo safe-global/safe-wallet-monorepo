@@ -16,7 +16,9 @@ export const useOpenRowAfterTx = (
   const row = awaitedSafeTxHash ? _findRowOfTransaction(policies, awaitedSafeTxHash) : undefined
 
   useEffect(() => {
-    if (!row) return
+    if (!row) {
+      return
+    }
     setAwaitedSafeTxHash(undefined)
     open(row)
   }, [row, open])
@@ -24,7 +26,9 @@ export const useOpenRowAfterTx = (
   return useCallback<SubmitCallback>(
     ({ txId } = {}) => {
       const safeTxHash = txId ? getSafeTxHashFromTxId(txId) : undefined
-      if (!safeTxHash) return
+      if (!safeTxHash) {
+        return
+      }
       close()
       setAwaitedSafeTxHash(safeTxHash)
     },
