@@ -243,7 +243,7 @@ export const EXPANDED_SECTIONS: SectionsState = { mode: 'expanded', version: 0 }
 const NOTE_NOW = Date.UTC(2026, 10, 30, 9, 40)
 
 /** The Workspace's Transaction note as the app renders it in the drawer */
-export const storyTransactionNote = (variant: 'workspace' | 'deletable' | 'hidden'): ReactNode =>
+export const storyTransactionNoteContent = (variant: 'workspace' | 'deletable' | 'hidden'): ReactNode =>
   variant === 'hidden' ? (
     <NoteBlockView variant="hidden" upgradeHref="#plans" now={NOTE_NOW} />
   ) : (
@@ -257,3 +257,9 @@ export const storyTransactionNote = (variant: 'workspace' | 'deletable' | 'hidde
       now={NOTE_NOW}
     />
   )
+
+/** The drawer slot for the Transaction note */
+export const storyTransactionNote = (variant: 'workspace' | 'deletable' | 'hidden') => ({
+  content: storyTransactionNoteContent(variant),
+  hidden: variant === 'hidden',
+})

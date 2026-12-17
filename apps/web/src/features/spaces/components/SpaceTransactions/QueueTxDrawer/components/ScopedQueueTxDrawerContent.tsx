@@ -140,7 +140,12 @@ const ScopedQueueTxDrawerContent = ({
         primary: hasPrimary ? (
           <DrawerPrimaryAction entry={entry} action={action} pendingTx={pendingTx} onGoTo={onGoTo} />
         ) : undefined,
-        transactionNote: entry.item.note ? <QueueDrawerNote note={entry.item.note} spaceId={spaceId} /> : undefined,
+        transactionNote: entry.item.note
+          ? {
+              content: <QueueDrawerNote note={entry.item.note} spaceId={spaceId} />,
+              hidden: entry.item.note.hidden,
+            }
+          : undefined,
         menu: (
           <RowActionsMenu
             tx={tx}

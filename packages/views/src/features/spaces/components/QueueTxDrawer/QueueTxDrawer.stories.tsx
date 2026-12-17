@@ -33,7 +33,7 @@ const DrawerStory = ({
   model: QueueTxDrawerModel
   withPrimary?: boolean
   typeIcon?: ReactNode
-  transactionNote?: ReactNode
+  transactionNote?: ReturnType<typeof storyTransactionNote>
 }) => {
   const [sections, setSections] = useState<SectionsState>(DEFAULT_SECTIONS)
   return (
@@ -119,7 +119,7 @@ export const ContractCall: Story = {
 
 export const Conflicts: Story = { args: { model: conflictsModel, withPrimary: false } }
 
-/** The Transaction note first, then the public note, after Summary. The author can still delete it. */
+/** The Transaction note first, then the public note, above Summary. The author can still delete it. */
 export const Notes: Story = {
   args: { model: conflictsModel, withPrimary: false, transactionNote: storyTransactionNote('deletable') },
 }
@@ -127,6 +127,15 @@ export const Notes: Story = {
 /** On a plan without notes, the Transaction note is hidden; the public note stays readable */
 export const HiddenNote: Story = {
   args: { model: conflictsModel, withPrimary: false, transactionNote: storyTransactionNote('hidden') },
+}
+
+/** With nothing readable, the hidden note moves after Summary */
+export const HiddenNoteOnly: Story = {
+  args: {
+    model: { ...conflictsModel, note: undefined },
+    withPrimary: false,
+    transactionNote: storyTransactionNote('hidden'),
+  },
 }
 
 export const SecurityFindings: Story = {

@@ -49,6 +49,11 @@ const renderContent = (
   }
 }
 
+const isBefore = (first: string, second: string) => {
+  const button = (title: string) => screen.getByRole('button', { name: new RegExp(`^${title}`) })
+  return Boolean(button(first).compareDocumentPosition(button(second)) & Node.DOCUMENT_POSITION_FOLLOWING)
+}
+
 const sectionTitles = () =>
   ['Note', 'Summary', 'Security', 'Batch', 'Swap order', 'Contract call', 'Transaction data'].filter((title) =>
     screen.queryByRole('button', { name: new RegExp(`^${title}`) }),
@@ -65,6 +70,25 @@ describe('QueueTxDrawerContent', () => {
     renderContent(conflictsModel)
 
     expect(sectionTitles()).toEqual(['Note', 'Summary', 'Security', 'Transaction data'])
+  })
+
+  it('puts a readable Transaction note first', () => {
+    renderContent(
+      { ...conflictsModel, note: undefined },
+      { slots: { ...storySlots, transactionNote: { content: <p>Paying early</p>, hidden: false } } },
+    )
+
+    expect(isBefore('Note', 'Summary')).toBe(true)
+  })
+
+  it('puts a hidden Transaction note after Summary when there is nothing to read', () => {
+    renderContent(
+      { ...conflictsModel, note: undefined },
+      { slots: { ...storySlots, transactionNote: { content: <p>Note hidden</p>, hidden: true } } },
+    )
+
+    expect(isBefore('Summary', 'Note')).toBe(true)
+    expect(isBefore('Note', 'Security')).toBe(true)
   })
 
   it('shows what it waits on and competes with in Summary, under its nonce', () => {
