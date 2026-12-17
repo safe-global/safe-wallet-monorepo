@@ -4,7 +4,7 @@ import { AbiCoder, Interface } from 'ethers'
 import { getMultiSendCallOnlyDeployments, getSafeL2SingletonDeployments } from '@safe-global/safe-deployments'
 import { screen, waitFor } from '../test-utils'
 import { SET_ADDRESS_METHOD, TEST_CONTRACT, buildBatchFile, renderApp, uploadJson } from '../test/app'
-import { SAFE_INFO, fakeSdk } from '../test/sdk'
+import { CHAIN_INFO, SAFE_INFO, fakeSdk } from '../test/sdk'
 import { SIMULATION_URL, serveAbi, server } from '../test/server'
 import { TenderlySimulatePayload } from '../lib/simulation/types'
 
@@ -50,6 +50,7 @@ const addSetAddressCall = async (user: UserEvent): Promise<void> => {
 describe('Reviewing a batch', () => {
   beforeEach(() => {
     fakeSdk.txs.send.mockClear()
+    fakeSdk.safe.getInfo.mockClear()
   })
 
   afterEach(() => {
@@ -188,6 +189,57 @@ describe('Reviewing a batch', () => {
       expect(await screen.findByText('Simulation is not available for this Safe')).toBeInTheDocument()
       expect(payloads).toHaveLength(0)
     })
+
+    describe('on zkSync', () => {
+      const ZKSYNC = 324
+      const UNKNOWN_MASTER_COPY = '0x000000000000000000000000000000000000dEaD'
+
+      beforeEach(() => {
+        jest.replaceProperty(SAFE_INFO, 'chainId', ZKSYNC)
+        server.use(
+          http.get('*/v1/chains/:chainId', () =>
+            HttpResponse.json({ ...CHAIN_INFO, chainId: String(ZKSYNC), features: ['TX_SIMULATION'], zk: true }),
+          ),
+        )
+      })
+
+      it('simulates a 1.4.1 Safe with an unknown master copy through the zksync MultiSendCallOnly', async () => {
+        fakeSdk.safe.getInfo.mockResolvedValueOnce({
+          ...SAFE_INFO,
+          version: '1.4.1',
+          implementation: UNKNOWN_MASTER_COPY,
+        })
+        const payloads = serveSimulation(true)
+        const user = await openTwoCallReview()
+
+        await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+        expect(await screen.findByText('Success')).toBeInTheDocument()
+        expect(simulatedSafeTxTarget(payloads[0])).toBe(multiSendCallOnly('1.4.1').zksync!.address)
+      })
+
+      it('tells that simulation is not available for a 1.3.0 Safe with an unknown master copy', async () => {
+        fakeSdk.safe.getInfo.mockResolvedValueOnce({ ...SAFE_INFO, implementation: UNKNOWN_MASTER_COPY })
+        const payloads = serveSimulation(true)
+        const user = await openTwoCallReview()
+
+        await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+        expect(await screen.findByText('Simulation is not available for this Safe')).toBeInTheDocument()
+        expect(payloads).toHaveLength(0)
+      })
+    })
+  })
+
+  it('simulates a single call without reading the contract info of the Safe', async () => {
+    const payloads = serveSimulation(true)
+    const user = await openReview()
+
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+    expect(await screen.findByText('Success')).toBeInTheDocument()
+    expect(payloads).toHaveLength(1)
+    expect(fakeSdk.safe.getInfo).not.toHaveBeenCalled()
   })
 
   it('shows why a failed simulation reverted', async () => {

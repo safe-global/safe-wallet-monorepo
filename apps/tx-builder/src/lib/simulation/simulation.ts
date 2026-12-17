@@ -138,6 +138,13 @@ const getPreValidatedSignature = (address: string): string => {
   )}000000000000000000000000000000000000000000000000000000000000000001`
 }
 
+/** What decides the MultiSendCallOnly of a batch; a single call does not need it. */
+type MultiSendCallOnlyInputs = {
+  safeVersion: string
+  implementation: string
+  isZkChain: boolean
+}
+
 type SimulationTxParams = {
   safeAddress: string
   safeNonce: string
@@ -145,9 +152,7 @@ type SimulationTxParams = {
   transactions: BaseTransaction[]
   chainId: string
   gasLimit: number
-  safeVersion: string | null
-  implementation: string
-  isZkChain: boolean
+  multiSendCallOnly?: MultiSendCallOnlyInputs
 }
 
 const getSingleTransactionExecutionData = (tx: SimulationTxParams): string => {
@@ -169,12 +174,14 @@ const getSingleTransactionExecutionData = (tx: SimulationTxParams): string => {
 }
 
 const getMultiSendExecutionData = (tx: SimulationTxParams): string => {
-  const multiSendAddress = resolveMultiSendCallOnlyAddress({
-    chainId: tx.chainId,
-    version: tx.safeVersion,
-    implementation: tx.implementation,
-    isZkChain: tx.isZkChain,
-  })
+  const multiSendAddress =
+    tx.multiSendCallOnly &&
+    resolveMultiSendCallOnlyAddress({
+      chainId: tx.chainId,
+      version: tx.multiSendCallOnly.safeVersion,
+      implementation: tx.multiSendCallOnly.implementation,
+      isZkChain: tx.multiSendCallOnly.isZkChain,
+    })
   if (!multiSendAddress) {
     throw new SimulationUnavailableError()
   }
@@ -227,6 +234,7 @@ const getSimulationPayload = (tx: SimulationTxParams): TenderlySimulatePayload =
   }
 }
 
+export type { MultiSendCallOnlyInputs }
 export {
   getSimulationLink,
   getSimulation,

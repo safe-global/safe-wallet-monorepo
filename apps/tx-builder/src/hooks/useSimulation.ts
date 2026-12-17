@@ -1,6 +1,6 @@
 import { useCallback, useState, useMemo } from 'react'
 import { BrowserProvider, Interface } from 'ethers'
-import { getChainConfig } from '@safe-global/safe-gateway-typescript-sdk'
+import { ChainInfo, getChainConfig } from '@safe-global/safe-gateway-typescript-sdk'
 import type SafeAppsSDK from '@safe-global/safe-apps-sdk'
 import { TenderlySimulation } from '../lib/simulation/types'
 import {
@@ -10,6 +10,7 @@ import {
   isSimulationSupported,
   isZkChain,
   SimulationUnavailableError,
+  type MultiSendCallOnlyInputs,
 } from '../lib/simulation/simulation'
 import { useNetwork } from '../store/networkContext'
 import { useTransactions } from '../store'
@@ -45,13 +46,20 @@ const readSafeVersion = async (provider: BrowserProvider, safeAddress: string): 
 }
 
 // Safe Wallet sends a null version for a master copy it does not support, so read it from the Safe
-const getSafeContractInfo = async (
+const getMultiSendCallOnlyInputs = async (
   sdk: SafeAppsSDK,
   provider: BrowserProvider,
   safeAddress: string,
-): Promise<{ safeVersion: string; implementation: string }> => {
+  chainConfig: ChainInfo,
+): Promise<MultiSendCallOnlyInputs> => {
   const { version, implementation } = await sdk.safe.getInfo()
-  return { safeVersion: version ?? (await readSafeVersion(provider, safeAddress)), implementation }
+  const safeVersion = version ?? (await readSafeVersion(provider, safeAddress))
+  return { safeVersion, implementation, isZkChain: isZkChain(chainConfig) }
+}
+
+const getBlockGasLimit = async (provider: BrowserProvider): Promise<number> => {
+  const block = await provider.getBlock('latest')
+  return parseInt(block?.gasLimit?.toString() || '30000000')
 }
 
 const useSimulation = (): UseSimulationReturn => {
@@ -69,21 +77,22 @@ const useSimulation = (): UseSimulationReturn => {
 
     setSimulationRequestStatus(FETCH_STATUS.LOADING)
     try {
-      const { safeVersion, implementation } = await getSafeContractInfo(sdk, provider, safe.safeAddress)
+      const rawTransactions = transactions.map((t) => t.raw)
+      // A single call is simulated on its target, without a MultiSendCallOnly
+      const multiSendCallOnly =
+        rawTransactions.length > 1
+          ? await getMultiSendCallOnlyInputs(sdk, provider, safe.safeAddress, chainConfig)
+          : undefined
       const safeNonce = await provider.getStorage(safe.safeAddress, `0x${'3'.padStart(64, '0')}`)
-      const block = await provider.getBlock('latest')
-      const blockGasLimit = block?.gasLimit?.toString() || '30000000'
 
       const simulationPayload = getSimulationPayload({
         chainId: safe.chainId.toString(),
         safeAddress: safe.safeAddress,
         executionOwner: safe.owners[0],
         safeNonce,
-        transactions: transactions.map((t) => t.raw),
-        gasLimit: parseInt(blockGasLimit),
-        safeVersion,
-        implementation,
-        isZkChain: isZkChain(chainConfig),
+        transactions: rawTransactions,
+        gasLimit: await getBlockGasLimit(provider),
+        multiSendCallOnly,
       })
 
       const simulationResponse = await getSimulation(simulationPayload)

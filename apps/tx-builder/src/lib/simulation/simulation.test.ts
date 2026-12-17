@@ -31,9 +31,11 @@ const decodeExecTransaction = (input: string) => {
 const POLYGON_SAFE = {
   chainId: '137',
   safeAddress: '0xeE071f4B516F69a1603dA393CdE8e76C40E5Be85',
-  safeVersion: '1.3.0+L2',
-  implementation: getSafeL2SingletonDeployments({ version: '1.3.0' })!.deployments.canonical!.address,
-  isZkChain: false,
+  multiSendCallOnly: {
+    safeVersion: '1.3.0+L2',
+    implementation: getSafeL2SingletonDeployments({ version: '1.3.0' })!.deployments.canonical!.address,
+    isZkChain: false,
+  },
 }
 const PROPOSED_NONCE = 40
 const PROPOSED_SAFE_TX_HASH = '0xae4173056f52da2b087a7ca4655a6e26fc0544a3675848df6b8796279223f558'
@@ -94,10 +96,26 @@ describe('getSimulationPayload', () => {
     expect(() => getSimulationPayload({ ...simulationParams, chainId: '99999999' })).toThrow(SimulationUnavailableError)
   })
 
+  it('does not simulate a batch of a Safe below 1.4.1 with an unknown master copy on an EraVM chain', () => {
+    const unknownMasterCopy = { safeVersion: '1.3.0', implementation: '0x000000000000000000000000000000000000dEaD' }
+
+    expect(() =>
+      getSimulationPayload({
+        ...simulationParams,
+        chainId: '324',
+        multiSendCallOnly: { ...unknownMasterCopy, isZkChain: true },
+      }),
+    ).toThrow(SimulationUnavailableError)
+  })
+
   it('simulates a single call directly on its target', () => {
     const [call] = PROPOSED_CALLS
 
-    const { input } = getSimulationPayload({ ...simulationParams, chainId: '99999999', transactions: [call] })
+    const { input } = getSimulationPayload({
+      ...simulationParams,
+      multiSendCallOnly: undefined,
+      transactions: [call],
+    })
 
     expect(decodeExecTransaction(input)).toMatchObject({ to: call.to, data: call.data, operation: 0n })
   })
