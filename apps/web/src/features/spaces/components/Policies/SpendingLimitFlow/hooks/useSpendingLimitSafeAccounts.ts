@@ -41,7 +41,9 @@ export const useSpendingLimitSafeAccounts = () => {
   const allowlisted = useActiveAllowlistSafes()
   const isLoading = isChainsLoading || allowlisted.isLoading
   const accounts = useMemo(() => {
-    if (isLoading) return []
+    if (isLoading) {
+      return []
+    }
     const offChains = markSafeAccountsOffChains(eligible.accounts, creatable, 'no-spending-limits')
     const unindexed = markSafeAccountsOffChains(offChains, indexed, 'unsupported-chain')
     return markSafeAccountsOf(unindexed, allowlisted.safes, 'allowlist-active')

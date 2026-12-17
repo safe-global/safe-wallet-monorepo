@@ -152,7 +152,9 @@ async function seedWorkspaceSession(page: Page): Promise<void> {
 async function gateSafeRemoval(page: Page, rejections = 1): Promise<() => number> {
   let removals = 0
   await page.route(SPACE_SAFES_PATTERN, async (route) => {
-    if (route.request().method() !== 'DELETE') return route.fallback()
+    if (route.request().method() !== 'DELETE') {
+      return route.fallback()
+    }
 
     removals += 1
     return removals <= rejections

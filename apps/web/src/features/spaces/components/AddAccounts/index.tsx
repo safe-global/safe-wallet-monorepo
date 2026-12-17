@@ -324,17 +324,25 @@ const AddAccounts = ({
           addSafes: (dto) => addSafesToSpace({ spaceId, createSpaceSafesDto: dto }),
           removeSafes: (dto) => removeSafesFromSpace({ spaceId, deleteSpaceSafesDto: dto }),
         })
-        if (result.status === 'elevation-required') return
+        if (result.status === 'elevation-required') {
+          return
+        }
         if (result.status === 'failed') {
-          if (getQuotaExceededError(result.error)) refreshSpaceEntitlements(dispatch, spaceId)
+          if (getQuotaExceededError(result.error)) {
+            refreshSpaceEntitlements(dispatch, spaceId)
+          }
           setError(result.message)
           return
         }
 
         // Show success notification
         const messages = []
-        if (safesToAdd.length > 0) messages.push(`Added ${countSafeAccounts(safesToAdd)} safe account(s)`)
-        if (safesToRemove.length > 0) messages.push(`Removed ${countSafeAccounts(safesToRemove)} safe account(s)`)
+        if (safesToAdd.length > 0) {
+          messages.push(`Added ${countSafeAccounts(safesToAdd)} safe account(s)`)
+        }
+        if (safesToRemove.length > 0) {
+          messages.push(`Removed ${countSafeAccounts(safesToRemove)} safe account(s)`)
+        }
 
         dispatch(
           showNotification({

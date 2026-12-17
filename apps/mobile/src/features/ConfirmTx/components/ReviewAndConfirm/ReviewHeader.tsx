@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, YStack } from 'tamagui'
 
 export function ReviewHeader() {

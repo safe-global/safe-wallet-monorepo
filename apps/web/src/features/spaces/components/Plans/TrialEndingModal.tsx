@@ -157,7 +157,9 @@ export default function TrialEndingModal({ spaceId }: { spaceId: string }) {
     !wasTrialReminderSeen(spaceId)
   const isShown = useOverlay({ kind: 'reminder', isDue })
 
-  if (!isShown || !plan || !subscription) return null
+  if (!isShown || !plan || !subscription) {
+    return null
+  }
 
   const close = () => {
     markTrialReminderSeen(spaceId)

@@ -1,5 +1,5 @@
 import { View } from 'tamagui'
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { SafeButton } from '@/src/components/SafeButton'
 
@@ -28,7 +28,7 @@ export const SignersContainer = () => {
   }, [group])
 
   return (
-    <View gap="$6" testID={'signers-screen'} flex={1}>
+    <View gap="$6" testID="signers-screen" flex={1}>
       <View flex={1}>
         <SignersList
           isFetching={isFetching}
@@ -37,7 +37,7 @@ export const SignersContainer = () => {
         />
       </View>
 
-      <SafeButton onPress={onImportSigner} testID={'import-signer-button'}>
+      <SafeButton onPress={onImportSigner} testID="import-signer-button">
         Add signer
       </SafeButton>
     </View>

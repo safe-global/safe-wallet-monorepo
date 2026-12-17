@@ -6,8 +6,12 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import type { Meter } from '@safe-global/views/features/spaces/components/Plans/types'
 
 export const MeterCount = ({ meter, left }: { meter: Meter | null; left: number | null }) => {
-  if (meter === null) return '—'
-  if (left === null) return 'Unlimited'
+  if (meter === null) {
+    return '—'
+  }
+  if (left === null) {
+    return 'Unlimited'
+  }
   return (
     <>
       <span data-testid="meter-left">{left}</span>{' '}

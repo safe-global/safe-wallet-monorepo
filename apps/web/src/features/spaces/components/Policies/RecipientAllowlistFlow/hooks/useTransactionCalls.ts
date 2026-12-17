@@ -10,7 +10,9 @@ export const useTransactionCalls = (
   const chainId = useChainId()
 
   return useMemo(() => {
-    if (!transaction || !chainId) return undefined
+    if (!transaction || !chainId) {
+      return undefined
+    }
     const { to, value, data, operation } = transaction
     return toTransactionCalls(chainId, { to, value, data, operation })
   }, [transaction, chainId])

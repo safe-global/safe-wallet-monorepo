@@ -57,7 +57,9 @@ const openRowWithStatus = async (
       within(candidate).queryByTestId(/^policy-change-/)?.textContent === change &&
       within(candidate).getByTestId('policy-cell-status').textContent === status,
   )
-  if (!row) throw new Error(`No row with change ${change} and status ${status}`)
+  if (!row) {
+    throw new Error(`No row with change ${change} and status ${status}`)
+  }
   await user.click(within(row).getByTestId('policy-open-button'))
   return screen.findByRole('dialog')
 }

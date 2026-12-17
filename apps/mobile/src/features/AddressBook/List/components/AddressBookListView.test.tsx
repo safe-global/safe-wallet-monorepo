@@ -1,7 +1,6 @@
 import { render, userEvent } from '@/src/tests/test-utils'
 import { AddressBookListView } from './AddressBookListView'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import React from 'react'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 // Only mock the complex components with dependencies
 jest.mock('../ContactItemActions.container', () => ({

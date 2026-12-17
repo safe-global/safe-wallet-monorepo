@@ -431,7 +431,9 @@ describe('PaginatedTxns hint to show transfers', () => {
     const secondRecipientRequested = new Promise<void>((resolve) => (releaseSecondRecipient = resolve))
     server.use(
       http.get(OUTGOING_TRANSFERS_URL, async ({ request }) => {
-        if (new URL(request.url).searchParams.get('to') !== firstRecipient) await secondRecipientRequested
+        if (new URL(request.url).searchParams.get('to') !== firstRecipient) {
+          await secondRecipientRequested
+        }
         return HttpResponse.json({ next: null, results: [] })
       }),
     )

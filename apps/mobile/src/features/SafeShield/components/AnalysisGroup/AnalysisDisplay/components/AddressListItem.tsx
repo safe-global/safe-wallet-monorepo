@@ -1,8 +1,7 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { TouchableOpacity } from 'react-native'
-import { getExplorerLink } from '@safe-global/utils/utils/gateway'
+import type { getExplorerLink } from '@safe-global/utils/utils/gateway'
 import { useDisplayName } from '@/src/hooks/useDisplayName'
 
 interface AddressListItemProps {

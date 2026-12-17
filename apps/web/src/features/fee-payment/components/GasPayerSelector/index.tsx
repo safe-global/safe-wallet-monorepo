@@ -66,12 +66,21 @@ const ProUpsell = (): ReactElement => {
 }
 
 const FeeCardFooter = ({ footer }: { footer: FeePayerFooter }): ReactElement | null => {
-  if (footer.kind === 'none') return null
-  if (footer.kind === 'upsell') return <ProUpsell />
-  if (footer.kind === 'campaign') return <CampaignQuota left={footer.left} limit={footer.limit} />
-  if (footer.kind === 'trial') return <TrialSponsoringNotice />
-  if (footer.isSubscription && footer.left !== null && footer.quota !== null)
+  if (footer.kind === 'none') {
+    return null
+  }
+  if (footer.kind === 'upsell') {
+    return <ProUpsell />
+  }
+  if (footer.kind === 'campaign') {
+    return <CampaignQuota left={footer.left} limit={footer.limit} />
+  }
+  if (footer.kind === 'trial') {
+    return <TrialSponsoringNotice />
+  }
+  if (footer.isSubscription && footer.left !== null && footer.quota !== null) {
     return <SponsoredQuota left={footer.left} resetsAt={formatResetsAt(footer.resetsAt)} />
+  }
   return (
     <SponsoredTxsCounter
       left={footer.left}
@@ -93,7 +102,9 @@ const GasPayerSelector = ({
 }): ReactElement | null => {
   const currency = useCurrency()
   const { view } = selection
-  if (!view || !currency) return null
+  if (!view || !currency) {
+    return null
+  }
 
   return (
     <GasPayerSelectorView

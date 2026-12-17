@@ -16,7 +16,9 @@ export const UpdateSafeReview = (props: ReviewTransactionProps) => {
   const safeSDK = useSafeSDK()
 
   useAsync(async () => {
-    if (!chain || !safeLoaded || !safeSDK) return
+    if (!chain || !safeLoaded || !safeSDK) {
+      return
+    }
 
     // Route every failure to setSafeTxError — an uncaught throw here would leave the
     // review screen on its loading spinner forever.

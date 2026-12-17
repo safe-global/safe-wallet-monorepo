@@ -8,7 +8,7 @@ import { Plus } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@safe-global/views/components/ui/select'
 import { useLazySafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
@@ -108,7 +108,9 @@ const AddManually = ({
                   <Select
                     value={chainId}
                     onValueChange={(value) => {
-                      if (value) setValue('chainId', value, { shouldValidate: true })
+                      if (value) {
+                        setValue('chainId', value, { shouldValidate: true })
+                      }
                     }}
                   >
                     {/* eslint-disable-next-line no-restricted-syntax -- h-full/w-full fill the row cell (layout); skin is variant="ghost" */}

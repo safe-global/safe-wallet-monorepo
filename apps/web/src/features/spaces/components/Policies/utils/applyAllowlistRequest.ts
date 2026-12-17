@@ -27,13 +27,18 @@ export const applyAllowlistRequest = (
     const entry = entryFor(entries, token)
     for (const recipient of recipients) {
       const index = entry.recipients.findIndex(({ account }) => sameAddress(account, recipient.account))
-      if (index === -1) entry.recipients.push(recipient)
-      else entry.recipients[index] = recipient
+      if (index === -1) {
+        entry.recipients.push(recipient)
+      } else {
+        entry.recipients[index] = recipient
+      }
     }
   }
   const revoke = (tokenAddress: string, accounts: string[]) => {
     const entry = entries.find(({ token }) => sameAddress(token.address, tokenAddress))
-    if (!entry) return
+    if (!entry) {
+      return
+    }
     entry.recipients = entry.recipients.filter(
       ({ account }) => !accounts.some((revoked) => sameAddress(revoked, account)),
     )
@@ -47,11 +52,16 @@ export const applyAllowlistRequest = (
         continue
       }
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
-      if (recipients.length > 0) allow(toPolicyToken(target, tokenMetadata), recipients)
+      if (recipients.length > 0) {
+        allow(toPolicyToken(target, tokenMetadata), recipients)
+      }
       revoke(target, revoked)
     } else if (selector.toLowerCase() === NATIVE_TRANSFER_SELECTOR && !sameAddress(target, ZERO_ADDRESS)) {
-      if (isUnbind) revoke(ZERO_ADDRESS, [target])
-      else allow(nativeToken, [{ account: target, permission: 'ALWAYS' }])
+      if (isUnbind) {
+        revoke(ZERO_ADDRESS, [target])
+      } else {
+        allow(nativeToken, [{ account: target, permission: 'ALWAYS' }])
+      }
     }
   }
 

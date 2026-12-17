@@ -1,16 +1,19 @@
-import React, { useEffect } from 'react'
+import { useEffect } from 'react'
 import { YStack } from 'tamagui'
-import { MultisigExecutionDetails, TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  MultisigExecutionDetails,
+  TransactionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { ConfirmationsInfo } from '../ConfirmationsInfo'
 import { isMultisigDetailedExecutionInfo } from '@/src/utils/transaction-guards'
-import { PendingTx } from '@/src/store/pendingTxsSlice'
+import type { PendingTx } from '@/src/store/pendingTxsSlice'
 import { PendingTxInfo } from '@/src/features/ConfirmTx/components/PendingTxInfo'
 import { SafeShieldWidget } from '@/src/features/SafeShield/components/SafeShieldWidget'
 import { BalanceChangeBlock } from '@/src/features/SafeShield/components/BalanceChange'
 import useSafeTx from '@/src/hooks/useSafeTx'
 import { useCounterpartyAnalysis, useThreatAnalysis } from '@/src/features/SafeShield/hooks'
 import { useSafeShieldSeverity } from '@/src/features/SafeShield/hooks/useSafeShieldSeverity'
-import { Severity } from '@safe-global/utils/features/safe-shield/types'
+import type { Severity } from '@safe-global/utils/features/safe-shield/types'
 import { useTransactionSigner } from '../../hooks/useTransactionSigner'
 import { FeesBreakdown } from './FeesBreakdown'
 

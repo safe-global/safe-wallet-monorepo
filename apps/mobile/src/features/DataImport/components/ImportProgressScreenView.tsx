@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, YStack, H2, ScrollView, View } from 'tamagui'
 import { Bar } from 'react-native-progress'
 
@@ -15,7 +14,7 @@ export const ImportProgressScreenView = ({ progress, message }: ImportProgressSc
         <YStack flex={1} paddingHorizontal="$4" justifyContent="center" alignItems="center">
           <YStack gap="$6" alignItems="center" maxWidth={300}>
             {/* Title */}
-            <H2 fontWeight={'600'} textAlign="center">
+            <H2 fontWeight="600" textAlign="center">
               Importing data...
             </H2>
 

@@ -1,7 +1,7 @@
 import { getAccountType } from './accountType'
 import { NOTIFICATION_ACCOUNT_TYPE } from '@/src/store/constants'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 const mockSafeInfo: SafeOverview = {
   owners: [{ value: '0x123' }],

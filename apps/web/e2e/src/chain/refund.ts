@@ -11,10 +11,14 @@ const safeEvents = new Interface(['event ExecutionSuccess(bytes32 indexed txHash
 export function refundPaidIn(env: JourneyEnvironment, txHash: string): Promise<bigint> {
   return readChain(env, async (provider) => {
     const receipt = await provider.getTransactionReceipt(txHash)
-    if (!receipt) throw new Error(`No receipt for ${txHash} on the local fork`)
+    if (!receipt) {
+      throw new Error(`No receipt for ${txHash} on the local fork`)
+    }
     for (const log of receipt.logs) {
       const event = safeEvents.parseLog(log)
-      if (event?.name === 'ExecutionSuccess') return BigInt(event.args.payment)
+      if (event?.name === 'ExecutionSuccess') {
+        return BigInt(event.args.payment)
+      }
     }
     throw new Error(`${txHash} executed no Safe transaction`)
   })

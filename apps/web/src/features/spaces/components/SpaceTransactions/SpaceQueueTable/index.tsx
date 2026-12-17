@@ -62,7 +62,9 @@ const OVERSCAN = 12
 
 const toggle = (set: ReadonlySet<string>, id: string): Set<string> => {
   const next = new Set(set)
-  if (!next.delete(id)) next.add(id)
+  if (!next.delete(id)) {
+    next.add(id)
+  }
   return next
 }
 
@@ -95,7 +97,9 @@ const toTarget = ({ scopeKey, chainId, safeAddress, nextNonce }: ScopedItem): Sc
 const getScopeTargets = (items: QueueListItem[]): ScopeTarget[] => {
   const targets = new Map<string, ScopeTarget>()
   for (const item of items) {
-    if (isScoped(item) && !targets.has(item.scopeKey)) targets.set(item.scopeKey, toTarget(item))
+    if (isScoped(item) && !targets.has(item.scopeKey)) {
+      targets.set(item.scopeKey, toTarget(item))
+    }
   }
   return [...targets.values()]
 }
@@ -298,7 +302,9 @@ const SpaceQueueTable = ({
   const [scrollMargin, setScrollMargin] = useState(0)
   useLayoutEffect(() => {
     const body = bodyRef.current
-    if (!body) return
+    if (!body) {
+      return
+    }
     const update = () => setScrollMargin(body.getBoundingClientRect().top + window.scrollY)
     update()
     const observer = new ResizeObserver(update)
@@ -314,7 +320,9 @@ const SpaceQueueTable = ({
   useLayoutEffect(() => {
     const panel = panelRef.current
     const table = panel?.querySelector('table')
-    if (!panel || !table) return
+    if (!panel || !table) {
+      return
+    }
     const update = () => {
       setScrollsX(panel.scrollWidth > panel.clientWidth)
       setPanelNoteDisplay(getQueueNoteDisplay(panel.clientWidth))
@@ -355,10 +363,14 @@ const SpaceQueueTable = ({
     // Expanded with the one-by-one toggles, so the saved Collapse all pick stays as it is
     if (groups) {
       const groupId = findTargetGroupId(groups, target)
-      if (groupId && collapsedGroups.has(groupId)) setToggledGroups((prev) => toggle(prev, groupId))
+      if (groupId && collapsedGroups.has(groupId)) {
+        setToggledGroups((prev) => toggle(prev, groupId))
+      }
     } else {
       const safeKey = getSafeKey(target.safeAddress)
-      if (collapsedSafes.has(safeKey)) setToggledSafes((prev) => toggle(prev, safeKey))
+      if (collapsedSafes.has(safeKey)) {
+        setToggledSafes((prev) => toggle(prev, safeKey))
+      }
       const chainKey = getChainKey(target.safeAddress, target.chainId)
       setCollapsedChains((prev) => (prev.has(chainKey) ? toggle(prev, chainKey) : prev))
     }
@@ -373,12 +385,16 @@ const SpaceQueueTable = ({
 
   // Once the target's band is open, its row is in `items`: scroll it into view and highlight it
   useEffect(() => {
-    if (!goToTarget) return
+    if (!goToTarget) {
+      return
+    }
     setGoToTarget(undefined)
     const { target, options } = goToTarget
     const index = findGoToIndex(items, target, options)
     const item = items[index]
-    if (item?.kind !== 'transaction') return
+    if (item?.kind !== 'transaction') {
+      return
+    }
     if (options?.quiet) {
       virtualizer.scrollToIndex(index, { align: 'auto' })
       return
@@ -406,12 +422,17 @@ const SpaceQueueTable = ({
     const target = getChainKey(section.safeAddress, chainId)
     const keys = section.chains.map((chain) => getChainKey(section.safeAddress, chain.chainId))
     const showAll = !bandCollapsed && keys.every((key) => collapsedChains.has(key) === (key !== target))
-    if (bandCollapsed) setToggledSafes((prev) => toggle(prev, safeKey))
+    if (bandCollapsed) {
+      setToggledSafes((prev) => toggle(prev, safeKey))
+    }
     setCollapsedChains((prev) => {
       const next = new Set(prev)
       for (const key of keys) {
-        if (showAll || key === target) next.delete(key)
-        else next.add(key)
+        if (showAll || key === target) {
+          next.delete(key)
+        } else {
+          next.add(key)
+        }
       }
       return next
     })

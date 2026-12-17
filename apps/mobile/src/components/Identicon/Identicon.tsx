@@ -56,8 +56,8 @@ export const Identicon = memo(function Identicon({ address, rounded = true, size
   }
 
   return (
-    <View style={{ borderRadius: rounded ? '50%' : 0, overflow: 'hidden' }} testID={'identicon-image-container'}>
-      <SvgXml testID={'identicon-image'} xml={blockieSvg} width={size} height={size} />
+    <View style={{ borderRadius: rounded ? '50%' : 0, overflow: 'hidden' }} testID="identicon-image-container">
+      <SvgXml testID="identicon-image" xml={blockieSvg} width={size} height={size} />
     </View>
   )
 })

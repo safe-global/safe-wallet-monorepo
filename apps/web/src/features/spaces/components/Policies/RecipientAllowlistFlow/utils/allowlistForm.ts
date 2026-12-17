@@ -85,7 +85,9 @@ export const parsePastedRecipient = (
   }: { safeAddress: string; chainShortName?: string; existing: readonly AllowlistFormRecipient[] },
 ): { address: string; error?: string } | undefined => {
   const value = query.trim()
-  if (!PASTED_ADDRESS.test(value)) return undefined
+  if (!PASTED_ADDRESS.test(value)) {
+    return undefined
+  }
 
   const { address } = parsePrefixedAddress(value)
   return {

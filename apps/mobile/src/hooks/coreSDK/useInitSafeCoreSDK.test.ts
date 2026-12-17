@@ -4,7 +4,7 @@ import * as useSafeInfoHook from '@/src/hooks/useSafeInfo'
 import * as web3Hook from '@/src/hooks/wallets/web3'
 import * as safeCoreSDK from './safeCoreSDK'
 import Logger from '@/src/utils/logger'
-import Safe from '@safe-global/protocol-kit'
+import type Safe from '@safe-global/protocol-kit'
 import { generateChecksummedAddress, createMockProvider } from '@safe-global/test'
 
 jest.mock('@/src/hooks/useSafeInfo')

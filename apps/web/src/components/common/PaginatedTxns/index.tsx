@@ -42,7 +42,9 @@ const getTransfersResultCount = (pages: Array<QueuedItemPage | undefined>): stri
   const count = loadedPages.reduce((sum, page) => sum + page.results.filter(isTransactionListItem).length, 0)
   const hasMore = loadedPages.length < pages.length || !!loadedPages.at(-1)?.next
 
-  if (count === 0 && hasMore) return undefined
+  if (count === 0 && hasMore) {
+    return undefined
+  }
 
   return `${hasMore ? '> ' : ''}${count} outgoing ${count === 1 ? 'payment' : 'payments'} found`
 }

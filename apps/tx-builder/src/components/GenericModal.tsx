@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import Modal from '@mui/material/Modal'
 import { alpha, styled as muiStyled } from '@mui/material/styles'
 import styled from 'styled-components'

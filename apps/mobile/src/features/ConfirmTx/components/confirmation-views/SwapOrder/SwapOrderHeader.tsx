@@ -1,6 +1,5 @@
-import React from 'react'
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
-import { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { formatWithSchema } from '@/src/utils/date'
 import { formatValue } from '@/src/utils/formatters'
 import { SwapHeader } from '@/src/components/SwapHeader'

@@ -56,7 +56,9 @@ type TransactionReceipt = { status: string }
 /** What the wallet answers when the dApp asks for the receipt of `hash`; null while the transaction is not on chain. */
 async function receiptOf(dapp: WalletConnectDapp, hash: string): Promise<TransactionReceipt | null> {
   const response = await dapp.request('eth_getTransactionReceipt', [hash])
-  if ('error' in response) throw new Error(`eth_getTransactionReceipt failed: ${response.error.message}`)
+  if ('error' in response) {
+    throw new Error(`eth_getTransactionReceipt failed: ${response.error.message}`)
+  }
   return response.result as TransactionReceipt | null
 }
 

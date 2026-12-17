@@ -58,8 +58,12 @@ const thisNetwork = (source: DrawerTxSource): QueueTxValue =>
  * counterparty (settings, rejections, migrations, swaps, bridges), else From
  */
 const getSafeLabel = (txInfo: Transaction['txInfo']): 'From' | 'To' | 'Safe' => {
-  if (isFundsIn(txInfo)) return 'To'
-  if (isSafeOnly(txInfo)) return 'Safe'
+  if (isFundsIn(txInfo)) {
+    return 'To'
+  }
+  if (isSafeOnly(txInfo)) {
+    return 'Safe'
+  }
   return 'From'
 }
 
@@ -103,15 +107,21 @@ export const getSummaryRows = (source: DrawerTxSource, native?: NativeCurrency, 
 /** Who or what the transaction goes to or comes from, other than this Safe */
 export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
   const { txInfo } = source.tx
-  if (isOrderTxInfo(txInfo)) return getOrderFlowRows(txInfo)
+  if (isOrderTxInfo(txInfo)) {
+    return getOrderFlowRows(txInfo)
+  }
   if (isLifiSwapTxInfo(txInfo)) {
     return [
       { label: 'Sell', value: tokenValue(txInfo.fromAmount, txInfo.fromToken) },
       { label: 'Buy', value: tokenValue(txInfo.toAmount, txInfo.toToken, 'minimum') },
     ]
   }
-  if (isBridgeOrderTxInfo(txInfo)) return getBridgeFlowRows(source, txInfo)
-  if (hasNoCounterparty(txInfo)) return []
+  if (isBridgeOrderTxInfo(txInfo)) {
+    return getBridgeFlowRows(source, txInfo)
+  }
+  if (hasNoCounterparty(txInfo)) {
+    return []
+  }
   return getCounterpartyRows(txInfo)
 }
 
@@ -155,8 +165,12 @@ const getCounterpartyRows = (txInfo: Transaction['txInfo']): QueueTxRow[] => {
       ? [{ label: 'From', value: partyValue(txInfo.sender) }]
       : [{ id: 'to', label: 'To', value: partyValue(txInfo.recipient) }]
   }
-  if (isVaultDepositTxInfo(txInfo)) return [{ id: 'to', label: 'To', value: vaultValue(txInfo) }]
-  if (isVaultRedeemTxInfo(txInfo)) return [{ label: 'From', value: vaultValue(txInfo) }]
+  if (isVaultDepositTxInfo(txInfo)) {
+    return [{ id: 'to', label: 'To', value: vaultValue(txInfo) }]
+  }
+  if (isVaultRedeemTxInfo(txInfo)) {
+    return [{ label: 'From', value: vaultValue(txInfo) }]
+  }
   return isCustomTxInfo(txInfo) ? [{ id: 'to', label: 'To', value: partyValue(txInfo.to) }] : []
 }
 
@@ -207,7 +221,9 @@ const SETTINGS_ROWS: { [K in SettingsInfo['type']]?: SettingsRows<Extract<Settin
 
 const getSettingsRows = (tx: Transaction, txInfo: SettingsChangeTransaction): QueueTxRow[] => {
   const { settingsInfo } = txInfo
-  if (!settingsInfo) return []
+  if (!settingsInfo) {
+    return []
+  }
   // TypeScript can't pair a union member with its own entry, so the lookup is widened
   const getRows = SETTINGS_ROWS[settingsInfo.type] as SettingsRows | undefined
   return getRows ? getRows(settingsInfo, threshold(tx)) : []
@@ -215,7 +231,9 @@ const getSettingsRows = (tx: Transaction, txInfo: SettingsChangeTransaction): Qu
 
 /** The hash approveHash signs, read from the decoded call once the details load */
 const getApprovedHash = (source: DrawerTxSource): QueueTxValue => {
-  if (source.detailsLoading) return LOADING
+  if (source.detailsLoading) {
+    return LOADING
+  }
   const parameter = source.details?.txData?.dataDecoded?.parameters?.[0]?.value
   return typeof parameter === 'string' ? { kind: 'mono', text: parameter } : text('Unknown', 'muted')
 }
@@ -224,10 +242,18 @@ const getApprovedHash = (source: DrawerTxSource): QueueTxValue => {
 export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): QueueTxRow[] => {
   const { tx } = source
   const { txInfo } = tx
-  if (isSettingsChangeTxInfo(txInfo)) return getSettingsRows(tx, txInfo)
-  if (isCustomTxInfo(txInfo)) return getCustomRows(source)
-  if (isAmountOnly(txInfo)) return getAmountRows(txInfo, native)
-  if (isLifiSwapTxInfo(txInfo)) return [{ label: 'Via', value: text(LIFI) }]
+  if (isSettingsChangeTxInfo(txInfo)) {
+    return getSettingsRows(tx, txInfo)
+  }
+  if (isCustomTxInfo(txInfo)) {
+    return getCustomRows(source)
+  }
+  if (isAmountOnly(txInfo)) {
+    return getAmountRows(txInfo, native)
+  }
+  if (isLifiSwapTxInfo(txInfo)) {
+    return [{ label: 'Via', value: text(LIFI) }]
+  }
   if (isBridgeOrderTxInfo(txInfo)) {
     return [
       { id: 'amount', label: 'Amount', value: tokenValue(txInfo.fromAmount, txInfo.fromToken) },
@@ -235,13 +261,17 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
       { label: 'Via', value: text(LIFI) },
     ]
   }
-  if (isAnyStakingTxInfo(txInfo)) return getStakingRows(txInfo, native)
+  if (isAnyStakingTxInfo(txInfo)) {
+    return getStakingRows(txInfo, native)
+  }
   return []
 }
 
 const getAmountRows = (txInfo: Transaction['txInfo'], native?: NativeCurrency): QueueTxRow[] => {
   const amount = getQueueAmount(txInfo, native)
-  if (!amount) return []
+  if (!amount) {
+    return []
+  }
   return [
     {
       id: 'amount',
@@ -258,14 +288,18 @@ const getStakingRows = (txInfo: StakingTxInfo, native?: NativeCurrency): QueueTx
   if (isStakingTxDepositInfo(txInfo)) {
     return [...getAmountRows(txInfo, native), VIA_KILN, validatorsRow(txInfo.numValidators)]
   }
-  if (isStakingTxExitInfo(txInfo)) return [VIA_KILN, validatorsRow(txInfo.numValidators)]
+  if (isStakingTxExitInfo(txInfo)) {
+    return [VIA_KILN, validatorsRow(txInfo.numValidators)]
+  }
   return [...getAmountRows(txInfo, native), VIA_KILN]
 }
 
 /** Only rejections and nested approvals among contract calls fit in Summary */
 const getCustomRows = (source: DrawerTxSource): QueueTxRow[] => {
   const { tx } = source
-  if (isCancellationTxInfo(tx.txInfo)) return getCancellationRows(getNonce(tx))
+  if (isCancellationTxInfo(tx.txInfo)) {
+    return getCancellationRows(getNonce(tx))
+  }
   // The title says which call, and To names the parent Safe
   if (isNestedConfirmationTxInfo(tx.txInfo) && !isExecTxInfo(tx.txInfo)) {
     return [{ label: 'Hash', value: getApprovedHash(source) }]
@@ -288,7 +322,9 @@ const getCancellationRows = (nonce: number | undefined): QueueTxRow[] => [
 /** Batch, swap order and contract call details are long, so they get their own section */
 export const hasOwnSection = (tx: Transaction): boolean => {
   const { txInfo } = tx
-  if (isMultiSendTxInfo(txInfo) || isOrderTxInfo(txInfo)) return true
+  if (isMultiSendTxInfo(txInfo) || isOrderTxInfo(txInfo)) {
+    return true
+  }
   return (
     isCustomTxInfo(txInfo) &&
     !isCancellationTxInfo(txInfo) &&

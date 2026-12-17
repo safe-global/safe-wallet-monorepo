@@ -1,9 +1,9 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
-import { ListTableItem } from '../../../ListTable'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { ListTableItem } from '../../../ListTable'
 import { useOpenExplorer } from '@/src/features/ConfirmTx/hooks/useOpenExplorer'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { HashDisplay } from '@/src/components/HashDisplay'
 
 export const useRecipientItem = (order: OrderTransactionInfo): ListTableItem[] => {

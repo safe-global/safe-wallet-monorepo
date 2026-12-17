@@ -30,7 +30,9 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
   useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt, note?.hidden === true)
 
   const onDelete = useCallback(async () => {
-    if (!noteRef) return
+    if (!noteRef) {
+      return
+    }
     try {
       await deleteNote(noteRef).unwrap()
     } catch (error) {
@@ -45,7 +47,9 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
     }
   }, [noteRef, deleteNote, dispatch])
 
-  if (!note || !noteRef) return null
+  if (!note || !noteRef) {
+    return null
+  }
   if (note.hidden) {
     return (
       <NoteBlock
@@ -73,7 +77,9 @@ const WorkspaceNote = ({ txDetails }: { txDetails: TransactionDetails | undefine
 }
 
 const PublicNoteBlock = ({ txDetails }: { txDetails: TransactionDetails }): ReactElement | null => {
-  if (!txDetails.note) return null
+  if (!txDetails.note) {
+    return null
+  }
 
   const creator =
     isMultisigDetailedExecutionInfo(txDetails.detailedExecutionInfo) && txDetails.detailedExecutionInfo.proposer
@@ -97,7 +103,9 @@ const PublicNoteBlock = ({ txDetails }: { txDetails: TransactionDetails }): Reac
 const TxNotes = ({ txDetails }: { txDetails: TransactionDetails | undefined }): ReactElement | null => {
   const { note: workspaceNote } = useWorkspaceNote(txDetails)
 
-  if (!workspaceNote && !txDetails?.note) return null
+  if (!workspaceNote && !txDetails?.note) {
+    return null
+  }
 
   return (
     <div className="flex flex-col gap-2">

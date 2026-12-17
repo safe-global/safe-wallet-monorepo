@@ -51,7 +51,9 @@ const useRefetchOnSummaryChange = (txId: string, summaryKey: string, refetch: ()
   useEffect(() => {
     const previous = last.current
     last.current = { txId, summaryKey }
-    if (previous.txId === txId && previous.summaryKey !== summaryKey) void refetch()
+    if (previous.txId === txId && previous.summaryKey !== summaryKey) {
+      void refetch()
+    }
   }, [txId, summaryKey, refetch])
 }
 

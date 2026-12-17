@@ -4,7 +4,6 @@ import type {
   ThreatAnalysisResults,
 } from '@safe-global/utils/features/safe-shield/types'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
-import React from 'react'
 import { View, Theme } from 'tamagui'
 import { WidgetAction } from './WidgetAction'
 import { WidgetDisplay } from './WidgetDisplay'

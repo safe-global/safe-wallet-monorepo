@@ -44,7 +44,9 @@ export type Registry = Map<string, Row[]>
 class InvalidRows extends Error {}
 
 function isRow(value: unknown): value is Row {
-  if (typeof value !== 'object' || value === null) return false
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
   const row = value as Partial<Row>
   const token = row.token
   return (
@@ -174,7 +176,9 @@ function register(registry: Registry, address: string, body: string): Reply {
     registry.set(address.toLowerCase(), rows)
     return json(200, { address, rows: rows.length })
   } catch (error) {
-    if (error instanceof InvalidRows) return json(400, { message: error.message })
+    if (error instanceof InvalidRows) {
+      return json(400, { message: error.message })
+    }
     throw error
   }
 }
@@ -187,27 +191,43 @@ export function dispatch(
   { method, path, query, headers, body }: Pick<MockRequest, 'method' | 'path' | 'query' | 'headers' | 'body'>,
   registry: Registry,
 ): Reply {
-  if (path === '/health') return json(200, { ready: true })
+  if (path === '/health') {
+    return json(200, { ready: true })
+  }
   const registration = REGISTER_PATH.exec(path)
-  if (method === 'POST' && registration) return register(registry, registration[1], body)
-  if (method !== 'GET') return json(404, { errors: [{ title: 'No fake Zerion route' }] })
+  if (method === 'POST' && registration) {
+    return register(registry, registration[1], body)
+  }
+  if (method !== 'GET') {
+    return json(404, { errors: [{ title: 'No fake Zerion route' }] })
+  }
 
   const testnet = headers['x-env'] === 'testnet'
-  if (path === '/v1/chains' || path === '/v1/chains/') return chains(testnet)
+  if (path === '/v1/chains' || path === '/v1/chains/') {
+    return chains(testnet)
+  }
 
   const wallet = POSITIONS_PATH.exec(path) ?? PORTFOLIO_PATH.exec(path)
-  if (!wallet) return json(404, { errors: [{ title: 'No fake Zerion route' }] })
+  if (!wallet) {
+    return json(404, { errors: [{ title: 'No fake Zerion route' }] })
+  }
   const rows = registry.get(wallet[1].toLowerCase())
-  if (!rows) return unknownWallet(wallet[1])
+  if (!rows) {
+    return unknownWallet(wallet[1])
+  }
   const matching = matchingRows(rows, query, testnet)
-  if (PORTFOLIO_PATH.test(path)) return portfolio(wallet[1], matching)
+  if (PORTFOLIO_PATH.test(path)) {
+    return portfolio(wallet[1], matching)
+  }
   return json(200, { data: matching.map(zerionPosition) })
 }
 
 async function registerWithServer(address: string): Promise<void> {
   const body = await readText(process.stdin)
   const reply = await localRequest(PORT, `/__test/wallets/${address}/positions`, { method: 'POST', body })
-  if (reply.status !== 200) throw new Error(`The Zerion mock refused the positions: ${reply.body}`)
+  if (reply.status !== 200) {
+    throw new Error(`The Zerion mock refused the positions: ${reply.body}`)
+  }
 }
 
 if (isMain(import.meta.url)) {

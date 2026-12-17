@@ -1,5 +1,5 @@
-import React from 'react'
-import { RESULTS, PermissionStatus } from 'react-native-permissions'
+import type { PermissionStatus } from 'react-native-permissions'
+import { RESULTS } from 'react-native-permissions'
 import { LedgerError } from '@/src/features/Ledger/components/LedgerError'
 import { LedgerIcon, PhoneIcon } from '@/src/features/Ledger/icons'
 

@@ -26,7 +26,9 @@ const execTransactionTx = () => txAtNonce(1, { txInfo: execTransactionTxInfo() }
 
 const renderSlot = (...args: Parameters<typeof getNestedTxSlot>) => {
   const slot = getNestedTxSlot(...args)
-  if (!slot) throw new Error('Expected a nested transaction slot')
+  if (!slot) {
+    throw new Error('Expected a nested transaction slot')
+  }
   return render(slot)
 }
 
