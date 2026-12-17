@@ -5,7 +5,7 @@ import type { ConfigurationChange, ReviewRecipient, ReviewRule } from './types'
 
 const icon = <span className="block size-6 rounded-full bg-muted-foreground/20" aria-hidden />
 
-const contractData = <p className="text-xs">Policy, target and selector of the rule</p>
+const contractData = <p className="text-xs">target, selector, operation, policy and data of the rule</p>
 
 const recipient = (name: string, address: string, change?: ConfigurationChange): ReviewRecipient => ({
   address,
@@ -18,6 +18,8 @@ const recipient = (name: string, address: string, change?: ConfigurationChange):
   ),
 })
 
+const USDC = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'
+const DAI = '0x6B175474E89094C44Da98b954EedeAC495271d0F'
 const PAYROLL = '0x8675B754342754A30A2AeF474D114d8460bca19b'
 const COLD_STORAGE = '0x1F2504De05f5167650bE5B28c472601Be434b60A'
 const CONTRACTOR = '0x52908400098527886E0F7030069857D2E4169EE7'
@@ -53,7 +55,8 @@ export const FirstSetup: Story = {
   args: {
     transfers: [
       {
-        address: 'usdc',
+        id: 'usdc',
+        address: USDC,
         symbol: 'USDC',
         icon,
         recipients: [recipient('Payroll', PAYROLL, 'added'), recipient('Cold storage', COLD_STORAGE, 'added')],
@@ -71,14 +74,16 @@ export const Edit: Story = {
   args: {
     transfers: [
       {
-        address: 'usdc',
+        id: 'usdc',
+        address: USDC,
         symbol: 'USDC',
         icon,
         recipients: [recipient('Contractor', CONTRACTOR, 'added'), recipient('Cold storage', COLD_STORAGE, 'removed')],
         contractData,
       },
       {
-        address: 'dai',
+        id: 'dai',
+        address: DAI,
         symbol: 'DAI',
         icon,
         change: 'removed',
@@ -94,7 +99,8 @@ export const Removal: Story = {
   args: {
     transfers: [
       {
-        address: 'usdc',
+        id: 'usdc',
+        address: USDC,
         symbol: 'USDC',
         icon,
         change: 'removed',

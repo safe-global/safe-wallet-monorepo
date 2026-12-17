@@ -10,7 +10,9 @@ export type ReviewRecipient = {
 }
 
 export type ReviewTokenTransfers = {
-  address: string
+  id: string
+  /** The token's contract, which the native asset does not have. */
+  address?: string
   symbol: string
   icon: ReactNode
   change?: ConfigurationChange
