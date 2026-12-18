@@ -1,26 +1,65 @@
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { screen, waitFor } from '../test-utils'
+import { AbiCoder, Interface } from 'ethers'
+import { act, screen, waitFor } from '../test-utils'
 import { SET_ADDRESS_METHOD, TEST_CONTRACT, buildBatchFile, renderApp, uploadJson } from '../test/app'
 import { SAFE_INFO, fakeSdk } from '../test/sdk'
 import { SIMULATION_URL, serveAbi, server } from '../test/server'
 import type { TenderlySimulatePayload } from '../lib/simulation/types'
+import type { BatchFile } from '../typings/models'
 
 jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)
 
-const openReview = async (): Promise<UserEvent> => {
+const L1_MASTER_COPY_130 = '0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552'
+const L2_MASTER_COPY_141 = '0x29fcB43b46531BcA003ddC8FCB67FFE91900C762'
+const L2_MASTER_COPY_150 = '0xEdd160fEBBD92E350D4D398fb636302fccd67C7e'
+const SEPOLIA_MULTI_SEND_CALL_ONLY_130 = '0xA1dabEF33b3B82c7814B6D82A79e50F4AC44102B'
+const MULTI_SEND_CALL_ONLY_141 = '0x9641d764fc13c8B624c04430C7356C1C7C8102e2'
+const MULTI_SEND_CALL_ONLY_150 = '0xA83c336B20401Af773B6219BA5027174338D1836'
+const UNKNOWN_MASTER_COPY = '0x000000000000000000000000000000000000dEaD'
+const NOT_AVAILABLE_TEXT = 'Simulation is not available for this Safe'
+const ERROR_TEXT = 'An unexpected error occurred during simulation.'
+
+const EXEC_TRANSACTION = new Interface([
+  'function execTransaction(address to, uint256 value, bytes data, uint8 operation, uint256 safeTxGas, uint256 baseGas, uint256 gasPrice, address gasToken, address refundReceiver, bytes signatures)',
+])
+
+const twoCallBatch = (): BatchFile => {
+  const call = buildBatchFile().transactions[0]
+  return buildBatchFile({ transactions: [call, { ...call, contractInputsValues: { newValue: TEST_CONTRACT } }] })
+}
+
+const hostReportsSafe = (safe: { version: string | null; implementation?: string }) => {
+  fakeSdk.safe.getInfo.mockResolvedValueOnce({
+    ...SAFE_INFO,
+    nonce: 0,
+    modules: null,
+    fallbackHandler: null,
+    guard: null,
+    implementation: safe.implementation as string,
+    version: safe.version,
+  })
+}
+
+const decodeSafeTransaction = (payload: TenderlySimulatePayload) => {
+  const [to, , , operation] = EXEC_TRANSACTION.decodeFunctionData('execTransaction', payload.input)
+  return { to, operation: Number(operation) }
+}
+
+const openReview = async (batch: BatchFile = buildBatchFile()): Promise<UserEvent> => {
   const user = renderApp()
-  await uploadJson(user, buildBatchFile())
+  await uploadJson(user, batch)
   await user.click(await screen.findByRole('button', { name: 'Create Batch' }))
   await screen.findByText('Review and Confirm')
   return user
 }
 
-const serveSimulation = (status: boolean) => {
+const serveSimulation = (status: boolean, responseSent: Promise<void> = Promise.resolve()) => {
   const payloads: TenderlySimulatePayload[] = []
   server.use(
     http.post(SIMULATION_URL, async ({ request }) => {
       payloads.push((await request.json()) as TenderlySimulatePayload)
+      await responseSent
       return HttpResponse.json({
         simulation: { id: 'simulation-id', status },
         transaction: { error_message: 'execution reverted', error_info: { address: TEST_CONTRACT } },
@@ -41,9 +80,23 @@ const addSetAddressCall = async (user: UserEvent): Promise<void> => {
   await user.click(screen.getByRole('button', { name: 'Add new transaction' }))
 }
 
+const deleteFirstCall = async (user: UserEvent): Promise<void> => {
+  await user.click(screen.getAllByRole('button', { name: 'Delete transaction' })[0])
+  await user.click(screen.getByRole('button', { name: 'Yes, delete' }))
+}
+
+const expectNoSimulationCard = () => {
+  expect(screen.queryByText('Running simulation...')).not.toBeInTheDocument()
+  expect(screen.queryByText('Success')).not.toBeInTheDocument()
+  expect(screen.queryByText('Failed')).not.toBeInTheDocument()
+  expect(screen.queryByText(ERROR_TEXT)).not.toBeInTheDocument()
+}
+
 describe('Reviewing a batch', () => {
   beforeEach(() => {
     fakeSdk.txs.send.mockClear()
+    fakeSdk.safe.getInfo.mockReset()
+    fakeSdk.eth.call.mockClear()
   })
 
   afterEach(() => {
@@ -111,6 +164,125 @@ describe('Reviewing a batch', () => {
 
     expect(await screen.findByText('Success')).toBeInTheDocument()
     expect(payloads[0]).toMatchObject({ network_id: '11155111', from: SAFE_INFO.owners[0], to: SAFE_INFO.safeAddress })
+  })
+
+  it('simulates a single call directly on its contract without asking the host for the Safe', async () => {
+    const payloads = serveSimulation(true)
+    const user = await openReview()
+
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+    await screen.findByText('Success')
+    expect(decodeSafeTransaction(payloads[0])).toEqual({ to: TEST_CONTRACT, operation: 0 })
+    expect(fakeSdk.safe.getInfo).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['1.3.0', L1_MASTER_COPY_130, SEPOLIA_MULTI_SEND_CALL_ONLY_130],
+    ['1.4.1+L2', L2_MASTER_COPY_141, MULTI_SEND_CALL_ONLY_141],
+    ['1.5.0+L2', L2_MASTER_COPY_150, MULTI_SEND_CALL_ONLY_150],
+  ])(
+    'simulates a batch of a %s Safe as a DELEGATECALL of the MultiSendCallOnly that Safe Wallet proposes',
+    async (version, implementation, multiSendCallOnly) => {
+      hostReportsSafe({ version, implementation })
+      const payloads = serveSimulation(true)
+      const user = await openReview(twoCallBatch())
+
+      await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+      await screen.findByText('Success')
+      expect(decodeSafeTransaction(payloads[0])).toEqual({ to: multiSendCallOnly, operation: 1 })
+    },
+  )
+
+  it('reads the Safe version from the Safe contract when the host reports none', async () => {
+    hostReportsSafe({ version: null, implementation: L2_MASTER_COPY_141 })
+    fakeSdk.eth.call.mockResolvedValueOnce(AbiCoder.defaultAbiCoder().encode(['string'], ['1.4.1']))
+    const payloads = serveSimulation(true)
+    const user = await openReview(twoCallBatch())
+
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+    await screen.findByText('Success')
+    expect(decodeSafeTransaction(payloads[0])).toEqual({ to: MULTI_SEND_CALL_ONLY_141, operation: 1 })
+  })
+
+  it.each([
+    ['the host reports no master copy', undefined],
+    ['the master copy is unknown', UNKNOWN_MASTER_COPY],
+  ])('shows that a batch simulation is not available when %s', async (_, implementation) => {
+    hostReportsSafe({ version: '1.3.0', implementation })
+    const payloads = serveSimulation(true)
+    const user = await openReview(twoCallBatch())
+
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+    expect(await screen.findByText(NOT_AVAILABLE_TEXT)).toBeInTheDocument()
+    expect(payloads).toHaveLength(0)
+  })
+
+  it('shows the simulation error and simulates nothing when the host cannot report the Safe', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    fakeSdk.safe.getInfo.mockRejectedValueOnce(new Error('The host did not answer'))
+    const payloads = serveSimulation(true)
+    const user = await openReview(twoCallBatch())
+
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+    expect(await screen.findByText(ERROR_TEXT)).toBeInTheDocument()
+    expect(payloads).toHaveLength(0)
+  })
+
+  it('shows the simulation error and simulates nothing when the Safe version cannot be read', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    hostReportsSafe({ version: null, implementation: L2_MASTER_COPY_141 })
+    fakeSdk.eth.call.mockRejectedValueOnce(new Error('execution reverted'))
+    const payloads = serveSimulation(true)
+    const user = await openReview(twoCallBatch())
+
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+    expect(await screen.findByText(ERROR_TEXT)).toBeInTheDocument()
+    expect(payloads).toHaveLength(0)
+  })
+
+  it('shows the simulation error when Tenderly does not answer', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    server.use(http.post(SIMULATION_URL, () => HttpResponse.error()))
+    const user = await openReview()
+
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+
+    expect(await screen.findByText(ERROR_TEXT)).toBeInTheDocument()
+  })
+
+  it('hides the simulation result when a call is deleted from the batch', async () => {
+    hostReportsSafe({ version: '1.3.0', implementation: L1_MASTER_COPY_130 })
+    serveSimulation(true)
+    const user = await openReview(twoCallBatch())
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+    await screen.findByText('Success')
+
+    await deleteFirstCall(user)
+
+    expectNoSimulationCard()
+  })
+
+  it('never shows the result of a simulation that finishes after the batch changed', async () => {
+    hostReportsSafe({ version: '1.3.0', implementation: L1_MASTER_COPY_130 })
+    let sendResponse = () => {}
+    const payloads = serveSimulation(true, new Promise<void>((resolve) => (sendResponse = resolve)))
+    const user = await openReview(twoCallBatch())
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+    await waitFor(() => expect(payloads).toHaveLength(1))
+
+    await deleteFirstCall(user)
+    await act(async () => {
+      sendResponse()
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    })
+
+    expectNoSimulationCard()
   })
 
   it('shows why a failed simulation reverted', async () => {

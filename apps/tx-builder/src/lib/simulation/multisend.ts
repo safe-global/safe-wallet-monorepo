@@ -1,6 +1,5 @@
 import { AbiCoder, Interface, getBytes } from 'ethers'
 import type { BaseTransaction } from '@safe-global/safe-apps-sdk'
-import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 
 const abiCoder = AbiCoder.defaultAbiCoder()
 
@@ -11,16 +10,6 @@ const MULTI_SEND_ABI = [
     inputs: [{ type: 'bytes', name: 'transactions' }],
   },
 ]
-
-const getMultiSendCallOnlyAddress = (chainId: string): string => {
-  const deployment = getMultiSendCallOnlyDeployment()
-
-  if (!deployment) {
-    throw new Error('MultiSendCallOnly deployment not found')
-  }
-
-  return deployment.networkAddresses[chainId] ?? deployment.defaultAddress
-}
 
 const encodeMultiSendCall = (txs: BaseTransaction[]): string => {
   const joinedTxs = txs
@@ -41,4 +30,4 @@ const encodeMultiSendCall = (txs: BaseTransaction[]): string => {
   return encodedMultiSendCallData
 }
 
-export { encodeMultiSendCall, getMultiSendCallOnlyAddress }
+export { encodeMultiSendCall }

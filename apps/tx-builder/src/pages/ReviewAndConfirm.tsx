@@ -20,6 +20,7 @@ import Loader from '../components/Loader'
 import IconText from '../components/IconText'
 import Card from '../components/Card'
 import Wrapper from '../components/Wrapper'
+import type { ProposedTransaction } from '../typings/models'
 
 const ReviewAndConfirm = () => {
   const {
@@ -37,17 +38,18 @@ const ReviewAndConfirm = () => {
     reorderTransactions,
   } = useTransactions()
   const { downloadBatch, saveBatch } = useTransactionLibrary()
-  const [showSimulation, setShowSimulation] = useState<boolean>(false)
+  const [simulatedBatch, setSimulatedBatch] = useState<ProposedTransaction[]>()
   const { simulation, simulateTransaction, simulationRequestStatus, simulationLink, simulationSupported } =
     useSimulation()
   const navigate = useNavigate()
+  const showSimulation = simulatedBatch === transactions && simulationRequestStatus !== FETCH_STATUS.NOT_ASKED
 
   const clickSimulate = () => {
     simulateTransaction()
-    setShowSimulation(true)
+    setSimulatedBatch(transactions)
   }
 
-  const closeSimulation = () => setShowSimulation(false)
+  const closeSimulation = () => setSimulatedBatch(undefined)
 
   const createBatch = async () => {
     try {
@@ -115,6 +117,10 @@ const ReviewAndConfirm = () => {
             <StyledButton iconType="cross" iconSize="sm" color="primary" onClick={closeSimulation}></StyledButton>
             {simulationRequestStatus === FETCH_STATUS.ERROR && (
               <Text color="error">An unexpected error occurred during simulation.</Text>
+            )}
+
+            {simulationRequestStatus === FETCH_STATUS.NOT_AVAILABLE && (
+              <Text>Simulation is not available for this Safe</Text>
             )}
 
             {simulationRequestStatus === FETCH_STATUS.LOADING && (
