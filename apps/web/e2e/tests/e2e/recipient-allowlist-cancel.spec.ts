@@ -571,7 +571,7 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       'The Policies page does not show the requested edit as in delay',
     ).toContainText('In delay', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
 
-    await skipDelayUntil(env, safePage, readyAt)
+    await skipDelayUntil(env, safePage, request, readyAt)
     await allowlist.openPanel(safe.address, 'edit')
     await allowlist.reviewTransactionButton.click()
     await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
@@ -699,7 +699,7 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     )
     await allowlist.closePanel()
 
-    await skipDelayUntil(env, safePage, readyAt)
+    await skipDelayUntil(env, safePage, request, readyAt)
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.panel).toContainText('A cancel of this edit is queued.')
     await expect(

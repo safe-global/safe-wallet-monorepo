@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { AbiCoder, Contract, getAddress, keccak256, toBeHex, zeroPadValue } from 'ethers'
+import { AbiCoder, Contract, type JsonRpcProvider, getAddress, keccak256, toBeHex, zeroPadValue } from 'ethers'
 import type { JourneyEnvironment } from '../fixtures/journey.fixture'
 import { expect } from '../fixtures/test.fixture'
 import { ERC20_TRANSFER_POLICY, POLICY_GUARD } from '../seed/policy-guard'
@@ -62,25 +62,30 @@ export async function waitForConfigurationRequest(
   return readConfigurationRequest(env, request)
 }
 
-/** Dates the request of `root` back until it expired an hour ago, as every worker shares the fork's clock; returns its ready time. */
-export function expireConfigurationRequest(
-  env: JourneyEnvironment,
+async function setRequestReadyAt(
+  provider: JsonRpcProvider,
   { guard, safe, root }: ConfigurationRequest,
-): Promise<number> {
+  readyAt: number,
+): Promise<void> {
+  const coder = AbiCoder.defaultAbiCoder()
+  const requestsOfSafe = keccak256(coder.encode(['address', 'uint256'], [safe, ROOT_CONFIGURED_SLOT]))
+  const slot = keccak256(coder.encode(['bytes32', 'bytes32'], [root, requestsOfSafe]))
+  await provider.send('anvil_setStorageAt', [guard, slot, toBeHex(readyAt, 32)])
+  const stored: bigint = await new Contract(guard, GUARD_ABI, provider).getFunction('rootConfigured')(safe, root)
+  if (Number(stored) !== readyAt) {
+    throw new Error(`SafePolicyGuard does not keep the request of ${root} in that slot`)
+  }
+}
+
+/** Dates the request of `root` back until it expired an hour ago, as every worker shares the fork's clock; returns its ready time. */
+export function expireConfigurationRequest(env: JourneyEnvironment, request: ConfigurationRequest): Promise<number> {
   return readChain(env, async (provider) => {
-    const contract = new Contract(guard, GUARD_ABI, provider)
-    const requested: bigint = await contract.getFunction('rootConfigured')(safe, root)
+    const contract = new Contract(request.guard, GUARD_ABI, provider)
+    const requested: bigint = await contract.getFunction('rootConfigured')(request.safe, request.root)
     const expiry: bigint = await contract.getFunction('EXPIRY')()
     const now = Math.floor(Date.now() / 1000)
     const readyAt = Math.min(Number(requested), now) - Number(expiry) - EXPIRED_FOR_SECONDS
-    const coder = AbiCoder.defaultAbiCoder()
-    const requestsOfSafe = keccak256(coder.encode(['address', 'uint256'], [safe, ROOT_CONFIGURED_SLOT]))
-    const slot = keccak256(coder.encode(['bytes32', 'bytes32'], [root, requestsOfSafe]))
-    await provider.send('anvil_setStorageAt', [guard, slot, toBeHex(readyAt, 32)])
-    const stored: bigint = await contract.getFunction('rootConfigured')(safe, root)
-    if (Number(stored) !== readyAt) {
-      throw new Error(`SafePolicyGuard does not keep the request of ${root} in that slot`)
-    }
+    await setRequestReadyAt(provider, request, readyAt)
     return readyAt
   })
 }
@@ -114,20 +119,19 @@ export function readUsdcPermission(env: JourneyEnvironment, safe: string, recipi
   })
 }
 
-/** Every worker shares the fork, so this only ever moves its clock forward. */
-function mineBlockAt(env: JourneyEnvironment, timestamp: number): Promise<void> {
-  return readChain(env, async (provider) => {
+/** Ends the guard's delay without moving the shared fork's clock: dates the request back to the latest block and sets the page's clock past `readyAt` */
+export async function skipDelayUntil(
+  env: JourneyEnvironment,
+  page: Page,
+  request: ConfigurationRequest,
+  readyAt: number,
+): Promise<void> {
+  await readChain(env, async (provider) => {
     const latest = await provider.getBlock('latest')
-    if (latest && latest.timestamp >= timestamp) {
-      return
+    if (!latest) {
+      throw new Error('The fork has no latest block')
     }
-    await provider.send('evm_setNextBlockTimestamp', [timestamp])
-    await provider.send('evm_mine', [])
+    await setRequestReadyAt(provider, request, Math.min(readyAt, latest.timestamp))
   })
-}
-
-/** Ends the guard's delay on the fork and in the app: mines a block at `readyAt` and sets the page's clock past it. */
-export async function skipDelayUntil(env: JourneyEnvironment, page: Page, readyAt: number): Promise<void> {
-  await mineBlockAt(env, readyAt)
   await page.clock.setSystemTime(new Date((readyAt + 1) * 1000))
 }
