@@ -8,7 +8,9 @@ const CHANGE_ICON = { added: Plus, removed: Minus }
 
 /** A plus for what a change adds and a minus for what it removes; what stays carries no marker. */
 const ChangeMarker = ({ change }: { change?: ConfigurationChange }): ReactElement | null => {
-  if (!change) return null
+  if (!change) {
+    return null
+  }
   const Icon = CHANGE_ICON[change]
 
   return (

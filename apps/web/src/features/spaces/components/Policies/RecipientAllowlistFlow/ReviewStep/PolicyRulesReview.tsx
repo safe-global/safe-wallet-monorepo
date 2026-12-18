@@ -74,7 +74,9 @@ const PolicyRulesReview = ({
 
   const tokenInfo = (token: string): AllowlistAddressInfo => {
     const info = getAddressInfo(token)
-    if (info.name || !sameAddress(token, ZERO_ADDRESS)) return info
+    if (info.name || !sameAddress(token, ZERO_ADDRESS)) {
+      return info
+    }
     return { name: nativeCurrency?.symbol, logoUri: nativeCurrency?.logoUri }
   }
 
