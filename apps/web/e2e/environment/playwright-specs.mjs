@@ -42,7 +42,7 @@ export const playwrightSpecs = {
   },
   'e2e/proposer.spec.ts': { flags: ['PROPOSERS'] },
   'e2e/recipient-allowlist.spec.ts': { flags: ['POLICY_RECIPIENT_ALLOWLIST'] },
-  'e2e/recipient-allowlist-cancel.spec.ts': { flags: ['POLICY_RECIPIENT_ALLOWLIST'] },
+  'e2e/recipient-allowlist-cancel.spec.ts': { flags: ['POLICY_RECIPIENT_ALLOWLIST', 'DELETE_TX'] },
   'e2e/proposer-settings.spec.ts': { flags: ['PROPOSERS'] },
   'e2e/recovery.spec.ts': { flags: ['RECOVERY'] },
   'e2e/reject.spec.ts': {},
