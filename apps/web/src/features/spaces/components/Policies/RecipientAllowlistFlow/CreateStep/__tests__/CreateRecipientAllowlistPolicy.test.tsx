@@ -19,10 +19,17 @@ import {
   NESTED_SAFES_NOT_SUPPORTED_TEXT,
   OPEN_APPROVALS_TITLE,
   RECIPIENTS_SEARCH_PLACEHOLDER,
+  REMOVE_ALLOWLIST_LABEL,
   REVOKE_APPROVALS_LABEL,
   TOKENS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { mockActiveAllowlist, mockPendingAllowlist } from '../../../../../public/utils/allowlistPolicies'
+import {
+  mockActiveAllowlist,
+  mockPartlyEnabledAllowlist,
+  mockPendingAllowlist,
+} from '../../../../../public/utils/allowlistPolicies'
+import RemoveAllowlistFlow from '../../../RemoveAllowlistFlow'
+import { toAllowlistRules } from '../../utils/allowlistEdit'
 import { useSpacePolicies } from '../../../hooks/useSpacePolicies'
 import type { GuardStatus } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -549,6 +556,35 @@ describe('CreateRecipientAllowlistPolicy', () => {
       'The Safe policy guard is only partly enabled',
     )
     expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
+  })
+
+  it('should, when the guard lacks the module slot, close the setup and then start the removal of the Safe allowlist from the banner', async () => {
+    const partlyEnabled = onSafe(mockPartlyEnabledAllowlist('module'), SAFE_A)
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    spacePolicies([partlyEnabled])
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    await userEvent.click(screen.getByRole('button', { name: REMOVE_ALLOWLIST_LABEL }))
+
+    expect(mockSetTxFlow).toHaveBeenNthCalledWith(1, undefined)
+    expect(mockSetTxFlow).toHaveBeenNthCalledWith(
+      2,
+      <RemoveAllowlistFlow
+        chainId={SEPOLIA}
+        safeAddress={SAFE_A}
+        guardAddress={partlyEnabled.enforcement.via === 'guard' ? partlyEnabled.enforcement.guardAddress : ''}
+        rules={toAllowlistRules(partlyEnabled.data.entries)}
+      />,
+    )
+  })
+
+  it('should, when the guard lacks the module slot but the Safe has no allowlist, not offer to remove one', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.queryByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).not.toBeInTheDocument()
   })
 
   it('shows the guard banner when the guard blocks an allowlist', () => {

@@ -29,7 +29,8 @@ import {
 } from '../types'
 import { buildAllowlistRules, getAllRecipients, isAllowlistComplete } from '../utils/allowlistForm'
 import { hasAllowlistChanges, toAllowlistRules } from '../utils/allowlistEdit'
-import { findEditableAllowlist, markExistingAllowlists } from '../utils/existingAllowlists'
+import { findEditableAllowlist, findPartlyEnabledAllowlist, markExistingAllowlists } from '../utils/existingAllowlists'
+import RemoveAllowlistFlow from '../../RemoveAllowlistFlow'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
   type GuardStatus,
@@ -42,6 +43,7 @@ import NestedSafesNoticeDescription from '@safe-global/views/features/spaces/com
 import {
   NO_ELIGIBLE_SAFES_DESCRIPTION,
   NO_ELIGIBLE_SAFES_TITLE,
+  REMOVE_ALLOWLIST_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 
 const renderGuardAddress = (address: string, name: string) => <SafeIdentity address={address} name={name} />
@@ -86,6 +88,10 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     !isEditMode && scope
       ? findEditableAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
       : undefined
+  const partlyEnabledAllowlist =
+    !isEditMode && scope
+      ? findPartlyEnabledAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
+      : undefined
   useEffect(() => {
     if (existingAllowlist) {
       onEditAllowlist?.(existingAllowlist)
@@ -118,6 +124,9 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   )
 
   const canContinue = guard !== undefined && isGuardReady(guard)
+  // The guard rejects this setup, so removing the Safe's allowlist is the only step left
+  const allowlistToRemove =
+    guard?.status === 'partial' && guard.missingSlot === 'module' ? partlyEnabledAllowlist : undefined
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
   const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
@@ -204,6 +213,30 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
               }
               renderAddress={renderGuardAddress}
               onRetry={retry}
+              removeAllowlistAction={
+                allowlistToRemove && (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      // Opening a flow over this one asks to discard it; once it is closed, nothing is left to ask about
+                      setTxFlow(undefined)
+                      setTimeout(() =>
+                        setTxFlow(
+                          <RemoveAllowlistFlow
+                            chainId={allowlistToRemove.safe.chainId}
+                            safeAddress={allowlistToRemove.safe.address}
+                            guardAddress={allowlistToRemove.enforcement.guardAddress}
+                            rules={toAllowlistRules(allowlistToRemove.data.entries)}
+                          />,
+                        ),
+                      )
+                    }}
+                    data-testid="remove-allowlist-btn"
+                  >
+                    {REMOVE_ALLOWLIST_LABEL}
+                  </Button>
+                )
+              }
             />
           )}
 

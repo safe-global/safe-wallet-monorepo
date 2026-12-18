@@ -50,7 +50,16 @@ export const UnknownGuardInBothSlots: Story = {
   },
 }
 
-export const PartlyEnabled: Story = { args: { guard: { status: 'partial', missingSlot: 'module' } } }
+export const PartlyEnabled: Story = {
+  args: {
+    guard: { status: 'partial', missingSlot: 'module' },
+    removeAllowlistAction: (
+      <Button variant="outline" size="sm">
+        Remove allowlist
+      </Button>
+    ),
+  },
+}
 export const PartlyEnabledWithoutTransactionGuard: Story = {
   args: { guard: { status: 'partial', missingSlot: 'transaction' } },
 }

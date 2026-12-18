@@ -78,6 +78,32 @@ describe('GuardStatusBanner', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('should, when only the module guard slot is empty, offer the action that removes the allowlist', () => {
+    render(
+      <GuardStatusBanner
+        guard={{ status: 'partial', missingSlot: 'module' }}
+        safeName="Treasury"
+        removeAllowlistAction={<button type="button">Remove allowlist</button>}
+      />,
+    )
+
+    expect(screen.getByTestId('guard-status-destructive')).toContainElement(
+      screen.getByRole('button', { name: 'Remove allowlist' }),
+    )
+  })
+
+  it('should, when only the transaction guard slot is empty, not offer to remove the allowlist', () => {
+    render(
+      <GuardStatusBanner
+        guard={{ status: 'partial', missingSlot: 'transaction' }}
+        safeName="Treasury"
+        removeAllowlistAction={<button type="button">Remove allowlist</button>}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Remove allowlist' })).not.toBeInTheDocument()
+  })
+
   it('warns that owner transactions skip the policies and this setup sets the transaction guard', () => {
     renderBanner({ status: 'partial', missingSlot: 'transaction' })
 

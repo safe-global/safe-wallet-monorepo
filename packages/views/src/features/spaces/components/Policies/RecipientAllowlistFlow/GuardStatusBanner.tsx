@@ -25,6 +25,8 @@ export type GuardStatusBannerProps = {
   /** The app's identity row for a guard address; its name and a short address without it. */
   renderAddress?: (address: string, name: string) => ReactNode
   onRetry?: () => void
+  /** Removes the Safe's allowlist, the way out when only the module guard slot is empty. */
+  removeAllowlistAction?: ReactNode
 }
 
 const BANNER_TONES = { info: 'info', success: 'success', warning: 'warning', destructive: 'error' } as const
@@ -81,6 +83,7 @@ const GuardStatusBanner = ({
   settingsLink,
   renderAddress,
   onRetry,
+  removeAllowlistAction,
 }: GuardStatusBannerProps): ReactElement | null => {
   switch (guard.status) {
     case 'loading':
@@ -106,7 +109,11 @@ const GuardStatusBanner = ({
 
     case 'partial':
       return guard.missingSlot === 'module' ? (
-        <Banner variant="destructive" title="The Safe policy guard is only partly enabled">
+        <Banner
+          variant="destructive"
+          title="The Safe policy guard is only partly enabled"
+          action={removeAllowlistAction}
+        >
           It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions sent
           through modules skip your policies. To fix this, remove the allowlist and set it up again.
         </Banner>

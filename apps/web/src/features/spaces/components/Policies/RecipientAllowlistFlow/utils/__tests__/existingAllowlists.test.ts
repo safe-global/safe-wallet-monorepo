@@ -8,6 +8,7 @@ import {
   mockAllowlistChangePending,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
+  mockPartlyEnabledAllowlist,
   mockPendingAllowlist,
   mockPendingAllowlistUpdate,
   mockProcessingAllowlist,
@@ -15,7 +16,12 @@ import {
 } from '../../../../../public/utils/allowlistPolicies'
 import { mockActiveSpendingLimit } from '../../../../../public/utils/policies'
 import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
-import { findEditableAllowlist, getExistingAllowlistReason, markExistingAllowlists } from '../existingAllowlists'
+import {
+  findEditableAllowlist,
+  findPartlyEnabledAllowlist,
+  getExistingAllowlistReason,
+  markExistingAllowlists,
+} from '../existingAllowlists'
 
 const CHAIN_ID = '11155111'
 const SAFE: PolicySafe = { chainId: CHAIN_ID, address: fakerChecksummedAddress() }
@@ -69,6 +75,34 @@ describe('existingAllowlists', () => {
         expect(findEditableAllowlist([onSafe(mockActiveAllowlist()), onSafe(build())], SAFE)).toBeUndefined()
       },
     )
+  })
+
+  describe('findPartlyEnabledAllowlist', () => {
+    it('should, when the guard of the allowlist lacks the module slot, return it', () => {
+      const partlyEnabled = onSafe(mockPartlyEnabledAllowlist('module'))
+
+      expect(findPartlyEnabledAllowlist([onSafe(mockActiveSpendingLimit()), partlyEnabled], SAFE)).toBe(partlyEnabled)
+    })
+
+    it.each([
+      ['its guard lacks the transaction slot', () => mockPartlyEnabledAllowlist('transaction')],
+      ['it is enforced', mockActiveAllowlist],
+      ['no slot holds its guard', mockUnenforcedAllowlist],
+    ])('should, when %s, return nothing', (_, build) => {
+      expect(findPartlyEnabledAllowlist([onSafe(build())], SAFE)).toBeUndefined()
+    })
+
+    it('should, when a change of the allowlist is in progress, return nothing', () => {
+      const partlyEnabled = onSafe(mockPartlyEnabledAllowlist('module'))
+
+      expect(findPartlyEnabledAllowlist([partlyEnabled, onSafe(mockPendingAllowlistUpdate())], SAFE)).toBeUndefined()
+    })
+
+    it('should, when only another Safe has a partly enabled allowlist, return nothing', () => {
+      const other = { chainId: CHAIN_ID, address: fakerChecksummedAddress() }
+
+      expect(findPartlyEnabledAllowlist([onSafe(mockPartlyEnabledAllowlist('module'), other)], SAFE)).toBeUndefined()
+    })
   })
 
   describe('getExistingAllowlistReason', () => {
