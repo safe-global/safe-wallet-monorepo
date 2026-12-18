@@ -110,11 +110,21 @@ const ReviewAndConfirm = () => {
         </ButtonsWrapper>
 
         {/* Simulation statuses */}
-        {showSimulation && (
+        {showSimulation && simulationRequestStatus !== FETCH_STATUS.NOT_ASKED && (
           <SimulationContainer>
-            <StyledButton iconType="cross" iconSize="sm" color="primary" onClick={closeSimulation}></StyledButton>
+            <StyledButton
+              iconType="cross"
+              iconSize="sm"
+              color="primary"
+              aria-label="Close simulation"
+              onClick={closeSimulation}
+            ></StyledButton>
             {simulationRequestStatus === FETCH_STATUS.ERROR && (
               <Text color="error">An unexpected error occurred during simulation.</Text>
+            )}
+
+            {simulationRequestStatus === FETCH_STATUS.NOT_AVAILABLE && (
+              <Text>Simulation is not available for this Safe</Text>
             )}
 
             {simulationRequestStatus === FETCH_STATUS.LOADING && (
