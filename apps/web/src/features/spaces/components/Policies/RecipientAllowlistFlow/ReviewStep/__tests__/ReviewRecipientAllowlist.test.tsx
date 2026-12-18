@@ -694,7 +694,7 @@ describe('ReviewRecipientAllowlist', () => {
 describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
   const NEWBIE = checksumAddress(faker.finance.ethereumAddress())
   const DAI = checksumAddress(faker.finance.ethereumAddress())
-  const GUARD_600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
+  const GUARD_600 = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
   const token = (address: string, symbol: string, logoUri: string | null = null) => ({
     address,
     symbol,

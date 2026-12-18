@@ -3,8 +3,8 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { resolvePolicyGuardState } from '../resolvePolicyGuardState'
 
 const chainId = '11155111'
-const guard180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
-const guard600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
+const guard300 = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
+const guard600 = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
 const foreign = faker.finance.ethereumAddress()
 
 describe('resolvePolicyGuardState', () => {
@@ -14,7 +14,7 @@ describe('resolvePolicyGuardState', () => {
     })
   })
 
-  it.each([guard180, guard600])('known: both slots hold the policy guard %s', (guard) => {
+  it.each([guard300, guard600])('known: both slots hold the policy guard %s', (guard) => {
     expect(resolvePolicyGuardState({ txGuard: guard, moduleGuard: guard, chainId })).toEqual({
       status: 'known',
       guardAddress: guard,
@@ -39,18 +39,18 @@ describe('resolvePolicyGuardState', () => {
   })
 
   it('unknown: two different policy guards, with the module guard as the foreign one', () => {
-    expect(resolvePolicyGuardState({ txGuard: guard600, moduleGuard: guard180, chainId })).toEqual({
+    expect(resolvePolicyGuardState({ txGuard: guard600, moduleGuard: guard300, chainId })).toEqual({
       status: 'unknown',
-      foreignGuards: [{ slot: 'module', address: guard180 }],
+      foreignGuards: [{ slot: 'module', address: guard300 }],
     })
   })
 
   it('unknown: a policy guard that is not deployed on the chain', () => {
-    expect(resolvePolicyGuardState({ txGuard: guard180, moduleGuard: guard180, chainId: '1' })).toEqual({
+    expect(resolvePolicyGuardState({ txGuard: guard300, moduleGuard: guard300, chainId: '84532' })).toEqual({
       status: 'unknown',
       foreignGuards: [
-        { slot: 'transaction', address: guard180 },
-        { slot: 'module', address: guard180 },
+        { slot: 'transaction', address: guard300 },
+        { slot: 'module', address: guard300 },
       ],
     })
   })
@@ -74,7 +74,7 @@ describe('resolvePolicyGuardState', () => {
   })
 
   it('a policy guard plus a foreign one is unknown, not partial', () => {
-    expect(resolvePolicyGuardState({ txGuard: guard180, moduleGuard: foreign, chainId })).toEqual({
+    expect(resolvePolicyGuardState({ txGuard: guard300, moduleGuard: foreign, chainId })).toEqual({
       status: 'unknown',
       foreignGuards: [{ slot: 'module', address: foreign }],
     })

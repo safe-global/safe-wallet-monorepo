@@ -7,7 +7,7 @@ import { usePolicyGuardDelay } from '../usePolicyGuardDelay'
 
 type GuardDelayQuery = ReturnType<typeof guardDelayApi.useGetGuardDelayQuery>
 
-const INSTALLED_GUARD = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
+const INSTALLED_GUARD = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
 
 const mockGuardDelay = (currentData?: number) =>
   jest.spyOn(guardDelayApi, 'useGetGuardDelayQuery').mockReturnValue({ currentData } as unknown as GuardDelayQuery)
@@ -56,7 +56,7 @@ describe('usePolicyGuardDelay', () => {
   it('should skip the read, when the chain has no guard and none is given', () => {
     const query = mockGuardDelay(undefined)
 
-    const { result } = renderHook(() => usePolicyGuardDelay('100'))
+    const { result } = renderHook(() => usePolicyGuardDelay('84532'))
 
     expect(query).toHaveBeenCalledWith(skipToken)
     expect(result.current).toBe(POLICY_GUARD_DELAY_SECONDS)

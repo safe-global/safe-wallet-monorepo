@@ -14578,6 +14578,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@safe-global/safe-modules-deployments@npm:^3.1.0":
+  version: 3.1.0
+  resolution: "@safe-global/safe-modules-deployments@npm:3.1.0"
+  checksum: 10/0e69ea8fef7725fc6568ad6fc8f4ae4cdd8bf0ef4ef454439ccdedda293dae1d4a2184f3eb45e92e52e8376f9b76543420bdf4b62140c5c569230582cdc190cc
+  languageName: node
+  linkType: hard
+
 "@safe-global/safe-wallet@workspace:.":
   version: 0.0.0-use.local
   resolution: "@safe-global/safe-wallet@workspace:."
@@ -14917,7 +14924,7 @@ __metadata:
     "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/safe-apps-sdk": "npm:^9.1.0"
     "@safe-global/safe-deployments": "npm:^1.37.68"
-    "@safe-global/safe-modules-deployments": "npm:^3.0.15"
+    "@safe-global/safe-modules-deployments": "npm:^3.1.0"
     "@safe-global/store": "workspace:^"
     "@safe-global/test": "workspace:^"
     "@safe-global/theme": "workspace:^"

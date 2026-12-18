@@ -16,7 +16,7 @@ import * as guardSlotsApi from '../../../store/guardSlotsApi'
 import { usePolicyGuard } from '../usePolicyGuard'
 
 const GUARD = getPolicyGuardAddress('11155111')!
-const GUARD_600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
+const GUARD_600 = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
 const FOREIGN = '0x4784e9bF408F649D04A0a3294e87B0c74C5A3020'
 const guardInfo = (value: string) => ({ value, name: null, logoUri: null })
 const slots = (txGuard: string, moduleGuard: string) => ({ txGuard, moduleGuard })
