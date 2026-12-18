@@ -905,13 +905,15 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       'The panel does not let the owners discard the edit once its cancel left the queue',
     ).toBeEnabled()
     await allowlist.discardButton.click()
-    await expect(allowlist.changeRows(safe.address), 'The Policies page still lists the discarded edit').toHaveCount(
-      0,
-      { timeout: CGW_POLICY_CACHE_TIMEOUT_MS },
-    )
-    await expect(allowlist.row(safe.address)).toContainText('Active')
+    await expect(
+      allowlist.panelStatus,
+      'The panel does not switch to the rules in force once the edit is discarded',
+    ).toContainText('Active', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
     await expect(allowlist.islandRecipients(SEPOLIA_USDC.symbol)).toHaveCount(1)
     await expect(allowlist.tokenIsland(SEPOLIA_USDC.symbol)).toContainText(short(current))
+    await allowlist.closePanel()
+    await expect(allowlist.changeRows(safe.address), 'The Policies page still lists the discarded edit').toHaveCount(0)
+    await expect(allowlist.row(safe.address)).toContainText('Active')
     expect(
       await readConfigurationRequest(env, request),
       'The rejected cancel or the discard changed the request on the guard',
@@ -1014,13 +1016,15 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       'The panel does not let the owners discard the edit once its cancel left the queue',
     ).toBeEnabled()
     await allowlist.discardButton.click()
-    await expect(allowlist.changeRows(safe.address), 'The Policies page still lists the discarded edit').toHaveCount(
-      0,
-      { timeout: CGW_POLICY_CACHE_TIMEOUT_MS },
-    )
-    await expect(allowlist.row(safe.address)).toContainText('Active')
+    await expect(
+      allowlist.panelStatus,
+      'The panel does not switch to the rules in force once the edit is discarded',
+    ).toContainText('Active', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
     await expect(allowlist.islandRecipients(SEPOLIA_USDC.symbol)).toHaveCount(1)
     await expect(allowlist.tokenIsland(SEPOLIA_USDC.symbol)).toContainText(short(current))
+    await allowlist.closePanel()
+    await expect(allowlist.changeRows(safe.address), 'The Policies page still lists the discarded edit').toHaveCount(0)
+    await expect(allowlist.row(safe.address)).toContainText('Active')
     expect(
       await readConfigurationRequest(env, request),
       'The deleted cancel or the discard changed the request on the guard',
@@ -1133,13 +1137,17 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       'The panel does not let the owners discard the removal once its cancel left the queue',
     ).toBeEnabled()
     await allowlist.discardButton.click()
-    await expect(allowlist.changeRows(safe.address), 'The Policies page still lists the discarded removal').toHaveCount(
-      0,
-      { timeout: CGW_POLICY_CACHE_TIMEOUT_MS },
-    )
-    await expect(allowlist.row(safe.address)).toContainText('Active')
+    await expect(
+      allowlist.panelStatus,
+      'The panel does not switch to the rules in force once the removal is discarded',
+    ).toContainText('Active', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
     await expect(allowlist.tokenIsland(SEPOLIA_USDC.symbol)).toContainText(short(recipient))
     await expect(allowlist.removeButton, 'The panel does not offer a new removal').toBeEnabled()
+    await allowlist.closePanel()
+    await expect(allowlist.changeRows(safe.address), 'The Policies page still lists the discarded removal').toHaveCount(
+      0,
+    )
+    await expect(allowlist.row(safe.address)).toContainText('Active')
     expect(
       await readConfigurationRequest(env, removal),
       'The deleted cancel or the discard changed the request on the guard',
