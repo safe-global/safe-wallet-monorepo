@@ -16,6 +16,11 @@ jest.mock('@safe-global/safe-deployments', () => ({
 
 const actualDeployments = jest.requireActual<typeof SafeDeployments>('@safe-global/safe-deployments')
 
+const mockRealSingletonDeployments = (): void => {
+  mockGetSafeSingletonDeployments.mockImplementation(actualDeployments.getSafeSingletonDeployments)
+  mockGetSafeL2SingletonDeployments.mockImplementation(actualDeployments.getSafeL2SingletonDeployments)
+}
+
 jest.mock('@safe-global/protocol-kit', () => ({
   ...jest.requireActual('@safe-global/protocol-kit'),
   __esModule: true,
@@ -93,8 +98,7 @@ describe('initSafeSDK', () => {
   it('initializes Safe SDK with correct parameters for valid master copy', async () => {
     const mockSafe = { address: mockAddress }
     ;(Safe.init as jest.Mock).mockResolvedValue(mockSafe)
-    mockGetSafeSingletonDeployments.mockImplementation(actualDeployments.getSafeSingletonDeployments)
-    mockGetSafeL2SingletonDeployments.mockImplementation(actualDeployments.getSafeL2SingletonDeployments)
+    mockRealSingletonDeployments()
     const props = createDefaultProps({ implementation: L1_MASTER_COPY_130 })
 
     const result = await initSafeSDK(props)
@@ -110,8 +114,7 @@ describe('initSafeSDK', () => {
 
   it('passes the MultiSendCallOnly that Sepolia lists first for a 1.3.0 Safe', async () => {
     const sepolia = '11155111'
-    mockGetSafeSingletonDeployments.mockImplementation(actualDeployments.getSafeSingletonDeployments)
-    mockGetSafeL2SingletonDeployments.mockImplementation(actualDeployments.getSafeL2SingletonDeployments)
+    mockRealSingletonDeployments()
     const props = createDefaultProps({
       chainId: sepolia,
       provider: createMockProvider({ chainId: sepolia }) as unknown as SafeCoreSDKProps['provider'],
@@ -128,8 +131,7 @@ describe('initSafeSDK', () => {
   })
 
   it('adds no MultiSendCallOnly for an unknown 1.4.1 master copy', async () => {
-    mockGetSafeSingletonDeployments.mockImplementation(actualDeployments.getSafeSingletonDeployments)
-    mockGetSafeL2SingletonDeployments.mockImplementation(actualDeployments.getSafeL2SingletonDeployments)
+    mockRealSingletonDeployments()
     const props = createDefaultProps({ version: '1.4.1', implementation: mockImplementation })
 
     await initSafeSDK(props)
