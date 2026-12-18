@@ -12,6 +12,7 @@ import {
 import {
   ENTERPRISE_TIER,
   PLAN_ORDER,
+  RECOMMENDED_PLAN,
   trialFeatures,
   type TrialFeature,
   type TrialPlanName,
@@ -362,6 +363,10 @@ export const trialSizes = (trialPlans: PlanGroup[]): TrialSize[] =>
       ),
     )
     .sort((a, b) => a.seats - b.seats)
+
+/** The size a trial picker opens on: the smallest size of the recommended plan, else the smallest size. */
+export const defaultTrialSize = (sizes: TrialSize[]): TrialSize | undefined =>
+  sizes.find((size) => size.planName === RECOMMENDED_PLAN) ?? sizes[0]
 
 export const getCatalogTiers = (tiers: PlanTier[]): PlanTier[] => {
   const hasCurrentEnterprise = tiers.some((tier) => tier.isCurrent && tier.name === ENTERPRISE_TIER.name)

@@ -41,14 +41,14 @@ test.describe('Safe Pro billing of a Workspace', { tag: '@e2e' }, () => {
 
     await expect(workspace.claimTrialModal).toContainText('Free for 14 days')
     await workspace.claimTrialButton.click()
-    await expectLocalCheckout(safePage, workspaceId, 'Starter')
+    await expectLocalCheckout(safePage, workspaceId, 'Business')
     await expect(safePage.getByText('14 days free')).toBeVisible()
     await workspace.completeCheckoutButton.click()
 
     await expect(workspace.trialActivatedDialog).toBeVisible()
     await workspace.trialActivatedDialog.getByRole('button', { name: 'Get started' }).click()
     await expect(workspace.claimTrialModal).toBeHidden()
-    await expect.poll(() => planName(user, workspaceId)).toBe('Starter')
+    await expect.poll(() => planName(user, workspaceId)).toBe('Business')
   })
 
   test('should tell a member that only an admin can claim the free access of a Workspace without a plan', async ({
