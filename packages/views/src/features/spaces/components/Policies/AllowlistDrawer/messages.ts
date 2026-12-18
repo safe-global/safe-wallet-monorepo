@@ -26,7 +26,7 @@ export const EDIT_CONNECT_HELPER = 'Connect a signer or proposer wallet to edit.
 
 export const NOT_A_SIGNER_EDIT_HELPER = 'Only signers and proposers of this Safe account can edit this allowlist.'
 
-/** On the rules in force, while the row of a change to them stands beside them in the table. */
+/** On the rules in force, while a change to them is under way and has not expired. */
 export const CHANGE_IN_PROGRESS_HELPER =
   "A change to this allowlist is in progress. Wait until it's done to make another."
 

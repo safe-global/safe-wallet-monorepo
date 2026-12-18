@@ -28,7 +28,7 @@ export type AllowlistDetailsProps = {
   onApply?: () => void
   /** What CGW stored for the requested change, so the review of its cancel can list the rules of its root. */
   requestedConfigurations?: PolicyConfiguration[]
-  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
+  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started except a Reject. */
   isLocked?: boolean
   /** Opens the panel of another row, such as the cancel queued for this row's change. */
   onOpenPolicy?: (policy: Policy) => void

@@ -96,7 +96,7 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   justActivated?: boolean
   /** The Safe's spending limits that bypass the allowlist because the guard is not in the module slot. */
   uncoveredSpendingLimitCount?: number
-  /** The row of a change to these rules stands beside them in the table, so they can't be changed again yet. */
+  /** A change to these rules is under way and has not expired, so they can't be changed again yet. */
   isChangeInProgress?: boolean
 }
 
