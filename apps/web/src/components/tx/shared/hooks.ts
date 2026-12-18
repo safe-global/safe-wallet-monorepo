@@ -17,6 +17,7 @@ import useWallet, { useSigner } from '@/hooks/wallets/useWallet'
 import useOnboard from '@/hooks/wallets/useOnboard'
 import { isSafeSigner, isSmartContractWallet } from '@/utils/wallets'
 import {
+  dispatchContractTxSigning,
   dispatchProposerTxSigning,
   dispatchNestedTxCreation,
   dispatchOnChainSigning,
@@ -30,7 +31,8 @@ import { useHasPendingTxs } from '@/hooks/usePendingTxs'
 import { runExecutionPreChecks } from '@/services/tx/executionPreChecks'
 import { getSafeTxGas, getNonces } from '@/services/tx/tx-sender/recommendedNonce'
 import useAsync from '@safe-global/utils/hooks/useAsync'
-import { useCurrentChain } from '@/hooks/useChains'
+import { useCurrentChain, useHasFeature } from '@/hooks/useChains'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import { FeePayerContext } from '@/components/tx-flow/FeePayerContext'
 import { mergePayFromSafeFeeParams } from '@/features/fee-payment/public/services/mergePayFromSafeFeeParams'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -78,6 +80,7 @@ export const useTxActions = (): TxActions => {
   const signer = useSigner()
   const wallet = useWallet()
   const chain = useCurrentChain()
+  const contractOwnerSigning = useHasFeature(FEATURES.EIP1271_CONTRACT_OWNER_SIGNING)
   const dispatch = useAppDispatch()
   const { feeGasToken } = useContext(SafeTxContext)
   const signStepPaysFromSafe = useContext(FeePayerContext)?.isPayFromSafe ?? false
@@ -165,9 +168,18 @@ export const useTxActions = (): TxActions => {
 
       const { safeTx: txToSign } = await withPayFromSafeFeeParams(safeTx, signStepPaysFromSafe, txId)
 
-      // Smart contract wallets can't sign off-chain
       const viaSafe = isSafeSigner(signer)
       const isSmartAccount = viaSafe || (await isSmartContractWallet(signer.chainId, signer.address))
+
+      if (contractOwnerSigning && isSmartAccount && !viaSafe) {
+        const signedTx = await dispatchContractTxSigning(txToSign, signer.provider, signer.address, txId, scope)
+        if (signedTx) {
+          const signedTxId = await _proposeOrConfirm(signer.address, signedTx, txId, origin)
+          return { txId: signedTxId, isNestedSigning: false }
+        }
+      }
+
+      // Safes, and smart contract wallets that can't sign off-chain, sign on-chain with approveHash
       if (isSmartAccount) {
         // Must match the envelope predicate in dispatchOnChainSigning, or the child tx is lost
         const carriesEnvelope = viaSafe && supportsNestedTxEnvelope(safe.version)
@@ -314,6 +326,7 @@ export const useTxActions = (): TxActions => {
     signer,
     onboard,
     chain,
+    contractOwnerSigning,
     dispatch,
     signStepPaysFromSafe,
     feeGasToken,

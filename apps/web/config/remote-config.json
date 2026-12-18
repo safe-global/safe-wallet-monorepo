@@ -160,6 +160,13 @@
       "defaultChains": []
     },
     {
+      "key": "EIP1271_CONTRACT_OWNER_SIGNING",
+      "description": "Allow non-Safe contract owners to sign Safe transactions off-chain with EIP-1271.",
+      "scope": "PER_CHAIN",
+      "enabled": false,
+      "defaultChains": []
+    },
+    {
       "key": "RISK_MITIGATION",
       "description": "Blockaid transaction risk scanning.",
       "scope": "PER_CHAIN",
