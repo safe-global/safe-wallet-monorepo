@@ -12,6 +12,8 @@ export type BatchTransfer = { amount: string; symbol: string; logoUri?: string; 
 export type BatchAction = {
   id: string
   method: string
+  /** The contract method the call runs on `to`; unset for a plain transfer or a call that couldn't be decoded */
+  call?: string
   to: QueueTxParty
   /** The native value the call sends; undefined when it sends none */
   value?: QueueTxValue
