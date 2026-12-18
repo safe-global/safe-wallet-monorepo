@@ -760,6 +760,28 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
     })
 
+    it('should, when the plan of the Workspace does not include policies and a request expired, disable Discard and ask for the upgrade', async () => {
+      const onDiscard = jest.fn()
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockExpiredRequestAllowlist()}
+          viewer={MOCK_VIEWERS.signer}
+          onDiscard={onDiscard}
+          isLocked
+        />,
+      )
+
+      const discard = screen.getByRole('button', { name: 'Discard' })
+      expect(discard).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to discard this request.')).toBeInTheDocument()
+      expect(screen.queryByText('To use an allowlist, set it up again.')).not.toBeInTheDocument()
+
+      await user.click(discard)
+
+      expect(onDiscard).not.toHaveBeenCalled()
+    })
+
     it('leaves the Requested row out when the request time is unknown', () => {
       const policy = mockAllowlistPolicyWithChange({ operation: 'update', appliesAt: at(5), expiresAt: at(173) })
       render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)

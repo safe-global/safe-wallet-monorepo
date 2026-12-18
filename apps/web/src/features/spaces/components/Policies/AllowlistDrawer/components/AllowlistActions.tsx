@@ -6,6 +6,7 @@ import { EDIT_LABEL } from '@safe-global/views/features/spaces/components/Polici
 import {
   APPLY_LOCKED_HELPER,
   DISCARD_LABEL,
+  DISCARD_LOCKED_HELPER,
   MANAGE_LOCKED_HELPER,
   NONCE_CHECK_NOTE,
   REMOVE_GUARD_LABEL,
@@ -33,7 +34,7 @@ export type AllowlistActionsProps = {
   transactionLink?: string
   /** Opens the queued transaction's review; absent until the transaction has loaded. */
   onReviewTransaction?: () => void
-  /** The Workspace's plan does not include policies: no button starts a transaction, and a line asks for the upgrade. */
+  /** The Workspace's plan does not include policies: no button changes the allowlist, and a line asks for the upgrade. A queued transaction can still be reviewed. */
   isLocked?: boolean
 }
 
@@ -93,8 +94,8 @@ const AllowlistActions = ({
         <PolicyDrawerActions
           actionLabel={DISCARD_LABEL}
           onClick={onDiscard}
-          hint={state.helper}
-          disabled={!onDiscard}
+          hint={isLocked ? DISCARD_LOCKED_HELPER : state.helper}
+          disabled={isLocked || !onDiscard}
         />
       )
 

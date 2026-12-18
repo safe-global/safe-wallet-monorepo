@@ -220,6 +220,8 @@ export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this change.'
 
 export const REMOVE_GUARD_LOCKED_HELPER = 'Upgrade to Business to remove the guard.'
 
+export const DISCARD_LOCKED_HELPER = 'Upgrade to Business to discard this request.'
+
 const isLastDay = (until: number, nowMs: number): boolean => differenceInDays(until * MS_PER_SECOND, nowMs, IN_UTC) < 1
 
 const daysLeft = (until: number, nowMs: number): string =>
