@@ -114,7 +114,7 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
   const { safe } = useSafeInfo()
 
   const policyGuardTransaction = usePolicyGuardTransaction(txDetails)
-  const isPolicyGuardTx = !!policyGuardTransaction
+  const isPolicySetupTx = !!policyGuardTransaction
   const hasActionsList =
     isMultiSendTxInfo(txDetails.txInfo) ||
     isOrderTxInfo(txDetails.txInfo) ||
@@ -207,7 +207,7 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
           </ParsingErrorBoundary>
         </div>
 
-        {isPolicyGuardTx && (
+        {isPolicySetupTx && (
           <div className={css.policyGuardRules} data-testid="tx-policy-guard-rules">
             <ParsingErrorBoundary>
               <PolicyGuardRules transaction={policyGuardTransaction} isExecuted={!!txDetails.executedAt} />
@@ -215,7 +215,7 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
           </div>
         )}
 
-        {hasActionsList && !isPolicyGuardTx && (
+        {hasActionsList && !isPolicySetupTx && (
           <div className={css.multiSend}>
             <ParsingErrorBoundary>
               <Multisend txData={txDetails.txData} isExecuted={!!txDetails.executedAt} />

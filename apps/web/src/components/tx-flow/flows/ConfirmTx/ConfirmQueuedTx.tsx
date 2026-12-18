@@ -8,12 +8,12 @@ import ConfirmProposedTx from './ConfirmProposedTx'
 /** The queue's review: the proposed transaction, then the rules of a transaction that only sets a policy up, in place of the batch's actions. */
 const ConfirmQueuedTx = ({ children, withMultisend, ...props }: ReviewTransactionProps): ReactElement => {
   const transaction = useContext(SafeTxContext).safeTx?.data
-  const isPolicyGuardTx = useIsPolicySetupTransaction(transaction)
+  const isPolicySetupTx = useIsPolicySetupTransaction(transaction)
 
   return (
-    <ConfirmProposedTx {...props} withMultisend={isPolicyGuardTx ? false : withMultisend}>
+    <ConfirmProposedTx {...props} withMultisend={isPolicySetupTx ? false : withMultisend}>
       {children}
-      {isPolicyGuardTx && <PolicyGuardRules transaction={transaction} />}
+      {isPolicySetupTx && <PolicyGuardRules transaction={transaction} />}
     </ConfirmProposedTx>
   )
 }
