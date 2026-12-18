@@ -49,7 +49,7 @@ const group = (list: AppRow[], groupBy: AppsGroupBy, pinned: number[] = []) =>
     jobTitle: (job) => job,
     chainName: (id) => `chain ${id}`,
     currentChainId: '1',
-    titles: { pinned: 'Pinned', others: 'All apps', custom: 'Custom apps' },
+    titles: { pinned: 'Bookmarked', custom: 'Custom apps' },
   })
 
 const names = (list: AppRow[]) => list.map((row) => row.name)
@@ -100,10 +100,17 @@ describe('groupApps', () => {
     expect(names(groups.find((item) => item.key === 'chain-137')?.rows ?? [])).toEqual(['Aave v3'])
   })
 
-  it('puts pinned apps in their own group', () => {
-    const groups = group(rows(), 'pinned', [58])
-    expect(groups.map((item) => item.key)).toEqual(['pinned', 'others', 'custom'])
+  it('moves bookmarked apps out of their group and to the top', () => {
+    const groups = group(rows(), 'job', [58])
+    expect(groups[0].key).toBe('pinned')
     expect(names(groups[0].rows)).toEqual(['CowSwap'])
+    expect(groups.slice(1).flatMap((item) => names(item.rows))).not.toContain('CowSwap')
+  })
+
+  it('keeps bookmarks on top when grouped by network', () => {
+    const groups = group(rows({ customApps: [] }), 'network', [58])
+    expect(groups[0].key).toBe('pinned')
+    expect(groups[1].key).toBe('chain-1')
   })
 })
 

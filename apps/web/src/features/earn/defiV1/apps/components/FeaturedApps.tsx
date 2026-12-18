@@ -1,4 +1,3 @@
-import SafeAppsListHeader from '@safe-global/views/components/safe-apps/SafeAppsListHeader'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import type { AppRow, Featured } from '../catalogue'
@@ -12,8 +11,7 @@ export const FeaturedApps = ({ items, onSelect }: { items: Featured[]; onSelect:
     return null
   }
   return (
-    <section data-testid="featured-apps">
-      <SafeAppsListHeader title={COPY.title} amount={items.length} />
+    <section data-testid="featured-apps" aria-label={COPY.title}>
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {items.map(({ row, source }) => (
           <li key={row.id}>

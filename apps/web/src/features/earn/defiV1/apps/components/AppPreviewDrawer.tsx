@@ -189,7 +189,6 @@ const PreviewHeader = ({
         onNext: () => onNavigate(list[index + 1]),
         hasPrevious: index > 0,
         hasNext: index >= 0 && index < list.length - 1,
-        position: index >= 0 ? `${index + 1} of ${list.length}` : undefined,
       }}
     />
   )

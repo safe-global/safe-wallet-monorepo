@@ -4,7 +4,7 @@ import { isOptimizedForBatchTransactions } from '@/components/safe-apps/utils'
 export type Job = 'grow' | 'trade' | 'pay' | 'govern' | 'build' | 'more'
 export type BuiltIn = 'treasury' | 'swap' | 'bridge'
 export type AppBadge = 'safe'
-export type AppsGroupBy = 'job' | 'network' | 'pinned'
+export type AppsGroupBy = 'job' | 'network'
 
 export type AppRow = {
   id: string
@@ -186,22 +186,19 @@ export const groupApps = (
     jobTitle: (job: Job) => string
     chainName: (chainId: string) => string
     currentChainId: string
-    titles: { pinned: string; others: string; custom: string }
+    titles: { pinned: string; custom: string }
   },
 ): AppGroup[] => {
-  const listed = rows.filter((row) => !row.custom)
   const isPinned = (row: AppRow) => Boolean(row.app && pinnedIds.has(row.app.id))
+  const listed = rows.filter((row) => !row.custom)
+  const rest = listed.filter((row) => !isPinned(row))
+  const pinned = { key: 'pinned', title: titles.pinned, rows: listed.filter(isPinned) }
   const groups: AppGroup[] =
     groupBy === 'job'
-      ? JOB_ORDER.map((job) => ({ key: job, title: jobTitle(job), rows: listed.filter((row) => row.job === job) }))
-      : groupBy === 'network'
-        ? byNetwork(listed, chainName, currentChainId)
-        : [
-            { key: 'pinned', title: titles.pinned, rows: listed.filter(isPinned) },
-            { key: 'others', title: titles.others, rows: listed.filter((row) => !isPinned(row)) },
-          ]
+      ? JOB_ORDER.map((job) => ({ key: job, title: jobTitle(job), rows: rest.filter((row) => row.job === job) }))
+      : byNetwork(rest, chainName, currentChainId)
   const custom = { key: 'custom', title: titles.custom, rows: rows.filter((row) => row.custom) }
-  return [...groups, custom]
+  return [pinned, ...groups, custom]
     .filter((group) => group.rows.length > 0)
     .map((group) => ({ ...group, rows: [...group.rows].sort(byRank) }))
 }
