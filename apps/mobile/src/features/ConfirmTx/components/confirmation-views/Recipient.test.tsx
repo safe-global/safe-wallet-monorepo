@@ -1,4 +1,3 @@
-import React from 'react'
 import { faker } from '@faker-js/faker'
 import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { render, within } from '@/src/tests/test-utils'
