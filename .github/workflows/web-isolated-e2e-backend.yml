@@ -514,14 +514,14 @@ jobs:
 
       - name: Comment the report link on the pull request
         if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        uses: marocchino/sticky-pull-request-comment@v4.0.0
         with:
           header: isolated-e2e-report
           message: ${{ steps.link.outputs.body }}
 
       - name: Comment the checklist for the released flags
         if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        uses: marocchino/sticky-pull-request-comment@v4.0.0
         with:
           header: flag-release
           message: ${{ needs.plan.outputs.release-comment }}
