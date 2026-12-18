@@ -54,6 +54,11 @@ export class WorkspaceTransactionsPage {
     return this.rows.filter({ has: this.actionsMenuButton(nonce) })
   }
 
+  /** The row of the on-chain rejection at `nonce`, which reads "Cancels #<nonce>" beside the transaction it rejects */
+  rejectionRow(nonce: number): Locator {
+    return this.row(nonce).filter({ hasText: `Cancels #${nonce}` })
+  }
+
   /** The signature gauge of `row`, named by the row's status and count, e.g. "Ready to sign. 1 of 3 signatures" */
   signatures(row: Locator): Locator {
     return row.getByRole('button', { name: / of \d+ signatures?$/ })
