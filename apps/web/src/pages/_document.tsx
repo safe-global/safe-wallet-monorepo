@@ -6,7 +6,7 @@ export default class WebCoreDocument extends Document {
       <Html lang="en">
         <Head />
         <body>
-          <div className="root">
+          <div>
             <Main />
           </div>
           <NextScript />

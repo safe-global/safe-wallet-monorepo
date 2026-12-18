@@ -126,7 +126,7 @@ const ActionsTray = ({ noAssets, variant = 'safe' }: ActionsTrayProps): ReactEle
               <Tooltip>
                 <TooltipTrigger render={<span className={cn('inline-flex', { 'cursor-not-allowed': sendDisabled })} />}>
                   <ActionButton variant="default" onClick={handleOnSend} disabled={sendDisabled}>
-                    <ArrowUpRight className="size-5 text-green-400" />
+                    <ArrowUpRight className="size-5 text-icon-brand" />
                     Send
                   </ActionButton>
                 </TooltipTrigger>

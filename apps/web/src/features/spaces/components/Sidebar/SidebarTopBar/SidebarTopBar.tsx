@@ -70,7 +70,7 @@ export const SidebarTopBar = (): ReactElement => {
       <SidebarTrigger
         size="icon"
         className={cn(
-          'absolute z-10 shrink-0 cursor-pointer text-sidebar-foreground/65 hover:text-sidebar-foreground hover:secondary',
+          'absolute z-10 shrink-0 cursor-pointer text-sidebar-foreground/65 hover:text-sidebar-foreground',
           'transition-[left,transform] duration-200 ease-linear',
           isCollapsed
             ? showCollapsedChip

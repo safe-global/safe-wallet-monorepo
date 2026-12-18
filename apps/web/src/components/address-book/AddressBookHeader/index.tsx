@@ -68,7 +68,7 @@ function AddressBookHeader({
         <div className="flex shrink-0 flex-wrap gap-2">
           <Track {...ADDRESS_BOOK_EVENTS.CREATE_ENTRY}>
             <Button size="action" onClick={handleOpenModal(ModalType.ENTRY)}>
-              <Plus className="mr-1 size-4 text-green-500" />
+              <Plus className="mr-1 size-4 text-badge-dot-success" />
               New entry
             </Button>
           </Track>

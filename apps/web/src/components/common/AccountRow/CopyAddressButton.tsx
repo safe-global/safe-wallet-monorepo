@@ -30,7 +30,7 @@ const CopyAddressButton = ({
       testId={testId}
       onActivate={runCopy}
     >
-      {copied ? <Check className="size-3 text-green-600" /> : <Copy className="size-3 text-muted-foreground" />}
+      {copied ? <Check className="size-3 text-accent-success" /> : <Copy className="size-3 text-muted-foreground" />}
     </RowIconAction>
   )
 }
