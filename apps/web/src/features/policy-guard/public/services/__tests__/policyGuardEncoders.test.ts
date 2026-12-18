@@ -459,6 +459,12 @@ describe('isPolicySetupOnly', () => {
     )
   })
 
+  it('returns false when a call to the guard is not one of its configuration functions', () => {
+    const otherGuardCall = { to: policyGuard, value: '0', data: id('DELAY()').slice(0, 10) }
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [otherGuardCall])).toBe(false)
+  })
+
   it('returns false when a call to the guard sends value', () => {
     const [configure, ...setters] = firstSetup
 
