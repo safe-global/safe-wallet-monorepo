@@ -160,6 +160,12 @@ describe('QueueTxDrawerContent', () => {
     expect(screen.getByText('Rule 1 of 1')).toBeVisible()
   })
 
+  it('lets the long addresses of the policy configurations wrap inside the drawer', () => {
+    renderContent(baseModel, { slots: { ...storySlots, policyConfigurations: <p>Rule 1 of 1</p> } })
+
+    expect(screen.getByText('Rule 1 of 1').parentElement).toHaveClass('wrap-anywhere')
+  })
+
   it('starts with Note and Summary open and every other section closed', () => {
     renderContent(conflictsModel)
 
