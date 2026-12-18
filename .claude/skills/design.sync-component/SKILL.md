@@ -71,10 +71,6 @@ Add/update component header comment:
  *
  * Intentional differences from Figma:
  * - property: reason for difference
- *
- * Changelog (from Figma comments):
- * - YYYY-MM-DD: Description of changes from Figma changelog comment
- * - YYYY-MM-DD: Additional sync changes made
  */
 ```
 
