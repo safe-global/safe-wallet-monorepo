@@ -78,7 +78,8 @@ describe('getAllowlistStatus', () => {
       change: undefined,
       label: 'Partly enforced',
       variant: 'warning',
-      tooltip: "The module guard isn't set, so transactions sent through modules skip the allowlist.",
+      tooltip:
+        "The Safe policy guard isn't set as the module guard, so transactions sent through modules skip the allowlist.",
     })
   })
 
@@ -90,7 +91,8 @@ describe('getAllowlistStatus', () => {
       change: undefined,
       label: 'Not enforced',
       variant: 'secondary',
-      tooltip: "The transaction guard isn't set, so transactions signed by the owners skip the allowlist.",
+      tooltip:
+        "The Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip the allowlist.",
     })
   })
 

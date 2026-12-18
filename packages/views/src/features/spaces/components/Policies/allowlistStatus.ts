@@ -130,8 +130,8 @@ export const GUARD_REMOVAL_TOOLTIP =
 /** Why an allowlist whose guard holds only one slot is not fully enforced. */
 export const missingGuardSlotTooltip = (slot: GuardSlotName): string =>
   slot === 'module'
-    ? "The module guard isn't set, so transactions sent through modules skip the allowlist."
-    : "The transaction guard isn't set, so transactions signed by the owners skip the allowlist."
+    ? "The Safe policy guard isn't set as the module guard, so transactions sent through modules skip the allowlist."
+    : "The Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip the allowlist."
 
 export const PROCESSING_TOOLTIP = 'The transaction is executed. It can take a moment to show here.'
 

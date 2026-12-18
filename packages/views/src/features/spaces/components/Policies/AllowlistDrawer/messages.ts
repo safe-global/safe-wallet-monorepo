@@ -79,8 +79,8 @@ export const PARTLY_ENABLED_BANNER_TITLE = 'Safe policy guard only partly enable
 
 export const partlyEnabledBannerLine = (missingSlot: GuardSlotName): string =>
   missingSlot === 'module'
-    ? "Allowlist not fully applied: the module guard isn't set, so transactions sent through modules skip it."
-    : "Allowlist not applied: the transaction guard isn't set, so transactions signed by the owners skip it."
+    ? "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it."
+    : "Allowlist not applied: the Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip it."
 
 export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist and set it up again.'
 

@@ -965,7 +965,7 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByText('Safe policy guard only partly enabled')).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Allowlist not fully applied: the module guard isn't set, so transactions sent through modules skip it.",
+        "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it.",
       ),
     ).toBeInTheDocument()
     expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partly enforced')
