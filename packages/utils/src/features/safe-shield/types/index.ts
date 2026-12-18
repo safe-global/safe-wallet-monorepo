@@ -59,6 +59,7 @@ export type StatusGroupType<T extends StatusGroup> = {
     | ThreatStatus.HYPERNATIVE_GUARD
     | ThreatStatus.INVALID_GUARD
     | ThreatStatus.SWAP_WITH_OTHER_ACTIONS
+    | ThreatStatus.UNTRUSTED_GAS_REFUND
     | CommonSharedStatus.FAILED
   [StatusGroup.CUSTOM_CHECKS]: ThreatStatus.NO_THREAT | ThreatStatus.CUSTOM_CHECKS_FAILED
   [StatusGroup.DEADLOCK]:
@@ -108,6 +109,8 @@ export enum ThreatStatus {
   INVALID_GUARD = 'INVALID_GUARD',
   // Client-side check: a CoW swap order presignature batched with calls that are not part of the order
   SWAP_WITH_OTHER_ACTIONS = 'SWAP_WITH_OTHER_ACTIONS',
+  // Client-side check: a gas refund paid to an address that is not a Safe fee collector
+  UNTRUSTED_GAS_REFUND = 'UNTRUSTED_GAS_REFUND',
 }
 
 export enum DeadlockStatus {
