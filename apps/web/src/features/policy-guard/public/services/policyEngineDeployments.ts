@@ -24,9 +24,10 @@ const onChains = (chainIds: string[], address: string): Deployment => ({
 
 const onIndexedChains = (address: string): Deployment => onChains(INDEXED_CHAIN_IDS, address)
 
+// The guard the setup installs for each delay; the 60s one has a 5-minute expiry so expired changes can be tested
 const POLICY_GUARD_BY_DELAY: Record<string, Deployment> = {
   '0s': onIndexedChains('0x55c241591E12CE3c58491D02b737F12D3199ae95'),
-  '60s': onIndexedChains('0xC83bC185770ac0Da8A970f35695064eEe62e236c'),
+  '60s': onIndexedChains('0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'),
   '180s': onChains(['137', '11155111'], '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'),
   '600s': onIndexedChains('0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'),
   '3600s': onIndexedChains('0xd2fB492adADBa5BcFb7FeBE25746fd5FdE090b20'),
@@ -38,8 +39,8 @@ const KNOWN_POLICY_GUARDS: Array<Deployment & { delay: number }> = [
     ...deployment,
     delay: Number.parseInt(delay, 10),
   })),
-  // Audited guard with a 5-minute expiry: recognised, but not the one installed for a 60s delay
-  { ...onIndexedChains('0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'), delay: 60 },
+  // The earlier 60s guard with a 7-day expiry: no longer installed, recognised for the Safes that have it
+  { ...onIndexedChains('0xC83bC185770ac0Da8A970f35695064eEe62e236c'), delay: 60 },
 ]
 
 // A delay no deployed guard has leaves the allowlist unavailable rather than installing another delay
