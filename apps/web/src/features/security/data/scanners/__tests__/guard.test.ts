@@ -4,8 +4,8 @@ import { HIGH_VALUE_THRESHOLD_USD } from '../../../public/constants'
 import { createMockContext } from '../../../public/utils/test-helpers'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 
-const PRODUCTION_POLICY_GUARD = '0x2d4527fD0E79ca1e533E3C7BBEF7e0668b700aED'
-const CHAIN_WITHOUT_POLICY_GUARD = '100'
+const PRODUCTION_POLICY_GUARD = '0x6A268B120F2A59aD8FbBcB640BA400Fc6b586C36'
+const CHAIN_WITHOUT_POLICY_GUARD = '84532'
 
 describe('guardScanner', () => {
   describe('Tier 1: untrusted guard', () => {

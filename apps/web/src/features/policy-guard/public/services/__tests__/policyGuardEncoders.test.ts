@@ -355,7 +355,7 @@ describe('hasPolicyGuardCall', () => {
   it('returns false when the guard address is known on another chain only', () => {
     const calls = [createApplyConfigurationTx(policyGuard, configurations)]
 
-    expect(hasPolicyGuardCall('10', calls)).toBe(false)
+    expect(hasPolicyGuardCall('84532', calls)).toBe(false)
   })
 })
 

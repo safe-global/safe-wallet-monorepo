@@ -10,11 +10,11 @@ import { hasAllowlistCandidate, hasSelectableSafeAccount, markAllowlistIneligibi
 const SAFE_A = faker.finance.ethereumAddress()
 const SAFE_B = faker.finance.ethereumAddress()
 const SEPOLIA = '11155111'
-const GNOSIS_CHAIN = '100'
+const BASE_SEPOLIA = '84532'
 
 const CHAINS = new Map([
   [SEPOLIA, { chainId: SEPOLIA, features: [FEATURES.POLICY_RECIPIENT_ALLOWLIST] }],
-  [GNOSIS_CHAIN, { chainId: GNOSIS_CHAIN, features: [FEATURES.POLICY_RECIPIENT_ALLOWLIST] }],
+  [BASE_SEPOLIA, { chainId: BASE_SEPOLIA, features: [FEATURES.POLICY_RECIPIENT_ALLOWLIST] }],
 ])
 
 const option = (chainId: string, address = SAFE_A, extra: Partial<SafeAccountOption> = {}): SafeAccountOption => ({
@@ -36,7 +36,7 @@ describe('markAllowlistIneligibility', () => {
   })
 
   it('disables a Safe on a chain without a policy guard deployment', () => {
-    const safe = option(GNOSIS_CHAIN)
+    const safe = option(BASE_SEPOLIA)
 
     const [row] = markAllowlistIneligibility([safe], CHAINS, versions([[safe, '1.5.0']]))
 
@@ -84,10 +84,10 @@ describe('markAllowlistIneligibility', () => {
 
   it('keeps a multichain group together with only its ineligible chains marked', () => {
     const sepolia = option(SEPOLIA)
-    const gnosisChain = option(GNOSIS_CHAIN)
+    const baseSepolia = option(BASE_SEPOLIA)
 
     const [group] = markAllowlistIneligibility(
-      groupSafeAccounts([sepolia, gnosisChain]),
+      groupSafeAccounts([sepolia, baseSepolia]),
       CHAINS,
       versions([[sepolia, '1.5.0']]),
     )
@@ -95,8 +95,8 @@ describe('markAllowlistIneligibility', () => {
     expect(
       isSafeAccountGroup(group) && group.accounts.map(({ chainId, ineligibleReason }) => [chainId, ineligibleReason]),
     ).toEqual([
-      [GNOSIS_CHAIN, 'no-recipient-allowlists'],
       [SEPOLIA, undefined],
+      [BASE_SEPOLIA, 'no-recipient-allowlists'],
     ])
   })
 })
@@ -109,7 +109,7 @@ describe('hasSelectableSafeAccount', () => {
   })
 
   it('is false when every Safe is disabled', () => {
-    const entries = [option(GNOSIS_CHAIN, SAFE_A, { ineligibleReason: 'no-recipient-allowlists' })]
+    const entries = [option(BASE_SEPOLIA, SAFE_A, { ineligibleReason: 'no-recipient-allowlists' })]
 
     expect(hasSelectableSafeAccount(entries)).toBe(false)
   })
@@ -131,7 +131,7 @@ describe('hasAllowlistCandidate', () => {
   })
 
   it('should, when every Safe is on a network without allowlists, find no candidate', () => {
-    const entries = [option(GNOSIS_CHAIN, SAFE_A, { ineligibleReason: 'no-recipient-allowlists' })]
+    const entries = [option(BASE_SEPOLIA, SAFE_A, { ineligibleReason: 'no-recipient-allowlists' })]
 
     expect(hasAllowlistCandidate(entries)).toBe(false)
   })

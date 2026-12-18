@@ -12,8 +12,8 @@ jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
 
 const SAFE = '0xB4117948d9977ad44b4dadBA5D6E7e3793b78e97'
 const SEPOLIA = '11155111'
-const POLICY_GUARD = '0xC83bC185770ac0Da8A970f35695064eEe62e236c'
-const POLYGON_AND_SEPOLIA_GUARD = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
+const POLICY_GUARD = '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'
+const GUARD_300 = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
 const OTHER_GUARD = '0x1111111111111111111111111111111111111111'
 const TRANSFER = { to: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', value: '0', data: '0xa9059cbb', operation: 0 }
 const NATIVE = { to: '0x8b0aB586dF1Ca1f360cb26b34eEC2C3AF969E821', value: '1', data: '0x', operation: 0 }
@@ -53,7 +53,7 @@ describe('useGuardPolicyChecks', () => {
   })
 
   it('should, when the guard is a policy guard deployed only on other chains, ask nothing', async () => {
-    mockSafe(POLYGON_AND_SEPOLIA_GUARD, '1')
+    mockSafe(GUARD_300, '84532')
     const call = jest.fn()
     mockProvider(call)
 
