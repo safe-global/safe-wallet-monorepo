@@ -43,7 +43,7 @@ type AllowlistGroup = {
   safe: PolicySafe
   enabled: boolean
   spendingLimitsCovered: boolean
-  missingGuardSlot?: 'transaction' | 'module'
+  missingGuardSlot?: AllowlistPolicy['missingGuardSlot']
   guardAddress?: string
   tokens: Map<string, AllowlistEntry>
   nativeRecipients: AllowlistRecipient[]
@@ -68,14 +68,15 @@ const isGuardExitDto = (dto: ActivePolicyDto): dto is ActivePolicyDto & { enforc
 const isEnforced = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =>
   !!transactionGuard && !!moduleGuard && sameAddress(transactionGuard.safePolicyGuard, moduleGuard.safePolicyGuard)
 
-const toMissingGuardSlot = ({ transactionGuard, moduleGuard }: GuardSlotsDto): AllowlistGroup['missingGuardSlot'] => {
-  if (transactionGuard && !moduleGuard) {
+// A different guard in the module slot leaves the allowlist's guard out of it, as an empty slot does
+const toMissingGuardSlot = (guards: GuardSlotsDto): AllowlistGroup['missingGuardSlot'] => {
+  if (isEnforced(guards)) {
+    return undefined
+  }
+  if (guards.transactionGuard) {
     return 'module'
   }
-  if (moduleGuard && !transactionGuard) {
-    return 'transaction'
-  }
-  return undefined
+  return guards.moduleGuard ? 'transaction' : undefined
 }
 
 const toNativeRecipient = ({ target, selector, operation }: PolicyAccessDto): string | null => {

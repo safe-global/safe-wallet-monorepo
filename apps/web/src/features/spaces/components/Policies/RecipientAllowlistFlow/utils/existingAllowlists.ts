@@ -27,7 +27,7 @@ const isWaitingSetup = (policy: AllowlistRow): boolean =>
     ? policy.scheduledChange?.operation === 'create'
     : policy.operation === 'create' && policy.status !== 'failed'
 
-/** Its guard is not in the transaction slot, a case the spec leaves open: the setup keeps handling it as it did. */
+/** Its guard is not in both slots: the setup takes the Safe, and the guard check of its first step decides. */
 const isUnenforced = (policy: AllowlistRow): boolean =>
   policy.status === 'active' && !policy.enabled && !policy.scheduledChange && !policy.awaitingGuardRemoval
 

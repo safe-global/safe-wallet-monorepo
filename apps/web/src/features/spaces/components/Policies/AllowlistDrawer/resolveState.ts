@@ -84,8 +84,7 @@ export type RemoveGuardDrawerState = {
   bannerLine2: string
 }
 
-/** The guard is not in both slots. No flow can put it back yet, so there is nothing to offer. */
-// TODO(WA-3964): add a partly enforced state, with its own copy and a "Turn on guard" action.
+/** The guard is in no slot, or only in the module slot. No flow can put it back, so there is nothing to offer. */
 export type UnenforcedAllowlistDrawerState = {
   kind: 'unenforced'
   action: 'none'
@@ -177,7 +176,6 @@ const resolveModuleSlotMissing = (viewer: Viewer, isChangeInProgress: boolean): 
   return { ...base, action: 'remove', disabled: false, helper: PARTLY_ENABLED_REMOVE_HELPER }
 }
 
-/** The guard holds one slot only: the allowlist is not applied, but nothing was removed. */
 const resolveUnenforced = (
   missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
   viewer: Viewer,

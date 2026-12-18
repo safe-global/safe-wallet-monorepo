@@ -158,13 +158,15 @@ export type SpendingLimitPolicy = PolicyBase & {
 }
 export type RecoveryPolicy = PolicyBase & { type: 'recovery'; data: RecoveryPolicyData }
 export type ProposerPolicy = PolicyBase & { type: 'proposer'; data: ProposerPolicyData }
+export type GuardSlotName = 'transaction' | 'module'
+
 export type AllowlistPolicy = PolicyBase & {
   type: 'allowlist'
   data: AllowlistPolicyData
   /** Whether the guard also checks module transactions, such as spending limits. */
   spendingLimitsCovered: boolean
-  /** The guard slot that is empty while the other holds the guard; then the allowlist is not enforced. */
-  missingGuardSlot?: 'transaction' | 'module'
+  /** The guard slot that lacks the guard the other slot holds; then the allowlist is not enforced. */
+  missingGuardSlot?: GuardSlotName
   scheduledChange?: AllowlistScheduledChange
   /** An applied removal deleted every rule; the guard is still on and only lets itself be taken off. */
   awaitingGuardRemoval?: boolean

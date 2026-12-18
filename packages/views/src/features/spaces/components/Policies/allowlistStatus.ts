@@ -1,5 +1,6 @@
 import { formatTimeUntil, formatUtcDayTime } from '@safe-global/utils/utils/date'
 import type { PolicyStatusVariant } from './components/PolicyStatusChip'
+import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
 
 /** The states of a recipient allowlist that have a status of their own. */
 export type AllowlistState =
@@ -127,7 +128,7 @@ export const GUARD_REMOVAL_TOOLTIP =
   "Waiting for a signer to remove the guard. Until then, this Safe account can't send anything."
 
 /** Why an allowlist whose guard holds only one slot is not fully enforced. */
-export const missingGuardSlotTooltip = (slot: 'transaction' | 'module'): string =>
+export const missingGuardSlotTooltip = (slot: GuardSlotName): string =>
   slot === 'module'
     ? "The module guard isn't set, so transactions sent through modules skip the allowlist."
     : "The transaction guard isn't set, so transactions signed by the owners skip the allowlist."

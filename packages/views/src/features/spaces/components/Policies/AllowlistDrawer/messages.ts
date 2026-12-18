@@ -1,6 +1,6 @@
 import { differenceInDays, formatDistanceStrict } from 'date-fns'
 import { IN_UTC, MS_PER_SECOND, formatTimeUntil, formatUtcDate } from '@safe-global/utils/utils/date'
-import type { AllowlistScheduledChange, PendingPolicyOperation } from '../types'
+import type { AllowlistScheduledChange, GuardSlotName, PendingPolicyOperation } from '../types'
 import type { PendingTxOutcome } from '../SpendingLimitDrawer/resolveState'
 import { PENDING_OUTCOME_TITLE } from '../SpendingLimitDrawer/messages'
 
@@ -77,7 +77,7 @@ export const UNENFORCED_BANNER_LINE = 'Allowlist not applied as the guard is rem
 
 export const PARTLY_ENABLED_BANNER_TITLE = 'Safe policy guard only partly enabled'
 
-export const partlyEnabledBannerLine = (missingSlot: 'transaction' | 'module'): string =>
+export const partlyEnabledBannerLine = (missingSlot: GuardSlotName): string =>
   missingSlot === 'module'
     ? "Allowlist not fully applied: the module guard isn't set, so transactions sent through modules skip it."
     : "Allowlist not applied: the transaction guard isn't set, so transactions signed by the owners skip it."

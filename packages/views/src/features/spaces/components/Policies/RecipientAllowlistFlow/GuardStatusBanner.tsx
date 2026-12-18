@@ -3,9 +3,8 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { MIN_POLICY_GUARD_SAFE_VERSION } from '@safe-global/utils/features/policy-guard/constants'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
+import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
 import ShortAddress from './ShortAddress'
-
-export type GuardSlotName = 'transaction' | 'module'
 
 /** The policy guard states, plus what a read adds: still reading, failed, or a Safe CGW doesn't know yet. */
 export type GuardStatus =

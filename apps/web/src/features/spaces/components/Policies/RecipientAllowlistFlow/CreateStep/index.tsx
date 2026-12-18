@@ -46,12 +46,11 @@ import {
 
 const renderGuardAddress = (address: string, name: string) => <SafeIdentity address={address} name={name} />
 
-/** The guard states an allowlist can be set up on. */
-const READY_GUARD_STATES: GuardStatus['status'][] = ['none', 'known', 'partial']
-
 // With only the transaction slot, the guard rejects the setModuleGuard call that would finish the setup
 const isGuardReady = (guard: GuardStatus): boolean =>
-  READY_GUARD_STATES.includes(guard.status) && !(guard.status === 'partial' && guard.missingSlot === 'module')
+  guard.status === 'none' ||
+  guard.status === 'known' ||
+  (guard.status === 'partial' && guard.missingSlot === 'transaction')
 
 const REVOKE_CASH_APP_URL = 'https://revoke.cash'
 

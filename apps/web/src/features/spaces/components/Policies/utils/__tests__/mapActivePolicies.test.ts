@@ -1,4 +1,3 @@
-import { faker } from '@faker-js/faker'
 import type { ActivePolicyDto, GuardSlotsDto, PolicyAccessDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
@@ -7,6 +6,7 @@ import {
   type PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import {
   mockErc20TransferDto,
   mockGuardExitDto,
@@ -350,14 +350,14 @@ describe('mapActivePolicies', () => {
       expect(policy.enabled).toBe(enabled)
     })
 
-    it('marks the allowlist not enabled when each slot holds a different guard', () => {
-      const otherGuard = { ...CONTRACTS, safePolicyGuard: faker.finance.ethereumAddress() }
+    it('marks the allowlist not enabled, its module slot missing, when each slot holds a different guard', () => {
+      const otherGuard = { ...CONTRACTS, safePolicyGuard: fakerChecksummedAddress() }
 
       const [policy] = toAllowlists([
         withGuards(mockErc20TransferDto(), { transactionGuard: CONTRACTS, moduleGuard: otherGuard }),
       ])
 
-      expect(policy.enabled).toBe(false)
+      expect(policy).toMatchObject({ enabled: false, missingGuardSlot: 'module' })
     })
 
     it.each<[string, GuardSlotsDto, 'transaction' | 'module']>([
