@@ -92,6 +92,20 @@ describe('forbiddenSessionListener', () => {
     setPathname(AppRoutes.spaces.index)
   })
 
+  it.each(['eligibility', 'session'])('checks the session after a 403 from support/%s', async (route) => {
+    const store = createTestStore()
+    signIn(store)
+    mockUnwrap.mockResolvedValue({})
+    store.dispatch(
+      rejectedWithValue({
+        url: `${GATEWAY}/v1/support/${route}`,
+        endpointName: route === 'session' ? 'createSupportSession' : 'getSupportEligibility',
+      }),
+    )
+    await flush()
+    expect(mockInitiate).toHaveBeenCalledTimes(1)
+  })
+
   it('signs the user out and shows the expiry toast when /v1/auth/me also returns 403', async () => {
     mockUnwrap.mockRejectedValue({ status: 403, data: 'Forbidden' })
     const store = createTestStore()

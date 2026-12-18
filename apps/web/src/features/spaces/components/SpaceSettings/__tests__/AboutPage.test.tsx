@@ -14,17 +14,12 @@ import { useIsSafeProEnabled } from '@/hooks/useIsSafeProEnabled'
 
 const mockSupportChatDrawer = jest.fn()
 
-jest.mock('@/features/support-chat/public/components/SupportChatDrawer', () => ({
+jest.mock('@/features/support-chat/public/components/WorkspaceSupportChat', () => ({
   __esModule: true,
   default: (props: { open: boolean }) => mockSupportChatDrawer(props),
 }))
 jest.mock('@/hooks/useChains')
-jest.mock('@/features/support-chat/public/hooks/useSupportChat', () => ({
-  useSupportChat: () => ({
-    config: { appId: 'test-app', chatUrl: 'https://chat.test', aliasDomain: 'test.local', allowedParents: [] },
-    user: { email: 'guest@test.local', name: 'Safe{Wallet}' },
-  }),
-}))
+jest.mock('@/features/support-chat/public/hooks/useSupportEligibility', () => ({ useSupportEligibility: () => false }))
 
 jest.mock('@/hooks/useIsOfficialHost', () => ({
   useIsOfficialHost: jest.fn(),
