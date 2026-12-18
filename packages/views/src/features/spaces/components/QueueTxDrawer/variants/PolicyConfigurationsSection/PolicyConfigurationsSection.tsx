@@ -14,8 +14,8 @@ const PolicyConfigurationsSection = ({
   const section = useSectionOpen(sections, true)
   return (
     <PanelSection title="Policy configurations" {...section}>
-      {/* Addresses don't wrap on their own and are cut off at the drawer's width */}
-      <div className="wrap-anywhere [&_*]:whitespace-normal!">{children}</div>
+      {/* Addresses and rows that wrap by the viewport's width are cut off at the drawer's width */}
+      <div className="wrap-anywhere [&_.md\:flex-nowrap]:flex-wrap! [&_*]:whitespace-normal!">{children}</div>
     </PanelSection>
   )
 }
