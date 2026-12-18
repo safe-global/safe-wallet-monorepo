@@ -845,6 +845,28 @@ describe('AllowlistDrawer', () => {
       expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
     })
 
+    it('should, when the plan of the Workspace does not include policies and a first setup expired, disable Discard and ask for the upgrade', async () => {
+      const onDiscard = jest.fn()
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockExpiredRequestAllowlist('create')}
+          viewer={MOCK_VIEWERS.signer}
+          onDiscard={onDiscard}
+          isLocked
+        />,
+      )
+
+      const discard = screen.getByRole('button', { name: 'Discard' })
+      expect(discard).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to discard this request.')).toBeInTheDocument()
+      expect(screen.queryByText('To use an allowlist, set it up again.')).not.toBeInTheDocument()
+
+      await user.click(discard)
+
+      expect(onDiscard).not.toHaveBeenCalled()
+    })
+
     it('leaves the Requested row out when the request time is unknown', () => {
       const policy = mockAllowlistPolicyWithChange({ operation: 'update', appliesAt: at(5), expiresAt: at(173) })
       render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)
@@ -1987,6 +2009,30 @@ describe('AllowlistDrawer on an expired change', () => {
     expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
   })
 
+  it('should, when the plan of the Workspace does not include policies, still let a signer reject the queued apply', () => {
+    renderChange({
+      policy: mockExpiredRequestAllowlist('update'),
+      viewer: MOCK_VIEWERS.signer,
+      related: QUEUED_APPLY,
+      onReject: jest.fn(),
+      isLocked: true,
+    })
+
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
+  })
+
+  it('should, when the plan of the Workspace does not include policies and an apply is queued, still let a signer review it', () => {
+    renderQueued({
+      policy: queuedApplyAt(7),
+      viewer: MOCK_VIEWERS.signer,
+      onReviewTransaction: jest.fn(),
+      isBehindLowerNonce: false,
+      isLocked: true,
+    })
+
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+  })
+
   it('should, when no wallet is connected, ask for one to reject the queued apply', async () => {
     const onConnectWallet = jest.fn()
     const { user } = renderChange({
@@ -2047,5 +2093,24 @@ describe('AllowlistDrawer on an expired change', () => {
       screen.getByText('A cancel of this change is still in the queue. Clean it up before you discard the change.'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Reject|Apply|Review/ })).not.toBeInTheDocument()
+  })
+
+  it('should, when the plan of the Workspace does not include policies and a cancel of the expired change is queued, keep saying to clean up the cancel', () => {
+    const policy = withChangeRoot(mockExpiredRequestAllowlist('update'))
+
+    renderChange({
+      policy,
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancel: mockAllowlistCancel(policy) },
+      onOpenPolicy: jest.fn(),
+      onDiscard: jest.fn(),
+      isLocked: true,
+    })
+
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
+    expect(
+      screen.getByText('A cancel of this change is still in the queue. Clean it up before you discard the change.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Upgrade to Business to discard this request.')).not.toBeInTheDocument()
   })
 })

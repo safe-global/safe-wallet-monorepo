@@ -255,6 +255,8 @@ export const APPLY_OR_CANCEL_LOCKED_HELPER = 'Upgrade to Business to apply or ca
 
 export const REMOVE_GUARD_LOCKED_HELPER = 'Upgrade to Business to remove the guard.'
 
+export const DISCARD_LOCKED_HELPER = 'Upgrade to Business to discard this request.'
+
 /** A requested change that a cancel (`invalidateRoot`) can stop; a requested setup offers none. */
 export type CancellableChange = 'edit' | 'removal'
 

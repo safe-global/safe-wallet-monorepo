@@ -10,6 +10,7 @@ import {
   CANCEL_LABEL,
   CANCEL_LOCKED_HELPER,
   DISCARD_LABEL,
+  DISCARD_LOCKED_HELPER,
   MANAGE_LOCKED_HELPER,
   QUEUE_CHECK_NOTE,
   REJECT_TRANSACTION_LABEL,
@@ -20,6 +21,7 @@ import type {
   AllowlistDrawerState,
   AllowlistPendingDrawerState,
   CancelAction,
+  ExpiredRequestDrawerState,
   ReadyToApplyDrawerState,
 } from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
@@ -122,6 +124,17 @@ const HandlerAction = ({ label, onClick, hint, disabled }: HandlerActionProps): 
   <PolicyDrawerActions actionLabel={label} onClick={onClick} hint={hint} disabled={disabled || !onClick} />
 )
 
+type DiscardProps = Pick<AllowlistActionsProps, 'onDiscard' | 'isLocked'> & { state: ExpiredRequestDrawerState }
+
+const DiscardAction = ({ state, onDiscard, isLocked }: DiscardProps): ReactElement => (
+  <HandlerAction
+    label={DISCARD_LABEL}
+    onClick={onDiscard}
+    hint={isLocked && !state.disabled ? DISCARD_LOCKED_HELPER : state.helper}
+    disabled={state.disabled || isLocked}
+  />
+)
+
 const AllowlistActions = ({
   state,
   onConnectWallet,
@@ -183,7 +196,7 @@ const AllowlistActions = ({
       )
 
     case 'discard':
-      return <HandlerAction label={DISCARD_LABEL} onClick={onDiscard} hint={state.helper} disabled={state.disabled} />
+      return <DiscardAction state={state} onDiscard={onDiscard} isLocked={isLocked} />
 
     case 'reject':
       return (
