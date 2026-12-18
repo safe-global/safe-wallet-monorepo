@@ -4,6 +4,10 @@ import { JsonRpcProvider, toBeHex } from 'ethers'
 import Safe, { getSafeContract, getSafeProxyFactoryContract } from '@safe-global/protocol-kit'
 import { initSafeSDK } from '../safeCoreSDK'
 import { isValidSafeVersion } from '@safe-global/utils/services/contracts/utils'
+import * as deployments from '@safe-global/utils/services/contracts/deployments'
+import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deploymentLookups'
+import { PayMethod } from '@safe-global/utils/features/counterfactual/types'
+import { PendingSafeStatus } from '@safe-global/utils/features/counterfactual/store/types'
 import { faker } from '@faker-js/faker'
 
 const NON_SAFE_BYTECODE = '0x6080'
@@ -19,6 +23,13 @@ jest.mock('@safe-global/utils/types/contracts', () => {
   return {
     __esModule: true,
     ...jest.requireActual('@safe-global/utils/types/contracts'),
+  }
+})
+
+jest.mock('@safe-global/utils/services/contracts/deployments', () => {
+  return {
+    __esModule: true,
+    ...jest.requireActual('@safe-global/utils/services/contracts/deployments'),
   }
 })
 
@@ -81,6 +92,8 @@ describe('safeCoreSDK', () => {
   describe('initSafeSDK', () => {
     const MAINNET_MASTER_COPY = '0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552' // L1
     const POLYGON_MASTER_COPY = '0x3E5c63644E683549055b9Be8653de26E0B4CD36E' // L2
+    const MULTI_SEND_CALL_ONLY_130 = '0x40A2aCCbd92BCA938b02010E17A5b8929b49130D'
+    const EIP155_MULTI_SEND_CALL_ONLY_130 = '0xA1dabEF33b3B82c7814B6D82A79e50F4AC44102B'
 
     ;(getSafeProxyFactoryContract as jest.Mock).mockImplementation(async () => {
       return await Promise.resolve({
@@ -152,6 +165,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: true,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130 } },
         })
       })
 
@@ -175,6 +189,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: false,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130 } },
         })
       })
 
@@ -221,6 +236,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: true,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: EIP155_MULTI_SEND_CALL_ONLY_130 } },
         })
       })
     })
@@ -268,6 +284,7 @@ describe('safeCoreSDK', () => {
           isL1SafeSingleton: true,
           provider: expect.anything(),
           safeAddress: expect.anything(),
+          contractNetworks: { [chainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130 } },
         })
       })
 
@@ -293,6 +310,138 @@ describe('safeCoreSDK', () => {
         expect(warn).toHaveBeenCalledWith(
           `[SafeSDK] Mastercopy at ${unknownMasterCopy} is not a recognized L2 mastercopy`,
         )
+      })
+    })
+
+    describe('MultiSendCallOnly address', () => {
+      const SEPOLIA = '11155111'
+      const ZKSYNC_ERA = '324'
+      const L1_MASTER_COPY_130 = MAINNET_MASTER_COPY
+      const L2_MASTER_COPY_130 = POLYGON_MASTER_COPY
+      const L2_ZKSYNC_MASTER_COPY_130 = '0x1727c2c531cf966f902E5927b98490fDFb3b2b70'
+      const L1_MASTER_COPY_141 = '0x41675C099F32341bf84BFc5382aF534df5C7461a'
+      const L2_MASTER_COPY_141 = '0x29fcB43b46531BcA003ddC8FCB67FFE91900C762'
+      const L2_MASTER_COPY_150 = '0xEdd160fEBBD92E350D4D398fb636302fccd67C7e'
+      const ZKSYNC_MULTI_SEND_CALL_ONLY_130 = '0xf220D3b4DFb23C4ade8C88E526C1353AbAcbC38F'
+      const MULTI_SEND_CALL_ONLY_141 = '0x9641d764fc13c8B624c04430C7356C1C7C8102e2'
+      const MULTI_SEND_CALL_ONLY_150 = '0xA83c336B20401Af773B6219BA5027174338D1836'
+
+      const createProvider = (chainId: string): JsonRpcProvider => {
+        const provider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
+        provider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        return provider
+      }
+
+      const multiSendCallOnlyPassedToSafeInit = (chainId: string): string | undefined =>
+        jest.mocked(Safe.init).mock.calls[0][0].contractNetworks?.[chainId]?.multiSendCallOnlyAddress
+
+      it.each([
+        ['1.3.0 L2 master copy on Polygon', '137', '1.3.0+L2', L2_MASTER_COPY_130, MULTI_SEND_CALL_ONLY_130],
+        ['1.3.0 L1 master copy on Sepolia', SEPOLIA, '1.3.0', L1_MASTER_COPY_130, EIP155_MULTI_SEND_CALL_ONLY_130],
+        ['1.4.1 L2 master copy on Sepolia', SEPOLIA, '1.4.1+L2', L2_MASTER_COPY_141, MULTI_SEND_CALL_ONLY_141],
+        ['1.5.0 L2 master copy on Sepolia', SEPOLIA, '1.5.0+L2', L2_MASTER_COPY_150, MULTI_SEND_CALL_ONLY_150],
+        [
+          '1.3.0 canonical master copy on zkSync Era',
+          ZKSYNC_ERA,
+          '1.3.0+L2',
+          L2_MASTER_COPY_130,
+          MULTI_SEND_CALL_ONLY_130,
+        ],
+        [
+          '1.3.0 zksync master copy on zkSync Era',
+          ZKSYNC_ERA,
+          '1.3.0+L2',
+          L2_ZKSYNC_MASTER_COPY_130,
+          ZKSYNC_MULTI_SEND_CALL_ONLY_130,
+        ],
+      ])('passes the shared MultiSendCallOnly for a %s', async (_, chainId, version, implementation, expected) => {
+        await initSafeSDK({
+          provider: createProvider(chainId),
+          chainId,
+          address: toBeHex('0x1', 20),
+          version,
+          implementation,
+          implementationVersionState: ImplementationVersionState.UP_TO_DATE,
+          isL2Chain: true,
+          isZkChain: chainId === ZKSYNC_ERA,
+        })
+
+        expect(multiSendCallOnlyPassedToSafeInit(chainId)).toBe(expected)
+        expect(multiSendCallOnlyPassedToSafeInit(chainId)).toBe(
+          resolveMultiSendCallOnlyAddress({ chainId, safeVersion: version, implementation }),
+        )
+      })
+
+      it('passes the canonical MultiSendCallOnly for a nested 1.4.1 Safe with a canonical master copy on zkSync Era', async () => {
+        await initSafeSDK({
+          provider: createProvider(ZKSYNC_ERA),
+          chainId: ZKSYNC_ERA,
+          address: toBeHex('0x1', 20),
+          version: '1.4.1',
+          implementation: L1_MASTER_COPY_141,
+          implementationVersionState: ImplementationVersionState.UP_TO_DATE,
+        })
+
+        expect(Safe.init).toHaveBeenCalledWith({
+          isL1SafeSingleton: false,
+          provider: expect.anything(),
+          safeAddress: expect.anything(),
+          contractNetworks: { [ZKSYNC_ERA]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_141 } },
+        })
+      })
+
+      it('keeps the addresses of a recognised L2 master copy that safe-deployments does not list', async () => {
+        const chainId = '137'
+        const unknownMasterCopy = faker.finance.ethereumAddress()
+        const provider = createProvider(chainId)
+        provider.getCode = jest.fn().mockResolvedValue(NON_SAFE_BYTECODE)
+        jest.spyOn(deployments, 'isL2MasterCopyCodeHash').mockReturnValue(true)
+        jest.spyOn(deployments, 'getL2MasterCopyVersionByCodeHash').mockReturnValue('1.3.0+L2')
+
+        await initSafeSDK({
+          provider,
+          chainId,
+          address: toBeHex('0x1', 20),
+          version: '1.3.0',
+          implementation: unknownMasterCopy,
+          implementationVersionState: ImplementationVersionState.UNKNOWN,
+        })
+
+        expect(Safe.init).toHaveBeenCalledWith({
+          isL1SafeSingleton: false,
+          provider: expect.anything(),
+          safeAddress: expect.anything(),
+          contractNetworks: {
+            [chainId]: {
+              ...deployments.resolveChainAgnosticContractAddresses(chainId, '1.3.0+L2', true, 'canonical'),
+              safeSingletonAddress: unknownMasterCopy,
+            },
+          },
+        })
+      })
+
+      it('passes no contract addresses for an undeployed 1.3.0 Safe', async () => {
+        await initSafeSDK({
+          provider: createProvider(SEPOLIA),
+          chainId: SEPOLIA,
+          address: toBeHex('0x1', 20),
+          version: '1.3.0',
+          implementation: L1_MASTER_COPY_130,
+          implementationVersionState: ImplementationVersionState.UP_TO_DATE,
+          undeployedSafe: {
+            status: { status: PendingSafeStatus.AWAITING_EXECUTION, type: PayMethod.PayLater },
+            props: {
+              safeAccountConfig: { owners: [faker.finance.ethereumAddress()], threshold: 1 },
+              safeDeploymentConfig: { saltNonce: '0', safeVersion: '1.3.0' },
+            },
+          },
+        })
+
+        expect(Safe.init).toHaveBeenCalledWith({
+          isL1SafeSingleton: false,
+          provider: expect.anything(),
+          predictedSafe: expect.anything(),
+        })
       })
     })
 
