@@ -49,6 +49,10 @@ const renderGuardAddress = (address: string, name: string) => <SafeIdentity addr
 /** The guard states an allowlist can be set up on. */
 const READY_GUARD_STATES: GuardStatus['status'][] = ['none', 'known', 'partial']
 
+// With only the transaction slot, the guard rejects the setModuleGuard call that would finish the setup
+const isGuardReady = (guard: GuardStatus): boolean =>
+  READY_GUARD_STATES.includes(guard.status) && !(guard.status === 'partial' && guard.missingSlot === 'module')
+
 const REVOKE_CASH_APP_URL = 'https://revoke.cash'
 
 export type CreateRecipientAllowlistPolicyProps = {
@@ -114,7 +118,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     [baseline, rules],
   )
 
-  const canContinue = guard !== undefined && READY_GUARD_STATES.includes(guard.status)
+  const canContinue = guard !== undefined && isGuardReady(guard)
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
   const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit

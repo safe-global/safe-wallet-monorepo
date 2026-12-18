@@ -163,6 +163,8 @@ export type AllowlistPolicy = PolicyBase & {
   data: AllowlistPolicyData
   /** Whether the guard also checks module transactions, such as spending limits. */
   spendingLimitsCovered: boolean
+  /** The guard slot that is empty while the other holds the guard; then the allowlist is not enforced. */
+  missingGuardSlot?: 'transaction' | 'module'
   scheduledChange?: AllowlistScheduledChange
   /** An applied removal deleted every rule; the guard is still on and only lets itself be taken off. */
   awaitingGuardRemoval?: boolean

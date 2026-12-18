@@ -23,6 +23,7 @@ export type AllowlistState =
   | 'removal-expired'
   | 'guard-removal-pending'
   | 'guard-removal-ready-to-execute'
+  | 'partly-enforced'
   | 'unenforced'
   | 'failed'
 
@@ -73,6 +74,7 @@ export const ALLOWLIST_STATUS: Record<AllowlistState, AllowlistStatusCopy> = {
   'removal-expired': EXPIRED,
   'guard-removal-pending': PENDING,
   'guard-removal-ready-to-execute': READY_TO_EXECUTE,
+  'partly-enforced': { label: 'Partly enforced', variant: 'warning' },
   unenforced: { label: 'Not enforced', variant: 'secondary' },
   failed: { label: 'Failed', variant: 'destructive' },
 }
@@ -123,6 +125,12 @@ export const SIGNING_EXPIRED_TOOLTIP = 'It can no longer be signed. The current 
 
 export const GUARD_REMOVAL_TOOLTIP =
   "Waiting for a signer to remove the guard. Until then, this Safe account can't send anything."
+
+/** Why an allowlist whose guard holds only one slot is not fully enforced. */
+export const missingGuardSlotTooltip = (slot: 'transaction' | 'module'): string =>
+  slot === 'module'
+    ? "The module guard isn't set, so transactions sent through modules skip the allowlist."
+    : "The transaction guard isn't set, so transactions signed by the owners skip the allowlist."
 
 export const PROCESSING_TOOLTIP = 'The transaction is executed. It can take a moment to show here.'
 

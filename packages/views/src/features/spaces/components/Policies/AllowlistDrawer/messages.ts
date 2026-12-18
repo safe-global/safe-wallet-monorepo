@@ -75,6 +75,19 @@ export const UNENFORCED_BANNER_TITLE = 'Safe policy guard removed'
 
 export const UNENFORCED_BANNER_LINE = 'Allowlist not applied as the guard is removed.'
 
+export const PARTLY_ENABLED_BANNER_TITLE = 'Safe policy guard only partly enabled'
+
+export const partlyEnabledBannerLine = (missingSlot: 'transaction' | 'module'): string =>
+  missingSlot === 'module'
+    ? "Allowlist not fully applied: the module guard isn't set, so transactions sent through modules skip it."
+    : "Allowlist not applied: the transaction guard isn't set, so transactions signed by the owners skip it."
+
+export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist and set it up again.'
+
+export const REMOVE_CONNECT_HELPER = 'Connect a signer or proposer wallet to remove this allowlist.'
+
+export const NOT_A_SIGNER_REMOVE_HELPER = 'Only signers and proposers of this Safe account can remove this allowlist.'
+
 export const NOT_COVERED_BADGE = 'Not covered'
 
 export const NOT_COVERED_LINE = 'They can still send any token to any address. Edit the allowlist to include them.'

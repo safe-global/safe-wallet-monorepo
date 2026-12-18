@@ -37,6 +37,11 @@ import {
   REMOVE_GUARD_NOT_A_SIGNER_HELPER,
   UNENFORCED_BANNER_LINE,
   UNENFORCED_BANNER_TITLE,
+  PARTLY_ENABLED_BANNER_TITLE,
+  partlyEnabledBannerLine,
+  PARTLY_ENABLED_REMOVE_HELPER,
+  REMOVE_CONNECT_HELPER,
+  NOT_A_SIGNER_REMOVE_HELPER,
   lowerNonceLine,
   outcomeLine,
   type AllowlistTxOutcome,
@@ -88,6 +93,16 @@ export type UnenforcedAllowlistDrawerState = {
   bannerLine2: string
 }
 
+/** The guard holds only the transaction slot, where it rejects setting the module slot: removal is the way out. */
+export type PartlyEnabledAllowlistDrawerState = {
+  kind: 'unenforced'
+  action: 'remove' | 'connect'
+  disabled: boolean
+  helper?: string
+  bannerTitle: string
+  bannerLine2: string
+}
+
 /** Whether a lower-nonce transaction must execute first; `loading` and `failed` while the Safe's nonce is unknown. */
 export type LowerNonceCheck = boolean | 'loading' | 'failed'
 
@@ -106,6 +121,7 @@ export type AllowlistDrawerState =
   | ExpiredRequestDrawerState
   | RemoveGuardDrawerState
   | UnenforcedAllowlistDrawerState
+  | PartlyEnabledAllowlistDrawerState
 
 export type ActiveAllowlistPolicy = AllowlistPolicy & { status: 'active' }
 
@@ -139,6 +155,46 @@ const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
   action: 'none',
   bannerTitle: UNENFORCED_BANNER_TITLE,
   bannerLine2: UNENFORCED_BANNER_LINE,
+}
+
+const resolveModuleSlotMissing = (viewer: Viewer, isChangeInProgress: boolean): PartlyEnabledAllowlistDrawerState => {
+  const base = {
+    kind: 'unenforced',
+    bannerTitle: PARTLY_ENABLED_BANNER_TITLE,
+    bannerLine2: partlyEnabledBannerLine('module'),
+  } as const
+
+  if (isChangeInProgress) {
+    return { ...base, action: 'remove', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
+  }
+  if (!viewer.address) {
+    return { ...base, action: 'connect', disabled: false, helper: REMOVE_CONNECT_HELPER }
+  }
+  if (!viewer.isSigner && !viewer.isProposer) {
+    return { ...base, action: 'remove', disabled: true, helper: reasonOnceKnown(viewer, NOT_A_SIGNER_REMOVE_HELPER) }
+  }
+
+  return { ...base, action: 'remove', disabled: false, helper: PARTLY_ENABLED_REMOVE_HELPER }
+}
+
+/** The guard holds one slot only: the allowlist is not applied, but nothing was removed. */
+const resolveUnenforced = (
+  missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
+  viewer: Viewer,
+  isChangeInProgress: boolean,
+): UnenforcedAllowlistDrawerState | PartlyEnabledAllowlistDrawerState => {
+  if (missingGuardSlot === 'module') {
+    return resolveModuleSlotMissing(viewer, isChangeInProgress)
+  }
+
+  return missingGuardSlot
+    ? {
+        kind: 'unenforced',
+        action: 'none',
+        bannerTitle: PARTLY_ENABLED_BANNER_TITLE,
+        bannerLine2: partlyEnabledBannerLine(missingGuardSlot),
+      }
+    : UNENFORCED_STATE
 }
 
 const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
@@ -304,5 +360,7 @@ export const resolveAllowlistDrawerState = (
     return resolveScheduled(policy.scheduledChange, viewer, nowMs)
   }
 
-  return policy.enabled ? resolveActive(viewer, isChangeInProgress) : UNENFORCED_STATE
+  return policy.enabled
+    ? resolveActive(viewer, isChangeInProgress)
+    : resolveUnenforced(policy.missingGuardSlot, viewer, isChangeInProgress)
 }

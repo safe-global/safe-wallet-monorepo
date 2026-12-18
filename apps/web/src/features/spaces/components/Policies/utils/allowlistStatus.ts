@@ -15,6 +15,7 @@ import {
   executeByTooltip,
   formatAllowlistStatus,
   inDelayTooltip,
+  missingGuardSlotTooltip,
   readyToApplyTooltip,
   type AllowlistChange,
   type AllowlistSignatures,
@@ -132,7 +133,12 @@ export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): Allo
     return resolveScheduled(policy.scheduledChange, nowMs)
   }
 
-  return policy.enabled ? 'active' : 'unenforced'
+  if (policy.enabled) {
+    return 'active'
+  }
+
+  // Only in the transaction slot, the guard still checks the owners' transactions
+  return policy.missingGuardSlot === 'module' ? 'partly-enforced' : 'unenforced'
 }
 
 /** The change a queued, executing or requested transaction makes; unset while the allowlist is in none. */
@@ -219,6 +225,9 @@ const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number):
   }
   if (state === 'guard-removal-pending') {
     return GUARD_REMOVAL_TOOLTIP
+  }
+  if (state === 'unenforced' || state === 'partly-enforced') {
+    return policy.missingGuardSlot && missingGuardSlotTooltip(policy.missingGuardSlot)
   }
 
   const change = policy.scheduledChange

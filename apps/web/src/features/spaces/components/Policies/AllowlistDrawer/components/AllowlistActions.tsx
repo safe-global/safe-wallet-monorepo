@@ -78,6 +78,16 @@ const AllowlistActions = ({
         </DrawerFooter>
       )
 
+    case 'remove':
+      return (
+        <PolicyDrawerActions
+          actionLabel="Remove"
+          onClick={onRemove}
+          hint={isLocked && !state.disabled ? MANAGE_LOCKED_HELPER : state.helper}
+          disabled={state.disabled || isLocked || !onRemove}
+        />
+      )
+
     case 'remove-guard':
       return (
         <PolicyDrawerActions

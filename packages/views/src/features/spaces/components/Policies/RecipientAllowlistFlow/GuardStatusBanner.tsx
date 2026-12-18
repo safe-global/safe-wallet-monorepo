@@ -106,19 +106,15 @@ const GuardStatusBanner = ({
       )
 
     case 'partial':
-      return (
+      return guard.missingSlot === 'module' ? (
+        <Banner variant="destructive" title="The Safe policy guard is only partly enabled">
+          It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions sent
+          through modules skip your policies. To fix this, remove the allowlist and set it up again.
+        </Banner>
+      ) : (
         <Banner variant="warning" title="The Safe policy guard is only partly enabled">
-          {guard.missingSlot === 'module' ? (
-            <div>
-              It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions
-              sent through modules skip your policies. You can set the module guard later in this flow.
-            </div>
-          ) : (
-            <div>
-              It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so
-              transactions signed by the owners skip your policies. This setup sets the transaction guard.
-            </div>
-          )}
+          It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so transactions
+          signed by the owners skip your policies. This setup sets the transaction guard.
         </Banner>
       )
 
