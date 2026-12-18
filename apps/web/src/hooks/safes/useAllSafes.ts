@@ -12,7 +12,7 @@ import { selectAllAddressBooks } from '@/store/addressBookSlice'
 import { selectAllVisitedSafes } from '@/store/visitedSafesSlice'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
-import useAllOwnedSafes from './useAllOwnedSafes'
+import useAllOwnedSafes, { NO_OWNED_SAFES } from './useAllOwnedSafes'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
 export type { SafeItem } from '@safe-global/views/hooks/safes/types'
@@ -74,7 +74,7 @@ export const _buildSafeItem = (
  */
 const useAllSafes = (fetchOwnedSafes = true): SafeItems | undefined => {
   const { address: walletAddress = '' } = useWallet() || {}
-  const [allOwned = {}] = useAllOwnedSafes(fetchOwnedSafes ? walletAddress : '')
+  const [allOwned = NO_OWNED_SAFES] = useAllOwnedSafes(fetchOwnedSafes ? walletAddress : '')
   const { configs } = useChains()
   const allAdded = useAppSelector(selectAllAddedSafes)
   const allUndeployed = useAppSelector(selectUndeployedSafes)

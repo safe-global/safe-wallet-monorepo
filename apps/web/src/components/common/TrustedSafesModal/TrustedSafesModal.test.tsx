@@ -65,7 +65,7 @@ const mockRouter = {
 
 const mockModal: UseTrustedSafesModalReturn = {
   isOpen: true,
-  availableItems: [
+  visibleItems: [
     {
       chainId: '1',
       address: '0x1234567890abcdef1234567890abcdef12345678',
@@ -73,7 +73,6 @@ const mockModal: UseTrustedSafesModalReturn = {
       isPinned: false,
       isReadOnly: false,
       lastVisited: 0,
-      isSelected: false,
       similarityGroup: undefined,
     },
     {
@@ -83,7 +82,6 @@ const mockModal: UseTrustedSafesModalReturn = {
       isPinned: true,
       isReadOnly: false,
       lastVisited: 0,
-      isSelected: true,
       similarityGroup: undefined,
     },
   ],
@@ -253,7 +251,6 @@ describe('TrustedSafesModal', () => {
           isPinned: false,
           isReadOnly: false,
           lastVisited: 0,
-          isSelected: false,
           similarityGroup: 'test_group',
         },
       ],
@@ -277,7 +274,6 @@ describe('TrustedSafesModal', () => {
           isPinned: false,
           isReadOnly: false,
           lastVisited: 0,
-          isSelected: false,
           similarityGroup: 'test_group',
         },
       ],
@@ -300,7 +296,6 @@ describe('TrustedSafesModal', () => {
           isPinned: false,
           isReadOnly: false,
           lastVisited: 0,
-          isSelected: false,
           similarityGroup: 'test_group',
         },
       ],

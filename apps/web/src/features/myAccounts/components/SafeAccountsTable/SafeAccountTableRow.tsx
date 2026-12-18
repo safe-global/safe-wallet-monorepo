@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type MouseEvent, type ReactNode } from 'react'
+import { memo, useCallback, useMemo, type MouseEvent, type ReactNode } from 'react'
 import type { DraggableProvidedDraggableProps, DraggableProvidedDragHandleProps } from '@hello-pangea/dnd'
 import type { LinkProps } from 'next/link'
 import { useRouter } from 'next/router'
@@ -54,8 +54,9 @@ type SafeAccountTableRowProps = {
   onRename?: (line: AccountLine) => void
   /** When set, a leading checkbox cell is rendered in selection mode. */
   checkbox?: RowCheckbox
-  onSelectToggle?: (nextChecked: boolean) => void
-  onToggle?: () => void
+  onSelectToggle?: (line: AccountLine, nextChecked: boolean) => void
+  /** Expands or collapses a group row's per-chain children. */
+  onToggle?: (line: AccountLine) => void
   onLinkClick?: (line: AccountLine) => void
   /** Drag-and-drop wiring from @hello-pangea/dnd — set only on the draggable parent row. */
   dragHandleProps?: DraggableProvidedDragHandleProps | null
@@ -342,6 +343,32 @@ const RowCell = ({
   )
 }
 
+/** Returns the row's ref: it loads the row's overviews once visible and forwards the element to `rowRef`. */
+const useRowRef = (
+  line: AccountLine,
+  onOverviewsLoaded: SafeAccountTableRowProps['onOverviewsLoaded'],
+  rowRef: SafeAccountTableRowProps['rowRef'],
+) => {
+  // A group parent covers its per-chain safes, a single/child its own. Children don't fetch — the
+  // parent already loaded them (enabled = variant !== 'child').
+  const rowSafes = useMemo<SafeItem[]>(
+    () => (line.variant === 'group' ? (line.networks ?? []) : [line.source as SafeItem]),
+    [line],
+  )
+  const observerRef = useRowOverviews(rowSafes, line.variant !== 'child', onOverviewsLoaded)
+  // Compose the visibility observer ref (an object ref) with the drag-and-drop callback ref
+  // (only set in reorder mode) — replaces MUI's useForkRef.
+  return useCallback(
+    (element: HTMLTableRowElement | null) => {
+      observerRef.current = element
+      if (typeof rowRef === 'function') {
+        rowRef(element)
+      }
+    },
+    [observerRef, rowRef],
+  )
+}
+
 const SafeAccountTableRow = ({
   line,
   columns,
@@ -363,25 +390,9 @@ const SafeAccountTableRow = ({
   onOverviewsLoaded,
 }: SafeAccountTableRowProps) => {
   const router = useRouter()
-
-  // A group parent covers its per-chain safes, a single/child its own. Children don't fetch — the
-  // parent already loaded them (enabled = variant !== 'child').
-  const rowSafes = useMemo<SafeItem[]>(
-    () => (line.variant === 'group' ? (line.networks ?? []) : [line.source as SafeItem]),
-    [line],
-  )
-  const observerRef = useRowOverviews(rowSafes, line.variant !== 'child', onOverviewsLoaded)
-  // Compose the visibility observer ref (an object ref) with the drag-and-drop callback ref
-  // (only set in reorder mode) — replaces MUI's useForkRef.
-  const setRowRef = useCallback(
-    (element: HTMLTableRowElement | null) => {
-      observerRef.current = element
-      if (typeof rowRef === 'function') {
-        rowRef(element)
-      }
-    },
-    [observerRef, rowRef],
-  )
+  const handleSelectToggle = onSelectToggle ? (next: boolean) => onSelectToggle(line, next) : undefined
+  const handleToggle = onToggle ? () => onToggle(line) : undefined
+  const setRowRef = useRowRef(line, onOverviewsLoaded, rowRef)
 
   // In selection mode a leaf row is one big checkbox — clicking anywhere on it toggles selection
   // (except affordances that stop propagation: the checkbox, actions, copy and explorer link).
@@ -398,7 +409,7 @@ const SafeAccountTableRow = ({
       return
     }
     if (line.expandable) {
-      onToggle?.()
+      handleToggle?.()
     } else if (line.href != null) {
       onLinkClick?.(line)
       router.push(line.href)
@@ -419,7 +430,7 @@ const SafeAccountTableRow = ({
       // Per-chain child rows can't be renamed on their own — only the whole safe (single/group).
       onRename={onRename && line.variant !== 'child' ? () => onRename(line) : undefined}
       disableLink={Boolean(checkbox)}
-      onToggle={onToggle}
+      onToggle={handleToggle}
       onLinkClick={onLinkClick ? () => onLinkClick(line) : undefined}
     />
   )
@@ -445,7 +456,9 @@ const SafeAccountTableRow = ({
         isDragging && 'rounded-xl bg-[var(--color-background-paper)] shadow-md',
       )}
       tabIndex={-1}
-      onClick={rowSelectable ? () => onSelectToggle?.(!checkbox?.checked) : rowNavigable ? handleRowClick : undefined}
+      onClick={
+        rowSelectable ? () => handleSelectToggle?.(!checkbox?.checked) : rowNavigable ? handleRowClick : undefined
+      }
     >
       {columns.map((column, index) => (
         <RowCell
@@ -457,7 +470,7 @@ const SafeAccountTableRow = ({
           nameCell={nameCell}
           nameOverflows={Boolean(renderName)}
           checkbox={checkbox}
-          onSelectToggle={onSelectToggle}
+          onSelectToggle={handleSelectToggle}
           renderActions={renderActions}
           dragHandleProps={dragHandleProps}
         />
@@ -466,4 +479,20 @@ const SafeAccountTableRow = ({
   )
 }
 
-export default SafeAccountTableRow
+const haveSameKeyValues = <T extends object>(prev: T, next: T, isSameAt: (key: keyof T) => boolean): boolean => {
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof T>
+  return [...keys].every(isSameAt)
+}
+
+const isSameCheckbox = (prev?: RowCheckbox, next?: RowCheckbox): boolean =>
+  prev === next ||
+  (prev !== undefined && next !== undefined && haveSameKeyValues(prev, next, (key) => prev[key] === next[key]))
+
+// The table rebuilds each row's checkbox object on every selection change; compare it by value so
+// only the rows whose checkbox actually changed re-render. Every other prop is compared by identity.
+const areRowPropsEqual = (prev: SafeAccountTableRowProps, next: SafeAccountTableRowProps): boolean =>
+  haveSameKeyValues(prev, next, (key) =>
+    key === 'checkbox' ? isSameCheckbox(prev.checkbox, next.checkbox) : Object.is(prev[key], next[key]),
+  )
+
+export default memo(SafeAccountTableRow, areRowPropsEqual)
