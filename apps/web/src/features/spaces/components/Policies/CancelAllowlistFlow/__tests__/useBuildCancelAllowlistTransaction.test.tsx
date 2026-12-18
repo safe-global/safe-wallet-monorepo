@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
-import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { GUARD_NOT_SUPPORTED_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
@@ -25,6 +25,8 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     {children}
   </SafeTxContext.Provider>
 )
+
+const settleBuild = () => act(async () => {})
 
 describe('useBuildCancelAllowlistTransaction', () => {
   const chainId = '11155111'
@@ -65,10 +67,11 @@ describe('useBuildCancelAllowlistTransaction', () => {
     expect(setNonce).not.toHaveBeenCalled()
   })
 
-  it('should wait for the Safe SDK before building', () => {
+  it('should wait for the Safe SDK before building', async () => {
     ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, sdk: undefined })
 
     renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
+    await settleBuild()
 
     expect(createTx).not.toHaveBeenCalled()
   })
@@ -90,19 +93,21 @@ describe('useBuildCancelAllowlistTransaction', () => {
     expect(createTx).not.toHaveBeenCalled()
   })
 
-  it('should, when the guard address is not one of our guards on the chain, set the not-supported error and build nothing', () => {
+  it('should, when the guard address is not one of our guards on the chain, set the not-supported error and build nothing', async () => {
     renderHook(() => useBuildCancelAllowlistTransaction(fakerChecksummedAddress(), mockConfigurationRoot()), {
       wrapper,
     })
+    await settleBuild()
 
     expect(setSafeTxError).toHaveBeenLastCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
     expect(createTx).not.toHaveBeenCalled()
   })
 
-  it('should, when the allowlist flag is off, build nothing and set no transaction', () => {
+  it('should, when the allowlist flag is off, build nothing and set no transaction', async () => {
     jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
 
     renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
+    await settleBuild()
 
     expect(createTx).not.toHaveBeenCalled()
     expect(setSafeTx).not.toHaveBeenCalledWith(expect.anything())
