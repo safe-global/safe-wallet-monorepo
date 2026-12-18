@@ -16,8 +16,8 @@ const txIdOf = (safeTxHash: string) => `multisig_${faker.finance.ethereumAddress
 const renderOpenRowAfterTx = (policies: Policy[]) => {
   const close = jest.fn()
   const open = jest.fn()
-  const view = renderHook(({ listed }) => useOpenRowAfterTx(listed, { close, open }), {
-    initialProps: { listed: policies },
+  const view = renderHook(({ listed, isOpen }) => useOpenRowAfterTx(listed, { isOpen, close, open }), {
+    initialProps: { listed: policies, isOpen: false },
   })
   return { ...view, close, open }
 }
@@ -82,7 +82,7 @@ describe('useOpenRowAfterTx', () => {
     const { result, rerender, open } = renderOpenRowAfterTx([live])
     act(() => result.current({ txId: txIdOf(safeTxHash) }))
 
-    rerender({ listed: [live, row] })
+    rerender({ isOpen: false, listed: [live, row] })
 
     expect(open).toHaveBeenCalledTimes(1)
     expect(open).toHaveBeenCalledWith(row)
@@ -103,9 +103,9 @@ describe('useOpenRowAfterTx', () => {
     const row = mockPendingAllowlist({ safeTxHash })
     const { result, rerender, open } = renderOpenRowAfterTx([])
     act(() => result.current({ txId: txIdOf(safeTxHash) }))
-    rerender({ listed: [row] })
+    rerender({ isOpen: false, listed: [row] })
 
-    rerender({ listed: [{ ...row, confirmationsSubmitted: row.confirmationsRequired }] })
+    rerender({ isOpen: false, listed: [{ ...row, confirmationsSubmitted: row.confirmationsRequired }] })
 
     expect(open).toHaveBeenCalledTimes(1)
   })
@@ -115,7 +115,7 @@ describe('useOpenRowAfterTx', () => {
     const { result, rerender, open } = renderOpenRowAfterTx([live])
     act(() => result.current({ txId: txIdOf(hash()) }))
 
-    rerender({ listed: [live, mockPendingAllowlist({ safeTxHash: hash() })] })
+    rerender({ isOpen: false, listed: [live, mockPendingAllowlist({ safeTxHash: hash() })] })
 
     expect(open).not.toHaveBeenCalled()
   })
@@ -127,10 +127,35 @@ describe('useOpenRowAfterTx', () => {
     act(() => result.current({ txId: txIdOf(first.safeTxHash) }))
     act(() => result.current({ txId: txIdOf(second.safeTxHash) }))
 
-    rerender({ listed: [first, second] })
+    rerender({ isOpen: false, listed: [first, second] })
 
     expect(open).toHaveBeenCalledTimes(1)
     expect(open).toHaveBeenCalledWith(second)
+  })
+
+  it('opens no row when another panel was opened before the table lists the transaction', () => {
+    const safeTxHash = hash()
+    const row = mockPendingAllowlist({ safeTxHash })
+    const { result, rerender, open } = renderOpenRowAfterTx([])
+    act(() => result.current({ txId: txIdOf(safeTxHash) }))
+    rerender({ isOpen: true, listed: [] })
+
+    rerender({ isOpen: true, listed: [row] })
+
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('opens no row after the panel that was opened meanwhile is closed again', () => {
+    const safeTxHash = hash()
+    const row = mockPendingAllowlist({ safeTxHash })
+    const { result, rerender, open } = renderOpenRowAfterTx([])
+    act(() => result.current({ txId: txIdOf(safeTxHash) }))
+    rerender({ isOpen: true, listed: [] })
+    rerender({ isOpen: false, listed: [] })
+
+    rerender({ isOpen: false, listed: [row] })
+
+    expect(open).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -142,7 +167,7 @@ describe('useOpenRowAfterTx', () => {
     const { result, rerender, close, open } = renderOpenRowAfterTx([row])
 
     act(() => result.current(submitted))
-    rerender({ listed: [{ ...row }] })
+    rerender({ isOpen: false, listed: [{ ...row }] })
 
     expect(close).not.toHaveBeenCalled()
     expect(open).not.toHaveBeenCalled()

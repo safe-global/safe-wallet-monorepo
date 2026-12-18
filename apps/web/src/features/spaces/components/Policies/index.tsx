@@ -229,7 +229,7 @@ const Policies = ({
     setTxFlow(<ProposerRoleFlow />)
   }, [setTxFlow])
 
-  const openAfterTx = useOpenRowAfterTx(policies, { close: closeDetails, open: openRow })
+  const openAfterTx = useOpenRowAfterTx(policies, { isOpen: openPolicy !== null, close: closeDetails, open: openRow })
 
   const startAllowlistFlow = useCallback(
     () => setTxFlow(<RecipientAllowlistFlow onSubmit={openAfterTx} />),

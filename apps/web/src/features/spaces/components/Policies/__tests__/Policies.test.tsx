@@ -1397,6 +1397,21 @@ describe('Policies, after a signer of the Safe submits an allowlist transaction'
     expect(screen.queryByRole('dialog', { name: 'Allowlist' })).not.toBeInTheDocument()
   })
 
+  it('should, when another panel was opened before the table lists the transaction, keep that panel open', async () => {
+    const live = liveAllowlist()
+    const safeTxHash = randomHash()
+    const edit = queuedChange(live, { operation: 'update', step: 'request', safeTxHash })
+    const { user, setTxFlow, refetchWith } = renderPolicies({ policies: [live] })
+    openPanelOf(ROW.inForce)
+    await user.click(within(allowlistPanel()).getByRole('button', { name: 'Edit' }))
+    submitOpenedFlow(setTxFlow, { txId: txIdOf(live, safeTxHash) })
+    openPanelOf(ROW.inForce)
+
+    refetchWith({ policies: [live, edit] })
+
+    expect(panelTags()).toHaveTextContent(/^Active$/)
+  })
+
   it.each([
     ['no transaction id', {}],
     ['the id of a module transaction', { txId: `module_${faker.finance.ethereumAddress()}_i${randomHash()}` }],
