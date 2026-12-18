@@ -54,16 +54,19 @@ const openReview = async (batch: BatchFile = buildBatchFile()): Promise<UserEven
   return user
 }
 
+const simulationResponse = (status: boolean) =>
+  HttpResponse.json({
+    simulation: { id: 'simulation-id', status },
+    transaction: { error_message: 'execution reverted', error_info: { address: TEST_CONTRACT } },
+  })
+
 const serveSimulation = (status: boolean, responseSent: Promise<void> = Promise.resolve()) => {
   const payloads: TenderlySimulatePayload[] = []
   server.use(
     http.post(SIMULATION_URL, async ({ request }) => {
       payloads.push((await request.json()) as TenderlySimulatePayload)
       await responseSent
-      return HttpResponse.json({
-        simulation: { id: 'simulation-id', status },
-        transaction: { error_message: 'execution reverted', error_info: { address: TEST_CONTRACT } },
-      })
+      return simulationResponse(status)
     }),
   )
   return payloads
@@ -257,10 +260,23 @@ describe('Reviewing a batch', () => {
     const user = await openReview(twoCallBatch())
     await user.click(await screen.findByRole('button', { name: 'Simulate' }))
     await screen.findByText('Success')
+    expect(queryCloseSimulationButton()).toBeInTheDocument()
 
     await deleteFirstCall(user)
 
     expect(queryCloseSimulationButton()).not.toBeInTheDocument()
+  })
+
+  it('hides the simulation result when the user closes it', async () => {
+    serveSimulation(true)
+    const user = await openReview()
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+    await screen.findByText('Success')
+
+    await user.click(screen.getByRole('button', { name: 'Close simulation' }))
+
+    expect(queryCloseSimulationButton()).not.toBeInTheDocument()
+    expect(screen.queryByText('Success')).not.toBeInTheDocument()
   })
 
   it('keeps the result of the current batch when the simulation of an earlier batch finishes later', async () => {
@@ -275,10 +291,7 @@ describe('Reviewing a batch', () => {
         if (isEarlierBatch) {
           await earlierResponseSent
         }
-        return HttpResponse.json({
-          simulation: { id: 'simulation-id', status: !isEarlierBatch },
-          transaction: { error_message: 'execution reverted', error_info: { address: TEST_CONTRACT } },
-        })
+        return simulationResponse(!isEarlierBatch)
       }),
     )
     const user = await openReview(twoCallBatch())
@@ -304,6 +317,7 @@ describe('Reviewing a batch', () => {
     const user = await openReview(twoCallBatch())
     await user.click(await screen.findByRole('button', { name: 'Simulate' }))
     await waitFor(() => expect(payloads).toHaveLength(1))
+    expect(queryCloseSimulationButton()).toBeInTheDocument()
 
     await deleteFirstCall(user)
     await act(async () => {
