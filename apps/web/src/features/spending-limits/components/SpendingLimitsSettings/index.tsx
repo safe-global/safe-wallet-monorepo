@@ -24,12 +24,7 @@ const SpendingLimitsSettings = () => {
   const { setTxFlow } = useContext(TxModalContext)
   const isEnabled = useHasFeature(FEATURES.SPENDING_LIMIT)
   const isSupported = useIsSpendingLimitSupported()
-  const {
-    mustUpgradeToSafePro,
-    isLoading: isPlanLoading,
-    upgradeHref,
-    showProTag,
-  } = usePlanGate(FEATURES.SPENDING_LIMIT_GATING)
+  const { mustUpgradeToSafePro, isLoading: isPlanLoading, showProTag } = usePlanGate(FEATURES.SPENDING_LIMIT_GATING)
 
   const { spendingLimits, loading: spendingLimitsLoading } = useSpendingLimits()
   const { balances } = useBalances()
@@ -89,7 +84,6 @@ const SpendingLimitsSettings = () => {
                   <div className="my-4">
                     <SafeProLock
                       title="Adding spending limits requires Safe Pro"
-                      href={upgradeHref}
                       feature={UpgradeFeature.SPENDING_LIMITS}
                     />
                   </div>

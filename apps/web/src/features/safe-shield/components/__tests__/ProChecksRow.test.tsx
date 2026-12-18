@@ -8,16 +8,6 @@ jest.mock('@/services/analytics', () => ({
   trackEvent: jest.fn(),
 }))
 
-let mockSpaceId: string | null = 'space-1'
-const mockTrackPlanSelectionStarted = jest.fn()
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
-  useSafeProAccess: () => ({ hasProFeatures: false, isLoading: false, spaceId: mockSpaceId }),
-}))
-jest.mock('@/features/spaces/public/services/planSelection', () => ({
-  ...jest.requireActual('@/features/spaces/public/services/planSelection'),
-  trackPlanSelectionStarted: (props: unknown) => mockTrackPlanSelectionStarted(props),
-}))
-
 describe('ProChecksRow', () => {
   it('tracks the upgrade prompt and its click only without Pro', () => {
     render(<ProChecksRow hasProFeatures />)
@@ -27,22 +17,20 @@ describe('ProChecksRow', () => {
     fireEvent.click(screen.getByTestId('pro-upgrade-link'))
     const prompt = { Feature: 'safe_shield_checks', Location: 'tx_flow_safe_shield' }
     expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, prompt)
-    expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ 'Entry Point': 'upgrade_prompt', ...prompt })
+    expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.PLAN_SELECTION_STARTED, {
+      'Entry Point': 'upgrade_prompt',
+      ...prompt,
+    })
   })
 
-  it('links to the plans of the Workspace holding the Safe when it has no Pro features', () => {
+  it('links to the Workspaces sign-in with a plain Upgrade label when it has no Pro features', () => {
     render(<ProChecksRow hasProFeatures={false} />)
 
+    const link = screen.getByTestId('pro-upgrade-link')
     expect(screen.getByLabelText('Safe Pro')).toBeInTheDocument()
-    expect(screen.getByTestId('pro-upgrade-link')).toHaveAttribute('href', '/spaces/plans?spaceId=space-1')
-    expect(screen.getByTestId('pro-upgrade-link')).toHaveTextContent('Upgrade')
-  })
-
-  it('falls back to the Workspaces list when no Workspace holds the Safe', () => {
-    mockSpaceId = null
-    render(<ProChecksRow hasProFeatures={false} />)
-
-    expect(screen.getByTestId('pro-upgrade-link')).toHaveAttribute('href', '/welcome/spaces')
+    expect(link).toHaveAttribute('href', '/welcome/spaces')
+    expect(link).toHaveTextContent('Upgrade')
+    expect(link.querySelector('.lucide-arrow-right')).not.toBeInTheDocument()
   })
 
   it('only shows the chip with Pro', () => {
