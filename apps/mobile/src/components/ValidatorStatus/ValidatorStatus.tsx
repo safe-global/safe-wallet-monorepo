@@ -1,8 +1,8 @@
-import React from 'react'
+import type React from 'react'
 import { View, Text } from 'tamagui'
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { NativeStakingDepositTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { NativeStakingDepositTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { capitalize } from '@safe-global/utils/utils/formatters'
 type NativeStakingStatus = NativeStakingDepositTransactionInfo['status']
 

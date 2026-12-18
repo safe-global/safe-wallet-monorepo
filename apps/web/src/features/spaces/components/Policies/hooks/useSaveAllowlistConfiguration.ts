@@ -19,8 +19,12 @@ const INDEXER_LAG_CODES = ['TRANSACTION_UNKNOWN', 'ROOT_NOT_PENDING']
 
 const isRetryable = (error: unknown): boolean => {
   const status = getHttpStatusFromError(error)
-  if (status === undefined || status >= 500 || status === 429) return true
-  if (status !== 422) return false
+  if (status === undefined || status >= 500 || status === 429) {
+    return true
+  }
+  if (status !== 422) {
+    return false
+  }
   const code = (error as { data?: { code?: unknown } }).data?.code
   return typeof code === 'string' && INDEXER_LAG_CODES.includes(code)
 }
@@ -49,7 +53,9 @@ export const useSaveAllowlistConfiguration = (): {
   const save = useCallback(
     async (configurations: PolicyConfiguration[], safeTxHash: string): Promise<boolean> => {
       try {
-        if (!spaceId || !chainId || !safeAddress) throw new Error('Missing save context')
+        if (!spaceId || !chainId || !safeAddress) {
+          throw new Error('Missing save context')
+        }
         await backOff(
           () =>
             createRequest({

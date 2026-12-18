@@ -27,6 +27,7 @@ export const SpacesSidebarContent = ({
   const isTransactionsEnabled = useHasFeature(FEATURES.SPACE_TRANSACTIONS)
   const isAssetsEnabled = useHasFeature(FEATURES.SPACE_ASSETS)
   const isPoliciesEnabled = useHasFeature(FEATURES.POLICIES)
+  const isReportsEnabled = useHasFeature(FEATURES.WORKSPACE_REPORTS)
   const isAnnounced = useIsSafeProAnnouncementEnabled()
   const isSafePro = useIsSafeProEnabled()
 
@@ -42,7 +43,9 @@ export const SpacesSidebarContent = ({
   // The spaces index (/spaces) is exact-match only — otherwise every space
   // sub-route would also highlight Home.
   const isItemActive = (item: SidebarItemConfig, pathname: string) => {
-    if (item.href === AppRoutes.spaces.index) return pathname === item.href
+    if (item.href === AppRoutes.spaces.index) {
+      return pathname === item.href
+    }
     return pathname === item.href || pathname.startsWith(`${item.href}/`)
   }
 
@@ -59,6 +62,7 @@ export const SpacesSidebarContent = ({
             [AppRoutes.spaces.transactions, isTransactionsEnabled],
             [AppRoutes.spaces.assets, isAssetsEnabled === true],
             [AppRoutes.spaces.policies, isPoliciesEnabled],
+            [AppRoutes.spaces.reports, isReportsEnabled],
             [AppRoutes.spaces.plans, isAnnounced || isSafePro],
           ] as const
         )
@@ -71,6 +75,7 @@ export const SpacesSidebarContent = ({
       isTransactionsEnabled,
       isAssetsEnabled,
       isPoliciesEnabled,
+      isReportsEnabled,
       isAnnounced,
       isSafePro,
     ],

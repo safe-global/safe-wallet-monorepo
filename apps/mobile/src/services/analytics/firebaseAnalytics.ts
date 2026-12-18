@@ -12,7 +12,7 @@ import {
   setAnalyticsCollectionEnabled as setAnalyticsCollectionEnabledFirebase,
 } from '@react-native-firebase/analytics'
 import type { AnalyticsEvent } from './types'
-import { AnalyticsUserProperties } from './types'
+import type { AnalyticsUserProperties } from './types'
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application'
 
 // Common parameters that are sent with every event

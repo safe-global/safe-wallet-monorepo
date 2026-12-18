@@ -31,6 +31,7 @@ jest.mock('@/features/no-fee-campaign/public/hooks/useGasTooHigh', () => ({
 const withoutPlanSponsoredTxs: SafeSponsoredTxs = {
   isEnabled: true,
   isPro: false,
+  isTrialing: false,
   meter: null,
   left: null,
   spaceId: null,
@@ -42,6 +43,7 @@ const withoutPlanSponsoredTxs: SafeSponsoredTxs = {
 const withPlanSponsoredTxs: SafeSponsoredTxs = {
   isEnabled: true,
   isPro: true,
+  isTrialing: false,
   meter: { used: 10, quota: 50, resetsAt: null },
   left: 40,
   spaceId: faker.string.uuid(),
@@ -53,6 +55,7 @@ const withPlanSponsoredTxs: SafeSponsoredTxs = {
 const planLoading: SafeSponsoredTxs = {
   isEnabled: true,
   isPro: false,
+  isTrialing: false,
   meter: null,
   left: null,
   spaceId: null,

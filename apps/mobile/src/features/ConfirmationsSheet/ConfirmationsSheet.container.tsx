@@ -1,12 +1,13 @@
 import { SafeBottomSheet } from '@/src/components/SafeBottomSheet'
-import React, { useCallback, useMemo } from 'react'
-import { RouteProp, useRoute } from 'expo-router/react-navigation'
+import { useCallback, useMemo } from 'react'
+import type { RouteProp } from 'expo-router/react-navigation'
+import { useRoute } from 'expo-router/react-navigation'
 import { SignersCard } from '@/src/components/transactions-list/Card/SignersCard'
 import { Badge } from '@/src/components/Badge'
 import { Text, View } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { Address } from '@/src/types/address'
-import { AddressInfo, MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Address } from '@/src/types/address'
+import type { AddressInfo, MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { selectSigners } from '@/src/store/signersSlice'
 import { useAppSelector } from '@/src/store/hooks'
 import { ContactDisplayNameContainer } from '../AddressBook'
@@ -79,7 +80,7 @@ export const ConfirmationsSheetContainer = () => {
                   <View alignItems="center" flexDirection="row" gap="$1">
                     {(isHistoryTransaction || hasSigned) && <SafeFontIcon size={12} name="check" />}
 
-                    <Text fontWeight={600} color={'$color'} testID="confirmations-sheet-signer-status-text">
+                    <Text fontWeight={600} color="$color" testID="confirmations-sheet-signer-status-text">
                       {isHistoryTransaction || hasSigned ? 'Signed' : 'Pending'}
                     </Text>
                   </View>

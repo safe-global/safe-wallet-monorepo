@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useState, PropsWithChildren } from 'react'
+import type { PropsWithChildren } from 'react'
+import { createContext, useCallback, useContext, useState } from 'react'
 import { trackSafeAppEvent } from '../lib/analytics'
-import { ProposedTransaction } from '../typings/models'
+import type { ProposedTransaction } from '../typings/models'
 import { useNetwork } from './networkContext'
 
 type TransactionContextProps = {

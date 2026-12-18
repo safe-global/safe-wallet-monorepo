@@ -14,9 +14,8 @@ interface FiatChangeProps {
 
 /**
  * Displays 24h fiat change percentage with directional indicator.
- * @param balanceItem - Optional balance item for backward compatibility
- * @param change - 24h price change as decimal string (e.g., "0.0431" for 4.31%). Takes precedence over balanceItem.fiatBalance24hChange
- * @param inline - Inline display variant
+ * `change` is a decimal string (e.g., "0.0431" for 4.31%) and takes precedence over
+ * `balanceItem.fiatBalance24hChange`, which is kept for backward compatibility.
  */
 export const FiatChange = ({ balanceItem, change, inline = false }: FiatChangeProps) => {
   const fiatChange = change ?? balanceItem?.fiatBalance24hChange ?? null

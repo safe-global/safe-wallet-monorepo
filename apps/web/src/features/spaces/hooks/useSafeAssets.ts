@@ -7,15 +7,14 @@ import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { selectUndeployedSafes } from '@/features/counterfactual/public/store/undeployedSafesSlice'
 import useChains, { useChain } from '@/hooks/useChains'
 import { useAppSelector } from '@/store'
-import { selectCurrency, selectHiddenTokensPerChain, selectTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
-import { filterHiddenTokens } from '@/hooks/useVisibleBalances'
+import { selectHiddenTokensPerChain, selectHideDust, selectTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
+import useCurrency from '@/hooks/useCurrency'
+import { filterDustTokens, filterHiddenTokens } from '@/hooks/useVisibleBalances'
 import { isTrustedTokenList } from '@/utils/tokenList'
 
 export type SafeAssets = {
   /** Without the tokens hidden on the Safe's Assets page */
   balances?: PortfolioBalances
-  /** The balances only hold trusted tokens */
-  isTrustedList: boolean
   /** Undefined where the chain has no positions */
   protocols?: Protocol[]
   isDeployed: boolean
@@ -24,7 +23,7 @@ export type SafeAssets = {
   isLoading: boolean
   isFetching: boolean
   error?: unknown
-  /** The positions failed while the tokens loaded */
+  /** The positions, or the portfolio holding them, failed while the tokens loaded */
   positionsError?: unknown
   refetch: () => void
 }
@@ -37,23 +36,25 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   const chain = useChain(chainId)
   const { loading: isLoadingChains } = useChains()
   const isUnsupported = !chain && isLoadingChains === false
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const tokenList = useAppSelector(selectTokenList)
   const isDeployed = useAppSelector((state) => !selectUndeployedSafes(state)[chainId]?.[address])
   const hiddenTokens = useAppSelector((state) => selectHiddenTokensPerChain(state, chainId))
-  const isTrustedList = !!chain && isTrustedTokenList(chain, tokenList)
+  const hideDust = useAppSelector(selectHideDust)
 
   const hasPortfolioFeature = chain ? hasFeature(chain, FEATURES.PORTFOLIO_ENDPOINT) : false
   const { shouldUsePortfolioEndpoint, shouldUsePositionsEndpoint } = getPositionsEndpointConfig(
     chain ? hasFeature(chain, FEATURES.POSITIONS) : undefined,
     hasPortfolioFeature,
   )
-  const shouldSkip = skip || !isDeployed || isUnsupported
+  const isBlocked = skip || !isDeployed || isUnsupported
+  // Nothing is read until the currency is known, so no request goes out in the wrong one
+  const shouldSkip = isBlocked || !currency
 
   const totals = useTotalBalances({
     safeAddress: address,
     chainId,
-    currency,
+    currency: currency ?? '',
     trusted: chain ? isTrustedTokenList(chain, tokenList) : undefined,
     hasPortfolioFeature,
     isAllTokensSelected: tokenList === TOKEN_LISTS.ALL,
@@ -62,44 +63,52 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
   })
 
   const positionsQuery = usePositionsGetPositionsV1Query(
-    { chainId, safeAddress: address, fiatCode: currency },
+    { chainId, safeAddress: address, fiatCode: currency ?? '' },
     { skip: shouldSkip || !shouldUsePositionsEndpoint },
   )
 
   const balances = useMemo(
-    () => totals.data && { ...totals.data, items: filterHiddenTokens(totals.data.items, hiddenTokens) },
-    [totals.data, hiddenTokens],
+    () =>
+      totals.data && {
+        ...totals.data,
+        items: filterDustTokens(filterHiddenTokens(totals.data.items, hiddenTokens), hideDust),
+      },
+    [totals.data, hiddenTokens, hideDust],
   )
 
   const { refetch: refetchTotals } = totals
   const { refetch: refetchPositions } = positionsQuery
   const refetch = useCallback(() => {
     refetchTotals()
-    if (shouldUsePositionsEndpoint) refetchPositions()
+    if (shouldUsePositionsEndpoint) {
+      refetchPositions()
+    }
   }, [refetchTotals, refetchPositions, shouldUsePositionsEndpoint])
 
   return useMemo<SafeAssets>(() => {
-    const portfolioProtocols = totals.data && (transformAppBalancesToProtocols(totals.data.positions) ?? [])
+    const portfolioProtocols =
+      totals.data && !totals.portfolioError ? (transformAppBalancesToProtocols(totals.data.positions) ?? []) : undefined
     const endpointProtocols = shouldUsePositionsEndpoint ? positionsQuery.currentData : undefined
+    const portfolioPositionsError = shouldUsePortfolioEndpoint ? totals.portfolioError : undefined
 
     return {
       balances,
-      isTrustedList,
       protocols: shouldUsePortfolioEndpoint ? portfolioProtocols : endpointProtocols,
       isDeployed,
       isUnsupported,
-      isLoading: !shouldSkip && (totals.loading || (shouldUsePositionsEndpoint && positionsQuery.isLoading)),
+      isLoading:
+        !isBlocked && (!currency || totals.loading || (shouldUsePositionsEndpoint && positionsQuery.isLoading)),
       isFetching: totals.isFetching || positionsQuery.isFetching,
       error: totals.error,
-      positionsError: shouldUsePositionsEndpoint ? positionsQuery.error : undefined,
+      positionsError: shouldUsePositionsEndpoint ? positionsQuery.error : portfolioPositionsError,
       refetch,
     }
   }, [
     totals.data,
     balances,
-    isTrustedList,
     totals.loading,
     totals.error,
+    totals.portfolioError,
     totals.isFetching,
     positionsQuery.isFetching,
     positionsQuery.currentData,
@@ -107,7 +116,8 @@ const useSafeAssets = ({ chainId, address, skip = false }: { chainId: string; ad
     positionsQuery.error,
     shouldUsePortfolioEndpoint,
     shouldUsePositionsEndpoint,
-    shouldSkip,
+    isBlocked,
+    currency,
     isDeployed,
     isUnsupported,
     refetch,

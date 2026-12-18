@@ -1,4 +1,4 @@
-import { SignerSection } from './components/SignersList/SignersList'
+import type { SignerSection } from './components/SignersList/SignersList'
 
 export const groupedSigners: Record<string, SignerSection> = {
   imported: {

@@ -6,6 +6,7 @@ import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import type { QueueTxDataField, QueueTxTechnical, SectionsState } from '../../types'
 import { truncateHex } from '../../utils'
+import type { RenderParty } from '../RowValue/RowValue'
 import { PanelSection } from '../Panel/Panel'
 import { useSectionOpen } from '../Panel/useSectionOpen'
 
@@ -14,26 +15,43 @@ const SAFE_UTILS_URL = 'https://safeutils.openzeppelin.com'
 const TX_DECODER_URL = 'https://transaction-decoder.pages.dev'
 
 export type RenderHexData = (hex: string) => ReactNode
+export type RenderCopy = (text: string) => ReactNode
 
-const toItems = (fields: QueueTxDataField[], renderHexData?: RenderHexData) =>
-  fields.map(({ label, value, mono, hex }) => ({
+const toItems = (fields: QueueTxDataField[], renderParty: RenderParty, renderHexData?: RenderHexData) =>
+  fields.map(({ label, value, mono, hex, party }) => ({
     label,
-    content:
-      hex && renderHexData ? (
-        renderHexData(value)
-      ) : mono ? (
-        <span className="block break-all text-right font-mono text-xs">{truncateHex(value)}</span>
-      ) : (
-        value
-      ),
+    content: party ? (
+      renderParty(party)
+    ) : hex && renderHexData ? (
+      renderHexData(value)
+    ) : mono ? (
+      <span className="block break-all text-right font-mono text-xs">{truncateHex(value)}</span>
+    ) : (
+      value
+    ),
+  }))
+
+const toHashItems = (hashes: QueueTxDataField[], renderCopy?: RenderCopy) =>
+  hashes.map(({ label, value }) => ({
+    label,
+    content: (
+      <span className="flex items-center justify-end gap-1">
+        <span className="min-w-0 break-all text-right font-mono text-xs">{truncateHex(value)}</span>
+        {renderCopy && <span className="shrink-0">{renderCopy(value)}</span>}
+      </span>
+    ),
   }))
 
 const TechnicalContent = ({
   technical,
+  renderParty,
   renderHexData,
+  renderCopy,
 }: {
   technical: QueueTxTechnical
+  renderParty: RenderParty
   renderHexData?: RenderHexData
+  renderCopy?: RenderCopy
 }): ReactElement => {
   if (technical.state === 'loading') {
     return (
@@ -62,13 +80,16 @@ const TechnicalContent = ({
         <TabsTrigger value="json">JSON</TabsTrigger>
       </TabsList>
       <TabsContent value="data">
-        <DrawerList mobileStack items={toItems(technical.data, renderHexData)} />
+        <DrawerList mobileStack items={toItems(technical.data, renderParty, renderHexData)} />
       </TabsContent>
       <TabsContent value="hashes">
-        <DrawerList mobileStack items={toItems(technical.hashes)} />
+        <DrawerList mobileStack items={toHashItems(technical.hashes, renderCopy)} />
       </TabsContent>
       <TabsContent value="json">
-        <pre className="max-w-full overflow-auto rounded-lg bg-muted p-3 text-xs">{technical.json}</pre>
+        <div className="flex flex-col rounded-lg bg-muted p-3">
+          {renderCopy && <div className="-m-1 self-end">{renderCopy(technical.json)}</div>}
+          <code className="min-w-0 font-mono text-xs leading-4 break-words whitespace-pre-wrap">{technical.json}</code>
+        </div>
       </TabsContent>
     </Tabs>
   )
@@ -77,12 +98,17 @@ const TechnicalContent = ({
 const TransactionDataSection = ({
   technical,
   sections,
+  renderParty,
   renderHexData,
+  renderCopy,
 }: {
   technical: QueueTxTechnical
   sections: SectionsState
+  renderParty: RenderParty
   /** Without it, hex data shows shortened */
   renderHexData?: RenderHexData
+  /** The copy control for the JSON view and each hash; without it they have none */
+  renderCopy?: RenderCopy
 }): ReactElement => {
   const section = useSectionOpen(sections)
   const method = technical.state === 'ready' ? technical.method : undefined
@@ -97,7 +123,12 @@ const TransactionDataSection = ({
           Cross-verify your transaction data with <ExternalLink href={SAFE_UTILS_URL}>Safe Utils</ExternalLink> and{' '}
           <ExternalLink href={TX_DECODER_URL}>Transaction Decoder</ExternalLink>.
         </p>
-        <TechnicalContent technical={technical} renderHexData={renderHexData} />
+        <TechnicalContent
+          technical={technical}
+          renderParty={renderParty}
+          renderHexData={renderHexData}
+          renderCopy={renderCopy}
+        />
       </div>
     </PanelSection>
   )

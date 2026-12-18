@@ -1,4 +1,3 @@
-import React from 'react'
 import { getTokenValue, H3, ScrollView, View } from 'tamagui'
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
@@ -34,7 +33,7 @@ export const SignSuccess = () => {
               />
 
               <View margin="$4" width="100%" alignItems="center" gap="$4" padding="$4">
-                <H3 textAlign="center" fontWeight={'600'} lineHeight={32}>
+                <H3 textAlign="center" fontWeight="600" lineHeight={32}>
                   You successfully signed this transaction.
                 </H3>
               </View>

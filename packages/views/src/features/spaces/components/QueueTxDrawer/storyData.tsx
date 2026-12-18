@@ -1,22 +1,33 @@
 import type { ReactElement } from 'react'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Button } from '@safe-global/views/components/ui/button'
+import { Card } from '@safe-global/views/components/ui/card'
+import { Typography } from '@safe-global/views/components/ui/typography'
 import RowActionsMenuView from '@safe-global/views/features/spaces/components/SpaceQueue/RowActionsMenuView'
 import PartyIdentity from './components/PartyIdentity/PartyIdentity'
 import PartyInline from './components/PartyInline/PartyInline'
 import type { RenderParty } from './components/RowValue/RowValue'
-import type { QueueTxDrawerModel, QueueTxParty, QueueTxSecurity, QueueTxSecurityIssue, SectionsState } from './types'
+import type {
+  QueueTxDrawerModel,
+  QueueTxParty,
+  QueueTxRow,
+  QueueTxSecurity,
+  QueueTxSecurityIssue,
+  QueueTxTechnical,
+  SectionsState,
+} from './types'
 import { TypeSectionKind, type BatchAction, type TypeSectionProps } from './variants/types'
 
 const noop = () => {}
 
 export const SAFE_ADDRESS = '0xfF4d10D0FeA34148Daeee39269cF1055A4c0e3E8'
 const RECIPIENT = '0x11FfE7cba8C57D57f91942c99a15F97614A0A365'
-const OWNER_A = '0x295CF4F5cA849D5AeE2bc9588759C669B4a13006'
+export const OWNER_A = '0x295CF4F5cA849D5AeE2bc9588759C669B4a13006'
 const OWNER_B = '0x283eCAf60dbB3Df501C5E4f1eD19DAfc6B4a8997'
 const OWNER_C = '0x8A12D7493d0d4470e117C36Eb7dD95B6AaC66F84'
 const MULTISEND = '0x85dCB0430c57C097783eF5a71f42CB59a41272b0'
-const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+export const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
 
 export const DEFAULT_SECTIONS: SectionsState = { mode: 'default', version: 0 }
 
@@ -59,6 +70,33 @@ export const renderStoryMenu = (variant: 'ghost' | 'outline'): ReactElement => (
   <RowActionsMenuView nonce={42} canReplace canReject onReplace={noop} onReject={noop} labelled={{ variant }} />
 )
 
+export const readyTechnical = {
+  state: 'ready',
+  method: 'transfer',
+  data: [
+    { label: 'To', value: USDC, mono: true, party: { address: USDC, name: 'USD Coin' } },
+    { label: 'Value', value: '0', mono: true },
+    {
+      label: 'Data',
+      value: '0xa9059cbb00000000000000000000000011ffe7cba8c57d57f91942c99a15f97614a0a365',
+      mono: true,
+    },
+    { label: 'Operation', value: '0 (call)' },
+    { label: 'GasToken', value: ZERO_ADDRESS, mono: true },
+    { label: 'RefundReceiver', value: ZERO_ADDRESS, mono: true },
+  ],
+  hashes: [
+    { label: 'Domain hash', value: '0x1c2b3a4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809', mono: true },
+    {
+      label: 'Message hash',
+      value: '0x4b3a29180f7e6d5c4b3a29180f7e6d5c4b3a29180f7e6d5c4b3a29180f7e6d5c',
+      mono: true,
+    },
+    { label: 'safeTxHash', value: '0x9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0', mono: true },
+  ],
+  json: '{\n  "to": "0xA0b8…eB48",\n  "value": "0"\n}',
+} satisfies QueueTxTechnical
+
 export const baseModel: QueueTxDrawerModel = {
   id: 'multisig_0xA77D_0x01',
   header: { title: 'Send 2,500 USDC', safeAddress: SAFE_ADDRESS, subtitle: 'Treasury · Ethereum' },
@@ -79,30 +117,7 @@ export const baseModel: QueueTxDrawerModel = {
   securityOpen: false,
   hint: 'Yours is the last signature. You can execute right after.',
   typeSection: { kind: TypeSectionKind.NONE },
-  technical: {
-    state: 'ready',
-    method: 'transfer',
-    data: [
-      { label: 'To', value: USDC, mono: true },
-      { label: 'Value', value: '0', mono: true },
-      {
-        label: 'Data',
-        value: '0xa9059cbb00000000000000000000000011ffe7cba8c57d57f91942c99a15f97614a0a365',
-        mono: true,
-      },
-      { label: 'Operation', value: '0 (call)' },
-    ],
-    hashes: [
-      { label: 'Domain hash', value: '0x1c2b3a4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809', mono: true },
-      {
-        label: 'Message hash',
-        value: '0x4b3a29180f7e6d5c4b3a29180f7e6d5c4b3a29180f7e6d5c4b3a29180f7e6d5c',
-        mono: true,
-      },
-      { label: 'safeTxHash', value: '0x9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0', mono: true },
-    ],
-    json: '{\n  "to": "0xA0b8…eB48",\n  "value": "0"\n}',
-  },
+  technical: readyTechnical,
   signatures: {
     count: 1,
     threshold: 2,
@@ -188,36 +203,84 @@ export const conflictsModel: QueueTxDrawerModel = {
   note: { text: 'Monthly payroll for the design contractors.', author: 'Alice', date: 'Nov 30, 2026' },
 }
 
-const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) => ({
-  id: String(index),
-  method: index % 2 ? 'approve' : 'transfer',
+const nativeTransfer = (id: string): BatchAction => ({
+  id,
+  method: 'Native transfer',
+  to: { address: RECIPIENT },
+  value: { kind: 'text', text: '0.1 ETH' },
+  parameters: [],
+  transfer: { amount: '0.1 ETH', symbol: 'ETH', recipient: { address: RECIPIENT } },
+})
+
+const usdcTransfer = (id: string): BatchAction => ({
+  id,
+  method: 'transfer',
+  call: 'transfer',
   to: { address: USDC, name: 'USD Coin' },
-  value: { kind: 'text', text: index % 3 ? '0 ETH' : '0.1 ETH' },
   parameters: [
-    { label: index % 2 ? 'spender' : 'to', value: { kind: 'mono', text: RECIPIENT } },
-    { label: index % 2 ? 'amount' : 'value', value: { kind: 'mono', text: '1500000000' } },
+    { id: 'parameter-0', label: 'to', value: { kind: 'party', party: { address: OWNER_A } } },
+    { id: 'parameter-1', label: 'value', value: { kind: 'mono', text: '1500000000' } },
   ],
-}))
+  transfer: { amount: '1,500 USDC', symbol: 'USDC', recipient: { address: OWNER_A, name: 'Alice' } },
+})
+
+const usdcApprove = (id: string): BatchAction => ({
+  id,
+  method: 'approve',
+  call: 'approve',
+  to: { address: USDC, name: 'USD Coin' },
+  parameters: [
+    { id: 'parameter-0', label: 'spender', value: { kind: 'party', party: { address: RECIPIENT } } },
+    { id: 'parameter-1', label: 'amount', value: { kind: 'mono', text: '1500000000' } },
+  ],
+})
+
+const BATCH_ACTION_KINDS = [nativeTransfer, usdcTransfer, usdcApprove]
+
+const batchActions: BatchAction[] = Array.from({ length: 12 }, (_, index) =>
+  BATCH_ACTION_KINDS[index % BATCH_ACTION_KINDS.length](String(index)),
+)
+
+/** A call whose arguments include an `address` and an `address[]`, beside one that stays text */
+export const ADDRESS_ARGUMENT_ROWS: QueueTxRow[] = [
+  { label: 'Method', value: { kind: 'code', method: 'setup' } },
+  { id: 'parameter-0', label: 'fallbackHandler', value: { kind: 'party', party: { address: USDC, name: 'USD Coin' } } },
+  {
+    id: 'parameter-1',
+    label: '_owners',
+    value: {
+      kind: 'parties',
+      parties: [{ address: OWNER_A, name: 'Alice' }, { address: OWNER_B }, { address: OWNER_C, name: 'Carol' }],
+    },
+  },
+  { id: 'parameter-2', label: '_threshold', value: { kind: 'mono', text: '2' } },
+]
 
 export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE>, TypeSectionProps> = {
   [TypeSectionKind.BATCH]: {
     kind: TypeSectionKind.BATCH,
     summary: '12 actions',
     rows: [
-      { label: 'Via', value: { kind: 'party', party: { address: MULTISEND, name: 'MultiSendCallOnly' } } },
+      {
+        label: 'Call',
+        value: {
+          kind: 'code',
+          method: 'multiSend',
+          target: { address: MULTISEND, name: 'Safe: MultiSendCallOnly 1.4.1' },
+        },
+      },
       { label: 'Total value', value: { kind: 'text', text: '0.4 ETH' } },
     ],
     actions: { state: 'ready', items: batchActions },
   },
   [TypeSectionKind.SWAP_ORDER]: {
     kind: TypeSectionKind.SWAP_ORDER,
-    expired: false,
+    status: { label: 'Open' },
     rows: [
       { label: 'Order', value: { kind: 'text', text: 'Limit sell order' } },
       { label: 'Limit price', value: { kind: 'text', text: '1 WETH = 3,000 USDC' } },
       { label: 'Expiry', value: { kind: 'text', text: 'Dec 2, 2026 - 4:00:00 PM' } },
-      { label: 'Filled', value: { kind: 'unavailable' } },
-      { label: 'Surplus', value: { kind: 'unavailable' } },
+      { label: 'Filled', value: { kind: 'text', text: '0 WETH → 0 USDC' } },
       { label: 'Order ID', value: { kind: 'mono', text: '0x5e2c…9a1f' } },
     ],
   },
@@ -238,3 +301,34 @@ export const loadingModel: QueueTxDrawerModel = {
 }
 
 export const EXPANDED_SECTIONS: SectionsState = { mode: 'expanded', version: 0 }
+
+export const storyNestedTx: ReactElement = (
+  <Card variant="outlined" surface="sunken" size="none" radius="lg">
+    <div className="border-b p-4">
+      <Typography variant="h4">Nested transaction</Typography>
+    </div>
+    <div className="flex flex-col gap-3 p-4">
+      <Typography variant="paragraph-small">Send 0.0001 ETH</Typography>
+      <div className="flex items-start justify-between gap-2">
+        <Typography variant="paragraph-small-medium">To</Typography>
+        {renderStoryParty({ address: RECIPIENT })}
+      </div>
+    </div>
+  </Card>
+)
+
+export const nestedApprovalModel: QueueTxDrawerModel = {
+  ...baseModel,
+  header: { ...baseModel.header, title: 'Approve a nested Safe transaction' },
+  summary: {
+    ...baseModel.summary,
+    rows: [
+      { label: 'From', value: { kind: 'party', party: { address: SAFE_ADDRESS, name: 'Treasury' } } },
+      {
+        label: 'Hash',
+        value: { kind: 'mono', text: '0x2fe4114ac80e239443d7a7936176128b63592fd92a24a21d1be8ba6eed83036a' },
+      },
+      { label: 'Network', value: { kind: 'network', name: 'Ethereum' } },
+    ],
+  },
+}

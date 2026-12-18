@@ -23,7 +23,9 @@ const ReviewChangeThreshold = ({
   const safeSDK = useSafeSDK()
 
   useEffect(() => {
-    if (!safeSDK) return
+    if (!safeSDK) {
+      return
+    }
 
     createUpdateThresholdTx(newThreshold).then(setSafeTx).catch(setSafeTxError)
   }, [newThreshold, safeSDK, setSafeTx, setSafeTxError])

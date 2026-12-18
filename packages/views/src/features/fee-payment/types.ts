@@ -43,6 +43,7 @@ export type FeePayerFooter =
   | { kind: 'upsell' }
   | { kind: 'counter'; left: number | null; quota: number | null; resetsAt: string | null; isSubscription: boolean }
   | { kind: 'campaign'; left: number; limit: number }
+  | { kind: 'trial' }
 
 export type FeePayerView = {
   payer: FeePayerControl

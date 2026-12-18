@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { type Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import { formatPercentage } from '@safe-global/utils/utils/formatters'

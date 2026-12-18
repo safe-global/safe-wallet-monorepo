@@ -3,6 +3,7 @@ import AddAccountsChooser from '../index'
 
 let mockIsAdmin = true
 let mockIsAtSafeLimit = false
+let mockSafeCount = 40
 jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '1',
 }))
@@ -48,7 +49,7 @@ jest.mock('../../../public/hooks/useSpaceMembers', () => ({
 jest.mock('../../../public/hooks/useIsCurrentSpaceAtSafeLimit', () => ({
   ...jest.requireActual('../../../public/hooks/useIsCurrentSpaceAtSafeLimit'),
   useIsCurrentSpaceAtSafeLimit: () => mockIsAtSafeLimit,
-  useCurrentSpaceSafeCount: () => 40,
+  useCurrentSpaceSafeCount: () => mockSafeCount,
 }))
 jest.mock('../../../public/hooks/useSpaceSafeLimit', () => ({
   useSpaceSafeLimit: () => ({ limit: 40, isLoading: false }),
@@ -88,6 +89,7 @@ describe('AddAccountsChooser', () => {
   beforeEach(() => {
     mockIsAdmin = true
     mockIsAtSafeLimit = false
+    mockSafeCount = 40
     mockTrackEvent.mockClear()
     mockPush.mockClear()
     mockAddAccountsMount.mockClear()
@@ -201,8 +203,8 @@ describe('AddAccountsChooser', () => {
     openChooser()
 
     expect(screen.getByTestId('seat-limit-banner')).toHaveTextContent('The Business plan includes 40 Safe accounts')
-    expect(screen.getByText('Manage accounts')).toBeInTheDocument()
-    expect(screen.getByText('Swap one out to add another · 40 of 40')).toBeInTheDocument()
+    expect(screen.getByText('Manage Workspace accounts')).toBeInTheDocument()
+    expect(screen.getByText('Add or remove Safe accounts · 40 of 40')).toBeInTheDocument()
     expect(screen.getByText('Create new')).toBeInTheDocument()
     expect(screen.getByText('Created outside the Workspace, in My accounts')).toBeInTheDocument()
   })
@@ -215,7 +217,17 @@ describe('AddAccountsChooser', () => {
     openChooser()
 
     expect(screen.queryByTestId('seat-limit-banner')).not.toBeInTheDocument()
-    expect(screen.getByText('Select from my accounts')).toBeInTheDocument()
+    expect(screen.getByText('Manage Workspace accounts')).toBeInTheDocument()
+  })
+
+  it('shows the Workspace usage on the manage row below the limit', () => {
+    mockSafeCount = 12
+    render(<AddAccountsChooser entryPoint="dashboard" />)
+
+    openChooser()
+
+    expect(screen.getByText('Manage Workspace accounts')).toBeInTheDocument()
+    expect(screen.getByText('Add or remove Safe accounts · 12 of 40')).toBeInTheDocument()
   })
 
   it('does not show the seat limit when the workspace is below it', () => {

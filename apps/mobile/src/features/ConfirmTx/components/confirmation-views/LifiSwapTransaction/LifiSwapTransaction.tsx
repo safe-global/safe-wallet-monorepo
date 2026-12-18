@@ -1,8 +1,11 @@
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { YStack, Text } from 'tamagui'
 import { ListTable } from '../../ListTable'
-import { MultisigExecutionDetails, SwapTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  MultisigExecutionDetails,
+  SwapTransactionInfo,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { formatUnits } from 'ethers'
 import { HashDisplay } from '@/src/components/HashDisplay'
 import { type ListTableItem } from '../../ListTable'

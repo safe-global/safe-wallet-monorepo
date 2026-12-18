@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, YStack, H2, XStack, ScrollView } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { KeyboardAvoidingView } from 'react-native'
@@ -28,9 +27,9 @@ export const EnterPasswordView = ({
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={bottomInset + topInset}>
       <ScrollView contentContainerStyle={{ flex: 1 }} keyboardShouldPersistTaps="handled">
         <YStack flex={1} testID="enter-password-screen">
-          <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginTop={'$4'}>
+          <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginTop="$4">
             <YStack gap="$6">
-              <H2 fontWeight={'600'} textAlign="center" marginHorizontal={'$4'}>
+              <H2 fontWeight="600" textAlign="center" marginHorizontal="$4">
                 Enter password
               </H2>
 

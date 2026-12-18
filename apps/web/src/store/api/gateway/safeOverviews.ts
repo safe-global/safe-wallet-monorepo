@@ -1,10 +1,11 @@
+import groupBy from 'lodash/groupBy'
 import { type BaseQueryApi, type EndpointBuilder } from '@reduxjs/toolkit/query/react'
 
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { apiSliceWithChainsConfig, chainsAdapter } from '@safe-global/store/gateway'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
-import { selectCurrency, selectTokenList } from '../../settingsSlice'
+import { selectTokenList } from '../../settingsSlice'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import { CONFIG_SERVICE_KEY } from '@/config/constants'
 import { isTrustedTokenList } from '@/utils/tokenList'
@@ -36,9 +37,13 @@ const selectChains = apiSliceWithChainsConfig.endpoints.getChainsConfigV2.select
 
 // A cold load can ask for overviews before the chain configs arrive: wait for them (capped) to send the right trusted
 const waitForLoadingChains = async ({ dispatch, getState }: Pick<BaseQueryApi, 'dispatch' | 'getState'>) => {
-  if (selectChains(getState() as never).data) return
+  if (selectChains(getState() as never).data) {
+    return
+  }
   const running = dispatch(apiSliceWithChainsConfig.util.getRunningQueryThunk('getChainsConfigV2', CONFIG_SERVICE_KEY))
-  if (running) await Promise.race([running, delay(CHAINS_WAIT_CAP_MS)])
+  if (running) {
+    await Promise.race([running, delay(CHAINS_WAIT_CAP_MS)])
+  }
 }
 
 // `state` is untyped: RootState would be circular, as these endpoints are part of it. Flag overrides don't apply.
@@ -46,14 +51,18 @@ const getOverviewTrusted = (state: unknown, chainId: string): boolean => {
   const rootState = state as never
   const { data } = selectChains(rootState)
   const chain = data ? chainsAdapter.getSelectors().selectById(data, chainId) : undefined
-  if (!chain || !hasFeature(chain, FEATURES.PORTFOLIO_SUMMARIES)) return false
+  if (!chain || !hasFeature(chain, FEATURES.PORTFOLIO_SUMMARIES)) {
+    return false
+  }
   return isTrustedTokenList(chain, selectTokenList(rootState))
 }
 
 /** Whether any chain sends a token-list-dependent `trusted` with its overviews. */
 export const hasPortfolioSummariesChain = (state: unknown): boolean => {
   const { data } = selectChains(state as never)
-  if (!data) return false
+  if (!data) {
+    return false
+  }
   return chainsAdapter
     .getSelectors()
     .selectAll(data)
@@ -100,7 +109,9 @@ class SafeOverviewFetcher {
   }
 
   private async processQueuedItems() {
-    this.fetchTimeout && clearTimeout(this.fetchTimeout)
+    if (this.fetchTimeout) {
+      clearTimeout(this.fetchTimeout)
+    }
     this.fetchTimeout = null
 
     // Take ALL items from the queue - the store handles chunking internally
@@ -111,12 +122,10 @@ class SafeOverviewFetcher {
       return
     }
 
-    // One request per trusted value: it is a query param of the whole batch
-    const batches = [true, false]
-      .map((trusted) => itemsToProcess.filter((item) => item.trusted === trusted))
-      .filter((batch) => batch.length > 0)
+    // trusted, currency and walletAddress are query params of the whole request, so each mix gets its own
+    const batches = groupBy(itemsToProcess, (item) => [item.trusted, item.currency, item.walletAddress ?? ''].join('|'))
 
-    await Promise.all(batches.map((batch) => this.processBatch(batch)))
+    await Promise.all(Object.values(batches).map((batch) => this.processBatch(batch)))
   }
 
   private async processBatch(items: SafeOverviewQueueItem[]) {
@@ -180,39 +189,39 @@ type MultiOverviewQueryParams = {
 }
 
 export const safeOverviewEndpoints = (builder: EndpointBuilder<any, GatewayTagType, 'gatewayApi'>) => ({
-  getSafeOverview: builder.query<SafeOverview | null, { safeAddress: string; walletAddress?: string; chainId: string }>(
-    {
-      providesTags: (result) =>
-        result
-          ? [{ type: 'SafeOverviews' as const, id: makeSafeOverviewTag(result.chainId, result.address.value) }]
-          : [{ type: 'SafeOverviews' as const }],
-      async queryFn({ safeAddress, walletAddress, chainId }, { getState, dispatch }) {
-        const currency = selectCurrency(getState() as never)
-        const dispatchFn: DispatchFn = (action) => dispatch(action)
+  getSafeOverview: builder.query<
+    SafeOverview | null,
+    { safeAddress: string; walletAddress?: string; chainId: string; currency: string }
+  >({
+    providesTags: (result) =>
+      result
+        ? [{ type: 'SafeOverviews' as const, id: makeSafeOverviewTag(result.chainId, result.address.value) }]
+        : [{ type: 'SafeOverviews' as const }],
+    async queryFn({ safeAddress, walletAddress, chainId, currency }, { getState, dispatch }) {
+      const dispatchFn: DispatchFn = (action) => dispatch(action)
 
-        if (!safeAddress) {
-          return { data: null }
-        }
+      if (!safeAddress) {
+        return { data: null }
+      }
 
-        await waitForLoadingChains({ dispatch, getState })
-        const state = getState()
+      await waitForLoadingChains({ dispatch, getState })
+      const state = getState()
 
-        try {
-          const safeOverview = await batchedFetcher.getOverview({
-            chainId,
-            currency,
-            trusted: getOverviewTrusted(state, chainId),
-            walletAddress,
-            safeAddress,
-            dispatch: dispatchFn,
-          })
-          return { data: safeOverview ?? null }
-        } catch (error) {
-          return { error: { status: 'CUSTOM_ERROR', error: asError(error).message } }
-        }
-      },
+      try {
+        const safeOverview = await batchedFetcher.getOverview({
+          chainId,
+          currency,
+          trusted: getOverviewTrusted(state, chainId),
+          walletAddress,
+          safeAddress,
+          dispatch: dispatchFn,
+        })
+        return { data: safeOverview ?? null }
+      } catch (error) {
+        return { error: { status: 'CUSTOM_ERROR', error: asError(error).message } }
+      }
     },
-  ),
+  }),
   getMultipleSafeOverviews: builder.query<SafeOverview[], MultiOverviewQueryParams>({
     // Normalize the cache key so every subscriber with the same set of safes shares ONE entry,
     // independent of safe-item field values (isReadOnly, name, …) and array order. The default

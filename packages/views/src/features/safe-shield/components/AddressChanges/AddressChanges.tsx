@@ -1,6 +1,5 @@
 import { Typography } from '@safe-global/views/components/ui/typography'
 import type { MasterCopyChangeThreatAnalysisResult } from '@safe-global/utils/features/safe-shield/types'
-import React from 'react'
 
 interface AddressChangesProps {
   result: MasterCopyChangeThreatAnalysisResult

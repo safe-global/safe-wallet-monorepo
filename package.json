@@ -9,9 +9,9 @@
     "packages/*"
   ],
   "scripts": {
-    "lint": "turbo run lint --",
-    "type-check": "turbo run type-check --",
-    "test": "turbo run test --",
+    "lint": "yarn workspaces foreach --all -pt run lint",
+    "type-check": "yarn workspaces foreach --all -pt run type-check",
+    "test": "yarn workspaces foreach --all -pt run test",
     "test:scripts": "yarn workspace @safe-global/web jest --config ../../scripts/jest.config.cjs",
     "eslint": "yarn workspaces foreach --all -pt run eslint",
     "prettier": "prettier --check . --config ./.prettierrc --ignore-path ./.prettierignore",
@@ -60,15 +60,15 @@
     "@typescript/native": "npm:typescript@7.1.1-rc",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "eslint-plugin-jsdoc": "^65.6.2",
     "husky": "^9.1.6",
     "knip": "^6.50.0",
     "lint-staged": "^16.2.7",
     "msw": "^2.7.3",
     "prettier": "^3.9.10",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "storybook": "^10.6.6",
-    "turbo": "^2.11.10"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "^10.6.6"
   },
   "dependenciesMeta": {
     "next": {

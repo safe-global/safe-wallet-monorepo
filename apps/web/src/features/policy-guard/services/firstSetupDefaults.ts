@@ -8,7 +8,7 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { ALLOWLIST_UNAVAILABLE_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '../public/types'
 import { FALLBACK_SELECTOR, isFallbackAccess } from '../public/services/fallbackAccess'
-import { requirePolicy } from '../public/services/allowlistConfigurations'
+import { clearGuardExitConfigurations, requirePolicy } from '../public/services/allowlistConfigurations'
 import { REJECT_SELECTOR } from '../public/services/rejectAccess'
 
 const MULTI_SEND_POLICY_DATA = '0x'
@@ -35,10 +35,21 @@ export const getOfficialMultiSendCallOnlyAddresses = (chainId: string): string[]
 export const getFirstSetupMultiSendCallOnlyAddresses = (chainId: string): string[] =>
   getMultiSendCallOnlyAddresses(chainId, [FIRST_SETUP_MULTI_SEND_VERSION])
 
+const withGuardExitCleared = (safeAddress: string, configurations: PolicyConfiguration[]): PolicyConfiguration[] => {
+  const cleared = clearGuardExitConfigurations(safeAddress)
+
+  return [
+    ...cleared,
+    ...configurations.filter((configuration) => !cleared.some((access) => isSameAccess(configuration, access))),
+  ]
+}
+
 const withMultiSendBindings = (chainId: string, configurations: PolicyConfiguration[]): PolicyConfiguration[] => {
   const policy = requirePolicy(chainId, 'MultiSendPolicy')
   const targets = getFirstSetupMultiSendCallOnlyAddresses(chainId)
-  if (targets.length === 0) throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+  if (targets.length === 0) {
+    throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+  }
 
   const policies = targets
     .map((target) => ({
@@ -84,10 +95,17 @@ const withFallback = (chainId: string, configurations: PolicyConfiguration[]): P
   ]
 }
 
-/** What a first setup adds to the caller's entries: the MultiSend policy, the reject access, then the deny fallback. */
+/** A first setup: the deletes of a removal's setter rules, the caller's entries, the MultiSend policy, the reject access, then the deny fallback. */
 export const withFirstSetupDefaults = (
   chainId: string,
   safeAddress: string,
   configurations: PolicyConfiguration[],
 ): PolicyConfiguration[] =>
-  withFallback(chainId, withRejectAccess(chainId, safeAddress, withMultiSendBindings(chainId, configurations)))
+  withFallback(
+    chainId,
+    withRejectAccess(
+      chainId,
+      safeAddress,
+      withMultiSendBindings(chainId, withGuardExitCleared(safeAddress, configurations)),
+    ),
+  )

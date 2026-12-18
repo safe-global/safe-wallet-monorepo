@@ -1,11 +1,10 @@
-import React from 'react'
 import { Text, View, XStack } from 'tamagui'
 
 import { Identicon } from '@/src/components/Identicon'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { router } from 'expo-router'
 import { ContactDisplayNameContainer } from '@/src/features/AddressBook'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { ActionType } from '@/src/features/ChangeSignerSheet/utils'
 
 type Props = {

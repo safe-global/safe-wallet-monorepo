@@ -6,7 +6,9 @@ import { useSectionOpen } from '../Panel/useSectionOpen'
 
 const NoteSection = ({ note, sections }: { note?: QueueTxNote; sections: SectionsState }): ReactElement | null => {
   const section = useSectionOpen(sections, true)
-  if (!note) return null
+  if (!note) {
+    return null
+  }
   const byline = [note.author && `By ${note.author}`, note.date].filter(Boolean).join(' · ')
   return (
     <PanelSection title="Note" rightNode="Off-chain" {...section}>

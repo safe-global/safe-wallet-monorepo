@@ -9,7 +9,9 @@ import TxSectionTitle from '@safe-global/views/components/tx-flow/common/TxSecti
 /** The public note as it looked before Workspace notes, kept while WORKSPACE_NOTES is off */
 export default function PublicNote({ txDetails }: { txDetails: TransactionDetails | undefined }) {
   const note = txDetails?.note
-  if (!note) return null
+  if (!note) {
+    return null
+  }
 
   const creator =
     isMultisigDetailedExecutionInfo(txDetails?.detailedExecutionInfo) && txDetails?.detailedExecutionInfo.proposer

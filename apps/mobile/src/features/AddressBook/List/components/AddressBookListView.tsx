@@ -1,5 +1,4 @@
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import React from 'react'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 import { NoContacts } from './List/NoContacts'
 import { View } from 'tamagui'
@@ -22,7 +21,7 @@ export const AddressBookListView = ({ contacts, filteredContacts, onSearch, onSe
   const insets = useSafeAreaInsets()
 
   return (
-    <View marginTop="$2" style={{ flex: 1, marginBottom: insets.bottom }} testID={'address-book-screen'}>
+    <View marginTop="$2" style={{ flex: 1, marginBottom: insets.bottom }} testID="address-book-screen">
       <View flex={1}>
         <View paddingHorizontal="$4">
           <LargeHeaderTitle>Address book</LargeHeaderTitle>

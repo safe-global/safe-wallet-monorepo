@@ -1,4 +1,3 @@
-import React from 'react'
 import { Alert, Linking, Platform } from 'react-native'
 import { router } from 'expo-router'
 
@@ -84,7 +83,7 @@ export const AppSettingsContainer = () => {
           rightNode: (
             <View flexDirection="row" alignItems="center" gap={4}>
               <Text color="$colorSecondary">{currency.toUpperCase()}</Text>
-              <Icon name={'chevron-right'} />
+              <Icon name="chevron-right" />
             </View>
           ),
         },
@@ -117,7 +116,7 @@ export const AppSettingsContainer = () => {
             >
               <View flexDirection="row" alignItems="center" gap={4}>
                 <Text color="$colorSecondary">{capitalize(themePreference)}</Text>
-                <Icon name={'chevron-down'} />
+                <Icon name="chevron-down" />
               </View>
             </FloatingMenu>
           ),

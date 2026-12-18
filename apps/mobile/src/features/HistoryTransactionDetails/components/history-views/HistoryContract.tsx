@@ -1,8 +1,10 @@
-import React from 'react'
 import { YStack, View, Text, H3 } from 'tamagui'
-import { CustomTransactionInfo, MultiSendTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  CustomTransactionInfo,
+  MultiSendTransactionInfo,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
 import { useAppSelector } from '@/src/store/hooks'
 import { HistoryTransactionHeader } from '../HistoryTransactionHeader'
@@ -11,7 +13,7 @@ import { Logo } from '@/src/components/Logo'
 import { Badge } from '@/src/components/Badge'
 import { HashDisplay } from '@/src/components/HashDisplay'
 import { HistoryAdvancedDetailsButton } from '@/src/features/HistoryTransactionDetails/components/HistoryAdvancedDetailsButton'
-import { CircleProps } from 'tamagui'
+import type { CircleProps } from 'tamagui'
 import { isMultiSendTxInfo } from '@/src/utils/transaction-guards'
 
 interface HistoryContractProps {

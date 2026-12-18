@@ -26,21 +26,29 @@ export const useBuildApplyAllowlistTransaction = (
   useEffect(() => {
     setSafeTx(undefined)
     setSafeTxError(undefined)
-    if (!isAllowlistEnabled || !chainId) return
+    if (!isAllowlistEnabled || !chainId) {
+      return
+    }
     // CGW supplies the guard address, so never ask a signer to call one that isn't ours
     if (!isPolicyGuardOnChain(chainId, guardAddress)) {
       setSafeTxError(new Error(GUARD_NOT_SUPPORTED_ERROR))
       return
     }
-    if (!sdk) return
+    if (!sdk) {
+      return
+    }
 
     let isStale = false
     createTx(createApplyConfigurationTx(guardAddress, JSON.parse(configurationsKey)), undefined, scope)
       .then((tx) => {
-        if (!isStale) setSafeTx(tx)
+        if (!isStale) {
+          setSafeTx(tx)
+        }
       })
       .catch((e) => {
-        if (!isStale) setSafeTxError(asError(e))
+        if (!isStale) {
+          setSafeTxError(asError(e))
+        }
       })
     return () => {
       isStale = true

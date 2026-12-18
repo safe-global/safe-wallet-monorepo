@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent } from '@testing-library/react-native'
 import { render } from '@/src/tests/test-utils'
 import { DappIcon } from '../DappIcon'

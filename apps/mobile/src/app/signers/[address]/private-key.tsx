@@ -1,4 +1,3 @@
-import React from 'react'
 import { useLocalSearchParams } from 'expo-router'
 import { PrivateKeyContainer } from '@/src/features/PrivateKey'
 import { type Address } from '@/src/types/address'

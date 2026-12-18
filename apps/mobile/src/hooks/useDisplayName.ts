@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useAppSelector } from '../store/hooks'
 import { selectContactByAddress } from '../store/addressBookSlice'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 export interface UseDisplayNameOptions {
   /**

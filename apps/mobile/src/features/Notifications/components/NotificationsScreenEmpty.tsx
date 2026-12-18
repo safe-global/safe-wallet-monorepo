@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { H3, Text, View } from 'tamagui'
 import EmptyBell from './EmptyBell'
 

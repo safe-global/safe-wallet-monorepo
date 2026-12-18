@@ -12,7 +12,9 @@ export default function SpaceAssetsPage() {
   const spaceId = useCurrentSpaceId()
   useFeatureRedirect(FEATURES.SPACE_ASSETS, AppRoutes.spaces.index)
 
-  if (!router.isReady || !spaceId) return null
+  if (!router.isReady || !spaceId) {
+    return null
+  }
 
   return (
     <>

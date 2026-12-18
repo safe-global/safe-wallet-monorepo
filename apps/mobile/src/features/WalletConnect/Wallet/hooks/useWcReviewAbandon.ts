@@ -1,4 +1,3 @@
-import { useNavigation } from 'expo-router'
 import { usePreventRemove } from 'expo-router/react-navigation'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'
 import { markReviewAbandoned, selectOutstandingRequestByHash } from '../store/walletKitSlice'
@@ -10,11 +9,11 @@ import { markReviewAbandoned, selectOutstandingRequestByHash } from '../store/wa
  */
 export const useWcReviewAbandon = (safeTxHash: string) => {
   const dispatch = useAppDispatch()
-  const navigation = useNavigation()
   const outstanding = useAppSelector((state) => selectOutstandingRequestByHash(state, safeTxHash))
 
-  usePreventRemove(Boolean(outstanding), ({ data }) => {
+  usePreventRemove(Boolean(outstanding), ({ repeat }) => {
     dispatch(markReviewAbandoned({ safeTxHash }))
-    navigation.dispatch(data.action)
+    // repeat() turns the prevention off before it sends the blocked action again.
+    repeat()
   })
 }

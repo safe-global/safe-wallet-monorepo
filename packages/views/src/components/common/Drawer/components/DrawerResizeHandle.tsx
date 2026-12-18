@@ -26,13 +26,17 @@ export const DrawerResizeHandle = ({ width, min, max, onResize }: DrawerResizeHa
       tabIndex={0}
       className="group/resize absolute inset-y-0 left-0 z-10 w-3 cursor-ew-resize touch-none outline-none"
       onPointerDown={(event) => {
-        if (event.button !== 0) return
+        if (event.button !== 0) {
+          return
+        }
         drag.current = { x: event.clientX, width }
         event.currentTarget.setPointerCapture?.(event.pointerId)
         event.preventDefault()
       }}
       onPointerMove={(event) => {
-        if (drag.current) onResize(clamp(drag.current.width + drag.current.x - event.clientX))
+        if (drag.current) {
+          onResize(clamp(drag.current.width + drag.current.x - event.clientX))
+        }
       }}
       onPointerUp={() => {
         drag.current = null
@@ -41,7 +45,9 @@ export const DrawerResizeHandle = ({ width, min, max, onResize }: DrawerResizeHa
         drag.current = null
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+          return
+        }
         event.preventDefault()
         onResize(clamp(width + (event.key === 'ArrowLeft' ? KEY_STEP : -KEY_STEP)))
       }}

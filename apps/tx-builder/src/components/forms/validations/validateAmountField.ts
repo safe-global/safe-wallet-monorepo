@@ -1,4 +1,4 @@
-import { ValidateResult } from 'react-hook-form'
+import type { ValidateResult } from 'react-hook-form'
 import { parseEther } from 'ethers'
 
 import { isInputValueValid } from '../../../utils'

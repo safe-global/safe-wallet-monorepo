@@ -1,6 +1,6 @@
 import DeviceInfo from 'react-native-device-info'
 import { SiweMessage } from 'siwe'
-import { Wallet, HDNodeWallet } from 'ethers'
+import type { Wallet, HDNodeWallet } from 'ethers'
 
 import { NOTIFICATION_ACCOUNT_TYPE, ERROR_MSG } from '@/src/store/constants'
 import { REGULAR_NOTIFICATIONS, OWNER_NOTIFICATIONS } from '@/src/utils/notifications'
@@ -152,9 +152,9 @@ export const unregisterForNotificationsOnBackEnd = async ({
 
   // Use the new bulk delete endpoint for better efficiency
   const subscriptions = chainIds.map((chainId) => ({
-    chainId: chainId,
-    deviceUuid: deviceUuid,
-    safeAddress: safeAddress,
+    chainId,
+    deviceUuid,
+    safeAddress,
   }))
 
   // Ensure we have valid subscriptions array
@@ -163,7 +163,7 @@ export const unregisterForNotificationsOnBackEnd = async ({
   }
 
   const deleteAllSubscriptionsDto = {
-    subscriptions: subscriptions,
+    subscriptions,
   }
 
   Logger.info('Unregistering notifications for subscriptions', { deleteAllSubscriptionsDto })

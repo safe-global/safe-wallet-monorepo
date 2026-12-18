@@ -1,11 +1,17 @@
 import { faker } from '@faker-js/faker'
 import { AbiCoder, getAddress } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type {
   PendingDelayedGuardPoliciesDto,
-  PolicyConfigurationDto,
+  PendingPolicyConfigurationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
+import {
+  createApplyConfigurationTx,
+  getConfigurationRoot,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { erc20TokenMetadataBuilder } from '@/tests/builders/tokens'
 import { getApplyAllowlistRequest, mapDelayedGuardRequest } from '../mapDelayedGuardRequests'
 
 const encodePolicyData = (entries: Array<[string, number]>): string =>
@@ -14,9 +20,16 @@ const encodePolicyData = (entries: Array<[string, number]>): string =>
 const encodeErc20TransferPolicyData = (recipients: string[]): string =>
   encodePolicyData(recipients.map((recipient) => [recipient, 2]))
 
-const resolveToken = (address: string): PolicyTokenInfo => ({ address, symbol: 'TKN', decimals: 18, logoUri: null })
+const nativeToken: PolicyTokenInfo = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
 
 const token = faker.finance.ethereumAddress()
+const tokenMetadata = erc20TokenMetadataBuilder().with({ address: token }).build()
+const tokenInfo: PolicyTokenInfo = {
+  address: token,
+  symbol: tokenMetadata.symbol,
+  decimals: tokenMetadata.decimals,
+  logoUri: tokenMetadata.logoUri,
+}
 const recipients = [faker.finance.ethereumAddress(), faker.finance.ethereumAddress()]
 const nativeRecipient = faker.finance.ethereumAddress()
 
@@ -33,6 +46,7 @@ const makeRequest = (overrides: Partial<PendingDelayedGuardPoliciesDto> = {}): P
       operation: 0,
       policy: faker.finance.ethereumAddress(),
       data: encodeErc20TransferPolicyData(recipients),
+      tokenMetadata,
     },
     {
       target: nativeRecipient,
@@ -40,12 +54,14 @@ const makeRequest = (overrides: Partial<PendingDelayedGuardPoliciesDto> = {}): P
       operation: 0,
       policy: faker.finance.ethereumAddress(),
       data: '0x',
+      tokenMetadata: null,
     },
   ],
   readyAt: 1_800_000_000,
   expiresAt: 1_800_604_800,
   transaction: null,
   createdAt: 1_799_900_000,
+  requestedAt: 1_799_913_600,
   ...overrides,
 })
 
@@ -62,15 +78,31 @@ describe('mapDelayedGuardRequest removals', () => {
             operation: 0,
             policy: faker.finance.ethereumAddress(),
             data: encodeErc20TransferPolicyData(recipients),
+            tokenMetadata,
           },
-          { target: token, selector: '0xa9059cbb', operation: 0, policy: ZERO_ADDRESS, data: '0x' },
-          { target: nativeRecipient, selector: '0x00000000', operation: 0, policy: ZERO_ADDRESS, data: '0x' },
+          {
+            target: token,
+            selector: '0xa9059cbb',
+            operation: 0,
+            policy: ZERO_ADDRESS,
+            data: '0x',
+            tokenMetadata: null,
+          },
+          {
+            target: nativeRecipient,
+            selector: '0x00000000',
+            operation: 0,
+            policy: ZERO_ADDRESS,
+            data: '0x',
+            tokenMetadata: null,
+          },
           {
             target: ZERO_ADDRESS,
             selector: '0x00000000',
             operation: 0,
             policy: faker.finance.ethereumAddress(),
             data: '0x',
+            tokenMetadata: null,
           },
           {
             target: safe.address,
@@ -78,10 +110,11 @@ describe('mapDelayedGuardRequest removals', () => {
             operation: 0,
             policy: faker.finance.ethereumAddress(),
             data: '0x',
+            tokenMetadata: null,
           },
         ],
       }),
-      { operation: 'remove', resolveToken },
+      { operation: 'remove', nativeToken },
     )
 
     expect(policy?.data.entries.map(({ token, recipients }) => [token.address, recipients.length])).toEqual([
@@ -99,27 +132,43 @@ describe('mapDelayedGuardRequest removals', () => {
             operation: 0,
             policy: faker.finance.ethereumAddress(),
             data: '0x12',
+            tokenMetadata,
           },
         ],
       }),
-      { operation: 'create', resolveToken },
+      { operation: 'create', nativeToken },
     )
 
-    expect(policy?.data.entries).toEqual([{ token: resolveToken(token), recipients: [] }])
+    expect(policy?.data.entries).toEqual([{ token: tokenInfo, recipients: [] }])
   })
 })
 
 describe('mapDelayedGuardRequest edits', () => {
   const [kept, revoked] = recipients
-  const erc20Config = (entries: Array<[string, number]>): PolicyConfigurationDto => ({
+  const erc20Config = (entries: Array<[string, number]>): PendingPolicyConfigurationDto => ({
     target: token,
     selector: '0xa9059cbb',
     operation: 0,
     policy: faker.finance.ethereumAddress(),
     data: encodePolicyData(entries),
+    tokenMetadata,
   })
   const entriesOf = (configurations: PendingDelayedGuardPoliciesDto['configurations']) =>
-    mapDelayedGuardRequest(makeRequest({ configurations }), { operation: 'update', resolveToken })?.data.entries
+    mapDelayedGuardRequest(makeRequest({ configurations }), { operation: 'update', nativeToken })?.data.entries
+
+  it('should list one entry per token, named by its first config, when two configs name it in different case', () => {
+    const entries = entriesOf([
+      erc20Config([[kept, 2]]),
+      { ...erc20Config([[revoked, 2]]), target: getAddress(token), tokenMetadata: null },
+    ])
+
+    expect(entries).toEqual([
+      {
+        token: tokenInfo,
+        recipients: [kept, revoked].map((account) => ({ account: getAddress(account), permission: 'ALWAYS' })),
+      },
+    ])
+  })
 
   it('should list no entry for a token that is only revoked', () => {
     expect(entriesOf([erc20Config([[revoked, 0]])])).toEqual([])
@@ -162,7 +211,14 @@ describe('mapDelayedGuardRequest edits', () => {
 
   it('should list no recipient for a native unbind', () => {
     const entries = entriesOf([
-      { target: nativeRecipient, selector: '0x00000000', operation: 0, policy: ZERO_ADDRESS, data: '0x' },
+      {
+        target: nativeRecipient,
+        selector: '0x00000000',
+        operation: 0,
+        policy: ZERO_ADDRESS,
+        data: '0x',
+        tokenMetadata: null,
+      },
     ])
 
     expect(entries).toEqual([])
@@ -171,7 +227,10 @@ describe('mapDelayedGuardRequest edits', () => {
 
 describe('mapDelayedGuardRequest', () => {
   it('maps a requested root to an allowlist waiting out or past its delay, with its apply window', () => {
-    const policy = mapDelayedGuardRequest(makeRequest(), { operation: 'create', resolveToken })
+    const policy = mapDelayedGuardRequest(makeRequest({ createdAt: 1_799_900_000, requestedAt: 1_799_913_600 }), {
+      operation: 'create',
+      nativeToken,
+    })
 
     expect(policy).toMatchObject({
       status: 'active',
@@ -179,29 +238,57 @@ describe('mapDelayedGuardRequest', () => {
         operation: 'create',
         appliesAt: 1_800_000_000,
         expiresAt: 1_800_604_800,
-        requestedAt: 1_799_900_000,
+        requestedAt: 1_799_913_600,
       },
     })
   })
 
-  it('decodes the stored configurations into one entry per token, native included', () => {
-    const policy = mapDelayedGuardRequest(makeRequest(), { operation: 'create', resolveToken })
+  it('shows no request time when requestedAt is null, even with a createdAt', () => {
+    const policy = mapDelayedGuardRequest(makeRequest({ createdAt: 1_799_900_000, requestedAt: null }), {
+      operation: 'create',
+      nativeToken,
+    })
+
+    expect(policy).toMatchObject({ status: 'active', scheduledChange: { requestedAt: undefined } })
+  })
+
+  it('should, when CGW could not resolve the metadata of a token, show its shortened address and base units', () => {
+    const [configuration] = makeRequest().configurations ?? []
+
+    const policy = mapDelayedGuardRequest(
+      makeRequest({ configurations: [{ ...configuration, tokenMetadata: null }] }),
+      {
+        operation: 'create',
+        nativeToken,
+      },
+    )
+
+    expect(policy?.data.entries[0].token).toEqual({
+      address: token,
+      symbol: shortenAddress(token),
+      decimals: 0,
+      logoUri: null,
+    })
+  })
+
+  it('decodes the stored configurations into one entry per token named by its metadata, native included', () => {
+    const policy = mapDelayedGuardRequest(makeRequest(), { operation: 'create', nativeToken })
 
     expect(policy?.data.entries).toEqual([
       {
-        token: resolveToken(token),
+        token: tokenInfo,
         recipients: recipients.map((account) => ({
           account: expect.stringMatching(new RegExp(account, 'i')),
           permission: 'ALWAYS',
         })),
       },
-      { token: resolveToken(ZERO_ADDRESS), recipients: [{ account: nativeRecipient, permission: 'ALWAYS' }] },
+      { token: nativeToken, recipients: [{ account: nativeRecipient, permission: 'ALWAYS' }] },
     ])
   })
 
   it('keeps an expired request as a scheduled change, which the drawer reports as expired', () => {
     expect(
-      mapDelayedGuardRequest(makeRequest({ status: 'expired' }), { operation: 'update', resolveToken }),
+      mapDelayedGuardRequest(makeRequest({ status: 'expired' }), { operation: 'update', nativeToken }),
     ).toMatchObject({ status: 'active', scheduledChange: { operation: 'update' } })
   })
 
@@ -218,7 +305,7 @@ describe('mapDelayedGuardRequest', () => {
     expect(
       mapDelayedGuardRequest(makeRequest({ status: 'application-in-signing', transaction }), {
         operation: 'create',
-        resolveToken,
+        nativeToken,
       }),
     ).toMatchObject({
       status: 'pending',
@@ -242,7 +329,7 @@ describe('mapDelayedGuardRequest', () => {
     expect(
       mapDelayedGuardRequest(
         makeRequest({ status: 'configuration-in-signing', readyAt: null, expiresAt: null, transaction }),
-        { operation: 'update', resolveToken },
+        { operation: 'update', nativeToken },
       ),
     ).toMatchObject({
       status: 'pending',
@@ -256,27 +343,46 @@ describe('mapDelayedGuardRequest', () => {
 
   it('skips a draft, which has no transaction to sign', () => {
     expect(
-      mapDelayedGuardRequest(makeRequest({ status: 'draft' }), { operation: 'create', resolveToken }),
+      mapDelayedGuardRequest(makeRequest({ status: 'draft' }), { operation: 'create', nativeToken }),
     ).toBeUndefined()
   })
 
   it('skips a root requested outside the wallet, whose configurations CGW does not know', () => {
     expect(
-      mapDelayedGuardRequest(makeRequest({ configurations: null }), { operation: 'create', resolveToken }),
+      mapDelayedGuardRequest(makeRequest({ configurations: null }), { operation: 'create', nativeToken }),
     ).toBeUndefined()
   })
 })
 
 describe('getApplyAllowlistRequest', () => {
-  it('returns the guard and the configurations to replay in applyConfiguration', () => {
+  const toGuardFields = ({ target, selector, operation, policy, data }: PendingPolicyConfigurationDto) => ({
+    target,
+    selector,
+    operation,
+    policy,
+    data,
+  })
+
+  it('returns the guard and the configurations to replay in applyConfiguration, without their token metadata', () => {
     const request = makeRequest()
 
     expect(getApplyAllowlistRequest(request)).toEqual({
       chainId: request.safe.chainId,
       safeAddress: request.safe.address,
       guardAddress: request.guard,
-      configurations: request.configurations,
+      configurations: request.configurations?.map(toGuardFields),
     })
+  })
+
+  it('keeps the calldata and root of the configurations as CGW lists them', () => {
+    const request = makeRequest()
+    const guard = faker.finance.ethereumAddress()
+    const listed = request.configurations ?? []
+
+    const { configurations } = getApplyAllowlistRequest(request) ?? { configurations: [] }
+
+    expect(createApplyConfigurationTx(guard, configurations)).toEqual(createApplyConfigurationTx(guard, listed))
+    expect(getConfigurationRoot(configurations)).toBe(getConfigurationRoot(listed))
   })
 
   it('returns nothing without the configurations', () => {

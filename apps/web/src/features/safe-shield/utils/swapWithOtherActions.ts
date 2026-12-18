@@ -54,7 +54,9 @@ const getSelector = (data: string) => data.slice(0, 10).toLowerCase()
 const isPlainCall = (call: Call) => call.operation !== OperationType.DelegateCall && BigInt(call.value || '0') === 0n
 
 const decodePresignature = (call: Call): { signed: boolean } | undefined => {
-  if (getSelector(call.data) !== PRE_SIGN_SELECTOR) return undefined
+  if (getSelector(call.data) !== PRE_SIGN_SELECTOR) {
+    return undefined
+  }
   try {
     const [, signed] = SETTLEMENT_INTERFACE.decodeFunctionData('setPreSignature', call.data)
     return { signed: signed === true }
@@ -67,7 +69,9 @@ const isOrderPresignature = (call: Call, deployment: CowDeployment): boolean =>
   isPlainCall(call) && isSameAddress(call.to, deployment.settlement) && decodePresignature(call)?.signed === true
 
 const isApprovalTo = (call: Call, spender: string): boolean => {
-  if (!isPlainCall(call) || getSelector(call.data) !== APPROVAL_SIGNATURE_HASH) return false
+  if (!isPlainCall(call) || getSelector(call.data) !== APPROVAL_SIGNATURE_HASH) {
+    return false
+  }
   try {
     const [approved] = ERC20_INTERFACE.decodeFunctionData('approve', call.data)
     return isSameAddress(approved, spender)
@@ -78,12 +82,16 @@ const isApprovalTo = (call: Call, spender: string): boolean => {
 
 const isWrapOfNativeToken = (call: Call, chainId: string): boolean => {
   const wrappedNativeToken = WRAPPED_NATIVE_TOKENS[chainId]
-  if (!wrappedNativeToken || call.operation === OperationType.DelegateCall) return false
+  if (!wrappedNativeToken || call.operation === OperationType.DelegateCall) {
+    return false
+  }
   return getSelector(call.data) === WRAP_SELECTOR && isSameAddress(call.to, wrappedNativeToken)
 }
 
 const getMultiSendKind = (call: Call, chainId: string): MultiSendKind | undefined => {
-  if (call.operation !== OperationType.DelegateCall || !isMultiSendCalldata(getSelector(call.data))) return undefined
+  if (call.operation !== OperationType.DelegateCall || !isMultiSendCalldata(getSelector(call.data))) {
+    return undefined
+  }
 
   if (hasMatchingDeployment(getMultiSendCallOnlyDeployments, call.to, chainId, TRUSTED_DEPLOYMENT_VERSIONS)) {
     return 'callOnly'
@@ -102,10 +110,14 @@ const decodeBatch = (data: string): Call[] | undefined => {
 }
 
 const getBatchCalls = (data: string, chainId: string, kind: MultiSendKind, depth: number): Call[] | undefined => {
-  if (depth > MAX_MULTISEND_DEPTH) return undefined
+  if (depth > MAX_MULTISEND_DEPTH) {
+    return undefined
+  }
 
   const calls = decodeBatch(data)
-  if (!calls || kind === 'callOnly') return calls
+  if (!calls || kind === 'callOnly') {
+    return calls
+  }
 
   const expanded: Call[] = []
   for (const call of calls) {
@@ -116,8 +128,12 @@ const getBatchCalls = (data: string, chainId: string, kind: MultiSendKind, depth
     }
 
     const children = getBatchCalls(call.data, chainId, childKind, depth + 1)
-    if (!children) return undefined
-    for (const child of children) expanded.push(child)
+    if (!children) {
+      return undefined
+    }
+    for (const child of children) {
+      expanded.push(child)
+    }
   }
   return expanded
 }
@@ -125,11 +141,15 @@ const getBatchCalls = (data: string, chainId: string, kind: MultiSendKind, depth
 const getCalls = (safeTx: SafeTransaction, chainId: string): { executed: Call[]; inspected: Call[] } | undefined => {
   const { to, value, data, operation } = safeTx.data
   const outer = { to, value, data, operation }
-  if (!isMultiSendCalldata(getSelector(data))) return { executed: [outer], inspected: [outer] }
+  if (!isMultiSendCalldata(getSelector(data))) {
+    return { executed: [outer], inspected: [outer] }
+  }
 
   const kind = getMultiSendKind(outer, chainId)
   const inner = kind ? getBatchCalls(data, chainId, kind, 1) : decodeBatch(data)
-  if (!inner) return undefined
+  if (!inner) {
+    return undefined
+  }
   return { executed: kind ? inner : [outer], inspected: inner }
 }
 
@@ -142,7 +162,9 @@ const countCallsOutsideOrder = (calls: Call[], chainId: string): number => {
       hasOrderPresignature = true
       return false
     }
-    if (deployment && isApprovalTo(call, deployment.vaultRelayer)) return false
+    if (deployment && isApprovalTo(call, deployment.vaultRelayer)) {
+      return false
+    }
     return !isWrapOfNativeToken(call, chainId)
   }).length
 }
@@ -151,7 +173,9 @@ export const getSwapWithOtherActionsResult = (
   safeTx: SafeTransaction | undefined,
   chainId: string,
 ): SwapWithOtherActionsResult | undefined => {
-  if (!safeTx?.data.data || !safeTx.data.data.toLowerCase().includes(PRE_SIGN_SELECTOR.slice(2))) return undefined
+  if (!safeTx?.data.data || !safeTx.data.data.toLowerCase().includes(PRE_SIGN_SELECTOR.slice(2))) {
+    return undefined
+  }
 
   const calls = getCalls(safeTx, chainId)
   if (!calls) {
@@ -163,10 +187,14 @@ export const getSwapWithOtherActionsResult = (
         'This batch may contain a swap order. Safe Shield could not verify all its actions. Review the full batch before you sign.',
     }
   }
-  if (!calls.inspected.some((call) => decodePresignature(call)?.signed)) return undefined
+  if (!calls.inspected.some((call) => decodePresignature(call)?.signed)) {
+    return undefined
+  }
 
   const otherActions = countCallsOutsideOrder(calls.executed, chainId)
-  if (otherActions === 0) return undefined
+  if (otherActions === 0) {
+    return undefined
+  }
 
   return {
     severity: Severity.WARN,
