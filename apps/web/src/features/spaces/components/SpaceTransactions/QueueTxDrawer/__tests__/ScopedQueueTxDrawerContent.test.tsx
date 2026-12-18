@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import type { MetaTransactionData } from '@safe-global/types-kit'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { act, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
@@ -38,6 +39,7 @@ const mockHn = {
   setTx: jest.fn(),
 }
 const CHAIN_ID = '1'
+const mockPolicy: { transaction?: MetaTransactionData } = {}
 
 jest.mock('@/services/analytics', () =>
   (
@@ -78,6 +80,15 @@ jest.mock('@/features/hypernative/public/components/HnQueueAssessment', () => ({
 jest.mock('../hooks/useDrawerSimulation', () => ({
   ...jest.requireActual('../hooks/useDrawerSimulation'),
   useDrawerSimulation: () => ({ kind: 'unavailable', reason: 'Only signers can simulate' }),
+}))
+jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardTransaction', () => ({
+  usePolicyGuardTransaction: () => mockPolicy.transaction,
+}))
+jest.mock('../../../Policies/PolicyGuardRules', () => ({
+  __esModule: true,
+  default: ({ transaction }: { transaction: MetaTransactionData }) => (
+    <span>Rules of the call to {transaction.to}</span>
+  ),
 }))
 jest.mock('../../../../public/hooks/useSpaceMembers', () => ({
   ...jest.requireActual('../../../../public/hooks/useSpaceMembers'),
@@ -147,6 +158,7 @@ describe('ScopedQueueTxDrawerContent', () => {
     mockHn.assessment = undefined
     mockHn.setTx.mockClear()
     mockMembers.active = []
+    mockPolicy.transaction = undefined
     setBaseUrl(GATEWAY_URL)
     server.use(
       http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
@@ -190,6 +202,28 @@ describe('ScopedQueueTxDrawerContent', () => {
 
     const views = mockTrackEvent.mock.calls.filter(([event]) => event === SPACE_EVENTS.QUEUE_DRAWER_VIEWED)
     expect(views).toEqual([[SPACE_EVENTS.QUEUE_DRAWER_VIEWED, expect.objectContaining({ tx_type: 'Custom' })]])
+  })
+
+  it('shows the configurations of a transaction to a known policy guard in place of its Contract call section', async () => {
+    const guard = addressInfo().value
+    mockPolicy.transaction = { to: guard, value: '0', data: '0x' }
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByRole('button', { name: /^Policy configurations/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByText(`Rules of the call to ${guard}`)).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Contract call/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps the Contract call section of a transaction to any other contract', async () => {
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    renderContent(entry, [entry])
+
+    expect(await screen.findByRole('button', { name: /^Contract call/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Policy configurations/ })).not.toBeInTheDocument()
   })
 
   it('offers to sign a transaction the user can sign, without a hint', async () => {

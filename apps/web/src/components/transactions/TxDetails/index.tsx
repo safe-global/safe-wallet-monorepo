@@ -49,8 +49,7 @@ import { useIsSafenetChecksEnabled } from '@/features/safenet-checks/public/hook
 import TxNote from '@/features/tx-notes/public/components/TxNote'
 import SafenetDetailsCard from '@/features/safenet-checks/public/components/SafenetDetailsCard'
 import HnSecuritySection from '@/features/hypernative/public/components/HnSecuritySection'
-import { useHasPolicyGuardCall } from '@/features/policy-guard/public/hooks/useHasPolicyGuardCall'
-import { toMetaTransactionData } from '@/features/policy-guard/public/services/transactionCalls'
+import { usePolicyGuardTransaction } from '@/features/policy-guard/public/hooks/usePolicyGuardTransaction'
 import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
 
 export const NOT_AVAILABLE = 'n/a'
@@ -114,11 +113,8 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
 
   const { safe } = useSafeInfo()
 
-  const policyGuardTransaction = useMemo(
-    () => (txDetails.txData ? toMetaTransactionData(txDetails.txData) : undefined),
-    [txDetails.txData],
-  )
-  const isPolicyGuardTx = useHasPolicyGuardCall(policyGuardTransaction)
+  const policyGuardTransaction = usePolicyGuardTransaction(txDetails)
+  const isPolicySetupTx = !!policyGuardTransaction
   const hasActionsList =
     isMultiSendTxInfo(txDetails.txInfo) ||
     isOrderTxInfo(txDetails.txInfo) ||
@@ -211,7 +207,7 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
           </ParsingErrorBoundary>
         </div>
 
-        {isPolicyGuardTx && (
+        {isPolicySetupTx && (
           <div className={css.policyGuardRules} data-testid="tx-policy-guard-rules">
             <ParsingErrorBoundary>
               <PolicyGuardRules transaction={policyGuardTransaction} isExecuted={!!txDetails.executedAt} />
@@ -219,7 +215,7 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
           </div>
         )}
 
-        {hasActionsList && !isPolicyGuardTx && (
+        {hasActionsList && !isPolicySetupTx && (
           <div className={css.multiSend}>
             <ParsingErrorBoundary>
               <Multisend txData={txDetails.txData} isExecuted={!!txDetails.executedAt} />

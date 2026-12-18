@@ -7,6 +7,7 @@ import type { QueueTxParty } from '@safe-global/views/features/spaces/components
 import { useHnQueueAssessmentResult } from '@/features/hypernative/public/hooks/useHnQueueAssessmentResult'
 import { useHypernativeOAuth } from '@/features/hypernative/public/hooks/useHypernativeOAuth'
 import { useShowHypernativeAssessment } from '@/features/hypernative/public/hooks/useShowHypernativeAssessment'
+import { usePolicyGuardTransaction } from '@/features/policy-guard/public/hooks/usePolicyGuardTransaction'
 import { useAppSelector } from '@/store'
 import { selectPendingTxById } from '@/store/pendingTxsSlice'
 import { getSafeTxHashFromTxId } from '@/utils/transactions'
@@ -16,6 +17,7 @@ import Track from '@/components/common/Track'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { useTrackOnce } from '@/services/analytics/useTrackOnce'
+import PolicyGuardRules from '../../../Policies/PolicyGuardRules'
 import { useSpaceMembersByStatus } from '../../../../public/hooks/useSpaceMembers'
 import QueueTxDetails from '../../QueueTxDetails'
 import RowActionsMenu from '../../RowActionsMenu'
@@ -89,6 +91,7 @@ const ScopedQueueTxDrawerContent = ({
   const { isAuthenticated } = useHypernativeOAuth()
   const simulation = useDrawerSimulation(details)
   const checks = getSecurityChecks({ showHypernative, isAuthenticated, assessment, simulation })
+  const policyGuardTransaction = usePolicyGuardTransaction(details)
 
   const action = getDrawerAction({
     tx,
@@ -139,6 +142,7 @@ const ScopedQueueTxDrawerContent = ({
       renderCopy={renderCopy}
       slots={{
         typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
+        policyConfigurations: policyGuardTransaction && <PolicyGuardRules transaction={policyGuardTransaction} />,
         nested: getNestedTxSlot(tx, details, !!model.detailsError),
         security: {
           hypernative:

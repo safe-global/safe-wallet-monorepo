@@ -20,6 +20,7 @@ import {
   getRequestedRoot,
   getRequestedRoots,
   hasPolicyGuardCall,
+  isPolicySetupOnly,
   isRequestedRootMismatch,
 } from '../policyGuardEncoders'
 import { getPolicyGuardAddress } from '../policyEngineDeployments'
@@ -426,5 +427,47 @@ describe('isRequestedRootMismatch', () => {
     expect(
       isRequestedRootMismatch(SEPOLIA, [{ ...request, operation: OperationType.DelegateCall }], configurations),
     ).toBe(true)
+  })
+})
+
+describe('isPolicySetupOnly', () => {
+  const SEPOLIA = '11155111'
+  const policyGuard = getPolicyGuardAddress(SEPOLIA) ?? ''
+  const firstSetup = createFirstSetupTxs({ safeAddress, guardAddress: policyGuard, configurations })
+
+  it('returns true when every call configures the guard or sets it on the Safe', () => {
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, firstSetup)).toBe(true)
+  })
+
+  it('returns false when the batch also calls another contract', () => {
+    const transfer = { to: getAddress(faker.finance.ethereumAddress()), value: '0', data: '0xa9059cbb' }
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [...firstSetup, transfer])).toBe(false)
+  })
+
+  it('returns false when the batch also calls another function of the Safe', () => {
+    const addOwner = { to: safeAddress, value: '0', data: id('addOwnerWithThreshold(address,uint256)').slice(0, 10) }
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [...firstSetup, addOwner])).toBe(false)
+  })
+
+  it('returns false when a setter goes to another Safe', () => {
+    const otherSafe = getAddress(faker.finance.ethereumAddress())
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [...firstSetup, createSetGuardTx(otherSafe, policyGuard)])).toBe(
+      false,
+    )
+  })
+
+  it('returns false when a call to the guard is not one of its configuration functions', () => {
+    const otherGuardCall = { to: policyGuard, value: '0', data: id('DELAY()').slice(0, 10) }
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [otherGuardCall])).toBe(false)
+  })
+
+  it('returns false when a call to the guard sends value', () => {
+    const [configure, ...setters] = firstSetup
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [{ ...configure, value: '1' }, ...setters])).toBe(false)
   })
 })
