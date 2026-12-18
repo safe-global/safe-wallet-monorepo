@@ -20,9 +20,8 @@ Verify the implementation of **$ARGUMENTS** matches Figma specs.
 ### Phase 1: Component Inventory
 
 1. Fetch design context from Figma
-2. **Check for changelog comments** - Look for documented changes in Figma component comments
-3. Extract all unique node IDs and types
-4. Create a checklist
+2. Extract all unique node IDs and types
+3. Create a checklist
 
 ```
 mcp__figma-remote-mcp__get_design_context(fileKey, nodeId)
