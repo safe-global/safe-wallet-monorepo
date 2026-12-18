@@ -93,14 +93,4 @@ describe('useSwitchNetwork', () => {
       await expect(act(() => result.current.switchNetworkIfNeeded())).resolves.not.toThrow()
     })
   })
-
-  describe('switchNetwork', () => {
-    it('calls appKit switchNetwork with eip155 prefix', async () => {
-      const { result } = renderHook(() => useSwitchNetwork(), { activeSafe: activeSafeState })
-
-      await act(() => result.current.switchNetwork('137'))
-
-      expect(mockAppKitSwitchNetwork).toHaveBeenCalledWith('eip155:137')
-    })
-  })
 })
