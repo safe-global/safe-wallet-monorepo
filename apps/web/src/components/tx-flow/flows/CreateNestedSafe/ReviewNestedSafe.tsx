@@ -13,6 +13,7 @@ import { predictAddressBasedOnReplayData } from '@/features/multichain/public/ut
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 import { createTokenTransferParams } from '@/services/tx/tokenTransferParams'
 import { createMultiSendCallOnlyTx, createTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { SetupNestedSafeFormAssetFields } from '@/components/tx-flow/flows/CreateNestedSafe/SetupNestedSafe'
 import type { SetupNestedSafeForm } from '@/components/tx-flow/flows/CreateNestedSafe/SetupNestedSafe'
 import ReviewTransaction from '@/components/tx/ReviewTransactionV2'
@@ -29,6 +30,7 @@ export function ReviewNestedSafe({
   const { safeAddress, safe, safeLoaded } = useSafeInfo()
   const chain = useCurrentChain()
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
   const { balances } = useBalances()
   const provider = useWeb3ReadOnly()
   const { currentData: ownedSafes } = useOwnersGetSafesByOwnerV1Query(
@@ -67,7 +69,7 @@ export function ReviewNestedSafe({
   }, [provider, safeAccountConfig])
 
   useEffect(() => {
-    if (!chain || !safeAccountConfig || !predictedSafeAddress) {
+    if (!chain || !safeAccountConfig || !predictedSafeAddress || !safeSDK) {
       return
     }
 
@@ -102,7 +104,16 @@ export function ReviewNestedSafe({
     }
 
     createSafeTx().then(setSafeTx).catch(setSafeTxError)
-  }, [chain, params.assets, safeAccountConfig, predictedSafeAddress, balances.items, setSafeTx, setSafeTxError])
+  }, [
+    chain,
+    params.assets,
+    safeAccountConfig,
+    predictedSafeAddress,
+    balances.items,
+    safeSDK,
+    setSafeTx,
+    setSafeTxError,
+  ])
 
   const handleSubmit = useCallback(() => {
     onSubmit(predictedSafeAddress)

@@ -74,4 +74,12 @@ describe('countChecks', () => {
     expect(countChecks({ ...allPassed, safenet: { shown: true, passed: true } })).toEqual({ passed: 4, total: 4 })
     expect(countChecks({ ...allPassed, safenet: { shown: false, passed: true } })).toEqual({ passed: 3, total: 3 })
   })
+
+  it('should, when the policy guard row is shown, count it as passed only on its own verdict', () => {
+    const allPassed = { threat, recipient, hasProFeatures: true, hasSimulation: true, isSimulationSuccess: true }
+
+    expect(countChecks({ ...allPassed, guard: { shown: true, passed: true } })).toEqual({ passed: 4, total: 4 })
+    expect(countChecks({ ...allPassed, guard: { shown: true, passed: false } })).toEqual({ passed: 3, total: 4 })
+    expect(countChecks({ ...allPassed, guard: { shown: false, passed: false } })).toEqual({ passed: 3, total: 3 })
+  })
 })

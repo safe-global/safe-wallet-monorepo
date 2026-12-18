@@ -6,7 +6,7 @@ import { TypedDataEncoder } from 'ethers'
 import { createExistingTx } from '../tx/tx-sender/create'
 import extractTxInfo from '../tx/extractTx'
 import logger from '@/src/utils/logger'
-import { SafeInfo } from '@/src/types/address'
+import type { SafeInfo } from '@/src/types/address'
 import { fetchTransactionDetails } from '../tx/fetchTransactionDetails'
 import type { Provider } from '@reown/appkit-common-react-native'
 

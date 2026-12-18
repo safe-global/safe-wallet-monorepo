@@ -3,9 +3,9 @@ import { trackEvent } from '@/src/services/analytics'
 import { createSignerAddedEvent } from '@/src/services/analytics/events/signers'
 import { selectTotalSignerCount } from '@/src/store/signersSlice'
 import { EventType } from '@/src/services/analytics/types'
-import { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
-import { MiddlewareAPI, Dispatch } from 'redux'
-import { RootState } from '@/src/store'
+import type { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
+import type { MiddlewareAPI, Dispatch } from 'redux'
+import type { RootState } from '@/src/store'
 
 jest.mock('@/src/services/analytics', () => ({
   trackEvent: jest.fn(),

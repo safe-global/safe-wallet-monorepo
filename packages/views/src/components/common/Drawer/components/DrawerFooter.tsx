@@ -9,7 +9,6 @@ type DrawerFooterProps = {
   children?: ReactNode
 }
 
-/** Pinned under the body, with a divider above. */
 export const DrawerFooter = ({ summary, hint, children }: DrawerFooterProps): ReactElement => (
   <div className="flex flex-col gap-2 border-t border-border px-6 pt-4 pb-6">
     {summary && <div className="mb-2 border-b border-border pb-4">{summary}</div>}

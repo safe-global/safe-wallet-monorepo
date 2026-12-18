@@ -1,4 +1,3 @@
-import React from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { View } from 'tamagui'
 import { LedgerConnectContainer } from '@/src/features/Ledger'

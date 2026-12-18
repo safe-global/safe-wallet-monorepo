@@ -73,9 +73,15 @@ const percent = (value: number) => `${Number((value * 100).toFixed(2))}%`
 /** Mirrors the tiered swap fee in production: lower on bigger trades and between stablecoins. */
 const safeFeeRate = (usd: number, stable: boolean) => {
   const tiers = stable ? [0.001, 0.001, 0.0007, 0.0005] : [0.0035, 0.0035, 0.002, 0.001]
-  if (usd < 50_000) return tiers[0]
-  if (usd < 100_000) return tiers[1]
-  if (usd < 1_000_000) return tiers[2]
+  if (usd < 50_000) {
+    return tiers[0]
+  }
+  if (usd < 100_000) {
+    return tiers[1]
+  }
+  if (usd < 1_000_000) {
+    return tiers[2]
+  }
   return tiers[3]
 }
 
@@ -282,7 +288,9 @@ export const MoveFundsFlow = ({
   const fees = (isSwap ? usd * feeRate : ROUTE_FEES[route]) + NETWORK_FEES[mode]
 
   const goToReview = () => {
-    if (!consented) (isSwap ? setSwapConsent : setBridgeConsent)(true)
+    if (!consented) {
+      ;(isSwap ? setSwapConsent : setBridgeConsent)(true)
+    }
     setStep('review')
   }
 
@@ -419,7 +427,9 @@ export const MoveFundsFlow = ({
               options={assets}
               onChange={(next) => {
                 setFrom(next)
-                if (next === to) setTo(assets.find((asset) => asset !== next) ?? next)
+                if (next === to) {
+                  setTo(assets.find((asset) => asset !== next) ?? next)
+                }
               }}
             />
           }

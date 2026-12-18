@@ -62,26 +62,33 @@ const makeEligibility = (overrides: Partial<HypernativeEligibility> = {}): Hyper
   ...overrides,
 })
 
+const safeShieldResult = (
+  overrides: Partial<ReturnType<typeof useSafeShield>> = {},
+): ReturnType<typeof useSafeShield> => ({
+  recipient: emptyRecipient,
+  contract: emptyContract,
+  threat: emptyThreat,
+  deadlock: emptyDeadlock,
+  safeTx: undefined,
+  needsRiskConfirmation: false,
+  isRiskConfirmed: false,
+  setIsRiskConfirmed: jest.fn(),
+  setRecipientAddresses: jest.fn(),
+  setPoisoningAddresses: jest.fn(),
+  setSafeTx: jest.fn(),
+  setDraftTx: jest.fn(),
+  guardCheck: { isAllowed: false },
+  safeAnalysis: null,
+  addToTrustedList: jest.fn(),
+  hasProFeatures: true,
+  isSafePro: true,
+  isOffchainMessage: false,
+  ...overrides,
+})
+
 describe('SafeShieldWidget', () => {
   beforeEach(() => {
-    mockUseSafeShield.mockReturnValue({
-      recipient: emptyRecipient,
-      contract: emptyContract,
-      threat: emptyThreat,
-      deadlock: emptyDeadlock,
-      safeTx: undefined,
-      needsRiskConfirmation: false,
-      isRiskConfirmed: false,
-      setIsRiskConfirmed: jest.fn(),
-      setRecipientAddresses: jest.fn(),
-      setPoisoningAddresses: jest.fn(),
-      setSafeTx: jest.fn(),
-      safeAnalysis: null,
-      addToTrustedList: jest.fn(),
-      hasProFeatures: true,
-      isSafePro: true,
-      isOffchainMessage: false,
-    })
+    mockUseSafeShield.mockReturnValue(safeShieldResult())
     mockUseHypernativeOAuth.mockReturnValue(hypernativeAuthStatusBuilder().build())
     mockUseIsHypernativeEligible.mockReturnValue(makeEligibility())
     mockUseCheckSimulation.mockReturnValue({ hasSimulationError: false, isSimulationSuccess: false })
@@ -125,5 +132,15 @@ describe('SafeShieldWidget', () => {
 
     expect(screen.queryByText('Hypernative Guardian is active')).not.toBeInTheDocument()
     expect(screen.queryByTestId('hypernative-login-line')).not.toBeInTheDocument()
+  })
+
+  it('should, when the policy guard refuses the transaction, show the refusal', () => {
+    mockUseSafeShield.mockReturnValue(
+      safeShieldResult({ guardCheck: { blocked: { status: 'no-policy' }, isAllowed: false } }),
+    )
+
+    render(<SafeShieldWidget />)
+
+    expect(screen.getByTestId('policy-guard-check')).toBeInTheDocument()
   })
 })

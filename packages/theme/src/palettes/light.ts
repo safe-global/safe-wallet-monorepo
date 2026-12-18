@@ -78,6 +78,10 @@ const lightPalette: ColorPalette = {
   backdrop: {
     main: '#636669',
   },
+  elevation: {
+    highlight: 'rgba(255, 255, 255, 0.6)',
+    shadow: 'rgba(0, 0, 0, 0.12)',
+  },
   logo: {
     main: '#121312',
     background: '#EEEFF0',

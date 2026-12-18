@@ -131,7 +131,9 @@ const FilterChip = ({ label, values, onDelete }: { label?: string; values: strin
 }
 
 const FilterChips = ({ selectedCategories, onCategories, batchOnly, onBatchOnly }: FilterProps) => {
-  if (selectedCategories.length === 0 && !batchOnly) return null
+  if (selectedCategories.length === 0 && !batchOnly) {
+    return null
+  }
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="apps-filter-chips">
       {selectedCategories.length > 0 && (

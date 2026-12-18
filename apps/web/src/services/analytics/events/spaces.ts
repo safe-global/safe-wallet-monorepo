@@ -309,6 +309,38 @@ export const SPACE_EVENTS = {
     action: 'Activity log filtered',
     category: SPACE_CATEGORY,
   },
+  TRANSACTIONS_PAGE_VIEWED: {
+    action: 'Transactions page viewed',
+    category: SPACE_CATEGORY,
+  },
+  QUEUE_NOTIFICATION_CLICKED: {
+    action: 'Queue notification clicked',
+    category: SPACE_CATEGORY,
+  },
+  QUEUE_DRAWER_VIEWED: {
+    action: 'Queue drawer viewed',
+    category: SPACE_CATEGORY,
+  },
+  QUEUE_DRAWER_NAVIGATED: {
+    action: 'Queue drawer navigated',
+    category: SPACE_CATEGORY,
+  },
+  QUEUE_DRAWER_SECTIONS_TOGGLED: {
+    action: 'Queue drawer sections toggled',
+    category: SPACE_CATEGORY,
+  },
+  QUEUE_DRAWER_LINK_COPIED: {
+    action: 'Queue drawer link copied',
+    category: SPACE_CATEGORY,
+  },
+  QUEUE_DRAWER_DATA_COPIED: {
+    action: 'Queue drawer data copied',
+    category: SPACE_CATEGORY,
+  },
+  QUEUE_DRAWER_SIMULATION_STARTED: {
+    action: 'Queue drawer simulation started',
+    category: SPACE_CATEGORY,
+  },
   ADDRESS_REQUEST_SENT: {
     action: 'Address request sent',
     category: SPACE_CATEGORY,

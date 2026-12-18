@@ -146,17 +146,25 @@ export const AppsV1View = ({
   }, [tab, filteredApps, customApps, query, selectedCategories, batchOnly, groupBy, pinnedIds, chainName, chainId])
 
   useEffect(() => {
-    if (sharedHandled.current || !sharedParam) return
+    if (sharedHandled.current || !sharedParam) {
+      return
+    }
     const row = findShared(allRows, sharedParam)
-    if (!row) return
+    if (!row) {
+      return
+    }
     sharedHandled.current = true
-    if (row.custom) setTab('custom')
+    if (row.custom) {
+      setTab('custom')
+    }
     setPreviewRow(row)
   }, [sharedParam, allRows])
 
   const closePreview = () => {
     setPreviewRow(null)
-    if (!sharedParam) return
+    if (!sharedParam) {
+      return
+    }
     const { app: _shared, ...rest } = router.query
     void router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true })
   }
@@ -184,8 +192,12 @@ export const AppsV1View = ({
   const onSelect = (row: AppRow) => (row.app ? setPreviewRow(row) : openBuiltIn(row))
 
   const onOpen = (row: AppRow) => {
-    if (!row.app) return openBuiltIn(row)
-    if (!hasSafe) return setPreviewRow(row)
+    if (!row.app) {
+      return openBuiltIn(row)
+    }
+    if (!hasSafe) {
+      return setPreviewRow(row)
+    }
     launch(row.app)
     router.push(getSafeAppUrl(router, safeLinkQuery, row.app.url))
   }

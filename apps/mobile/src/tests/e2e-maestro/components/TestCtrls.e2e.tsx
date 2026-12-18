@@ -1,4 +1,5 @@
 import { LogBox, Pressable, TextInput, StyleSheet, View as RNView } from 'react-native'
+import { requireOptionalNativeModule } from 'expo'
 import { View, Text } from 'tamagui'
 import { useDispatch } from 'react-redux'
 import { useRouter } from 'expo-router'
@@ -144,6 +145,20 @@ function WcRejectIndicator() {
   return <RNView testID="e2e-wc-reject-called" style={styles.marker} />
 }
 
+interface DevMenuPreferencesModule {
+  setPreferencesAsync(preferences: { showFloatingActionButton: boolean }): Promise<void>
+}
+
+// The dev menu Tools button covers the hidden triggers (internal iOS module; the setting persists)
+function hideDevMenuToolsButton() {
+  const devMenuPreferences = requireOptionalNativeModule<DevMenuPreferencesModule>('DevMenuPreferences')
+  devMenuPreferences?.setPreferencesAsync({ showFloatingActionButton: false }).catch((error: unknown) => {
+    console.error('[E2E] could not hide the dev menu Tools button:', error)
+  })
+}
+
+hideDevMenuToolsButton()
+
 export function TestCtrls() {
   const dispatch = useDispatch()
   const router = useRouter()
@@ -152,7 +167,7 @@ export function TestCtrls() {
 
   return (
     <>
-      <View position={'absolute'} top={100} right={0} zIndex={99999} pointerEvents="box-none">
+      <View position="absolute" top={100} right={0} zIndex={99999} pointerEvents="box-none">
         {/* Onboarding */}
         <Pressable
           testID="e2eOnboardedAccount"

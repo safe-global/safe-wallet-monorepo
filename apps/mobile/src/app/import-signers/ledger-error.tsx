@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { LedgerImportError } from '@/src/features/Ledger/components/LedgerImportError'
-import React from 'react'
 import { getTokenValue, useTheme, View } from 'tamagui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 

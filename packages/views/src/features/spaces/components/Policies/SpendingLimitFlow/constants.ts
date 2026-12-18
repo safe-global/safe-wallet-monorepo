@@ -42,3 +42,8 @@ export const EXISTING_LIMIT_IN_POLICY_ERROR =
   'A spender in this policy already has a spending limit for one of these tokens. Go back and remove that token.'
 
 export const REVIEW_STEP_TITLE = 'Confirm policy'
+
+export const ALLOWLIST_NOTICE_TITLE = 'This Safe account has a recipient allowlist'
+export const ALLOWLIST_NOTICE_DESCRIPTION =
+  'While the allowlist is active, it refuses any new or changed spending limit on this Safe account.'
+export const ALLOWLIST_NOTICE_LINK = 'Learn more'

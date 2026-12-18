@@ -1,0 +1,83 @@
+name: 'Web release 2: Test (automatic)'
+run-name: Test ${{ github.ref_name }}
+
+# Runs the web checks, unit tests, E2E against the production backend and the preview deploy
+# for every push to a release branch. Step 3 publishes a commit only after this workflow
+# succeeded for it.
+on:
+  # No paths filter: step 3 needs a run for the branch head.
+  push:
+    branches:
+      - 'release/*-web'
+  # Step 1 starts it for a new branch, because that branch creation starts no workflow.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  # Step 3 publishes only the branch head, so the run of an older push is not needed.
+  group: web-release-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/web-checks.yml
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: read
+      statuses: write
+    secrets: inherit
+
+  unit-tests:
+    uses: ./.github/workflows/web-unit-tests.yml
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    secrets: inherit
+
+  e2e:
+    uses: ./.github/workflows/web-isolated-e2e-backend.yml
+    with:
+      backend: production
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      packages: read
+      pull-requests: write
+    secrets: inherit
+
+  preview:
+    uses: ./.github/workflows/web-deploy-dev.yml
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      pull-requests: write
+    secrets: inherit
+
+  notify:
+    needs: [checks, unit-tests, e2e, preview]
+    if: ${{ !cancelled() }}
+    # A Slack problem must not fail the run that step 3 checks.
+    continue-on-error: true
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/web/scripts/release
+
+      - name: Notify on Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+          PREVIEW_URL: ${{ needs.preview.outputs.preview-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: bash apps/web/scripts/release/release-slack.sh ci-result

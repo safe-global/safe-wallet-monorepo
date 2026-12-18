@@ -25,7 +25,7 @@ export const GroupBand = ({
       <Badge variant="subtle">{count}</Badge>
     </div>
   )
-  if (!columns)
+  if (!columns) {
     return (
       <TableRow data-no-hover data-no-divider>
         <TableCell colSpan={columnCount} className={`rounded-lg ${BAND_CELL}`}>
@@ -33,6 +33,7 @@ export const GroupBand = ({
         </TableCell>
       </TableRow>
     )
+  }
   return (
     <TableRow data-no-hover data-no-divider>
       <TableCell className={`rounded-l-lg ${BAND_CELL}`}>{label}</TableCell>

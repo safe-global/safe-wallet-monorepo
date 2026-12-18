@@ -1,3 +1,4 @@
+import type { CategorizedOwners } from '../editAccountHelpers'
 import {
   isOwnerInOtherSafes,
   getSafeOwnersWithPrivateKeys,
@@ -8,13 +9,12 @@ import {
   cleanupPrivateKeysForOwners,
   categorizeOwnersToDelete,
   cleanupLedgerSigners,
-  CategorizedOwners,
 } from '../editAccountHelpers'
 import { Alert } from 'react-native'
 import { createTestStore, waitFor } from '@/src/tests/test-utils'
 import { ErrorType } from '@/src/utils/errors'
-import { Address } from '@/src/types/address'
-import { AppDispatch } from '@/src/store'
+import type { Address } from '@/src/types/address'
+import type { AppDispatch } from '@/src/store'
 import {
   BiometryInvalidationError,
   MissingWrappingKeyError,
@@ -625,7 +625,11 @@ describe('editAccountHelpers', () => {
           allSafesInfo: mockSafesInfo,
           allSigners: mockSigners,
           removeAllDelegatesForOwner: jest.fn(),
-          deletionContext: { navigation: { dispatch: jest.fn() }, activeSafe: null, safes: mockSafesInfo },
+          deletionContext: {
+            navigation: { dispatch: jest.fn(), getState: jest.fn(), getParent: jest.fn() },
+            activeSafe: null,
+            safes: mockSafesInfo,
+          },
           reduxDispatch: store.dispatch,
         })
         alert.mock.calls[0][2]?.[1].onPress?.()

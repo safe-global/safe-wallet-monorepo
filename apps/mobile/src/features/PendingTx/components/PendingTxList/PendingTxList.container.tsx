@@ -1,13 +1,13 @@
 import { SafeListItem } from '@/src/components/SafeListItem'
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { SectionList, RefreshControl } from 'react-native'
 import { useTheme, View, Text, getTokenValue } from 'tamagui'
 import { Badge } from '@/src/components/Badge'
 import { NavBarTitle } from '@/src/components/Title/NavBarTitle'
 import { LargeHeaderTitle } from '@/src/components/Title/LargeHeaderTitle'
 import { useScrollableHeader } from '@/src/navigation/useScrollableHeader'
-import { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { PendingTransactionItems } from '@safe-global/store/gateway/types'
+import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { PendingTransactionItems } from '@safe-global/store/gateway/types'
 import { keyExtractor, renderItem } from '@/src/features/PendingTx/utils'
 import { Loader } from '@/src/components/Loader'
 import { TransactionSkeleton, TransactionSkeletonItem } from '@/src/components/TransactionSkeleton'
@@ -46,7 +46,7 @@ export function PendingTxListContainer({
         <NavBarTitle paddingRight={5}>Pending transactions</NavBarTitle>
         <Badge
           content={`${amount}${hasMore ? '+' : ''}`}
-          circleSize={'$6'}
+          circleSize="$6"
           fontSize={10}
           themeName="badge_warning_variant2"
         />
@@ -101,11 +101,11 @@ export function PendingTxListContainer({
         </View>
       )
     }
-    return null
+    return undefined
   }, [isLoading, hasTransactions])
 
   const LargeHeader = (
-    <View flexDirection={'row'} alignItems={'flex-start'} paddingTop={'$3'}>
+    <View flexDirection="row" alignItems="flex-start" paddingTop="$3">
       <LargeHeaderTitle marginRight={5}>Pending transactions</LargeHeaderTitle>
       {isLoading && !refreshing ? (
         <Loader size={24} color={getTokenValue('$color.warning1ContrastTextDark')} />
@@ -133,7 +133,7 @@ export function PendingTxListContainer({
       )}
 
       <SectionList
-        testID={'pending-tx-list'}
+        testID="pending-tx-list"
         ListHeaderComponent={LargeHeader}
         sections={transactions || []}
         contentInsetAdjustmentBehavior="automatic"

@@ -1,6 +1,8 @@
-import { useId, useState, type ReactElement, type ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp, Plus } from 'lucide-react'
 import { Badge } from '@safe-global/views/components/ui/badge'
+import { Button } from '@safe-global/views/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@safe-global/views/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { SCROLL_AREA } from '@safe-global/views/utils/styles'
 import { cn } from '@safe-global/views/utils/cn'
@@ -55,7 +57,9 @@ const SignedBadge = ({ time }: { time?: string }): ReactElement => {
       Signed
     </Badge>
   )
-  if (!time) return badge
+  if (!time) {
+    return badge
+  }
 
   return (
     <Tooltip>
@@ -65,48 +69,47 @@ const SignedBadge = ({ time }: { time?: string }): ReactElement => {
   )
 }
 
+const CreatedRowContent = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
+  <>
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted" aria-hidden>
+        <Plus className="size-3.5 text-muted-foreground" />
+      </span>
+      <span className="truncate text-sm">Created by {row.signer}</span>
+    </span>
+    {row.time && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.time}</span>}
+  </>
+)
+
+const isMuted = (row: DrawerSignatureRow): boolean =>
+  (row.status === 'needed' && Boolean(row.you)) || row.status === 'not-needed'
+
+const SignerName = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
+  <span className={cn('flex min-w-0 items-center gap-1', isMuted(row) && 'opacity-50')}>
+    {row.signer}
+    {row.you && <span className="shrink-0 text-sm text-muted-foreground">(you)</span>}
+  </span>
+)
+
+const SignerTrailing = ({ row }: { row: DrawerSignatureRow }): ReactNode => {
+  if (row.status === 'signed') {
+    return <SignedBadge time={row.time} />
+  }
+  if (row.status === 'not-needed') {
+    return <span className="sr-only">Not needed</span>
+  }
+  return row.you ? <DrawerSignaturesBadge tone="warning">Your signature required</DrawerSignaturesBadge> : row.action
+}
+
 const RowContent = ({ row }: { row: DrawerSignatureRow }): ReactElement => {
   if (row.status === 'created') {
-    return (
-      <>
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted" aria-hidden>
-            <Plus className="size-3.5 text-muted-foreground" />
-          </span>
-          <span className="truncate text-sm">Created by {row.signer}</span>
-        </span>
-        {row.time && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.time}</span>}
-      </>
-    )
+    return <CreatedRowContent row={row} />
   }
-
-  const signer = (
-    <span
-      className={cn(
-        'flex min-w-0 items-center gap-1',
-        ((row.status === 'needed' && row.you) || row.status === 'not-needed') && 'opacity-50',
-      )}
-    >
-      {row.signer}
-      {row.you && <span className="shrink-0 text-sm text-muted-foreground">(you)</span>}
-    </span>
-  )
-
-  if (row.status === 'signed') {
-    return (
-      <>
-        {signer}
-        <SignedBadge time={row.time} />
-      </>
-    )
-  }
-
-  if (row.status === 'not-needed') return signer
 
   return (
     <>
-      {signer}
-      {row.you ? <DrawerSignaturesBadge tone="warning">Your signature required</DrawerSignaturesBadge> : row.action}
+      <SignerName row={row} />
+      <SignerTrailing row={row} />
     </>
   )
 }
@@ -128,34 +131,34 @@ export const DrawerSignatures = ({
 }: DrawerSignaturesProps): ReactElement => {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
   const open = controlledOpen ?? uncontrolledOpen
-  const toggle = () => {
-    setUncontrolledOpen(!open)
-    onOpenChange?.(!open)
+  const setOpen = (next: boolean) => {
+    setUncontrolledOpen(next)
+    onOpenChange?.(next)
   }
-  const listId = useId()
   return (
-    <section aria-label="Signatures" className="flex flex-col">
+    <Collapsible
+      render={<section aria-label="Signatures" />}
+      className="flex flex-col"
+      open={open}
+      onOpenChange={setOpen}
+    >
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium">Signatures</span>
         {status}
         {actions}
         <span className="flex-1" />
         {meta && <span className="text-xs text-muted-foreground">{meta}</span>}
-        <button
-          type="button"
+        <CollapsibleTrigger
+          render={<Button variant="ghost-muted" size="icon-sm" />}
           aria-label={open ? 'Hide signatures' : 'Show signatures'}
-          aria-expanded={open}
-          aria-controls={listId}
-          onClick={toggle}
-          className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          {open ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
-        </button>
+          {open ? <ChevronDown /> : <ChevronUp />}
+        </CollapsibleTrigger>
       </div>
 
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
 
-      <div id={listId} hidden={!open} className={cn(SCROLL_AREA, 'max-h-[28vh] flex-none overscroll-contain pt-3')}>
+      <CollapsibleContent keepMounted className={cn(SCROLL_AREA, 'max-h-[28vh] flex-none overscroll-contain pt-3')}>
         <ul className="flex flex-col gap-3">
           {rows.map((row, index) => {
             const line = lineFor(rows[index + 1])
@@ -175,7 +178,7 @@ export const DrawerSignatures = ({
             )
           })}
         </ul>
-      </div>
-    </section>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }

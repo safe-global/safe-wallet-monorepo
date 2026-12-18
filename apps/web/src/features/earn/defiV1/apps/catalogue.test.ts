@@ -88,13 +88,16 @@ describe('groupApps', () => {
 
   it('orders apps by users within a group', () => {
     const groups = group(rows({ filteredApps: [BUILDER, app(36, 'Drain Account')] }), 'job')
-    expect(names(groups.find((item) => item.key === 'build')!.rows)).toEqual(['Transaction Builder', 'Drain Account'])
+    expect(names(groups.find((item) => item.key === 'build')?.rows ?? [])).toEqual([
+      'Transaction Builder',
+      'Drain Account',
+    ])
   })
 
   it('lists an app under every network it runs on, current network first', () => {
     const groups = group(rows({ customApps: [] }), 'network')
     expect(groups[0].key).toBe('chain-1')
-    expect(names(groups.find((item) => item.key === 'chain-137')!.rows)).toEqual(['Aave v3'])
+    expect(names(groups.find((item) => item.key === 'chain-137')?.rows ?? [])).toEqual(['Aave v3'])
   })
 
   it('puts pinned apps in their own group', () => {

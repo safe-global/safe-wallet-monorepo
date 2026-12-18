@@ -45,8 +45,9 @@ jest.mock('@/services/local-storage/session', () => ({
     },
   }),
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals', () => ({
-  SafeProNoticeModal: ({
+jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNoticeModal', () => ({
+  __esModule: true,
+  default: ({
     title,
     body,
     actionLabel,
@@ -136,7 +137,9 @@ describe('TrialEndingModal', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     _resetOverlayQueue()
-    for (const key of Object.keys(storage)) delete storage[key]
+    for (const key of Object.keys(storage)) {
+      delete storage[key]
+    }
     mockUseSpacePlan.mockReturnValue(trial(7))
     mockUseSpaceOffers.mockReturnValue({ paidPlans: [STARTER], isLoading: false })
     mockUseIsAdmin.mockReturnValue(true)

@@ -8,6 +8,7 @@ import { useContext, useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 
 import useSafeInfo from '@/hooks/useSafeInfo'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { getRecoveryProposalTransactions } from '../../public/services/transaction'
 import ErrorMessage from '@/components/tx/ErrorMessage'
 import TxCheckError from '@/components/tx/TxCheckError'
@@ -49,12 +50,13 @@ function RecoverAccountReview({ threshold, owners }: RecoverAccountReviewProps):
   // Form state
   const [isSubmittable, setIsSubmittable] = useState<boolean>(true)
   const [submitError, setSubmitError] = useState<Error | undefined>()
-  const [isRejectedByUser, setIsRejectedByUser] = useState<Boolean>(false)
+  const [isRejectedByUser, setIsRejectedByUser] = useState<boolean>(false)
 
   // Hooks
   const { setTxFlow } = useContext(TxModalContext)
   const { safeTx, safeTxError, setSafeTx, setSafeTxError } = useContext(SafeTxContext)
   const { safe } = useSafeInfo()
+  const safeSDK = useSafeSDK()
   const wallet = useWallet()
   const onboard = useOnboard()
   const [data] = useRecovery()
@@ -70,6 +72,10 @@ function RecoverAccountReview({ threshold, owners }: RecoverAccountReviewProps):
   const newOwners = owners
 
   useEffect(() => {
+    if (!safeSDK) {
+      return
+    }
+
     const transactions = getRecoveryProposalTransactions({
       safe,
       newThreshold,
@@ -79,7 +85,7 @@ function RecoverAccountReview({ threshold, owners }: RecoverAccountReviewProps):
     const promise = transactions.length > 1 ? createMultiSendCallOnlyTx(transactions) : createTx(transactions[0])
 
     promise.then(setSafeTx).catch(setSafeTxError)
-  }, [newThreshold, newOwners, safe, setSafeTx, setSafeTxError])
+  }, [newThreshold, newOwners, safe, safeSDK, setSafeTx, setSafeTxError])
 
   const submitContext =
     recovery && onboard && wallet && safeTx && gasPrice ? { recovery, wallet, safeTx, gasPrice } : undefined

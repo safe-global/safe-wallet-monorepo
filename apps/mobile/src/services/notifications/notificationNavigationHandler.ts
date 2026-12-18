@@ -2,9 +2,9 @@ import { router } from 'expo-router'
 import { getStore } from '@/src/store/utils/singletonStore'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
 import { selectAllSafes } from '@/src/store/safesSlice'
-import { NotificationTypeEnum } from '@safe-global/store/gateway/AUTO_GENERATED/notifications'
-import { FirebaseMessagingTypes } from '@react-native-firebase/messaging'
-import { Address } from '@/src/types/address'
+import type { NotificationTypeEnum } from '@safe-global/store/gateway/AUTO_GENERATED/notifications'
+import type { RemoteMessage } from '@react-native-firebase/messaging'
+import type { Address } from '@/src/types/address'
 import Logger from '@/src/utils/logger'
 import BadgeManager from './BadgeManager'
 
@@ -39,7 +39,7 @@ export interface NotificationNavigationData {
 }
 
 export const NotificationNavigationHandler = {
-  async handleNotificationPress(data: FirebaseMessagingTypes.RemoteMessage['data']): Promise<void> {
+  async handleNotificationPress(data: RemoteMessage['data']): Promise<void> {
     Logger.info('NotificationNavigationHandler: handleNotificationPress called with data:', data)
 
     if (!data) {

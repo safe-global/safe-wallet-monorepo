@@ -49,7 +49,9 @@ const AppTile = ({
                 aria-label={`Remove ${row.name}`}
                 onClick={(event: MouseEvent) => {
                   event.stopPropagation()
-                  if (row.app) onRemoveCustom(row.app)
+                  if (row.app) {
+                    onRemoveCustom(row.app)
+                  }
                 }}
               >
                 <Trash2 />

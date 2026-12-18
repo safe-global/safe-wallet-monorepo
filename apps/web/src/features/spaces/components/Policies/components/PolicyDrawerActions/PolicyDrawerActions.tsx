@@ -3,6 +3,7 @@ import Link, { type LinkProps } from 'next/link'
 import { DrawerFooter } from '@safe-global/views/components/common/Drawer/components/DrawerFooter'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
+import { Typography } from '@safe-global/views/components/ui/typography'
 
 export type PolicyDrawerActionsProps = {
   actionLabel: string
@@ -10,6 +11,8 @@ export type PolicyDrawerActionsProps = {
   /** Renders the action as a link, so it can also open in a new tab. */
   href?: LinkProps['href']
   hint?: string
+  /** What the action waits for, under the button, such as a check that is still running. */
+  note?: string
   variant?: 'default' | 'secondary'
   disabled?: boolean
 }
@@ -19,6 +22,7 @@ const PolicyDrawerActions = ({
   onClick,
   href,
   hint,
+  note,
   variant = 'default',
   disabled = false,
 }: PolicyDrawerActionsProps): ReactElement => (
@@ -32,6 +36,12 @@ const PolicyDrawerActions = ({
     >
       {actionLabel}
     </Button>
+
+    {note && (
+      <Typography variant="paragraph-mini" color="muted" align="center" role="status">
+        {note}
+      </Typography>
+    )}
   </DrawerFooter>
 )
 

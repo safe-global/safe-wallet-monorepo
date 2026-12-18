@@ -125,7 +125,9 @@ export const SetUpInvestmentFlow = ({
   const [proposed, setProposed] = useState(false)
   const { investment } = form
 
-  if (!investment) return null
+  if (!investment) {
+    return null
+  }
 
   const [depositStep, safeStep, signersStep, budgetStep, reviewStep] = COPY.stepperSteps
   const first: View = {
@@ -192,7 +194,9 @@ export const SetUpInvestmentFlow = ({
   const next = () => {
     if (isLast) {
       const created = form.toCreated()
-      if (created) onCreate(created)
+      if (created) {
+        onCreate(created)
+      }
       setProposed(true)
       return
     }

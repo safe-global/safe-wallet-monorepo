@@ -1,10 +1,5 @@
-import {
-  combineReducers,
-  configureStore,
-  createListenerMiddleware,
-  ListenerEffectAPI,
-  TypedStartListening,
-} from '@reduxjs/toolkit'
+import type { ListenerEffectAPI, TypedStartListening } from '@reduxjs/toolkit'
+import { combineReducers, configureStore, createListenerMiddleware } from '@reduxjs/toolkit'
 import {
   persistStore,
   persistReducer,

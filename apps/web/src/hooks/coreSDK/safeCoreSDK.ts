@@ -172,6 +172,23 @@ const safeSDKStore = new ExternalStore<Safe | undefined>()
 export const getSafeSDK = safeSDKStore.getStore
 export const setSafeSDK = safeSDKStore.setStore
 
+export const SAFE_SDK_UNSUPPORTED_MESSAGE =
+  'The Safe SDK could not be initialized. Please be aware that we only support v1.0.0 Safe accounts and up.'
+
+export class SafeSDKUnavailableError extends Error {
+  constructor(message: string = SAFE_SDK_UNSUPPORTED_MESSAGE) {
+    super(message)
+    this.name = 'SafeSDKUnavailableError'
+  }
+}
+
+const safeSDKInitErrorStore = new ExternalStore<SafeSDKUnavailableError>()
+
+export const setSafeSDKInitError = safeSDKInitErrorStore.setStore
+
+/** Why the app-wide SDK init ended without an SDK; `undefined` while it initialises or once it is ready. */
+export const useSafeSDKInitError = (): SafeSDKUnavailableError | undefined => safeSDKInitErrorStore.useStore()
+
 /** The app-wide SDK bound to the URL Safe, or the scoped instance inside a Space-level flow (`undefined` while it initialises). */
 export const useSafeSDK = (): Safe | undefined => {
   const scope = useSafeScope()

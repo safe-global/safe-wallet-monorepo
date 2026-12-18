@@ -72,7 +72,9 @@ export const useInvestmentForm = (
   const investment = options.find((item) => item.id === pickedId) ?? opportunity ?? options[0]
   const pick = (id: string) => {
     const next = options.find((item) => item.id === id)
-    if (next && next.asset !== investment?.asset) setFirst(prefill(next))
+    if (next && next.asset !== investment?.asset) {
+      setFirst(prefill(next))
+    }
     setPickedId(id)
   }
   const safeName = name.trim() || (investment ? dedicatedSafeName(investment) : '')
@@ -278,7 +280,7 @@ const FromField = ({ form }: { form: InvestmentForm }) =>
 
 /** `cards` puts the amount first and lists the opportunities as radio cards. */
 export const AmountFields = ({ form, cards }: { form: InvestmentForm; cards?: boolean }) => {
-  if (cards)
+  if (cards) {
     return (
       <>
         <FromField form={form} />
@@ -286,6 +288,7 @@ export const AmountFields = ({ form, cards }: { form: InvestmentForm; cards?: bo
         <InvestmentCards form={form} />
       </>
     )
+  }
   return (
     <>
       {!form.opportunity && (
@@ -465,7 +468,9 @@ const SummaryRow = ({ label, value, onEdit }: { label: string; value: string; on
 
 /** One row per answer; with onEdit each row links back to its step. */
 const SetupCard = ({ form, onEdit }: { form: InvestmentForm; onEdit?: (step: number) => void }) => {
-  if (!form.investment) return null
+  if (!form.investment) {
+    return null
+  }
   const asset = form.investment.asset
   const edit = (step: number) => (onEdit ? () => onEdit(step) : undefined)
   const deposit = (
@@ -477,7 +482,7 @@ const SetupCard = ({ form, onEdit }: { form: InvestmentForm; onEdit?: (step: num
   )
   const from = form.fromSafe && <SummaryRow label={SUMMARY.rows.from} value={form.fromSafe} onEdit={edit(0)} />
 
-  if (!form.nested)
+  if (!form.nested) {
     return (
       <div className="flex flex-col rounded-lg border border-border">
         {deposit}
@@ -485,6 +490,7 @@ const SetupCard = ({ form, onEdit }: { form: InvestmentForm; onEdit?: (step: num
         <SummaryRow label={SUMMARY.rows.safe} value={SUMMARY.thisSafe(form.safe.threshold, form.owners.length)} />
       </div>
     )
+  }
 
   return (
     <div className="flex flex-col rounded-lg border border-border">
@@ -517,7 +523,9 @@ const SetupCard = ({ form, onEdit }: { form: InvestmentForm; onEdit?: (step: num
 /** Every answer from the earlier steps, then what happens once signers approve the proposal. */
 export const ReviewSummary = ({ form, onEdit }: { form: InvestmentForm; onEdit?: (step: number) => void }) => {
   const { investment } = form
-  if (!investment) return null
+  if (!investment) {
+    return null
+  }
   const asset = investment.asset
   const amount = formatAmount(form.amount)
   const budget = formatAmount(form.budgetAmount)
@@ -587,7 +595,9 @@ export const ReviewSummary = ({ form, onEdit }: { form: InvestmentForm; onEdit?:
 /** The moment after proposing: what was set up, what it should earn, and who still needs to sign. */
 export const ProposedView = ({ form }: { form: InvestmentForm }) => {
   const { investment } = form
-  if (!investment) return null
+  if (!investment) {
+    return null
+  }
   const threshold = form.safe.threshold
   return (
     <div className="flex flex-col gap-5" data-testid="investment-proposed">

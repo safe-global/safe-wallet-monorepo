@@ -63,7 +63,9 @@ export const sortOpportunities = (
   return [...opportunities].sort((a, b) => {
     const left = value(a)
     const right = value(b)
-    if (left === right) return 0
+    if (left === right) {
+      return 0
+    }
     return (left < right ? -1 : 1) * sign
   })
 }
@@ -152,7 +154,9 @@ export const groupOpportunities = (
   opportunities: Opportunity[],
   groupBy: GroupBy,
 ): { key: string; items: Opportunity[] }[] => {
-  if (groupBy === 'none') return [{ key: 'all', items: opportunities }]
+  if (groupBy === 'none') {
+    return [{ key: 'all', items: opportunities }]
+  }
   const keysOf = GROUP_KEYS[groupBy]
   return [...new Set(opportunities.flatMap(keysOf))].map((key) => ({
     key,
@@ -184,8 +188,12 @@ export type DepositRoute = 'deposit' | 'swap' | 'bridge'
 
 /** What the Safe has to do before it can deposit, which sets the row button label. */
 export const depositRoute = (opportunity: Opportunity, from: { asset: string; chain: string }): DepositRoute => {
-  if (from.asset !== opportunity.asset) return 'swap'
-  if (!opportunity.chains.includes(from.chain)) return 'bridge'
+  if (from.asset !== opportunity.asset) {
+    return 'swap'
+  }
+  if (!opportunity.chains.includes(from.chain)) {
+    return 'bridge'
+  }
   return 'deposit'
 }
 
@@ -232,7 +240,9 @@ export const summariseTreasury = (
 /** Adds up every position in one opportunity. Deposits awaiting signatures count as pending, not invested. */
 export const holdingsFor = (positions: Position[], opportunityId: string): Holding | undefined => {
   const mine = positions.filter((position) => position.opportunity.id === opportunityId)
-  if (mine.length === 0) return undefined
+  if (mine.length === 0) {
+    return undefined
+  }
   return mine.reduce<Holding>(
     (total, position) => ({
       invested: total.invested + (position.pending ? 0 : position.principal),
@@ -257,7 +267,9 @@ export const earnedByInvestment = (
 ): Slice[] => {
   const totals = new Map<string, number>()
   for (const { opportunity, earned, pending } of positions) {
-    if (pending || earned <= 0) continue
+    if (pending || earned <= 0) {
+      continue
+    }
     totals.set(opportunity.name, (totals.get(opportunity.name) ?? 0) + earned)
   }
   return [...totals].map(([label, value]) => ({ label, value })).sort(byValue)

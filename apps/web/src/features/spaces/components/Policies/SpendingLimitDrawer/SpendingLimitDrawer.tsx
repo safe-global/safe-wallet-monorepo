@@ -9,7 +9,9 @@ import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Po
 import { AppRoutes } from '@/config/routes'
 import { buildSafeHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
-import { PendingBanner } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/components/PendingBanner'
+import PendingBanner from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/components/PendingBanner/PendingBanner'
+import AllowlistBlockBanner from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/components/AllowlistBlockBanner/AllowlistBlockBanner'
+import { joinNames } from '../SpendingLimitFlow/Summary/describePolicy'
 import PendingSignatures from './components/PendingSignatures/PendingSignatures'
 import PolicyOverview from './components/PolicyOverview/PolicyOverview'
 import type { PolicyOverviewProps } from './components/PolicyOverview/PolicyOverview'
@@ -44,6 +46,8 @@ type ActiveSpendingLimitDrawerProps = SpendingLimitDrawerBaseProps & {
   onEdit?: () => void
   /** Only reachable while the policy is unenforced; without it the footer's CTA stays disabled. */
   onEnableModule?: () => void
+  /** Opens the panel of the recipient allowlist that blocks some of the policy's tokens. */
+  onOpenAllowlist?: () => void
 }
 
 type PendingSpendingLimitDrawerProps = SpendingLimitDrawerBaseProps & {
@@ -84,6 +88,7 @@ const SpendingLimitDrawer = (props: SpendingLimitDrawerProps): ReactElement => {
         },
       }
     : { onEdit: props.onEdit, onEnableModule: props.onEnableModule }
+  const allowlistBlock = isPendingDrawer(props) ? undefined : props.policy.allowlistBlock
 
   return (
     <Drawer open={open} onClose={onClose} ariaLabel={getPolicyLabel(policy)}>
@@ -91,6 +96,13 @@ const SpendingLimitDrawer = (props: SpendingLimitDrawerProps): ReactElement => {
 
       <DrawerBody>
         <div className="flex flex-col gap-6">
+          {allowlistBlock && (
+            <AllowlistBlockBanner
+              blocksAll={allowlistBlock.blocksAll}
+              tokens={joinNames(allowlistBlock.tokens.map(({ symbol }) => symbol))}
+              onOpenAllowlist={isPendingDrawer(props) ? undefined : props.onOpenAllowlist}
+            />
+          )}
           {state.kind !== 'active' && <PendingBanner title={state.bannerTitle} line2={state.bannerLine2} />}
           {state.kind === 'pending' && (
             <PendingSignatures safe={safe} signed={state.signed} required={state.required} />

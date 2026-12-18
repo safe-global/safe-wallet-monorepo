@@ -55,10 +55,11 @@ describe('DrawerHeader', () => {
     expect(onPrevious).not.toHaveBeenCalled()
   })
 
-  it('announces the position in the list', () => {
+  it('shows and announces the position in the list', () => {
     render(<DrawerHeader title="Transaction" navigation={{ onNext: jest.fn(), hasNext: true, position: '3 of 12' }} />)
 
     expect(screen.getByText('3 of 12')).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByText('3 of 12')).not.toHaveClass('sr-only')
   })
 
   it('renders back and extra actions in the button group', () => {
@@ -68,7 +69,7 @@ describe('DrawerHeader', () => {
       <DrawerHeader
         title="Spending limit"
         onBack={onBack}
-        actions={[{ label: 'Copy link', icon: <Copy />, onClick: onCopy }]}
+        actions={[{ label: 'Copy link', icon: <Copy />, onClick: onCopy, pressed: true }]}
       />,
     )
 
@@ -80,6 +81,36 @@ describe('DrawerHeader', () => {
     expect(group).toContainElement(screen.getByRole('button', { name: 'Back' }))
     expect(onBack).toHaveBeenCalledTimes(1)
     expect(onCopy).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Copy link' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  describe('long titles', () => {
+    const fakeWidths = (scrollWidth: number, clientWidth: number) => {
+      jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(scrollWidth)
+      jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth)
+    }
+
+    afterEach(() => jest.restoreAllMocks())
+
+    it('fades a title that does not fit and shows it in full on hover', () => {
+      fakeWidths(400, 200)
+      render(<DrawerHeader title="Quarterly operations and treasury rebalancing account" />)
+
+      const title = screen.getByText('Quarterly operations and treasury rebalancing account')
+
+      expect(title).toHaveAttribute('title', 'Quarterly operations and treasury rebalancing account')
+      expect(title.style.maskImage).toContain('linear-gradient')
+    })
+
+    it('leaves a title that fits as it is', () => {
+      fakeWidths(200, 200)
+      render(<DrawerHeader title="Allowlist" />)
+
+      const title = screen.getByText('Allowlist')
+
+      expect(title).not.toHaveAttribute('title')
+      expect(title.style.maskImage).toBe('')
+    })
   })
 
   it('names the drawer with its title as a heading', () => {

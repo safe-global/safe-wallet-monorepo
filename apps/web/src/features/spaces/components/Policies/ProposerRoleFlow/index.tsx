@@ -1,7 +1,8 @@
 import { useCallback, useContext, useState, type ReactElement } from 'react'
 import { TxModalContext } from '@/components/tx-flow'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { parseSafeScopeKey, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope'
+import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
+import { useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import TxLayoutBase from '@/components/tx-flow/common/TxLayoutBase'
 import ErrorMessage from '@/components/tx/ErrorMessage'
 import { getProposerErrorText } from '@/features/proposers/public/utils/proposerErrors'
@@ -35,8 +36,11 @@ const ProposerRoleFlowContent = (): ReactElement => {
       reset()
       setSafeAccount(value)
       const target = parseSafeScopeKey(value)
-      if (target) setScope(target.chainId, target.safeAddress)
-      else clearScope()
+      if (target) {
+        setScope(target.chainId, target.safeAddress)
+      } else {
+        clearScope()
+      }
     },
     [reset, setScope, clearScope],
   )
@@ -44,7 +48,9 @@ const ProposerRoleFlowContent = (): ReactElement => {
   const onSubmit = useCallback(
     async (values: ProposerRoleFormValues) => {
       const safeLabel = account && formatContactLabel(account.address, account.name)
-      if (await grantProposerRole(values, safeLabel)) setTxFlow(undefined)
+      if (await grantProposerRole(values, safeLabel)) {
+        setTxFlow(undefined)
+      }
     },
     [grantProposerRole, setTxFlow, account],
   )

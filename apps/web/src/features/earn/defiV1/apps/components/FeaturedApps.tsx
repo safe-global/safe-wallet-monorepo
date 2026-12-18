@@ -7,7 +7,9 @@ import { AppIcon } from './AppParts'
 const COPY = APPS_V1_COPY.featured
 
 export const FeaturedApps = ({ items, onSelect }: { items: Featured[]; onSelect: (row: AppRow) => void }) => {
-  if (items.length === 0) return null
+  if (items.length === 0) {
+    return null
+  }
   return (
     <section className="flex flex-col gap-3" data-testid="featured-apps">
       <Typography variant="h4">{COPY.title}</Typography>

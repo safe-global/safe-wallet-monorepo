@@ -1,6 +1,6 @@
 import { useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
 import { getExplorerLink } from '@safe-global/utils/utils/gateway'
 import { Linking } from 'react-native'

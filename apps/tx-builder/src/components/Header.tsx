@@ -65,7 +65,7 @@ const Header = () => {
         ) : (
           <StyledLink to={HOME_PATH} onClick={goBack}>
             {/* Go Back link */}
-            <FixedIcon type={'chevronLeft'} />
+            <FixedIcon type="chevronLeft" />
             <StyledLeftLinkLabel>{goBackLabel[previousUrl]}</StyledLeftLinkLabel>
           </StyledLink>
         )}
@@ -74,7 +74,7 @@ const Header = () => {
           <RigthLinkWrapper>
             <StyledLink to={TRANSACTION_LIBRARY_PATH}>
               <StyledRightLinkLabel>{`(${batches.length}) Your transaction library`}</StyledRightLinkLabel>
-              <FixedIcon type={'chevronRight'} />
+              <FixedIcon type="chevronRight" />
             </StyledLink>
           </RigthLinkWrapper>
         )}

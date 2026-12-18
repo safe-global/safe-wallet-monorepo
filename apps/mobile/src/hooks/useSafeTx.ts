@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { SafeTransaction } from '@safe-global/types-kit'
+import type { SafeTransaction } from '@safe-global/types-kit'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import extractTxInfo from '@/src/services/tx/extractTx'
 import { createExistingTx } from '@/src/services/tx/tx-sender'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useSafeSDK } from '@/src/hooks/coreSDK/safeCoreSDK'
 
 /**

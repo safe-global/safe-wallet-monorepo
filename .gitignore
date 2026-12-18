@@ -6,6 +6,7 @@
 
 # testing
 /coverage
+/apps/web/.storybook/COVERAGE.md
 /packages/utils/coverage
 /reports
 report.json

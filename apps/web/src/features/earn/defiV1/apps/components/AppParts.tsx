@@ -15,7 +15,9 @@ const BUILT_IN_ICONS: Record<BuiltIn, LucideIcon> = { treasury: Sprout, swap: Re
 const MAX_LOGOS = 4
 
 export const AppIcon = ({ row, size = 32 }: { row: AppRow; size?: number }) => {
-  if (!row.builtIn) return <SafeAppIconCard src={row.app?.iconUrl} alt="" width={size} height={size} />
+  if (!row.builtIn) {
+    return <SafeAppIconCard src={row.app?.iconUrl} alt="" width={size} height={size} />
+  }
   const Icon = BUILT_IN_ICONS[row.builtIn]
   return (
     <span
@@ -29,7 +31,9 @@ export const AppIcon = ({ row, size = 32 }: { row: AppRow; size?: number }) => {
 }
 
 export const AppBadge = ({ row }: { row: AppRow }) => {
-  if (row.builtIn) return <Badge variant="brand">{APPS_V1_COPY.builtIn.badge[row.builtIn]}</Badge>
+  if (row.builtIn) {
+    return <Badge variant="brand">{APPS_V1_COPY.builtIn.badge[row.builtIn]}</Badge>
+  }
   return row.badge === 'safe' ? <Badge variant="subtle">{APPS_V1_COPY.badges.safe}</Badge> : null
 }
 

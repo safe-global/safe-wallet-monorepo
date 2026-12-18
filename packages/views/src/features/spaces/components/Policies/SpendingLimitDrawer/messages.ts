@@ -61,3 +61,22 @@ const EXECUTED_LINE: Record<PendingPolicyOperation, string> = {
 
 export const outcomeLine = (outcome: PendingTxOutcome, operation: PendingPolicyOperation): string =>
   outcome === 'executed' ? EXECUTED_LINE[operation] : 'Close this panel to see the current policies.'
+
+export const BLOCKED_BANNER_TITLE = "This spending limit can't be used anymore"
+
+export const PARTIALLY_BLOCKED_BANNER_TITLE = 'Part of this spending limit is blocked'
+
+/** Takes the blocked tokens, joined for reading: `USDC and DAI`. */
+export const allowlistBlocksLine = (tokens: string): string =>
+  `The recipient allowlist on this Safe account blocks ${tokens}.`
+
+export const PARTIALLY_BLOCKED_LINE = 'Spenders can still use their limits for the other tokens.'
+
+export const VIEW_ALLOWLIST_LABEL = 'View allowlist'
+
+/** The status tooltip of a blocked spending limit; takes the joined tokens. */
+export const blockedStatusDetail = (tokens: string): string =>
+  `The recipient allowlist blocks every token of this spending limit: ${tokens}.`
+
+/** The status tooltip of a partially blocked spending limit; takes the joined tokens. */
+export const partiallyBlockedStatusDetail = (tokens: string): string => `The recipient allowlist blocks ${tokens}.`

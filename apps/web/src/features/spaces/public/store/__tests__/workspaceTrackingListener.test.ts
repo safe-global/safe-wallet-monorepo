@@ -51,6 +51,11 @@ describe('workspaceTrackingListener', () => {
       mutation('spacesCreateV1', { createSpaceDto: { name: 'A' } }, { uuid: spaceId }),
       [[{ ...SPACE_EVENTS.WORKSPACE_CREATED, label: spaceId }, { workspace_id: spaceId }]],
     ],
+    [
+      'spacesCreateSetupV1',
+      mutation('spacesCreateSetupV1', { createSpaceSetupDto: { name: 'A' } }, { spaceId, checkoutUrl: null }),
+      [[{ ...SPACE_EVENTS.WORKSPACE_CREATED, label: spaceId }, { workspace_id: spaceId }]],
+    ],
     ['spacesDeleteV1', mutation('spacesDeleteV1', { id: spaceId }), [[{ ...SPACE_EVENTS.DELETE_SPACE }]]],
     ['membersSelfRemoveV1', mutation('membersSelfRemoveV1', { spaceId }), [[{ ...SPACE_EVENTS.LEAVE_SPACE }]]],
     [
@@ -148,6 +153,46 @@ describe('workspaceTrackingListener', () => {
 
   it('does not track a failed request', () => {
     run(mutation('spacesDeleteV1', { id: spaceId }, undefined, 'rejected'))
+
+    expect(trackEvent).not.toHaveBeenCalled()
+  })
+
+  it('tracks a Workspace the setup created before its checkout failed', () => {
+    run(
+      mutation(
+        'spacesCreateSetupV1',
+        { createSpaceSetupDto: { name: 'A' } },
+        { status: 502, data: { message: 'Checkout did not start', spaceId } },
+        'rejected',
+      ),
+    )
+
+    expect(jest.mocked(trackEvent).mock.calls).toEqual([
+      [{ ...SPACE_EVENTS.WORKSPACE_CREATED, label: spaceId }, { workspace_id: spaceId }],
+    ])
+  })
+
+  it('does not track a setup rejected before it created a Workspace', () => {
+    run(
+      mutation(
+        'spacesCreateSetupV1',
+        { createSpaceSetupDto: { name: 'A' } },
+        { status: 403, data: { message: 'Elevation required' } },
+        'rejected',
+      ),
+    )
+
+    expect(trackEvent).not.toHaveBeenCalled()
+  })
+
+  it('does not track a replaced setup as a new Workspace', () => {
+    run(
+      mutation(
+        'spacesUpdateSetupV1',
+        { id: spaceId, createSpaceSetupDto: { name: 'A' } },
+        { spaceId, checkoutUrl: 'https://checkout' },
+      ),
+    )
 
     expect(trackEvent).not.toHaveBeenCalled()
   })

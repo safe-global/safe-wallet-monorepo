@@ -1,9 +1,9 @@
-import { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
-import { SafeInfo } from '@/src/types/address'
+import type { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
+import type { SafeInfo } from '@/src/types/address'
 import { trackEvent } from '@/src/services/analytics'
 import { EventType } from '@/src/services/analytics/types'
 import type { RootState } from '@/src/store'
-import { Strategy, ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
+import type { Strategy, ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
 
 export class SafeViewedStrategy implements Strategy<RootState> {
   execute(store: MiddlewareAPI<Dispatch, RootState>, action: ActionWithPayload, _prevState: RootState): void {

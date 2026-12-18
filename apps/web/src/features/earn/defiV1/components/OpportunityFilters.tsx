@@ -118,7 +118,9 @@ const FilterChip = ({ label, values, onDelete }: { label?: string; values: strin
 
 /** One chip per filter in use and a button clearing them all. */
 export const OpportunityFilterChips = ({ options, filters, onFilters, safes, onSafes }: Props) => {
-  if (activeFilterCount(filters) + safes.length === 0) return null
+  if (activeFilterCount(filters) + safes.length === 0) {
+    return null
+  }
   const labelOf = (key: ListKey, value: string) => options[key].find((option) => option.value === value)?.label ?? value
   const lists: ListKey[] = ['types', 'assets', 'chains']
   return (
