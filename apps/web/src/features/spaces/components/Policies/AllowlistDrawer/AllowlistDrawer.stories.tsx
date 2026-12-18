@@ -219,6 +219,8 @@ export const ReadyToApplySignaturesLoading: Story = { args: { policy: mockReadyT
 /** Nobody applied the request before its window closed. */
 export const ExpiredRequest: Story = { args: { policy: mockExpiredRequestAllowlist() } }
 
+export const ExpiredRequestLocked: Story = { args: { policy: mockExpiredRequestAllowlist(), isLocked: true } }
+
 export const ExpiredRequestChange: Story = { args: { policy: mockExpiredRequestAllowlist('update') } }
 
 /** The removal was not applied in time, so the rules in force stay, none of them marked as removed. */
