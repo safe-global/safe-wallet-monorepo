@@ -209,7 +209,7 @@ describe('Fees card with ERC-20 fee tokens', () => {
       expect(await screen.findByTestId('fee-payer-selector')).toHaveTextContent('Safe account')
       await waitFor(() => expect(gasFeeRow()).toHaveTextContent(/0\.00012 ETH/))
       expect(
-        await screen.findByLabelText(
+        await screen.findByText(
           "The other tokens that can pay fees couldn't be loaded. This Safe account pays them in ETH.",
         ),
       ).toBeInTheDocument()
@@ -256,7 +256,7 @@ describe('Fees card with ERC-20 fee tokens', () => {
     renderFlow(signedInUsdc, 'execute')
 
     expect(await screen.findByTestId('fee-payer-locked')).toHaveTextContent('Safe account')
-    expect(screen.getByLabelText("Set at signing and can't be changed.")).toBeInTheDocument()
+    expect(screen.getByText("Set at signing and can't be changed.")).toBeInTheDocument()
     expect(gasFeeRow()).toHaveTextContent(/0\.117\d* USDC/)
     expect(gasFeeRow()).toHaveTextContent(/\$\s?0\.12/)
     expect(quoteRequests).toEqual([])
