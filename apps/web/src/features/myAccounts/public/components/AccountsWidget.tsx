@@ -50,7 +50,7 @@ const AccountsWidget = ({
       <SafeWidget title="Accounts" testId="space-dashboard-accounts-widget">
         <SafeWidget.EmptyState
           className="max-w-[229px] mx-auto"
-          icon={<WalletCards className="size-6 text-green-500" />}
+          icon={<WalletCards className="size-6 text-badge-dot-success" />}
           text="No accounts yet"
           subtitle="Add your Safe accounts to view balances and manage transactions."
           action={emptyStateAction}

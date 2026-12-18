@@ -52,7 +52,7 @@ const SafeProWorkspacesBanner = ({
               className={cn('shrink-0', css.learnMore)}
             >
               Learn more
-              <ArrowUpRight data-icon="inline-end" className={cn('text-green-400', css.arrow)} />
+              <ArrowUpRight data-icon="inline-end" className={cn('text-icon-brand', css.arrow)} />
             </Button>
           </div>
         </div>

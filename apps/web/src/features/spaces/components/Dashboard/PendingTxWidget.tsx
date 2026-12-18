@@ -62,7 +62,10 @@ const PendingTxWidget = ({
   if (isEmpty) {
     return (
       <SafeWidget title="Pending" testId="space-dashboard-pending-widget">
-        <SafeWidget.EmptyState icon={<Users className="size-6 text-green-500" />} text="No pending transactions" />
+        <SafeWidget.EmptyState
+          icon={<Users className="size-6 text-badge-dot-success" />}
+          text="No pending transactions"
+        />
       </SafeWidget>
     )
   }

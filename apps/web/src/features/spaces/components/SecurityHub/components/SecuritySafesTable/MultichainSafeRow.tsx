@@ -230,7 +230,7 @@ const MultichainSafeRow = ({
                       tabIndex={0}
                       className="inline-flex shrink-0 items-center"
                     >
-                      <TriangleAlert className="h-[18px] w-[18px] text-amber-500" />
+                      <TriangleAlert className="h-[18px] w-[18px] text-warning-accent" />
                     </TooltipTrigger>
                     <TooltipContent>Signer setup differs across networks</TooltipContent>
                   </Tooltip>

@@ -162,13 +162,13 @@ const SetupWidget = ({ onDismiss, horizontal, loading }: SetupWidgetProps): Reac
                       <div
                         className={cn(
                           'flex size-9 shrink-0 items-center justify-center rounded-full',
-                          isCompleted ? 'bg-green-200' : 'bg-green-100',
+                          isCompleted ? 'bg-success-muted' : 'bg-success-subtle',
                         )}
                       >
                         {isCompleted ? (
-                          <Check className="size-5 text-green-600" />
+                          <Check className="size-5 text-accent-success" />
                         ) : (
-                          <Icon className="size-5 text-green-500" />
+                          <Icon className="size-5 text-badge-dot-success" />
                         )}
                       </div>
                       <Typography

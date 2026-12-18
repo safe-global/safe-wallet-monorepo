@@ -42,7 +42,7 @@ const CopyButton = ({
       {children ?? (
         <Button variant="ghost" size="icon-xs" aria-label={initialToolTipText} className={className}>
           {isCopied ? (
-            <Check data-testid="copy-btn-check" className="size-4 text-green-600" />
+            <Check data-testid="copy-btn-check" className="size-4 text-accent-success" />
           ) : (
             <CopyIcon data-testid="copy-btn-icon" className="size-4 text-[var(--color-border-main)]" />
           )}
