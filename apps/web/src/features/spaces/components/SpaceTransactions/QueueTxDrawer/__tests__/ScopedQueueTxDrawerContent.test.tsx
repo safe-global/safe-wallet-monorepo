@@ -84,7 +84,7 @@ jest.mock('../hooks/useDrawerSimulation', () => ({
 jest.mock('../hooks/usePolicyGuardTransaction', () => ({
   usePolicyGuardTransaction: () => mockPolicy.transaction,
 }))
-jest.mock('../../../../public/components/PolicyGuardRules', () => ({
+jest.mock('../../../Policies/PolicyGuardRules', () => ({
   __esModule: true,
   default: ({ transaction }: { transaction: MetaTransactionData }) => (
     <span>Rules of the call to {transaction.to}</span>
