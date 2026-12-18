@@ -5,6 +5,7 @@ import {
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
 import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
@@ -13,6 +14,7 @@ import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
+import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
@@ -22,6 +24,8 @@ export type AllowlistDetailsProps = {
   justActivated?: boolean
   /** Set once the guard's delay is over: opens the apply flow. */
   onApply?: () => void
+  /** What CGW stored for the requested change, so the review of its cancel can list the rules of its root. */
+  requestedConfigurations?: PolicyConfiguration[]
   /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
   isLocked?: boolean
 }
@@ -33,6 +37,7 @@ const AllowlistDetails = ({
   onClose,
   justActivated,
   onApply,
+  requestedConfigurations,
   isLocked,
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
@@ -61,6 +66,8 @@ const AllowlistDetails = ({
           )
       : undefined
 
+  const onCancel = useOpenCancelAllowlist(policy, requestedConfigurations, onClose)
+
   return (
     <AllowlistDrawer
       open={!txFlow}
@@ -71,6 +78,7 @@ const AllowlistDetails = ({
       isChangeInProgress={isChangeInProgress}
       isLocked={isLocked}
       onApply={onApply}
+      onCancel={onCancel}
       onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} />)}
       onRemove={onRemove}
       onDiscard={onDiscard}
