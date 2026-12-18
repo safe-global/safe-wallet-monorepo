@@ -45,9 +45,7 @@ mcp__figma-remote-mcp__get_screenshot(fileKey, nodeId)
 
 ### 3. Compare & Document
 
-**First, check the Figma comments for a changelog**: comments on the component page that document changes (e.g., "removed shadow and border", "updated spacing", "changed variant names") are intentional design changes. Sync those first.
-
-Then compare:
+Compare:
 
 | Check    | What to Compare                                                 |
 | -------- | --------------------------------------------------------------- |
