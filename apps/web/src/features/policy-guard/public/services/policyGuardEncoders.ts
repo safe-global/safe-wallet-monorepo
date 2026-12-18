@@ -211,10 +211,14 @@ const isSafeSetupCall = (safeAddress: string, call: MetaTransactionData): boolea
   sameAddress(call.to, safeAddress) &&
   describeSetupCall(call)?.target === 'safe'
 
+const isGuardConfigurationCall = (chainId: string, call: MetaTransactionData): boolean =>
+  isPolicyGuardCall(chainId, call) && describeSetupCall(call)?.target === 'guard'
+
 /** Whether every call configures a known guard or sets a guard or fallback handler on the Safe, and sends no value. */
 export const isPolicySetupOnly = (chainId: string, safeAddress: string, calls: MetaTransactionData[]): boolean =>
   calls.every(
-    (call) => BigInt(call.value) === 0n && (isPolicyGuardCall(chainId, call) || isSafeSetupCall(safeAddress, call)),
+    (call) =>
+      BigInt(call.value) === 0n && (isGuardConfigurationCall(chainId, call) || isSafeSetupCall(safeAddress, call)),
   )
 
 const getGuardRoots = (
