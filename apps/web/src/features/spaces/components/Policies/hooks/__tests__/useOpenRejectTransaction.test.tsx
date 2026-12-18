@@ -1,6 +1,12 @@
 import type { ReactElement, ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
-import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
+import { http, HttpResponse } from 'msw'
+import type { QueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { GATEWAY_URL } from '@/config/gateway'
+import { addressExBuilder, safeInfoBuilder } from '@/tests/builders/safe'
+import { executionInfoBuilder, safeTxSummaryBuilder, txInfoBuilder } from '@/tests/builders/safeTx'
+import { server } from '@/tests/server'
+import { fakerChecksummedAddress, render, renderHook, screen, waitFor } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
 import { ReplaceTxFlow } from '@/components/tx-flow/flows/ReplaceTxFlow'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
@@ -24,6 +30,38 @@ const queuedTransaction = (): Required<RejectableTransaction> => ({
   safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
   proposer: fakerChecksummedAddress(),
 })
+
+const queueWithRejectionAt = (nonce: number): QueuedItemPage => ({
+  results: [
+    {
+      type: 'TRANSACTION',
+      conflictType: 'None',
+      transaction: safeTxSummaryBuilder()
+        .with({
+          txInfo: txInfoBuilder().with({ isCancellation: true }).build(),
+          executionInfo: executionInfoBuilder().with({ nonce }).build(),
+        })
+        .build(),
+    },
+  ],
+})
+
+const serveQueueOf = ({ chainId, address }: ReturnType<typeof safe>, queue: QueuedItemPage) =>
+  server.use(
+    http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress`, () =>
+      HttpResponse.json(
+        safeInfoBuilder()
+          .with({ chainId, address: { value: address }, implementation: addressExBuilder().build() })
+          .build(),
+      ),
+    ),
+    http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/nonces`, () =>
+      HttpResponse.json({ currentNonce: 0, recommendedNonce: 0 }),
+    ),
+    http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`, ({ params }) =>
+      HttpResponse.json(params.chainId === chainId && params.safeAddress === address ? queue : { results: [] }),
+    ),
+  )
 
 type OpenedFlow = ReactElement<{ initial: unknown; children: ReactElement }>
 
@@ -53,6 +91,19 @@ describe('useOpenRejectTransaction', () => {
       safeTxHash: transaction.safeTxHash,
       proposer: transaction.proposer,
     })
+  })
+
+  it('should render the reject flow with the queue of the Safe that queued the transaction', async () => {
+    const policySafe = safe()
+    const transaction = queuedTransaction()
+    serveQueueOf(policySafe, queueWithRejectionAt(transaction.nonce))
+    const { result } = renderHook(() => useOpenRejectTransaction(policySafe, transaction), { wrapper })
+    result.current?.()
+
+    render(setTxFlow.mock.calls[0][0])
+
+    const rejectOnChain = await screen.findByRole('button', { name: /Reject transaction/ })
+    await waitFor(() => expect(rejectOnChain).toBeDisabled())
   })
 
   it('should open the reject flow of a transaction at nonce 0', () => {
