@@ -2,6 +2,10 @@ import { faker } from '@faker-js/faker'
 import { TxModalProvider } from '@/components/tx-flow'
 import useWallet from '@/hooks/wallets/useWallet'
 import { http, HttpResponse } from 'msw'
+import type {
+  PendingDelayedGuardPoliciesDto,
+  PendingGuardPoliciesCancellationDto,
+} from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
 import {
@@ -99,6 +103,26 @@ const recordPreviews = () => {
   return previews
 }
 
+const queuedCancelOf = (
+  { guardAddress }: AllowlistWorkspace,
+  { safe, root }: PendingDelayedGuardPoliciesDto,
+  nonce: number,
+): PendingGuardPoliciesCancellationDto => ({
+  kind: 'guard-policies-cancellation',
+  status: 'in-signing',
+  safe,
+  guard: guardAddress,
+  root,
+  transaction: {
+    safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+    nonce,
+    confirmations: 1,
+    confirmationsRequired: 2,
+    proposedAt: nowSeconds() - TEN_MINUTES,
+    proposer: null,
+  },
+})
+
 const removalOf = (workspace: AllowlistWorkspace) => [
   {
     target: workspace.safe.address.value,
@@ -182,7 +206,7 @@ describe('Policies page with delayed allowlist requests', () => {
     await waitFor(() => expect(screen.queryByText('Your allowlist is ready to apply')).not.toBeInTheDocument())
   })
 
-  it('reports a request that was never applied in time as expired, offering only to discard it', async () => {
+  it('should, when a first setup was never applied in time, report it as expired and offer only to discard it', async () => {
     serveAllowlistWorkspace(workspace, {
       pending: [
         delayedGuardRequest(workspace, {
@@ -362,7 +386,7 @@ describe('Policies page with delayed allowlist requests', () => {
     expect(within(drawer).queryByText('Removed')).not.toBeInTheDocument()
   })
 
-  it('should, when an expired edit is discarded, delete its stored request and show the allowlist as active again', async () => {
+  it('should, when an expired edit with no apply left in the queue is discarded, delete its stored request and show the allowlist as active again', async () => {
     const expired = delayedGuardRequest(workspace, {
       status: 'expired',
       readyAt: nowSeconds() - 8 * DAY,
@@ -374,6 +398,9 @@ describe('Policies page with delayed allowlist requests', () => {
     })
     const deletedRoots: string[] = []
     server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`, () =>
+        HttpResponse.json({ results: [] }),
+      ),
       http.delete(
         `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests/:root`,
         ({ params }) => {
@@ -390,7 +417,9 @@ describe('Policies page with delayed allowlist requests', () => {
     const view = renderPage(workspace)
 
     const drawer = await openRowWithStatus(view, 'Edit', 'Expired')
-    await view.user.click(within(drawer).getByRole('button', { name: 'Discard' }))
+    const discard = within(drawer).getByRole('button', { name: 'Discard' })
+    await waitFor(() => expect(discard).toBeEnabled())
+    await view.user.click(discard)
 
     await waitFor(() => expect(screen.getByTestId('policy-cell-status')).toHaveTextContent('Active'))
     expect(deletedRoots).toEqual([expired.root])
@@ -508,7 +537,7 @@ describe('Policies page with delayed allowlist requests', () => {
       )
     })
 
-    it('should, when the change expired, offer no cancel', async () => {
+    it('should, when the change expired, offer no cancel but a discard', async () => {
       serveAllowlistWorkspace(workspace, {
         active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
         pending: [
@@ -523,8 +552,57 @@ describe('Policies page with delayed allowlist requests', () => {
 
       const drawer = await openRowWithStatus(view, 'Edit', 'Expired')
 
-      expect(within(drawer).getByRole('button', { name: 'Discard' })).toBeInTheDocument()
       expect(within(drawer).queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
+      expect(within(drawer).getByRole('button', { name: 'Discard' })).toBeInTheDocument()
     })
+  })
+})
+
+describe('Policies page with the cancel of an allowlist edit in the queue', () => {
+  let workspace: AllowlistWorkspace
+
+  beforeEach(() => {
+    workspace = buildAllowlistWorkspace()
+    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    serveAllowlistRpc(workspace)
+  })
+
+  const serveEditReadyToApplyWithQueuedCancel = (cancelNonce: number) => {
+    const edit = delayedGuardRequest(workspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY })
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+      pending: [edit, queuedCancelOf(workspace, edit, cancelNonce)],
+    })
+    recordPreviews()
+  }
+
+  const openApplyOfEdit = async (view: ReturnType<typeof renderPage>) => {
+    const drawer = await openRowWithStatus(view, 'Edit', 'Ready to apply')
+    const review = await within(drawer).findByRole('button', { name: 'Review transaction' })
+    await waitFor(() => expect(review).toBeEnabled())
+    await view.user.click(review)
+  }
+
+  it('should, when a signer starts the apply of the edit, say in the review that only one of the apply and the cancel can be executed', async () => {
+    serveEditReadyToApplyWithQueuedCancel(workspace.safe.nonce + 2)
+    const view = renderPage(workspace)
+
+    await openApplyOfEdit(view)
+
+    expect(await screen.findByTestId('apply-allowlist-summary', {}, { timeout: 5_000 })).toHaveTextContent(
+      'Only one of the apply and the cancel can be executed.',
+    )
+  })
+
+  it('should, when a signer starts the apply of the edit, fix the nonce of the apply at the nonce of the cancel', async () => {
+    const cancelNonce = workspace.safe.nonce + 2
+    serveEditReadyToApplyWithQueuedCancel(cancelNonce)
+    const view = renderPage(workspace)
+
+    await openApplyOfEdit(view)
+
+    const nonce = await screen.findByTestId('nonce-fld', {}, { timeout: 5_000 })
+    expect(nonce).toHaveTextContent(String(cancelNonce))
+    expect(within(nonce).queryByRole('combobox')).not.toBeInTheDocument()
   })
 })

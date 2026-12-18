@@ -159,7 +159,9 @@ export class RecipientAllowlistPage {
     return this.tokenIsland(symbol).getByTestId('allowlist-recipient')
   }
 
+  /** Not Escape: the pointer rests where the row was clicked, and a tooltip it opens there takes the first Escape */
   async closePanel(): Promise<void> {
-    await this.page.keyboard.press('Escape')
+    await this.panel.getByRole('button', { name: 'Close', exact: true }).click()
+    await this.panel.waitFor({ state: 'hidden' })
   }
 }
