@@ -48,6 +48,7 @@ const ALLOWLIST_STATE_ORDER: Record<AllowlistState, number> = {
   'removal-apply-ready-to-execute': 0,
   'guard-removal-pending': 0,
   'guard-removal-ready-to-execute': 0,
+  'partly-enforced': 0,
   'edit-in-delay': 1,
   'removal-in-delay': 1,
   processing: 1,

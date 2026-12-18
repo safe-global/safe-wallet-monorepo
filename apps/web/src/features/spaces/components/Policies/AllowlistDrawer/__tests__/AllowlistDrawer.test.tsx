@@ -17,6 +17,7 @@ import {
   mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
+  mockPartlyEnabledAllowlist,
   mockReadyToApplyAllowlist,
   mockPendingAllowlist,
   mockPendingAllowlistEdit,
@@ -209,6 +210,7 @@ describe('AllowlistDrawer', () => {
     ['expired request', mockExpiredRequestAllowlist()],
     ['awaiting guard removal', mockAllowlistAwaitingGuardRemoval()],
     ['unenforced', mockUnenforcedAllowlist()],
+    ['partly enabled', mockPartlyEnabledAllowlist('module')],
     ['pending', mockPendingAllowlist()],
   ])('should offer no Edit, when the allowlist is %s', (_, policy) => {
     setup(policy)
@@ -946,6 +948,72 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByText('Enforced by')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+  })
+
+  it('should, when only the module guard slot is empty, say the allowlist is not fully applied, read partly enforced and let a signer remove it', async () => {
+    const onRemove = jest.fn()
+    const { user } = renderWithUserEvent(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockPartlyEnabledAllowlist('module')}
+        viewer={MOCK_VIEWERS.signer}
+        onEdit={mockEdit}
+        onRemove={onRemove}
+      />,
+    )
+
+    expect(screen.getByText('Safe policy guard only partly enabled')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it.",
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partly enforced')
+    expect(screen.getByText('To fix this, remove the allowlist and set it up again.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+    expect(onRemove).toHaveBeenCalledTimes(1)
+  })
+
+  it('should, when only the module guard slot is empty and no removal flow is passed in, disable Remove', () => {
+    render(<AllowlistDrawer {...SHARED} policy={mockPartlyEnabledAllowlist('module')} viewer={MOCK_VIEWERS.signer} />)
+
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+  })
+
+  it('should, when only the module guard slot is empty and the plan of the Workspace does not include policies, disable Remove and ask a signer for the upgrade', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockPartlyEnabledAllowlist('module')}
+        viewer={MOCK_VIEWERS.signer}
+        onRemove={jest.fn()}
+        isLocked
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.getByText('Upgrade to Business to edit or remove the recipient allowlist.')).toBeInTheDocument()
+    expect(screen.queryByText('To fix this, remove the allowlist and set it up again.')).not.toBeInTheDocument()
+  })
+
+  it('should, when only the module guard slot is empty, the plan of the Workspace does not include policies and the wallet is neither a signer nor a proposer, keep saying that only signers and proposers can remove it', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockPartlyEnabledAllowlist('module')}
+        viewer={MOCK_VIEWERS.nonSigner}
+        onRemove={jest.fn()}
+        isLocked
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(
+      screen.getByText('Only signers and proposers of this Safe account can remove this allowlist.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Upgrade to Business to edit or remove the recipient allowlist.')).not.toBeInTheDocument()
   })
 
   it('confirms a just activated allowlist with a green banner naming the Safe and counting the recipients', () => {

@@ -9,6 +9,7 @@ import {
   mockReadyToApplyAllowlist,
   mockFailedAllowlist,
   mockFullySignedPendingAllowlist,
+  mockPartlyEnabledAllowlist,
   mockPendingAllowlist,
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
@@ -125,6 +126,86 @@ describe('resolveAllowlistDrawerState', () => {
       action: 'none',
       bannerTitle: 'Safe policy guard removed',
       bannerLine2: 'Allowlist not applied as the guard is removed.',
+    })
+  })
+
+  it.each([
+    ['a signer', MOCK_VIEWERS.signer],
+    ['a proposer', MOCK_VIEWERS.proposer],
+  ])(
+    'should, when only the module guard slot is empty, say the allowlist is not fully applied and let %s remove it',
+    (_, viewer) => {
+      expect(resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('module'), viewer, 'Treasury')).toEqual({
+        kind: 'unenforced',
+        action: 'remove',
+        disabled: false,
+        helper: 'To fix this, remove the allowlist and set it up again.',
+        bannerTitle: 'Safe policy guard only partly enabled',
+        bannerLine2:
+          "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it.",
+      })
+    },
+  )
+
+  it('should, when only the module guard slot is empty and no wallet is connected, ask to connect one to remove the allowlist', () => {
+    expect(
+      resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('module'), MOCK_VIEWERS.disconnected, 'Treasury'),
+    ).toMatchObject({
+      kind: 'unenforced',
+      action: 'connect',
+      disabled: false,
+      helper: 'Connect a signer or proposer wallet to remove this allowlist.',
+    })
+  })
+
+  it('should, when only the module guard slot is empty and the wallet is neither a signer nor a proposer, disable Remove and say why', () => {
+    expect(
+      resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('module'), MOCK_VIEWERS.nonSigner, 'Treasury'),
+    ).toMatchObject({
+      action: 'remove',
+      disabled: true,
+      helper: 'Only signers and proposers of this Safe account can remove this allowlist.',
+    })
+  })
+
+  it('should, when only the module guard slot is empty and it is not known yet whether the wallet is a proposer, disable Remove without a reason', () => {
+    const viewer = { ...MOCK_VIEWERS.nonSigner, isProposer: undefined }
+
+    expect(resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('module'), viewer, 'Treasury')).toMatchObject({
+      action: 'remove',
+      disabled: true,
+      helper: undefined,
+    })
+  })
+
+  it('should, when only the module guard slot is empty and the row of a change stands beside it, hold the removal until that change is done', () => {
+    const state = resolveAllowlistDrawerState(
+      mockPartlyEnabledAllowlist('module'),
+      MOCK_VIEWERS.signer,
+      'Treasury',
+      undefined,
+      Date.now(),
+      '1 minute',
+      undefined,
+      true,
+    )
+
+    expect(state).toMatchObject({
+      action: 'remove',
+      disabled: true,
+      helper: "A change to this allowlist is in progress. Wait until it's done to make another.",
+    })
+  })
+
+  it('should, when only the transaction guard slot is empty, say the allowlist is not applied and offer no action', () => {
+    expect(
+      resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('transaction'), MOCK_VIEWERS.signer, 'Treasury'),
+    ).toEqual({
+      kind: 'unenforced',
+      action: 'none',
+      bannerTitle: 'Safe policy guard only partly enabled',
+      bannerLine2:
+        "Allowlist not applied: the Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip it.",
     })
   })
 

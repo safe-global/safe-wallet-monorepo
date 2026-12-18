@@ -37,6 +37,11 @@ import {
   REMOVE_GUARD_NOT_A_SIGNER_HELPER,
   UNENFORCED_BANNER_LINE,
   UNENFORCED_BANNER_TITLE,
+  PARTLY_ENABLED_BANNER_TITLE,
+  partlyEnabledBannerLine,
+  PARTLY_ENABLED_REMOVE_HELPER,
+  REMOVE_CONNECT_HELPER,
+  NOT_A_SIGNER_REMOVE_HELPER,
   lowerNonceLine,
   outcomeLine,
   type AllowlistTxOutcome,
@@ -79,11 +84,20 @@ export type RemoveGuardDrawerState = {
   bannerLine2: string
 }
 
-/** The guard is not in both slots. No flow can put it back yet, so there is nothing to offer. */
-// TODO(WA-3964): add a partly enforced state, with its own copy and a "Turn on guard" action.
+/** The guard is in no slot, or only in the module slot. No flow can put it back, so there is nothing to offer. */
 export type UnenforcedAllowlistDrawerState = {
   kind: 'unenforced'
   action: 'none'
+  bannerTitle: string
+  bannerLine2: string
+}
+
+/** The guard holds only the transaction slot, where it rejects setting the module slot: removal is the way out. */
+export type PartlyEnabledAllowlistDrawerState = {
+  kind: 'unenforced'
+  action: 'remove' | 'connect'
+  disabled: boolean
+  helper?: string
   bannerTitle: string
   bannerLine2: string
 }
@@ -106,6 +120,7 @@ export type AllowlistDrawerState =
   | ExpiredRequestDrawerState
   | RemoveGuardDrawerState
   | UnenforcedAllowlistDrawerState
+  | PartlyEnabledAllowlistDrawerState
 
 export type ActiveAllowlistPolicy = AllowlistPolicy & { status: 'active' }
 
@@ -139,6 +154,45 @@ const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
   action: 'none',
   bannerTitle: UNENFORCED_BANNER_TITLE,
   bannerLine2: UNENFORCED_BANNER_LINE,
+}
+
+const resolveModuleSlotMissing = (viewer: Viewer, isChangeInProgress: boolean): PartlyEnabledAllowlistDrawerState => {
+  const base = {
+    kind: 'unenforced',
+    bannerTitle: PARTLY_ENABLED_BANNER_TITLE,
+    bannerLine2: partlyEnabledBannerLine('module'),
+  } as const
+
+  if (isChangeInProgress) {
+    return { ...base, action: 'remove', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
+  }
+  if (!viewer.address) {
+    return { ...base, action: 'connect', disabled: false, helper: REMOVE_CONNECT_HELPER }
+  }
+  if (!viewer.isSigner && !viewer.isProposer) {
+    return { ...base, action: 'remove', disabled: true, helper: reasonOnceKnown(viewer, NOT_A_SIGNER_REMOVE_HELPER) }
+  }
+
+  return { ...base, action: 'remove', disabled: false, helper: PARTLY_ENABLED_REMOVE_HELPER }
+}
+
+const resolveUnenforced = (
+  missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
+  viewer: Viewer,
+  isChangeInProgress: boolean,
+): UnenforcedAllowlistDrawerState | PartlyEnabledAllowlistDrawerState => {
+  if (missingGuardSlot === 'module') {
+    return resolveModuleSlotMissing(viewer, isChangeInProgress)
+  }
+
+  return missingGuardSlot
+    ? {
+        kind: 'unenforced',
+        action: 'none',
+        bannerTitle: PARTLY_ENABLED_BANNER_TITLE,
+        bannerLine2: partlyEnabledBannerLine(missingGuardSlot),
+      }
+    : UNENFORCED_STATE
 }
 
 const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
@@ -304,5 +358,7 @@ export const resolveAllowlistDrawerState = (
     return resolveScheduled(policy.scheduledChange, viewer, nowMs)
   }
 
-  return policy.enabled ? resolveActive(viewer, isChangeInProgress) : UNENFORCED_STATE
+  return policy.enabled
+    ? resolveActive(viewer, isChangeInProgress)
+    : resolveUnenforced(policy.missingGuardSlot, viewer, isChangeInProgress)
 }

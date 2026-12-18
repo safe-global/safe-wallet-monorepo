@@ -3,9 +3,8 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { MIN_POLICY_GUARD_SAFE_VERSION } from '@safe-global/utils/features/policy-guard/constants'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
+import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
 import ShortAddress from './ShortAddress'
-
-export type GuardSlotName = 'transaction' | 'module'
 
 /** The policy guard states, plus what a read adds: still reading, failed, or a Safe CGW doesn't know yet. */
 export type GuardStatus =
@@ -26,6 +25,8 @@ export type GuardStatusBannerProps = {
   /** The app's identity row for a guard address; its name and a short address without it. */
   renderAddress?: (address: string, name: string) => ReactNode
   onRetry?: () => void
+  /** Removes the Safe's allowlist, the way out when only the module guard slot is empty. */
+  removeAllowlistAction?: ReactNode
 }
 
 const BANNER_TONES = { info: 'info', success: 'success', warning: 'warning', destructive: 'error' } as const
@@ -82,6 +83,7 @@ const GuardStatusBanner = ({
   settingsLink,
   renderAddress,
   onRetry,
+  removeAllowlistAction,
 }: GuardStatusBannerProps): ReactElement | null => {
   switch (guard.status) {
     case 'loading':
@@ -106,19 +108,19 @@ const GuardStatusBanner = ({
       )
 
     case 'partial':
-      return (
+      return guard.missingSlot === 'module' ? (
+        <Banner
+          variant="destructive"
+          title="The Safe policy guard is only partly enabled"
+          action={removeAllowlistAction}
+        >
+          It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions sent
+          through modules skip your policies. To fix this, remove the allowlist and set it up again.
+        </Banner>
+      ) : (
         <Banner variant="warning" title="The Safe policy guard is only partly enabled">
-          {guard.missingSlot === 'module' ? (
-            <div>
-              It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions
-              sent through modules skip your policies. You can set the module guard later in this flow.
-            </div>
-          ) : (
-            <div>
-              It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so
-              transactions signed by the owners skip your policies. This setup sets the transaction guard.
-            </div>
-          )}
+          It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so transactions
+          signed by the owners skip your policies. This setup sets the transaction guard.
         </Banner>
       )
 

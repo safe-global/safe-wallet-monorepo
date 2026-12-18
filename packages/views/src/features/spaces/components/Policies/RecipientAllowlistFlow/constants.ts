@@ -127,6 +127,7 @@ export const SAVE_CONFIGURATION_ERROR =
 export const RETRY_LABEL = 'Retry'
 
 export const REMOVE_REVIEW_STEP_TITLE = 'Remove allowlist'
+export const REMOVE_ALLOWLIST_LABEL = 'Remove allowlist'
 export const REMOVE_SUMMARY_TITLE = 'Request to remove the allowlist.'
 export const removeSummaryDescription = (changeDelay: string): string =>
   `After ${changeDelay}, a second transaction needs to be executed to delete its rules, and a third to take the guard off. Until the second one is executed, the allowlist stays active.`

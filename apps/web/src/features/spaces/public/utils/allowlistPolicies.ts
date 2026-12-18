@@ -90,6 +90,11 @@ export const mockCgwUncoveredAllowlist = (): AllowlistPolicy & { status: 'active
 export const mockUnenforcedAllowlist = (): AllowlistPolicy & { status: 'active' } =>
   asActivePolicy(mockAllowlistPolicy({ id: '0xallowlist-unenforced', enabled: false }))
 
+export const mockPartlyEnabledAllowlist = (
+  missingGuardSlot: NonNullable<AllowlistPolicy['missingGuardSlot']>,
+): AllowlistPolicy & { status: 'active' } =>
+  asActivePolicy(mockAllowlistPolicy({ id: '0xallowlist-partly-enabled', enabled: false, missingGuardSlot }))
+
 /** Queued and short of its threshold. */
 export const mockPendingAllowlist = (overrides: Partial<QueuedAllowlistPolicy> = {}): QueuedAllowlistPolicy => ({
   ...mockAllowlistPolicy({ id: '0xallowlist-pending', safe: MOCK_SAFES.payroll }),

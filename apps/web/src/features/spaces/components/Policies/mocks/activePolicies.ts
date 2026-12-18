@@ -111,7 +111,7 @@ export const mockGuardExitDto = (overrides: Partial<ActivePolicyDto> = {}): Acti
   ...overrides,
 })
 
-/** The allowlist is active, but spending limits are not covered. */
+/** The module slot is empty, so the allowlist reads "Partly enforced" and spending limits are not covered. */
 export const TRANSACTION_GUARD_ONLY: GuardSlotsDto = { transactionGuard: POLICY_CONTRACTS }
 
 /** The transaction slot is empty, so the allowlist reads "Not enforced" despite the module slot. */

@@ -68,13 +68,40 @@ describe('GuardStatusBanner', () => {
     expect(list).not.toHaveTextContent('Unknown policy 1')
   })
 
-  it('warns that modules skip the policies and the module guard can be set later', () => {
+  it('should, when only the module guard slot is empty, say in red that modules skip the policies and to remove the allowlist and set it up again', () => {
     renderBanner({ status: 'partial', missingSlot: 'module' })
 
-    expect(screen.getByTestId('guard-status-warning')).toBeInTheDocument()
-    expect(screen.getByText(/transactions sent through modules skip your policies/)).toBeInTheDocument()
-    expect(screen.getByText(/You can set the module guard later in this flow/)).toBeInTheDocument()
+    const banner = screen.getByTestId('guard-status-destructive')
+    expect(banner).toHaveTextContent('The Safe policy guard is only partly enabled')
+    expect(banner).toHaveTextContent('transactions sent through modules skip your policies')
+    expect(banner).toHaveTextContent('To fix this, remove the allowlist and set it up again.')
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('should, when only the module guard slot is empty, offer the action that removes the allowlist', () => {
+    render(
+      <GuardStatusBanner
+        guard={{ status: 'partial', missingSlot: 'module' }}
+        safeName="Treasury"
+        removeAllowlistAction={<button type="button">Remove allowlist</button>}
+      />,
+    )
+
+    expect(screen.getByTestId('guard-status-destructive')).toContainElement(
+      screen.getByRole('button', { name: 'Remove allowlist' }),
+    )
+  })
+
+  it('should, when only the transaction guard slot is empty, not offer to remove the allowlist', () => {
+    render(
+      <GuardStatusBanner
+        guard={{ status: 'partial', missingSlot: 'transaction' }}
+        safeName="Treasury"
+        removeAllowlistAction={<button type="button">Remove allowlist</button>}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Remove allowlist' })).not.toBeInTheDocument()
   })
 
   it('warns that owner transactions skip the policies and this setup sets the transaction guard', () => {

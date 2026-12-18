@@ -19,10 +19,17 @@ import {
   NESTED_SAFES_NOT_SUPPORTED_TEXT,
   OPEN_APPROVALS_TITLE,
   RECIPIENTS_SEARCH_PLACEHOLDER,
+  REMOVE_ALLOWLIST_LABEL,
   REVOKE_APPROVALS_LABEL,
   TOKENS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { mockActiveAllowlist, mockPendingAllowlist } from '../../../../../public/utils/allowlistPolicies'
+import {
+  mockActiveAllowlist,
+  mockPartlyEnabledAllowlist,
+  mockPendingAllowlist,
+} from '../../../../../public/utils/allowlistPolicies'
+import RemoveAllowlistFlow from '../../../RemoveAllowlistFlow'
+import { toAllowlistRules } from '../../utils/allowlistEdit'
 import { useSpacePolicies } from '../../../hooks/useSpacePolicies'
 import type { GuardStatus } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -293,6 +300,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     { status: 'unknown', foreignGuards: [{ slot: 'transaction', address: SAFE_B }] },
     { status: 'unsupported' },
     { status: 'not-activated' },
+    { status: 'partial', missingSlot: 'module' },
   ])('keeps Next disabled and hides the form, with guard state %o', (status) => {
     accounts([option(SAFE_A)])
     guard(status)
@@ -302,37 +310,35 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.queryByTestId('allowlist-token-card')).not.toBeInTheDocument()
   })
 
-  it.each<GuardStatus>([
-    { status: 'none' },
-    { status: 'known' },
-    { status: 'partial', missingSlot: 'module' },
-    { status: 'partial', missingSlot: 'transaction' },
-  ])('enables Next once a token and a recipient are selected, with guard state %o', (status) => {
-    accounts([option(SAFE_A)])
-    guard(status)
-    const { onNext } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+  it.each<GuardStatus>([{ status: 'none' }, { status: 'known' }, { status: 'partial', missingSlot: 'transaction' }])(
+    'enables Next once a token and a recipient are selected, with guard state %o',
+    (status) => {
+      accounts([option(SAFE_A)])
+      guard(status)
+      const { onNext } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
-    expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
-    expect(screen.getByTestId('next-btn')).toBeDisabled()
+      expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
 
-    pickToken('ETH')
-    expect(screen.getByTestId('next-btn')).toBeDisabled()
+      pickToken('ETH')
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
 
-    pasteRecipient(RECIPIENT)
-    expect(screen.getByTestId('next-btn')).toBeEnabled()
+      pasteRecipient(RECIPIENT)
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
 
-    fireEvent.click(screen.getByTestId('next-btn'))
-    expect(onNext).toHaveBeenCalledWith({
-      entries: [
-        {
-          id: expect.any(String),
-          token: { address: ZERO_ADDRESS, symbol: 'ETH' },
-          recipients: [{ address: RECIPIENT }],
-        },
-      ],
-      rules: [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }],
-    })
-  })
+      fireEvent.click(screen.getByTestId('next-btn'))
+      expect(onNext).toHaveBeenCalledWith({
+        entries: [
+          {
+            id: expect.any(String),
+            token: { address: ZERO_ADDRESS, symbol: 'ETH' },
+            recipients: [{ address: RECIPIENT }],
+          },
+        ],
+        rules: [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }],
+      })
+    },
+  )
 
   it("should, when two tokens get different recipients, send each token's own recipients to the review", () => {
     const usdc = fakerChecksummedAddress()
@@ -532,13 +538,53 @@ describe('CreateRecipientAllowlistPolicy', () => {
     },
   )
 
-  it('shows the partial guard warning next to the form', () => {
+  it('should, when only the transaction guard slot is empty, show the partial guard warning next to the form', () => {
     accounts([option(SAFE_A)])
-    guard({ status: 'partial', missingSlot: 'module' })
+    guard({ status: 'partial', missingSlot: 'transaction' })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
     expect(screen.getByTestId('guard-status-warning')).toHaveTextContent('The Safe policy guard is only partly enabled')
     expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
+  })
+
+  it('should, when only the module guard slot is empty, show the partial guard banner in red and not warn about open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent(
+      'The Safe policy guard is only partly enabled',
+    )
+    expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
+  })
+
+  it('should, when the guard lacks the module slot, close the setup and then start the removal of the Safe allowlist from the banner', async () => {
+    const partlyEnabled = onSafe(mockPartlyEnabledAllowlist('module'), SAFE_A)
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    spacePolicies([partlyEnabled])
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    await userEvent.click(screen.getByRole('button', { name: REMOVE_ALLOWLIST_LABEL }))
+
+    expect(mockSetTxFlow).toHaveBeenNthCalledWith(1, undefined)
+    expect(mockSetTxFlow).toHaveBeenNthCalledWith(
+      2,
+      <RemoveAllowlistFlow
+        chainId={SEPOLIA}
+        safeAddress={SAFE_A}
+        guardAddress={partlyEnabled.enforcement.via === 'guard' ? partlyEnabled.enforcement.guardAddress : ''}
+        rules={toAllowlistRules(partlyEnabled.data.entries)}
+      />,
+    )
+  })
+
+  it('should, when the guard lacks the module slot but the Safe has no allowlist, not offer to remove one', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.queryByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).not.toBeInTheDocument()
   })
 
   it('shows the guard banner when the guard blocks an allowlist', () => {

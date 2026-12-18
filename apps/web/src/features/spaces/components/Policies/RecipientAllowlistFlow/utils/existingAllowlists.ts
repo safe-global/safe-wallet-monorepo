@@ -27,7 +27,7 @@ const isWaitingSetup = (policy: AllowlistRow): boolean =>
     ? policy.scheduledChange?.operation === 'create'
     : policy.operation === 'create' && policy.status !== 'failed'
 
-/** Its guard is not in the transaction slot, a case the spec leaves open: the setup keeps handling it as it did. */
+/** Its guard is not in both slots: the setup takes the Safe, and the guard check of its first step decides. */
 const isUnenforced = (policy: AllowlistRow): boolean =>
   policy.status === 'active' && !policy.enabled && !policy.scheduledChange && !policy.awaitingGuardRemoval
 
@@ -47,6 +47,25 @@ export const findEditableAllowlist = (
 ): ActiveAllowlistPolicy | undefined => {
   const [allowlist, ...changes] = allowlistsOf(policies, safe)
   return allowlist && changes.length === 0 && isEditable(allowlist) ? allowlist : undefined
+}
+
+type GuardAllowlistPolicy = ActiveAllowlistPolicy & { enforcement: { via: 'guard'; guardAddress: string } }
+
+/** Its guard holds only the transaction slot, where it rejects the setup; removing the allowlist is the way out. */
+const isPartlyEnabled = (policy: AllowlistRow): policy is GuardAllowlistPolicy =>
+  policy.status === 'active' &&
+  policy.missingGuardSlot === 'module' &&
+  policy.enforcement.via === 'guard' &&
+  !policy.scheduledChange &&
+  !policy.awaitingGuardRemoval
+
+/** The Safe's allowlist when the setup can't proceed until it is removed, and nothing else is changing it. */
+export const findPartlyEnabledAllowlist = (
+  policies: readonly Policy[],
+  safe: PolicySafe,
+): GuardAllowlistPolicy | undefined => {
+  const [allowlist, ...changes] = allowlistsOf(policies, safe)
+  return allowlist && changes.length === 0 && isPartlyEnabled(allowlist) ? allowlist : undefined
 }
 
 /** Why the setup can't take the Safe: it has an allowlist that is not in force yet, or one that can't be edited now. */

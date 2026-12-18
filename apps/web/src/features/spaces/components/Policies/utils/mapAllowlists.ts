@@ -43,6 +43,7 @@ type AllowlistGroup = {
   safe: PolicySafe
   enabled: boolean
   spendingLimitsCovered: boolean
+  missingGuardSlot?: AllowlistPolicy['missingGuardSlot']
   guardAddress?: string
   tokens: Map<string, AllowlistEntry>
   nativeRecipients: AllowlistRecipient[]
@@ -60,8 +61,23 @@ const isGuardExitDto = (dto: ActivePolicyDto): dto is ActivePolicyDto & { enforc
   !!dto.enforcement.guards.transactionGuard &&
   isSetGuardAccess(dto.enforcement.access, dto.safe.address)
 
-/** CGW calls a policy enabled when either slot holds the guard, but owner transactions go through the transaction slot. */
-const isEnforced = (guards: GuardSlotsDto): boolean => !!guards.transactionGuard
+/**
+ * CGW calls a policy enabled when either slot holds the guard, but owner transactions go through the transaction slot
+ * and module transactions through the module slot: the rules hold only when one guard is in both.
+ */
+const isEnforced = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =>
+  !!transactionGuard && !!moduleGuard && sameAddress(transactionGuard.safePolicyGuard, moduleGuard.safePolicyGuard)
+
+// A different guard in the module slot leaves the allowlist's guard out of it, as an empty slot does
+const toMissingGuardSlot = (guards: GuardSlotsDto): AllowlistGroup['missingGuardSlot'] => {
+  if (isEnforced(guards)) {
+    return undefined
+  }
+  if (guards.transactionGuard) {
+    return 'module'
+  }
+  return guards.moduleGuard ? 'transaction' : undefined
+}
 
 const toNativeRecipient = ({ target, selector, operation }: PolicyAccessDto): string | null => {
   if (operation !== 'CALL' || selector.toLowerCase() !== NATIVE_TRANSFER_SELECTOR) {
@@ -119,6 +135,7 @@ const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResol
       },
       enabled: group.enabled,
       spendingLimitsCovered: group.spendingLimitsCovered,
+      ...(group.missingGuardSlot && { missingGuardSlot: group.missingGuardSlot }),
       data: { entries },
       ...(group.awaitingGuardRemoval && { awaitingGuardRemoval: true }),
     },
@@ -143,6 +160,7 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
 
     group.enabled = group.enabled && isEnforced(guards)
     group.spendingLimitsCovered = group.spendingLimitsCovered && !!guards.moduleGuard
+    group.missingGuardSlot ??= toMissingGuardSlot(guards)
     group.guardAddress ??= (guards.transactionGuard ?? guards.moduleGuard)?.safePolicyGuard
     bySafe.set(key, group)
     return group

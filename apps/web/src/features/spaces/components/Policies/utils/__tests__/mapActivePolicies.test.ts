@@ -6,6 +6,7 @@ import {
   type PolicyTokenInfo,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import {
   mockErc20TransferDto,
   mockGuardExitDto,
@@ -335,13 +336,55 @@ describe('mapActivePolicies', () => {
 
     it.each<[string, GuardSlotsDto, boolean]>([
       ['both slots', { transactionGuard: CONTRACTS, moduleGuard: CONTRACTS }, true],
-      ['only the transaction slot', { transactionGuard: CONTRACTS }, true],
+      [
+        'both slots, its address cased differently in each',
+        { transactionGuard: CONTRACTS, moduleGuard: { ...CONTRACTS, safePolicyGuard: GUARD.toLowerCase() } },
+        true,
+      ],
+      ['only the transaction slot', { transactionGuard: CONTRACTS }, false],
       ['only the module slot', { moduleGuard: CONTRACTS }, false],
       ['no slot', {}, false],
-    ])('marks the allowlist enabled only when the guard is in the transaction slot: %s', (_, guards, enabled) => {
+    ])('marks the allowlist enabled only when one guard is in both slots: %s', (_, guards, enabled) => {
       const [policy] = toAllowlists([withGuards(mockErc20TransferDto(), guards)])
 
       expect(policy.enabled).toBe(enabled)
+    })
+
+    it('marks the allowlist not enabled, its module slot missing, when each slot holds a different guard', () => {
+      const otherGuard = { ...CONTRACTS, safePolicyGuard: fakerChecksummedAddress() }
+
+      const [policy] = toAllowlists([
+        withGuards(mockErc20TransferDto(), { transactionGuard: CONTRACTS, moduleGuard: otherGuard }),
+      ])
+
+      expect(policy).toMatchObject({ enabled: false, missingGuardSlot: 'module' })
+    })
+
+    it.each<[string, GuardSlotsDto, 'transaction' | 'module']>([
+      ['only the transaction slot', { transactionGuard: CONTRACTS }, 'module'],
+      ['only the module slot', { moduleGuard: CONTRACTS }, 'transaction'],
+    ])('names the empty guard slot when the guard holds %s', (_, guards, missingGuardSlot) => {
+      const [policy] = toAllowlists([withGuards(mockErc20TransferDto(), guards)])
+
+      expect(policy).toMatchObject({ missingGuardSlot })
+    })
+
+    it.each<[string, GuardSlotsDto]>([
+      ['both slots', { transactionGuard: CONTRACTS, moduleGuard: CONTRACTS }],
+      ['no slot', {}],
+    ])('names no empty guard slot when the guard holds %s', (_, guards) => {
+      const [policy] = toAllowlists([withGuards(mockErc20TransferDto(), guards)])
+
+      expect(policy).not.toHaveProperty('missingGuardSlot')
+    })
+
+    it('names the empty guard slot of the row when one of its policies lacks the module slot', () => {
+      const [policy] = toAllowlists([
+        mockErc20TransferDto(),
+        withGuards(mockNativeTransferDto(), { transactionGuard: CONTRACTS }),
+      ])
+
+      expect(policy).toMatchObject({ enabled: false, missingGuardSlot: 'module' })
     })
 
     it.each<[string, GuardSlotsDto, boolean]>([
@@ -405,7 +448,7 @@ describe('mapActivePolicies', () => {
         withGuards(mockNativeTransferDto(), { transactionGuard: CONTRACTS }),
       ])
 
-      expect(policy).toMatchObject({ enabled: true, spendingLimitsCovered: false })
+      expect(policy).toMatchObject({ spendingLimitsCovered: false })
     })
   })
 })

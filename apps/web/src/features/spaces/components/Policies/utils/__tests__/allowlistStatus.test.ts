@@ -2,6 +2,7 @@ import {
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
   mockFailedAllowlist,
+  mockPartlyEnabledAllowlist,
   mockPendingAllowlist,
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
@@ -67,6 +68,32 @@ describe('getAllowlistStatus', () => {
 
     expect(status).toMatchObject({ state: 'unenforced', label: 'Not enforced', variant: 'secondary' })
     expect(status.change).toBeUndefined()
+  })
+
+  it('should, when only the module guard slot is empty, read partly enforced and say that module transactions skip the allowlist', () => {
+    const status = getAllowlistStatus(mockPartlyEnabledAllowlist('module'), NOW_MS)
+
+    expect(status).toStrictEqual({
+      state: 'partly-enforced',
+      change: undefined,
+      label: 'Partly enforced',
+      variant: 'warning',
+      tooltip:
+        "The Safe policy guard isn't set as the module guard, so transactions sent through modules skip the allowlist.",
+    })
+  })
+
+  it('should, when only the transaction guard slot is empty, read not enforced and say that owner transactions skip the allowlist', () => {
+    const status = getAllowlistStatus(mockPartlyEnabledAllowlist('transaction'), NOW_MS)
+
+    expect(status).toStrictEqual({
+      state: 'unenforced',
+      change: undefined,
+      label: 'Not enforced',
+      variant: 'secondary',
+      tooltip:
+        "The Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip the allowlist.",
+    })
   })
 
   it('should, when the request of an edit waits for signatures, read edit and pending', () => {

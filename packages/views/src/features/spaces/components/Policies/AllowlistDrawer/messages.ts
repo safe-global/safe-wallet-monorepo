@@ -1,6 +1,6 @@
 import { differenceInDays, formatDistanceStrict } from 'date-fns'
 import { IN_UTC, MS_PER_SECOND, formatTimeUntil, formatUtcDate } from '@safe-global/utils/utils/date'
-import type { AllowlistScheduledChange, PendingPolicyOperation } from '../types'
+import type { AllowlistScheduledChange, GuardSlotName, PendingPolicyOperation } from '../types'
 import type { PendingTxOutcome } from '../SpendingLimitDrawer/resolveState'
 import { PENDING_OUTCOME_TITLE } from '../SpendingLimitDrawer/messages'
 
@@ -74,6 +74,19 @@ export const activatedBannerLine = (safeName: string, recipientCount: number, ch
 export const UNENFORCED_BANNER_TITLE = 'Safe policy guard removed'
 
 export const UNENFORCED_BANNER_LINE = 'Allowlist not applied as the guard is removed.'
+
+export const PARTLY_ENABLED_BANNER_TITLE = 'Safe policy guard only partly enabled'
+
+export const partlyEnabledBannerLine = (missingSlot: GuardSlotName): string =>
+  missingSlot === 'module'
+    ? "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it."
+    : "Allowlist not applied: the Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip it."
+
+export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist and set it up again.'
+
+export const REMOVE_CONNECT_HELPER = 'Connect a signer or proposer wallet to remove this allowlist.'
+
+export const NOT_A_SIGNER_REMOVE_HELPER = 'Only signers and proposers of this Safe account can remove this allowlist.'
 
 export const NOT_COVERED_BADGE = 'Not covered'
 
