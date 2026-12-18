@@ -1,5 +1,6 @@
 import { AbiCoder, Interface, keccak256, type Result, type TransactionDescription } from 'ethers'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { Safe__factory } from '@safe-global/utils/types/contracts/factories/@safe-global/safe-deployments/dist/assets/v1.5.0/Safe__factory'
 import {
@@ -204,6 +205,17 @@ const isPolicyGuardCall = (chainId: string, call: MetaTransactionData): boolean 
 
 export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
   calls.some((call) => isPolicyGuardCall(chainId, call))
+
+const isSafeSetupCall = (safeAddress: string, call: MetaTransactionData): boolean =>
+  (call.operation ?? OperationType.Call) === OperationType.Call &&
+  sameAddress(call.to, safeAddress) &&
+  describeSetupCall(call)?.target === 'safe'
+
+/** Whether every call configures a known guard or sets a guard or fallback handler on the Safe, and sends no value. */
+export const isPolicySetupOnly = (chainId: string, safeAddress: string, calls: MetaTransactionData[]): boolean =>
+  calls.every(
+    (call) => BigInt(call.value) === 0n && (isPolicyGuardCall(chainId, call) || isSafeSetupCall(safeAddress, call)),
+  )
 
 const getGuardRoots = (
   getRoot: (call: MetaTransactionData) => string | undefined,
