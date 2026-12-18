@@ -1,7 +1,6 @@
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { Code } from 'lucide-react'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
-import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
@@ -14,27 +13,15 @@ import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { cn } from '@safe-global/views/utils/cn'
 import {
-  FALLBACK_TARGET_NAME,
-  getRuleTitle,
   POLICY_GUARD_NAME,
-  POLICY_LABELS,
-  REJECT_RULE_DESCRIPTION,
-  RULE_DELEGATE_CALL_LABEL,
-  RULE_POLICY_LABEL,
-  RULE_RECIPIENTS_LABEL,
-  RULE_REVOKED_RECIPIENTS_LABEL,
-  RULE_TARGET_LABEL,
   TOKEN_CALLBACK_HANDLER_NAME,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import ConfigurationUnavailableAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationUnavailableAlert'
-import { HexEncodedData } from '@/components/transactions/HexEncodedData'
-import { generateDataRowValue, TxDataRow } from '@/components/transactions/TxDetails/Summary/TxDataRow'
+import { TxDataRow } from '@/components/transactions/TxDetails/Summary/TxDataRow'
 import MethodCall from '@/components/transactions/TxDetails/TxData/DecodedData/MethodCall'
 import { MultisendActionsHeader } from '@/components/transactions/TxDetails/TxData/DecodedData/Multisend'
 import singleTxCss from '@/components/transactions/TxDetails/TxData/DecodedData/SingleTxDecoded/styles.module.css'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
-import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isTokenCallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
@@ -44,7 +31,7 @@ import {
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useStoredConfigurationRequest } from '../../hooks/useStoredConfigurationRequest'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
-import { getRuleKind, type RuleKind } from './ruleKind'
+import PolicyRulesReview, { RuleAddress } from './PolicyRulesReview'
 
 /** Reads the rules of a request, which its calldata lacks, from CGW by its root; 'quiet' shows no warning when CGW has none. */
 export type RequestLookup = 'warn' | 'quiet'
@@ -71,43 +58,6 @@ const nameSetterParam = (
     return isPolicyGuardOnChain(chainId, value) ? POLICY_GUARD_NAME : getAddressInfo(value).name
   }
   return isTokenCallbackHandler(chainId, value) ? TOKEN_CALLBACK_HANDLER_NAME : getAddressInfo(value).name
-}
-
-const RuleAddress = ({ address, info }: { address: string; info: AllowlistAddressInfo }): ReactElement | null =>
-  generateDataRowValue(address, 'address', true, { value: address, name: info.name, logoUri: info.logoUri })
-
-const RuleRecipients = ({
-  data,
-  getAddressInfo,
-}: {
-  data: string
-  getAddressInfo: (address: string) => AllowlistAddressInfo
-}): ReactElement => {
-  const { recipients, revoked } = decodeErc20TransferPolicyData(data)
-  const rows = [
-    {
-      testId: 'rule-allowed-recipients',
-      title: RULE_RECIPIENTS_LABEL,
-      addresses: recipients.map(({ account }) => account),
-    },
-    { testId: 'rule-removed-recipients', title: RULE_REVOKED_RECIPIENTS_LABEL, addresses: revoked },
-  ]
-
-  return (
-    <>
-      {rows
-        .filter(({ addresses }) => addresses.length > 0)
-        .map(({ testId, title, addresses }) => (
-          <TxDataRow key={testId} datatestid={testId} title={title}>
-            <div className="flex flex-col gap-1">
-              {addresses.map((address) => (
-                <RuleAddress key={address} address={address} info={getAddressInfo(address)} />
-              ))}
-            </div>
-          </TxDataRow>
-        ))}
-    </>
-  )
 }
 
 const ActionRow = ({
@@ -156,57 +106,6 @@ const ActionRow = ({
       </AccordionContent>
     </AccordionItem>
   </Accordion>
-)
-
-const PolicyRuleRows = ({
-  configuration,
-  index,
-  count,
-  kind,
-  getAddressInfo,
-}: {
-  configuration: PolicyConfiguration
-  index: number
-  count: number
-  kind: RuleKind
-  getAddressInfo: (address: string) => AllowlistAddressInfo
-}): ReactElement => (
-  <div className="flex flex-col gap-1.5" data-testid="allowlist-rule">
-    <Typography variant="paragraph-small-bold" as="div">
-      {getRuleTitle(index, count)}
-    </Typography>
-
-    {kind === 'reject' && (
-      <Typography variant="paragraph-small" color="muted" as="div">
-        {REJECT_RULE_DESCRIPTION}
-      </Typography>
-    )}
-
-    <TxDataRow title={RULE_POLICY_LABEL}>
-      <Typography variant="paragraph-small" as="div" className="flex flex-wrap items-center gap-2">
-        {POLICY_LABELS[kind]}
-        {kind !== 'removal' && <span className="text-muted-foreground">{shortenAddress(configuration.policy)}</span>}
-      </Typography>
-    </TxDataRow>
-
-    <TxDataRow title={RULE_TARGET_LABEL}>
-      <div className="flex flex-col gap-0.5">
-        <RuleAddress
-          address={configuration.target}
-          info={isFallbackAccess(configuration) ? { name: FALLBACK_TARGET_NAME } : getAddressInfo(configuration.target)}
-        />
-        {/* Indented past the 20px identicon and its gap, to the address text. */}
-        <Typography variant="paragraph-small" color="muted" as="div" className="pl-7">
-          <HexEncodedData hexData={configuration.selector} highlightFirstBytes={false} />
-          {configuration.operation === OperationType.DelegateCall && ` · ${RULE_DELEGATE_CALL_LABEL}`}
-        </Typography>
-      </div>
-    </TxDataRow>
-
-    {(kind === 'erc20' || kind === 'erc20Revoke') && (
-      <RuleRecipients data={configuration.data} getAddressInfo={getAddressInfo} />
-    )}
-  </div>
 )
 
 type CallActionProps = Omit<AllowlistSetupActionsProps, 'calls'> & {
@@ -258,16 +157,14 @@ const CallAction = ({
         <div className="flex flex-col gap-4">
           <MethodCall contractAddress={call.to} contractName={contractName} method={method} />
 
-          {configurations?.map((configuration, ruleIndex) => (
-            <PolicyRuleRows
-              key={`${ruleIndex}-${configuration.target}-${configuration.selector}-${configuration.operation}`}
-              configuration={configuration}
-              index={ruleIndex}
-              count={configurations.length}
-              kind={getRuleKind(chainId, configuration, safeAddress)}
+          {configurations && (
+            <PolicyRulesReview
+              chainId={chainId}
+              safeAddress={safeAddress}
+              configurations={configurations}
               getAddressInfo={getAddressInfo}
             />
-          ))}
+          )}
 
           {description?.param && (
             <TxDataRow title={description.param.name}>
@@ -283,7 +180,7 @@ const CallAction = ({
   )
 }
 
-/** The app's Multisend rebuilt so the configuring call lists "Rule N of M", which the generic decoder can't. */
+/** The app's Multisend rebuilt so the configuring call lists its rules, which the generic decoder can't. */
 const AllowlistSetupActions = ({ calls, ...callProps }: AllowlistSetupActionsProps): ReactElement => {
   const [openMap, setOpenMap] = useState<Record<number, boolean>>()
 

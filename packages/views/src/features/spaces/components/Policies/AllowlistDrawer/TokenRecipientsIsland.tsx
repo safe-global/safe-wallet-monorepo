@@ -1,11 +1,14 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Card } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import ShortAddress from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ShortAddress'
 import { cn } from '@safe-global/views/utils/cn'
 
 type TokenRecipientsIslandProps = {
   icon: ReactNode
   symbol: string
+  /** The token's contract, shown short beside the symbol. */
+  address?: string
   /** What a change does to the token, beside it. */
   badge?: ReactNode
   isRemoved?: boolean
@@ -17,6 +20,7 @@ type TokenRecipientsIslandProps = {
 const TokenRecipientsIsland = ({
   icon,
   symbol,
+  address,
   badge,
   isRemoved = false,
   children,
@@ -34,6 +38,7 @@ const TokenRecipientsIsland = ({
           >
             {symbol}
           </Typography>
+          {address && <ShortAddress address={address} />}
         </span>
         {badge}
       </div>
