@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker'
+import CookieBannerPopup from '@/components/common/CookieAndTermBanner'
 import local from '@/services/local-storage/local'
 import { _resetOverlayQueue } from '@/services/overlay-queue/store'
 import { act, fireEvent, render, renderHook, screen } from '@/tests/test-utils'
@@ -237,6 +238,24 @@ describe('WorkspaceTour', () => {
       </>,
     )
 
+    expect(screen.getByText('Welcome to your workspace')).toBeInTheDocument()
+    expect(local.getItem(WORKSPACE_TOUR_SEEN_KEY)).toBe(true)
+  })
+
+  it('waits until the user closes the cookie banner, and only then records the visit', () => {
+    renderTour(
+      <>
+        <WorkspaceTour />
+        <CookieBannerPopup />
+      </>,
+    )
+
+    expect(screen.queryByText('Welcome to your workspace')).not.toBeInTheDocument()
+    expect(local.getItem(WORKSPACE_TOUR_SEEN_KEY)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(screen.queryByRole('button', { name: 'Save settings' })).not.toBeInTheDocument()
     expect(screen.getByText('Welcome to your workspace')).toBeInTheDocument()
     expect(local.getItem(WORKSPACE_TOUR_SEEN_KEY)).toBe(true)
   })
