@@ -20,7 +20,6 @@ import Loader from '../components/Loader'
 import IconText from '../components/IconText'
 import Card from '../components/Card'
 import Wrapper from '../components/Wrapper'
-import type { ProposedTransaction } from '../typings/models'
 
 const ReviewAndConfirm = () => {
   const {
@@ -38,18 +37,17 @@ const ReviewAndConfirm = () => {
     reorderTransactions,
   } = useTransactions()
   const { downloadBatch, saveBatch } = useTransactionLibrary()
-  const [simulatedBatch, setSimulatedBatch] = useState<ProposedTransaction[]>()
+  const [showSimulation, setShowSimulation] = useState<boolean>(false)
   const { simulation, simulateTransaction, simulationRequestStatus, simulationLink, simulationSupported } =
     useSimulation()
   const navigate = useNavigate()
-  const showSimulation = simulatedBatch === transactions && simulationRequestStatus !== FETCH_STATUS.NOT_ASKED
 
   const clickSimulate = () => {
     simulateTransaction()
-    setSimulatedBatch(transactions)
+    setShowSimulation(true)
   }
 
-  const closeSimulation = () => setSimulatedBatch(undefined)
+  const closeSimulation = () => setShowSimulation(false)
 
   const createBatch = async () => {
     try {
@@ -112,9 +110,15 @@ const ReviewAndConfirm = () => {
         </ButtonsWrapper>
 
         {/* Simulation statuses */}
-        {showSimulation && (
+        {showSimulation && simulationRequestStatus !== FETCH_STATUS.NOT_ASKED && (
           <SimulationContainer>
-            <StyledButton iconType="cross" iconSize="sm" color="primary" onClick={closeSimulation}></StyledButton>
+            <StyledButton
+              iconType="cross"
+              iconSize="sm"
+              color="primary"
+              aria-label="Close simulation"
+              onClick={closeSimulation}
+            ></StyledButton>
             {simulationRequestStatus === FETCH_STATUS.ERROR && (
               <Text color="error">An unexpected error occurred during simulation.</Text>
             )}

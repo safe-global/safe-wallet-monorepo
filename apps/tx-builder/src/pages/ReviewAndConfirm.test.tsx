@@ -85,12 +85,7 @@ const deleteFirstCall = async (user: UserEvent): Promise<void> => {
   await user.click(screen.getByRole('button', { name: 'Yes, delete' }))
 }
 
-const expectNoSimulationCard = () => {
-  expect(screen.queryByText('Running simulation...')).not.toBeInTheDocument()
-  expect(screen.queryByText('Success')).not.toBeInTheDocument()
-  expect(screen.queryByText('Failed')).not.toBeInTheDocument()
-  expect(screen.queryByText(ERROR_TEXT)).not.toBeInTheDocument()
-}
+const queryCloseSimulationButton = () => screen.queryByRole('button', { name: 'Close simulation' })
 
 describe('Reviewing a batch', () => {
   beforeEach(() => {
@@ -265,7 +260,41 @@ describe('Reviewing a batch', () => {
 
     await deleteFirstCall(user)
 
-    expectNoSimulationCard()
+    expect(queryCloseSimulationButton()).not.toBeInTheDocument()
+  })
+
+  it('keeps the result of the current batch when the simulation of an earlier batch finishes later', async () => {
+    hostReportsSafe({ version: '1.3.0', implementation: L1_MASTER_COPY_130 })
+    let sendEarlierResponse = () => {}
+    const earlierResponseSent = new Promise<void>((resolve) => (sendEarlierResponse = resolve))
+    let requestCount = 0
+    server.use(
+      http.post(SIMULATION_URL, async () => {
+        requestCount += 1
+        const isEarlierBatch = requestCount === 1
+        if (isEarlierBatch) {
+          await earlierResponseSent
+        }
+        return HttpResponse.json({
+          simulation: { id: 'simulation-id', status: !isEarlierBatch },
+          transaction: { error_message: 'execution reverted', error_info: { address: TEST_CONTRACT } },
+        })
+      }),
+    )
+    const user = await openReview(twoCallBatch())
+    await user.click(await screen.findByRole('button', { name: 'Simulate' }))
+    await waitFor(() => expect(requestCount).toBe(1))
+    await deleteFirstCall(user)
+    await user.click(screen.getByRole('button', { name: 'Simulate' }))
+    await screen.findByText('Success')
+
+    await act(async () => {
+      sendEarlierResponse()
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    })
+
+    expect(screen.getByText('Success')).toBeInTheDocument()
+    expect(screen.queryByText('Failed')).not.toBeInTheDocument()
   })
 
   it('never shows the result of a simulation that finishes after the batch changed', async () => {
@@ -282,7 +311,7 @@ describe('Reviewing a batch', () => {
       await new Promise((resolve) => setTimeout(resolve, 100))
     })
 
-    expectNoSimulationCard()
+    expect(queryCloseSimulationButton()).not.toBeInTheDocument()
   })
 
   it('shows why a failed simulation reverted', async () => {
