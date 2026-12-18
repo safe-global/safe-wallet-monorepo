@@ -213,6 +213,7 @@ export const AppsV1View = ({
 
   const togglePin = (row: AppRow) => row.app && onTogglePin(row.app.id)
   const addCustom = () => setIsAddingCustom(true)
+  const showFeatured = tab === 'apps' && !query && selectedCategories.length === 0 && !batchOnly
 
   return (
     <div className="flex flex-col gap-6 pt-5" data-testid="apps-v1">
@@ -224,8 +225,6 @@ export const AppsV1View = ({
       </div>
 
       <BuiltInCards onOpen={onSelect} />
-
-      <FeaturedApps items={featured} onSelect={onSelect} />
 
       <div className="flex flex-col gap-4">
         <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
@@ -253,6 +252,8 @@ export const AppsV1View = ({
           onNew={addCustom}
           showGroupBy={tab === 'apps'}
         />
+
+        {showFeatured && <FeaturedApps items={featured} onSelect={onSelect} />}
 
         {tab === 'custom' && customApps.length === 0 ? (
           <NoCustomApps onAdd={addCustom} />

@@ -8,7 +8,7 @@ export const BuiltInCards = ({ onOpen }: { onOpen: (row: AppRow) => void }) => (
   <ul className="grid grid-cols-1 gap-3 md:grid-cols-3" data-testid="built-in-cards">
     {BUILT_INS.map((row) => (
       <li key={row.id}>
-        <Card radius="xl" size="none" variant="brand">
+        <Card radius="xl" size="none">
           <CardContent>
             <button
               type="button"
@@ -18,9 +18,9 @@ export const BuiltInCards = ({ onOpen }: { onOpen: (row: AppRow) => void }) => (
               data-testid={`app-card-${row.id}`}
             >
               <AppIcon row={row} size={40} />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-semibold text-foreground">{row.name}</span>
-                <span className="text-sm text-muted-foreground">{row.does}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-medium text-foreground">{row.name}</span>
+                <span className="truncate text-sm text-muted-foreground">{row.does}</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </button>
