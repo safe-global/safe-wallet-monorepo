@@ -81,7 +81,7 @@ jest.mock('../hooks/useDrawerSimulation', () => ({
   ...jest.requireActual('../hooks/useDrawerSimulation'),
   useDrawerSimulation: () => ({ kind: 'unavailable', reason: 'Only signers can simulate' }),
 }))
-jest.mock('../hooks/usePolicyGuardTransaction', () => ({
+jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardTransaction', () => ({
   usePolicyGuardTransaction: () => mockPolicy.transaction,
 }))
 jest.mock('../../../Policies/PolicyGuardRules', () => ({

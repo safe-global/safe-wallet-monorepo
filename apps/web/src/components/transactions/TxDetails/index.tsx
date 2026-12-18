@@ -49,8 +49,7 @@ import { useIsSafenetChecksEnabled } from '@/features/safenet-checks/public/hook
 import TxNote from '@/features/tx-notes/public/components/TxNote'
 import SafenetDetailsCard from '@/features/safenet-checks/public/components/SafenetDetailsCard'
 import HnSecuritySection from '@/features/hypernative/public/components/HnSecuritySection'
-import { useHasPolicyGuardCall } from '@/features/policy-guard/public/hooks/useHasPolicyGuardCall'
-import { toMetaTransactionData } from '@/features/policy-guard/public/services/transactionCalls'
+import { usePolicyGuardTransaction } from '@/features/policy-guard/public/hooks/usePolicyGuardTransaction'
 import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
 
 export const NOT_AVAILABLE = 'n/a'
@@ -114,11 +113,8 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
 
   const { safe } = useSafeInfo()
 
-  const policyGuardTransaction = useMemo(
-    () => (txDetails.txData ? toMetaTransactionData(txDetails.txData) : undefined),
-    [txDetails.txData],
-  )
-  const isPolicyGuardTx = useHasPolicyGuardCall(policyGuardTransaction)
+  const policyGuardTransaction = usePolicyGuardTransaction(txDetails)
+  const isPolicyGuardTx = !!policyGuardTransaction
   const hasActionsList =
     isMultiSendTxInfo(txDetails.txInfo) ||
     isOrderTxInfo(txDetails.txInfo) ||
