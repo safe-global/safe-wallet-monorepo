@@ -107,6 +107,17 @@ export const CustomAppsTab: Story = {
   },
 }
 
+/** Removing a custom app asks first. */
+export const RemoveCustomApp: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByTestId('apps-tab-custom'))
+    await userEvent.click(await canvas.findByTestId('remove--1'))
+    await body.findByTestId('remove-custom-app-dialog')
+  },
+}
+
 /** A shared link, /apps?app=24&chain=eth, lands on the Apps page with the app's drawer open. */
 export const SharedLink: Story = {
   parameters: sharedParameters,
@@ -115,6 +126,7 @@ export const SharedLink: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await body.findByTestId('app-preview')
     await body.findByTestId('preview-open-app')
+    await body.findByTestId('app-support')
   },
 }
 

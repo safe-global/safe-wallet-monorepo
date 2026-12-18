@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AppRoutes } from '@/config/routes'
 import { useCurrentChain } from '@/hooks/useChains'
-import { ArrowUpRight, Check, Share2 } from 'lucide-react'
+import { ArrowUpRight, Check, LifeBuoy, Share2, Trash2 } from 'lucide-react'
 import { Drawer } from '@safe-global/views/components/common/Drawer/Drawer'
 import { DrawerActions } from '@safe-global/views/components/common/Drawer/components/DrawerActions'
 import { DrawerBody } from '@safe-global/views/components/common/Drawer/components/DrawerBody'
@@ -33,6 +33,45 @@ const hostOf = (url: string) => {
   }
 }
 
+const SupportBlock = ({ row }: { row: AppRow }) => {
+  const app = row.app
+  const links = [
+    ...(app?.developerWebsite ? [{ label: hostOf(app.developerWebsite), url: app.developerWebsite }] : []),
+    ...(app?.socialProfiles ?? []).map((link) => ({
+      label: link.platform.charAt(0) + link.platform.slice(1).toLowerCase(),
+      url: link.url,
+    })),
+  ]
+  return (
+    <section className="flex flex-col gap-3 rounded-xl bg-muted p-4" data-testid="app-support">
+      <div className="flex gap-3">
+        <LifeBuoy className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <div className="flex flex-col gap-0.5">
+          <Typography variant="paragraph-small-medium">{PREVIEW.support.title}</Typography>
+          <Typography variant="paragraph-small" color="muted">
+            {row.custom ? PREVIEW.support.custom : PREVIEW.support.body(row.name)}
+          </Typography>
+        </div>
+      </div>
+      {links.length > 0 && (
+        <div className="flex flex-wrap gap-2 pl-7">
+          {links.map((link) => (
+            <Button
+              key={link.url}
+              variant="outline"
+              size="sm"
+              render={<a href={link.url} target="_blank" rel="noopener noreferrer" />}
+            >
+              {link.label}
+              <ArrowUpRight />
+            </Button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
 const PreviewBody = ({
   row,
   chainName,
@@ -44,7 +83,6 @@ const PreviewBody = ({
 }) => {
   const app = row.app
   const isAvailable = row.chainIds.includes(currentChainId)
-  const links = app?.socialProfiles ?? []
   const details = [
     {
       label: PREVIEW.networks,
@@ -59,18 +97,6 @@ const PreviewBody = ({
       label: PREVIEW.batch,
       content: app && isOptimizedForBatchTransactions(app) ? PREVIEW.supported : PREVIEW.notSupported,
     },
-    ...(app?.developerWebsite
-      ? [
-          {
-            label: PREVIEW.website,
-            content: (
-              <a href={app.developerWebsite} target="_blank" rel="noopener noreferrer" className="underline">
-                {hostOf(app.developerWebsite)}
-              </a>
-            ),
-          },
-        ]
-      : []),
   ]
 
   return (
@@ -98,23 +124,7 @@ const PreviewBody = ({
         <DrawerList items={details} />
       </DrawerSection>
 
-      {links.length > 0 && (
-        <DrawerSection title={PREVIEW.links} collapsible defaultOpen={false}>
-          <div className="flex flex-wrap gap-2">
-            {links.map((link) => (
-              <Button
-                key={link.platform}
-                variant="outline"
-                size="sm"
-                render={<a href={link.url} target="_blank" rel="noopener noreferrer" />}
-              >
-                {link.platform.charAt(0) + link.platform.slice(1).toLowerCase()}
-                <ArrowUpRight />
-              </Button>
-            ))}
-          </div>
-        </DrawerSection>
-      )}
+      <SupportBlock row={row} />
     </div>
   )
 }
@@ -141,18 +151,22 @@ const PreviewHeader = ({
   pinned,
   onTogglePin,
   onNavigate,
+  onRemove,
 }: {
   row: AppRow
   list: AppRow[]
   pinned: boolean
   onTogglePin: () => void
   onNavigate: (row: AppRow) => void
+  onRemove?: () => void
 }) => {
   const share = useShareAction(row)
   const index = list.findIndex((item) => item.id === row.id)
   const actions = [
     ...(row.custom
-      ? []
+      ? onRemove
+        ? [{ label: PREVIEW.remove, icon: <Trash2 />, onClick: onRemove }]
+        : []
       : [
           {
             label: pinned ? COPY.unpin(row.name) : COPY.pin(row.name),
@@ -195,6 +209,7 @@ export const AppPreviewDrawer = ({
   hasSafe,
   onCreateSafe,
   onTryDemo,
+  onRemove,
 }: {
   row: AppRow | null
   list: AppRow[]
@@ -208,6 +223,7 @@ export const AppPreviewDrawer = ({
   hasSafe: boolean
   onCreateSafe: () => void
   onTryDemo?: (row: AppRow) => void
+  onRemove?: (row: AppRow) => void
 }) => (
   <Drawer open={row !== null} onClose={onClose} ariaLabel={row?.name} resizable expandable>
     {row && (
@@ -218,6 +234,7 @@ export const AppPreviewDrawer = ({
           pinned={isPinned(row)}
           onTogglePin={() => onTogglePin(row)}
           onNavigate={onNavigate}
+          onRemove={onRemove && (() => onRemove(row))}
         />
         <DrawerBody>
           <PreviewBody row={row} chainName={chainName} currentChainId={currentChainId} />

@@ -34,6 +34,9 @@ export const AppBadge = ({ row }: { row: AppRow }) => {
   if (row.builtIn) {
     return <Badge variant="brand">{APPS_V1_COPY.builtIn.badge[row.builtIn]}</Badge>
   }
+  if (row.custom) {
+    return <Badge variant="subtle">{APPS_V1_COPY.badges.custom}</Badge>
+  }
   return row.badge === 'safe' ? <Badge variant="subtle">{APPS_V1_COPY.badges.safe}</Badge> : null
 }
 

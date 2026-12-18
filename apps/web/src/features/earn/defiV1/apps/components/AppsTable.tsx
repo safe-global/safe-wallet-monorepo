@@ -1,5 +1,6 @@
 import { Fragment, type MouseEvent } from 'react'
-import { ArrowRight, ArrowUpRight, Info } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Info, Trash2 } from 'lucide-react'
+import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import { Button } from '@safe-global/views/components/ui/button'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
@@ -39,12 +40,68 @@ const ColumnHeaders = () => (
   </TableHeader>
 )
 
+const RowActions = ({
+  row,
+  pinned,
+  onOpen,
+  onTogglePin,
+  onRemove,
+}: {
+  row: AppRow
+  pinned: boolean
+  onOpen: (row: AppRow) => void
+  onTogglePin?: () => void
+  onRemove?: () => void
+}) => (
+  <div className="flex items-center justify-end gap-1">
+    {onTogglePin && <PinButton row={row} pinned={pinned} onToggle={onTogglePin} />}
+    {onRemove && (
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`Remove ${row.name}`}
+        onClick={(event: MouseEvent) => {
+          event.stopPropagation()
+          onRemove()
+        }}
+        data-testid={`remove-${row.id}`}
+      >
+        <Trash2 />
+      </Button>
+    )}
+    <Button
+      variant="outline"
+      size="xs"
+      onClick={(event: MouseEvent) => {
+        event.stopPropagation()
+        onOpen(row)
+      }}
+      data-testid={`open-${row.id}`}
+    >
+      {row.app ? (
+        <>
+          <span className="max-md:sr-only">{COPY.openApp}</span>
+          <ArrowUpRight />
+        </>
+      ) : (
+        row.builtIn && (
+          <>
+            <span className="max-md:sr-only">{COPY.builtIn.cta[row.builtIn]}</span>
+            <ArrowRight className="md:hidden" />
+          </>
+        )
+      )}
+    </Button>
+  </div>
+)
+
 const AppRowView = ({
   row,
   pinned,
   onSelect,
   onOpen,
   onTogglePin,
+  onRemove,
   chainName,
 }: {
   row: AppRow
@@ -52,6 +109,7 @@ const AppRowView = ({
   onSelect: (row: AppRow) => void
   onOpen: (row: AppRow) => void
   onTogglePin?: () => void
+  onRemove?: () => void
   chainName: (chainId: string) => string
 }) => (
   <TableRow className="group/row cursor-pointer" onClick={() => onSelect(row)} data-testid={`app-row-${row.id}`}>
@@ -85,32 +143,7 @@ const AppRowView = ({
       {row.users ? users.format(row.users) : <span className="text-muted-foreground">—</span>}
     </TableCell>
     <TableCell>
-      <div className="flex items-center justify-end gap-1">
-        {onTogglePin && <PinButton row={row} pinned={pinned} onToggle={onTogglePin} />}
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={(event: MouseEvent) => {
-            event.stopPropagation()
-            onOpen(row)
-          }}
-          data-testid={`open-${row.id}`}
-        >
-          {row.app ? (
-            <>
-              <span className="max-md:sr-only">{COPY.openApp}</span>
-              <ArrowUpRight />
-            </>
-          ) : (
-            row.builtIn && (
-              <>
-                <span className="max-md:sr-only">{COPY.builtIn.cta[row.builtIn]}</span>
-                <ArrowRight className="md:hidden" />
-              </>
-            )
-          )}
-        </Button>
-      </div>
+      <RowActions row={row} pinned={pinned} onOpen={onOpen} onTogglePin={onTogglePin} onRemove={onRemove} />
     </TableCell>
   </TableRow>
 )
@@ -121,6 +154,7 @@ export const AppsTable = ({
   onSelect,
   onOpen,
   onTogglePin,
+  onRemoveCustom,
   chainName,
 }: {
   groups: AppGroup[]
@@ -128,6 +162,7 @@ export const AppsTable = ({
   onSelect: (row: AppRow) => void
   onOpen: (row: AppRow) => void
   onTogglePin: (row: AppRow) => void
+  onRemoveCustom?: (app: SafeApp) => void
   chainName: (chainId: string) => string
 }) => (
   <TableCard label={COPY.tableLabel} widths={COLUMN_WIDTHS} className="md:min-w-[920px]">
@@ -151,6 +186,7 @@ export const AppsTable = ({
               onSelect={onSelect}
               onOpen={onOpen}
               onTogglePin={row.app && !row.custom ? () => onTogglePin(row) : undefined}
+              onRemove={row.custom && row.app && onRemoveCustom ? () => row.app && onRemoveCustom(row.app) : undefined}
               chainName={chainName}
             />
           ))}

@@ -2,6 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
 import { Plus } from 'lucide-react'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@safe-global/views/components/ui/alert-dialog'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -48,6 +58,38 @@ const COPY = APPS_V1_COPY
 const DEMO_CHAIN_ID = '1'
 const IDLE_BALANCES = idleByAsset(summariseTreasury(TREASURY_TOTAL, initialPositions({ scope: 'safe' })).idle, IDLE_MIX)
 const INVEST_OPTIONS = OPPORTUNITIES.filter((item) => item.access === 'all')
+
+const RemoveCustomAppDialog = ({
+  app,
+  onCancel,
+  onConfirm,
+}: {
+  app: SafeApp | null
+  onCancel: () => void
+  onConfirm: (app: SafeApp) => void
+}) => (
+  <AlertDialog
+    open={app !== null}
+    onOpenChange={(open) => {
+      if (!open) {
+        onCancel()
+      }
+    }}
+  >
+    <AlertDialogContent size="sm" data-testid="remove-custom-app-dialog">
+      <AlertDialogHeader>
+        <AlertDialogTitle>{COPY.removeDialog.title(app?.name ?? '')}</AlertDialogTitle>
+        <AlertDialogDescription>{COPY.removeDialog.body}</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>{COPY.removeDialog.cancel}</AlertDialogCancel>
+        <AlertDialogAction variant="destructive" onClick={() => app && onConfirm(app)}>
+          {COPY.removeDialog.confirm}
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+)
 
 const NoCustomApps = ({ onAdd }: { onAdd: () => void }) => (
   <div className="flex flex-col items-center gap-3 py-12 text-center" data-testid="no-custom-apps">
@@ -106,6 +148,7 @@ export const AppsV1View = ({
   const [hubTab, setHubTab] = useState<HubTab>('swap')
   const [isMoving, setIsMoving] = useState(false)
   const [isAddingCustom, setIsAddingCustom] = useState(false)
+  const [removing, setRemoving] = useState<SafeApp | null>(null)
   const sharedHandled = useRef(false)
   const hasSafe = !config.noSafe && Boolean(router.query.safe)
   const sharedParam = typeof router.query.app === 'string' ? router.query.app : undefined
@@ -213,6 +256,14 @@ export const AppsV1View = ({
 
   const togglePin = (row: AppRow) => row.app && onTogglePin(row.app.id)
   const addCustom = () => setIsAddingCustom(true)
+  const requestRemove = onRemoveCustom ? setRemoving : undefined
+  const confirmRemove = (app: SafeApp) => {
+    onRemoveCustom?.(app)
+    setRemoving(null)
+    if (previewRow?.custom && previewRow.app?.id === app.id) {
+      closePreview()
+    }
+  }
   const showFeatured = tab === 'apps' && !query && selectedCategories.length === 0 && !batchOnly
 
   return (
@@ -264,6 +315,7 @@ export const AppsV1View = ({
             onSelect={onSelect}
             onOpen={onOpen}
             onTogglePin={togglePin}
+            onRemoveCustom={requestRemove}
             chainName={chainName}
           />
         ) : (
@@ -273,7 +325,7 @@ export const AppsV1View = ({
             onSelect={onSelect}
             onOpen={onOpen}
             onTogglePin={togglePin}
-            onRemoveCustom={onRemoveCustom}
+            onRemoveCustom={requestRemove}
             showHeaders={tab === 'apps'}
           />
         )}
@@ -294,7 +346,10 @@ export const AppsV1View = ({
         hasSafe={hasSafe}
         onCreateSafe={createSafe}
         onTryDemo={previewRow?.chainIds.includes(DEMO_CHAIN_ID) ? tryDemo : undefined}
+        onRemove={requestRemove && ((row) => row.app && requestRemove(row.app))}
       />
+
+      <RemoveCustomAppDialog app={removing} onCancel={() => setRemoving(null)} onConfirm={confirmRemove} />
 
       <AddCustomAppModal
         open={isAddingCustom}

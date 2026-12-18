@@ -47,6 +47,7 @@ const AppTile = ({
                 variant="ghost"
                 size="icon-xs"
                 aria-label={`Remove ${row.name}`}
+                data-testid={`remove-${row.id}`}
                 onClick={(event: MouseEvent) => {
                   event.stopPropagation()
                   if (row.app) {
