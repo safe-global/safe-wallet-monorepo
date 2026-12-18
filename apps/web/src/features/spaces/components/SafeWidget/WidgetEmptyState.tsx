@@ -51,7 +51,7 @@ const WidgetEmptyState = ({
       <motion.div
         ref={iconRef}
         className={cn(
-          'flex size-14 items-center justify-center rounded-full bg-success-subtle',
+          'flex size-14 items-center justify-center rounded-full bg-accent-success/20',
           iconContainerClassName,
         )}
         initial={{ opacity: 0 }}
