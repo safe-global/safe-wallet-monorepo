@@ -141,7 +141,7 @@ jobs:
 
       - name: Comment
         if: steps.get-comment-body.outputs.body != ''
-        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        uses: marocchino/sticky-pull-request-comment@v4.0.0
         with:
           header: next-bundle-analysis
           message: ${{ steps.get-comment-body.outputs.body }}
