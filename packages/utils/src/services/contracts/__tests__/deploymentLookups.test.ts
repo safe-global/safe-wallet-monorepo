@@ -3,6 +3,10 @@ import {
   getSafeL2SingletonDeployments,
   getSafeSingletonDeployments,
 } from '@safe-global/safe-deployments'
+import { SafeProvider, getMultiSendCallOnlyContract } from '@safe-global/protocol-kit'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import { toBeHex } from 'ethers'
 import { resolveMultiSendCallOnlyAddress } from '../deploymentLookups'
 
 describe('resolveMultiSendCallOnlyAddress', () => {
@@ -167,5 +171,41 @@ describe('resolveMultiSendCallOnlyAddress', () => {
     })
 
     expect(result).toBeUndefined()
+  })
+})
+
+describe('MultiSendCallOnly 1.3.0 on Base, which lists the eip155 address before the canonical one', () => {
+  const BASE = '8453'
+  const BASE_RPC_URL = 'https://base-rpc.test'
+  const EIP155_MULTI_SEND_CALL_ONLY_130 = '0xA1dabEF33b3B82c7814B6D82A79e50F4AC44102B'
+  const CANONICAL_L2_MASTER_COPY_130 = '0x3E5c63644E683549055b9Be8653de26E0B4CD36E'
+  const EIP155_L2_MASTER_COPY_130 = '0xfb1bffC9d739B8D520DaF37dF666da4C687191EA'
+
+  const baseRpc = setupServer(
+    http.post(BASE_RPC_URL, async ({ request }) => {
+      const { id, method } = (await request.json()) as { id: number; method: string }
+      const result = method === 'eth_chainId' ? toBeHex(BigInt(BASE)) : '0x6080'
+      return HttpResponse.json({ jsonrpc: '2.0', id, result })
+    }),
+  )
+
+  beforeAll(() => baseRpc.listen({ onUnhandledRequest: 'error' }))
+  afterAll(() => baseRpc.close())
+
+  it('is the address that protocol-kit picks by default for a deployed Safe', async () => {
+    const safeProvider = await SafeProvider.init({ provider: BASE_RPC_URL })
+
+    const contract = await getMultiSendCallOnlyContract({ safeProvider, safeVersion: '1.3.0' })
+
+    expect(contract.getAddress()).toBe(EIP155_MULTI_SEND_CALL_ONLY_130)
+  })
+
+  it.each([
+    ['canonical', CANONICAL_L2_MASTER_COPY_130],
+    ['eip155', EIP155_L2_MASTER_COPY_130],
+  ])('is the address resolved for a %s 1.3.0 master copy', (_, implementation) => {
+    const result = resolveMultiSendCallOnlyAddress({ chainId: BASE, safeVersion: '1.3.0', implementation })
+
+    expect(result).toBe(EIP155_MULTI_SEND_CALL_ONLY_130)
   })
 })
