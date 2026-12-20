@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import { Interface, getAddress } from 'ethers'
 import { OperationType } from '@safe-global/types-kit'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
@@ -9,19 +10,12 @@ const EXEC_TRANSACTION = new Interface([
 ])
 const MULTI_SEND = new Interface(['function multiSend(bytes transactions)'])
 
-const randomHex = (byteCount: number): string =>
-  `0x${Array.from({ length: byteCount }, () =>
-    Math.floor(Math.random() * 256)
-      .toString(16)
-      .padStart(2, '0'),
-  ).join('')}`
-
-const randomAddress = (): string => getAddress(randomHex(20))
+const randomAddress = (): string => getAddress(faker.finance.ethereumAddress())
 
 const buildCall = (): BaseTransaction => ({
   to: randomAddress(),
-  value: BigInt(randomHex(2)).toString(),
-  data: randomHex(36),
+  value: faker.number.int({ max: 0xffff }).toString(),
+  data: faker.string.hexadecimal({ length: 72, casing: 'lower' }),
 })
 
 const buildParams = (transactions: BaseTransaction[], multiSendCallOnlyAddress?: string) => ({

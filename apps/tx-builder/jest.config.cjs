@@ -11,11 +11,13 @@ const config = {
     '^@safe-global/utils/(.*)$': '<rootDir>/../../packages/utils/src/$1',
   },
   transform: {
-    '^.+\\.(ts|tsx)$': [
+    // faker v10 is ESM-only; below ES2022, TS emits its class fields before super() and they throw
+    '^.+\\.(ts|tsx)$|/@faker-js/faker/.+\\.js$': [
       'ts-jest',
       {
         useESM: true,
         tsconfig: {
+          target: 'ES2022',
           module: 'ESNext',
           moduleResolution: 'bundler',
           allowImportingTsExtensions: false,
@@ -24,7 +26,7 @@ const config = {
       },
     ],
   },
-  transformIgnorePatterns: ['node_modules/(?!(@safe-global)/)'],
+  transformIgnorePatterns: ['node_modules/(?!(@safe-global|@faker-js/faker)/)'],
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts', '!src/main.tsx', '!src/vite-env.d.ts'],
