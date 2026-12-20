@@ -1,5 +1,6 @@
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import axios from 'axios'
 import { AbiCoder, Interface } from 'ethers'
 import { act, screen, waitFor } from '../test-utils'
 import { SET_ADDRESS_METHOD, TEST_CONTRACT, buildBatchFile, renderApp, uploadJson } from '../test/app'
@@ -86,6 +87,13 @@ const addSetAddressCall = async (user: UserEvent): Promise<void> => {
 const deleteFirstCall = async (user: UserEvent): Promise<void> => {
   await user.click(screen.getAllByRole('button', { name: 'Delete transaction' })[0])
   await user.click(screen.getByRole('button', { name: 'Yes, delete' }))
+}
+
+const deliverLateSimulation = async (sendResponse: () => void, simulationRequest: Promise<unknown>) => {
+  await act(async () => {
+    sendResponse()
+    await simulationRequest
+  })
 }
 
 const queryCloseSimulationButton = () => screen.queryByRole('button', { name: 'Close simulation' })
@@ -294,6 +302,7 @@ describe('Reviewing a batch', () => {
         return simulationResponse(!isEarlierBatch)
       }),
     )
+    const simulationRequests = jest.spyOn(axios, 'post')
     const user = await openReview(twoCallBatch())
     await user.click(await screen.findByRole('button', { name: 'Simulate' }))
     await waitFor(() => expect(requestCount).toBe(1))
@@ -301,29 +310,24 @@ describe('Reviewing a batch', () => {
     await user.click(screen.getByRole('button', { name: 'Simulate' }))
     await screen.findByText('Success')
 
-    await act(async () => {
-      sendEarlierResponse()
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    })
+    await deliverLateSimulation(sendEarlierResponse, simulationRequests.mock.results[0].value)
 
     expect(screen.getByText('Success')).toBeInTheDocument()
     expect(screen.queryByText('Failed')).not.toBeInTheDocument()
   })
 
-  it('never shows the result of a simulation that finishes after the batch changed', async () => {
+  it('shows no simulation of a batch other than the current one, also after its response arrives', async () => {
     hostReportsSafe({ version: '1.3.0', implementation: L1_MASTER_COPY_130 })
     let sendResponse = () => {}
     const payloads = serveSimulation(true, new Promise<void>((resolve) => (sendResponse = resolve)))
+    const simulationRequests = jest.spyOn(axios, 'post')
     const user = await openReview(twoCallBatch())
     await user.click(await screen.findByRole('button', { name: 'Simulate' }))
     await waitFor(() => expect(payloads).toHaveLength(1))
     expect(queryCloseSimulationButton()).toBeInTheDocument()
 
     await deleteFirstCall(user)
-    await act(async () => {
-      sendResponse()
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    })
+    await deliverLateSimulation(sendResponse, simulationRequests.mock.results[0].value)
 
     expect(queryCloseSimulationButton()).not.toBeInTheDocument()
   })
