@@ -17,9 +17,9 @@ export const toNetworkAddressList = (addresses: string | string[]) =>
 export type DeploymentType = 'canonical' | 'eip155' | 'zksync'
 
 /**
- * Returns an address for a deployment, preferring the requested deploymentType when
- * it is actually registered for the chainId, falling back to the chain's first
- * networkAddress, then to the deployment-type address for unregistered chains.
+ * Returns the deployment's address of the requested deploymentType whenever it has one,
+ * even when the chain does not list it (then with a console warning). Returns the
+ * chain's first networkAddress only when the deployment has no address of that type.
  *
  * This matters when a chain lists multiple addresses for the same contract (e.g.
  * Lens and zkSync Era list both the canonical and zksync MultiSendCallOnly) — the
