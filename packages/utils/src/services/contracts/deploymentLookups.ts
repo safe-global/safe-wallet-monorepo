@@ -6,7 +6,6 @@ import {
 } from '@safe-global/safe-deployments'
 import type { DeploymentFilter, SingletonDeploymentV2 } from '@safe-global/safe-deployments'
 import type { SafeVersion } from '@safe-global/types-kit'
-import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 
 // Keep this module free of protocol-kit runtime imports: Transaction Builder bundles it.
@@ -114,7 +113,7 @@ export const getDeploymentAddresses = (
  * version. This generalizes the prior hard-coded zkSync Era mainnet check so that
  * any zk-stack chain (Lens, zkSync Sepolia, etc.) is handled uniformly.
  */
-export const isEraVmChain = (chainId: string, version: SafeState['version']): boolean => {
+export const isEraVmChain = (chainId: string, version: string | null): boolean => {
   // Safe versions in this codebase can include metadata like `1.3.0+L2`; strip before
   // calling safe-deployments getters which match the bare version only.
   const [safeVersion] = (version ?? '1.3.0').split('+')
@@ -143,7 +142,7 @@ export const isEraVmChain = (chainId: string, version: SafeState['version']): bo
 export const isCanonicalDeployment = (
   implementationAddress: string,
   chainId: string,
-  version: SafeState['version'],
+  version: string | null,
 ): boolean => {
   if (!implementationAddress) {
     return false
@@ -169,7 +168,7 @@ export const isCanonicalDeployment = (
  * Gets the canonical MultiSendCallOnly address for a given version.
  * Used when a Safe on zkSync uses a canonical (EVM bytecode) mastercopy.
  */
-export const getCanonicalMultiSendCallOnlyAddress = (version: SafeState['version']): string | undefined => {
+export const getCanonicalMultiSendCallOnlyAddress = (version: string | null): string | undefined => {
   const [safeVersion] = (version ?? '1.3.0').split('+')
   const deployment = getMultiSendCallOnlyDeployments({ version: safeVersion })
   return deployment?.deployments.canonical?.address
