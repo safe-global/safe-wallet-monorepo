@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
 import { delay, http, HttpResponse } from 'msw'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
@@ -20,7 +21,8 @@ import {
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
-import PolicyGuardRules from '../index'
+import PolicyGuardRules, { type PolicyGuardRulesProps } from '../index'
+import UnavailableRulesAlert from '../UnavailableRulesAlert'
 
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useSafeInfo')
@@ -71,13 +73,17 @@ const respondForRoot = (root: string, status: number, body?: object) => {
   return requests
 }
 
-type RenderOptions = { query?: Record<string, string>; isExecuted?: boolean }
+type RenderOptions = {
+  query?: Record<string, string>
+  isExecuted?: boolean
+  Component?: (props: PolicyGuardRulesProps) => ReactElement | null
+}
 
 const renderRules = (
   transaction: MetaTransactionData,
-  { query = { spaceId: SPACE_ID }, isExecuted }: RenderOptions = {},
+  { query = { spaceId: SPACE_ID }, isExecuted, Component = PolicyGuardRules }: RenderOptions = {},
 ) =>
-  render(<PolicyGuardRules transaction={transaction} isExecuted={isExecuted} />, {
+  render(<Component transaction={transaction} isExecuted={isExecuted} />, {
     routerProps: { query },
     initialReduxState: {
       auth: {
@@ -241,5 +247,55 @@ describe('PolicyGuardRules', () => {
     const { container } = renderRules(request)
 
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('UnavailableRulesAlert', () => {
+  const transfer: MetaTransactionData = { to: fakerChecksummedAddress(), value: '0', data: '0x' }
+  const mixedBatch = batchOf([requestOf(STORED_ROOT), transfer])
+  const renderAlert = (transaction: MetaTransactionData, options: RenderOptions = {}) =>
+    renderRules(transaction, { ...options, Component: UnavailableRulesAlert })
+
+  beforeEach(() => {
+    mockChainId(CHAIN_ID)
+    mockSafeInfo({ address: { value: SAFE } })
+    mockHasFeature(true)
+  })
+
+  it('warns when a batch that also does something else requests rules CGW has not stored', async () => {
+    respondForRoot(STORED_ROOT, 404, { message: 'Not found' })
+
+    renderAlert(mixedBatch)
+
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
+  })
+
+  it('warns when CGW stores rules of another root', async () => {
+    const other = [ruleFor(fakerChecksummedAddress())]
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: other })
+
+    renderAlert(mixedBatch)
+
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
+  })
+
+  it('shows nothing when CGW stores the requested rules', async () => {
+    const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderAlert(mixedBatch)
+
+    await waitFor(() => expect(requests.count).toBe(1))
+    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing, and asks CGW nothing, for an executed transaction or one without a request', async () => {
+    const requests = respondForRoot(STORED_ROOT, 404, { message: 'Not found' })
+
+    renderAlert(mixedBatch, { isExecuted: true })
+    renderAlert(batchOf([transfer, transfer]))
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(requests.count).toBe(0)
+    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 })
