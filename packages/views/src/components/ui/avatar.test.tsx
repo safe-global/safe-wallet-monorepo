@@ -1,27 +1,13 @@
-import { act, render } from '@/tests/test-utils'
+import { render } from '@/tests/test-utils'
+import { mockPreloadedImages } from '@/tests/mocks/preloadedImages'
 import { Avatar, AvatarImage } from '@safe-global/views/components/ui/avatar'
 
 describe('AvatarImage', () => {
-  const OriginalImage = window.Image
-  let images: HTMLImageElement[] = []
-
-  beforeEach(() => {
-    images = []
-    window.Image = class extends OriginalImage {
-      constructor() {
-        super()
-        images.push(this)
-      }
-    } as typeof Image
-  })
-
-  afterEach(() => {
-    window.Image = OriginalImage
-  })
+  const images = mockPreloadedImages()
 
   const renderLoaded = (image: React.ReactElement) => {
     const { container } = render(<Avatar>{image}</Avatar>)
-    act(() => images.forEach((preloaded) => preloaded.onload?.(new Event('load'))))
+    images.load()
     return container.querySelector('img')
   }
 
