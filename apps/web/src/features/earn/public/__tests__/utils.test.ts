@@ -1,4 +1,6 @@
+import { getAddress } from 'ethers'
 import { vaultTypeToLabel, isEligibleEarnToken } from '../utils'
+import { EligibleEarnTokens, VaultAPYs } from '../constants'
 
 describe('vaultTypeToLabel', () => {
   it('maps VaultDeposit to Deposit', () => {
@@ -34,5 +36,26 @@ describe('isEligibleEarnToken', () => {
     ['WBTC', '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599'],
   ])('returns false for delisted %s on chain 1', (_symbol, address) => {
     expect(isEligibleEarnToken('1', address)).toBe(false)
+  })
+
+  it('returns true for checksummed EURCV on chain 1', () => {
+    expect(isEligibleEarnToken('1', '0x5F7827FDeb7c20b443265Fc2F40845B715385Ff2')).toBe(true)
+  })
+})
+
+describe('earn token constants', () => {
+  const allAddresses = [
+    ...Object.values(EligibleEarnTokens).flat(),
+    ...Object.values(VaultAPYs).flatMap((apys) => Object.keys(apys)),
+  ]
+
+  it.each(allAddresses)('stores %s checksummed, as the gateway returns it', (address) => {
+    expect(address).toBe(getAddress(address))
+  })
+
+  it('has an APY for every eligible token', () => {
+    Object.entries(EligibleEarnTokens).forEach(([chainId, addresses]) => {
+      addresses.forEach((address) => expect(VaultAPYs[chainId][address]).toEqual(expect.any(Number)))
+    })
   })
 })
