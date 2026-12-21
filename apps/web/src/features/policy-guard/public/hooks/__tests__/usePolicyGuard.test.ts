@@ -16,7 +16,7 @@ import * as guardSlotsApi from '../../../store/guardSlotsApi'
 import { usePolicyGuard } from '../usePolicyGuard'
 
 const GUARD = getPolicyGuardAddress('11155111')!
-const GUARD_600 = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
+const POLICY_GUARD_DELAY_10MIN_EXPIRY_7D = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
 const FOREIGN = '0x4784e9bF408F649D04A0a3294e87B0c74C5A3020'
 const guardInfo = (value: string) => ({ value, name: null, logoUri: null })
 const slots = (txGuard: string, moduleGuard: string) => ({ txGuard, moduleGuard })
@@ -91,9 +91,9 @@ describe('usePolicyGuard', () => {
 
   it('recognises a policy guard of another delay than the configured one', () => {
     mockSafe()
-    mockGuardSlots({ currentData: slots(GUARD_600, GUARD_600) })
+    mockGuardSlots({ currentData: slots(POLICY_GUARD_DELAY_10MIN_EXPIRY_7D, POLICY_GUARD_DELAY_10MIN_EXPIRY_7D) })
     const { result } = renderHook(() => usePolicyGuard())
-    expect(result.current.state).toEqual({ status: 'known', guardAddress: GUARD_600 })
+    expect(result.current.state).toEqual({ status: 'known', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D })
   })
 
   it("should, when CGW's Safe info doesn't list the guard yet, take both guards from the chain", () => {

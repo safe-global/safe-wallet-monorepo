@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
@@ -10,17 +11,17 @@ import type * as PolicyEngineDeployments from '../policyEngineDeployments'
 
 const INDEXED_CHAIN_IDS = ['1', '137', '11155111']
 
-const GUARD_0 = '0x35dbd75dA862777224Ce2F56403377889fc848ce'
-const GUARD_60 = '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'
-const GUARD_300 = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
-const GUARD_600 = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
-const GUARD_86400 = '0x6A268B120F2A59aD8FbBcB640BA400Fc6b586C36'
+const POLICY_GUARD_DELAY_0_EXPIRY_7D = '0x35dbd75dA862777224Ce2F56403377889fc848ce'
+const POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN = '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'
+const POLICY_GUARD_DELAY_5MIN_EXPIRY_7D = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
+const POLICY_GUARD_DELAY_10MIN_EXPIRY_7D = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
+const POLICY_GUARD_DELAY_1D_EXPIRY_7D = '0x6A268B120F2A59aD8FbBcB640BA400Fc6b586C36'
 
 describe('policyEngineDeployments', () => {
   it.each(INDEXED_CHAIN_IDS)(
     'should return the audited one-minute policy guard, when the app is not built for production and the chain is %s',
     (chainId) => {
-      expect(getPolicyGuardAddress(chainId)).toBe(GUARD_60)
+      expect(getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     },
   )
 
@@ -34,7 +35,7 @@ describe('policyEngineDeployments', () => {
   })
 
   it.each(INDEXED_CHAIN_IDS)('returns the installed guard as the SafePolicyGuard contract on chain %s', (chainId) => {
-    expect(getPolicyEngineAddress(chainId, 'SafePolicyGuard')).toBe(GUARD_60)
+    expect(getPolicyEngineAddress(chainId, 'SafePolicyGuard')).toBe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
   })
 
   it.each(['84532', '999999'])('returns undefined on chain %s, which has no deployment', (chainId) => {
@@ -46,12 +47,12 @@ describe('policyEngineDeployments', () => {
 
 describe('isPolicyGuardOnChain', () => {
   it('accepts the guard of any delay deployed on the chain, in any casing', () => {
-    expect(isPolicyGuardOnChain('11155111', GUARD_600)).toBe(true)
-    expect(isPolicyGuardOnChain('11155111', GUARD_300.toLowerCase())).toBe(true)
+    expect(isPolicyGuardOnChain('11155111', POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)).toBe(true)
+    expect(isPolicyGuardOnChain('11155111', POLICY_GUARD_DELAY_5MIN_EXPIRY_7D.toLowerCase())).toBe(true)
   })
 
   it('rejects a guard on a chain it is not deployed on', () => {
-    expect(isPolicyGuardOnChain('84532', GUARD_600)).toBe(false)
+    expect(isPolicyGuardOnChain('84532', POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)).toBe(false)
   })
 
   it('rejects other addresses and missing ones', () => {
@@ -63,8 +64,8 @@ describe('isPolicyGuardOnChain', () => {
   it.each(INDEXED_CHAIN_IDS)(
     'accepts the audited one-minute guard with a five-minute expiry on chain %s',
     (chainId) => {
-      expect(isPolicyGuardOnChain(chainId, GUARD_60)).toBe(true)
-      expect(getPolicyGuardDelay(chainId, GUARD_60.toLowerCase())).toBe(60)
+      expect(isPolicyGuardOnChain(chainId, POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)).toBe(true)
+      expect(getPolicyGuardDelay(chainId, POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN.toLowerCase())).toBe(60)
     },
   )
 
@@ -92,8 +93,8 @@ describe('the policy guard of the configured delay', () => {
   it('should return the guard of that delay on every indexed chain, when the env sets 600 seconds', () => {
     const { getPolicyGuardAddress: guardOf } = loadWithDelay('600')
 
-    expect(guardOf('1')).toBe(GUARD_600)
-    expect(guardOf('11155111')).toBe(GUARD_600)
+    expect(guardOf('1')).toBe(POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)
+    expect(guardOf('11155111')).toBe(POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)
   })
 
   it('should return no policy guard, when the env sets a delay no deployed guard has', () => {
@@ -103,41 +104,46 @@ describe('the policy guard of the configured delay', () => {
   it.each(INDEXED_CHAIN_IDS)(
     'should return the one-day guard on chain %s, when the env sets the production delay of 86400 seconds',
     (chainId) => {
-      expect(loadWithDelay('86400').getPolicyGuardAddress(chainId)).toBe(GUARD_86400)
+      expect(loadWithDelay('86400').getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_1D_EXPIRY_7D)
     },
   )
 
   it('should fall back to the one-minute guard, when the env sets something that is not a number', () => {
-    expect(loadWithDelay('soon').getPolicyGuardAddress('11155111')).toBe(GUARD_60)
+    expect(loadWithDelay('soon').getPolicyGuardAddress('11155111')).toBe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
   })
 
   it('should return no policy guard, when two guards on the chain share the configured delay', () => {
+    const SHORT_EXPIRY_GUARD = faker.finance.ethereumAddress()
+    const LONG_EXPIRY_GUARD = faker.finance.ethereumAddress()
     const guardWithExpiry = (address: string, expiry: string) => ({
       networkAddresses: { '11155111': address },
       constructorArgs: { delay: '600', expiry },
     })
     const { getPolicyGuardAddress: guardOf, isPolicyGuardOnChain: isGuard } = loadWithDelay('600', () => {
       jest.doMock('@safe-global/safe-modules-deployments', () => ({
-        getSafePolicyGuardDeployments: () => [guardWithExpiry(GUARD_600, '300'), guardWithExpiry(GUARD_300, '604800')],
+        getSafePolicyGuardDeployments: () => [
+          guardWithExpiry(SHORT_EXPIRY_GUARD, '300'),
+          guardWithExpiry(LONG_EXPIRY_GUARD, '604800'),
+        ],
       }))
     })
 
     expect(guardOf('11155111')).toBeUndefined()
-    expect(isGuard('11155111', GUARD_600)).toBe(true)
+    expect(isGuard('11155111', SHORT_EXPIRY_GUARD)).toBe(true)
   })
 })
 
 describe('getPolicyGuardDelay', () => {
   it.each([
-    [GUARD_0, 0],
-    [GUARD_600.toLowerCase(), 600],
-    [GUARD_86400, 86400],
+    [POLICY_GUARD_DELAY_0_EXPIRY_7D, 0],
+    [POLICY_GUARD_DELAY_10MIN_EXPIRY_7D.toLowerCase(), 600],
+    [POLICY_GUARD_DELAY_1D_EXPIRY_7D, 86400],
   ])('should return the delay of the guard deployed at %s on Sepolia', (address, delay) => {
     expect(getPolicyGuardDelay('11155111', address)).toBe(delay)
   })
 
   it('should return undefined, when the guard is not deployed on the chain', () => {
-    expect(getPolicyGuardDelay('84532', GUARD_600)).toBeUndefined()
+    expect(getPolicyGuardDelay('84532', POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)).toBeUndefined()
   })
 
   it('should return undefined, when the address is not a policy guard or missing', () => {
