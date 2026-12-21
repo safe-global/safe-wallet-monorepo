@@ -433,12 +433,6 @@ export const ReviewMissingTransactionGuard: Story = {
   play: Review.play,
 }
 
-/** Only the transaction guard is set: a request plus setModuleGuard. */
-export const ReviewMissingModuleGuard: Story = {
-  parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD }) } },
-  play: Review.play,
-}
-
 /** USDC, USDT and ETH, each with its own recipients: two ERC-20 rules and one native rule per recipient. */
 export const ReviewMixedTokens: Story = {
   play: async ({ canvasElement }) => {
@@ -535,6 +529,27 @@ export const CreateSafeWithAllowlist: Story = {
     await expect(await canvas.findByTestId('safe-account-readonly', {}, LOAD)).toBeVisible()
     const [usdcCard] = await settledTokenCards(canvasElement)
     await expect(within(usdcCard).getByRole('button', { name: 'Allow USDC' })).toBeVisible()
+  },
+}
+
+/** The live allowlist of the Payments Safe with the guard in the transaction slot only, as CGW serves it. */
+const partlyEnabledAllowlistDto: ActivePolicyDto = {
+  ...liveAllowlistDto,
+  enforcement: {
+    via: 'guard',
+    guards: { transactionGuard: { policyContract: POLICY_GUARD, safePolicyGuard: POLICY_GUARD } },
+    access: { target: SEPOLIA_USDC, selector: '0xa9059cbb', operation: 'CALL' },
+  },
+}
+
+/** Only the transaction guard is set: setup is blocked, and the banner offers to remove the allowlist. */
+export const CreateMissingModuleGuard: Story = {
+  parameters: {
+    msw: { handlers: handlers({ txGuard: POLICY_GUARD, policies: { active: [partlyEnabledAllowlistDto] } }) },
+  },
+  play: async ({ canvasElement }) => {
+    await pickSafe(canvasElement)
+    await expect(await within(canvasElement).findByRole('button', { name: 'Remove allowlist' }, LOAD)).toBeVisible()
   },
 }
 
