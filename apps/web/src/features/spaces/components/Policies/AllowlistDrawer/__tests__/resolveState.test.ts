@@ -142,7 +142,7 @@ describe('resolveAllowlistDrawerState', () => {
         helper: 'To fix this, remove the allowlist and set it up again.',
         bannerTitle: 'Safe policy guard only partly enabled',
         bannerLine2:
-          "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it.",
+          "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. To fix this, remove the allowlist and set it up again.",
       })
     },
   )

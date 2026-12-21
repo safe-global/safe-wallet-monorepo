@@ -28,6 +28,7 @@ import {
 } from '../../../../public/utils/allowlistPolicies'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import type { AllowlistScheduledChange } from '@safe-global/views/features/spaces/components/Policies/types'
+import { NOT_COVERED_LINE } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { asActivePolicy } from '../../../../public/utils/policies'
 import type { AllowlistDrawerPolicy } from '../resolveState'
 import AllowlistDrawer from '../AllowlistDrawer'
@@ -965,7 +966,7 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByText('Safe policy guard only partly enabled')).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it.",
+        "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. To fix this, remove the allowlist and set it up again.",
       ),
     ).toBeInTheDocument()
     expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partly enforced')
@@ -1033,11 +1034,11 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByText('Your allowlist is now active')).not.toBeInTheDocument()
   })
 
-  it('lists the spending limits the allowlist does not cover, keeping the allowlist active', () => {
+  it('lists the spending limits the allowlist does not cover when only the module guard slot is empty', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
-        policy={mockActiveAllowlist()}
+        policy={mockPartlyEnabledAllowlist('module')}
         viewer={MOCK_VIEWERS.signer}
         uncoveredSpendingLimitCount={2}
       />,
@@ -1045,14 +1046,28 @@ describe('AllowlistDrawer', () => {
 
     expect(screen.getByText('2 spending limits')).toBeInTheDocument()
     expect(screen.getByText('Not covered')).toBeInTheDocument()
-    expect(screen.getByText('Active')).toBeInTheDocument()
+    expect(screen.getByText(NOT_COVERED_LINE)).toBeInTheDocument()
+    expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partly enforced')
+  })
+
+  it('lists no uncovered spending limits when the allowlist is not enforced at all', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockPartlyEnabledAllowlist('transaction')}
+        viewer={MOCK_VIEWERS.signer}
+        uncoveredSpendingLimitCount={2}
+      />,
+    )
+
+    expect(screen.queryByTestId('allowlist-uncovered-spending-limits')).not.toBeInTheDocument()
   })
 
   it('says "1 spending limit" for a single uncovered spending limit', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
-        policy={mockActiveAllowlist()}
+        policy={mockPartlyEnabledAllowlist('module')}
         viewer={MOCK_VIEWERS.signer}
         uncoveredSpendingLimitCount={1}
       />,

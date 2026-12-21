@@ -148,6 +148,8 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     isLapsedRemoval ? { entries: policy.data.baseline ?? policy.data.entries } : policy.data,
     names,
   )
+  // Partly enforced still checks owner transactions, so the spending limits it misses are worth naming.
+  const isNotEnforced = state.kind === 'unenforced' && activeProps?.policy.missingGuardSlot !== 'module'
   const queueHref = buildSafeHref(AppRoutes.transactions.queue, chain?.shortName, policy.safe.address, spaceId)
   const actions = activeProps
     ? {
@@ -234,7 +236,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
               </div>
             </DrawerSection>
           )}
-          {!applyStage && state.kind !== 'unenforced' && !!activeProps?.uncoveredSpendingLimitCount && (
+          {!applyStage && !isNotEnforced && !!activeProps?.uncoveredSpendingLimitCount && (
             <UncoveredSpendingLimits count={activeProps.uncoveredSpendingLimitCount} />
           )}
           {!applyStage && (

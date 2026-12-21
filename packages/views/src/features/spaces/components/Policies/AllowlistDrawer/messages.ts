@@ -79,7 +79,7 @@ export const PARTLY_ENABLED_BANNER_TITLE = 'Safe policy guard only partly enable
 
 export const partlyEnabledBannerLine = (missingSlot: GuardSlotName): string =>
   missingSlot === 'module'
-    ? "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it."
+    ? "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. To fix this, remove the allowlist and set it up again."
     : "Allowlist not applied: the Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip it."
 
 export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist and set it up again.'
@@ -90,7 +90,8 @@ export const NOT_A_SIGNER_REMOVE_HELPER = 'Only signers and proposers of this Sa
 
 export const NOT_COVERED_BADGE = 'Not covered'
 
-export const NOT_COVERED_LINE = 'They can still send any token to any address. Edit the allowlist to include them.'
+export const NOT_COVERED_LINE =
+  'Spenders can still send to any address. When you set the allowlist up again, add the tokens and recipients they use.'
 
 /** A delayed request after `requestConfiguration` executed: waiting out the delay, in its apply window, or past it. */
 export type ApplyStage = 'waiting' | 'ready' | 'expired'

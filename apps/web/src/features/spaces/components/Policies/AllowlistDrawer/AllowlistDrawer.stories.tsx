@@ -68,6 +68,10 @@ export const ActiveJustActivated: Story = { args: { justActivated: true } }
 /** The guard holds only the transaction slot: Remove is the way out. */
 export const PartlyEnabled: Story = { args: { policy: mockCgwUncoveredAllowlist() } }
 
+export const PartlyEnabledSpendingLimitsNotCovered: Story = {
+  args: { policy: mockCgwUncoveredAllowlist(), uncoveredSpendingLimitCount: 2 },
+}
+
 export const PartlyEnabledNotASigner: Story = {
   args: { policy: mockCgwUncoveredAllowlist(), viewer: MOCK_VIEWERS.nonSigner },
 }
