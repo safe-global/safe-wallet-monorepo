@@ -60,6 +60,12 @@ export const PartlyEnabled: Story = {
     ),
   },
 }
+
+/** The Space's policies don't hold the allowlist yet, so there is nothing to remove: Retry reads them again. */
+export const PartlyEnabledAllowlistNotLoaded: Story = {
+  args: { guard: { status: 'partial', missingSlot: 'module' }, onRetry: fn() },
+}
+
 export const PartlyEnabledWithoutTransactionGuard: Story = {
   args: { guard: { status: 'partial', missingSlot: 'transaction' } },
 }

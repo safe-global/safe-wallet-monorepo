@@ -149,13 +149,13 @@ const accounts = (
 
 const guard = (status?: GuardStatus, retry = jest.fn()) => mockUseGuardStatus.mockReturnValue({ guard: status, retry })
 
-const spacePolicies = (policies: Policy[] = [], isLoading = false) =>
+const spacePolicies = (policies: Policy[] = [], isLoading = false, refetch = jest.fn()) =>
   jest.mocked(useSpacePolicies).mockReturnValue({
     policies,
     allowlistApplyRequests: new Map(),
     isLoading,
     isError: false,
-    refetch: jest.fn(),
+    refetch,
   })
 
 const onSafe = <T extends Policy>(policy: T, address: string): T => ({ ...policy, safe: { chainId: SEPOLIA, address } })
@@ -579,12 +579,19 @@ describe('CreateRecipientAllowlistPolicy', () => {
     )
   })
 
-  it('should, when the guard lacks the module slot but the Safe has no allowlist, not offer to remove one', () => {
+  it('should, when the guard lacks the module slot but the Safe has no allowlist, not offer to remove one but read the guards and policies again on retry', () => {
+    const retry = jest.fn()
+    const refetchPolicies = jest.fn()
     accounts([option(SAFE_A)])
-    guard({ status: 'partial', missingSlot: 'module' })
+    guard({ status: 'partial', missingSlot: 'module' }, retry)
+    spacePolicies([], false, refetchPolicies)
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
     expect(screen.queryByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(refetchPolicies).toHaveBeenCalledTimes(1)
   })
 
   it('shows the guard banner when the guard blocks an allowlist', () => {

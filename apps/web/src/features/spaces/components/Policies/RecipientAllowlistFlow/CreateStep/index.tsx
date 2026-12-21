@@ -212,7 +212,10 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
                 )
               }
               renderAddress={renderGuardAddress}
-              onRetry={retry}
+              onRetry={() => {
+                retry()
+                spacePolicies.refetch()
+              }}
               removeAllowlistAction={
                 allowlistToRemove && (
                   <Button

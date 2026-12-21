@@ -25,6 +25,7 @@ export type GuardStatusBannerProps = {
   settingsLink?: ReactNode
   /** The app's identity row for a guard address; its name and a short address without it. */
   renderAddress?: (address: string, name: string) => ReactNode
+  /** Reads the guards again, and the Space's policies that the remove action needs. */
   onRetry?: () => void
   /** Removes the Safe's allowlist, the way out when only the module guard slot is empty. */
   removeAllowlistAction?: ReactNode
@@ -78,6 +79,30 @@ const InstalledPolicies = ({
   </section>
 )
 
+const RetryButton = ({ onRetry }: { onRetry?: () => void }): ReactNode =>
+  onRetry && (
+    <Button variant="outline" size="sm" onClick={onRetry}>
+      Retry
+    </Button>
+  )
+
+const ModuleSlotMissingBanner = ({
+  removeAllowlistAction,
+  onRetry,
+}: Pick<GuardStatusBannerProps, 'removeAllowlistAction' | 'onRetry'>): ReactElement => (
+  <Banner
+    variant="destructive"
+    title="The Safe policy guard is only partly enabled"
+    action={removeAllowlistAction ?? <RetryButton onRetry={onRetry} />}
+  >
+    It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions sent through
+    modules skip your policies.{' '}
+    {removeAllowlistAction
+      ? PARTLY_ENABLED_REMOVE_HELPER
+      : "We couldn't load this Safe's allowlist yet. Try again in a moment, and contact support if this keeps happening."}
+  </Banner>
+)
+
 const GuardStatusBanner = ({
   guard,
   safeName,
@@ -110,14 +135,7 @@ const GuardStatusBanner = ({
 
     case 'partial':
       return guard.missingSlot === 'module' ? (
-        <Banner
-          variant="destructive"
-          title="The Safe policy guard is only partly enabled"
-          action={removeAllowlistAction}
-        >
-          It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions sent
-          through modules skip your policies. {PARTLY_ENABLED_REMOVE_HELPER}
-        </Banner>
+        <ModuleSlotMissingBanner removeAllowlistAction={removeAllowlistAction} onRetry={onRetry} />
       ) : (
         <Banner variant="warning" title="The Safe policy guard is only partly enabled">
           It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so transactions
@@ -144,13 +162,7 @@ const GuardStatusBanner = ({
         <Banner
           variant="destructive"
           title={`Couldn't check the guards on ${safeName}`}
-          action={
-            onRetry && (
-              <Button variant="outline" size="sm" onClick={onRetry}>
-                Retry
-              </Button>
-            )
-          }
+          action={<RetryButton onRetry={onRetry} />}
         >
           Check your connection and try again.
         </Banner>

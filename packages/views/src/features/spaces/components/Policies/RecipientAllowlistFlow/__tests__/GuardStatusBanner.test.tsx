@@ -68,17 +68,7 @@ describe('GuardStatusBanner', () => {
     expect(list).not.toHaveTextContent('Unknown policy 1')
   })
 
-  it('should, when only the module guard slot is empty, say in red that modules skip the policies and to remove the allowlist and set it up again', () => {
-    renderBanner({ status: 'partial', missingSlot: 'module' })
-
-    const banner = screen.getByTestId('guard-status-destructive')
-    expect(banner).toHaveTextContent('The Safe policy guard is only partly enabled')
-    expect(banner).toHaveTextContent('transactions sent through modules skip your policies')
-    expect(banner).toHaveTextContent('To fix this, remove the allowlist and set it up again.')
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
-  })
-
-  it('should, when only the module guard slot is empty, offer the action that removes the allowlist', () => {
+  it('should, when only the module guard slot is empty, say in red that modules skip the policies and offer to remove the allowlist and set it up again', () => {
     render(
       <GuardStatusBanner
         guard={{ status: 'partial', missingSlot: 'module' }}
@@ -87,9 +77,26 @@ describe('GuardStatusBanner', () => {
       />,
     )
 
-    expect(screen.getByTestId('guard-status-destructive')).toContainElement(
-      screen.getByRole('button', { name: 'Remove allowlist' }),
+    const banner = screen.getByTestId('guard-status-destructive')
+    expect(banner).toHaveTextContent('The Safe policy guard is only partly enabled')
+    expect(banner).toHaveTextContent('transactions sent through modules skip your policies')
+    expect(banner).toHaveTextContent('To fix this, remove the allowlist and set it up again.')
+    expect(banner).toContainElement(screen.getByRole('button', { name: 'Remove allowlist' }))
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('should, when only the module guard slot is empty and the allowlist is not loaded, not tell to remove it but offer a retry', async () => {
+    const onRetry = jest.fn()
+    const { user } = renderWithUserEvent(
+      <GuardStatusBanner guard={{ status: 'partial', missingSlot: 'module' }} safeName="Treasury" onRetry={onRetry} />,
     )
+
+    const banner = screen.getByTestId('guard-status-destructive')
+    expect(banner).not.toHaveTextContent('To fix this')
+    expect(banner).toHaveTextContent("We couldn't load this Safe's allowlist yet.")
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('should, when only the transaction guard slot is empty, not offer to remove the allowlist', () => {
