@@ -103,6 +103,17 @@ export const FilteredByPurpose: Story = {
   },
 }
 
+/** Swap opens on its own, with no tabs to switch to Deposit or Bridge. */
+export const SwapDialog: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('app-card-built-in-swap'))
+    const dialog = await within(canvasElement.ownerDocument.body).findByTestId('quick-action-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(within(dialog).queryByRole('tablist')).toBeNull()
+  },
+}
+
 export const Table: Story = {
   args: { view: 'table' },
   play: async ({ canvasElement }) => {

@@ -46,17 +46,13 @@ import { AppsTable } from './AppsTable'
 import { AppsToolbar } from './AppsToolbar'
 import { BuiltInCards } from './BuiltInCards'
 import { FeaturedApps } from './FeaturedApps'
+import { QuickActionDialog } from './QuickActionDialog'
 import { SellingPoints } from './SellingPoints'
 
 type Tab = 'apps' | 'custom'
 
 const COPY = APPS_V1_COPY
 const DEMO_CHAIN_ID = '1'
-const BUILT_IN_ROUTES: Record<BuiltIn, string> = {
-  treasury: AppRoutes.earn,
-  swap: AppRoutes.swap,
-  bridge: AppRoutes.bridge,
-}
 
 const RemoveCustomAppDialog = ({
   app,
@@ -142,6 +138,7 @@ export const AppsV1View = ({
   const [view, setView] = useState<AppsView>(config.view)
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [removing, setRemoving] = useState<SafeApp | null>(null)
+  const [quickAction, setQuickAction] = useState<BuiltIn | null>(null)
   const sharedHandled = useRef(false)
   const hasSafe = !config.noSafe && Boolean(router.query.safe)
   const sharedParam = typeof router.query.app === 'string' ? router.query.app : undefined
@@ -203,8 +200,7 @@ export const AppsV1View = ({
 
   const previewList = useMemo(() => groups.flatMap((group) => group.rows).filter((row) => row.app), [groups])
 
-  const openBuiltIn = (row: AppRow) =>
-    row.builtIn && router.push({ pathname: BUILT_IN_ROUTES[row.builtIn], query: safeLinkQuery })
+  const openBuiltIn = (row: AppRow) => row.builtIn && setQuickAction(row.builtIn)
 
   const onSelect = (row: AppRow) => (row.app ? setPreviewRow(row) : openBuiltIn(row))
 
@@ -319,6 +315,12 @@ export const AppsV1View = ({
         onCreateSafe={createSafe}
         onTryDemo={previewRow?.chainIds.includes(DEMO_CHAIN_ID) ? tryDemo : undefined}
         onRemove={requestRemove && ((row) => row.app && requestRemove(row.app))}
+      />
+
+      <QuickActionDialog
+        action={quickAction}
+        onClose={() => setQuickAction(null)}
+        onViewTreasury={() => router.push({ pathname: AppRoutes.earn, query: safeLinkQuery })}
       />
 
       <RemoveCustomAppDialog app={removing} onCancel={() => setRemoving(null)} onConfirm={confirmRemove} />

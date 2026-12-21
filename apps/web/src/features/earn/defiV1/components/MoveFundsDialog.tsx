@@ -237,16 +237,14 @@ export const HubTabs = ({ value, onChange }: { value: HubTab; onChange: (value: 
 /** Swap or bridge idle cash in three steps: details, what signers approve, then proposed. */
 export const MoveFundsFlow = ({
   mode,
-  onModeChange,
-  onDeposit,
   balances,
   onClose,
+  tabs,
 }: {
   mode: MoveMode
-  onModeChange: (mode: MoveMode) => void
-  onDeposit: () => void
   balances: Slice[]
   onClose: () => void
+  tabs?: ReactNode
 }) => {
   const { safe } = useSafeInfo()
   const safeAddress = safe.address.value
@@ -402,7 +400,7 @@ export const MoveFundsFlow = ({
 
   const details = (
     <div className="min-h-0 flex-1 flex flex-col gap-3 overflow-y-auto px-4 py-4">
-      <HubTabs value={mode} onChange={(next) => (next === 'deposit' ? onDeposit() : onModeChange(next))} />
+      {tabs}
 
       <div className="relative flex flex-col gap-1">
         <Leg
@@ -701,8 +699,7 @@ export const MoveFundsDialog = ({
       ) : (
         <MoveFundsFlow
           mode={tab}
-          onModeChange={onTabChange}
-          onDeposit={() => onTabChange('deposit')}
+          tabs={<HubTabs value={tab} onChange={onTabChange} />}
           balances={balances}
           onClose={onClose}
         />
