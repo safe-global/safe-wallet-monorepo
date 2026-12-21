@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { ChevronDown, Lock } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import {
@@ -60,7 +60,7 @@ export const GasTokenSelector = ({
           }
         >
           {display}
-          <Lock className={css.tokenLockIcon} aria-label={lockedTooltip ?? SIGNER_FEE_TOOLTIP} />
+          <span className="sr-only">{lockedTooltip ?? SIGNER_FEE_TOOLTIP}</span>
         </TooltipTrigger>
         <TooltipContent side="top">{lockedTooltip ?? SIGNER_FEE_TOOLTIP}</TooltipContent>
       </Tooltip>
