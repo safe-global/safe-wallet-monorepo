@@ -61,10 +61,7 @@ const isGuardExitDto = (dto: ActivePolicyDto): dto is ActivePolicyDto & { enforc
   !!dto.enforcement.guards.transactionGuard &&
   isSetGuardAccess(dto.enforcement.access, dto.safe.address)
 
-/**
- * CGW calls a policy enabled when either slot holds the guard, but owner transactions go through the transaction slot
- * and module transactions through the module slot: the rules hold only when one guard is in both.
- */
+// CGW calls a policy enabled with the guard in either slot, but the rules hold only when one guard is in both
 const isEnforced = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =>
   !!transactionGuard && !!moduleGuard && sameAddress(transactionGuard.safePolicyGuard, moduleGuard.safePolicyGuard)
 

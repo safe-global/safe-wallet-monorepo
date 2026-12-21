@@ -88,6 +88,10 @@ describe('existingAllowlists', () => {
       ['its guard lacks the transaction slot', () => mockPartlyEnabledAllowlist('transaction')],
       ['it is enforced', mockActiveAllowlist],
       ['no slot holds its guard', mockUnenforcedAllowlist],
+      [
+        'its removal is applied and waits for the guard to come off',
+        () => ({ ...mockPartlyEnabledAllowlist('module'), awaitingGuardRemoval: true }),
+      ],
     ])('should, when %s, return nothing', (_, build) => {
       expect(findPartlyEnabledAllowlist([onSafe(build())], SAFE)).toBeUndefined()
     })
