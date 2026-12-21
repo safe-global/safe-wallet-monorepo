@@ -146,7 +146,8 @@ const pageStory = (addressBook: object) => {
 }
 
 const meta = {
-  title: 'Prototypes/Address book with Pro hint',
+  title: 'Prototypes/Upgrade prompts/Address book',
+  id: 'prototypes-address-book-with-pro-hint',
   component: SafeAddressBookPage,
   loaders: [mswLoader],
   parameters: { layout: 'fullscreen' },

@@ -560,6 +560,7 @@ const TxHistoryExport = () => (
 const AllPrompts = () => (
   <div className="flex max-w-[760px] flex-col gap-8">
     <TxFlowFees />
+    <TxHistoryExport />
     <SafeShieldProChecks />
     <TxNoteLocked />
     <SettingsLock />
@@ -568,7 +569,8 @@ const AllPrompts = () => (
 )
 
 const meta = {
-  title: 'Prototypes/Upgrade prompts, after',
+  title: 'Prototypes/Upgrade prompts/Transactions and settings',
+  id: 'prototypes-upgrade-prompts-after',
   component: AllPrompts,
   parameters: { layout: 'padded' },
   decorators: [withMockProvider()],
