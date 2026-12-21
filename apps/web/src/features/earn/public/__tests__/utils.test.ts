@@ -28,4 +28,11 @@ describe('isEligibleEarnToken', () => {
   it('returns undefined for unsupported chain', () => {
     expect(isEligibleEarnToken('137', '0xdAC17F958D2ee523a2206206994597C13D831ec7')).toBeUndefined()
   })
+
+  it.each([
+    ['wstETH', '0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0'],
+    ['WBTC', '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599'],
+  ])('returns false for delisted %s on chain 1', (_symbol, address) => {
+    expect(isEligibleEarnToken('1', address)).toBe(false)
+  })
 })
