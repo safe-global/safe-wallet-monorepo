@@ -86,6 +86,7 @@ type Story = StoryObj<typeof meta>
 export const Cards: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await canvas.findByTestId('app-card-built-in-treasury')
     await canvas.findByTestId('featured-24')
     await canvas.findByTestId('app-tile-1')
   },

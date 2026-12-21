@@ -1,9 +1,10 @@
 import { Fragment, type MouseEvent } from 'react'
-import { ArrowUpRight, Info, Trash2 } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Info, Trash2 } from 'lucide-react'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import { Button } from '@safe-global/views/components/ui/button'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
+import { cn } from '@safe-global/views/utils/cn'
 import BatchIcon from '@/public/images/apps/batch-icon.svg'
 import { isOptimizedForBatchTransactions } from '@/components/safe-apps/utils'
 import { GroupBand, TableCard } from '../../components/GroupedTable'
@@ -77,8 +78,19 @@ const RowActions = ({
       }}
       data-testid={`open-${row.id}`}
     >
-      <span className="max-md:sr-only">{COPY.openApp}</span>
-      <ArrowUpRight />
+      {row.app ? (
+        <>
+          <span className="max-md:sr-only">{COPY.openApp}</span>
+          <ArrowUpRight />
+        </>
+      ) : (
+        row.builtIn && (
+          <>
+            <span className="max-md:sr-only">{COPY.builtIn.cta[row.builtIn]}</span>
+            <ArrowRight className="md:hidden" />
+          </>
+        )
+      )}
     </Button>
   </div>
 )
@@ -106,7 +118,7 @@ const AppRowView = ({
         <AppIcon row={row} />
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="truncate font-medium text-foreground">{row.name}</span>
+            <span className={cn('truncate font-medium text-foreground', row.builtIn && 'shrink-0')}>{row.name}</span>
             <span className="flex max-md:hidden">
               <AppBadge row={row} />
             </span>

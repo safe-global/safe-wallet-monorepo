@@ -36,6 +36,7 @@ import {
   type AppGroup,
   type AppRow,
   type AppsGroupBy,
+  type BuiltIn,
 } from '../catalogue'
 import type { AppsV1Config, AppsView } from '../context'
 import { APPS_V1_COPY } from '../copy'
@@ -43,6 +44,7 @@ import { AppPreviewDrawer } from './AppPreviewDrawer'
 import { AppsGrid } from './AppsGrid'
 import { AppsTable } from './AppsTable'
 import { AppsToolbar } from './AppsToolbar'
+import { BuiltInCards } from './BuiltInCards'
 import { FeaturedApps } from './FeaturedApps'
 import { SellingPoints } from './SellingPoints'
 
@@ -50,6 +52,11 @@ type Tab = 'apps' | 'custom'
 
 const COPY = APPS_V1_COPY
 const DEMO_CHAIN_ID = '1'
+const BUILT_IN_ROUTES: Record<BuiltIn, string> = {
+  treasury: AppRoutes.earn,
+  swap: AppRoutes.swap,
+  bridge: AppRoutes.bridge,
+}
 
 const RemoveCustomAppDialog = ({
   app,
@@ -210,10 +217,16 @@ export const AppsV1View = ({
 
   const previewList = useMemo(() => groups.flatMap((group) => group.rows).filter((row) => row.app), [groups])
 
-  const onSelect = (row: AppRow) => setPreviewRow(row)
+  const openBuiltIn = (row: AppRow) =>
+    row.builtIn && router.push({ pathname: BUILT_IN_ROUTES[row.builtIn], query: safeLinkQuery })
+
+  const onSelect = (row: AppRow) => (row.app ? setPreviewRow(row) : openBuiltIn(row))
 
   const onOpen = (row: AppRow) => {
-    if (!row.app || !hasSafe) {
+    if (!row.app) {
+      return openBuiltIn(row)
+    }
+    if (!hasSafe) {
       return setPreviewRow(row)
     }
     launch(row.app)
@@ -276,6 +289,8 @@ export const AppsV1View = ({
           onNew={addCustom}
           showGroupBy={tab === 'apps'}
         />
+
+        {showFeatured && <BuiltInCards onOpen={onSelect} />}
 
         {showFeatured && <FeaturedApps items={featured} onSelect={onSelect} />}
 
