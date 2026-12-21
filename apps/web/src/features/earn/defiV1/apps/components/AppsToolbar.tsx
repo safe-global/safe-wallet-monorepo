@@ -1,21 +1,7 @@
 import { useState } from 'react'
-import { LayoutGrid, List, ListFilter, Plus, Rows3, Search, X } from 'lucide-react'
+import { LayoutGrid, List, Plus, Search, X } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { ButtonGroup } from '@safe-global/views/components/ui/button-group'
-import { Chip } from '@safe-global/views/components/ui/chip'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from '@safe-global/views/components/ui/dropdown-menu'
 import {
   InputGroup,
   InputGroupAddon,
@@ -24,27 +10,20 @@ import {
 } from '@safe-global/views/components/ui/input-group'
 import { Toggle } from '@safe-global/views/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
-import FilterOptionItem, {
-  NoFilterOptions,
-} from '@safe-global/views/features/spaces/components/SpaceQueue/QueueFilters/FilterOptionItem'
-import type { AppsGroupBy } from '../catalogue'
+import type { Job } from '../catalogue'
 import type { AppsView } from '../context'
 import { APPS_V1_COPY } from '../copy'
 
 const COPY = APPS_V1_COPY
-const GROUP_OPTIONS = Object.keys(COPY.groupByOption) as AppsGroupBy[]
 const VIEWS = [
   { value: 'grid', icon: LayoutGrid },
   { value: 'table', icon: List },
 ] as const
-const MAX_CHIP_VALUES = 2
-
-export type CategoryOption = { value: string; count: number }
 
 type FilterProps = {
-  categories: CategoryOption[]
-  selectedCategories: string[]
-  onCategories: (value: string[]) => void
+  purposes: Job[]
+  purpose: Job | null
+  onPurpose: (value: Job | null) => void
   batchOnly: boolean
   onBatchOnly: (value: boolean) => void
 }
@@ -81,96 +60,67 @@ const SearchInput = ({ onChange }: { onChange: (value: string) => void }) => {
   )
 }
 
-const FilterMenu = ({ categories, selectedCategories, onCategories, batchOnly, onBatchOnly }: FilterProps) => {
-  const toggle = (category: string) =>
-    onCategories(
-      selectedCategories.includes(category)
-        ? selectedCategories.filter((item) => item !== category)
-        : [...selectedCategories, category],
-    )
+const FilterToggle = ({
+  pressed,
+  onPress,
+  label,
+  testId,
+}: {
+  pressed: boolean
+  onPress: () => void
+  label: string
+  testId: string
+}) => (
+  <Toggle variant="chip" size="sm" className="px-3" pressed={pressed} onPressedChange={onPress} data-testid={testId}>
+    {label}
+  </Toggle>
+)
 
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" data-testid="apps-filters" />}>
-        <ListFilter />
-        {COPY.filter}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>{COPY.category}</DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="max-h-96 min-w-56 overflow-y-auto">
-            {categories.length === 0 && <NoFilterOptions>{COPY.noCategories}</NoFilterOptions>}
-            {categories.map(({ value, count }) => (
-              <FilterOptionItem
-                key={value}
-                label={value}
-                count={count}
-                checked={selectedCategories.includes(value)}
-                onToggle={() => toggle(value)}
-              />
-            ))}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSeparator />
-        <FilterOptionItem label={COPY.batch} checked={batchOnly} onToggle={() => onBatchOnly(!batchOnly)} />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-const FilterChip = ({ label, values, onDelete }: { label?: string; values: string[]; onDelete: () => void }) => {
-  const shown = values.slice(0, MAX_CHIP_VALUES)
-  const hidden = values.length - shown.length
-  return (
-    <Chip variant="filter" size="xl" onDelete={onDelete}>
-      {label && <span className="text-muted-foreground">{label}:</span>}
-      {shown.join(', ')}
-      {hidden > 0 && ` +${hidden}`}
-    </Chip>
-  )
-}
-
-const FilterChips = ({ selectedCategories, onCategories, batchOnly, onBatchOnly }: FilterProps) => {
-  if (selectedCategories.length === 0 && !batchOnly) {
-    return null
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2" data-testid="apps-filter-chips">
-      {selectedCategories.length > 0 && (
-        <FilterChip label={COPY.category} values={selectedCategories} onDelete={() => onCategories([])} />
-      )}
-      {batchOnly && <FilterChip values={[COPY.batch]} onDelete={() => onBatchOnly(false)} />}
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => {
-          onCategories([])
-          onBatchOnly(false)
-        }}
-      >
-        {COPY.clear}
-      </Button>
-    </div>
-  )
-}
+const PurposeChips = ({ purposes, purpose, onPurpose, batchOnly, onBatchOnly }: FilterProps) => (
+  <div
+    className="flex flex-wrap items-center gap-2"
+    role="group"
+    aria-label={COPY.purposesLabel}
+    data-testid="apps-purposes"
+  >
+    <FilterToggle
+      pressed={purpose === null}
+      onPress={() => onPurpose(null)}
+      label={COPY.allPurposes}
+      testId="purpose-all"
+    />
+    {purposes.map((job) => (
+      <FilterToggle
+        key={job}
+        pressed={purpose === job}
+        onPress={() => onPurpose(purpose === job ? null : job)}
+        label={COPY.jobs[job]}
+        testId={`purpose-${job}`}
+      />
+    ))}
+    <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+    <FilterToggle
+      pressed={batchOnly}
+      onPress={() => onBatchOnly(!batchOnly)}
+      label={COPY.batch}
+      testId="apps-batch-only"
+    />
+  </div>
+)
 
 export const AppsToolbar = ({
   onQuery,
-  groupBy,
-  onGroupBy,
   view,
   onView,
   onNew,
-  showGroupBy = true,
+  showFilters = true,
   ...filters
 }: FilterProps & {
   onQuery: (value: string) => void
-  groupBy: AppsGroupBy
-  onGroupBy: (value: AppsGroupBy) => void
   view: AppsView
   onView: (value: AppsView) => void
   onNew: () => void
-  showGroupBy?: boolean
+  showFilters?: boolean
 }) => (
   <div className="@container flex flex-col gap-3" data-testid="apps-toolbar">
     <div className="flex flex-wrap items-center gap-3">
@@ -190,27 +140,6 @@ export const AppsToolbar = ({
             </Toggle>
           ))}
         </ButtonGroup>
-        {showGroupBy && (
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" data-testid="apps-group-by" />}>
-              <Rows3 />
-              {`${COPY.groupBy}: ${COPY.groupByOption[groupBy]}`}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>{COPY.groupBy}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={groupBy} onValueChange={(value) => onGroupBy(value as AppsGroupBy)}>
-                  {GROUP_OPTIONS.map((option) => (
-                    <DropdownMenuRadioItem key={option} value={option}>
-                      {COPY.groupByOption[option]}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        <FilterMenu {...filters} />
         <Tooltip delay={150}>
           <TooltipTrigger render={<Button size="action" onClick={onNew} data-testid="add-custom-app" />}>
             <Plus />
@@ -220,6 +149,6 @@ export const AppsToolbar = ({
         </Tooltip>
       </div>
     </div>
-    <FilterChips {...filters} />
+    {showFilters && <PurposeChips {...filters} />}
   </div>
 )

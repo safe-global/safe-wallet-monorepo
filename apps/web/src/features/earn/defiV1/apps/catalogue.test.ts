@@ -5,10 +5,10 @@ import {
   groupApps,
   jobOf,
   pickFeatured,
+  purposesOf,
   shareParam,
   toRow,
   type AppRow,
-  type AppsGroupBy,
 } from './catalogue'
 
 const app = (id: number, name: string, overrides: Partial<SafeApp> = {}): SafeApp =>
@@ -38,17 +38,15 @@ const rows = (overrides: Partial<Parameters<typeof buildRows>[0]> = {}) =>
     filteredApps: [AAVE, COW, BUILDER, UNKNOWN],
     customApps: [CUSTOM],
     query: '',
-    categories: [],
+    purpose: null,
     batchOnly: false,
     ...overrides,
   })
 
-const group = (list: AppRow[], groupBy: AppsGroupBy, pinned: number[] = []) =>
-  groupApps(list, groupBy, {
+const group = (list: AppRow[], pinned: number[] = []) =>
+  groupApps(list, {
     pinnedIds: new Set(pinned),
     jobTitle: (job) => job,
-    chainName: (id) => `chain ${id}`,
-    currentChainId: '1',
     titles: { pinned: 'Bookmarked', custom: 'Custom apps' },
   })
 
@@ -72,45 +70,43 @@ describe('buildRows', () => {
     expect(names(rows({ filteredApps: [], query: 'swap' }))).toEqual([])
   })
 
-  it('hides custom apps that miss the batch or category filter', () => {
+  it('hides custom apps that miss the batch filter', () => {
     expect(names(rows({ filteredApps: [COW], batchOnly: true }))).toEqual(['CowSwap'])
-    expect(names(rows({ filteredApps: [], categories: ['DeFi'] }))).toEqual([])
+  })
+
+  it('keeps only apps for the chosen purpose', () => {
+    expect(names(rows({ purpose: 'grow' }))).toEqual(['Aave v3'])
+    expect(names(rows({ purpose: 'more' }))).toEqual(['Mystery app', 'My app'])
+  })
+})
+
+describe('purposesOf', () => {
+  it('lists the purposes that have apps, in page order', () => {
+    expect(purposesOf([BUILDER, AAVE, UNKNOWN])).toEqual(['grow', 'build', 'more'])
   })
 })
 
 describe('groupApps', () => {
   it('groups apps by job and puts custom apps last', () => {
-    const groups = group(rows(), 'job')
+    const groups = group(rows())
     expect(groups.map((item) => item.key)).toEqual(['grow', 'trade', 'build', 'more', 'custom'])
     expect(names(groups[0].rows)).toEqual(['Aave v3'])
     expect(names(groups[1].rows)).toEqual(['CowSwap'])
   })
 
   it('orders apps by users within a group', () => {
-    const groups = group(rows({ filteredApps: [BUILDER, app(36, 'Drain Account')] }), 'job')
+    const groups = group(rows({ filteredApps: [BUILDER, app(36, 'Drain Account')] }))
     expect(names(groups.find((item) => item.key === 'build')?.rows ?? [])).toEqual([
       'Transaction Builder',
       'Drain Account',
     ])
   })
 
-  it('lists an app under every network it runs on, current network first', () => {
-    const groups = group(rows({ customApps: [] }), 'network')
-    expect(groups[0].key).toBe('chain-1')
-    expect(names(groups.find((item) => item.key === 'chain-137')?.rows ?? [])).toEqual(['Aave v3'])
-  })
-
   it('moves bookmarked apps out of their group and to the top', () => {
-    const groups = group(rows(), 'job', [58])
+    const groups = group(rows(), [58])
     expect(groups[0].key).toBe('pinned')
     expect(names(groups[0].rows)).toEqual(['CowSwap'])
     expect(groups.slice(1).flatMap((item) => names(item.rows))).not.toContain('CowSwap')
-  })
-
-  it('keeps bookmarks on top when grouped by network', () => {
-    const groups = group(rows({ customApps: [] }), 'network', [58])
-    expect(groups[0].key).toBe('pinned')
-    expect(groups[1].key).toBe('chain-1')
   })
 })
 

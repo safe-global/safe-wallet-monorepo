@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react'
-import { userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import { safeAppsFixtures } from '@safe-global/test/msw/fixtures'
 import { createMockStory } from '@/stories/mocks/createMockStory'
@@ -89,6 +89,17 @@ export const Cards: Story = {
     await canvas.findByTestId('app-card-built-in-treasury')
     await canvas.findByTestId('featured-24')
     await canvas.findByTestId('app-tile-1')
+  },
+}
+
+/** Picking a purpose narrows the list to that section and hides the shortcuts and Featured. */
+export const FilteredByPurpose: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('purpose-grow'))
+    await waitFor(() => expect(canvas.queryByTestId('featured-apps')).toBeNull())
+    await canvas.findByTestId('app-tile-1')
+    await expect(canvas.queryByTestId('app-tile--1')).toBeNull()
   },
 }
 

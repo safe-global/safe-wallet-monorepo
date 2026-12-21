@@ -88,8 +88,6 @@ const SafeApps = () => {
               customApps={[...customSafeApps, ...(appsV1.customApps ?? [])]}
               query={query}
               onQuery={onChangeQuery}
-              selectedCategories={selectedCategories}
-              onCategories={setSelectedCategories}
               batchOnly={optimizedWithBatchFilter}
               onBatchOnly={setOptimizedWithBatchFilter}
               pinnedIds={pinnedSafeAppIds}

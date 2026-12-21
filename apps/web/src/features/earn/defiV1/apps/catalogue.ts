@@ -4,7 +4,6 @@ import { isOptimizedForBatchTransactions } from '@/components/safe-apps/utils'
 export type Job = 'grow' | 'trade' | 'pay' | 'govern' | 'build' | 'more'
 export type BuiltIn = 'treasury' | 'swap' | 'bridge'
 export type AppBadge = 'safe'
-export type AppsGroupBy = 'job' | 'network'
 
 export type AppRow = {
   id: string
@@ -133,59 +132,43 @@ export const toRow = (app: SafeApp, custom = false): AppRow => {
 const matchesQuery = (row: AppRow, query: string) =>
   !query || `${row.name} ${row.does}`.toLowerCase().includes(query.trim().toLowerCase())
 
-/** Remote apps arrive already filtered; custom apps get the same search, category and batch checks here. */
+/** Remote apps arrive already searched and batch-filtered; custom apps get those checks here, and both get the purpose. */
 export const buildRows = ({
   filteredApps,
   customApps,
   query,
-  categories,
+  purpose,
   batchOnly,
 }: {
   filteredApps: SafeApp[]
   customApps: SafeApp[]
   query: string
-  categories: string[]
+  purpose: Job | null
   batchOnly: boolean
 }): AppRow[] => {
   const custom = customApps
     .filter((app) => !batchOnly || isOptimizedForBatchTransactions(app))
-    .filter((app) => categories.length === 0 || app.tags.some((tag) => categories.includes(tag)))
     .map((app) => toRow(app, true))
     .filter((row) => matchesQuery(row, query))
-  return [...filteredApps.map((app) => toRow(app)), ...custom]
+  return [...filteredApps.map((app) => toRow(app)), ...custom].filter((row) => !purpose || row.job === purpose)
+}
+
+export const purposesOf = (apps: SafeApp[]): Job[] => {
+  const jobs = new Set(apps.map(jobOf))
+  return JOB_ORDER.filter((job) => jobs.has(job))
 }
 
 const byRank = (a: AppRow, b: AppRow) => (b.users ?? 0) - (a.users ?? 0) || a.name.localeCompare(b.name)
 
-const byNetwork = (rows: AppRow[], chainName: (chainId: string) => string, currentChainId: string): AppGroup[] => {
-  const chainIds = [...new Set(rows.flatMap((row) => row.chainIds))]
-  return chainIds
-    .map((chainId) => ({
-      key: `chain-${chainId}`,
-      title: chainName(chainId),
-      rows: rows.filter((row) => row.chainIds.includes(chainId)),
-    }))
-    .sort(
-      (a, b) =>
-        Number(b.key === `chain-${currentChainId}`) - Number(a.key === `chain-${currentChainId}`) ||
-        b.rows.length - a.rows.length,
-    )
-}
-
 export const groupApps = (
   rows: AppRow[],
-  groupBy: AppsGroupBy,
   {
     pinnedIds,
     jobTitle,
-    chainName,
-    currentChainId,
     titles,
   }: {
     pinnedIds: Set<number>
     jobTitle: (job: Job) => string
-    chainName: (chainId: string) => string
-    currentChainId: string
     titles: { pinned: string; custom: string }
   },
 ): AppGroup[] => {
@@ -193,10 +176,11 @@ export const groupApps = (
   const listed = rows.filter((row) => !row.custom)
   const rest = listed.filter((row) => !isPinned(row))
   const pinned = { key: 'pinned', title: titles.pinned, rows: listed.filter(isPinned) }
-  const groups: AppGroup[] =
-    groupBy === 'job'
-      ? JOB_ORDER.map((job) => ({ key: job, title: jobTitle(job), rows: rest.filter((row) => row.job === job) }))
-      : byNetwork(rest, chainName, currentChainId)
+  const groups = JOB_ORDER.map((job) => ({
+    key: job,
+    title: jobTitle(job),
+    rows: rest.filter((row) => row.job === job),
+  }))
   const custom = { key: 'custom', title: titles.custom, rows: rows.filter((row) => row.custom) }
   return [pinned, ...groups, custom]
     .filter((group) => group.rows.length > 0)

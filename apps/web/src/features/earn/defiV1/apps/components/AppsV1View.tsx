@@ -18,7 +18,6 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { AddCustomAppModal } from '@/components/safe-apps/AddCustomAppModal'
 import SafeAppsZeroResultsPlaceholder from '@/components/safe-apps/SafeAppsZeroResultsPlaceholder'
 import { getSafeAppUrl } from '@/components/safe-apps/SafeAppCard'
-import { getUniqueTags } from '@/components/safe-apps/utils'
 import { SAFE_APPS_DEMO_SAFE_MAINNET } from '@/config/constants'
 import { AppRoutes } from '@/config/routes'
 import useChainId from '@/hooks/useChainId'
@@ -32,11 +31,12 @@ import {
   findShared,
   groupApps,
   pickFeatured,
+  purposesOf,
   toRow,
   type AppGroup,
   type AppRow,
-  type AppsGroupBy,
   type BuiltIn,
+  type Job,
 } from '../catalogue'
 import type { AppsV1Config, AppsView } from '../context'
 import { APPS_V1_COPY } from '../copy'
@@ -111,8 +111,6 @@ export const AppsV1View = ({
   customApps,
   query,
   onQuery,
-  selectedCategories,
-  onCategories,
   batchOnly,
   onBatchOnly,
   pinnedIds,
@@ -126,8 +124,6 @@ export const AppsV1View = ({
   customApps: SafeApp[]
   query: string
   onQuery: (value: string) => void
-  selectedCategories: string[]
-  onCategories: (value: string[]) => void
   batchOnly: boolean
   onBatchOnly: (value: boolean) => void
   pinnedIds: Set<number>
@@ -142,7 +138,7 @@ export const AppsV1View = ({
   const { configs } = useChains()
   const [previewRow, setPreviewRow] = useState<AppRow | null>(null)
   const [tab, setTab] = useState<Tab>('apps')
-  const [groupBy, setGroupBy] = useState<AppsGroupBy>('job')
+  const [purpose, setPurpose] = useState<Job | null>(null)
   const [view, setView] = useState<AppsView>(config.view)
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [removing, setRemoving] = useState<SafeApp | null>(null)
@@ -150,14 +146,7 @@ export const AppsV1View = ({
   const hasSafe = !config.noSafe && Boolean(router.query.safe)
   const sharedParam = typeof router.query.app === 'string' ? router.query.app : undefined
 
-  const categories = useMemo(
-    () =>
-      getUniqueTags(allApps).map((value) => ({
-        value,
-        count: allApps.filter((app) => app.tags.includes(value)).length,
-      })),
-    [allApps],
-  )
+  const purposes = useMemo(() => purposesOf(allApps), [allApps])
   const featured = useMemo(() => pickFeatured(allApps), [allApps])
   const allRows = useMemo(
     () => [...allApps.map((app) => toRow(app)), ...customApps.map((app) => toRow(app, true))],
@@ -171,19 +160,16 @@ export const AppsV1View = ({
   const isPinned = (row: AppRow) => Boolean(row.app && pinnedIds.has(row.app.id))
 
   const groups = useMemo((): AppGroup[] => {
-    const filters = { query, categories: selectedCategories, batchOnly }
     if (tab === 'custom') {
-      const rows = buildRows({ filteredApps: [], customApps, ...filters })
+      const rows = buildRows({ filteredApps: [], customApps, query, purpose: null, batchOnly })
       return rows.length > 0 ? [{ key: 'custom', title: COPY.groups.custom, rows }] : []
     }
-    return groupApps(buildRows({ filteredApps, customApps: [], ...filters }), groupBy, {
+    return groupApps(buildRows({ filteredApps, customApps: [], query, purpose, batchOnly }), {
       pinnedIds,
       jobTitle: (job) => COPY.jobs[job],
-      chainName,
-      currentChainId: chainId,
       titles: COPY.groups,
     })
-  }, [tab, filteredApps, customApps, query, selectedCategories, batchOnly, groupBy, pinnedIds, chainName, chainId])
+  }, [tab, filteredApps, customApps, query, purpose, batchOnly, pinnedIds])
 
   useEffect(() => {
     if (sharedHandled.current || !sharedParam) {
@@ -252,7 +238,7 @@ export const AppsV1View = ({
       closePreview()
     }
   }
-  const showFeatured = tab === 'apps' && !query && selectedCategories.length === 0 && !batchOnly
+  const showFeatured = tab === 'apps' && !query && !purpose && !batchOnly
 
   return (
     <div className="flex flex-col gap-6 pt-5" data-testid="apps-v1">
@@ -277,17 +263,15 @@ export const AppsV1View = ({
 
         <AppsToolbar
           onQuery={onQuery}
-          categories={categories}
-          selectedCategories={selectedCategories}
-          onCategories={onCategories}
+          purposes={purposes}
+          purpose={purpose}
+          onPurpose={setPurpose}
           batchOnly={batchOnly}
           onBatchOnly={onBatchOnly}
-          groupBy={groupBy}
-          onGroupBy={setGroupBy}
           view={view}
           onView={setView}
           onNew={addCustom}
-          showGroupBy={tab === 'apps'}
+          showFilters={tab === 'apps'}
         />
 
         {showFeatured && <BuiltInCards onOpen={onSelect} />}

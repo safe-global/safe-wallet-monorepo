@@ -1,4 +1,4 @@
-import type { AppsGroupBy, BuiltIn, Job } from './catalogue'
+import type { BuiltIn, Job } from './catalogue'
 import type { AppsView } from './context'
 
 export const APPS_V1_COPY = {
@@ -18,12 +18,10 @@ export const APPS_V1_COPY = {
   addCustom: 'Add custom app',
   new: 'New',
   searchLabel: 'Search apps',
-  searchPlaceholder: 'Search by name or category',
-  filter: 'Filter',
-  category: 'Category',
-  noCategories: 'No categories',
+  searchPlaceholder: 'Search apps',
+  allPurposes: 'All',
+  purposesLabel: 'Show apps for',
   batch: 'Batch transactions',
-  clear: 'Clear',
   jobs: {
     grow: 'Grow idle funds',
     trade: 'Trade and move',
@@ -33,8 +31,6 @@ export const APPS_V1_COPY = {
     more: 'More apps',
   } satisfies Record<Job, string>,
   groups: { pinned: 'Bookmarked', custom: 'Custom apps' },
-  groupBy: 'Group by',
-  groupByOption: { job: 'Job', network: 'Network' } satisfies Record<AppsGroupBy, string>,
   view: { grid: 'Card view', table: 'List view' } satisfies Record<AppsView, string>,
   columns: { app: 'App', does: 'What it does', networks: 'Networks', users: 'Users' },
   usersHint: 'Relative use in the last 90 days',
