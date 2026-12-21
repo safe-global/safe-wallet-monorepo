@@ -4,8 +4,8 @@ import { HIGH_VALUE_THRESHOLD_USD } from '../../../public/constants'
 import { createMockContext } from '../../../public/utils/test-helpers'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 
-const PRODUCTION_POLICY_GUARD = '0x2d4527fD0E79ca1e533E3C7BBEF7e0668b700aED'
-const CHAIN_WITHOUT_POLICY_GUARD = '100'
+const POLICY_GUARD_DELAY_1D_EXPIRY_7D = '0x6A268B120F2A59aD8FbBcB640BA400Fc6b586C36'
+const CHAIN_WITHOUT_POLICY_GUARD = '84532'
 
 describe('guardScanner', () => {
   describe('Tier 1: untrusted guard', () => {
@@ -81,7 +81,7 @@ describe('guardScanner', () => {
       async (chainId) => {
         const ctx = createMockContext({
           chainId,
-          guard: { value: PRODUCTION_POLICY_GUARD, name: null },
+          guard: { value: POLICY_GUARD_DELAY_1D_EXPIRY_7D, name: null },
           chainSupportsRecipientAllowlist: true,
         })
 
@@ -106,7 +106,7 @@ describe('guardScanner', () => {
     it('should, when the Safe has the SafePolicyGuard address on a chain without that deployment, return an issue', async () => {
       const ctx = createMockContext({
         chainId: CHAIN_WITHOUT_POLICY_GUARD,
-        guard: { value: PRODUCTION_POLICY_GUARD, name: null },
+        guard: { value: POLICY_GUARD_DELAY_1D_EXPIRY_7D, name: null },
         chainSupportsRecipientAllowlist: true,
       })
 
@@ -118,7 +118,7 @@ describe('guardScanner', () => {
     it('should, when the chain has the recipient allowlist off, return an issue for the SafePolicyGuard', async () => {
       const ctx = createMockContext({
         chainId: '1',
-        guard: { value: PRODUCTION_POLICY_GUARD, name: null },
+        guard: { value: POLICY_GUARD_DELAY_1D_EXPIRY_7D, name: null },
         chainSupportsRecipientAllowlist: false,
       })
 

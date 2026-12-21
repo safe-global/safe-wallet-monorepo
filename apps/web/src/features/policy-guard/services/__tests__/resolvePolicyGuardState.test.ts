@@ -3,8 +3,8 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { resolvePolicyGuardState } from '../resolvePolicyGuardState'
 
 const chainId = '11155111'
-const guard180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
-const guard600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
+const POLICY_GUARD_DELAY_5MIN_EXPIRY_7D = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
+const POLICY_GUARD_DELAY_10MIN_EXPIRY_7D = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
 const foreign = faker.finance.ethereumAddress()
 
 describe('resolvePolicyGuardState', () => {
@@ -14,44 +14,65 @@ describe('resolvePolicyGuardState', () => {
     })
   })
 
-  it.each([guard180, guard600])('known: both slots hold the policy guard %s', (guard) => {
-    expect(resolvePolicyGuardState({ txGuard: guard, moduleGuard: guard, chainId })).toEqual({
-      status: 'known',
-      guardAddress: guard,
-    })
-  })
+  it.each([POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, POLICY_GUARD_DELAY_10MIN_EXPIRY_7D])(
+    'known: both slots hold the policy guard %s',
+    (guard) => {
+      expect(resolvePolicyGuardState({ txGuard: guard, moduleGuard: guard, chainId })).toEqual({
+        status: 'known',
+        guardAddress: guard,
+      })
+    },
+  )
 
   it('matches the policy guard regardless of casing', () => {
-    expect(resolvePolicyGuardState({ txGuard: guard600, moduleGuard: guard600.toLowerCase(), chainId })).toMatchObject({
+    expect(
+      resolvePolicyGuardState({
+        txGuard: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D,
+        moduleGuard: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D.toLowerCase(),
+        chainId,
+      }),
+    ).toMatchObject({
       status: 'known',
     })
   })
 
   it.each([
-    ['transaction', ZERO_ADDRESS, guard600],
-    ['module', guard600, ZERO_ADDRESS],
+    ['transaction', ZERO_ADDRESS, POLICY_GUARD_DELAY_10MIN_EXPIRY_7D],
+    ['module', POLICY_GUARD_DELAY_10MIN_EXPIRY_7D, ZERO_ADDRESS],
   ] as const)('partial: %s slot missing, with the installed guard', (missingSlot, txGuard, moduleGuard) => {
     expect(resolvePolicyGuardState({ txGuard, moduleGuard, chainId })).toEqual({
       status: 'partial',
       missingSlot,
-      guardAddress: guard600,
+      guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D,
     })
   })
 
   it('partial: two different policy guards, with the module slot missing the transaction guard', () => {
-    expect(resolvePolicyGuardState({ txGuard: guard600, moduleGuard: guard180, chainId })).toEqual({
+    expect(
+      resolvePolicyGuardState({
+        txGuard: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D,
+        moduleGuard: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D,
+        chainId,
+      }),
+    ).toEqual({
       status: 'partial',
       missingSlot: 'module',
-      guardAddress: guard600,
+      guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D,
     })
   })
 
   it('unknown: a policy guard that is not deployed on the chain', () => {
-    expect(resolvePolicyGuardState({ txGuard: guard180, moduleGuard: guard180, chainId: '1' })).toEqual({
+    expect(
+      resolvePolicyGuardState({
+        txGuard: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D,
+        moduleGuard: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D,
+        chainId: '84532',
+      }),
+    ).toEqual({
       status: 'unknown',
       foreignGuards: [
-        { slot: 'transaction', address: guard180 },
-        { slot: 'module', address: guard180 },
+        { slot: 'transaction', address: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
+        { slot: 'module', address: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
       ],
     })
   })
@@ -75,7 +96,9 @@ describe('resolvePolicyGuardState', () => {
   })
 
   it('a policy guard plus a foreign one is unknown, not partial', () => {
-    expect(resolvePolicyGuardState({ txGuard: guard180, moduleGuard: foreign, chainId })).toEqual({
+    expect(
+      resolvePolicyGuardState({ txGuard: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, moduleGuard: foreign, chainId }),
+    ).toEqual({
       status: 'unknown',
       foreignGuards: [{ slot: 'module', address: foreign }],
     })
