@@ -65,7 +65,7 @@
     "@safe-global/protocol-kit": "^8.0.13",
     "@safe-global/safe-apps-sdk": "^9.1.0",
     "@safe-global/safe-deployments": "^1.37.68",
-    "@safe-global/safe-modules-deployments": "^3.0.15",
+    "@safe-global/safe-modules-deployments": "^3.1.0",
     "@safe-global/store": "workspace:^",
     "@safe-global/theme": "workspace:^",
     "@safe-global/utils": "workspace:^",
