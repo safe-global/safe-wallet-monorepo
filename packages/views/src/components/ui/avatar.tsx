@@ -26,10 +26,6 @@
  * Intentional differences from Figma:
  * - Missing Extra Tiny (20px) size - not needed in current designs
  * - Missing Roundrect variant - only round avatars used currently
- *
- * Changelog:
- * - 2026-01-29: Removed border overlay (after:border) to match Figma (no border)
- * - 2026-01-29: Updated sizes to match Figma (default=40px, sm=32px, xs=24px)
  */
 
 import type * as React from 'react'
