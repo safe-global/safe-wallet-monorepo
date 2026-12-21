@@ -53,11 +53,14 @@ function Avatar({
   )
 }
 
-function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
+// Base UI passes referrerPolicy only to the image it preloads, so the <img> it shows gets it here
+function AvatarImage({ className, referrerPolicy, render, ...props }: AvatarPrimitive.Image.Props) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn('rounded-full aspect-square size-full object-cover', className)}
+      referrerPolicy={referrerPolicy}
+      render={render ?? (referrerPolicy ? <img referrerPolicy={referrerPolicy} /> : undefined)}
       {...props}
     />
   )
