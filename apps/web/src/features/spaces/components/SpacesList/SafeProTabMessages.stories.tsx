@@ -133,9 +133,9 @@ const MyAccountsProBanner = () => (
       </span>
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <div className="flex min-w-0 flex-1 flex-col items-start">
-          <Typography variant="paragraph-large-bold">Safe Pro: 14 days of Business free. No card.</Typography>
+          <Typography variant="paragraph-large-bold">Safe Pro: 14-day trial, no card needed.</Typography>
           <Typography variant="paragraph-small" color="muted">
-            Your Safe accounts remain free in My accounts.
+            Your Safe accounts remain available in My accounts.
           </Typography>
         </div>
         <TryForFree className={bannerCss.learnMore} />
@@ -261,7 +261,7 @@ const InviteCard = ({ invites, onAnswer }: { invites: Invite[]; onAnswer: (uuid:
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-6 py-4">
         <Typography variant="paragraph-small" color="muted">
-          Want your own? Set up a Workspace with 14 days of Business free.
+          Want your own? Set up a Workspace with a 14-day free trial.
         </Typography>
         <Button variant="ghost" size="sm" onClick={openSetup}>
           Set up Workspace

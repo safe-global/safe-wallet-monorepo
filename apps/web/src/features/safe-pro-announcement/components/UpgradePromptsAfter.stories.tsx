@@ -42,6 +42,7 @@ import ProChip from '@/public/images/safe-pro/pro-chip.svg'
 import ProWordmark from '@/public/images/safe-pro/pro-wordmark.svg'
 import { SAFE_PRO_HEADLINE } from '../utils/safeProHeadline'
 import bannerCss from './SafeProWorkspacesBanner/styles.module.css'
+import SafeProBanner from './SafeProBanner'
 
 // Prototype: the upgrade prompts. Every button opens the Workspaces sign-in in a new tab, so a transaction in progress is never interrupted.
 const SIGN_IN_URL = '/?path=/story/prototypes-workspaces-sign-in-from-an-upsell--with-safe-pro-context'
@@ -505,13 +506,21 @@ const MyAccountsBanner = () => (
           <div className="flex min-w-0 flex-1 flex-col items-start">
             <Typography variant="paragraph-large-bold">{SAFE_PRO_HEADLINE}</Typography>
             <Typography variant="paragraph-small" color="muted">
-              Your Safe accounts remain free in My accounts.
+              Your Safe accounts remain available in My accounts.
             </Typography>
           </div>
           <TryForFree className={bannerCss.learnMore} />
         </div>
       </div>
     </Card>
+  </Frame>
+)
+
+const LiveBanners = () => (
+  <Frame label="Safe Pro banner on My accounts, live today">
+    <div className="max-w-[440px]">
+      <SafeProBanner />
+    </div>
   </Frame>
 )
 
@@ -565,6 +574,7 @@ const AllPrompts = () => (
     <TxNoteLocked />
     <SettingsLock />
     <MyAccountsBanner />
+    <LiveBanners />
   </div>
 )
 
@@ -604,3 +614,4 @@ export const SettingsProposersSignedInAdded: Story = {
   render: () => <SettingsLockSignedIn startAdded />,
 }
 export const MyAccounts: Story = { render: () => <MyAccountsBanner /> }
+export const SafeProBannersLive: Story = { name: 'Safe Pro banner, live today', render: () => <LiveBanners /> }

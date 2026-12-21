@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom'
 import type { Meta, StoryObj } from '@storybook/react'
 import { linkTo } from '@storybook/addon-links'
 import { mswLoader } from 'msw-storybook-addon'
-import { Check } from 'lucide-react'
+import { List, ListItem } from '@safe-global/views/components/ui/list'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import { Check } from 'lucide-react'
 import Spaces from '@/pages/welcome/spaces'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import { spacesHandlers } from '@/stories/mocks/handlers'
@@ -19,29 +20,27 @@ const PRO_BENEFITS = [
 
 const ProContext = () => (
   <div className="flex flex-col gap-5">
-    <div className="flex flex-col gap-3">
+    <Typography variant="paragraph-small-bold">14-day free trial, no card needed.</Typography>
+    <List className="gap-3">
       {PRO_BENEFITS.map((benefit) => (
-        <div key={benefit} className="flex flex-row items-center gap-2">
-          <Check className="size-4 shrink-0 text-foreground" strokeWidth={2} />
-          <Typography variant="paragraph-small" className="text-foreground">
-            {benefit}
-          </Typography>
-        </div>
+        <ListItem key={benefit} size="sm" className="items-start py-0">
+          <span
+            aria-hidden
+            className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]"
+          >
+            <Check className="size-3 text-foreground" strokeWidth={2} />
+          </span>
+          <Typography variant="paragraph-small">{benefit}</Typography>
+        </ListItem>
       ))}
-    </div>
-    <Typography variant="paragraph-small" color="muted">
-      14 days of Business free. No card.
-    </Typography>
+    </List>
   </div>
 )
 
 const SIGN_IN_TITLE = 'Sign in to your Workspace'
-const UPSELL_TITLE = 'Sign in to start your free trial'
 
 const findSignInTitle = () =>
-  [...document.querySelectorAll<HTMLElement>('h3')].find(
-    (h) => h.dataset.signInTitle !== undefined || h.textContent === SIGN_IN_TITLE,
-  ) ?? null
+  [...document.querySelectorAll<HTMLElement>('h3')].find((h) => h.textContent === SIGN_IN_TITLE) ?? null
 
 const hideSignInBanner = (column: HTMLElement) => {
   const banner = column.firstElementChild as HTMLElement | null
@@ -50,8 +49,6 @@ const hideSignInBanner = (column: HTMLElement) => {
 
 // One card: the pitch on the muted left half, the unchanged sign-in on the white right half.
 const restyleAsUpsellCard = (title: HTMLElement, row: HTMLElement) => {
-  title.dataset.signInTitle = ''
-  if (title.textContent !== UPSELL_TITLE) title.textContent = UPSELL_TITLE
   const card = title.closest<HTMLElement>('.bg-card')
   if (card) Object.assign(card.style, { boxShadow: 'none', background: 'transparent' })
   Object.assign(row.style, {
@@ -72,7 +69,7 @@ const useSignInLayout = (fromUpsell: boolean) => {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   useEffect(() => {
     const el = document.createElement('div')
-    el.className = 'flex w-116 shrink-0 items-center bg-muted p-10'
+    el.className = 'flex w-116 shrink-0 items-start bg-muted px-10 pt-26 pb-10'
     const timer = setInterval(() => {
       const title = findSignInTitle()
       const column = title?.closest<HTMLElement>('.max-w-116')
