@@ -15,7 +15,8 @@ import { useSectionOpen } from '../../components/Panel/useSectionOpen'
 import RowValue, { TokenLogo, type RenderParty } from '../../components/RowValue/RowValue'
 import { renderRows } from '../../components/RowValue/rows'
 import type { QueueTxParty } from '../../types'
-import type { BatchAction, BatchSectionProps } from '../types'
+import type { BatchAction, BatchSectionProps, SectionHeading } from '../types'
+import { sectionHeading } from '../heading'
 
 const INITIAL_ACTIONS = 10
 
@@ -121,10 +122,15 @@ const BatchSection = ({
   actions,
   sections,
   renderParty,
-}: BatchSectionProps & { sections: SectionsState; renderParty: RenderParty }): ReactElement => {
-  const section = useSectionOpen(sections)
+  heading,
+}: BatchSectionProps & {
+  sections: SectionsState
+  renderParty: RenderParty
+  heading?: SectionHeading
+}): ReactElement => {
+  const section = useSectionOpen(sections, heading?.defaultOpen)
   return (
-    <PanelSection title="Batch" rightNode={summary} {...section}>
+    <PanelSection {...sectionHeading(heading, 'Batch', summary)} {...section}>
       {renderRows(rows, renderParty)}
       {actions.state === 'loading' ? (
         <Skeleton aria-label="Loading actions" className="h-24 w-full" />
