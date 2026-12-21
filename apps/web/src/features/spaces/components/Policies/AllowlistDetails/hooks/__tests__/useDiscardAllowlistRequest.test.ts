@@ -4,6 +4,9 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { act, renderHook } from '@/tests/test-utils'
 import { Errors, logError } from '@/services/exceptions'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { getStoreInstance } from '@/store'
 import { DISCARD_ERROR } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { mockActiveAllowlist } from '../../../../../public/utils/allowlistPolicies'
@@ -12,6 +15,10 @@ import { useDiscardAllowlistRequest } from '../useDiscardAllowlistRequest'
 jest.mock('@/services/exceptions', () => ({
   ...jest.requireActual('@/services/exceptions'),
   logError: jest.fn(),
+}))
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: jest.fn(),
 }))
 
 const SPACE_ID = faker.string.uuid()
@@ -45,6 +52,38 @@ const renderDiscard = (root: string) =>
   })
 
 describe('useDiscardAllowlistRequest', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('should, when the discard of an edit succeeds, track it with its chain as an edit', async () => {
+    answerDelete(204)
+    const policy = expiredEdit(faker.string.hexadecimal({ length: 64, casing: 'lower' }))
+    const { result } = renderHook(() => useDiscardAllowlistRequest(policy), {
+      routerProps: { query: { spaceId: SPACE_ID } },
+    })
+
+    await act(async () => {
+      await result.current?.()
+    })
+
+    expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_REQUEST_DISCARDED, {
+      [MixpanelEventParams.CHAIN_ID]: policy.safe.chainId,
+      [MixpanelEventParams.CHANGE_TYPE]: 'edit',
+    })
+  })
+
+  it('should, when the discard fails, track nothing', async () => {
+    answerDelete(500)
+    const { result } = renderDiscard(faker.string.hexadecimal({ length: 64, casing: 'lower' }))
+
+    await act(async () => {
+      await result.current?.()
+    })
+
+    expect(trackEvent).not.toHaveBeenCalled()
+  })
+
   it('should, when the discard succeeds and the refetch still serves its root, offer no discard', async () => {
     const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
     const deletedRoots = answerDelete(204)
