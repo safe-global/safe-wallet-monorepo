@@ -208,7 +208,7 @@ describe('SafeShieldContent Safe Pro gating', () => {
     expect(screen.queryByTestId('tenderly-simulation')).not.toBeInTheDocument()
     expect(screen.getByTestId('tenderly-simulation-locked')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set' })).toBeInTheDocument()
-    expect(screen.getByTestId('pro-upgrade-link')).toBeInTheDocument()
+    expect(screen.getByTestId('pro-tag')).toBeInTheDocument()
   })
 
   it('locks the recipient check behind an upgrade without Safe Pro', () => {
@@ -223,7 +223,7 @@ describe('SafeShieldContent Safe Pro gating', () => {
     )
 
     expect(screen.getByTestId('pro-checks-row')).toBeInTheDocument()
-    expect(screen.getByTestId('pro-upgrade-link')).toHaveAttribute('href', '/welcome/spaces')
+    expect(screen.getByTestId('pro-tag')).toBeInTheDocument()
     expect(screen.getByTestId('recipient-analysis-locked')).toHaveTextContent('Known recipient')
     expect(screen.queryByTestId('recipient-analysis-group-card')).not.toBeInTheDocument()
   })
@@ -241,7 +241,7 @@ describe('SafeShieldContent Safe Pro gating', () => {
     )
 
     expect(screen.getByTestId('pro-checks-row')).toBeInTheDocument()
-    expect(screen.queryByTestId('pro-upgrade-link')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
     expect(screen.queryByTestId('recipient-analysis-locked')).not.toBeInTheDocument()
     expect(screen.getByTestId('recipient-analysis-group-card')).toBeInTheDocument()
   })

@@ -2,6 +2,7 @@ import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import NextLink from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import TruncatedText from '@safe-global/views/components/common/AccountRow/TruncatedText'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { TableCell, TableRow } from '@safe-global/views/components/ui/table'
@@ -78,7 +79,15 @@ type HolderRowProps = {
 }
 
 const HolderName = ({ holder }: { holder: AssetHolder }) => {
-  const name = holder.name || shortenAddress(holder.address)
+  const nameText = (
+    <TruncatedText
+      variant="paragraph-small"
+      className="block min-w-0 font-bold"
+      data-testid="space-assets-holder-name"
+      text={holder.name || shortenAddress(holder.address)}
+      fullText={holder.name ? undefined : holder.address}
+    />
+  )
 
   return (
     <span className="flex min-w-0 flex-col">
@@ -86,12 +95,12 @@ const HolderName = ({ holder }: { holder: AssetHolder }) => {
         <NextLink
           href={holder.href}
           data-testid="space-assets-holder-link"
-          className="truncate rounded-sm font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="min-w-0 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-          {name}
+          {nameText}
         </NextLink>
       ) : (
-        <span className="truncate font-bold">{name}</span>
+        nameText
       )}
       {holder.name && <span className="truncate text-xs text-muted-foreground">{shortenAddress(holder.address)}</span>}
     </span>
