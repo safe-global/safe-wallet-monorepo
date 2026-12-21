@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import BatchSection from './BatchSection'
-import { EXPANDED_SECTIONS, renderStoryParty, TYPE_SECTIONS } from '../../storyData'
+import { EXPANDED_SECTIONS, POLICY_SECTIONS, renderStoryParty, TYPE_SECTIONS } from '../../storyData'
 import { TypeSectionKind, type TypeSectionProps } from '../types'
 
 const { kind: _kind, ...batch } = TYPE_SECTIONS[TypeSectionKind.BATCH] as Extract<
@@ -32,3 +32,6 @@ export const LoadingActions: Story = { args: { actions: { state: 'loading' } } }
 export const LoadError: Story = { args: { actions: { state: 'error' } } }
 
 export const Undecoded: Story = { args: { actions: { state: 'ready', items: [] } } }
+
+/** An edit of the policy: the request lists its rules in its own row, the invalidation of the old root has none */
+export const PolicyEdit: Story = { args: POLICY_SECTIONS.edit }

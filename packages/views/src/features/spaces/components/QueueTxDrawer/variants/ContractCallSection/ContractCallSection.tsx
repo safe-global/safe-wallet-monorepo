@@ -4,11 +4,13 @@ import { PanelSection } from '../../components/Panel/Panel'
 import { useSectionOpen } from '../../components/Panel/useSectionOpen'
 import { renderRows } from '../../components/RowValue/rows'
 import type { RenderParty } from '../../components/RowValue/RowValue'
+import PolicyRules from '../../components/PolicyRules/PolicyRules'
 import type { ContractCallSectionProps, SectionHeading } from '../types'
 import { sectionHeading } from '../heading'
 
 const ContractCallSection = ({
   rows,
+  policyRules,
   sections,
   renderParty,
   heading,
@@ -21,6 +23,7 @@ const ContractCallSection = ({
   return (
     <PanelSection {...sectionHeading(heading, 'Contract call')} {...section}>
       {renderRows(rows, renderParty)}
+      {policyRules && <PolicyRules rules={policyRules} renderParty={renderParty} />}
     </PanelSection>
   )
 }

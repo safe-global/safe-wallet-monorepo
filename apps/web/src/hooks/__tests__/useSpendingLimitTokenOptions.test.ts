@@ -122,6 +122,13 @@ describe('useSpendingLimitTokenOptions', () => {
     )
   })
 
+  it('requests neither list when the caller skips them', () => {
+    renderHook(() => useSpendingLimitTokenOptions(undefined, { skip: true }))
+
+    expect(querySpy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ skip: true }))
+    expect(tokensSpy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ skip: true }))
+  })
+
   it('skips the query for an undeployed Safe', () => {
     setSafe({ deployed: false })
 

@@ -200,7 +200,8 @@ export const getAppliedRoot = (call: Pick<MetaTransactionData, 'data'>): string 
   return configurations && getConfigurationRoot(configurations)
 }
 
-const isPolicyGuardCall = (chainId: string, call: MetaTransactionData): boolean =>
+/** Whether the call is a plain call to a known policy guard on the chain. */
+export const isPolicyGuardCall = (chainId: string, call: Pick<MetaTransactionData, 'to' | 'operation'>): boolean =>
   (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
 
 export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>

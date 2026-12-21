@@ -1,4 +1,10 @@
 import type { ReactNode } from 'react'
+import type {
+  ConfigurationChange,
+  ReviewRule,
+  ReviewTokenTransfers,
+} from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/types'
+import type { RuleGroup } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/ruleGroups'
 import type { QueueTxParty, QueueTxRow, QueueTxValue } from '../types'
 
 export enum TypeSectionKind {
@@ -9,6 +15,21 @@ export enum TypeSectionKind {
 }
 
 export type BatchTransfer = { amount: string; symbol: string; logoUri?: string; recipient: QueueTxParty }
+
+/** A rule of a policy guard call; its contract data is one row per field of its configurations */
+export type PolicyRule = Omit<ReviewRule, 'contractData'> & { contractData: QueueTxRow[] }
+
+type PolicyTransfers = Omit<ReviewTokenTransfers, 'icon' | 'recipients' | 'contractData'> & {
+  logoUri?: string
+  recipients: (QueueTxParty & { change?: ConfigurationChange })[]
+  contractData: QueueTxRow[]
+}
+
+/** The rules a policy guard call sets; unavailable when a requested root's rules aren't stored or don't match it */
+export type PolicyRules =
+  | { state: 'loading' }
+  | { state: 'unavailable' }
+  | ({ state: 'ready'; transfers: PolicyTransfers[] } & Record<RuleGroup, PolicyRule[]>)
 
 export type BatchAction = {
   id: string
@@ -22,6 +43,8 @@ export type BatchAction = {
   parameters: QueueTxRow[]
   /** Set when the call is a token or native transfer, so its row can say what it sends and to whom */
   transfer?: BatchTransfer
+  /** Set when the call configures a known policy guard */
+  policyRules?: PolicyRules
 }
 
 /** The decoded calls: loading with the details, failed with them, or ready (empty when they couldn't be decoded) */
@@ -39,7 +62,7 @@ export type SwapOrderStatus = { label: string; tone?: 'warning' }
 
 export type SwapOrderSectionProps = { status: SwapOrderStatus; rows: QueueTxRow[] }
 
-export type ContractCallSectionProps = { rows: QueueTxRow[] }
+export type ContractCallSectionProps = { rows: QueueTxRow[]; policyRules?: PolicyRules }
 
 /** The section that follows Security, for the types whose details don't fit in Summary */
 export type TypeSectionProps =

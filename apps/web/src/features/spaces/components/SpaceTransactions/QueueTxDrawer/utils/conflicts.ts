@@ -1,4 +1,12 @@
 import type { QueueTxAlert, QueueTxConflicts } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
+import {
+  TypeSectionKind,
+  type TypeSectionProps,
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
+import {
+  CONFIGURATION_UNAVAILABLE_DESCRIPTION,
+  CONFIGURATION_UNAVAILABLE_TITLE,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { isMultisigExecutionInfo } from '@/utils/transaction-guards'
 import { getSignedProgress } from '../../SignersTooltip/utils'
 import { getBlockedByHint, getNonce, WARNING_LABELS } from '../../utils'
@@ -65,8 +73,36 @@ const getSameNonce = ({ entry, all, native, onOpen }: ConflictArgs): QueueTxConf
     })
 }
 
-export const getAlerts = ({ warnings }: { warnings: string[] }): QueueTxAlert[] => {
+/** Whether a policy guard call of the section requests rules the drawer can't show */
+const hasMissingConfiguration = (typeSection?: TypeSectionProps): boolean => {
+  if (typeSection?.kind === TypeSectionKind.CONTRACT_CALL) {
+    return typeSection.policyRules?.state === 'unavailable'
+  }
+  return (
+    typeSection?.kind === TypeSectionKind.BATCH &&
+    typeSection.actions.state === 'ready' &&
+    typeSection.actions.items.some(({ policyRules }) => policyRules?.state === 'unavailable')
+  )
+}
+
+export const getAlerts = ({
+  warnings,
+  typeSection,
+}: {
+  warnings: string[]
+  typeSection?: TypeSectionProps
+}): QueueTxAlert[] => {
   return [
+    ...(hasMissingConfiguration(typeSection)
+      ? [
+          {
+            id: CONFIGURATION_UNAVAILABLE_TITLE,
+            tone: 'warning' as const,
+            title: CONFIGURATION_UNAVAILABLE_TITLE,
+            description: CONFIGURATION_UNAVAILABLE_DESCRIPTION,
+          },
+        ]
+      : []),
     ...(warnings.includes(WARNING_LABELS.expired)
       ? [
           {

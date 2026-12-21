@@ -14,6 +14,7 @@ import { PanelSection } from '../../components/Panel/Panel'
 import { useSectionOpen } from '../../components/Panel/useSectionOpen'
 import RowValue, { TokenLogo, type RenderParty } from '../../components/RowValue/RowValue'
 import { renderRows } from '../../components/RowValue/rows'
+import PolicyRules from '../../components/PolicyRules/PolicyRules'
 import type { QueueTxParty } from '../../types'
 import type { BatchAction, BatchSectionProps, SectionHeading } from '../types'
 import { sectionHeading } from '../heading'
@@ -79,7 +80,7 @@ const BatchActions = ({ actions, renderParty }: { actions: BatchAction[]; render
             <AccordionTrigger>
               <ActionTitle action={action} index={index} />
             </AccordionTrigger>
-            <AccordionContent>
+            <AccordionContent className="flex flex-col gap-4">
               <DrawerList
                 mobileStack
                 items={[
@@ -103,6 +104,7 @@ const BatchActions = ({ actions, renderParty }: { actions: BatchAction[]; render
                   })),
                 ]}
               />
+              {action.policyRules && <PolicyRules rules={action.policyRules} renderParty={renderParty} />}
             </AccordionContent>
           </AccordionItem>
         ))}

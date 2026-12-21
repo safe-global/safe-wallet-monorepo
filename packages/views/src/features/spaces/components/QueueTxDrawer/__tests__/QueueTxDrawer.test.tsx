@@ -58,7 +58,6 @@ const sectionTitles = () =>
     'Batch',
     'Swap order',
     'Contract call',
-    'Policy configurations',
     'Original transaction',
     'Transaction data',
   ].filter((title) => screen.queryByRole('button', { name: new RegExp(`^${title}`) }))
@@ -149,22 +148,6 @@ describe('QueueTxDrawerContent', () => {
     renderContent({ ...baseModel, typeSection: TYPE_SECTIONS[kind] })
 
     expect(sectionTitles()).toEqual(['Summary', 'Security', title, 'Transaction data'])
-  })
-
-  it('shows the policy configurations, open, in place of the type section when the app passes them', () => {
-    renderContent(
-      { ...baseModel, typeSection: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL] },
-      { slots: { ...storySlots, policyConfigurations: <p>Rule 1 of 1</p> } },
-    )
-
-    expect(sectionTitles()).toEqual(['Summary', 'Security', 'Policy configurations', 'Transaction data'])
-    expect(screen.getByText('Rule 1 of 1')).toBeVisible()
-  })
-
-  it('lets the long addresses of the policy configurations wrap inside the drawer', () => {
-    renderContent(baseModel, { slots: { ...storySlots, policyConfigurations: <p>Rule 1 of 1</p> } })
-
-    expect(screen.getByText('Rule 1 of 1').parentElement).toHaveClass('wrap-anywhere')
   })
 
   it('starts with Note and Summary open and every other section closed', () => {
