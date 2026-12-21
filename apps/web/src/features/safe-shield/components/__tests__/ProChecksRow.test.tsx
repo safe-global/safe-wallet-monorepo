@@ -36,6 +36,7 @@ describe('ProChecksRow', () => {
 
     const tryForFree = await openProTag()
 
+    expect(screen.getByText('Catch risky transactions with extra checks')).toBeInTheDocument()
     expect(tryForFree).toHaveAttribute('href', '/welcome/spaces')
     expect(tryForFree).toHaveAttribute('target', '_blank')
   })

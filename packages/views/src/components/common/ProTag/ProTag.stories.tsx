@@ -9,6 +9,7 @@ const meta = {
     layout: 'centered',
   },
   args: {
+    title: 'Add notes so your team knows what each transaction is for',
     href: '/welcome/spaces',
   },
 } satisfies Meta<typeof ProTag>

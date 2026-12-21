@@ -42,6 +42,7 @@ const ProUpsell = (): ReactElement => {
     <ProUpsellView
       upgradeAction={
         <ProTag
+          title="Get sponsored transactions every month"
           href={AppRoutes.welcome.spaces}
           onUpgradeClick={() =>
             trackPlanSelectionStarted({

@@ -33,7 +33,15 @@ type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 
 type UpgradeProps = Pick<WorkspaceNoteFieldProps, 'upgradeHref' | 'onUpgradeClick'>
 
 const ProMarker = ({ upgradeHref, onUpgradeClick }: UpgradeProps): ReactElement =>
-  upgradeHref ? <ProTag href={upgradeHref} onUpgradeClick={onUpgradeClick} /> : <ProPill />
+  upgradeHref ? (
+    <ProTag
+      title="Add notes so your team knows what each transaction is for"
+      href={upgradeHref}
+      onUpgradeClick={onUpgradeClick}
+    />
+  ) : (
+    <ProPill />
+  )
 
 const Title = ({ upgrade }: { upgrade?: UpgradeProps }): ReactElement => (
   <TxSectionTitle>

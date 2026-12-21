@@ -13,6 +13,8 @@ import {
 import { Typography } from '@safe-global/views/components/ui/typography'
 
 export type ProTagProps = {
+  /** What Safe Pro gives here, the card's heading */
+  title: string
   /** Where "Try for free" goes, opened in a new tab so a transaction in progress stays open */
   href: string
   onUpgradeClick?: () => void
@@ -32,7 +34,7 @@ export const ProPill = (): ReactElement => (
 )
 
 /** A feature that needs Safe Pro: a locked PRO pill whose card offers the free trial */
-const ProTag = ({ href, onUpgradeClick }: ProTagProps): ReactElement => (
+const ProTag = ({ title, href, onUpgradeClick }: ProTagProps): ReactElement => (
   // A popover, not a hover card, so a tap, a click or Enter opens it too and focus can move into it
   <Popover>
     <PopoverTrigger
@@ -45,11 +47,11 @@ const ProTag = ({ href, onUpgradeClick }: ProTagProps): ReactElement => (
     </PopoverTrigger>
     <PopoverContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
       <PopoverHeader>
-        <PopoverTitle render={<Typography variant="paragraph-small-bold" />}>
-          Not available on the free plan
+        <PopoverTitle>
+          <Typography variant="paragraph-small-bold">{title}</Typography>
         </PopoverTitle>
         <PopoverDescription render={<Typography variant="paragraph-small" color="muted" />}>
-          Try Safe Pro free for 14 days to use this feature.
+          Start a 14-day Safe Pro trial. No card needed.
         </PopoverDescription>
       </PopoverHeader>
       <Button

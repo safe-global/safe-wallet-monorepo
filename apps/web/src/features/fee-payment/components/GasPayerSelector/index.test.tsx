@@ -61,6 +61,7 @@ describe('GasPayerSelector', () => {
 
     const tryForFree = await openProTag()
 
+    expect(screen.getByText('Get sponsored transactions every month')).toBeInTheDocument()
     expect(tryForFree).toHaveAttribute('href', '/welcome/spaces')
     expect(tryForFree).toHaveAttribute('target', '_blank')
   })

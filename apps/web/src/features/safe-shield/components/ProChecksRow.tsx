@@ -28,6 +28,7 @@ export const ProChecksRow = ({ hasProFeatures }: { hasProFeatures: boolean }): R
         </span>
       ) : (
         <ProTag
+          title="Catch risky transactions with extra checks"
           href={AppRoutes.welcome.spaces}
           onUpgradeClick={() =>
             trackPlanSelectionStarted({
