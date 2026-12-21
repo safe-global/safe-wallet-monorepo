@@ -357,7 +357,7 @@ describe('mapActivePolicies', () => {
         withGuards(mockErc20TransferDto(), { transactionGuard: CONTRACTS, moduleGuard: otherGuard }),
       ])
 
-      expect(policy).toMatchObject({ enabled: false, missingGuardSlot: 'module' })
+      expect(policy).toMatchObject({ enabled: false, missingGuardSlot: 'module', spendingLimitsCovered: false })
     })
 
     it.each<[string, GuardSlotsDto, 'transaction' | 'module']>([
@@ -389,7 +389,9 @@ describe('mapActivePolicies', () => {
 
     it.each<[string, GuardSlotsDto, boolean]>([
       ['both slots', { transactionGuard: CONTRACTS, moduleGuard: CONTRACTS }, true],
+      ['only the module slot', { moduleGuard: CONTRACTS }, true],
       ['only the transaction slot', { transactionGuard: CONTRACTS }, false],
+      ['no slot', {}, false],
     ])('covers spending limits only when the guard is in the module slot: %s', (_, guards, covered) => {
       const [policy] = toAllowlists([withGuards(mockErc20TransferDto(), guards)])
 

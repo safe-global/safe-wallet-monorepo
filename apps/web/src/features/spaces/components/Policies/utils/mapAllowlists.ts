@@ -68,6 +68,10 @@ const isGuardExitDto = (dto: ActivePolicyDto): dto is ActivePolicyDto & { enforc
 const isEnforced = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =>
   !!transactionGuard && !!moduleGuard && sameAddress(transactionGuard.safePolicyGuard, moduleGuard.safePolicyGuard)
 
+/** Module transactions, such as spending limits, reach the allowlist's guard only when the module slot holds it. */
+const coversModuleTransactions = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =>
+  !!moduleGuard && (!transactionGuard || sameAddress(transactionGuard.safePolicyGuard, moduleGuard.safePolicyGuard))
+
 // A different guard in the module slot leaves the allowlist's guard out of it, as an empty slot does
 const toMissingGuardSlot = (guards: GuardSlotsDto): AllowlistGroup['missingGuardSlot'] => {
   if (isEnforced(guards)) {
@@ -159,7 +163,7 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
     }
 
     group.enabled = group.enabled && isEnforced(guards)
-    group.spendingLimitsCovered = group.spendingLimitsCovered && !!guards.moduleGuard
+    group.spendingLimitsCovered = group.spendingLimitsCovered && coversModuleTransactions(guards)
     group.missingGuardSlot ??= toMissingGuardSlot(guards)
     group.guardAddress ??= (guards.transactionGuard ?? guards.moduleGuard)?.safePolicyGuard
     bySafe.set(key, group)
