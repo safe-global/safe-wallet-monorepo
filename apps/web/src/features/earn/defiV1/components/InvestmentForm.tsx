@@ -151,7 +151,6 @@ export const useInvestmentForm = (
     frequency,
     setFrequency,
     scheduleText,
-    toOperation,
     toCreated,
     reset: () => setName(''),
     isValid: Boolean(investment) && amount > 0 && executors.length > 0 && budgetAmount >= amount,

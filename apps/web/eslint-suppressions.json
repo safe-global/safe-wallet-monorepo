@@ -1799,14 +1799,6 @@
       "count": 2
     }
   },
-  "src/features/earn/defiV1/components/MoveFundsDialog.tsx": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/earn/defiV1/components/OpportunityCards.tsx": {
     "complexity": {
       "count": 1
