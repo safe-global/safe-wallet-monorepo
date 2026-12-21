@@ -211,6 +211,23 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByText('Upgrade to Business to edit or remove the recipient allowlist.')).toBeInTheDocument()
   })
 
+  it('should, when the plan of the Workspace does not include policies, give the disabled Remove the look of the disabled Edit', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+        onEdit={jest.fn()}
+        onRemove={jest.fn()}
+        isLocked
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove' }).className).toBe(
+      screen.getByRole('button', { name: 'Edit' }).className,
+    )
+  })
+
   it.each([
     ['scheduled', mockAllowlistChangePending()],
     ['activating', mockActivatingAllowlist()],

@@ -73,23 +73,33 @@ const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: 
 
 type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'>
 
-const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElement => (
-  <DrawerFooter>
-    <div className="flex flex-col gap-2">
-      {isLocked && (
-        <Typography variant="paragraph-mini" color="muted" align="center">
-          {MANAGE_LOCKED_HELPER}
-        </Typography>
-      )}
-      <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
-        {EDIT_LABEL}
-      </Button>
-      <Button variant="secondary" className="w-full" onClick={onRemove} disabled={isLocked || !onRemove}>
-        Remove
-      </Button>
-    </div>
-  </DrawerFooter>
-)
+const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElement => {
+  const isRemoveDisabled = isLocked || !onRemove
+
+  return (
+    <DrawerFooter>
+      <div className="flex flex-col gap-2">
+        {isLocked && (
+          <Typography variant="paragraph-mini" color="muted" align="center">
+            {MANAGE_LOCKED_HELPER}
+          </Typography>
+        )}
+        <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
+          {EDIT_LABEL}
+        </Button>
+        {/* A disabled secondary button still reacts to hover: the default variant gives it the disabled look of Edit. */}
+        <Button
+          variant={isRemoveDisabled ? 'default' : 'secondary'}
+          className="w-full"
+          onClick={onRemove}
+          disabled={isRemoveDisabled}
+        >
+          Remove
+        </Button>
+      </div>
+    </DrawerFooter>
+  )
+}
 
 type ApplyProps = Pick<AllowlistActionsProps, 'onApply' | 'onCancel' | 'isLocked'> & { state: ReadyToApplyDrawerState }
 
