@@ -48,6 +48,15 @@ describe('ApplyAllowlistFlow tracking', () => {
     })
   })
 
+  it('tracks nothing when the apply is only added to a batch', () => {
+    const data = flowData('update')
+    render(<ApplyAllowlistFlow {...data} />)
+
+    mockTxFlow.mock.calls[0][0].onSubmit?.({ isExecuted: false, data })
+
+    expect(trackEvent).not.toHaveBeenCalled()
+  })
+
   it('tracks an apply executed on signing as executed', () => {
     const data = flowData('update')
     render(<ApplyAllowlistFlow {...data} />)

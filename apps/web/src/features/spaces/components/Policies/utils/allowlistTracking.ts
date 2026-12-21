@@ -3,7 +3,7 @@ import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import type { RecipientAllowlistFormValues } from '../RecipientAllowlistFlow/types'
 import { getAllRecipients } from '../RecipientAllowlistFlow/utils/allowlistForm'
 
-export const ALLOWLIST_CHANGE_TYPE: Record<AllowlistScheduledChange['operation'], string> = {
+export const ALLOWLIST_CHANGE_TYPE: Record<AllowlistScheduledChange['operation'], 'setup' | 'edit' | 'removal'> = {
   create: 'setup',
   update: 'edit',
   remove: 'removal',

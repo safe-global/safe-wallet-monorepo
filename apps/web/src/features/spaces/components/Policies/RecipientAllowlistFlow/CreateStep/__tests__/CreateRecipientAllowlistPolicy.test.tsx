@@ -376,7 +376,14 @@ describe('CreateRecipientAllowlistPolicy', () => {
   it('should, when the setup goes on to the review, track the allowlist set with its chain, token count and recipient count', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
-    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), {
+      entries: [
+        createAllowlistEntry({ address: ZERO_ADDRESS, symbol: 'ETH' }, [
+          { address: RECIPIENT },
+          { address: fakerChecksummedAddress() },
+        ]),
+      ],
+    })
 
     fireEvent.click(screen.getByTestId('next-btn'))
 
@@ -384,7 +391,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_SET, {
       [MixpanelEventParams.CHAIN_ID]: SEPOLIA,
       [MixpanelEventParams.TOKEN_COUNT]: 1,
-      [MixpanelEventParams.RECIPIENT_COUNT]: 1,
+      [MixpanelEventParams.RECIPIENT_COUNT]: 2,
     })
   })
 

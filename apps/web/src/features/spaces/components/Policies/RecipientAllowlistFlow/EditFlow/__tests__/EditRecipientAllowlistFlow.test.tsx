@@ -254,28 +254,31 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(save).toHaveBeenCalledWith(request.configurations, safeTxHash)
   })
 
-  it('should, once its transaction is signed, track the edit once, with its chain, its token count and its distinct recipient count', () => {
-    const shared = fakerChecksummedAddress()
-    const entries = [
-      createAllowlistEntry(undefined, [{ address: shared }, { address: fakerChecksummedAddress() }]),
-      createAllowlistEntry(undefined, [{ address: shared }]),
-    ]
-    renderFlow()
-    const { onSubmit, initialData } = mockFlowProps.mock.calls[0][0] as {
-      onSubmit: SubmitCallbackWithData<RecipientAllowlistFlowData>
-      initialData: RecipientAllowlistFlowData
-    }
+  it.each([false, true])(
+    'should, once its transaction is signed, track the edit once, with its chain, its token count and its distinct recipient count, executed: %s',
+    (isExecuted) => {
+      const shared = fakerChecksummedAddress()
+      const entries = [
+        createAllowlistEntry(undefined, [{ address: shared }, { address: fakerChecksummedAddress() }]),
+        createAllowlistEntry(undefined, [{ address: shared }, { address: fakerChecksummedAddress() }]),
+      ]
+      renderFlow()
+      const { onSubmit, initialData } = mockFlowProps.mock.calls[0][0] as {
+        onSubmit: SubmitCallbackWithData<RecipientAllowlistFlowData>
+        initialData: RecipientAllowlistFlowData
+      }
 
-    onSubmit({ txId: 'tx', isExecuted: false, data: { ...initialData, entries } })
+      onSubmit({ txId: 'tx', isExecuted, data: { ...initialData, entries } })
 
-    expect(trackEvent).toHaveBeenCalledTimes(1)
-    expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_EDIT_SIGNED, {
-      [MixpanelEventParams.CHAIN_ID]: chainId,
-      [MixpanelEventParams.IS_EXECUTED]: false,
-      [MixpanelEventParams.TOKEN_COUNT]: 2,
-      [MixpanelEventParams.RECIPIENT_COUNT]: 2,
-    })
-  })
+      expect(trackEvent).toHaveBeenCalledTimes(1)
+      expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_EDIT_SIGNED, {
+        [MixpanelEventParams.CHAIN_ID]: chainId,
+        [MixpanelEventParams.IS_EXECUTED]: isExecuted,
+        [MixpanelEventParams.TOKEN_COUNT]: 2,
+        [MixpanelEventParams.RECIPIENT_COUNT]: 3,
+      })
+    },
+  )
 
   it('should, when the edit goes on to the review, not track it as a new allowlist set', () => {
     renderFlow()
