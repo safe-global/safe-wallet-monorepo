@@ -148,20 +148,13 @@ describe('createAllowlistSetupTxs', () => {
     expect(iface.parseTransaction({ data: txs[1].data })?.args[0]).toBe(guardAddress)
   })
 
-  it('requests the configuration before setting the missing module guard', () => {
-    expect(describeCalls({ status: 'partial', missingSlot: 'module', guardAddress })).toEqual([
-      { to: guardAddress, name: 'requestConfiguration' },
-      { to: safeAddress, name: 'setModuleGuard' },
-    ])
-
-    const txs = build({ status: 'partial', missingSlot: 'module', guardAddress })
-    expect(iface.parseTransaction({ data: txs[0].data })?.args[0]).toBe(getConfigurationRoot(configurations))
-    expect(iface.parseTransaction({ data: txs[1].data })?.args[0]).toBe(guardAddress)
+  it('should, when only the module guard slot is missing, throw instead of building a setModuleGuard the guard rejects', () => {
+    expect(() => build({ status: 'partial', missingSlot: 'module', guardAddress })).toThrow(GUARD_NOT_SUPPORTED_ERROR)
   })
 
   it.each<PolicyGuardState>([
     { status: 'known', guardAddress },
-    { status: 'partial', missingSlot: 'module', guardAddress },
+    { status: 'partial', missingSlot: 'transaction', guardAddress },
   ])('returns only the given configurations and their root for $status, adding no defaults', (guardState) => {
     const { configurations: requested, root } = setup(guardState)
 
@@ -171,7 +164,7 @@ describe('createAllowlistSetupTxs', () => {
 
   it('targets the installed guard, not the configured one, when finishing a partial setup', () => {
     const installed = getAddress(faker.finance.ethereumAddress())
-    const guardState: PolicyGuardState = { status: 'partial', missingSlot: 'module', guardAddress: installed }
+    const guardState: PolicyGuardState = { status: 'partial', missingSlot: 'transaction', guardAddress: installed }
     const txs = createAllowlistSetupTxs({
       chainId,
       safeAddress,
@@ -182,7 +175,7 @@ describe('createAllowlistSetupTxs', () => {
 
     expect(txs.map((tx) => ({ to: tx.to, name: iface.parseTransaction({ data: tx.data })?.name }))).toEqual([
       { to: installed, name: 'requestConfiguration' },
-      { to: safeAddress, name: 'setModuleGuard' },
+      { to: safeAddress, name: 'setGuard' },
     ])
     expect(iface.parseTransaction({ data: txs[1].data })?.args[0]).toBe(installed)
   })

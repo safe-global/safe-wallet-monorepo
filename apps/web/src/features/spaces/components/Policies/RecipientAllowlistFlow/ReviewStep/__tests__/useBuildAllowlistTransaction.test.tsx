@@ -406,7 +406,9 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('finishes a partial setup on the installed guard', async () => {
-    mockGuard({ state: { status: 'partial', missingSlot: 'module', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D } })
+    mockGuard({
+      state: { status: 'partial', missingSlot: 'transaction', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D },
+    })
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))

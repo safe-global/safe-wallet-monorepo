@@ -11,7 +11,6 @@ import {
   createFirstSetupTxs,
   createRequestConfigurationTxs,
   createSetGuardTx,
-  createSetModuleGuardTx,
   getConfigurationRoot,
 } from './policyGuardEncoders'
 
@@ -33,7 +32,9 @@ export const createAllowlistSetupTxs = ({
   /** The roots of the requests that the guard holds for the Safe. */
   heldRoots?: string[]
 }): AllowlistSetup => {
-  if (guardState.status === 'unknown' || guardState.status === 'unsupported') {
+  // With only the transaction slot, the guard rejects the setModuleGuard call that would finish the setup
+  const isModuleGuardMissing = guardState.status === 'partial' && guardState.missingSlot === 'module'
+  if (guardState.status === 'unknown' || guardState.status === 'unsupported' || isModuleGuardMissing) {
     throw new Error(GUARD_NOT_SUPPORTED_ERROR)
   }
 
@@ -67,9 +68,5 @@ export const createAllowlistSetupTxs = ({
     return { ...setup, txs: requestTxs, requests }
   }
 
-  const setMissingGuard =
-    guardState.missingSlot === 'transaction'
-      ? createSetGuardTx(safeAddress, guardAddress)
-      : createSetModuleGuardTx(safeAddress, guardAddress)
-  return { ...setup, txs: [...requestTxs, setMissingGuard], requests }
+  return { ...setup, txs: [...requestTxs, createSetGuardTx(safeAddress, guardAddress)], requests }
 }

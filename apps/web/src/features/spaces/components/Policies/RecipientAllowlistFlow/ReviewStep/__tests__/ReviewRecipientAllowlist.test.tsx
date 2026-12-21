@@ -309,7 +309,7 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('hides the generic decoded data and action list, since it lists the setup calls itself', () => {
-    built({ status: 'partial', missingSlot: 'module', guardAddress })
+    built({ status: 'partial', missingSlot: 'transaction', guardAddress })
     renderReview()
 
     const review = screen.getByTestId('review-transaction')
@@ -415,10 +415,6 @@ describe('ReviewRecipientAllowlist', () => {
     [
       { status: 'partial', missingSlot: 'transaction', guardAddress },
       ['SafePolicyGuard: requestConfiguration', 'setGuard'],
-    ],
-    [
-      { status: 'partial', missingSlot: 'module', guardAddress },
-      ['SafePolicyGuard: requestConfiguration', 'setModuleGuard'],
     ],
   ] as const)('lists the actions the transaction contains for %j', (guardState, labels) => {
     built(guardState)
@@ -629,17 +625,17 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('shows the guard a setter action sets', () => {
-    built({ status: 'partial', missingSlot: 'module', guardAddress })
+    built({ status: 'partial', missingSlot: 'transaction', guardAddress })
     renderReview()
 
     fireEvent.click(screen.getAllByTestId('action-item')[1])
 
-    expect(screen.getByText('moduleGuard')).toBeInTheDocument()
+    expect(screen.getByText('guard')).toBeInTheDocument()
   })
 
   it.each<PolicyGuardState>([
     { status: 'known', guardAddress },
-    { status: 'partial', missingSlot: 'module', guardAddress },
+    { status: 'partial', missingSlot: 'transaction', guardAddress },
   ])(
     'should, on continue with the guard $status, hand the request over for storing once it is signed',
     (guardState) => {

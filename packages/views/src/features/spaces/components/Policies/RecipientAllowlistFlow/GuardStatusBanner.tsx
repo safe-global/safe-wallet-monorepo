@@ -95,7 +95,7 @@ const ModuleSlotMissingBanner = ({
     title="The Safe policy guard is only partly enabled"
     action={removeAllowlistAction ?? <RetryButton onRetry={onRetry} />}
   >
-    It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions sent through
+    It checks transactions signed by the owners, but it isn&apos;t set as the module guard, so transactions sent through
     modules skip your policies.{' '}
     {removeAllowlistAction
       ? PARTLY_ENABLED_REMOVE_HELPER

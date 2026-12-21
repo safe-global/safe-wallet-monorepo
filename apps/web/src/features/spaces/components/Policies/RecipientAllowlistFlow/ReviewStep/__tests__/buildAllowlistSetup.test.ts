@@ -141,7 +141,7 @@ describe('buildAllowlistSetup', () => {
 
   it.each<PolicyGuardState>([
     { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
-    { status: 'partial', missingSlot: 'module', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
+    { status: 'partial', missingSlot: 'transaction', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
   ])(
     'should, when the guard is $status, request the deletes of the three setter rules before the rules of the allowlist',
     (guardState) => {
