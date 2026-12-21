@@ -261,6 +261,8 @@ export const AppsV1View = ({
           </TabsList>
         </Tabs>
 
+        {tab === 'apps' && <BuiltInCards onOpen={onSelect} />}
+
         <AppsToolbar
           onQuery={onQuery}
           purposes={purposes}
@@ -273,8 +275,6 @@ export const AppsV1View = ({
           onNew={addCustom}
           showFilters={tab === 'apps'}
         />
-
-        {showFeatured && <BuiltInCards onOpen={onSelect} />}
 
         {showFeatured && <FeaturedApps items={featured} onSelect={onSelect} />}
 
