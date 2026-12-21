@@ -66,11 +66,15 @@ const ProPill = () => (
   </span>
 )
 
+const FEES_TITLE = 'Get sponsored transactions every month'
+
 const ProTag = ({
+  title,
   className,
   render,
   children = <ProPill />,
 }: {
+  title: string
   className?: string
   render?: ReactElement
   children?: ReactNode
@@ -88,9 +92,9 @@ const ProTag = ({
     </HoverCardTrigger>
     <HoverCardContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
       <div className="flex flex-col gap-1">
-        <Typography variant="paragraph-small-bold">Not available on the free plan</Typography>
+        <Typography variant="paragraph-small-bold">{title}</Typography>
         <Typography variant="paragraph-small" color="muted">
-          Try Safe Pro free for 14 days to use this feature.
+          Start a 14-day Safe Pro trial. No card needed.
         </Typography>
       </div>
       <TryForFree className="w-full" />
@@ -143,33 +147,7 @@ const TxFlowFees = () => (
         sponsored: false,
         sponsorKind: 'plan',
       })}
-      footer={<ProUpsell upgradeButton={<ProTag />} />}
-    />
-  </Frame>
-)
-
-const SponsoredCounter = ({ left = 1 }: { left?: number }) => (
-  <Frame label={`Fees card with free daily sponsored transactions, ${left} left`}>
-    <FeesCard
-      view={feesView({
-        payer:
-          left > 0
-            ? { kind: 'choice', value: 'SPONSORED', options: ['SPONSORED', 'WALLET'] }
-            : { kind: 'choice', value: 'WALLET', options: ['PAY_FROM_SAFE', 'WALLET'] },
-        sponsored: left > 0,
-        sponsorKind: 'free',
-      })}
-      footer={
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <Typography variant="paragraph-small" className="inline-flex items-center gap-1">
-            <span>
-              <span className="font-semibold">{left}</span> sponsored {left === 1 ? 'transaction' : 'transactions'} left
-              today
-            </span>
-            <Info className="size-4 text-muted-foreground" />
-          </Typography>
-        </div>
-      }
+      footer={<ProUpsell upgradeButton={<ProTag title={FEES_TITLE} />} />}
     />
   </Frame>
 )
@@ -193,7 +171,7 @@ const SafeShieldPanel = () => (
       </div>
       <div className="flex flex-col gap-1 rounded-xl bg-muted p-1">
         <div className="flex min-h-11 items-center p-1.5">
-          <ProTag />
+          <ProTag title="Catch risky transactions with extra checks" />
         </div>
         {PRO_CHECKS.map((check) => (
           <div key={check} className="flex items-center gap-2 rounded-lg bg-card/60 px-3 py-2.5">
@@ -218,7 +196,7 @@ const TxNoteField = () => (
   <div className="flex w-full flex-col gap-2">
     <Typography variant="paragraph-small-bold" className="flex items-center gap-2 tracking-[0.1px]">
       Transaction note
-      <ProTag />
+      <ProTag title="Add notes so your team knows what each transaction is for" />
     </Typography>
     <InputGroup inputSize="hero">
       <InputGroupInput
@@ -257,7 +235,7 @@ const ConfirmScreen = () => (
           onChoiceChange={() => {}}
           currency="usd"
           renderTokenIcon={({ logoUri, symbol }) => <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />}
-          footer={<ProUpsell upgradeButton={<ProTag />} />}
+          footer={<ProUpsell upgradeButton={<ProTag title={FEES_TITLE} />} />}
         />
       </CardContent>
       <CardContent className="flex justify-end">
@@ -311,7 +289,7 @@ const FullConfirmScreen = () => {
                   renderTokenIcon={({ logoUri, symbol }) => (
                     <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />
                   )}
-                  footer={<ProUpsell upgradeButton={<ProTag />} />}
+                  footer={<ProUpsell upgradeButton={<ProTag title={FEES_TITLE} />} />}
                 />
               </div>
             </div>
@@ -336,8 +314,8 @@ const TxNoteLocked = () => (
   </Frame>
 )
 
-const LockedAddButton = ({ label }: { label: string }) => (
-  <ProTag render={<Button variant="outline" size="lg" className="group/pro w-fit pr-[9px]" />}>
+const LockedAddButton = ({ label, title }: { label: string; title: string }) => (
+  <ProTag title={title} render={<Button variant="outline" size="lg" className="group/pro w-fit pr-[9px]" />}>
     <AddIcon className="size-4" />
     {label}
     <span className="ml-1.5 flex">
@@ -361,22 +339,39 @@ const SPENDING_LIMITS_INTRO = (
   </Typography>
 )
 
-const SettingsSection = ({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) => (
+const SettingsSection = ({
+  title,
+  intro,
+  locked,
+  children,
+}: {
+  title: string
+  intro: ReactNode
+  locked?: boolean
+  children: ReactNode
+}) => (
   <div className="flex flex-col gap-4">
     <Typography variant="paragraph-bold">{title}</Typography>
     {intro}
-    <div>{children}</div>
+    <div className="flex flex-col gap-2">
+      <div>{children}</div>
+      {locked && (
+        <Typography variant="paragraph-small" color="muted">
+          Existing ones stay active.
+        </Typography>
+      )}
+    </div>
   </div>
 )
 
 const SettingsLock = () => (
   <Frame label="Settings, proposers and spending limits">
     <div className="flex flex-col gap-10 pb-40">
-      <SettingsSection title="Proposers" intro={PROPOSERS_INTRO}>
-        <LockedAddButton label="Add proposer" />
+      <SettingsSection title="Proposers" intro={PROPOSERS_INTRO} locked>
+        <LockedAddButton label="Add proposer" title="Delegate transaction prep without sharing signing power" />
       </SettingsSection>
-      <SettingsSection title="Spending limits" intro={SPENDING_LIMITS_INTRO}>
-        <LockedAddButton label="Add spending limit" />
+      <SettingsSection title="Spending limits" intro={SPENDING_LIMITS_INTRO} locked>
+        <LockedAddButton label="Add spending limit" title="Cover day-to-day spending without waiting on every signer" />
       </SettingsSection>
     </div>
   </Frame>
@@ -464,7 +459,7 @@ const ProposersSection = ({ defaultOpen, startAdded }: { defaultOpen?: boolean; 
         { title: 'Proposers', intro: PROPOSERS_INTRO, label: 'Add proposer' },
         { title: 'Spending limits', intro: SPENDING_LIMITS_INTRO, label: 'Add spending limit' },
       ].map(({ title, intro, label }, i) => (
-        <SettingsSection key={title} title={title} intro={intro}>
+        <SettingsSection key={title} title={title} intro={intro} locked={!added}>
           {added ? (
             <Button variant="outline" size="lg">
               <AddIcon className="size-4" />
@@ -542,7 +537,10 @@ const HistoryHeader = () => (
         <ListFilter />
         Filter
       </Button>
-      <ProTag render={<Button variant="outline" className="group/pro pr-[7px]" />}>
+      <ProTag
+        title="Export transactions as CSV to close your books"
+        render={<Button variant="outline" className="group/pro pr-[7px]" />}
+      >
         <Download />
         Export
         <span className="ml-1.5 flex">
@@ -562,7 +560,6 @@ const TxHistoryExport = () => (
 const AllPrompts = () => (
   <div className="flex max-w-[760px] flex-col gap-8">
     <TxFlowFees />
-    <SponsoredCounter />
     <SafeShieldProChecks />
     <TxNoteLocked />
     <SettingsLock />
@@ -589,7 +586,6 @@ export const ConfirmTransactionFullScreen: Story = {
 }
 export const TransactionFlowFees: Story = { render: () => <TxFlowFees /> }
 export const TransactionHistoryExport: Story = { render: () => <TxHistoryExport /> }
-export const SponsoredTransactionsCounter: Story = { render: () => <SponsoredCounter /> }
 export const SafeShield: Story = { render: () => <SafeShieldProChecks /> }
 export const TransactionNote: Story = { render: () => <TxNoteLocked /> }
 export const SettingsProposers: Story = { render: () => <SettingsLock /> }

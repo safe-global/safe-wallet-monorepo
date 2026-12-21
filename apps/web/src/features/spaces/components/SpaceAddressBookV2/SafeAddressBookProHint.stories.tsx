@@ -60,9 +60,9 @@ const SharedTabTrigger = () => (
     </HoverCardTrigger>
     <HoverCardContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
       <div className="flex flex-col gap-1">
-        <Typography variant="paragraph-small-bold">Not available on the free plan</Typography>
+        <Typography variant="paragraph-small-bold">Share contacts with your whole team</Typography>
         <Typography variant="paragraph-small" color="muted">
-          Try Safe Pro free for 14 days to use this feature.
+          Start a 14-day Safe Pro trial. No card needed.
         </Typography>
       </div>
       <Button className="w-full" render={<a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" />}>
