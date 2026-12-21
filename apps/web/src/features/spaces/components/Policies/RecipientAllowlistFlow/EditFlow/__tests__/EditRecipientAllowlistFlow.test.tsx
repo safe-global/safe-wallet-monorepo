@@ -5,6 +5,9 @@ import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, fireEvent, within } from '@/tests/test-utils'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { TxFlowType } from '@/services/analytics/types'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import type { SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { buildSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
@@ -18,7 +21,7 @@ import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
 import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import { useSpendingLimitTokens } from '../../hooks/useSpendingLimitTokens'
 import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
-import type { RecipientAllowlistFlowData } from '../../types'
+import { createAllowlistEntry, type RecipientAllowlistFlowData } from '../../types'
 import { pasteRecipient, pickToken } from '../../CreateStep/allowlistForm.testData'
 import { useSaveAllowlistConfiguration } from '../../../hooks/useSaveAllowlistConfiguration'
 import EditRecipientAllowlistFlow from '..'
@@ -94,6 +97,10 @@ jest.mock('../../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowl
 jest.mock('../../hooks/useHeldTokenAddresses')
 jest.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: jest.fn() }))
 jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({ useSafeShieldForAddressPoisoning: jest.fn() }))
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: jest.fn(),
+}))
 jest.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
   useAddressBookItem: () => undefined,
@@ -245,6 +252,37 @@ describe('EditRecipientAllowlistFlow', () => {
     })
 
     expect(save).toHaveBeenCalledWith(request.configurations, safeTxHash)
+  })
+
+  it('should, once its transaction is signed, track the edit with its chain, its token count and its distinct recipient count', () => {
+    const shared = fakerChecksummedAddress()
+    const entries = [
+      createAllowlistEntry(undefined, [{ address: shared }, { address: fakerChecksummedAddress() }]),
+      createAllowlistEntry(undefined, [{ address: shared }]),
+    ]
+    renderFlow()
+    const { onSubmit, initialData } = mockFlowProps.mock.calls[0][0] as {
+      onSubmit: SubmitCallbackWithData<RecipientAllowlistFlowData>
+      initialData: RecipientAllowlistFlowData
+    }
+
+    onSubmit({ txId: 'tx', isExecuted: false, data: { ...initialData, entries } })
+
+    expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_EDIT_SIGNED, {
+      [MixpanelEventParams.CHAIN_ID]: chainId,
+      [MixpanelEventParams.IS_EXECUTED]: false,
+      [MixpanelEventParams.TOKEN_COUNT]: 2,
+      [MixpanelEventParams.RECIPIENT_COUNT]: 2,
+    })
+  })
+
+  it('should, when the edit goes on to the review, not track it as a new allowlist set', () => {
+    renderFlow()
+
+    fireEvent.click(recipientChip(0, MOCK_ADDRESSES.unresolved))
+    fireEvent.click(next())
+
+    expect(trackEvent).not.toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_SET, expect.anything())
   })
 
   it('should, when opened, show a card per live token with that token picked', () => {
