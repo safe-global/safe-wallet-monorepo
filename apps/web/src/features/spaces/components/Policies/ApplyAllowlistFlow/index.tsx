@@ -15,7 +15,9 @@ export type { ApplyAllowlistFlowData } from './types'
 
 const trackApplySigned: SubmitCallbackWithData<ApplyAllowlistFlowData> = ({ txId, isExecuted = false, data }) => {
   // Adding to a batch submits without a txId, and signs nothing
-  if (!txId) return
+  if (!txId) {
+    return
+  }
   trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_APPLY_SIGNED, {
     [MixpanelEventParams.CHAIN_ID]: data?.chainId,
     [MixpanelEventParams.CHANGE_TYPE]: data && ALLOWLIST_CHANGE_TYPE[data.operation],
