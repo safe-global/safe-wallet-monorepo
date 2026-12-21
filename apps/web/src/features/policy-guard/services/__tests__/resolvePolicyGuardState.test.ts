@@ -38,10 +38,11 @@ describe('resolvePolicyGuardState', () => {
     })
   })
 
-  it('unknown: two different policy guards, with the module guard as the foreign one', () => {
+  it('partial: two different policy guards, with the module slot missing the transaction guard', () => {
     expect(resolvePolicyGuardState({ txGuard: guard600, moduleGuard: guard180, chainId })).toEqual({
-      status: 'unknown',
-      foreignGuards: [{ slot: 'module', address: guard180 }],
+      status: 'partial',
+      missingSlot: 'module',
+      guardAddress: guard600,
     })
   })
 
