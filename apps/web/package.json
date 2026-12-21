@@ -99,7 +99,7 @@
     "motion": "^12.34.0",
     "next": "patch:next@npm%3A16.5.0#~/.yarn/patches/next-npm-16.5.0.patch",
     "next-themes": "^0.4.6",
-    "papaparse": "^5.3.2",
+    "papaparse": "^5.7.1",
     "postcss": "^8.5.18",
     "qrcode.react": "^4.2.0",
     "react": "19.3.1",
