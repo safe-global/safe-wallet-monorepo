@@ -4,8 +4,6 @@ import { mswLoader } from 'msw-storybook-addon'
 import { getAddress } from 'ethers'
 import { ArrowUpRight, LockKeyhole } from 'lucide-react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@safe-global/views/components/ui/hover-card'
-import TableCard from '@safe-global/views/components/common/TableCard'
-import { highlightSafePro } from '@safe-global/views/components/common/ProHighlight'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -52,7 +50,7 @@ const ProPill = () => (
 
 const SharedTabTrigger = () => (
   <HoverCard>
-    <HoverCardTrigger delay={100} render={<TabsTrigger value="shared" className="group/pro cursor-pointer" />}>
+    <HoverCardTrigger delay={100} render={<TabsTrigger value="shared" className="group/pro cursor-default" />}>
       <span className="flex items-center gap-2">
         Shared contacts
         <ProPill />
@@ -71,22 +69,6 @@ const SharedTabTrigger = () => (
       </Button>
     </HoverCardContent>
   </HoverCard>
-)
-
-/** What a free Safe sees when it opens the Shared tab. */
-const SharedTabUpsell = () => (
-  <TableCard>
-    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
-      <Typography variant="paragraph-bold">
-        {highlightSafePro('Sharing contacts with your team requires Safe Pro')}
-      </Typography>
-      {/* Banner style at the standard size: dedicated upsell spaces get the main CTA. */}
-      <Button render={<a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" />}>
-        Try for free
-        <ArrowUpRight data-icon="inline-end" className="text-green-400" />
-      </Button>
-    </div>
-  </TableCard>
 )
 
 /** The Workspace address book v2 layout for a free Safe: local contacts only, nothing shared. */
@@ -115,7 +97,7 @@ const SafeAddressBookPage = () => {
           </Typography>
         </div>
 
-        <Tabs defaultValue="mine">
+        <Tabs value="mine">
           <div className="mb-2.5 pb-1.5">
             <TabsList variant="underline">
               <TabsTrigger value="mine" className="cursor-pointer">
@@ -125,9 +107,6 @@ const SafeAddressBookPage = () => {
             </TabsList>
           </div>
           <TabsContent value="mine">{localContacts}</TabsContent>
-          <TabsContent value="shared">
-            <SharedTabUpsell />
-          </TabsContent>
         </Tabs>
       </div>
     </main>
@@ -146,7 +125,7 @@ const pageStory = (addressBook: object) => {
 }
 
 const meta = {
-  title: 'Prototypes/Upgrade prompts/Address book',
+  title: 'Prototypes/Upgrade prompts',
   id: 'prototypes-address-book-with-pro-hint',
   component: SafeAddressBookPage,
   loaders: [mswLoader],
@@ -156,5 +135,5 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const SharedTab: Story = { name: 'Shared tab', ...pageStory(CONTACTS) }
-export const Empty: Story = { name: 'No contacts yet', ...pageStory({}) }
+export const SharedTab: Story = { name: 'Address book, shared contacts', ...pageStory(CONTACTS) }
+export const Empty: Story = { name: 'Address book, no contacts yet', ...pageStory({}) }

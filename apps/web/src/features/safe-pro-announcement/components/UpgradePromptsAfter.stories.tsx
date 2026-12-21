@@ -569,7 +569,7 @@ const AllPrompts = () => (
 )
 
 const meta = {
-  title: 'Prototypes/Upgrade prompts/Transactions and settings',
+  title: 'Prototypes/Upgrade prompts',
   id: 'prototypes-upgrade-prompts-after',
   component: AllPrompts,
   parameters: { layout: 'padded' },
