@@ -77,12 +77,12 @@ export const UNENFORCED_BANNER_LINE = 'Allowlist not applied as the guard is rem
 
 export const PARTLY_ENABLED_BANNER_TITLE = 'Safe policy guard only partly enabled'
 
+export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist and set it up again.'
+
 export const partlyEnabledBannerLine = (missingSlot: GuardSlotName): string =>
   missingSlot === 'module'
-    ? "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. To fix this, remove the allowlist and set it up again."
+    ? `Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. ${PARTLY_ENABLED_REMOVE_HELPER}`
     : "Allowlist not applied: the Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip it."
-
-export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist and set it up again.'
 
 export const REMOVE_CONNECT_HELPER = 'Connect a signer or proposer wallet to remove this allowlist.'
 

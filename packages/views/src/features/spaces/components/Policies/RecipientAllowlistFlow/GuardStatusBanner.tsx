@@ -4,6 +4,7 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { MIN_POLICY_GUARD_SAFE_VERSION } from '@safe-global/utils/features/policy-guard/constants'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
+import { PARTLY_ENABLED_REMOVE_HELPER } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import ShortAddress from './ShortAddress'
 
 /** The policy guard states, plus what a read adds: still reading, failed, or a Safe CGW doesn't know yet. */
@@ -115,7 +116,7 @@ const GuardStatusBanner = ({
           action={removeAllowlistAction}
         >
           It checks transactions signed by the owners, but the module guard slot isn&apos;t set, so transactions sent
-          through modules skip your policies. To fix this, remove the allowlist and set it up again.
+          through modules skip your policies. {PARTLY_ENABLED_REMOVE_HELPER}
         </Banner>
       ) : (
         <Banner variant="warning" title="The Safe policy guard is only partly enabled">
