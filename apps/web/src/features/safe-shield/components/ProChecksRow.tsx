@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import ProTag from '@safe-global/views/components/common/ProTag'
+import { ProChecksTag } from '@safe-global/views/features/safe-shield/components/ProChecksTag'
 import { AppRoutes } from '@/config/routes'
 import { trackPlanSelectionStarted } from '@/features/spaces/public/services/planSelection'
 import {
@@ -27,9 +27,8 @@ export const ProChecksRow = ({ hasProFeatures }: { hasProFeatures: boolean }): R
           <ProChip className="size-full" />
         </span>
       ) : (
-        <ProTag
-          title="Catch risky transactions with extra checks"
-          href={AppRoutes.welcome.spaces}
+        <ProChecksTag
+          upgradeHref={AppRoutes.welcome.spaces}
           onUpgradeClick={() =>
             trackPlanSelectionStarted({
               [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,

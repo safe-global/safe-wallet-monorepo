@@ -56,7 +56,7 @@ describe('GasPayerSelector', () => {
     jest.clearAllMocks()
   })
 
-  it('offers the free trial from the PRO tag of the upsell, opening the Workspaces sign-in in a new tab', async () => {
+  it('titles the upsell PRO tag card with sponsored transactions and opens the Workspaces sign-in in a new tab', async () => {
     render(<GasPayerSelector selection={selectionWith({ kind: 'upsell' })} />)
 
     const tryForFree = await openProTag()

@@ -287,7 +287,7 @@ describe('WorkspaceNoteInput', () => {
       expect(screen.queryByRole('button')).not.toBeInTheDocument()
     })
 
-    it('disables the field for a Safe outside a Workspace and offers the free trial from its PRO tag', async () => {
+    it('disables the field for a Safe outside a Workspace and titles its PRO tag card with notes for the team', async () => {
       renderWith({ access: 'noWorkspace', spaceId: null })
 
       expect(screen.getByRole('textbox', { name: 'Transaction note' })).toBeDisabled()

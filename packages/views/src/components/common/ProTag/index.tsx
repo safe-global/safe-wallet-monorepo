@@ -47,8 +47,8 @@ const ProTag = ({ title, href, onUpgradeClick }: ProTagProps): ReactElement => (
     </PopoverTrigger>
     <PopoverContent side="bottom" align="center" className="flex w-72 flex-col gap-3 rounded-2xl p-4">
       <PopoverHeader>
-        <PopoverTitle>
-          <Typography variant="paragraph-small-bold">{title}</Typography>
+        <PopoverTitle className="font-semibold" render={<Typography variant="paragraph-small-bold" />}>
+          {title}
         </PopoverTitle>
         <PopoverDescription render={<Typography variant="paragraph-small" color="muted" />}>
           Start a 14-day Safe Pro trial. No card needed.

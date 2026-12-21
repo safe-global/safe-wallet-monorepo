@@ -25,6 +25,16 @@ describe('ProTag', () => {
     expect(tryForFree).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
+  it('sets the card title in bold', async () => {
+    const title = faker.lorem.sentence()
+    render(<ProTag title={title} href={faker.internet.url()} />)
+
+    await openProTag()
+
+    expect(screen.getByText(title)).toHaveClass('font-semibold')
+    expect(screen.getByText(title)).not.toHaveClass('font-medium')
+  })
+
   it('reports a click on "Try for free"', async () => {
     const onUpgradeClick = jest.fn()
     render(<ProTag title={faker.lorem.sentence()} href={faker.internet.url()} onUpgradeClick={onUpgradeClick} />)

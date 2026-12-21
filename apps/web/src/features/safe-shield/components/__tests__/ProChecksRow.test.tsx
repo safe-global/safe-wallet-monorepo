@@ -31,7 +31,7 @@ describe('ProChecksRow', () => {
     expect(mockTrackPlanSelectionStarted).toHaveBeenCalledWith({ 'Entry Point': 'upgrade_prompt', ...prompt })
   })
 
-  it('offers the free trial from the PRO tag, opening the Workspaces sign-in in a new tab', async () => {
+  it('titles the PRO tag card with the extra checks and opens the Workspaces sign-in in a new tab', async () => {
     render(<ProChecksRow hasProFeatures={false} />)
 
     const tryForFree = await openProTag()
