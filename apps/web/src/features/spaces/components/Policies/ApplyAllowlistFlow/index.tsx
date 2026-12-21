@@ -1,13 +1,25 @@
 import type { ReactElement } from 'react'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { TxFlow } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { TxFlowType } from '@/services/analytics/types'
 import { FLOW_SUBTITLE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import RecipientAllowlistIcon from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecipientAllowlistIcon'
+import { ALLOWLIST_CHANGE_TYPE } from '../utils/allowlistTracking'
 import ReviewApplyAllowlist from './ReviewApplyAllowlist'
 import type { ApplyAllowlistFlowData } from './types'
 
 export type { ApplyAllowlistFlowData } from './types'
+
+const trackApplySigned: SubmitCallbackWithData<ApplyAllowlistFlowData> = ({ isExecuted = false, data }) => {
+  trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_APPLY_SIGNED, {
+    [MixpanelEventParams.CHAIN_ID]: data?.chainId,
+    [MixpanelEventParams.CHANGE_TYPE]: data && ALLOWLIST_CHANGE_TYPE[data.operation],
+    [MixpanelEventParams.IS_EXECUTED]: isExecuted,
+  })
+}
 
 /** Opened from the allowlist panel once the guard's delay is over. The Safe is fixed, so the flow starts at review. */
 const ApplyAllowlistFlow = (data: ApplyAllowlistFlowData): ReactElement => (
@@ -18,6 +30,7 @@ const ApplyAllowlistFlow = (data: ApplyAllowlistFlowData): ReactElement => (
       ReviewTransactionComponent={ReviewApplyAllowlist}
       eventCategory={TxFlowType.APPLY_SPACE_RECIPIENT_ALLOWLIST}
       initialData={data}
+      onSubmit={trackApplySigned}
     />
   </SafeScopeProvider>
 )

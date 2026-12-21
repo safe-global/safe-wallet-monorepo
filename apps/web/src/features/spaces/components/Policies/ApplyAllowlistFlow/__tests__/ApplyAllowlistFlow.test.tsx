@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
@@ -67,6 +68,7 @@ describe('ApplyAllowlistFlow', () => {
         chainId={workspace.safe.chainId}
         safeAddress={workspace.safe.address.value}
         guardAddress={workspace.guardAddress}
+        operation={faker.helpers.arrayElement(['create', 'update', 'remove'] as const)}
         configurations={configurations}
       />,
       { initialReduxState: signedInState() },

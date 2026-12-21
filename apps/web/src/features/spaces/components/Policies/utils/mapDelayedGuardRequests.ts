@@ -138,12 +138,16 @@ const toPolicyConfiguration = ({
 }: PendingPolicyConfigurationDto): PolicyConfiguration => ({ target, selector, operation, policy, data })
 
 /** What the apply flow needs to replay the request, once CGW knows its configurations. */
-export const getApplyAllowlistRequest = (dto: PendingDelayedGuardPoliciesDto): ApplyAllowlistFlowData | undefined =>
+export const getApplyAllowlistRequest = (
+  dto: PendingDelayedGuardPoliciesDto,
+  operation: ApplyAllowlistFlowData['operation'],
+): ApplyAllowlistFlowData | undefined =>
   dto.guard && dto.configurations
     ? {
         chainId: dto.safe.chainId,
         safeAddress: dto.safe.address,
         guardAddress: dto.guard,
+        operation,
         configurations: dto.configurations.map(toPolicyConfiguration),
       }
     : undefined
@@ -187,10 +191,8 @@ export const mergeDelayedGuardRequests = (
 
     const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
     const nativeToken = resolveNativeToken(dto.safe.chainId)
-    const row = mapDelayedGuardRequest(dto, {
-      operation: isRemoval ? 'remove' : live ? 'update' : 'create',
-      nativeToken,
-    })
+    const operation = isRemoval ? 'remove' : live ? 'update' : 'create'
+    const row = mapDelayedGuardRequest(dto, { operation, nativeToken })
     if (!row) {
       continue
     }
@@ -210,7 +212,7 @@ export const mergeDelayedGuardRequests = (
     } else {
       added.push(shown)
     }
-    const request = getApplyAllowlistRequest(dto)
+    const request = getApplyAllowlistRequest(dto, operation)
     if (request) {
       applyRequests.set(shown.id, request)
     }
