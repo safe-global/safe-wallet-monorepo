@@ -5,7 +5,10 @@ import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import { createInvalidateRootTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import {
+  createInvalidateRootTx,
+  createRequestConfigurationTx,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
@@ -74,6 +77,15 @@ describe('ConfirmQueuedTx', () => {
     renderReviewOf(batchOf([createInvalidateRootTx(getPolicyGuardAddress(CHAIN_ID) ?? '', ROOT), transfer]))
 
     expect(screen.queryByTestId('allowlist-setup-actions')).not.toBeInTheDocument()
+    expect(screen.getByTestId('proposed-tx')).toHaveAttribute('data-with-multisend', 'undefined')
+  })
+
+  it('warns above the actions of a batch that also does something else when the rules it requests cannot be shown', async () => {
+    const transfer = { to: fakerChecksummedAddress(), value: '0', data: '0xa9059cbb' }
+
+    renderReviewOf(batchOf([createRequestConfigurationTx(getPolicyGuardAddress(CHAIN_ID) ?? '', ROOT), transfer]))
+
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
     expect(screen.getByTestId('proposed-tx')).toHaveAttribute('data-with-multisend', 'undefined')
   })
 
