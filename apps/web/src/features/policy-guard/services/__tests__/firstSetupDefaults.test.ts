@@ -26,9 +26,9 @@ const withoutDeploymentOf = (missing: string) => {
 
 const CHAIN_ID = '11155111'
 const SAFE = getAddress(faker.finance.ethereumAddress())
-const ALLOW_POLICY = '0x92e94Af03982C2486dffa8DcBc5d069D33996eF2'
-const DENY_POLICY = '0x348d9F0B2fECb0bF88655C74Ed3eFD5052A9E436'
-const MULTI_SEND_POLICY = '0xF933Ec646F9cd6Dd27Ae2f808D133D3f5847210c'
+const ALLOW_POLICY = '0xcDa5e8740EaBe7E3717E80dff69c96B4fFA2E2b4'
+const DENY_POLICY = '0x40471856aF08eAa7f63d01897F2E104091D57ea0'
+const MULTI_SEND_POLICY = '0x5A310123A9A387e82068E76A0d81A231Ee17Be98'
 const MULTI_SEND_CALL_ONLY = {
   '1.3.0 canonical': '0x40A2aCCbd92BCA938b02010E17A5b8929b49130D',
   '1.3.0 eip155': '0xA1dabEF33b3B82c7814B6D82A79e50F4AC44102B',
@@ -40,7 +40,7 @@ const transfer: PolicyConfiguration = {
   target: '0x1111111111111111111111111111111111111111',
   selector: '0xa9059cbb',
   operation: OperationType.Call,
-  policy: '0x25DDa3b8974a10E93ca188F9C149A42F938Bd187',
+  policy: '0x53B8Cf91c70dCE1C0F3D60d579440f4d60C62587',
   data: '0x1234',
 }
 
@@ -210,6 +210,6 @@ describe('withFirstSetupDefaults', () => {
   })
 
   it('throws when the policies are not deployed on the chain', () => {
-    expect(() => withFirstSetupDefaults('100', SAFE, [transfer])).toThrow(ALLOWLIST_UNAVAILABLE_ERROR)
+    expect(() => withFirstSetupDefaults('84532', SAFE, [transfer])).toThrow(ALLOWLIST_UNAVAILABLE_ERROR)
   })
 })

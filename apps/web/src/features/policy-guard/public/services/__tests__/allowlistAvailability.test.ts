@@ -31,7 +31,7 @@ describe('isAllowlistEnabled', () => {
       .with({ chainId: '1', features: [FEATURES.POLICY_RECIPIENT_ALLOWLIST] })
       .build()
 
-    const { isAllowlistEnabled: isEnabledWithDelay, getPolicyGuardAddress } = loadWithDelay('300')
+    const { isAllowlistEnabled: isEnabledWithDelay, getPolicyGuardAddress } = loadWithDelay('180')
 
     expect(getPolicyGuardAddress('1')).toBeUndefined()
     expect(isEnabledWithDelay(ethereum)).toBe(true)
