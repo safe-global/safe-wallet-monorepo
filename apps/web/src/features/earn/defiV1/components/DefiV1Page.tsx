@@ -37,7 +37,7 @@ import {
 import type { AssetType, DefiV1Config, GroupBy, Operation, Opportunity, Position, Sort, SortKey } from '../types'
 import type { ActionResult } from './ActionPanel'
 import { CompareDialog } from './CompareDialog'
-import { MoveFundsDialog, type HubTab } from './MoveFundsDialog'
+import { DepositDialog } from './DepositDialog'
 import { OpportunityDrawer } from './OpportunityDrawer'
 import { OpportunityFilterChips, OpportunityFilterMenu, type FilterOptions } from './OpportunityFilters'
 import { OpportunityCards } from './OpportunityCards'
@@ -116,7 +116,6 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const [showAll, setShowAll] = useState(false)
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [isComparing, setIsComparing] = useState(false)
-  const [hubTab, setHubTab] = useState<HubTab>('deposit')
   const [isMoving, setIsMoving] = useState(false)
   const [depositFor, setDepositFor] = useState<Opportunity | null>(null)
   const [operations, setOperations] = useState<Operation[]>(OPERATIONS)
@@ -191,13 +190,12 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
     }
     setPositions((current) => [{ opportunity, principal: amount, earned: 0, pending: true, safe }, ...current])
   }
-  const openHub = (tab: HubTab, item: Opportunity | null = null) => {
+  const openDeposit = (item: Opportunity | null) => {
     setSelected(null)
     setDepositFor(item)
-    setHubTab(tab)
     setIsMoving(true)
   }
-  const deposit = (item: Opportunity | null) => (item && locked(item) ? setSelected(item) : openHub('deposit', item))
+  const deposit = (item: Opportunity | null) => (item && locked(item) ? setSelected(item) : openDeposit(item))
 
   const compareItems = RANKED.filter((item) => compareIds.includes(item.id))
   const toggleCompare = (id: string) =>
@@ -254,11 +252,11 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => openHub('swap')}>
+            <Button variant="outline" onClick={() => goTo(AppRoutes.swap)}>
               <Repeat2 />
               {DEFI_V1_COPY.swap}
             </Button>
-            <Button variant="outline" onClick={() => openHub('bridge')}>
+            <Button variant="outline" onClick={() => goTo(AppRoutes.bridge)}>
               <Orbit />
               {DEFI_V1_COPY.bridge}
             </Button>
@@ -339,29 +337,21 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
         </div>
       </section>
 
-      <MoveFundsDialog
-        open={isMoving}
-        tab={hubTab}
-        onTabChange={setHubTab}
-        balances={idleByAsset(summary.idle, IDLE_MIX)}
-        deposit={(tabs) => (
-          <SetUpInvestmentFlow
-            key={depositFor?.id ?? 'any'}
-            tabs={tabs}
-            opportunity={depositFor}
-            options={setupOptions}
-            nested={isPro}
-            safes={isWorkspace ? (allSafes ? SAFE_NAMES : safeFilter) : undefined}
-            onClose={() => setIsMoving(false)}
-            onCreate={createInvestment}
-            onView={(item) => {
-              setIsMoving(false)
-              setSelected(item)
-            }}
-          />
-        )}
-        onClose={() => setIsMoving(false)}
-      />
+      <DepositDialog open={isMoving} onClose={() => setIsMoving(false)}>
+        <SetUpInvestmentFlow
+          key={depositFor?.id ?? 'any'}
+          opportunity={depositFor}
+          options={setupOptions}
+          nested={isPro}
+          safes={isWorkspace ? (allSafes ? SAFE_NAMES : safeFilter) : undefined}
+          onClose={() => setIsMoving(false)}
+          onCreate={createInvestment}
+          onView={(item) => {
+            setIsMoving(false)
+            setSelected(item)
+          }}
+        />
+      </DepositDialog>
 
       <CompareDialog
         items={compareItems}
@@ -386,7 +376,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
         locked={selected ? locked(selected) : false}
         operations={isPro && selected ? operationsFor(operations, selected.id) : []}
         canCreate={isPro}
-        onDeposit={() => openHub('deposit', selected)}
+        onDeposit={() => openDeposit(selected)}
         holding={selected ? holdingOf(selected) : undefined}
         onClose={() => setSelected(null)}
         onWithdrawn={onWithdrawn}

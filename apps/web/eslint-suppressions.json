@@ -1810,9 +1810,6 @@
   "src/features/earn/defiV1/components/InvestmentForm.tsx": {
     "complexity": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/features/earn/defiV1/components/MoveFundsDialog.tsx": {
@@ -3399,11 +3396,6 @@
       "count": 2
     }
   },
-  "src/features/spaces/components/Sidebar/variants/SafeSidebarContent/SafeSidebarContent.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/spaces/components/Sidebar/variants/SafeSidebarContent/__tests__/SafeSidebarContent.test.tsx": {
     "@typescript-eslint/no-require-imports": {
       "count": 1
@@ -3921,11 +3913,6 @@
   "src/features/spending-limits/hooks/__tests__/useIsSpendingLimitSupported.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    }
-  },
-  "src/features/spending-limits/hooks/__tests__/useSpendingLimits.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 6
     }
   },
   "src/features/spending-limits/public/hooks/useSpendingLimits.ts": {

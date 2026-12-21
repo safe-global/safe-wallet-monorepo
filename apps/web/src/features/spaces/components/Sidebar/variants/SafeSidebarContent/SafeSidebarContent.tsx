@@ -21,6 +21,16 @@ import { useDefiV1 } from '@/features/earn/public/hooks/useDefiV1'
 
 const geoBlockedRoutes = [AppRoutes.bridge, AppRoutes.swap, AppRoutes.stake, AppRoutes.earn]
 
+const withEarnEntry = (items: SidebarItemConfig[], label: string, chain: Parameters<typeof isRouteEnabled>[1]) => {
+  const earn = safeDefiGroup.items.find((item) => item.href === AppRoutes.earn)
+  const hasYield = isRouteEnabled(AppRoutes.earn, chain) || isRouteEnabled(AppRoutes.stake, chain)
+  if (!earn || !hasYield) {
+    return items
+  }
+  const after = items.findIndex((item) => item.href === AppRoutes.transactions.history) + 1
+  return [...items.slice(0, after), { ...earn, label }, ...items.slice(after)]
+}
+
 const buildWorkspaceHeader = (
   selectedSpace: SpaceItem | undefined,
   spaceInitial: string | undefined,
@@ -95,13 +105,7 @@ export const SafeSidebarContent = ({
       }
       return isRouteEnabled(item.href, chain)
     })
-    const earn = safeDefiGroup.items.find((item) => item.href === AppRoutes.earn)
-    const hasYield = isRouteEnabled(AppRoutes.earn, chain) || isRouteEnabled(AppRoutes.stake, chain)
-    if (!earnLabel || !earn || !hasYield || isBlockedCountry) {
-      return items
-    }
-    const after = items.findIndex((item) => item.href === AppRoutes.transactions.history) + 1
-    return [...items.slice(0, after), { ...earn, label: earnLabel }, ...items.slice(after)]
+    return earnLabel && !isBlockedCountry ? withEarnEntry(items, earnLabel, chain) : items
   }, [chain, isBlockedCountry, earnLabel])
 
   const visibleDefiGroup = useMemo(() => {
