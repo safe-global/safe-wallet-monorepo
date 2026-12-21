@@ -9,7 +9,7 @@ import {
 } from '../policyEngineDeployments'
 import type * as PolicyEngineDeployments from '../policyEngineDeployments'
 
-const INDEXED_CHAIN_IDS = ['1', '137', '11155111']
+const CHAINS_WITH_POLICY_ENGINE = ['1', '10', '56', '100', '137', '143', '4663', '8453', '42161', '11155111']
 
 const POLICY_GUARD_DELAY_0_EXPIRY_7D = '0x35dbd75dA862777224Ce2F56403377889fc848ce'
 const POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN = '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'
@@ -18,14 +18,14 @@ const POLICY_GUARD_DELAY_10MIN_EXPIRY_7D = '0x7768b510C8550E35DB85410842F9C85A8C
 const POLICY_GUARD_DELAY_1D_EXPIRY_7D = '0x6A268B120F2A59aD8FbBcB640BA400Fc6b586C36'
 
 describe('policyEngineDeployments', () => {
-  it.each(INDEXED_CHAIN_IDS)(
+  it.each(CHAINS_WITH_POLICY_ENGINE)(
     'should return the audited one-minute policy guard, when the app is not built for production and the chain is %s',
     (chainId) => {
       expect(getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     },
   )
 
-  it.each(INDEXED_CHAIN_IDS)('returns the audited policies on chain %s', (chainId) => {
+  it.each(CHAINS_WITH_POLICY_ENGINE)('returns the audited policies on chain %s', (chainId) => {
     expect(getPolicyEngineAddress(chainId, 'ERC20ApprovePolicy')).toBe('0x20d33a6d0Ce3b95Bd857e47646c0e09bC817D1dE')
     expect(getPolicyEngineAddress(chainId, 'ERC20TransferPolicy')).toBe('0x53B8Cf91c70dCE1C0F3D60d579440f4d60C62587')
     expect(getPolicyEngineAddress(chainId, 'NativeTransferPolicy')).toBe('0x55aAC129395C283a30e8C93Dcd223141205cABdC')
@@ -34,9 +34,12 @@ describe('policyEngineDeployments', () => {
     expect(getPolicyEngineAddress(chainId, 'MultiSendPolicy')).toBe('0x5A310123A9A387e82068E76A0d81A231Ee17Be98')
   })
 
-  it.each(INDEXED_CHAIN_IDS)('returns the installed guard as the SafePolicyGuard contract on chain %s', (chainId) => {
-    expect(getPolicyEngineAddress(chainId, 'SafePolicyGuard')).toBe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
-  })
+  it.each(CHAINS_WITH_POLICY_ENGINE)(
+    'returns the installed guard as the SafePolicyGuard contract on chain %s',
+    (chainId) => {
+      expect(getPolicyEngineAddress(chainId, 'SafePolicyGuard')).toBe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    },
+  )
 
   it.each(['84532', '999999'])('returns undefined on chain %s, which has no deployment', (chainId) => {
     expect(getPolicyGuardAddress(chainId)).toBeUndefined()
@@ -61,7 +64,7 @@ describe('isPolicyGuardOnChain', () => {
     expect(isPolicyGuardOnChain('11155111', null)).toBe(false)
   })
 
-  it.each(INDEXED_CHAIN_IDS)(
+  it.each(CHAINS_WITH_POLICY_ENGINE)(
     'accepts the audited one-minute guard with a five-minute expiry on chain %s',
     (chainId) => {
       expect(isPolicyGuardOnChain(chainId, POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)).toBe(true)
@@ -90,18 +93,18 @@ describe('the policy guard of the configured delay', () => {
     return deployments
   }
 
-  it('should return the guard of that delay on every indexed chain, when the env sets 600 seconds', () => {
-    const { getPolicyGuardAddress: guardOf } = loadWithDelay('600')
-
-    expect(guardOf('1')).toBe(POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)
-    expect(guardOf('11155111')).toBe(POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)
-  })
+  it.each(CHAINS_WITH_POLICY_ENGINE)(
+    'should return the ten-minute guard on chain %s, when the env sets 600 seconds',
+    (chainId) => {
+      expect(loadWithDelay('600').getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)
+    },
+  )
 
   it('should return no policy guard, when the env sets a delay no deployed guard has', () => {
     expect(loadWithDelay('180').getPolicyGuardAddress('11155111')).toBeUndefined()
   })
 
-  it.each(INDEXED_CHAIN_IDS)(
+  it.each(CHAINS_WITH_POLICY_ENGINE)(
     'should return the one-day guard on chain %s, when the env sets the production delay of 86400 seconds',
     (chainId) => {
       expect(loadWithDelay('86400').getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_1D_EXPIRY_7D)
