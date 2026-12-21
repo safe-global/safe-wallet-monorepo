@@ -14564,17 +14564,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@safe-global/safe-modules-deployments@npm:^3.0.12":
-  version: 3.0.12
-  resolution: "@safe-global/safe-modules-deployments@npm:3.0.12"
-  checksum: 10/54d2f2bb1748b6ecb947cdf8e49564c3435cac304852eca6562b8bfe4c627721f3365b20c2c1908a853d7470f3e6e60ed535acc37f5ad7cde44a7efd488908ba
-  languageName: node
-  linkType: hard
-
-"@safe-global/safe-modules-deployments@npm:^3.0.15":
-  version: 3.0.15
-  resolution: "@safe-global/safe-modules-deployments@npm:3.0.15"
-  checksum: 10/c3f145341b506818343f31b480442fae4dcf65112f05370fb22dc3c89da4301f5189fc17f80d94d8c0816adaf680ba9a841d2bf504d34e831778c2a598442dfa
+"@safe-global/safe-modules-deployments@npm:^3.0.12, @safe-global/safe-modules-deployments@npm:^3.0.15, @safe-global/safe-modules-deployments@npm:^3.1.0":
+  version: 3.1.0
+  resolution: "@safe-global/safe-modules-deployments@npm:3.1.0"
+  checksum: 10/0e69ea8fef7725fc6568ad6fc8f4ae4cdd8bf0ef4ef454439ccdedda293dae1d4a2184f3eb45e92e52e8376f9b76543420bdf4b62140c5c569230582cdc190cc
   languageName: node
   linkType: hard
 
@@ -14917,7 +14910,7 @@ __metadata:
     "@safe-global/protocol-kit": "npm:^8.0.13"
     "@safe-global/safe-apps-sdk": "npm:^9.1.0"
     "@safe-global/safe-deployments": "npm:^1.37.68"
-    "@safe-global/safe-modules-deployments": "npm:^3.0.15"
+    "@safe-global/safe-modules-deployments": "npm:^3.1.0"
     "@safe-global/store": "workspace:^"
     "@safe-global/test": "workspace:^"
     "@safe-global/theme": "workspace:^"

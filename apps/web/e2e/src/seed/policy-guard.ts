@@ -28,7 +28,7 @@ const addressOf = (name: ContractName): string => {
   return getAddress(contract.address)
 }
 
-/** The 3-minute delay guard that the wallet sets up on Sepolia */
+/** The 5-minute delay guard that the wallet sets up on Sepolia */
 export const POLICY_GUARD = addressOf('SafePolicyGuard')
 export const ERC20_TRANSFER_POLICY = addressOf('ERC20TransferPolicy')
 const ALLOW_POLICY = addressOf('AllowPolicy')

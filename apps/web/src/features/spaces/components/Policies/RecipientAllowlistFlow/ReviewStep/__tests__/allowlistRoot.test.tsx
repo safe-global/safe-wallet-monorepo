@@ -49,7 +49,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </SafeTxContext.Provider>
 )
 
-const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
+const POLICY_GUARD_DELAY_5MIN_EXPIRY_7D = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
 
 const setUp = (status: 'none' | 'known') => {
   const saved: PolicyConfiguration[][] = []
@@ -64,7 +64,7 @@ const setUp = (status: 'none' | 'known') => {
   )
   ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE, sdk: {} })
   ;(usePolicyGuard as jest.Mock).mockReturnValue({
-    state: status === 'known' ? { status, guardAddress: GUARD_180 } : { status },
+    state: status === 'known' ? { status, guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } : { status },
   })
   ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue({ data: { to: SAFE } })
   ;(useCurrentSpaceId as jest.Mock).mockReturnValue('42')
