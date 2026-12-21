@@ -147,7 +147,7 @@ describe('getAlerts', () => {
     ])
   })
 
-  it('warns once about the rules of a contract call or a batch that the drawer cannot show', () => {
+  it('warns once about the configurations of a contract call or a batch that the drawer cannot show', () => {
     const missing = [
       {
         id: CONFIGURATION_UNAVAILABLE_TITLE,
@@ -161,13 +161,13 @@ describe('getAlerts', () => {
       method: 'requestConfiguration',
       to: { address: randomAddress() },
       parameters: [],
-      policyRules: { state },
+      policyConfigurations: { state },
     })
 
     expect(
       getAlerts({
         warnings: [],
-        typeSection: { kind: TypeSectionKind.CONTRACT_CALL, rows: [], policyRules: { state: 'unavailable' } },
+        typeSection: { kind: TypeSectionKind.CONTRACT_CALL, rows: [], policyConfigurations: { state: 'unavailable' } },
       }),
     ).toEqual(missing)
     expect(
@@ -184,7 +184,7 @@ describe('getAlerts', () => {
     expect(
       getAlerts({
         warnings: [],
-        typeSection: { kind: TypeSectionKind.CONTRACT_CALL, rows: [], policyRules: { state: 'loading' } },
+        typeSection: { kind: TypeSectionKind.CONTRACT_CALL, rows: [], policyConfigurations: { state: 'loading' } },
       }),
     ).toEqual([])
   })

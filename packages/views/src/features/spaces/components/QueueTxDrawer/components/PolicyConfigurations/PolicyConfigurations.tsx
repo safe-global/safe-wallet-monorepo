@@ -1,35 +1,35 @@
 import type { ReactElement } from 'react'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import PolicyConfigurationsReview from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/PolicyConfigurationsReview'
-import { mapRuleGroups } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/ruleGroups'
-import type { PolicyRule, PolicyRules as PolicyRulesProps } from '../../variants/types'
+import { mapConfigurationGroups } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/configurationGroups'
+import type { PolicyConfigurationItem, PolicyConfigurations as PolicyConfigurationsProps } from '../../variants/types'
 import { TokenLogo, type RenderParty } from '../RowValue/RowValue'
 import { renderRows } from '../RowValue/rows'
 
 /**
- * The rules of a policy guard call grouped by intent, with the drawer's own parties, token logos and rows. Nothing for
- * rules it can't show, which the drawer's alert covers.
+ * The configurations of a policy guard call grouped by intent, with the drawer's own parties, token logos and rows. Nothing for
+ * configurations it can't show, which the drawer's alert covers.
  */
-const PolicyRules = ({
-  rules,
+const PolicyConfigurations = ({
+  configurations,
   renderParty,
 }: {
-  rules: PolicyRulesProps
+  configurations: PolicyConfigurationsProps
   renderParty: RenderParty
 }): ReactElement | null => {
-  if (rules.state === 'loading') {
+  if (configurations.state === 'loading') {
     return <Skeleton aria-label="Loading rules" className="h-24 w-full" />
   }
-  if (rules.state === 'unavailable') {
+  if (configurations.state === 'unavailable') {
     return null
   }
-  const toRule = ({ contractData, ...rule }: PolicyRule) => ({
-    ...rule,
+  const toConfiguration = ({ contractData, ...named }: PolicyConfigurationItem) => ({
+    ...named,
     contractData: renderRows(contractData, renderParty),
   })
   return (
     <PolicyConfigurationsReview
-      transfers={rules.transfers.map(({ logoUri, recipients, contractData, ...token }) => ({
+      transfers={configurations.transfers.map(({ logoUri, recipients, contractData, ...token }) => ({
         ...token,
         icon: <TokenLogo src={logoUri} />,
         recipients: recipients.map(({ change, ...party }) => ({
@@ -39,9 +39,9 @@ const PolicyRules = ({
         })),
         contractData: renderRows(contractData, renderParty),
       }))}
-      {...mapRuleGroups(rules, toRule)}
+      {...mapConfigurationGroups(configurations, toConfiguration)}
     />
   )
 }
 
-export default PolicyRules
+export default PolicyConfigurations

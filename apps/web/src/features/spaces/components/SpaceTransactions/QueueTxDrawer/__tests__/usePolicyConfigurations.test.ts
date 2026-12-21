@@ -14,7 +14,7 @@ import {
 import { transactionDataBuilder } from '@/tests/builders/transactionDetails'
 import { mockHasFeature } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
-import { usePolicyRules } from '../hooks/usePolicyRules'
+import { usePolicyConfigurations } from '../hooks/usePolicyConfigurations'
 
 const mockStored: { configurations?: PolicyConfiguration[]; isLoading: boolean } = { isLoading: false }
 const mockLookup = jest.fn()
@@ -34,14 +34,14 @@ const CHAIN_ID = '11155111'
 const SAFE = fakerChecksummedAddress()
 const ALICE = fakerChecksummedAddress()
 const GUARD = getPolicyGuardAddress(CHAIN_ID) ?? ''
-const RULE: PolicyConfiguration = {
+const CONFIGURATION: PolicyConfiguration = {
   target: ALICE,
   selector: NATIVE_TRANSFER_SELECTOR,
   operation: OperationType.Call,
   policy: getPolicyEngineAddress(CHAIN_ID, 'NativeTransferPolicy') ?? '',
   data: '0x',
 }
-const ROOT = getConfigurationRoot([RULE])
+const ROOT = getConfigurationRoot([CONFIGURATION])
 
 const READY = {
   state: 'ready',
@@ -52,61 +52,61 @@ const READY = {
         { id: expect.any(String), label: 'target', value: { kind: 'mono', text: ALICE } },
         { id: expect.any(String), label: 'selector', value: { kind: 'mono', text: NATIVE_TRANSFER_SELECTOR } },
         { id: expect.any(String), label: 'operation', value: { kind: 'mono', text: '0' } },
-        { id: expect.any(String), label: 'policy', value: { kind: 'mono', text: RULE.policy } },
+        { id: expect.any(String), label: 'policy', value: { kind: 'mono', text: CONFIGURATION.policy } },
         { id: expect.any(String), label: 'data', value: { kind: 'mono', text: '0x' } },
       ],
     }),
   ],
   signerActions: [],
   everythingElse: [],
-  otherRules: [],
+  otherConfigurations: [],
   housekeeping: [],
 }
 
-const rulesOf = (call: MetaTransactionData, isAllowlistEnabled = true) => {
+const configurationsOf = (call: MetaTransactionData, isAllowlistEnabled = true) => {
   mockHasFeature(isAllowlistEnabled)
   const txData = transactionDataBuilder()
     .with({ to: { value: call.to }, hexData: call.data, operation: 0, value: '0' })
     .build()
-  const { result } = renderHook(() => usePolicyRules(CHAIN_ID, SAFE, txData))
+  const { result } = renderHook(() => usePolicyConfigurations(CHAIN_ID, SAFE, txData))
   return result.current(call)
 }
 
-describe('usePolicyRules', () => {
+describe('usePolicyConfigurations', () => {
   beforeEach(() => {
     mockStored.configurations = undefined
     mockStored.isLoading = false
     mockLookup.mockClear()
   })
 
-  it('decodes the rules a configuring call carries, with each field of a rule as a row of its contract data', () => {
-    expect(rulesOf(createApplyConfigurationTx(GUARD, [RULE]))).toEqual(READY)
+  it('decodes the configurations a configuring call carries, with each field of a configuration as a row of its contract data', () => {
+    expect(configurationsOf(createApplyConfigurationTx(GUARD, [CONFIGURATION]))).toEqual(READY)
   })
 
-  it("reads a request's rules from CGW by its root", () => {
-    mockStored.configurations = [RULE]
+  it("reads a request's configurations from CGW by its root", () => {
+    mockStored.configurations = [CONFIGURATION]
 
-    expect(rulesOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual(READY)
+    expect(configurationsOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual(READY)
     expect(mockLookup).toHaveBeenCalledWith({ chainId: CHAIN_ID, safeAddress: SAFE }, ROOT)
   })
 
-  it('loads the rules of a request until CGW answers', () => {
+  it('loads the configurations of a request until CGW answers', () => {
     mockStored.isLoading = true
 
-    expect(rulesOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'loading' })
+    expect(configurationsOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'loading' })
   })
 
-  it('marks the rules of a request unavailable when CGW has none or ones of another root', () => {
-    expect(rulesOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'unavailable' })
+  it('marks the configurations of a request unavailable when CGW has none or ones of another root', () => {
+    expect(configurationsOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'unavailable' })
 
-    mockStored.configurations = [{ ...RULE, data: '0x01' }]
-    expect(rulesOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'unavailable' })
+    mockStored.configurations = [{ ...CONFIGURATION, data: '0x01' }]
+    expect(configurationsOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'unavailable' })
   })
 
-  it('gives no rules to a call that sets none, to an unknown contract, or while the chain has the allowlist off', () => {
-    expect(rulesOf(createInvalidateRootTx(GUARD, ROOT))).toBeUndefined()
-    expect(rulesOf(createApplyConfigurationTx(fakerChecksummedAddress(), [RULE]))).toBeUndefined()
-    expect(rulesOf(createApplyConfigurationTx(GUARD, [RULE]), false)).toBeUndefined()
+  it('gives no configurations to a call that sets none, to an unknown contract, or while the chain has the allowlist off', () => {
+    expect(configurationsOf(createInvalidateRootTx(GUARD, ROOT))).toBeUndefined()
+    expect(configurationsOf(createApplyConfigurationTx(fakerChecksummedAddress(), [CONFIGURATION]))).toBeUndefined()
+    expect(configurationsOf(createApplyConfigurationTx(GUARD, [CONFIGURATION]), false)).toBeUndefined()
     expect(mockLookup).toHaveBeenLastCalledWith({ chainId: CHAIN_ID, safeAddress: SAFE }, undefined)
   })
 })

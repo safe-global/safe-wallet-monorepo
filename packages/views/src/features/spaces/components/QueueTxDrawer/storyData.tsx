@@ -17,7 +17,7 @@ import type {
   QueueTxTechnical,
   SectionsState,
 } from './types'
-import { TypeSectionKind, type BatchAction, type PolicyRules, type TypeSectionProps } from './variants/types'
+import { TypeSectionKind, type BatchAction, type PolicyConfigurations, type TypeSectionProps } from './variants/types'
 
 const noop = () => {}
 
@@ -381,8 +381,8 @@ const contractData = (target: string, policy: string): QueueTxRow[] =>
     ['data', '0x0000000000000000000000000000000000000000000000000000000000000020'],
   ].map(([label, text]) => ({ id: `${target}-${label}`, label, value: { kind: 'mono', text } }))
 
-/** The rules of a policy change: a token allowlist that adds one recipient and drops another, and the fallback */
-export const POLICY_RULES: PolicyRules = {
+/** The configurations of a policy change: a token allowlist that adds one recipient and drops another, and the fallback */
+export const POLICY_CONFIGURATIONS: PolicyConfigurations = {
   state: 'ready',
   transfers: [
     {
@@ -414,34 +414,43 @@ export const POLICY_RULES: PolicyRules = {
       contractData: contractData(ZERO_ADDRESS, '0x9a8B7c6D5e4F3a2B1c0D9e8F7a6B5c4D3e2F1a0B'),
     },
   ],
-  otherRules: [],
+  otherConfigurations: [],
   housekeeping: [],
 }
 
 const methodRow = (method: string): QueueTxRow => ({ label: 'Method', value: { kind: 'code', method } })
 const rootRow: QueueTxRow = { id: 'parameter-0', label: 'configureRoot', value: { kind: 'mono', text: POLICY_ROOT } }
 
-const guardAction = (id: string, method: string, parameters: QueueTxRow[], policyRules?: PolicyRules): BatchAction => ({
+const guardAction = (
+  id: string,
+  method: string,
+  parameters: QueueTxRow[],
+  policyConfigurations?: PolicyConfigurations,
+): BatchAction => ({
   id,
   method,
   call: method,
   to: POLICY_GUARD,
   parameters,
-  policyRules,
+  policyConfigurations,
 })
 
-/** The drawer's sections of the policy guard calls: one call, a request by root and a batch that edits the rules */
+/** The drawer's sections of the policy guard calls: one call, a request by root and a batch that edits the configurations */
 export const POLICY_SECTIONS = {
-  apply: { kind: TypeSectionKind.CONTRACT_CALL, rows: [methodRow('applyConfiguration')], policyRules: POLICY_RULES },
+  apply: {
+    kind: TypeSectionKind.CONTRACT_CALL,
+    rows: [methodRow('applyConfiguration')],
+    policyConfigurations: POLICY_CONFIGURATIONS,
+  },
   request: {
     kind: TypeSectionKind.CONTRACT_CALL,
     rows: [methodRow('requestConfiguration'), rootRow],
-    policyRules: POLICY_RULES,
+    policyConfigurations: POLICY_CONFIGURATIONS,
   },
   requestLoading: {
     kind: TypeSectionKind.CONTRACT_CALL,
     rows: [methodRow('requestConfiguration'), rootRow],
-    policyRules: { state: 'loading' },
+    policyConfigurations: { state: 'loading' },
   },
   edit: {
     kind: TypeSectionKind.BATCH,
@@ -451,7 +460,7 @@ export const POLICY_SECTIONS = {
       state: 'ready',
       items: [
         guardAction('0', 'invalidateRoot', [{ ...rootRow, label: 'root' }]),
-        guardAction('1', 'requestConfiguration', [rootRow], POLICY_RULES),
+        guardAction('1', 'requestConfiguration', [rootRow], POLICY_CONFIGURATIONS),
       ],
     },
   },

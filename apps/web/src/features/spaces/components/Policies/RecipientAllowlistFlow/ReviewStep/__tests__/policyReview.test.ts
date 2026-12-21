@@ -24,7 +24,7 @@ const PERMISSION_NONE = 0
 
 const policyOf = (contract: PolicyEngineContract): string => getPolicyEngineAddress(CHAIN_ID, contract) ?? ''
 
-const rule = (overrides: Partial<PolicyConfiguration>): PolicyConfiguration => ({
+const configuration = (overrides: Partial<PolicyConfiguration>): PolicyConfiguration => ({
   target: TOKEN,
   selector: ERC20_TRANSFER_SELECTOR,
   operation: OperationType.Call,
@@ -34,14 +34,14 @@ const rule = (overrides: Partial<PolicyConfiguration>): PolicyConfiguration => (
 })
 
 const unbind = (target: string, selector: string): PolicyConfiguration =>
-  rule({ target, selector, policy: ZERO_ADDRESS })
+  configuration({ target, selector, policy: ZERO_ADDRESS })
 
 const review = (configurations: PolicyConfiguration[]) => toPolicyReview(CHAIN_ID, SAFE, configurations)
 
 describe('toPolicyReview', () => {
-  it('lists the recipients a token rule allows as added and the ones a second rule revokes as removed, under the one token', () => {
-    const allow = rule({ data: encodeErc20TransferPolicyData([ALICE]) })
-    const revoke = rule({ data: encodeErc20TransferPolicyData([BOB], PERMISSION_NONE) })
+  it('lists the recipients a token configuration allows as added and the ones a second configuration revokes as removed, under the one token', () => {
+    const allow = configuration({ data: encodeErc20TransferPolicyData([ALICE]) })
+    const revoke = configuration({ data: encodeErc20TransferPolicyData([BOB], PERMISSION_NONE) })
 
     expect(review([allow, revoke]).transfers).toEqual([
       {
@@ -56,7 +56,7 @@ describe('toPolicyReview', () => {
     ])
   })
 
-  it('marks the token as removed when its rule is unbound after its recipients are revoked', () => {
+  it('marks the token as removed when its configuration is unbound after its recipients are revoked', () => {
     const configurations = buildAllowlistRemovalConfigurations({
       chainId: CHAIN_ID,
       safeAddress: SAFE,
@@ -73,7 +73,11 @@ describe('toPolicyReview', () => {
   })
 
   it('lists the native recipients a change adds and unbinds under the native asset', () => {
-    const add = rule({ target: ALICE, selector: NATIVE_TRANSFER_SELECTOR, policy: policyOf('NativeTransferPolicy') })
+    const add = configuration({
+      target: ALICE,
+      selector: NATIVE_TRANSFER_SELECTOR,
+      policy: policyOf('NativeTransferPolicy'),
+    })
 
     expect(review([add, unbind(BOB, NATIVE_TRANSFER_SELECTOR)]).transfers).toMatchObject([
       {
@@ -88,9 +92,9 @@ describe('toPolicyReview', () => {
   })
 
   it('lists batches, the reject access and calls that are always allowed as what the signers can still do', () => {
-    const batch = rule({ target: fakerChecksummedAddress(), policy: policyOf('MultiSendPolicy') })
-    const reject = rule({ target: SAFE, selector: NATIVE_TRANSFER_SELECTOR, policy: policyOf('AllowPolicy') })
-    const exit = rule({ target: SAFE, policy: policyOf('AllowPolicy') })
+    const batch = configuration({ target: fakerChecksummedAddress(), policy: policyOf('MultiSendPolicy') })
+    const reject = configuration({ target: SAFE, selector: NATIVE_TRANSFER_SELECTOR, policy: policyOf('AllowPolicy') })
+    const exit = configuration({ target: SAFE, policy: policyOf('AllowPolicy') })
 
     expect(review([batch, reject, exit]).signerActions).toEqual([
       { kind: 'multiSend', change: 'added', configuration: batch },
@@ -109,7 +113,11 @@ describe('toPolicyReview', () => {
   })
 
   it('lists the fallback access under everything else, whether a change sets or unbinds it', () => {
-    const deny = rule({ target: ZERO_ADDRESS, selector: NATIVE_TRANSFER_SELECTOR, policy: policyOf('DenyPolicy') })
+    const deny = configuration({
+      target: ZERO_ADDRESS,
+      selector: NATIVE_TRANSFER_SELECTOR,
+      policy: policyOf('DenyPolicy'),
+    })
     const removed = { ...unbind(ZERO_ADDRESS, NATIVE_TRANSFER_SELECTOR), operation: OperationType.DelegateCall }
 
     expect(review([deny, removed]).everythingElse).toEqual([
@@ -118,7 +126,7 @@ describe('toPolicyReview', () => {
     ])
   })
 
-  it('keeps the setter rules that a first setup clears under housekeeping', () => {
+  it('keeps the setter configurations that a first setup clears under housekeeping', () => {
     const cleared = clearGuardExitConfigurations(SAFE)
 
     const { housekeeping, signerActions } = review(cleared)
@@ -129,21 +137,21 @@ describe('toPolicyReview', () => {
     expect(signerActions).toEqual([])
   })
 
-  it('lists a rule that binds a policy the app does not know apart from every other group', () => {
-    const unknown = rule({ policy: fakerChecksummedAddress() })
+  it('lists a configuration that binds a policy the app does not know apart from every other group', () => {
+    const unknown = configuration({ policy: fakerChecksummedAddress() })
 
-    const { otherRules, transfers } = review([unknown])
+    const { otherConfigurations, transfers } = review([unknown])
 
-    expect(otherRules).toEqual([{ kind: 'unknown', change: 'added', configuration: unknown }])
+    expect(otherConfigurations).toEqual([{ kind: 'unknown', change: 'added', configuration: unknown }])
     expect(transfers).toEqual([])
   })
 
   it('lists a deny on one call apart from the fallback', () => {
-    const denied = rule({ policy: policyOf('DenyPolicy') })
+    const denied = configuration({ policy: policyOf('DenyPolicy') })
 
-    const { otherRules, everythingElse } = review([denied])
+    const { otherConfigurations, everythingElse } = review([denied])
 
-    expect(otherRules).toEqual([{ kind: 'deny', change: 'added', configuration: denied }])
+    expect(otherConfigurations).toEqual([{ kind: 'deny', change: 'added', configuration: denied }])
     expect(everythingElse).toEqual([])
   })
 })

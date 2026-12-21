@@ -2,11 +2,11 @@ import { useMemo } from 'react'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 import type { TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import { mapRuleGroups } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/ruleGroups'
+import { mapConfigurationGroups } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/configurationGroups'
 import type { QueueTxRow } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import type {
-  PolicyRule,
-  PolicyRules,
+  PolicyConfigurationItem,
+  PolicyConfigurations,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
@@ -23,10 +23,12 @@ import { useAllowlistAddressInfo } from '../../../Policies/RecipientAllowlistFlo
 import {
   CONFIGURATION_FIELDS,
   toNamedPolicyReview,
-  type NamedRule,
+  type NamedConfiguration,
 } from '../../../Policies/RecipientAllowlistFlow/ReviewStep/policyReview'
 
-export type GetPolicyRules = (call: Pick<MetaTransactionData, 'to' | 'data' | 'operation'>) => PolicyRules | undefined
+export type GetPolicyConfigurations = (
+  call: Pick<MetaTransactionData, 'to' | 'data' | 'operation'>,
+) => PolicyConfigurations | undefined
 
 const toContractData = (configurations: PolicyConfiguration[]): QueueTxRow[] =>
   // A token's configurations can share a target and selector, so a row is keyed by the configuration's place
@@ -38,21 +40,21 @@ const toContractData = (configurations: PolicyConfiguration[]): QueueTxRow[] =>
     })),
   )
 
-const toRule = ({ configuration, ...rule }: NamedRule): PolicyRule => ({
-  ...rule,
+const toConfiguration = ({ configuration, ...named }: NamedConfiguration): PolicyConfigurationItem => ({
+  ...named,
   contractData: toContractData([configuration]),
 })
 
 /**
- * The rules of a call of the drawer's transaction that configures a known policy guard. A request carries only its
- * root, so its rules come from CGW, fetched for the transaction's first requested root. Nothing while the chain has
+ * The configurations of a call of the drawer's transaction that configures a known policy guard. A request carries only its
+ * root, so its configurations come from CGW, fetched for the transaction's first requested root. Nothing while the chain has
  * the allowlist off.
  */
-export const usePolicyRules = (
+export const usePolicyConfigurations = (
   chainId: string,
   safeAddress: string,
   txData?: TransactionData | null,
-): GetPolicyRules => {
+): GetPolicyConfigurations => {
   const isEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
   const calls = useMemo(
     () => (isEnabled && txData ? toTransactionCalls(chainId, toMetaTransactionData(txData)) : []),
@@ -68,7 +70,7 @@ export const usePolicyRules = (
     }
     const configurations = getCallConfigurations(call, stored.configurations)
     if (!configurations) {
-      // invalidateRoot sets no rules, and calldata that doesn't decode keeps the call's own rows
+      // invalidateRoot sets no configurations, and calldata that doesn't decode keeps the call's own rows
       if (!getRequestedRoot(call)) {
         return undefined
       }
@@ -81,7 +83,7 @@ export const usePolicyRules = (
         ...token,
         contractData: toContractData(configurations),
       })),
-      ...mapRuleGroups(review, toRule),
+      ...mapConfigurationGroups(review, toConfiguration),
     }
   }
 }

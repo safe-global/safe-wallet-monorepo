@@ -1,21 +1,21 @@
 import type { ReactElement } from 'react'
 import PolicyConfigurationsReview from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/PolicyConfigurationsReview'
-import type { ReviewRule } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/types'
-import { mapRuleGroups } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/ruleGroups'
+import type { ReviewConfiguration } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/types'
+import { mapConfigurationGroups } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/configurationGroups'
 import TokenIcon from '@/components/common/TokenIcon'
 import { generateDataRowValue, TxDataRow } from '@/components/transactions/TxDetails/Summary/TxDataRow'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { useChain } from '@/hooks/useChains'
 import AccountIdentity from '../../components/AccountIdentity/AccountIdentity'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
-import { CONFIGURATION_FIELDS, ruleId, toNamedPolicyReview, type NamedRule } from './policyReview'
+import { CONFIGURATION_FIELDS, configurationId, toNamedPolicyReview, type NamedConfiguration } from './policyReview'
 
 type GetAddressInfo = (address: string) => AllowlistAddressInfo
 
 export const RuleAddress = ({ address, info }: { address: string; info: AllowlistAddressInfo }): ReactElement | null =>
   generateDataRowValue(address, 'address', true, { value: address, name: info.name, logoUri: info.logoUri })
 
-const RuleContractData = ({ configuration }: { configuration: PolicyConfiguration }): ReactElement => (
+const ConfigurationContractData = ({ configuration }: { configuration: PolicyConfiguration }): ReactElement => (
   <div className="flex flex-col gap-1.5" data-testid="rule-configuration">
     {CONFIGURATION_FIELDS.map((field) => (
       <TxDataRow key={field} title={field}>
@@ -25,25 +25,25 @@ const RuleContractData = ({ configuration }: { configuration: PolicyConfiguratio
   </div>
 )
 
-const toRule = ({ configuration, ...rule }: NamedRule): ReviewRule => ({
-  ...rule,
-  contractData: <RuleContractData configuration={configuration} />,
+const toConfiguration = ({ configuration, ...named }: NamedConfiguration): ReviewConfiguration => ({
+  ...named,
+  contractData: <ConfigurationContractData configuration={configuration} />,
 })
 
-type PolicyRulesReviewProps = {
+type NamedPolicyConfigurationsReviewProps = {
   chainId: string
   safeAddress: string
   configurations: PolicyConfiguration[]
   getAddressInfo: GetAddressInfo
 }
 
-/** The rules a guard call sets, grouped by what they mean for the Safe, each marked as added or removed. */
-const PolicyRulesReview = ({
+/** The configurations a guard call sets, grouped by what they mean for the Safe, each marked as added or removed. */
+const NamedPolicyConfigurationsReview = ({
   chainId,
   safeAddress,
   configurations,
   getAddressInfo,
-}: PolicyRulesReviewProps): ReactElement => {
+}: NamedPolicyConfigurationsReviewProps): ReactElement => {
   const nativeCurrency = useChain(chainId)?.nativeCurrency
   const review = toNamedPolicyReview(chainId, safeAddress, configurations, getAddressInfo, nativeCurrency)
 
@@ -58,12 +58,12 @@ const PolicyRulesReview = ({
           identity: <AccountIdentity address={address} name={name} showCopyButton />,
         })),
         contractData: configurations.map((configuration) => (
-          <RuleContractData key={ruleId(configuration)} configuration={configuration} />
+          <ConfigurationContractData key={configurationId(configuration)} configuration={configuration} />
         )),
       }))}
-      {...mapRuleGroups(review, toRule)}
+      {...mapConfigurationGroups(review, toConfiguration)}
     />
   )
 }
 
-export default PolicyRulesReview
+export default NamedPolicyConfigurationsReview

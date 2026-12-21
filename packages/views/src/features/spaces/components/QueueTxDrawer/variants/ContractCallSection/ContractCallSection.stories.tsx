@@ -36,10 +36,10 @@ export const Default: Story = {}
 /** `address` arguments show as parties, and each item of an `address[]` the same way */
 export const AddressArguments: Story = { args: { rows: ADDRESS_ARGUMENT_ROWS } }
 
-/** A call that configures the policy guard lists its rules, grouped by intent, in place of the raw configurations */
-export const PolicyRules: Story = { args: POLICY_SECTIONS.apply }
+/** A call that configures the policy guard lists its configurations, grouped by intent, in place of the raw argument */
+export const PolicyConfigurations: Story = { args: POLICY_SECTIONS.apply }
 
-/** A request carries only its root, so the rules read from the server sit under it */
-export const PolicyRulesOfRequest: Story = { args: POLICY_SECTIONS.request }
+/** A request carries only its root, so the configurations read from the server sit under it */
+export const PolicyConfigurationsOfRequest: Story = { args: POLICY_SECTIONS.request }
 
-export const PolicyRulesLoading: Story = { args: POLICY_SECTIONS.requestLoading }
+export const PolicyConfigurationsLoading: Story = { args: POLICY_SECTIONS.requestLoading }

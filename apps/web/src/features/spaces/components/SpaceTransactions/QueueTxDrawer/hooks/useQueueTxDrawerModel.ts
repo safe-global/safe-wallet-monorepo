@@ -25,7 +25,7 @@ import { getSummaryStatus } from '../utils/status'
 import { getSummaryRows } from '../utils/summary'
 import { getTechnical } from '../utils/technical'
 import { getTypeSection } from '../utils/typeSection'
-import { usePolicyRules } from './usePolicyRules'
+import { usePolicyConfigurations } from './usePolicyConfigurations'
 import { withAddressBookNames } from '../utils/addressBookNames'
 import {
   getDrawerWarnings,
@@ -101,7 +101,7 @@ export const useQueueTxDrawerModel = ({
   const wallet = useWallet()
   const untrustedFallbackHandler = useSetsUntrustedFallbackHandler(details?.txData)
   const isPending = !!useAppSelector((state) => selectPendingTxById(state, tx.id))
-  const getPolicyRules = usePolicyRules(chainId, safeAddress, details?.txData)
+  const getPolicyConfigurations = usePolicyConfigurations(chainId, safeAddress, details?.txData)
 
   const retry = () => void refetch()
   const source: DrawerTxSource = { tx, details, detailsLoading, safeAddress, chainId, chain, chains }
@@ -121,7 +121,7 @@ export const useQueueTxDrawerModel = ({
 
   const issues = getSecurityIssues({ entry, warnings, details, untrustedFallbackHandler, isPending })
   const typeSection = withAddressBookNames(
-    getTypeSection(source, { native, expired, detailsError, getPolicyRules }),
+    getTypeSection(source, { native, expired, detailsError, getPolicyConfigurations }),
     resolveName,
   )
   const model: QueueTxDrawerModel = {

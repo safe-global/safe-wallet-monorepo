@@ -22,7 +22,7 @@ import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import PolicyGuardRules, { type PolicyGuardRulesProps } from '../index'
-import UnavailableRulesAlert from '../UnavailableRulesAlert'
+import UnavailableConfigurationsAlert from '../UnavailableConfigurationsAlert'
 
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useSafeInfo')
@@ -250,11 +250,11 @@ describe('PolicyGuardRules', () => {
   })
 })
 
-describe('UnavailableRulesAlert', () => {
+describe('UnavailableConfigurationsAlert', () => {
   const transfer: MetaTransactionData = { to: fakerChecksummedAddress(), value: '0', data: '0x' }
   const mixedBatch = batchOf([requestOf(STORED_ROOT), transfer])
   const renderAlert = (transaction: MetaTransactionData, options: RenderOptions = {}) =>
-    renderRules(transaction, { ...options, Component: UnavailableRulesAlert })
+    renderRules(transaction, { ...options, Component: UnavailableConfigurationsAlert })
 
   beforeEach(() => {
     mockChainId(CHAIN_ID)
@@ -262,7 +262,7 @@ describe('UnavailableRulesAlert', () => {
     mockHasFeature(true)
   })
 
-  it('warns when a batch that also does something else requests rules CGW has not stored', async () => {
+  it('warns when a batch that also does something else requests configurations CGW has not stored', async () => {
     respondForRoot(STORED_ROOT, 404, { message: 'Not found' })
 
     renderAlert(mixedBatch)
@@ -270,7 +270,7 @@ describe('UnavailableRulesAlert', () => {
     expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
   })
 
-  it('warns when CGW stores rules of another root', async () => {
+  it('warns when CGW stores configurations of another root', async () => {
     const other = [ruleFor(fakerChecksummedAddress())]
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: other })
 
@@ -279,7 +279,7 @@ describe('UnavailableRulesAlert', () => {
     expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
   })
 
-  it('shows nothing when CGW stores the requested rules', async () => {
+  it('shows nothing when CGW stores the requested configurations', async () => {
     const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
 
     renderAlert(mixedBatch)

@@ -3,10 +3,15 @@ import { Card } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import ChangeMarker from './ChangeMarker'
 import ContractData from './ContractData'
-import type { ReviewRule } from './types'
+import type { ReviewConfiguration } from './types'
 
-/** One rule that is not a token transfer, in the words of what it lets through or blocks. */
-const PolicyRuleRow = ({ title, description, change, contractData }: Omit<ReviewRule, 'id'>): ReactElement => (
+/** One configuration that is not a token transfer, in the words of what it lets through or blocks. */
+const PolicyConfigurationRow = ({
+  title,
+  description,
+  change,
+  contractData,
+}: Omit<ReviewConfiguration, 'id'>): ReactElement => (
   <Card variant="muted" size="none" radius="lg" data-testid="allowlist-rule">
     <div className="flex flex-col gap-2 p-3">
       <div className="flex items-start justify-between gap-2">
@@ -27,4 +32,4 @@ const PolicyRuleRow = ({ title, description, change, contractData }: Omit<Review
   </Card>
 )
 
-export default PolicyRuleRow
+export default PolicyConfigurationRow

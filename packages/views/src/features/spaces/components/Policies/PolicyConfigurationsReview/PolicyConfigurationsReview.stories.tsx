@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import ShortAddress from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ShortAddress'
 import PolicyConfigurationsReview from './PolicyConfigurationsReview'
-import type { ConfigurationChange, ReviewRecipient, ReviewRule } from './types'
+import type { ConfigurationChange, ReviewRecipient, ReviewConfiguration } from './types'
 
 const icon = <span className="block size-6 rounded-full bg-muted-foreground/20" aria-hidden />
 
@@ -24,7 +24,7 @@ const PAYROLL = '0x8675B754342754A30A2AeF474D114d8460bca19b'
 const COLD_STORAGE = '0x1F2504De05f5167650bE5B28c472601Be434b60A'
 const CONTRACTOR = '0x52908400098527886E0F7030069857D2E4169EE7'
 
-const rules = (titles: [string, string][], change: ConfigurationChange): ReviewRule[] =>
+const configurations = (titles: [string, string][], change: ConfigurationChange): ReviewConfiguration[] =>
   titles.map(([title, description]) => ({ id: title, title, description, change, contractData }))
 
 const SIGNER_ACTIONS: [string, string][] = [
@@ -44,13 +44,13 @@ const meta = {
       </div>
     ),
   ],
-  args: { transfers: [], signerActions: [], everythingElse: [], otherRules: [], housekeeping: [] },
+  args: { transfers: [], signerActions: [], everythingElse: [], otherConfigurations: [], housekeeping: [] },
 } satisfies Meta<typeof PolicyConfigurationsReview>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A first setup: every rule is added, and the setter rules it clears stay closed under housekeeping. */
+/** A first setup: every configuration is added, and the setter configurations it clears stay closed under housekeeping. */
 export const FirstSetup: Story = {
   args: {
     transfers: [
@@ -63,9 +63,9 @@ export const FirstSetup: Story = {
         contractData,
       },
     ],
-    signerActions: rules(SIGNER_ACTIONS, 'added'),
-    everythingElse: rules(FALLBACK, 'added'),
-    housekeeping: rules([['This Safe account', 'None, the rule is deleted']], 'removed'),
+    signerActions: configurations(SIGNER_ACTIONS, 'added'),
+    everythingElse: configurations(FALLBACK, 'added'),
+    housekeeping: configurations([['This Safe account', 'None, the rule is deleted']], 'removed'),
   },
 }
 
@@ -108,11 +108,11 @@ export const Removal: Story = {
         contractData,
       },
     ],
-    signerActions: rules([['Always allowed', 'This Safe account']], 'added'),
+    signerActions: configurations([['Always allowed', 'This Safe account']], 'added'),
   },
 }
 
 /** A policy the app does not know is listed on its own, never under housekeeping. */
 export const UnknownPolicy: Story = {
-  args: { otherRules: rules([['Other policy', '0x5290...9EE7']], 'added') },
+  args: { otherConfigurations: configurations([['Other policy', '0x5290...9EE7']], 'added') },
 }

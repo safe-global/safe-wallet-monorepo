@@ -52,7 +52,7 @@ import HnSecuritySection from '@/features/hypernative/public/components/HnSecuri
 import { useIsPolicySetupTransaction } from '@/features/policy-guard/public/hooks/usePolicyGuardTransaction'
 import { toMetaTransactionData } from '@/features/policy-guard/public/services/transactionCalls'
 import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
-import UnavailableRulesAlert from '@/features/spaces/public/components/UnavailableRulesAlert'
+import UnavailableConfigurationsAlert from '@/features/spaces/public/components/UnavailableConfigurationsAlert'
 
 export const NOT_AVAILABLE = 'n/a'
 
@@ -224,7 +224,7 @@ const TxDetailsBlock = ({ txSummary, txDetails }: TxDetailsProps): ReactElement 
           <div className={css.multiSend}>
             <ParsingErrorBoundary>
               <div className="px-4 pb-2 empty:hidden">
-                <UnavailableRulesAlert transaction={transaction} isExecuted={!!txDetails.executedAt} />
+                <UnavailableConfigurationsAlert transaction={transaction} isExecuted={!!txDetails.executedAt} />
               </div>
               <Multisend txData={txDetails.txData} isExecuted={!!txDetails.executedAt} />
             </ParsingErrorBoundary>

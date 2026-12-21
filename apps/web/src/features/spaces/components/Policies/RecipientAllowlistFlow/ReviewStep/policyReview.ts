@@ -5,9 +5,9 @@ import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { NATIVE_TRANSFER_SELECTOR } from '@safe-global/utils/features/policy-guard/constants'
 import type { ConfigurationChange } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/types'
 import {
-  mapRuleGroups,
-  type RuleGroup,
-} from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/ruleGroups'
+  mapConfigurationGroups,
+  type ConfigurationGroup,
+} from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/configurationGroups'
 import {
   FALLBACK_TARGET_NAME,
   POLICY_LABELS,
@@ -29,19 +29,19 @@ export type TransferRecipientReview = { address: string; change: ConfigurationCh
 export type TransferReview = {
   /** The zero address for the native asset. */
   token: string
-  /** The rule of the token is unbound, which takes the token off the allowlist. */
+  /** The configuration of the token is unbound, which takes the token off the allowlist. */
   isRemoved: boolean
   recipients: TransferRecipientReview[]
   configurations: PolicyConfiguration[]
 }
 
-export type RuleReview = { kind: RuleKind; change: ConfigurationChange; configuration: PolicyConfiguration }
+export type ConfigurationReview = { kind: RuleKind; change: ConfigurationChange; configuration: PolicyConfiguration }
 
-export type PolicyReview = { transfers: TransferReview[] } & Record<RuleGroup, RuleReview[]>
+export type PolicyReview = { transfers: TransferReview[] } & Record<ConfigurationGroup, ConfigurationReview[]>
 
 type TransferChange = Pick<TransferReview, 'token' | 'isRemoved' | 'recipients'>
 
-const RULE_GROUPS: Partial<Record<RuleKind, RuleGroup>> = {
+const CONFIGURATION_GROUPS: Partial<Record<RuleKind, ConfigurationGroup>> = {
   multiSend: 'signerActions',
   reject: 'signerActions',
   allowCall: 'signerActions',
@@ -86,14 +86,16 @@ const toTransferChange = (
   return kind === 'removal' ? toRemovedTransfer(configuration, safeAddress) : undefined
 }
 
-const toRuleReview = (
+const toConfigurationReview = (
   detected: RuleKind,
   configuration: PolicyConfiguration,
   safeAddress: string,
-): RuleReview & { group: RuleGroup } => {
+): ConfigurationReview & { group: ConfigurationGroup } => {
   const change = detected === 'removal' ? 'removed' : 'added'
   const kind = change === 'removed' && isRejectAccess(configuration, safeAddress) ? 'reject' : detected
-  const group = isFallbackAccess(configuration) ? 'everythingElse' : (RULE_GROUPS[kind] ?? 'otherRules')
+  const group = isFallbackAccess(configuration)
+    ? 'everythingElse'
+    : (CONFIGURATION_GROUPS[kind] ?? 'otherConfigurations')
   return { group, kind, change, configuration }
 }
 
@@ -121,7 +123,7 @@ export const toPolicyReview = (
     transfers: [],
     signerActions: [],
     everythingElse: [],
-    otherRules: [],
+    otherConfigurations: [],
     housekeeping: [],
   }
 
@@ -132,8 +134,8 @@ export const toPolicyReview = (
       addTransfer(review.transfers, transfer, configuration)
       return
     }
-    const { group, ...rule } = toRuleReview(kind, configuration, safeAddress)
-    review[group].push(rule)
+    const { group, ...entry } = toConfigurationReview(kind, configuration, safeAddress)
+    review[group].push(entry)
   })
 
   return review
@@ -150,7 +152,7 @@ type NamedTransfer = {
   configurations: PolicyConfiguration[]
 }
 
-export type NamedRule = {
+export type NamedConfiguration = {
   id: string
   title: string
   description?: string
@@ -158,22 +160,22 @@ export type NamedRule = {
   configuration: PolicyConfiguration
 }
 
-type NamedPolicyReview = { transfers: NamedTransfer[] } & Record<RuleGroup, NamedRule[]>
+type NamedPolicyReview = { transfers: NamedTransfer[] } & Record<ConfigurationGroup, NamedConfiguration[]>
 
-/** The fields of a configuration as the guard stores them, which a rule's contract data lists. */
+/** The fields of a configuration as the guard stores them, which a configuration's contract data lists. */
 export const CONFIGURATION_FIELDS = ['target', 'selector', 'operation', 'policy', 'data'] as const
 
-export const ruleId = ({ target, selector, operation }: PolicyConfiguration): string =>
+export const configurationId = ({ target, selector, operation }: PolicyConfiguration): string =>
   `${target}-${selector}-${operation}`
 
-const RULE_DESCRIPTIONS: Partial<Record<RuleKind, string>> = {
+const CONFIGURATION_DESCRIPTIONS: Partial<Record<RuleKind, string>> = {
   reject: REJECT_RULE_DESCRIPTION,
   removal: POLICY_LABELS.removal,
 }
 
 type GetAddressInfo = (address: string) => AllowlistAddressInfo
 
-/** {@link toPolicyReview} in words: each token and address named, each rule titled and described. */
+/** {@link toPolicyReview} in words: each token and address named, each configuration titled and described. */
 export const toNamedPolicyReview = (
   chainId: string,
   safeAddress: string,
@@ -207,7 +209,7 @@ export const toNamedPolicyReview = (
     }
   }
 
-  const toRule = ({ kind, change, configuration }: RuleReview): NamedRule => {
+  const toConfiguration = ({ kind, change, configuration }: ConfigurationReview): NamedConfiguration => {
     const target = isFallbackAccess(configuration)
       ? FALLBACK_TARGET_NAME
       : (getAddressInfo(configuration.target).name ?? shortenAddress(configuration.target))
@@ -215,13 +217,13 @@ export const toNamedPolicyReview = (
       configuration.operation === OperationType.DelegateCall ? `${target} · ${RULE_DELEGATE_CALL_LABEL}` : target
 
     return {
-      id: ruleId(configuration),
+      id: configurationId(configuration),
       title: kind === 'removal' ? target : POLICY_LABELS[kind],
-      description: RULE_DESCRIPTIONS[kind] ?? where,
+      description: CONFIGURATION_DESCRIPTIONS[kind] ?? where,
       change,
       configuration,
     }
   }
 
-  return { transfers: review.transfers.map(toTransfer), ...mapRuleGroups(review, toRule) }
+  return { transfers: review.transfers.map(toTransfer), ...mapConfigurationGroups(review, toConfiguration) }
 }

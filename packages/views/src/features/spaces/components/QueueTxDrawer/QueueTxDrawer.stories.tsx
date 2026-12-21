@@ -124,8 +124,8 @@ export const ContractCall: Story = {
   },
 }
 
-/** A policy guard call lists its rules in the drawer's own Contract call section */
-export const PolicyRules: Story = {
+/** A policy guard call lists its configurations in the drawer's own Contract call section */
+export const PolicyConfigurations: Story = {
   args: {
     model: {
       ...baseModel,
@@ -136,8 +136,8 @@ export const PolicyRules: Story = {
   },
 }
 
-/** Rules the drawer can't show leave the default section, with one warning at the top */
-export const PolicyRulesMissing: Story = {
+/** Configurations the drawer can't show leave the default section, with one warning at the top */
+export const PolicyConfigurationsMissing: Story = {
   args: {
     model: {
       ...baseModel,
@@ -150,7 +150,7 @@ export const PolicyRulesMissing: Story = {
           description: CONFIGURATION_UNAVAILABLE_DESCRIPTION,
         },
       ],
-      typeSection: { ...POLICY_SECTIONS.request, policyRules: { state: 'unavailable' } },
+      typeSection: { ...POLICY_SECTIONS.request, policyConfigurations: { state: 'unavailable' } },
     },
     typeIcon: <Code />,
   },

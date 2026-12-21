@@ -34,7 +34,7 @@ import {
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useStoredConfigurationRequest } from '../../hooks/useStoredConfigurationRequest'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
-import PolicyRulesReview, { RuleAddress } from './PolicyRulesReview'
+import NamedPolicyConfigurationsReview, { RuleAddress } from './NamedPolicyConfigurationsReview'
 
 /** Reads the rules of a request, which its calldata lacks, from CGW by its root; 'quiet' shows no warning when CGW has none. */
 export type RequestLookup = 'warn' | 'quiet'
@@ -165,7 +165,7 @@ const CallAction = ({
           <MethodCall contractAddress={call.to} contractName={contractName} method={method} />
 
           {configurations && (
-            <PolicyRulesReview
+            <NamedPolicyConfigurationsReview
               chainId={chainId}
               safeAddress={safeAddress}
               configurations={configurations}
@@ -202,7 +202,7 @@ const CallAction = ({
   )
 }
 
-/** The app's Multisend rebuilt so the configuring call lists its rules, which the generic decoder can't. */
+/** The app's Multisend rebuilt so the configuring call lists its configurations, which the generic decoder can't. */
 const AllowlistSetupActions = ({ calls, ...callProps }: AllowlistSetupActionsProps): ReactElement => {
   const [openMap, setOpenMap] = useState<Record<number, boolean>>()
 

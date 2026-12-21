@@ -73,15 +73,15 @@ const getSameNonce = ({ entry, all, native, onOpen }: ConflictArgs): QueueTxConf
     })
 }
 
-/** Whether a policy guard call of the section requests rules the drawer can't show */
+/** Whether a policy guard call of the section requests configurations the drawer can't show */
 const hasMissingConfiguration = (typeSection?: TypeSectionProps): boolean => {
   if (typeSection?.kind === TypeSectionKind.CONTRACT_CALL) {
-    return typeSection.policyRules?.state === 'unavailable'
+    return typeSection.policyConfigurations?.state === 'unavailable'
   }
   return (
     typeSection?.kind === TypeSectionKind.BATCH &&
     typeSection.actions.state === 'ready' &&
-    typeSection.actions.items.some(({ policyRules }) => policyRules?.state === 'unavailable')
+    typeSection.actions.items.some(({ policyConfigurations }) => policyConfigurations?.state === 'unavailable')
   )
 }
 

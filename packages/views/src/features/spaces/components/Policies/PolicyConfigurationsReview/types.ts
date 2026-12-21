@@ -17,15 +17,15 @@ export type ReviewTokenTransfers = {
   icon: ReactNode
   change?: ConfigurationChange
   recipients: ReviewRecipient[]
-  /** What the token's rules are on chain. */
+  /** What the token's configurations are on chain. */
   contractData: ReactNode
 }
 
-export type ReviewRule = {
+export type ReviewConfiguration = {
   id: string
   title: string
   description?: string
   change?: ConfigurationChange
-  /** What the rule is on chain. */
+  /** What the configuration is on chain. */
   contractData: ReactNode
 }

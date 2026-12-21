@@ -2,23 +2,29 @@ import type { ReactElement } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@safe-global/views/components/ui/collapsible'
 import PolicyGroup from './PolicyGroup'
-import PolicyRuleRow from './PolicyRuleRow'
+import PolicyConfigurationRow from './PolicyConfigurationRow'
 import TokenTransfersCard from './TokenTransfersCard'
-import type { ReviewRule, ReviewTokenTransfers } from './types'
+import type { ReviewConfiguration, ReviewTokenTransfers } from './types'
 
 export type PolicyConfigurationsReviewProps = {
   transfers: ReviewTokenTransfers[]
-  signerActions: ReviewRule[]
-  everythingElse: ReviewRule[]
-  otherRules: ReviewRule[]
-  housekeeping: ReviewRule[]
+  signerActions: ReviewConfiguration[]
+  everythingElse: ReviewConfiguration[]
+  otherConfigurations: ReviewConfiguration[]
+  housekeeping: ReviewConfiguration[]
 }
 
-const RuleGroup = ({ title, rules }: { title: string; rules: ReviewRule[] }): ReactElement | null =>
-  rules.length > 0 ? (
+const ConfigurationGroupList = ({
+  title,
+  configurations,
+}: {
+  title: string
+  configurations: ReviewConfiguration[]
+}): ReactElement | null =>
+  configurations.length > 0 ? (
     <PolicyGroup title={title}>
-      {rules.map(({ id, ...rule }) => (
-        <PolicyRuleRow key={id} {...rule} />
+      {configurations.map(({ id, ...configuration }) => (
+        <PolicyConfigurationRow key={id} {...configuration} />
       ))}
     </PolicyGroup>
   ) : null
@@ -28,7 +34,7 @@ const PolicyConfigurationsReview = ({
   transfers,
   signerActions,
   everythingElse,
-  otherRules,
+  otherConfigurations,
   housekeeping,
 }: PolicyConfigurationsReviewProps): ReactElement => (
   <div className="flex flex-col gap-6" data-testid="policy-configurations-review">
@@ -40,9 +46,9 @@ const PolicyConfigurationsReview = ({
       </PolicyGroup>
     )}
 
-    <RuleGroup title="Still possible for signers" rules={signerActions} />
-    <RuleGroup title="Everything else" rules={everythingElse} />
-    <RuleGroup title="Other rules" rules={otherRules} />
+    <ConfigurationGroupList title="Still possible for signers" configurations={signerActions} />
+    <ConfigurationGroupList title="Everything else" configurations={everythingElse} />
+    <ConfigurationGroupList title="Other rules" configurations={otherConfigurations} />
 
     {housekeeping.length > 0 && (
       <Collapsible>
@@ -55,8 +61,8 @@ const PolicyConfigurationsReview = ({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="flex flex-col gap-2 pt-2">
-            {housekeeping.map(({ id, ...rule }) => (
-              <PolicyRuleRow key={id} {...rule} />
+            {housekeeping.map(({ id, ...configuration }) => (
+              <PolicyConfigurationRow key={id} {...configuration} />
             ))}
           </div>
         </CollapsibleContent>

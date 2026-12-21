@@ -10,10 +10,13 @@ import type { PolicyGuardRulesProps } from './index'
 const NO_CALLS: never[] = []
 
 /**
- * The warning for a transaction that requests rules from a known policy guard which CGW has not stored, for where the
+ * The warning for a transaction that requests configurations from a known policy guard which CGW has not stored, for where the
  * generic actions list shows its calls, such as a batch that also does something else. Fetched for the first request.
  */
-const UnavailableRulesAlert = ({ transaction, isExecuted = false }: PolicyGuardRulesProps): ReactElement | null => {
+const UnavailableConfigurationsAlert = ({
+  transaction,
+  isExecuted = false,
+}: PolicyGuardRulesProps): ReactElement | null => {
   const chainId = useChainId()
   const { safeAddress } = useSafeInfo()
   const calls = useTransactionCalls(transaction) ?? NO_CALLS
@@ -26,4 +29,4 @@ const UnavailableRulesAlert = ({ transaction, isExecuted = false }: PolicyGuardR
   return <ConfigurationUnavailableAlert />
 }
 
-export default UnavailableRulesAlert
+export default UnavailableConfigurationsAlert

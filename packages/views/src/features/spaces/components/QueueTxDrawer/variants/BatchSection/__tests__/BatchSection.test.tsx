@@ -1,7 +1,7 @@
 import { fakerChecksummedAddress, renderWithUserEvent, screen } from '@/tests/test-utils'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import BatchSection from '../BatchSection'
-import { EXPANDED_SECTIONS, POLICY_RULES, renderStoryParty } from '../../../storyData'
+import { EXPANDED_SECTIONS, POLICY_CONFIGURATIONS, renderStoryParty } from '../../../storyData'
 import type { BatchAction } from '../../types'
 
 const renderBatch = (items: BatchAction[]) =>
@@ -98,10 +98,10 @@ describe('BatchSection', () => {
     expect(screen.queryByText('Call')).not.toBeInTheDocument()
   })
 
-  it('lists the rules of a policy guard call in its own row', async () => {
+  it('lists the configurations of a policy guard call in its own row', async () => {
     const { user } = renderBatch([
       approve,
-      { ...approve, id: '2', method: 'applyConfiguration', policyRules: POLICY_RULES },
+      { ...approve, id: '2', method: 'applyConfiguration', policyConfigurations: POLICY_CONFIGURATIONS },
     ])
 
     await user.click(screen.getByRole('button', { name: 'Expand all' }))
