@@ -158,6 +158,7 @@ const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: Na
   calls.map((call, index) => ({
     id: String(index),
     method: getCallMethod(call),
+    call: call.dataDecoded?.method,
     to: toAddressParty(call.to, txData.addressInfoIndex),
     value: isZeroValue(call.value) ? undefined : nativeValue(call.value, native),
     parameters: toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),

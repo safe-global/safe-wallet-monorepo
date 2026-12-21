@@ -25,6 +25,12 @@ updates:
           - 'react'
           - 'react-dom'
           - 'react-test-renderer'
+      # @react-native/jest-preset must equal react-native exactly, or every mobile test suite
+      # fails to load.
+      react-native:
+        patterns:
+          - 'react-native'
+          - '@react-native/*'
       # Catch-alls must stay last: a dependency joins the first group it matches.
       # Majors are deliberately excluded so they arrive as individual PRs.
       dev-minor-patch:

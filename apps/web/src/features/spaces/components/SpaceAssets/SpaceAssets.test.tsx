@@ -13,7 +13,8 @@ jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn(), us
 jest.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => (_address: string, _chainId: string, preferredName?: string) => preferredName ?? '',
 }))
-jest.mock('@/hooks/useCurrency')
+const mockUseCurrency = jest.fn()
+jest.mock('@/hooks/useCurrency', () => ({ __esModule: true, default: () => mockUseCurrency() }))
 
 const mockUseSpaceSafes = jest.requireMock('../../public/hooks/useSpaceSafes').useSpaceSafes as jest.Mock
 const mockUseSafeAssets = jest.requireMock('../../hooks/useSafeAssets').default as jest.Mock
@@ -101,6 +102,7 @@ describe('SpaceAssets', () => {
     jest.clearAllMocks()
     mockUseChains.mockReturnValue({ configs: [ETHEREUM, GNOSIS], loading: false })
     mockUseChain.mockReset()
+    mockUseCurrency.mockReturnValue('usd')
   })
 
   it('says the Space has no Safe accounts yet', () => {
@@ -284,7 +286,20 @@ describe('SpaceAssets', () => {
       expect(holderRows()[0]).toHaveTextContent('Operations')
     })
 
-    it('shows the full address of a Safe without a name on hover', async () => {
+    it('narrows the tokens to the network whose name is searched, and opens them', async () => {
+      const { user } = renderWithUserEvent(<SpaceAssets />)
+
+      await user.type(screen.getByRole('searchbox', { name: 'Search assets' }), 'gnosis chain')
+
+      expect(await screen.findAllByTestId('space-assets-holder')).toHaveLength(1)
+      expect(screen.getAllByTestId('space-assets-row')).toHaveLength(1)
+      expect(screen.getByRole('button', { name: /ETH token/ })).toHaveAttribute('aria-expanded', 'true')
+      expect(holderRows()[0]).toHaveTextContent('Treasury')
+      expect(holderRows()[0]).toHaveTextContent('Gnosis Chain')
+      expect(totals().getAllByText('$ 2,000.00')).toHaveLength(2)
+    })
+
+    it('shows a Safe without a name by its short address, with the full address on hover', async () => {
       givenSpaceSafes(
         { address: treasury, chainId: '1', name: 'Treasury' },
         { address: treasury, chainId: '100', name: 'Treasury' },
@@ -311,6 +326,15 @@ describe('SpaceAssets', () => {
       await user.click(screen.getByRole('button', { name: /ETH token/ }))
 
       expect(within(holderRows()[0]).getByTestId('space-assets-holder-link')).toHaveAttribute('title', longName)
+    })
+
+    it('shows the totals as loading until the Workspace currency is known', () => {
+      mockUseCurrency.mockReturnValue(undefined)
+
+      render(<SpaceAssets />)
+
+      expect(totals().queryByText(/\$/)).not.toBeInTheDocument()
+      expect(screen.getByTestId('space-assets-totals').querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3)
     })
 
     it('narrows the tokens to the Safe whose address is searched, and opens them', async () => {

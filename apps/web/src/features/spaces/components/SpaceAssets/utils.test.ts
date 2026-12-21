@@ -362,6 +362,16 @@ describe('searchHoldings', () => {
     expect([...result.expandedRowIds]).toEqual([toRowId(opsEther), toRowId(usdCoin)])
   })
 
+  it('narrows the assets to the holdings on the network whose name matches, and opens their rows', () => {
+    const gnosisEther = holding({ name: 'Ether', symbol: 'ETH', safeAddress: treasury, chainId: '100' })
+    const byNetwork = (item: AssetHolding) => ['Treasury', item.chainId === '100' ? 'Gnosis Chain' : 'Ethereum']
+
+    const result = searchHoldings([ether, gnosisEther, usdCoin], 'gnosis', byNetwork)
+
+    expect(result.holdings).toEqual([gnosisEther])
+    expect([...result.expandedRowIds]).toEqual([toRowId(gnosisEther)])
+  })
+
   it('keeps every holding without a search', () => {
     expect(searchHoldings([ether, usdCoin], '  ', () => []).holdings).toEqual([ether, usdCoin])
   })
