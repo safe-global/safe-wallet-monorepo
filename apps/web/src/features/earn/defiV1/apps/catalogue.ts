@@ -2,7 +2,6 @@ import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-app
 import { isOptimizedForBatchTransactions } from '@/components/safe-apps/utils'
 
 export type Job = 'grow' | 'trade' | 'pay' | 'govern' | 'build' | 'more'
-export type BuiltIn = 'treasury' | 'swap' | 'bridge'
 export type AppBadge = 'safe'
 export type AppsGroupBy = 'job' | 'network'
 
@@ -14,7 +13,6 @@ export type AppRow = {
   chainIds: string[]
   users?: number
   badge?: AppBadge
-  builtIn?: BuiltIn
   app?: SafeApp
   custom?: boolean
 }
@@ -82,35 +80,6 @@ const TAG_JOBS: Record<string, Job> = {
   'swap-fallback': 'trade',
   onramp: 'trade',
 }
-
-const BUILT_IN_CHAINS = ['1', '10', '100', '137', '8453', '42161']
-
-export const BUILT_INS: AppRow[] = [
-  {
-    id: 'built-in-treasury',
-    builtIn: 'treasury',
-    name: 'Deposit',
-    does: 'Earn on idle funds',
-    job: 'grow',
-    chainIds: BUILT_IN_CHAINS,
-  },
-  {
-    id: 'built-in-swap',
-    builtIn: 'swap',
-    name: 'Swap',
-    does: 'Swap tokens at the best route',
-    job: 'trade',
-    chainIds: BUILT_IN_CHAINS,
-  },
-  {
-    id: 'built-in-bridge',
-    builtIn: 'bridge',
-    name: 'Bridge',
-    does: 'Move funds across networks',
-    job: 'trade',
-    chainIds: BUILT_IN_CHAINS,
-  },
-]
 
 export const jobOf = (app: SafeApp): Job =>
   APP_PROFILES[app.name]?.job ?? app.tags.map((tag) => TAG_JOBS[tag]).find(Boolean) ?? 'more'

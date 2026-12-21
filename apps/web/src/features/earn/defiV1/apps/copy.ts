@@ -1,4 +1,4 @@
-import type { AppsGroupBy, BuiltIn, Job } from './catalogue'
+import type { AppsGroupBy, Job } from './catalogue'
 import type { AppsView } from './context'
 
 export const APPS_V1_COPY = {
@@ -39,10 +39,6 @@ export const APPS_V1_COPY = {
   columns: { app: 'App', does: 'What it does', networks: 'Networks', users: 'Users' },
   usersHint: 'Relative use in the last 90 days',
   badges: { safe: 'Safe', custom: 'Custom' },
-  builtIn: {
-    badge: { treasury: 'Earn on Safe', swap: 'Swap on Safe', bridge: 'Bridge on Safe' },
-    cta: { treasury: 'Deposit', swap: 'Swap', bridge: 'Bridge' },
-  } satisfies Record<'badge' | 'cta', Record<BuiltIn, string>>,
   openApp: 'Open Safe App',
   preview: {
     details: 'Details',

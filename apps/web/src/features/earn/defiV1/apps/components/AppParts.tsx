@@ -1,5 +1,4 @@
 import type { MouseEvent } from 'react'
-import { Orbit, Repeat2, Sprout, type LucideIcon } from 'lucide-react'
 import SafeAppIconCard from '@safe-global/views/components/safe-apps/SafeAppIconCard'
 import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
 import { Badge } from '@safe-global/views/components/ui/badge'
@@ -8,32 +7,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/comp
 import { cn } from '@safe-global/views/utils/cn'
 import BookmarkIcon from '@/public/images/apps/bookmark.svg'
 import BookmarkedIcon from '@/public/images/apps/bookmarked.svg'
-import type { AppRow, BuiltIn } from '../catalogue'
+import type { AppRow } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
 
-const BUILT_IN_ICONS: Record<BuiltIn, LucideIcon> = { treasury: Sprout, swap: Repeat2, bridge: Orbit }
 const MAX_LOGOS = 4
 
-export const AppIcon = ({ row, size = 32 }: { row: AppRow; size?: number }) => {
-  if (!row.builtIn) {
-    return <SafeAppIconCard src={row.app?.iconUrl} alt="" width={size} height={size} />
-  }
-  const Icon = BUILT_IN_ICONS[row.builtIn]
-  return (
-    <span
-      className="flex shrink-0 items-center justify-center rounded-md bg-success-tint text-badge-dot-success"
-      style={{ width: size, height: size }}
-      aria-hidden
-    >
-      <Icon className="size-4" />
-    </span>
-  )
-}
+export const AppIcon = ({ row, size = 32 }: { row: AppRow; size?: number }) => (
+  <SafeAppIconCard src={row.app?.iconUrl} alt="" width={size} height={size} />
+)
 
 export const AppBadge = ({ row }: { row: AppRow }) => {
-  if (row.builtIn) {
-    return <Badge variant="brand">{APPS_V1_COPY.builtIn.badge[row.builtIn]}</Badge>
-  }
   if (row.custom) {
     return <Badge variant="subtle">{APPS_V1_COPY.badges.custom}</Badge>
   }

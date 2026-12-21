@@ -27,11 +27,6 @@ import { useSafeLinkQuery } from '@/hooks/useSafeLinkQuery'
 import { trackSafeAppEvent } from '@/services/analytics'
 import { SAFE_APPS_EVENTS, SAFE_APPS_LABELS } from '@/services/analytics/events/safeApps'
 import { SafeAppLaunchLocation } from '@/services/analytics/mixpanel-events'
-import { IDLE_MIX, OPPORTUNITIES, TREASURY_TOTAL } from '../../opportunities'
-import { idleByAsset, summariseTreasury } from '../../shelf'
-import { initialPositions } from '../../components/DefiV1Page'
-import { MoveFundsDialog, type HubTab } from '../../components/MoveFundsDialog'
-import { SetUpInvestmentFlow } from '../../components/SetUpInvestmentStepper'
 import {
   buildRows,
   findShared,
@@ -48,7 +43,6 @@ import { AppPreviewDrawer } from './AppPreviewDrawer'
 import { AppsGrid } from './AppsGrid'
 import { AppsTable } from './AppsTable'
 import { AppsToolbar } from './AppsToolbar'
-import { BuiltInCards } from './BuiltInCards'
 import { FeaturedApps } from './FeaturedApps'
 import { SellingPoints } from './SellingPoints'
 
@@ -56,8 +50,6 @@ type Tab = 'apps' | 'custom'
 
 const COPY = APPS_V1_COPY
 const DEMO_CHAIN_ID = '1'
-const IDLE_BALANCES = idleByAsset(summariseTreasury(TREASURY_TOTAL, initialPositions({ scope: 'safe' })).idle, IDLE_MIX)
-const INVEST_OPTIONS = OPPORTUNITIES.filter((item) => item.access === 'all')
 
 const RemoveCustomAppDialog = ({
   app,
@@ -145,8 +137,6 @@ export const AppsV1View = ({
   const [tab, setTab] = useState<Tab>('apps')
   const [groupBy, setGroupBy] = useState<AppsGroupBy>('job')
   const [view, setView] = useState<AppsView>(config.view)
-  const [hubTab, setHubTab] = useState<HubTab>('swap')
-  const [isMoving, setIsMoving] = useState(false)
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [removing, setRemoving] = useState<SafeApp | null>(null)
   const sharedHandled = useRef(false)
@@ -220,25 +210,10 @@ export const AppsV1View = ({
 
   const previewList = useMemo(() => groups.flatMap((group) => group.rows).filter((row) => row.app), [groups])
 
-  const openBuiltIn = (row: AppRow) => {
-    if (row.builtIn === 'treasury') {
-      setHubTab('deposit')
-      setIsMoving(true)
-      return
-    }
-    if (row.builtIn) {
-      setHubTab(row.builtIn)
-      setIsMoving(true)
-    }
-  }
-
-  const onSelect = (row: AppRow) => (row.app ? setPreviewRow(row) : openBuiltIn(row))
+  const onSelect = (row: AppRow) => setPreviewRow(row)
 
   const onOpen = (row: AppRow) => {
-    if (!row.app) {
-      return openBuiltIn(row)
-    }
-    if (!hasSafe) {
+    if (!row.app || !hasSafe) {
       return setPreviewRow(row)
     }
     launch(row.app)
@@ -274,8 +249,6 @@ export const AppsV1View = ({
         </Typography>
         <SellingPoints />
       </div>
-
-      <BuiltInCards onOpen={onSelect} />
 
       <div className="flex flex-col gap-4">
         <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
@@ -356,25 +329,6 @@ export const AppsV1View = ({
         onClose={() => setIsAddingCustom(false)}
         onSave={onAddCustom}
         safeAppsList={allApps}
-      />
-
-      <MoveFundsDialog
-        open={isMoving}
-        tab={hubTab}
-        onTabChange={setHubTab}
-        balances={IDLE_BALANCES}
-        deposit={(tabs) => (
-          <SetUpInvestmentFlow
-            tabs={tabs}
-            opportunity={null}
-            options={INVEST_OPTIONS}
-            nested={false}
-            onClose={() => setIsMoving(false)}
-            onCreate={() => undefined}
-            onView={() => router.push({ pathname: AppRoutes.earn, query: router.query })}
-          />
-        )}
-        onClose={() => setIsMoving(false)}
       />
     </div>
   )

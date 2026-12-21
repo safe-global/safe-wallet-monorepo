@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react'
-import { expect, userEvent, within } from 'storybook/test'
+import { userEvent, within } from 'storybook/test'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import { safeAppsFixtures } from '@safe-global/test/msw/fixtures'
 import { createMockStory } from '@/stories/mocks/createMockStory'
@@ -86,7 +86,6 @@ type Story = StoryObj<typeof meta>
 export const Cards: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByTestId('app-card-built-in-treasury')
     await canvas.findByTestId('featured-24')
     await canvas.findByTestId('app-tile-1')
   },
@@ -139,14 +138,5 @@ export const SharedLinkNoSafe: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await body.findByTestId('preview-create-safe')
     await body.findByTestId('preview-try-demo')
-  },
-}
-
-export const SwapOpensHub: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByTestId('app-card-built-in-swap'))
-    const dialog = await within(canvasElement.ownerDocument.body).findByTestId('move-funds-dialog')
-    await expect(dialog).toBeVisible()
   },
 }
