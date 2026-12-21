@@ -2,6 +2,9 @@ import { faker } from '@faker-js/faker'
 import { render, screen } from '@/tests/test-utils'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
 import { TxFlowType } from '@/services/analytics/types'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfiguration'
 import ReviewRemoveAllowlist from '../ReviewRemoveAllowlist'
 import RemoveAllowlistFlow, { type RemoveAllowlistFlowData } from '..'
@@ -16,6 +19,10 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
 }))
 jest.mock('../ReviewRemoveAllowlist', () => ({ __esModule: true, default: () => null }))
 jest.mock('../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: jest.fn(),
+}))
 
 const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
 const save = jest.fn()
@@ -67,5 +74,17 @@ describe('RemoveAllowlistFlow', () => {
 
     expect(save).toHaveBeenCalledTimes(1)
     expect(save).toHaveBeenCalledWith(requests[0].configurations, safeTxHash)
+  })
+
+  it.each([false, true])('tracks the signed removal with its chain, executed: %s', (isExecuted) => {
+    const data = flowData()
+    render(<RemoveAllowlistFlow {...data} />)
+
+    mockTxFlow.mock.calls[0][0].onSubmit?.({ txId: 'tx', isExecuted, data })
+
+    expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_REMOVAL_SIGNED, {
+      [MixpanelEventParams.CHAIN_ID]: data.chainId,
+      [MixpanelEventParams.IS_EXECUTED]: isExecuted,
+    })
   })
 })
