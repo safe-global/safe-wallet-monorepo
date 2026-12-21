@@ -10,6 +10,9 @@ import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { TxFlowType } from '@/services/analytics/types'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import ReviewRecipientAllowlist from '../ReviewStep'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
@@ -31,6 +34,10 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
   }
 })
 jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: jest.fn(),
+}))
 jest.mock('../CreateStep', () => ({
   __esModule: true,
   default: ({ onEditAllowlist }: { onEditAllowlist: (policy: ActiveAllowlistPolicy) => void }) => {
@@ -128,6 +135,18 @@ describe('RecipientAllowlistFlow', () => {
         },
       ]),
     )
+  })
+
+  it.each([false, true])('tracks the signed setup with the chain of the Safe picked, executed: %s', (isExecuted) => {
+    render(<RecipientAllowlistFlow />)
+    const { onSubmit, initialData } = mockTxFlow.mock.calls[0][0]
+
+    act(() => onSubmit?.({ txId: 'tx', isExecuted, data: initialData }))
+
+    expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_TX_SIGNED, {
+      [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
+      [MixpanelEventParams.IS_EXECUTED]: isExecuted,
+    })
   })
 
   it('reviews through the allowlist review step', () => {
