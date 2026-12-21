@@ -56,7 +56,7 @@ describe('useDiscardAllowlistRequest', () => {
     jest.clearAllMocks()
   })
 
-  it('should, when the discard of an edit succeeds, track it with its chain as an edit', async () => {
+  it('should, when the discard of an edit succeeds, track it once, with its chain, as an edit', async () => {
     answerDelete(204)
     const policy = expiredEdit(faker.string.hexadecimal({ length: 64, casing: 'lower' }))
     const { result } = renderHook(() => useDiscardAllowlistRequest(policy), {
@@ -67,6 +67,7 @@ describe('useDiscardAllowlistRequest', () => {
       await result.current?.()
     })
 
+    expect(trackEvent).toHaveBeenCalledTimes(1)
     expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_REQUEST_DISCARDED, {
       [MixpanelEventParams.CHAIN_ID]: policy.safe.chainId,
       [MixpanelEventParams.CHANGE_TYPE]: 'edit',

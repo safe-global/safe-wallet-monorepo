@@ -137,17 +137,21 @@ describe('RecipientAllowlistFlow', () => {
     )
   })
 
-  it.each([false, true])('tracks the signed setup with the chain of the Safe picked, executed: %s', (isExecuted) => {
-    render(<RecipientAllowlistFlow />)
-    const { onSubmit, initialData } = mockTxFlow.mock.calls[0][0]
+  it.each([false, true])(
+    'tracks the signed setup once, with the chain of the Safe picked, executed: %s',
+    (isExecuted) => {
+      render(<RecipientAllowlistFlow />)
+      const { onSubmit, initialData } = mockTxFlow.mock.calls[0][0]
 
-    act(() => onSubmit?.({ txId: 'tx', isExecuted, data: initialData }))
+      act(() => onSubmit?.({ txId: 'tx', isExecuted, data: initialData }))
 
-    expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_TX_SIGNED, {
-      [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
-      [MixpanelEventParams.IS_EXECUTED]: isExecuted,
-    })
-  })
+      expect(trackEvent).toHaveBeenCalledTimes(1)
+      expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_TX_SIGNED, {
+        [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
+        [MixpanelEventParams.IS_EXECUTED]: isExecuted,
+      })
+    },
+  )
 
   it('reviews through the allowlist review step', () => {
     render(<RecipientAllowlistFlow />)

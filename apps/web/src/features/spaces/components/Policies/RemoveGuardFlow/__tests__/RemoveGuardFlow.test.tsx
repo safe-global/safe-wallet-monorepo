@@ -22,7 +22,7 @@ describe('RemoveGuardFlow', () => {
     jest.clearAllMocks()
   })
 
-  it.each([false, true])('tracks the signed guard removal with its chain, executed: %s', (isExecuted) => {
+  it.each([false, true])('tracks the signed guard removal once, with its chain, executed: %s', (isExecuted) => {
     const props: RemoveGuardFlowProps = {
       chainId: faker.string.numeric(5),
       safeAddress: faker.finance.ethereumAddress(),
@@ -31,6 +31,7 @@ describe('RemoveGuardFlow', () => {
 
     mockTxFlow.mock.calls[0][0].onSubmit?.({ txId: 'tx', isExecuted, data: props })
 
+    expect(trackEvent).toHaveBeenCalledTimes(1)
     expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.POLICY_GUARD_REMOVAL_SIGNED, {
       [MixpanelEventParams.CHAIN_ID]: props.chainId,
       [MixpanelEventParams.IS_EXECUTED]: isExecuted,

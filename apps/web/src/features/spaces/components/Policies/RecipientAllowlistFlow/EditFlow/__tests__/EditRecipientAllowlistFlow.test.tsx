@@ -254,7 +254,7 @@ describe('EditRecipientAllowlistFlow', () => {
     expect(save).toHaveBeenCalledWith(request.configurations, safeTxHash)
   })
 
-  it('should, once its transaction is signed, track the edit with its chain, its token count and its distinct recipient count', () => {
+  it('should, once its transaction is signed, track the edit once, with its chain, its token count and its distinct recipient count', () => {
     const shared = fakerChecksummedAddress()
     const entries = [
       createAllowlistEntry(undefined, [{ address: shared }, { address: fakerChecksummedAddress() }]),
@@ -268,6 +268,7 @@ describe('EditRecipientAllowlistFlow', () => {
 
     onSubmit({ txId: 'tx', isExecuted: false, data: { ...initialData, entries } })
 
+    expect(trackEvent).toHaveBeenCalledTimes(1)
     expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_EDIT_SIGNED, {
       [MixpanelEventParams.CHAIN_ID]: chainId,
       [MixpanelEventParams.IS_EXECUTED]: false,

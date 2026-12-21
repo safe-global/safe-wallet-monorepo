@@ -76,12 +76,13 @@ describe('RemoveAllowlistFlow', () => {
     expect(save).toHaveBeenCalledWith(requests[0].configurations, safeTxHash)
   })
 
-  it.each([false, true])('tracks the signed removal with its chain, executed: %s', (isExecuted) => {
+  it.each([false, true])('tracks the signed removal once, with its chain, executed: %s', (isExecuted) => {
     const data = flowData()
     render(<RemoveAllowlistFlow {...data} />)
 
     mockTxFlow.mock.calls[0][0].onSubmit?.({ txId: 'tx', isExecuted, data })
 
+    expect(trackEvent).toHaveBeenCalledTimes(1)
     expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_REMOVAL_SIGNED, {
       [MixpanelEventParams.CHAIN_ID]: data.chainId,
       [MixpanelEventParams.IS_EXECUTED]: isExecuted,

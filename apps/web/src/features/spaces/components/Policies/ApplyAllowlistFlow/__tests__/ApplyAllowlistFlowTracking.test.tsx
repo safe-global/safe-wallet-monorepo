@@ -34,12 +34,13 @@ describe('ApplyAllowlistFlow tracking', () => {
     ['create', 'setup'],
     ['update', 'edit'],
     ['remove', 'removal'],
-  ] as const)('tracks the signed apply of a %s request as a %s change', (operation, changeType) => {
+  ] as const)('tracks the signed apply of a %s request once, as a %s change', (operation, changeType) => {
     const data = flowData(operation)
     render(<ApplyAllowlistFlow {...data} />)
 
     mockTxFlow.mock.calls[0][0].onSubmit?.({ txId: 'tx', isExecuted: false, data })
 
+    expect(trackEvent).toHaveBeenCalledTimes(1)
     expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_APPLY_SIGNED, {
       [MixpanelEventParams.CHAIN_ID]: data.chainId,
       [MixpanelEventParams.CHANGE_TYPE]: changeType,
