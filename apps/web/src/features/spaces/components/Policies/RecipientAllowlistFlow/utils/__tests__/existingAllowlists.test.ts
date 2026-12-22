@@ -20,6 +20,7 @@ import {
   findEditableAllowlist,
   findPartlyEnabledAllowlist,
   getExistingAllowlistReason,
+  hasAllowlist,
   markExistingAllowlists,
 } from '../existingAllowlists'
 
@@ -37,6 +38,30 @@ const option = (address: string, extra: Partial<SafeAccountOption> = {}): SafeAc
 })
 
 describe('existingAllowlists', () => {
+  describe('hasAllowlist', () => {
+    it.each([
+      ['in force', mockActiveAllowlist],
+      ['partly enabled', () => mockPartlyEnabledAllowlist('module')],
+      ['waiting for signatures', mockPendingAllowlist],
+    ])('should, when the Safe has an allowlist %s, be true', (_, build) => {
+      expect(hasAllowlist([onSafe(build())], SAFE)).toBe(true)
+    })
+
+    it('should, when the Safe has only a spending limit, be false', () => {
+      expect(hasAllowlist([onSafe(mockActiveSpendingLimit())], SAFE)).toBe(false)
+    })
+
+    it('should, when only another Safe has an allowlist, be false', () => {
+      const other = { chainId: CHAIN_ID, address: fakerChecksummedAddress() }
+
+      expect(hasAllowlist([onSafe(mockActiveAllowlist(), other)], SAFE)).toBe(false)
+    })
+
+    it('should, when the first setup of the allowlist failed, be false', () => {
+      expect(hasAllowlist([onSafe(mockFailedAllowlist())], SAFE)).toBe(false)
+    })
+  })
+
   describe('findEditableAllowlist', () => {
     it('should, when the Safe has a live allowlist, return it', () => {
       const live = onSafe(mockActiveAllowlist())

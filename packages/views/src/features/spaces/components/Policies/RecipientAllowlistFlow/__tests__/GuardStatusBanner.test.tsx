@@ -99,6 +99,25 @@ describe('GuardStatusBanner', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
+  it('should, when only the module guard slot is empty and the Safe has no allowlist, say to contact support', () => {
+    render(
+      <GuardStatusBanner
+        guard={{ status: 'partial', missingSlot: 'module' }}
+        safeName="Treasury"
+        onRetry={jest.fn()}
+        hasNoAllowlist
+      />,
+    )
+
+    const banner = screen.getByTestId('guard-status-destructive')
+    expect(banner).toHaveTextContent('transactions sent through modules skip your policies')
+    expect(banner).toHaveTextContent(
+      "This Safe has no allowlist, so you can't set one up here. Contact support to remove the guard.",
+    )
+    expect(banner).not.toHaveTextContent("We couldn't load this Safe's allowlist yet.")
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('should, when only the transaction guard slot is empty, not offer to remove the allowlist', () => {
     render(
       <GuardStatusBanner

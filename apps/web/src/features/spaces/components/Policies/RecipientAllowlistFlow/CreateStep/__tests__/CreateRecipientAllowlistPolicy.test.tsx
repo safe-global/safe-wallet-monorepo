@@ -579,12 +579,31 @@ describe('CreateRecipientAllowlistPolicy', () => {
     )
   })
 
-  it('should, when the guard lacks the module slot but the Safe has no allowlist, not offer to remove one but read the guards and policies again on retry', () => {
+  it('should, when the guard lacks the module slot and the Safe has no allowlist, say to contact support', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    spacePolicies([onSafe(mockPartlyEnabledAllowlist('module'), SAFE_B)])
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent(
+      "This Safe has no allowlist, so you can't set one up here. Contact support to remove the guard.",
+    )
+    expect(screen.queryByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+  })
+
+  it('should, when the guard lacks the module slot and the policies failed to load, read the guards and policies again on retry', () => {
     const retry = jest.fn()
     const refetchPolicies = jest.fn()
     accounts([option(SAFE_A)])
     guard({ status: 'partial', missingSlot: 'module' }, retry)
-    spacePolicies([], false, refetchPolicies)
+    jest.mocked(useSpacePolicies).mockReturnValue({
+      policies: [],
+      allowlistApplyRequests: new Map(),
+      isLoading: false,
+      isError: true,
+      refetch: refetchPolicies,
+    })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
     expect(screen.queryByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).not.toBeInTheDocument()

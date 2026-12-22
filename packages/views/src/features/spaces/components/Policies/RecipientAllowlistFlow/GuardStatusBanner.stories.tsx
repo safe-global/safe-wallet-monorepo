@@ -66,6 +66,10 @@ export const PartlyEnabledAllowlistNotLoaded: Story = {
   args: { guard: { status: 'partial', missingSlot: 'module' }, onRetry: fn() },
 }
 
+export const PartlyEnabledWithoutAllowlist: Story = {
+  args: { guard: { status: 'partial', missingSlot: 'module' }, hasNoAllowlist: true },
+}
+
 export const PartlyEnabledWithoutTransactionGuard: Story = {
   args: { guard: { status: 'partial', missingSlot: 'transaction' } },
 }

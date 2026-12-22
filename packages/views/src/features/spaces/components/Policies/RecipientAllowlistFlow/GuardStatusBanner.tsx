@@ -29,6 +29,8 @@ export type GuardStatusBannerProps = {
   onRetry?: () => void
   /** Removes the Safe's allowlist, the way out when only the module guard slot is empty. */
   removeAllowlistAction?: ReactNode
+  /** The Space's policies are loaded and none is an allowlist on this Safe, so there is nothing to remove or retry. */
+  hasNoAllowlist?: boolean
 }
 
 const BANNER_TONES = { info: 'info', success: 'success', warning: 'warning', destructive: 'error' } as const
@@ -86,22 +88,38 @@ const RetryButton = ({ onRetry }: { onRetry?: () => void }): ReactNode =>
     </Button>
   )
 
-const ModuleSlotMissingBanner = ({
+type ModuleSlotMissingProps = Pick<GuardStatusBannerProps, 'removeAllowlistAction' | 'onRetry' | 'hasNoAllowlist'>
+
+const getModuleSlotMissingFix = ({
   removeAllowlistAction,
   onRetry,
-}: Pick<GuardStatusBannerProps, 'removeAllowlistAction' | 'onRetry'>): ReactElement => (
-  <Banner
-    variant="destructive"
-    title="The Safe policy guard is only partly enabled"
-    action={removeAllowlistAction ?? <RetryButton onRetry={onRetry} />}
-  >
-    It checks transactions signed by the owners, but it isn&apos;t set as the module guard, so transactions sent through
-    modules skip your policies.{' '}
-    {removeAllowlistAction
-      ? PARTLY_ENABLED_REMOVE_HELPER
-      : "We couldn't load this Safe's allowlist yet. Try again in a moment, and contact support if this keeps happening."}
-  </Banner>
-)
+  hasNoAllowlist,
+}: ModuleSlotMissingProps): { helper: string; action?: ReactNode } => {
+  if (removeAllowlistAction) {
+    return { helper: PARTLY_ENABLED_REMOVE_HELPER, action: removeAllowlistAction }
+  }
+  if (hasNoAllowlist) {
+    return {
+      helper: "This Safe has no allowlist, so you can't set one up here. Contact support to remove the guard.",
+    }
+  }
+  return {
+    helper:
+      "We couldn't load this Safe's allowlist yet. Try again in a moment, and contact support if this keeps happening.",
+    action: <RetryButton onRetry={onRetry} />,
+  }
+}
+
+const ModuleSlotMissingBanner = (props: ModuleSlotMissingProps): ReactElement => {
+  const { helper, action } = getModuleSlotMissingFix(props)
+
+  return (
+    <Banner variant="destructive" title="The Safe policy guard is only partly enabled" action={action}>
+      It checks transactions signed by the owners, but it isn&apos;t set as the module guard, so transactions sent
+      through modules skip your policies. {helper}
+    </Banner>
+  )
+}
 
 const GuardStatusBanner = ({
   guard,
@@ -110,6 +128,7 @@ const GuardStatusBanner = ({
   renderAddress,
   onRetry,
   removeAllowlistAction,
+  hasNoAllowlist,
 }: GuardStatusBannerProps): ReactElement | null => {
   switch (guard.status) {
     case 'loading':
@@ -135,7 +154,11 @@ const GuardStatusBanner = ({
 
     case 'partial':
       return guard.missingSlot === 'module' ? (
-        <ModuleSlotMissingBanner removeAllowlistAction={removeAllowlistAction} onRetry={onRetry} />
+        <ModuleSlotMissingBanner
+          removeAllowlistAction={removeAllowlistAction}
+          onRetry={onRetry}
+          hasNoAllowlist={hasNoAllowlist}
+        />
       ) : (
         <Banner variant="warning" title="The Safe policy guard is only partly enabled">
           It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so transactions

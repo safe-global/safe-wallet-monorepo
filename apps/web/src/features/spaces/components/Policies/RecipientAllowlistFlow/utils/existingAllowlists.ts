@@ -40,6 +40,9 @@ const allowlistsOf = (policies: readonly Policy[], safe: PolicySafe): AllowlistR
       isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, safe) && !isLeftover(policy),
   )
 
+export const hasAllowlist = (policies: readonly Policy[], safe: PolicySafe): boolean =>
+  allowlistsOf(policies, safe).length > 0
+
 /** The Safe's allowlist when it can be edited now: a setup on that Safe becomes its edit. */
 export const findEditableAllowlist = (
   policies: readonly Policy[],

@@ -29,7 +29,12 @@ import {
 } from '../types'
 import { buildAllowlistRules, getAllRecipients, isAllowlistComplete } from '../utils/allowlistForm'
 import { hasAllowlistChanges, toAllowlistRules } from '../utils/allowlistEdit'
-import { findEditableAllowlist, findPartlyEnabledAllowlist, markExistingAllowlists } from '../utils/existingAllowlists'
+import {
+  findEditableAllowlist,
+  findPartlyEnabledAllowlist,
+  hasAllowlist,
+  markExistingAllowlists,
+} from '../utils/existingAllowlists'
 import RemoveAllowlistFlow from '../../RemoveAllowlistFlow'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
@@ -127,6 +132,11 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   // The guard rejects this setup, so removing the Safe's allowlist is the only step left
   const allowlistToRemove =
     guard?.status === 'partial' && guard.missingSlot === 'module' ? partlyEnabledAllowlist : undefined
+  const isSpacePoliciesLoaded = !spacePolicies.isLoading && !spacePolicies.isError
+  const hasNoAllowlist =
+    isSpacePoliciesLoaded &&
+    !!scope &&
+    !hasAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
   const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
@@ -216,6 +226,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
                 retry()
                 spacePolicies.refetch()
               }}
+              hasNoAllowlist={hasNoAllowlist}
               removeAllowlistAction={
                 allowlistToRemove && (
                   <Button
