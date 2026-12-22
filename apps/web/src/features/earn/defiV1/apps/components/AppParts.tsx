@@ -40,7 +40,7 @@ export const AppBadge = ({ row }: { row: AppRow }) => {
   if (row.custom) {
     return <Badge variant="subtle">{APPS_V1_COPY.badges.custom}</Badge>
   }
-  return row.badge === 'safe' ? <Badge variant="subtle">{APPS_V1_COPY.badges.safe}</Badge> : null
+  return row.badge === 'safe' ? <Badge variant="brand">{APPS_V1_COPY.badges.safe}</Badge> : null
 }
 
 export const NetworkLogos = ({ chainIds, chainName }: { chainIds: string[]; chainName: (id: string) => string }) => {
