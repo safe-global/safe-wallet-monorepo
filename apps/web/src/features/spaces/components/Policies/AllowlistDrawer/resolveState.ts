@@ -20,6 +20,7 @@ import {
   APPLIED_ON_EXECUTION_LINE,
   CHANGE_IN_PROGRESS_HELPER,
   EDIT_CONNECT_HELPER,
+  EXPIRED_REQUEST_HELPER,
   LOWER_NONCE_HELPER,
   NOT_A_SIGNER_EDIT_HELPER,
   OUTCOME_TITLE,
@@ -30,7 +31,6 @@ import {
   APPLY_OR_CANCEL_SIGNER_HELPER,
   APPLY_EXECUTED_LINE,
   APPLY_SIGNER_HELPER,
-  EXPIRED_HELPER,
   GUARD_REMOVAL_BANNER_LINE,
   GUARD_REMOVAL_BANNER_TITLE,
   GUARD_REMOVAL_PENDING_BANNER_TITLE,
@@ -39,15 +39,25 @@ import {
   REMOVE_GUARD_NOT_A_SIGNER_HELPER,
   UNENFORCED_BANNER_LINE,
   UNENFORCED_BANNER_TITLE,
+  CANCEL_BANNER_TITLE,
   CANCEL_CONNECT_HELPER,
+  CANCEL_EXECUTE_LINE,
+  CANCEL_EXECUTED_LINE,
   CANCEL_NOT_A_SIGNER_HELPER,
+  CANCEL_SIGN_AND_EXECUTE_LINE,
   lowerNonceLine,
   outcomeLine,
   type AllowlistTxOutcome,
   type CancellableChange,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { POLICY_CHANGE_DELAY } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { cancellableChangeOf, getAllowlistOutcome, getApplyStage } from '../utils/allowlistStatus'
+import {
+  cancellableChangeOf,
+  delayedChangeOf,
+  getAllowlistOutcome,
+  getApplyStage,
+  isFullySigned,
+} from '../utils/allowlistStatus'
 
 /** The cancel of a requested change (`invalidateRoot`), offered under the panel's own action. */
 export type CancelAction = {
@@ -57,14 +67,22 @@ export type CancelAction = {
   helper?: string
 }
 
+/** What the panels of a change and of its cancel say about each other, under their banner. */
+export type CancelNotice = {
+  lines: string[]
+  /** On the panel of the change: the notice links to the row of its cancel. */
+  linksToCancel?: true
+}
+
 /** The request executed and waits out the guard's delay: the apply button stays disabled until then. */
 export type ScheduledDrawerState = {
   kind: 'scheduled'
   operation: AllowlistScheduledChange['operation']
   action: 'apply-later'
   disabled: true
-  /** Unset for a setup. */
+  /** Unset for a setup, and once a cancel is queued. */
   cancel?: CancelAction
+  notice?: CancelNotice
 }
 
 /** The delay is over: `applyConfiguration` can be proposed until the apply window closes. */
@@ -74,16 +92,20 @@ export type ReadyToApplyDrawerState = {
   action: 'apply' | 'connect'
   disabled: boolean
   helper?: string
-  /** Unset for a setup, and while the panel's own action connects a wallet. */
+  /** Unset for a setup, while the panel's own action connects a wallet, and once a cancel is queued. */
   cancel?: CancelAction
+  notice?: CancelNotice
 }
 
-/** The apply window closed: the requested root can no longer be applied, only discarded. */
+/** The apply window closed: the requested root can no longer be applied. */
 export type ExpiredRequestDrawerState = {
   kind: 'expired-request'
   operation: AllowlistScheduledChange['operation']
-  action: 'discard'
-  helper: string
+  /** `discard` drops the expired request; `reject` cleans up the apply an expired edit or removal left queued. */
+  action: 'none' | 'discard' | 'reject' | 'connect'
+  disabled?: boolean
+  helper?: string
+  notice?: CancelNotice
 }
 
 /** An applied removal left no rule: the guard only lets the transaction through that takes it off. */
@@ -105,15 +127,23 @@ export type UnenforcedAllowlistDrawerState = {
   bannerLine2: string
 }
 
-/** Whether a lower-nonce transaction must execute first; `loading` and `failed` while the Safe's nonce is unknown. */
-export type LowerNonceCheck = boolean | 'loading' | 'failed'
+/** The Safe's queue has not answered yet, or could not be read. */
+export type QueueUnknown = 'loading' | 'failed'
+
+/** Whether a lower-nonce transaction must execute first; unknown while the Safe's nonce is. */
+export type LowerNonceCheck = boolean | QueueUnknown
 
 /** Every signature is in, but a lower-nonce transaction in the Safe's queue has to execute first, or may have to. */
 export type AllowlistPendingDrawerState = PendingDrawerState & {
   waitsForLowerNonce?: true
-  nonceUnknown?: Exclude<LowerNonceCheck, boolean>
-  /** Set on a queued apply: the change it applies can still be cancelled. */
+  nonceUnknown?: QueueUnknown
+  /** Set on a queued apply: the change it applies can still be cancelled. Unset once a cancel is queued. */
   cancel?: CancelAction
+  notice?: CancelNotice
+  /** The cancel of the change is executed, so the transaction of the row can no longer run. */
+  disabled?: true
+  /** Set on a cancel whose change has expired: the reject flow cleans it up, under the panel's own action. */
+  reject?: true
 }
 
 export type AllowlistDrawerState =
@@ -131,10 +161,10 @@ export type ActiveAllowlistPolicy = AllowlistPolicy & { status: 'active' }
 export type AllowlistDrawerPolicy = ActiveAllowlistPolicy | PendingAllowlistPolicy
 
 /** A wallet that is not a signer gets no reason until it is known whether it is a proposer. */
-const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefined =>
+export const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefined =>
   viewer.isProposer === undefined ? undefined : reason
 
-const cannotStartTransaction = (viewer: Viewer): boolean => !viewer.isSigner && !viewer.isProposer
+export const cannotStartTransaction = (viewer: Viewer): boolean => !viewer.isSigner && !viewer.isProposer
 
 const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawerState => {
   if (isChangeInProgress) {
@@ -236,6 +266,13 @@ const resolveReadyToApply = (
   }
 }
 
+const resolveExpired = (operation: AllowlistScheduledChange['operation']): ExpiredRequestDrawerState => ({
+  kind: 'expired-request',
+  operation,
+  action: 'discard',
+  helper: EXPIRED_REQUEST_HELPER[operation],
+})
+
 const resolveScheduled = (
   change: AllowlistScheduledChange,
   viewer: Viewer,
@@ -244,7 +281,7 @@ const resolveScheduled = (
   const { operation } = change
   const stage = getApplyStage(change, nowMs)
   if (stage === 'expired') {
-    return { kind: 'expired-request', operation, action: 'discard', helper: EXPIRED_HELPER[operation] }
+    return resolveExpired(operation)
   }
   if (stage === 'ready') {
     return resolveReadyToApply(operation, viewer)
@@ -255,21 +292,36 @@ const resolveScheduled = (
   return { kind: 'scheduled', operation, action: 'apply-later', disabled: true, ...(cancel && { cancel }) }
 }
 
+const pendingBannerTitle = (policy: PendingAllowlistPolicy): string => {
+  if (policy.step === 'cancel') {
+    return CANCEL_BANNER_TITLE[delayedChangeOf(policy.operation)]
+  }
+
+  return policy.step === 'remove-guard' ? GUARD_REMOVAL_PENDING_BANNER_TITLE : PENDING_BANNER_TITLE[policy.operation]
+}
+
+const pendingExecuteLine = (policy: PendingAllowlistPolicy): string =>
+  policy.step === 'cancel' ? CANCEL_EXECUTE_LINE[delayedChangeOf(policy.operation)] : executeLine(policy.operation)
+
+const pendingSignLine = (policy: PendingAllowlistPolicy): string =>
+  policy.step === 'cancel'
+    ? CANCEL_SIGN_AND_EXECUTE_LINE[delayedChangeOf(policy.operation)]
+    : signAndExecuteLine(policy.operation)
+
 const resolvePending = (
   policy: PendingAllowlistPolicy,
   viewer: Viewer,
   safeName: string,
   isBehindLowerNonce: LowerNonceCheck | undefined,
 ): AllowlistPendingDrawerState => {
-  const isFullySigned = policy.confirmationsSubmitted >= policy.confirmationsRequired
-  const waitsForLowerNonce = isFullySigned && isBehindLowerNonce === true
+  const hasAllSignatures = isFullySigned(policy)
+  const waitsForLowerNonce = hasAllSignatures && isBehindLowerNonce === true
   const nonceUnknown =
-    isFullySigned && typeof isBehindLowerNonce !== 'boolean' ? (isBehindLowerNonce ?? 'loading') : undefined
+    hasAllSignatures && typeof isBehindLowerNonce !== 'boolean' ? (isBehindLowerNonce ?? 'loading') : undefined
   const base = {
     kind: 'pending',
     operation: policy.operation,
-    bannerTitle:
-      policy.step === 'remove-guard' ? GUARD_REMOVAL_PENDING_BANNER_TITLE : PENDING_BANNER_TITLE[policy.operation],
+    bannerTitle: pendingBannerTitle(policy),
     signed: policy.confirmationsSubmitted,
     required: policy.confirmationsRequired,
     ...(waitsForLowerNonce ? { waitsForLowerNonce } : {}),
@@ -286,14 +338,14 @@ const resolvePending = (
   }
 
   // Anyone can execute a fully signed Safe transaction, so this outranks the signer checks below.
-  if (isFullySigned) {
+  if (hasAllSignatures) {
     if (waitsForLowerNonce) {
       return { ...base, action: 'review', bannerLine2: lowerNonceLine(safeName), helper: LOWER_NONCE_HELPER }
     }
 
     return nonceUnknown
       ? { ...base, action: 'review' }
-      : { ...base, action: 'review', bannerLine2: executeLine(policy.operation) }
+      : { ...base, action: 'review', bannerLine2: pendingExecuteLine(policy) }
   }
 
   if (!viewer.isSigner) {
@@ -310,12 +362,15 @@ const resolvePending = (
     return { ...base, action: 'copy-link', bannerLine2: signedAndWaitingLine(missing) }
   }
 
-  return { ...base, action: 'review', bannerLine2: signAndExecuteLine(policy.operation) }
+  return { ...base, action: 'review', bannerLine2: pendingSignLine(policy) }
 }
 
 const executedLine = (policy: PendingAllowlistPolicy, changeDelay: string): string => {
   if (policy.appliesOnExecution) {
     return APPLIED_ON_EXECUTION_LINE
+  }
+  if (policy.step === 'cancel') {
+    return CANCEL_EXECUTED_LINE[delayedChangeOf(policy.operation)]
   }
   if (policy.step === 'apply') {
     return APPLY_EXECUTED_LINE[policy.operation]

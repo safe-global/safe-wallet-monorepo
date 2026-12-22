@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { TxFlow } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback } from '@/components/tx-flow/TxFlow'
 import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
 import { TxFlowType } from '@/services/analytics/types'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
@@ -16,10 +16,12 @@ import RecipientAllowlistIcon from '@safe-global/views/features/spaces/component
 /** The setup's tx flow, inside the scope that its CGW save reads the Safe from. */
 const CreateRecipientAllowlistTxFlow = ({
   onEditAllowlist,
+  onSubmit,
 }: {
   onEditAllowlist: (policy: ActiveAllowlistPolicy) => void
+  onSubmit?: SubmitCallback
 }): ReactElement => {
-  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>()
+  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>(onSubmit)
 
   return (
     <TxFlow<RecipientAllowlistFlowData>
@@ -39,16 +41,16 @@ const CreateRecipientAllowlistTxFlow = ({
 }
 
 /** The SafeScopeProvider sits above TxFlow so every tx-flow provider and hook resolves the Safe picked in step 1. */
-const RecipientAllowlistFlow = (): ReactElement => {
+const RecipientAllowlistFlow = ({ onSubmit }: { onSubmit?: SubmitCallback }): ReactElement => {
   // A Safe picked with a live allowlist turns the setup into the edit of that allowlist
   const [editedPolicy, setEditedPolicy] = useState<ActiveAllowlistPolicy>()
 
   return (
     <SafeScopeProvider>
       {editedPolicy ? (
-        <EditRecipientAllowlistInScope policy={editedPolicy} />
+        <EditRecipientAllowlistInScope policy={editedPolicy} onSubmit={onSubmit} />
       ) : (
-        <CreateRecipientAllowlistTxFlow onEditAllowlist={setEditedPolicy} />
+        <CreateRecipientAllowlistTxFlow onEditAllowlist={setEditedPolicy} onSubmit={onSubmit} />
       )}
     </SafeScopeProvider>
   )

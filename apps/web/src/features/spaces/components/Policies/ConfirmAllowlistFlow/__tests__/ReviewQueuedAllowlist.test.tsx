@@ -9,11 +9,14 @@ import {
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
+  createInvalidateRootTx,
   createRequestConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
 import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
+import { mockConfigurationRoot } from '../../mocks/configurationRoot'
+import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
 import ReviewQueuedAllowlist from '../ReviewQueuedAllowlist'
 
 jest.mock('@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx', () => ({
@@ -50,6 +53,20 @@ const renderReview = (requestedConfigurations?: PolicyConfiguration[]) =>
     </SafeTxContext.Provider>,
   )
 
+const queuedCancel = (root: string) => {
+  const { to, data } = createInvalidateRootTx(GUARD, root)
+  return safeTxBuilder()
+    .with({ data: safeTxDataBuilder().with({ to, value: '0', data, operation: 0 }).build() })
+    .build()
+}
+
+const renderCancelReview = (root: string, cancelled?: CancelAllowlistRequest) =>
+  render(
+    <SafeTxContext.Provider value={{ safeTx: queuedCancel(root) } as unknown as SafeTxContextParams}>
+      <ReviewQueuedAllowlist onSubmit={jest.fn()} cancelled={cancelled} />
+    </SafeTxContext.Provider>,
+  )
+
 describe('ReviewQueuedAllowlist', () => {
   beforeEach(() => {
     jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
@@ -71,5 +88,57 @@ describe('ReviewQueuedAllowlist', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['edit', 'Root of the edit'],
+    ['removal', 'Root of the removal'],
+  ] as const)(
+    'should, when it confirms the queued cancel of the %s, name the root that the cancel withdraws "%s"',
+    (change, label) => {
+      const root = mockConfigurationRoot()
+      renderCancelReview(root, { change, root })
+
+      fireEvent.click(screen.getByTestId('action-item'))
+
+      expect(screen.getByTestId('invalidated-root')).toHaveTextContent(label)
+    },
+  )
+
+  it('should, when the queued cancel withdraws another root than the one of the cancelled edit, not name that root', () => {
+    renderCancelReview(mockConfigurationRoot(), { change: 'edit', root: mockConfigurationRoot() })
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.getByTestId('invalidated-root')).not.toHaveTextContent('Root of the edit')
+  })
+
+  it('should, when the rules stored for the cancelled edit hash to the root the cancel withdraws, list them', () => {
+    const root = getConfigurationRoot(configurations)
+    renderCancelReview(root, { change: 'edit', root, configurations })
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
+  })
+
+  it('should, when the rules stored for the cancelled edit do not hash to the root the cancel withdraws, warn and list none', () => {
+    const root = mockConfigurationRoot()
+    renderCancelReview(root, { change: 'edit', root, configurations })
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.getByTestId('allowlist-configuration-mismatch')).toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  })
+
+  it('should, when the queued cancel comes with no cancelled change, show no root and list no rules', () => {
+    renderCancelReview(getConfigurationRoot(configurations))
+
+    fireEvent.click(screen.getByTestId('action-item'))
+
+    expect(screen.queryByTestId('invalidated-root')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 })

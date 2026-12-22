@@ -2,13 +2,14 @@ import { faker } from '@faker-js/faker'
 import {
   mockActivatingAllowlist,
   mockActiveAllowlist,
+  mockAllowlistCancel,
   mockAllowlistChangePending,
   mockAllowlistRemovalScheduled,
   mockPendingAllowlist,
   mockProcessingAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
-import { getCancelAllowlistRequest } from '../cancelAllowlistRequest'
+import { describeCancelledRoot, getCancelAllowlistRequest, getQueuedCancelRequest } from '../cancelAllowlistRequest'
 import { mockConfigurationRoot } from '../../mocks/configurationRoot'
 
 const makeConfiguration = (): PolicyConfiguration => ({
@@ -98,5 +99,71 @@ describe('getCancelAllowlistRequest', () => {
     const executedApply = mockProcessingAllowlist({ operation: 'update', step: 'apply', root: mockConfigurationRoot() })
 
     expect(getCancelAllowlistRequest(executedApply)).toBeUndefined()
+  })
+})
+
+describe('getQueuedCancelRequest', () => {
+  it('should, when the queued cancel stops an edit, name the edit and the root it withdraws', () => {
+    const root = mockConfigurationRoot()
+    const cancel = mockAllowlistCancel(mockAllowlistChangePending(), { operation: 'update', root })
+
+    const request = getQueuedCancelRequest(cancel)
+
+    expect(request).toEqual({ change: 'edit', root, configurations: undefined })
+  })
+
+  it('should, when the queued cancel stops a removal, name the removal', () => {
+    const root = mockConfigurationRoot()
+    const cancel = mockAllowlistCancel(mockAllowlistRemovalScheduled(), { operation: 'remove', root })
+
+    const request = getQueuedCancelRequest(cancel)
+
+    expect(request).toEqual({ change: 'removal', root, configurations: undefined })
+  })
+
+  it('should, when the queued cancel stops the request of a first allowlist, name it an edit', () => {
+    const cancel = mockAllowlistCancel(mockActivatingAllowlist(), { operation: 'create' })
+
+    expect(getQueuedCancelRequest(cancel)?.change).toBe('edit')
+  })
+
+  it('should carry what the server stored for the root, so the review can list the rules the cancel withdraws', () => {
+    const configurations = [makeConfiguration()]
+    const cancel = mockAllowlistCancel(mockAllowlistChangePending())
+
+    const request = getQueuedCancelRequest(cancel, configurations)
+
+    expect(request?.configurations).toBe(configurations)
+  })
+
+  it('should return nothing, when the root that the cancel withdraws is not known', () => {
+    const cancel = mockAllowlistCancel(mockAllowlistChangePending(), { root: undefined })
+
+    expect(getQueuedCancelRequest(cancel)).toBeUndefined()
+  })
+})
+
+describe('describeCancelledRoot', () => {
+  it.each([
+    ['edit', 'Root of the edit'],
+    ['removal', 'Root of the removal'],
+  ] as const)('should, when the cancel invalidates the root of the %s, name it "%s"', (change, label) => {
+    const root = mockConfigurationRoot()
+
+    expect(describeCancelledRoot({ root, change })(root)).toBe(label)
+  })
+
+  it('should, when the invalidated root differs from that of the change only in letter case, still name it', () => {
+    const root = mockConfigurationRoot()
+
+    const describeRoot = describeCancelledRoot({ root, change: 'edit' })
+
+    expect(describeRoot(root.toUpperCase().replace('0X', '0x'))).toBe('Root of the edit')
+  })
+
+  it('should, when the cancel invalidates another root too, give that one no name', () => {
+    const describeRoot = describeCancelledRoot({ root: mockConfigurationRoot(), change: 'edit' })
+
+    expect(describeRoot(mockConfigurationRoot())).toBeUndefined()
   })
 })

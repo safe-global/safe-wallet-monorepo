@@ -1,14 +1,19 @@
+import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
 import useWallet from '@/hooks/wallets/useWallet'
 import { server } from '@/tests/server'
-import { fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
+import { fakerChecksummedAddress, render, screen, waitFor, within } from '@/tests/test-utils'
+import * as txFlowModule from '@/components/tx-flow/TxFlow'
 import {
   APPLY_REMOVAL_REVIEW_STEP_TITLE,
+  APPLY_REMOVAL_SUMMARY_DESCRIPTION,
   APPLY_REMOVAL_SUMMARY_TITLE,
   APPLY_REVIEW_STEP_TITLE,
+  APPLY_SUMMARY_DESCRIPTION,
   APPLY_SUMMARY_TITLE,
+  CANCEL_SAME_NONCE_NOTE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
@@ -58,19 +63,39 @@ const servePreview = () =>
     ),
   )
 
+const QUEUED_CANCEL_NONCE = 7
+
 describe('ApplyAllowlistFlow', () => {
   let workspace: AllowlistWorkspace
 
-  const renderFlow = (configurations: PolicyConfiguration[]) =>
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  const renderFlow = (
+    configurations: PolicyConfiguration[],
+    { nonce, onSubmit }: { nonce?: number; onSubmit?: txFlowModule.SubmitCallback } = {},
+  ) =>
     render(
       <ApplyAllowlistFlow
         chainId={workspace.safe.chainId}
         safeAddress={workspace.safe.address.value}
         guardAddress={workspace.guardAddress}
         configurations={configurations}
+        nonce={nonce}
+        onSubmit={onSubmit}
       />,
       { initialReduxState: signedInState() },
     )
+
+  const rules = () => [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])]
+
+  const removal = () =>
+    buildAllowlistRemovalConfigurations({
+      chainId: workspace.safe.chainId,
+      safeAddress: workspace.safe.address.value,
+      rules: [{ tokenAddress: fakerChecksummedAddress(), recipients: [fakerChecksummedAddress()] }],
+    })
 
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
@@ -122,5 +147,61 @@ describe('ApplyAllowlistFlow', () => {
       APPLY_REMOVAL_SUMMARY_TITLE,
     )
     expect(screen.getByTestId('modal-title')).toHaveTextContent(APPLY_REMOVAL_REVIEW_STEP_TITLE)
+  })
+
+  it.each([
+    ['an edit', rules, APPLY_SUMMARY_DESCRIPTION],
+    ['a removal', removal, APPLY_REMOVAL_SUMMARY_DESCRIPTION],
+  ])(
+    'should say that only one of the apply and the cancel can be executed, when the apply of %s takes the nonce of a queued cancel',
+    async (_, configurations, description) => {
+      servePreview()
+
+      renderFlow(configurations(), { nonce: QUEUED_CANCEL_NONCE })
+
+      expect(await screen.findByTestId('apply-allowlist-summary', {}, { timeout: 5_000 })).toHaveTextContent(
+        `${description} ${CANCEL_SAME_NONCE_NOTE}`,
+      )
+    },
+  )
+
+  it('should not mention a shared nonce, when no cancel is queued', async () => {
+    servePreview()
+
+    renderFlow(rules())
+
+    expect(await screen.findByTestId('apply-allowlist-summary', {}, { timeout: 5_000 })).not.toHaveTextContent(
+      CANCEL_SAME_NONCE_NOTE,
+    )
+  })
+
+  it('should show the nonce as fixed text, when the apply takes the nonce of a queued cancel', async () => {
+    servePreview()
+
+    renderFlow(rules(), { nonce: QUEUED_CANCEL_NONCE })
+
+    const nonce = within(await screen.findByTestId('nonce-fld', {}, { timeout: 5_000 }))
+    expect(await nonce.findByText(String(QUEUED_CANCEL_NONCE))).toBeInTheDocument()
+    expect(nonce.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('should let the nonce be edited, when no cancel is queued', async () => {
+    servePreview()
+
+    renderFlow(rules())
+
+    const nonce = within(await screen.findByTestId('nonce-fld', {}, { timeout: 5_000 }))
+    expect(await nonce.findByRole('combobox')).toBeInTheDocument()
+  })
+
+  it('should tell the caller which transaction was submitted, once the apply is signed, proposed or executed', () => {
+    const txFlow = jest.spyOn(txFlowModule, 'TxFlow').mockReturnValue(<div />)
+    const onSubmit = jest.fn()
+    const txId = `multisig_${workspace.safe.address.value}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
+    renderFlow(rules(), { onSubmit })
+
+    txFlow.mock.calls[0][0].onSubmit?.({ txId, isExecuted: false })
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ txId, isExecuted: false }))
   })
 })

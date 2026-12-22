@@ -3,6 +3,7 @@ import {
   mockActivatingAllowlist,
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
+  mockAllowlistCancel,
   mockAllowlistChangePending,
   mockAllowlistRemovalScheduled,
   mockExpiredPendingAllowlist,
@@ -14,7 +15,10 @@ import {
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
 } from '../../../../public/utils/allowlistPolicies'
-import { resolveAllowlistDrawerState } from '../resolveState'
+import { EXPIRED_REQUEST_HELPER } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
+import type { AllowlistCancelRow } from '../../utils/allowlistCancel'
+import { resolveAllowlistDrawerState, type LowerNonceCheck } from '../resolveState'
 
 describe('resolveAllowlistDrawerState', () => {
   it('should let a signer manage an active allowlist', () => {
@@ -563,14 +567,14 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
-  it.each([
-    ['create', 'To use an allowlist, set it up again.'],
-    ['update', 'To make these changes, edit the allowlist again.'],
-  ] as const)('should offer to discard a %s request whose apply window closed', (operation, helper) => {
-    expect(
-      resolveAllowlistDrawerState(mockExpiredRequestAllowlist(operation), MOCK_VIEWERS.signer, 'Treasury'),
-    ).toEqual({ kind: 'expired-request', operation, action: 'discard', helper })
-  })
+  it.each(['create', 'update', 'remove'] as const)(
+    'should offer to discard a %s request whose apply window closed, and say how to go on',
+    (operation) => {
+      expect(
+        resolveAllowlistDrawerState(mockExpiredRequestAllowlist(operation), MOCK_VIEWERS.signer, 'Treasury'),
+      ).toEqual({ kind: 'expired-request', operation, action: 'discard', helper: EXPIRED_REQUEST_HELPER[operation] })
+    },
+  )
 
   it('should resolve the waiting state against the time passed in', () => {
     const policy = mockActivatingAllowlist()
@@ -761,4 +765,92 @@ describe('resolveAllowlistDrawerState', () => {
       expect(state).not.toHaveProperty('cancel')
     })
   })
+})
+
+const CANCELLED_CHANGES = [
+  ['an edit', mockAllowlistChangePending(), 'update', 'edit'],
+  ['a removal', mockAllowlistRemovalScheduled(), 'remove', 'removal'],
+] as const
+
+describe('resolveAllowlistDrawerState for a queued cancel', () => {
+  const resolveCancel = (cancel: AllowlistCancelRow, viewer: Viewer, isBehindLowerNonce?: LowerNonceCheck) =>
+    resolveAllowlistDrawerState(cancel, viewer, 'Treasury', undefined, Date.now(), '1 minute', isBehindLowerNonce)
+
+  it.each(CANCELLED_CHANGES)(
+    'should, when the cancel of %s waits for the signature of the viewer, name the change it stops and send them to review it',
+    (_, change, operation, name) => {
+      const state = resolveCancel(mockAllowlistCancel(change), MOCK_VIEWERS.signer)
+
+      expect(state).toEqual({
+        kind: 'pending',
+        operation,
+        action: 'review',
+        bannerTitle: `The current rules still apply. The ${name} is cancelled once this transaction is executed.`,
+        bannerLine2: `Sign and execute the transaction to cancel the ${name}.`,
+        signed: 1,
+        required: 2,
+      })
+    },
+  )
+
+  it.each(CANCELLED_CHANGES)(
+    'should, when the cancel of %s has every signature and is next in the queue, tell to execute it',
+    (_, change, __, name) => {
+      const cancel = mockAllowlistCancel(change, { confirmationsSubmitted: 2 })
+
+      const state = resolveCancel(cancel, MOCK_VIEWERS.nonSigner, false)
+
+      expect(state).toMatchObject({
+        action: 'review',
+        bannerLine2: `Execute the transaction to cancel the ${name}.`,
+      })
+    },
+  )
+
+  it('should, when a fully signed cancel waits for a lower nonce, tell to execute those first and hold the review', () => {
+    const cancel = mockAllowlistCancel(mockAllowlistChangePending(), { confirmationsSubmitted: 2 })
+
+    const state = resolveCancel(cancel, MOCK_VIEWERS.signer, true)
+
+    expect(state).toMatchObject({
+      action: 'review',
+      waitsForLowerNonce: true,
+      bannerTitle: 'The current rules still apply. The edit is cancelled once this transaction is executed.',
+      bannerLine2: 'First execute the transactions with a lower nonce in the queue of Treasury.',
+      helper: 'Transactions with a lower nonce must be executed first.',
+    })
+  })
+
+  it('should offer the transaction link to a signer who has already signed the cancel', () => {
+    const state = resolveCancel(mockAllowlistCancel(mockAllowlistChangePending()), MOCK_VIEWERS.signerWhoSigned)
+
+    expect(state).toMatchObject({ action: 'copy-link', bannerLine2: expect.stringMatching(/^You've signed\./) })
+  })
+
+  it('should ask a viewer without a wallet to connect a signer of the Safe', () => {
+    const state = resolveCancel(mockAllowlistCancel(mockAllowlistChangePending()), MOCK_VIEWERS.disconnected)
+
+    expect(state).toMatchObject({ action: 'connect', helper: 'Connect a signer wallet of Treasury to sign.' })
+  })
+
+  it('should offer no cancel of the cancel itself', () => {
+    const state = resolveCancel(mockAllowlistCancel(mockAllowlistChangePending()), MOCK_VIEWERS.signer)
+
+    expect(state).not.toHaveProperty('cancel')
+  })
+
+  it.each(CANCELLED_CHANGES)(
+    'should, once the cancel of %s is executed, say the change is cancelled',
+    (_, change, operation, name) => {
+      const cancel = { ...mockAllowlistCancel(change), status: 'activating' as const }
+
+      expect(resolveCancel(cancel, MOCK_VIEWERS.signer)).toEqual({
+        kind: 'closed',
+        operation,
+        action: 'none',
+        bannerTitle: 'The transaction was executed.',
+        bannerLine2: `The ${name} is cancelled. It can take a moment to show here.`,
+      })
+    },
+  )
 })

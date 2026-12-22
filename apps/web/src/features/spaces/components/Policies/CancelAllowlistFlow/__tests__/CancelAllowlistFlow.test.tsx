@@ -6,6 +6,7 @@ import useWallet from '@/hooks/wallets/useWallet'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import * as txFlowModule from '@/components/tx-flow/TxFlow'
 import { buildAllowlistConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import {
   createInvalidateRootTx,
@@ -62,14 +63,19 @@ const servePreview = () =>
 describe('CancelAllowlistFlow', () => {
   let workspace: AllowlistWorkspace
 
-  const flow = (request: CancelAllowlistRequest) => (
+  const flow = (request: CancelAllowlistRequest, onSubmit?: txFlowModule.SubmitCallback) => (
     <CancelAllowlistFlow
       chainId={workspace.safe.chainId}
       safeAddress={workspace.safe.address.value}
       guardAddress={workspace.guardAddress}
       {...request}
+      onSubmit={onSubmit}
     />
   )
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
 
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
@@ -262,5 +268,16 @@ describe('CancelAllowlistFlow', () => {
     expect(await screen.findByRole('button', { name: 'Propose transaction' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^(Sign|Execute)/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Would you like to execute the transaction immediately?')).not.toBeInTheDocument()
+  })
+
+  it('should tell the caller which transaction was submitted, once the cancel is signed, proposed or executed', () => {
+    const txFlow = jest.spyOn(txFlowModule, 'TxFlow').mockReturnValue(<div />)
+    const onSubmit = jest.fn()
+    const txId = `multisig_${workspace.safe.address.value}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
+    render(flow(editCancel(mockConfigurationRoot()), onSubmit))
+
+    txFlow.mock.calls[0][0].onSubmit?.({ txId, isExecuted: true })
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ txId, isExecuted: true }))
   })
 })

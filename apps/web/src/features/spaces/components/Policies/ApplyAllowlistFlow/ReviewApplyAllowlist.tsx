@@ -8,6 +8,7 @@ import {
   APPLY_REVIEW_STEP_TITLE,
   APPLY_SUMMARY_DESCRIPTION,
   APPLY_SUMMARY_TITLE,
+  CANCEL_SAME_NONCE_NOTE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
@@ -20,8 +21,10 @@ import { useBuildApplyAllowlistTransaction } from './useBuildApplyAllowlistTrans
 const ReviewApplyAllowlist = ({ children, ...props }: ReviewTransactionProps): ReactElement => {
   const { data } = useContext<TxFlowContextType<ApplyAllowlistFlowData>>(TxFlowContext)
   const { safeTx } = useContext(SafeTxContext)
-  useBuildApplyAllowlistTransaction(data?.guardAddress ?? '', data?.configurations ?? [])
+  useBuildApplyAllowlistTransaction(data?.guardAddress ?? '', data?.configurations ?? [], data?.nonce)
   const isRemoval = !!data && isAllowlistRemoval(data.configurations, data.safeAddress)
+  const summary = isRemoval ? APPLY_REMOVAL_SUMMARY_DESCRIPTION : APPLY_SUMMARY_DESCRIPTION
+  const description = data?.nonce === undefined ? summary : `${summary} ${CANCEL_SAME_NONCE_NOTE}`
 
   return (
     <ReviewTransaction
@@ -33,7 +36,7 @@ const ReviewApplyAllowlist = ({ children, ...props }: ReviewTransactionProps): R
       <StatusAlert
         tone={isRemoval ? 'warning' : 'info'}
         title={isRemoval ? APPLY_REMOVAL_SUMMARY_TITLE : APPLY_SUMMARY_TITLE}
-        description={isRemoval ? APPLY_REMOVAL_SUMMARY_DESCRIPTION : APPLY_SUMMARY_DESCRIPTION}
+        description={description}
         data-testid="apply-allowlist-summary"
       />
       {children}
