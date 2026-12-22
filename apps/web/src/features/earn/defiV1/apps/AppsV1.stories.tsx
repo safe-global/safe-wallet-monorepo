@@ -56,7 +56,7 @@ const sharedParameters = {
 }
 
 const withPrototype: Decorator<Args> = (Story, { args }) => (
-  <DefiV1Context.Provider value={{ framing: 'treasury', nudge: 'off', plan: 'free', scope: 'safe' }}>
+  <DefiV1Context.Provider value={{ framing: 'treasury', nudge: 'off', plan: 'free', scope: 'safe', milestone: 'm1' }}>
     <AppsV1Context.Provider value={{ customApps: [CUSTOM_APP], noSafe: args.noSafe }}>
       <Story />
     </AppsV1Context.Provider>
@@ -64,7 +64,7 @@ const withPrototype: Decorator<Args> = (Story, { args }) => (
 )
 
 /**
- * DES-201 prototype: the production Apps page as cards in purpose sections. Deposit, Swap and Bridge go to their
+ * DES-201 prototype: the production Apps page as cards in purpose sections. Earn, Swap and Bridge go to their
  * pages, a card opens its app, and the Details button opens the drawer. One-liners and the ranking are mock data.
  */
 const meta = {
@@ -90,6 +90,16 @@ export const Cards: Story = {
     await canvas.findByTestId('apps-section-grow')
     await canvas.findByTestId('app-tile-1')
     await canvas.findByTestId('native-integrations')
+    await canvas.findByTestId('earn-shelf')
+  },
+}
+
+/** The Earn shelf in Grow idle funds opens the deposit flow with that opportunity chosen. */
+export const DepositFromShelf: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('earn-deposit-lido-steth'))
+    await within(canvasElement.ownerDocument.body).findByTestId('deposit-dialog')
   },
 }
 
@@ -98,7 +108,9 @@ export const AppInfo: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByTestId('info-1'))
-    await within(canvasElement.ownerDocument.body).findByTestId('app-why-safe')
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByTestId('app-why-safe')
+    await body.findByTestId('app-earn-callout')
   },
 }
 

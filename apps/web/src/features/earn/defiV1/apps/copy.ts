@@ -2,6 +2,16 @@ import type { BuiltIn, Job } from './catalogue'
 
 export const APPS_V1_COPY = {
   title: 'Apps',
+  earn: {
+    title: 'Earn on Safe',
+    subtitle: 'Deposit idle funds without leaving Safe. Same rate as the protocol, no Safe fee.',
+    netApy: 'Net APY',
+    deposit: 'Deposit',
+    depositIn: (name: string) => `Deposit in ${name}`,
+    seeAll: 'See all',
+    callout: (asset: string) => `Deposit ${asset} natively in Safe`,
+    calloutBody: (apy: string, app: string) => `${apy} net APY, the same rate as in ${app}. No Safe fee.`,
+  },
   tabs: { apps: 'Apps', custom: 'My custom apps' },
   sellingPoints: [
     { key: 'private', title: 'No third-party servers', text: 'Your address stays off the app’s servers.' },
@@ -44,7 +54,7 @@ export const APPS_V1_COPY = {
   badges: { safe: 'Safe', custom: 'Custom' },
   builtIn: {
     badge: { treasury: 'Earn on Safe', swap: 'Swap on Safe', bridge: 'Bridge on Safe' },
-    cta: { treasury: 'Deposit', swap: 'Swap', bridge: 'Bridge' },
+    cta: { treasury: 'Earn on idle funds', swap: 'Swap', bridge: 'Bridge' },
   } satisfies Record<'badge' | 'cta', Record<BuiltIn, string>>,
   openApp: 'Open Safe App',
   preview: {

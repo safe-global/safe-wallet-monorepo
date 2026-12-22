@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Trash2 } from 'lucide-react'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import SafeAppsListHeader from '@safe-global/views/components/safe-apps/SafeAppsListHeader'
@@ -83,16 +83,19 @@ export const AppsGrid = ({
   groups,
   isPinned,
   showHeaders = true,
+  leadFor,
   ...actions
 }: TileActions & {
   groups: AppGroup[]
   isPinned: (row: AppRow) => boolean
   showHeaders?: boolean
+  leadFor?: (groupKey: string) => ReactNode
 }) => (
   <div className="flex flex-col gap-8" data-testid="apps-grid">
     {groups.map((group) => (
       <section key={group.key} aria-label={group.title} data-testid={`apps-section-${group.key}`}>
         {showHeaders && <SafeAppsListHeader title={group.title} amount={group.rows.length} />}
+        {leadFor?.(group.key)}
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {group.rows.map((row) => (
             <AppTile key={row.id} row={row} pinned={isPinned(row)} {...actions} />

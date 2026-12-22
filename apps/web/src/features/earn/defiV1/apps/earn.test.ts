@@ -1,0 +1,34 @@
+import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
+import { toRow } from './catalogue'
+import { EARN_OPTIONS, EARN_SHELF, earnFor } from './earn'
+
+const app = (name: string) =>
+  ({
+    id: 1,
+    name,
+    description: '',
+    url: 'https://app.example',
+    iconUrl: '',
+    chainIds: ['1'],
+    tags: [],
+    features: [],
+  }) as unknown as SafeApp
+
+describe('earn', () => {
+  it('lists the Earn opportunities behind Aave, Lido and Kiln', () => {
+    expect(EARN_SHELF.map((item) => item.id)).toEqual(['aave-usdc', 'lido-steth', 'kiln-eth'])
+  })
+
+  it('finds the opportunity for a listed app', () => {
+    expect(earnFor(toRow(app('Lido Staking')))?.id).toBe('lido-steth')
+  })
+
+  it('finds nothing for other apps or a custom app with the same name', () => {
+    expect(earnFor(toRow(app('Uniswap')))).toBeUndefined()
+    expect(earnFor(toRow(app('Aave v3'), true))).toBeUndefined()
+  })
+
+  it('only offers opportunities open to every plan without KYC', () => {
+    expect(EARN_OPTIONS.every((item) => item.access === 'all' && !item.kyc)).toBe(true)
+  })
+})

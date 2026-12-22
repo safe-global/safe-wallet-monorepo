@@ -10,6 +10,9 @@ import { DrawerHeader } from '@safe-global/views/components/common/Drawer/compon
 import { DrawerList } from '@safe-global/views/components/common/Drawer/components/DrawerList'
 import { DrawerSection } from '@safe-global/views/components/common/Drawer/components/DrawerSection'
 import { Badge } from '@safe-global/views/components/ui/badge'
+import { formatApy } from '../../copy'
+import type { Opportunity } from '../../types'
+import { earnFor } from '../earn'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -124,14 +127,36 @@ const appDetails = (row: AppRow, chainName: (chainId: string) => string) => {
   ]
 }
 
+const EarnCallout = ({ row, onDeposit }: { row: AppRow; onDeposit?: (item: Opportunity) => void }) => {
+  const opportunity = earnFor(row)
+  if (!opportunity || !onDeposit) {
+    return null
+  }
+  return (
+    <div className="flex items-center gap-3 rounded-lg bg-muted p-3" data-testid="app-earn-callout">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-sm font-medium text-foreground">{COPY.earn.callout(opportunity.asset)}</span>
+        <span className="text-sm text-muted-foreground">
+          {COPY.earn.calloutBody(formatApy(opportunity.apy), row.name)}
+        </span>
+      </span>
+      <Button size="sm" onClick={() => onDeposit(opportunity)} data-testid="app-earn-deposit">
+        {COPY.earn.deposit}
+      </Button>
+    </div>
+  )
+}
+
 const PreviewBody = ({
   row,
   chainName,
   currentChainId,
+  onDeposit,
 }: {
   row: AppRow
   chainName: (chainId: string) => string
   currentChainId: string
+  onDeposit?: (item: Opportunity) => void
 }) => {
   const app = row.app
   const isAvailable = row.chainIds.includes(currentChainId)
@@ -146,6 +171,8 @@ const PreviewBody = ({
       <Typography variant="paragraph-small" color="muted">
         {row.about ?? (app?.description || row.does)}
       </Typography>
+
+      <EarnCallout row={row} onDeposit={onDeposit} />
 
       {app && app.tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -250,6 +277,7 @@ export const AppPreviewDrawer = ({
   onCreateSafe,
   onTryDemo,
   onRemove,
+  onDeposit,
 }: {
   row: AppRow | null
   list: AppRow[]
@@ -264,6 +292,7 @@ export const AppPreviewDrawer = ({
   onCreateSafe: () => void
   onTryDemo?: (row: AppRow) => void
   onRemove?: (row: AppRow) => void
+  onDeposit?: (item: Opportunity) => void
 }) => (
   <Drawer open={row !== null} onClose={onClose} ariaLabel={row?.name} resizable expandable>
     {row && (
@@ -277,7 +306,7 @@ export const AppPreviewDrawer = ({
           onRemove={onRemove && (() => onRemove(row))}
         />
         <DrawerBody>
-          <PreviewBody row={row} chainName={chainName} currentChainId={currentChainId} />
+          <PreviewBody row={row} chainName={chainName} currentChainId={currentChainId} onDeposit={onDeposit} />
         </DrawerBody>
         {hasSafe ? (
           <DrawerFooter hint={PREVIEW.openHint}>

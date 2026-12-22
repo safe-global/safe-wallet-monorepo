@@ -29,10 +29,15 @@ import { SafeAppLaunchLocation } from '@/services/analytics/mixpanel-events'
 import { findShared, groupApps, pickFeatured, toRow, type AppGroup, type AppRow, type BuiltIn } from '../catalogue'
 import type { AppsV1Config } from '../context'
 import { APPS_V1_COPY } from '../copy'
+import { DepositDialog } from '../../components/DepositDialog'
+import { SetUpInvestmentFlow } from '../../components/SetUpInvestmentStepper'
+import type { Opportunity } from '../../types'
+import { EARN_OPTIONS, EARN_SHELF } from '../earn'
 import { AppPreviewDrawer } from './AppPreviewDrawer'
 import { AppsGrid } from './AppsGrid'
 import { AppsSearch } from './AppsSearch'
 import { BuiltInCards } from './BuiltInCards'
+import { EarnShelf } from './EarnShelf'
 import { FeaturedApps } from './FeaturedApps'
 import { NativeIntegrations } from './NativeIntegrations'
 import { SellingPoints } from './SellingPoints'
@@ -125,6 +130,7 @@ export const AppsV1View = ({
   const [tab, setTab] = useState<Tab>('apps')
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [removing, setRemoving] = useState<SafeApp | null>(null)
+  const [depositFor, setDepositFor] = useState<Opportunity | null>(null)
   const sharedHandled = useRef(false)
   const hasSafe = !config.noSafe && Boolean(router.query.safe)
   const sharedParam = typeof router.query.app === 'string' ? router.query.app : undefined
@@ -211,7 +217,18 @@ export const AppsV1View = ({
       closePreview()
     }
   }
+  const goToEarn = () => router.push({ pathname: AppRoutes.earn, query: safeLinkQuery })
+  const deposit = (item: Opportunity) => {
+    closePreview()
+    setDepositFor(item)
+  }
   const isAppsTab = tab === 'apps'
+  const earnLead = (groupKey: string) =>
+    isAppsTab && !query && groupKey === 'grow' ? (
+      <div className="mb-3">
+        <EarnShelf items={EARN_SHELF} onDeposit={deposit} onSeeAll={goToEarn} />
+      </div>
+    ) : null
   const isEmptyCustom = tab === 'custom' && customRows.length === 0
 
   return (
@@ -270,6 +287,7 @@ export const AppsV1View = ({
             onTogglePin={togglePin}
             onRemoveCustom={requestRemove}
             showHeaders={isAppsTab}
+            leadFor={earnLead}
           />
         )}
 
@@ -292,7 +310,22 @@ export const AppsV1View = ({
         onCreateSafe={createSafe}
         onTryDemo={previewRow?.chainIds.includes(DEMO_CHAIN_ID) ? tryDemo : undefined}
         onRemove={requestRemove && ((row) => row.app && requestRemove(row.app))}
+        onDeposit={deposit}
       />
+
+      <DepositDialog open={depositFor !== null} onClose={() => setDepositFor(null)}>
+        {depositFor && (
+          <SetUpInvestmentFlow
+            key={depositFor.id}
+            opportunity={depositFor}
+            options={EARN_OPTIONS}
+            nested={false}
+            onClose={() => setDepositFor(null)}
+            onCreate={() => undefined}
+            onView={goToEarn}
+          />
+        )}
+      </DepositDialog>
 
       <RemoveCustomAppDialog app={removing} onCancel={() => setRemoving(null)} onConfirm={confirmRemove} />
 

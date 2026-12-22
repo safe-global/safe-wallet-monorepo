@@ -309,7 +309,7 @@ export const BUILT_INS: AppRow[] = [
   {
     id: 'built-in-treasury',
     builtIn: 'treasury',
-    name: 'Deposit',
+    name: 'Earn',
     does: 'Earn on idle funds',
     job: 'grow',
     chainIds: BUILT_IN_CHAINS,
