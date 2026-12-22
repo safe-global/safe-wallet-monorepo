@@ -56,7 +56,7 @@ export const EarnBannerCopy = () => {
       </Typography>
 
       <Typography variant="paragraph" className={classNames(css.content, 'mt-4')}>
-        Deposit stablecoins, wstETH, ETH, and WBTC straight from your account and let your assets compound in minutes.{' '}
+        Deposit stablecoins and ETH straight from your account and let your assets compound in minutes.{' '}
         <Track {...EARN_EVENTS.OPEN_EARN_LEARN_MORE} label={EARN_LABELS.safe_dashboard_banner}>
           <ExternalLink href={EARN_HELP_ARTICLE}>Learn more</ExternalLink>
         </Track>
