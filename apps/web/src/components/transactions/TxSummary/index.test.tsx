@@ -129,6 +129,17 @@ describe('TxSummary', () => {
     expect(queryByTestId('nonce')).not.toBeInTheDocument()
   })
 
+  it('should show the note shortened, in the subtle text color', () => {
+    const note = 'Monthly payroll for the core team'
+    const withNote = { ...mockTransaction, transaction: { ...mockTransaction.transaction, note } }
+
+    const { getByTitle } = render(<TxSummary item={withNote} isConflictGroup={false} />)
+
+    const noteElement = getByTitle(note)
+    expect(noteElement).toHaveTextContent('Monthly payroll for the')
+    expect(noteElement).toHaveClass('text-[var(--color-text-secondary)]')
+  })
+
   it('should display confirmations if transactions is in queue', () => {
     const { getByText } = render(<TxSummary item={mockTransaction} isConflictGroup={false} />)
 
