@@ -19,7 +19,8 @@ export const APPS_V1_COPY = {
   },
   featured: { title: 'Featured', eyebrow: { safe: 'Built by Safe', partner: 'Partner' } },
   open: (name: string) => `Open ${name}`,
-  info: (name: string) => `About ${name}`,
+  info: (name: string) => `${name} details`,
+  details: 'App details',
   noCustom: {
     title: 'No custom apps yet',
     body: 'Add any app that supports the Safe Apps SDK by its URL.',

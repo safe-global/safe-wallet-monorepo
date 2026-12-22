@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { Info, Orbit, Repeat2, Sprout, type LucideIcon } from 'lucide-react'
+import { Orbit, Repeat2, Sprout, type LucideIcon } from 'lucide-react'
 import SafeAppIconCard from '@safe-global/views/components/safe-apps/SafeAppIconCard'
 import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
 import { Badge } from '@safe-global/views/components/ui/badge'
@@ -95,8 +95,8 @@ export const PinButton = ({ row, pinned, onToggle }: { row: AppRow; pinned: bool
 
 export const InfoButton = ({ row, onClick }: { row: AppRow; onClick: () => void }) => (
   <Button
-    variant="ghost"
-    size="icon-xs"
+    variant="outline"
+    size="2xs"
     aria-label={APPS_V1_COPY.info(row.name)}
     data-testid={`info-${row.id}`}
     onClick={(event: MouseEvent) => {
@@ -104,6 +104,6 @@ export const InfoButton = ({ row, onClick }: { row: AppRow; onClick: () => void 
       onClick()
     }}
   >
-    <Info />
+    {APPS_V1_COPY.details}
   </Button>
 )

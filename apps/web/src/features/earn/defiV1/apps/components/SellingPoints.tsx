@@ -38,19 +38,3 @@ export const SellingPoints = () => (
     })}
   </ul>
 )
-
-export const SellingPointsList = () => (
-  <ul className="flex flex-col gap-3" data-testid="app-why-safe">
-    {APPS_V1_COPY.sellingPoints.map(({ key, title, text }) => {
-      const Icon = ICONS[key]
-      return (
-        <li key={key} className="flex items-start gap-3">
-          <Icon className="mt-0.5 size-4 shrink-0 text-badge-dot-success" aria-hidden />
-          <Typography variant="paragraph-small" color="muted">
-            <span className="font-medium text-foreground">{title}.</span> {text}
-          </Typography>
-        </li>
-      )
-    })}
-  </ul>
-)
