@@ -287,7 +287,7 @@ describe('WorkspaceNoteInput', () => {
       expect(screen.queryByRole('button')).not.toBeInTheDocument()
     })
 
-    it('disables the field for a Safe outside a Workspace and offers the free trial from its PRO tag', async () => {
+    it('disables the field for a Safe outside a Workspace and titles its PRO tag card with notes for the team', async () => {
       renderWith({ access: 'noWorkspace', spaceId: null })
 
       expect(screen.getByRole('textbox', { name: 'Transaction note' })).toBeDisabled()
@@ -295,6 +295,7 @@ describe('WorkspaceNoteInput', () => {
         'Notes are now private and part of Safe Pro, for Safe accounts in a Workspace.',
       )
       const tryForFree = await openProTag()
+      expect(screen.getByText('Add notes so your team knows what each transaction is for')).toBeInTheDocument()
       expect(tryForFree).toHaveAttribute('href', '/welcome/spaces')
       expect(tryForFree).toHaveAttribute('target', '_blank')
     })

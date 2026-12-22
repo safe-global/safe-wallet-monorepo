@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react'
-import ProTag from '@safe-global/views/components/common/ProTag'
 import GasPayerSelectorView, {
   ProUpsell as ProUpsellView,
 } from '@safe-global/views/features/fee-payment/components/GasPayerSelector'
@@ -40,16 +39,12 @@ const ProUpsell = (): ReactElement => {
 
   return (
     <ProUpsellView
-      upgradeAction={
-        <ProTag
-          href={AppRoutes.welcome.spaces}
-          onUpgradeClick={() =>
-            trackPlanSelectionStarted({
-              [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
-              ...UPGRADE_PROMPT,
-            })
-          }
-        />
+      upgradeHref={AppRoutes.welcome.spaces}
+      onUpgradeClick={() =>
+        trackPlanSelectionStarted({
+          [MixpanelEventParams.ENTRY_POINT]: PlanSelectionEntryPoint.UPGRADE_PROMPT,
+          ...UPGRADE_PROMPT,
+        })
       }
     />
   )
