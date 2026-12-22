@@ -4,7 +4,11 @@ import { server } from '@/tests/server'
 import { act, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
 import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
-import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import {
+  multisigExecutionDetailsBuilder,
+  transactionDataBuilder,
+  transactionDetailsBuilder,
+} from '@/tests/builders/transactionDetails'
 import { PendingStatus } from '@/store/pendingTxsSlice'
 import { Severity, StatusGroup, type ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
@@ -13,6 +17,7 @@ import QueueTxDrawer from '@safe-global/views/features/spaces/components/QueueTx
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import type { SectionsMode } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
+import useTxPreview from '@/components/tx/confirmation-views/useTxPreview'
 import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
 import type { QueueTxEntry } from '../types'
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -53,6 +58,10 @@ jest.mock('@/hooks/useSafeInfo', () => ({
     safeLoaded: true,
   }),
 }))
+jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
+  __esModule: true,
+  default: jest.fn(() => [undefined, undefined, false]),
+}))
 jest.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => false }))
 jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
 jest.mock('@/features/hypernative/public/hooks/useShowHypernativeAssessment', () => ({
@@ -92,12 +101,6 @@ jest.mock('../../QueueTxDetails', () => ({
     TypeIcon: () => <svg data-testid="type-icon" />,
     Summary: () => <span>approve</span>,
   },
-}))
-jest.mock('@/components/transactions/TxDetails/TxData/NestedTransaction/OnChainConfirmation', () => ({
-  OnChainConfirmation: () => <span>Approved child transaction</span>,
-}))
-jest.mock('@/components/transactions/TxDetails/TxData/NestedTransaction/ExecTransaction', () => ({
-  ExecTransaction: () => <span>Executed child transaction</span>,
 }))
 jest.mock('../components/DrawerPrimaryAction', () => ({
   __esModule: true,
@@ -368,16 +371,24 @@ describe('ScopedQueueTxDrawerContent', () => {
       serveDetails(entry, approveHashHexData())
       renderContent(entry, [entry])
 
-      expect(await screen.findByText('Approved child transaction')).toBeVisible()
+      expect(await screen.findByRole('link', { name: /^Open$/ })).toBeVisible()
       expect(screen.getByRole('button', { name: /^Original transaction/ })).toHaveAttribute('aria-expanded', 'true')
     })
 
     it('shows the original transaction an execTransaction runs once the details load', async () => {
+      jest
+        .mocked(useTxPreview)
+        .mockReturnValue([
+          { txInfo: customTxInfo({ methodName: 'addOwnerWithThreshold' }), txData: transactionDataBuilder().build() },
+          undefined,
+          false,
+        ])
       const entry = nestedEntry(execTransactionTxInfo())
       serveDetails(entry, execTransactionHexData())
       renderContent(entry, [entry])
 
-      expect(await screen.findByText('Executed child transaction')).toBeVisible()
+      expect(await screen.findByText('addOwnerWithThreshold')).toBeVisible()
+      expect(screen.getByRole('link', { name: /^Open Safe/ })).toBeVisible()
     })
 
     it('leaves the original transaction out when the call data is neither an approval nor an execution', async () => {
