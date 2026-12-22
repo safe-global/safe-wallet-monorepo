@@ -233,6 +233,15 @@ describe('useTotalBalances', () => {
       expect(result.current.portfolioError).toBeUndefined()
     })
 
+    it('reports no portfolio failure on a chain without the portfolio feature', () => {
+      const { result } = setupAndRender(
+        { ...portfolioParams, hasPortfolioFeature: false },
+        { portfolio: { error: { status: 500 } }, txService: { currentData: createMockTxServiceBalances() } },
+      )
+
+      expect(result.current.portfolioError).toBeUndefined()
+    })
+
     it('should use counterfactual balances on fallback for undeployed safe', () => {
       const mockEmptyPortfolio = createMockEmptyPortfolio()
       const mockCfBalances: Balances = { fiatTotal: '500', items: [] }

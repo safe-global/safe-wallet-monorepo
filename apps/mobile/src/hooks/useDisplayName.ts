@@ -8,6 +8,7 @@ export interface UseDisplayNameOptions {
    * The address value - can be a string or AddressInfo object
    */
   value: string | AddressInfo
+  chainId?: string
 }
 
 export interface UseDisplayNameResult {
@@ -35,7 +36,7 @@ export interface UseDisplayNameResult {
  * 2. CGW provided name (from AddressInfo)
  * 3. null (fallback to address display)
  */
-export const useDisplayName = ({ value }: UseDisplayNameOptions): UseDisplayNameResult => {
+export const useDisplayName = ({ value, chainId }: UseDisplayNameOptions): UseDisplayNameResult => {
   // Extract address string from value (handle both string and AddressInfo)
   const address = useMemo(() => {
     if (typeof value === 'string') {
@@ -45,7 +46,8 @@ export const useDisplayName = ({ value }: UseDisplayNameOptions): UseDisplayName
   }, [value])
 
   // Get contact from address book
-  const contact = useAppSelector(selectContactByAddress(address))
+  const entry = useAppSelector(selectContactByAddress(address))
+  const contact = chainId && entry?.chainIds.length && !entry.chainIds.includes(chainId) ? null : entry
 
   // Determine the display name with priority and source tracking
   const result = useMemo((): Omit<UseDisplayNameResult, 'address'> => {
