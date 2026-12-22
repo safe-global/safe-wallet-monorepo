@@ -1,5 +1,5 @@
 import type { EntitlementsResponse } from '@safe-global/store/gateway/AUTO_GENERATED/entitlements'
-import { getSeatsMeter, getSponsoredTxsMeter, isEntitled } from '../entitlements'
+import { getSeatsMeter, getSponsoredTxsMeter, isEntitled, isSponsoringWithheld } from '../entitlements'
 
 const response = (entitlements: EntitlementsResponse['entitlements']): EntitlementsResponse => ({
   plan: { id: 'plan', name: 'Business', cycleEndsAt: '2026-12-06T00:00:00Z', status: 'active' },
@@ -61,5 +61,29 @@ describe('isEntitled', () => {
   it('does not grant a feature the response does not carry', () => {
     expect(isEntitled(binary(true), 'policies')).toBe(false)
     expect(isEntitled(undefined, 'policies')).toBe(false)
+  })
+})
+
+describe('isSponsoringWithheld', () => {
+  it.each([
+    ['a zero quota', { used: 0, quota: 0 }],
+    ['a quota', { used: 0, quota: 50 }],
+    ['no cap', { used: 0, quota: null }],
+    ['no meter', null],
+  ])('does not withhold sponsoring from a plan that is not on a trial and has %s', (_, meter) => {
+    expect(isSponsoringWithheld(false, meter)).toBe(false)
+  })
+
+  it('withholds sponsoring from a trial with a zero quota', () => {
+    expect(isSponsoringWithheld(true, { used: 0, quota: 0 })).toBe(true)
+  })
+
+  it.each([
+    ['an unused quota', { used: 0, quota: 50 }],
+    ['a fully used quota', { used: 50, quota: 50 }],
+    ['no cap', { used: 3, quota: null }],
+    ['no meter', null],
+  ])('does not withhold sponsoring from a trial with %s', (_, meter) => {
+    expect(isSponsoringWithheld(true, meter)).toBe(false)
   })
 })

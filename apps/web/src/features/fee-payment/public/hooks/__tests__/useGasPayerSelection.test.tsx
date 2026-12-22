@@ -421,7 +421,7 @@ describe('useGasPayerSelection', () => {
     it('says a trial sponsors nothing until it is paid, and lets the user pick who pays', () => {
       mockUseSafeSponsoredTxs.mockReturnValue({
         isPro: true,
-        isTrialing: true,
+        isSponsoringWithheld: true,
         left: 0,
         meter: { quota: 0, resetsAt: null },
       })

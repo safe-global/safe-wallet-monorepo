@@ -39,7 +39,7 @@ export type GasPaymentInputs = {
   daily: RelaysRemaining | undefined
   pro: Pick<
     SafeSponsoredTxs,
-    'isEnabled' | 'isPro' | 'isTrialing' | 'isLoading' | 'isError' | 'left' | 'meter' | 'spaceId'
+    'isEnabled' | 'isPro' | 'isSponsoringWithheld' | 'isLoading' | 'isError' | 'left' | 'meter' | 'spaceId'
   >
   excluded: ReadonlySet<SponsoredOption>
 }
@@ -88,7 +88,7 @@ export const selectSponsoredOffer = (
 
   const { pro, chainOptions, daily } = inputs
   // A Safe on a plan spends only its plan, even once the plan is spent or refused; a trial's plan sponsors nothing yet.
-  const isPlanSponsored = chainOptions.includes('SUBSCRIPTION') && pro.isPro && !pro.isTrialing
+  const isPlanSponsored = chainOptions.includes('SUBSCRIPTION') && pro.isPro && !pro.isSponsoringWithheld
   const offer = isPlanSponsored ? getSubscriptionOffer(inputs) : (getCampaignOffer(inputs) ?? getDailyOffer(inputs))
   const showsProUpsell =
     !offer &&

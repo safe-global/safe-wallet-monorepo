@@ -48,7 +48,7 @@ describe('useSafeSponsoredTxs', () => {
     expect(result.current).toEqual({
       isEnabled: true,
       isPro: true,
-      isTrialing: false,
+      isSponsoringWithheld: false,
       meter,
       left: 30,
       spaceId: 'space-1',
@@ -120,7 +120,7 @@ describe('useSafeSponsoredTxs', () => {
 
     expect(renderHook(() => useSafeSponsoredTxs()).result.current).toMatchObject({
       isPro: true,
-      isTrialing: true,
+      isSponsoringWithheld: true,
       left: 0,
       canSponsor: false,
     })
@@ -153,7 +153,7 @@ describe('useSafeSponsoredTxs', () => {
     expect(result.current).toEqual({
       isEnabled: false,
       isPro: false,
-      isTrialing: false,
+      isSponsoringWithheld: false,
       meter: null,
       left: null,
       spaceId: null,

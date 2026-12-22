@@ -20,3 +20,7 @@ export const getSponsoredTxsMeter = (data: EntitlementsResponse | undefined): Sp
 /** The plan grants `feature`; a key the response does not carry counts as not granted. */
 export const isEntitled = (data: EntitlementsResponse | undefined, feature: string): boolean =>
   data?.entitlements.some((entitlement) => entitlement.feature === feature && entitlement.enabled) ?? false
+
+/** A trial whose plan grants no sponsored transactions until it is paid; a trial that keeps its quota is sponsored. */
+export const isSponsoringWithheld = (isTrialing: boolean, meter: SeatsMeter | null): boolean =>
+  isTrialing && meter?.quota === 0

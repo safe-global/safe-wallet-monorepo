@@ -8,7 +8,7 @@ const meter = { used: 10, quota: 50, resetsAt: '2026-11-01T00:00:00.000Z' }
 const withoutPlan = {
   isEnabled: true,
   isPro: false,
-  isTrialing: false,
+  isSponsoringWithheld: false,
   isLoading: false,
   isError: false,
   left: null,
@@ -18,7 +18,7 @@ const withoutPlan = {
 const withPlan = {
   isEnabled: true,
   isPro: true,
-  isTrialing: false,
+  isSponsoringWithheld: false,
   isLoading: false,
   isError: false,
   left: 40,
@@ -94,12 +94,12 @@ describe('selectSponsoredOffer', () => {
     ],
     [
       'the campaign to a Safe on a trial, whose plan sponsors nothing yet',
-      { pro: { ...withPlan, isTrialing: true, left: 0 } },
+      { pro: { ...withPlan, isSponsoringWithheld: true, left: 0 } },
       campaignOffer,
     ],
     [
       'the daily limit to a Safe on a trial once the campaign is excluded',
-      { pro: { ...withPlan, isTrialing: true, left: 0 }, excluded: new Set(['NO_FEE_CAMPAIGN']) },
+      { pro: { ...withPlan, isSponsoringWithheld: true, left: 0 }, excluded: new Set(['NO_FEE_CAMPAIGN']) },
       { ...dailyOffer, isPro: true },
     ],
     [

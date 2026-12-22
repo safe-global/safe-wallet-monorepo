@@ -14,7 +14,7 @@ export type SafeSponsoredTxs = {
   isEnabled: boolean
   /** The current Safe sits in a Workspace with a live plan, so its sponsored transactions come from that plan. */
   isPro: boolean
-  isTrialing: boolean
+  isSponsoringWithheld: boolean
   meter: SponsoredTxsMeter | null
   /** Sponsored transactions left in the cycle; null when the plan sets no cap or the Safe is not on a plan. */
   left: number | null
@@ -53,7 +53,7 @@ export const useSafeSponsoredTxs = (): SafeSponsoredTxs => {
   return {
     isEnabled,
     isPro,
-    isTrialing: isPro && isTrialing,
+    isSponsoringWithheld: isPro && isTrialing,
     meter: isPro ? sponsoredTxs : null,
     left,
     spaceId: isPro ? spaceId : null,
