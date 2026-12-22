@@ -810,7 +810,7 @@
       "key": "SPACE_ASSETS",
       "description": "Token balances and positions across all Safes in a Workspace.",
       "scope": "GLOBAL",
-      "enabled": false,
+      "enabled": true,
       "defaultChains": []
     },
     {

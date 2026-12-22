@@ -18,7 +18,7 @@ const BASE = { chainId: '8453', chainName: 'Base', chainLogoUri: null, shortName
 const ETH_HOLDERS: AssetHolder[] = [
   {
     address: TREASURY,
-    name: 'Treasury',
+    name: 'Treasury of the Workspace that pays every contributor and vendor',
     href: '#treasury',
     chains: [ETHEREUM, BASE],
     balance: '3 ETH',

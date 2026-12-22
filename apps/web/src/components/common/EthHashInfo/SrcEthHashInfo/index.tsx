@@ -24,6 +24,7 @@ export type EthHashInfoProps = {
   prefix?: string
   showPrefix?: boolean
   shortAddress?: boolean
+  wrapAddress?: boolean
   copyAddress?: boolean
   customAvatar?: string | null
   hasExplorer?: boolean
@@ -50,6 +51,7 @@ const SrcEthHashInfo = ({
   prefix = '',
   showPrefix = true,
   shortAddress = true,
+  wrapAddress = false,
   copyAddress = true,
   showAvatar = true,
   onlyName = false,
@@ -94,7 +96,9 @@ const SrcEthHashInfo = ({
   const addressElement = (
     <>
       {showPrefix && shouldPrefix && prefix && <b>{prefix}:</b>}
-      <span>{shortAddress || isMobile ? shortenAddress(address) : highlightedAddress}</span>
+      <span className={wrapAddress ? 'whitespace-normal break-all' : undefined}>
+        {shortAddress || (isMobile && !wrapAddress) ? shortenAddress(address) : highlightedAddress}
+      </span>
     </>
   )
 

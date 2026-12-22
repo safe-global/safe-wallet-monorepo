@@ -3,7 +3,7 @@ import { isAllowlistRemoval, isSetGuardAccess } from '../guardExit'
 
 const SAFE = '0x5afe5afE5afE5afE5afE5aFe5afe5Afe5afE5AFe'
 const OTHER_SAFE = '0x1111111111111111111111111111111111111111'
-const ALLOW_POLICY = '0x92e94Af03982C2486dffa8DcBc5d069D33996eF2'
+const ALLOW_POLICY = '0xcDa5e8740EaBe7E3717E80dff69c96B4fFA2E2b4'
 
 describe('isSetGuardAccess', () => {
   it("should match, when the access is the Safe's setGuard in any casing", () => {
