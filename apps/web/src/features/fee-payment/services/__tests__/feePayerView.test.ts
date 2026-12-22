@@ -125,11 +125,11 @@ describe('buildFooter', () => {
     expect(buildFooter({ ...base, chainSponsorsPlans: false })).toEqual({ kind: 'none' })
   })
 
-  it('says a trial that withholds sponsoring sponsors nothing until it is paid', () => {
+  it('shows the trial notice when the trial withholds sponsoring', () => {
     expect(buildFooter({ ...base, planState: 'PRO_SPONSORING_WITHHELD' })).toEqual({ kind: 'trial' })
   })
 
-  it("shows the chain's free relays to a trial that withholds sponsoring but can use them", () => {
+  it("shows the chain's free relays to a trial that withholds plan sponsoring", () => {
     const offer: SponsoredOffer = {
       option: 'FREE_DAILY_LIMIT',
       disabledReason: null,

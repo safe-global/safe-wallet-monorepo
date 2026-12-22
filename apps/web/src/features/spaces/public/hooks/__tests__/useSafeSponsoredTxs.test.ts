@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { renderHook } from '@/tests/test-utils'
 import { useSafeSponsoredTxs } from '../useSafeSponsoredTxs'
 
 const mockUseIsSafeProEnabled = jest.fn()
@@ -8,9 +8,12 @@ const mockUseSpaceSafesGetV1Query = jest.fn()
 const mockUseSpacePlan = jest.fn()
 jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
 jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: () => mockUseSafeInfo() }))
-jest.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn() }))
-jest.mock('@/store/authSlice', () => ({ isAuthenticated: jest.fn() }))
+jest.mock('@/store/authSlice', () => ({
+  ...jest.requireActual('@/store/authSlice'),
+  isAuthenticated: () => mockIsSignedIn(),
+}))
 jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
   useSpaceSafesGetV1Query: (...args: unknown[]) => mockUseSpaceSafesGetV1Query(...args),
 }))
 jest.mock('../../../hooks/useSpacePlan', () => ({

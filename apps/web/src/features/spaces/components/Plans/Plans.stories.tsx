@@ -51,8 +51,7 @@ type Story = StoryObj<typeof meta>
 export const BusinessTrial: Story = { args: { sponsoredTxs: { used: 0, quota: 0 } } }
 
 /** Free access that keeps the plan's sponsored transactions: the status card counts them. */
-export const TrialWithSponsoredTransactions: Story = {
-  name: 'Trial with sponsored transactions',
+export const SponsoringTrial: Story = {
   args: { sponsoredTxs: { used: 4, quota: 50 } },
 }
 

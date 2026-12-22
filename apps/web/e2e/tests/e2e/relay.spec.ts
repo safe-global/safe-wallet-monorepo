@@ -13,8 +13,7 @@ import { seedBusinessWorkspace } from '../../src/seed/workspace'
 const AMOUNT = '0.001'
 // FEATURE_SPONSORED_TRANSACTIONS of the Business plan in the billing mock (environment/infra/mocks/billing-api.ts)
 const BUSINESS_PLAN_RELAYS = 50
-// A trial gets no sponsored transactions until it is paid, unless its subscription is flagged for paid features
-const SUBSCRIPTIONS_WITH_SPONSORED_TXS = [
+const SPONSORING_SUBSCRIPTIONS = [
   { plan: 'a paid Business plan', subscription: { status: 'active' } },
   {
     plan: 'a Business trial with paid features',
@@ -56,7 +55,7 @@ test.describe('Execute with the relay', { tag: '@e2e' }, () => {
     expect(await balanceOf(journey.env, owner)).toBe(0n)
   })
 
-  for (const { plan, subscription } of SUBSCRIPTIONS_WITH_SPONSORED_TXS) {
+  for (const { plan, subscription } of SPONSORING_SUBSCRIPTIONS) {
     test(`should spend one of the plan's sponsored transactions when a Safe in a Workspace on ${plan} relays`, async ({
       safePage,
       safeApiClient,
