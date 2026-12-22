@@ -5,11 +5,10 @@ import {
 } from '@/tests/builders/transactionDetails'
 import { WARNING_LABELS } from '../../utils'
 import { getSecurityIssues, isSecurityOpen } from './issues'
-import { addressInfo, customTxInfo, randomAddress, settingsChangeTxInfo } from './test-helpers'
+import { addressInfo, customTxInfo, migrateTxInfo, randomAddress, settingsChangeTxInfo } from './test-helpers'
 
 describe('getSecurityIssues', () => {
-  it('warns about delegate calls inside a batch, naming the actions', () => {
-    const delegate = { operation: 1 as const, value: '0', to: randomAddress(), data: '0x12345678' }
+  const batchDetails = (calls: Array<{ operation: 0 | 1; to: string }>) => {
     const txData = transactionDataBuilder()
       .with({
         operation: 1,
@@ -21,21 +20,40 @@ describe('getSecurityIssues', () => {
               name: 'transactions',
               type: 'bytes',
               value: '0x',
-              valueDecoded: [delegate, { ...delegate, operation: 0 as const }, delegate],
+              valueDecoded: calls.map((call) => ({ ...call, value: '0', data: '0x12345678' })),
             },
           ],
         },
       })
       .build()
-    const details = transactionDetailsBuilder()
+    return transactionDetailsBuilder()
       .with({ txData, detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ trusted: true }).build() })
       .build()
+  }
+
+  it('warns about delegate calls inside a batch, naming the actions', () => {
+    const delegate = { operation: 1 as const, to: randomAddress() }
+    const details = batchDetails([delegate, { ...delegate, operation: 0 }, delegate])
 
     expect(issues({ details })).toContainEqual(
       expect.objectContaining({
         id: 'batch-delegate',
         title: 'Unexpected delegate call',
         description: 'Actions 1, 3 call a smart contract that will be able to modify your Safe account.',
+      }),
+    )
+  })
+
+  it('trusts a delegate call to the L2 migration contract inside a batch', () => {
+    const details = batchDetails([
+      { operation: 1, to: migrateTxInfo().to.value },
+      { operation: 1, to: randomAddress() },
+    ])
+
+    expect(issues({ details })).toContainEqual(
+      expect.objectContaining({
+        id: 'batch-delegate',
+        description: 'Action 2 calls a smart contract that will be able to modify your Safe account.',
       }),
     )
   })

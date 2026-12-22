@@ -337,12 +337,16 @@ describe('QueueTxDrawerContent', () => {
     expect(screen.getByText('All actions')).toBeVisible()
   })
 
-  it("leads the original transaction with its action, and a swap's heading keeps only Open", () => {
+  it('leads the original transaction with its action', () => {
     renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested.swap } })
 
     expect(screen.getByText('Swap WETH for USDC')).toBeVisible()
     expect(screen.getByText('1 WETH')).toBeVisible()
-    // The Open link and the Status row, no status beside the link
+  })
+
+  it("shows a swap's Open status once as a row, not again beside the Open link", () => {
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested.swap } })
+
     expect(screen.getAllByText('Open')).toHaveLength(2)
   })
 

@@ -13,6 +13,7 @@ import {
   drawerSource,
   execTransactionTxInfo,
   lifiSwapTxInfo,
+  migrateTxDetails,
   migrateTxInfo,
   NATIVE,
   queuedTx,
@@ -482,8 +483,15 @@ describe('getTypeRows', () => {
     expect(rows(queuedTx(txInfo))).toEqual([])
   })
 
-  it('says what a migration does', () => {
-    expect(rows(queuedTx(migrateTxInfo()))).toEqual([expect.objectContaining({ label: 'Effect' })])
+  it('says what a migration does once the details show a migrateToL2 delegate call', () => {
+    expect(rows(queuedTx(migrateTxInfo()), { details: migrateTxDetails() })).toEqual([
+      expect.objectContaining({ label: 'Effect' }),
+    ])
+  })
+
+  it('makes no claim about a call to the migration contract that is not a migrateToL2 delegate call', () => {
+    expect(rows(queuedTx(migrateTxInfo()), { details: migrateTxDetails(0) })).toEqual([])
+    expect(rows(queuedTx(migrateTxInfo()))).toEqual([])
   })
 })
 

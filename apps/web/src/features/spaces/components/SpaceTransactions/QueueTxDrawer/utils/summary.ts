@@ -19,6 +19,7 @@ import {
   isIncomingTransfer,
   isLifiSwapTxInfo,
   isMigrateToL2TxInfo,
+  isSafeMigrationTxData,
   isMultiSendTxInfo,
   isMultisigExecutionInfo,
   isNestedConfirmationTxInfo,
@@ -300,7 +301,7 @@ const getCustomRows = (source: DrawerTxSource): QueueTxRow[] => {
     return getCancellationRows(getNonce(tx))
   }
   if (isMigrateToL2TxInfo(tx.txInfo)) {
-    return [MIGRATION_EFFECT]
+    return isSafeMigrationTxData(source.details?.txData) ? [MIGRATION_EFFECT] : []
   }
   // The title says which call, and To names the parent Safe
   if (isNestedConfirmationTxInfo(tx.txInfo) && !isExecTxInfo(tx.txInfo)) {

@@ -87,7 +87,6 @@ const toTransaction = (details: TransactionDetails): Transaction => {
   }
 }
 
-/** The raw call data of a call the gateway couldn't decode */
 const getDataRows = (details: TransactionDetails): QueueTxRow[] => {
   const hex = details.txData?.hexData
   if (!isCustomTxInfo(details.txInfo) || details.txData?.dataDecoded || !hex || hex === '0x') {
@@ -110,7 +109,6 @@ const withRows = (
 export const getReadyDetails = (child: NestedChild): TransactionDetails | undefined =>
   child.state === 'ready' ? child.details : undefined
 
-/** The child's findings for the parent's Security section, named as the original transaction's */
 export const getNestedSecurityIssues = (args: {
   details?: TransactionDetails
   chainId: string

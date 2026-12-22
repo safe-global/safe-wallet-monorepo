@@ -10,6 +10,7 @@ import {
   addressInfo,
   cancellationTxInfo,
   customTxInfo,
+  migrateTxDetails,
   migrateTxInfo,
   NATIVE,
   ONE_ETH,
@@ -76,7 +77,10 @@ describe('getNestedTx', () => {
   })
 
   it('shows what a migration does and the call it makes', () => {
-    const details = childDetails({ txInfo: { ...migrateTxInfo(), methodName: 'migrateToL2' } })
+    const details = childDetails({
+      txInfo: { ...migrateTxInfo(), methodName: 'migrateToL2' },
+      txData: migrateTxDetails().txData,
+    })
 
     expect(sectionLabels(details)).toEqual(expect.arrayContaining(['Action', 'To', 'Effect', 'Method']))
   })
@@ -100,6 +104,19 @@ describe('getNestedSecurityIssues', () => {
     expect(getNestedSecurityIssues({ details, chainId: '1', chains: [] })).toEqual([
       expect.objectContaining({ id: 'nested-policy', title: 'Confirmation policy change in the original transaction' }),
     ])
+  })
+
+  it('flags an original transaction that sets an untrusted fallback handler', () => {
+    const details = childDetails({ txInfo: customTxInfo() })
+
+    expect(
+      getNestedSecurityIssues({ details, chainId: '1', chains: [], untrustedFallbackHandler: true }),
+    ).toContainEqual(
+      expect.objectContaining({
+        id: expect.stringMatching(/^nested-/),
+        title: expect.stringMatching(/in the original transaction$/),
+      }),
+    )
   })
 
   it('leaves out "untrusted", which the Safe level does not flag for an original transaction', () => {
