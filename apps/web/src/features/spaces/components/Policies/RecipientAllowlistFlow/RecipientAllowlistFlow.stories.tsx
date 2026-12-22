@@ -57,6 +57,7 @@ import RemoveGuardFlow from '../RemoveGuardFlow'
 import RecipientAllowlistFlow from '.'
 import EditRecipientAllowlistFlow from './EditFlow'
 import AllowlistTransactionCalls from './ReviewStep/AllowlistTransactionCalls'
+import { toPolicyReview } from './ReviewStep/policyReview'
 
 /** The policy guard is only deployed on Sepolia. */
 const CHAIN_ID = '11155111'
@@ -634,6 +635,10 @@ const guardInstalledHandlers = [
 /** USDC to the payroll and the contractor. */
 const allowlistRules = [{ tokenAddress: SEPOLIA_USDC, recipients: [PAYROLL, CONTRACTOR].map(checksumAddress) }]
 const allowlistConfigurations = buildAllowlistConfigurations(CHAIN_ID, allowlistRules)
+/** One row per token's transfers and one per other configuration; a setup removes nothing. */
+const allowlistReview = toPolicyReview(CHAIN_ID, EF_SAFE, allowlistConfigurations)
+const allowlistRowCount =
+  allowlistReview.transfers.length + allowlistReview.signerActions.length + allowlistReview.otherConfigurations.length
 
 const expectSetupActions = async (canvasElement: HTMLElement) => {
   await expect(await within(canvasElement).findByTestId('allowlist-setup-actions', {}, LOAD)).toBeVisible()
@@ -866,7 +871,7 @@ export const ConfirmFromQueueReview: Story = {
   play: async ({ canvasElement }) => {
     await expectSetupActions(canvasElement)
     await userEvent.click(within(canvasElement).getByTestId('expande-all-btn'))
-    await expect((await within(canvasElement).findAllByTestId('allowlist-rule')).length).toBeGreaterThan(0)
+    await expect(await within(canvasElement).findAllByTestId('allowlist-rule')).toHaveLength(allowlistRowCount)
   },
 }
 
@@ -915,6 +920,6 @@ export const TransactionCallsFirstSetup: Story = {
   play: async ({ canvasElement }) => {
     await expectSetupActions(canvasElement)
     await userEvent.click(within(canvasElement).getByTestId('expande-all-btn'))
-    await expect((await within(canvasElement).findAllByTestId('allowlist-rule')).length).toBeGreaterThan(0)
+    await expect(await within(canvasElement).findAllByTestId('allowlist-rule')).toHaveLength(allowlistRowCount)
   },
 }

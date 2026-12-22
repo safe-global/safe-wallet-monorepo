@@ -42,7 +42,12 @@ const REQUEST_CALLS = [/requestConfiguration/]
 const APPLY_CALLS = [/applyConfiguration/]
 const REMOVE_GUARD_CALLS = [/setGuard/, /setModuleGuard/, /setFallbackHandler/]
 // A removal takes the token off, then allows setGuard, setModuleGuard and setFallbackHandler
-const REMOVAL_RULES = [/Removed/, /Always allowed/, /Always allowed/, /Always allowed/]
+const REMOVAL_RULES = [
+  /Removed/,
+  /Always allowed.*0xe19a9dd9/,
+  /Always allowed.*0xe068df37/,
+  /Always allowed.*0xf08a0323/,
+]
 
 test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
   test('should enforce the allowlist on the Safe when an owner sets it up', async ({ safePage, journey }) => {

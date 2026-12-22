@@ -1,16 +1,12 @@
 import { useContext, type ReactElement } from 'react'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import type { ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
-import { useIsPolicySetupTransaction } from '@/features/policy-guard/public/hooks/usePolicyGuardTransaction'
+import { useIsPolicySetupTransaction } from '@/features/policy-guard/public/hooks/useIsPolicySetupTransaction'
 import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
 import RequestedConfigurations from '@/features/spaces/public/components/RequestedConfigurations'
 import ConfirmProposedTx from './ConfirmProposedTx'
 
-/**
- * The queue's review: the proposed transaction, then the configurations of a transaction that only sets a policy up, in place of
- * the batch's actions. Any other transaction gets the configurations it requests from a guard, or the warning when they can't
- * be shown.
- */
+/** A policy setup shows its configurations instead of the batch's actions; other transactions show what they request. */
 const ConfirmQueuedTx = ({ children, withMultisend, ...props }: ReviewTransactionProps): ReactElement => {
   const transaction = useContext(SafeTxContext).safeTx?.data
   const isPolicySetupTx = useIsPolicySetupTransaction(transaction)

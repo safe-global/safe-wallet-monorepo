@@ -1,12 +1,9 @@
-import { Interface } from 'ethers'
-import { encodeMultiSendData } from '@safe-global/protocol-kit'
-import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
-import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
+import { multiSendBatchOf } from '@/tests/builders/multiSend'
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { getPolicyGuardAddress } from '../../services/policyEngineDeployments'
 import { createFirstSetupTxs, createRequestConfigurationTx } from '../../services/policyGuardEncoders'
-import { useIsPolicySetupTransaction } from '../usePolicyGuardTransaction'
+import { useIsPolicySetupTransaction } from '../useIsPolicySetupTransaction'
 
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useChains')
@@ -16,23 +13,12 @@ const CHAIN_ID = '11155111'
 const ROOT = `0x${'ab'.repeat(32)}`
 const SAFE = fakerChecksummedAddress()
 const GUARD = getPolicyGuardAddress(CHAIN_ID) ?? ''
-const MULTI_SEND_CALL_ONLY =
-  getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ''
 
 const onSafeWithAllowlist = (isAllowlistEnabled: boolean): void => {
   mockChainId(CHAIN_ID)
   mockSafeInfo({ address: { value: SAFE }, chainId: CHAIN_ID })
   mockHasFeature(isAllowlistEnabled)
 }
-
-const batchOf = (calls: MetaTransactionData[]): MetaTransactionData => ({
-  to: MULTI_SEND_CALL_ONLY,
-  value: '0',
-  data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
-    encodeMultiSendData(calls.map((call) => ({ ...call, operation: OperationType.Call }))),
-  ]),
-  operation: OperationType.DelegateCall,
-})
 
 const firstSetup = createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations: [] })
 
@@ -48,7 +34,7 @@ describe('useIsPolicySetupTransaction', () => {
   it('returns true for the batch that configures the guard and sets it on the Safe', () => {
     onSafeWithAllowlist(true)
 
-    const { result } = renderHook(() => useIsPolicySetupTransaction(batchOf(firstSetup)))
+    const { result } = renderHook(() => useIsPolicySetupTransaction(multiSendBatchOf(CHAIN_ID, firstSetup)))
 
     expect(result.current).toBe(true)
   })
@@ -57,7 +43,9 @@ describe('useIsPolicySetupTransaction', () => {
     onSafeWithAllowlist(true)
     const transfer = { to: fakerChecksummedAddress(), value: '0', data: '0xa9059cbb' }
 
-    const { result } = renderHook(() => useIsPolicySetupTransaction(batchOf([...firstSetup, transfer])))
+    const { result } = renderHook(() =>
+      useIsPolicySetupTransaction(multiSendBatchOf(CHAIN_ID, [...firstSetup, transfer])),
+    )
 
     expect(result.current).toBe(false)
   })

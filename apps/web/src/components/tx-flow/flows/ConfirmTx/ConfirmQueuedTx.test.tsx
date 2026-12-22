@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
-import { Interface } from 'ethers'
-import { encodeMultiSendData } from '@safe-global/protocol-kit'
-import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
+import { multiSendBatchOf } from '@/tests/builders/multiSend'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
@@ -33,18 +31,6 @@ jest.mock('./ConfirmProposedTx', () => ({
 const CHAIN_ID = '11155111'
 const ROOT = `0x${'cd'.repeat(32)}`
 
-const MULTI_SEND_CALL_ONLY =
-  getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ''
-
-const batchOf = (calls: MetaTransactionData[]): MetaTransactionData => ({
-  to: MULTI_SEND_CALL_ONLY,
-  value: '0',
-  data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
-    encodeMultiSendData(calls.map((call) => ({ ...call, operation: OperationType.Call }))),
-  ]),
-  operation: OperationType.DelegateCall,
-})
-
 const renderReviewOf = ({ to, data, operation = OperationType.Call }: MetaTransactionData) => {
   const safeTx = safeTxBuilder()
     .with({ data: safeTxDataBuilder().with({ to, value: '0', data, operation }).build() })
@@ -74,7 +60,9 @@ describe('ConfirmQueuedTx', () => {
   it('leaves the review of a batch that calls a known guard and another contract as it is', () => {
     const transfer = { to: fakerChecksummedAddress(), value: '0', data: '0xa9059cbb' }
 
-    renderReviewOf(batchOf([createInvalidateRootTx(getPolicyGuardAddress(CHAIN_ID) ?? '', ROOT), transfer]))
+    renderReviewOf(
+      multiSendBatchOf(CHAIN_ID, [createInvalidateRootTx(getPolicyGuardAddress(CHAIN_ID) ?? '', ROOT), transfer]),
+    )
 
     expect(screen.queryByTestId('allowlist-setup-actions')).not.toBeInTheDocument()
     expect(screen.getByTestId('proposed-tx')).toHaveAttribute('data-with-multisend', 'undefined')
@@ -83,7 +71,9 @@ describe('ConfirmQueuedTx', () => {
   it('warns above the actions of a batch that also does something else when the rules it requests cannot be shown', async () => {
     const transfer = { to: fakerChecksummedAddress(), value: '0', data: '0xa9059cbb' }
 
-    renderReviewOf(batchOf([createRequestConfigurationTx(getPolicyGuardAddress(CHAIN_ID) ?? '', ROOT), transfer]))
+    renderReviewOf(
+      multiSendBatchOf(CHAIN_ID, [createRequestConfigurationTx(getPolicyGuardAddress(CHAIN_ID) ?? '', ROOT), transfer]),
+    )
 
     expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
     expect(screen.getByTestId('proposed-tx')).toHaveAttribute('data-with-multisend', 'undefined')

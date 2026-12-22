@@ -1,10 +1,8 @@
 import type { ReactElement } from 'react'
+import { multiSendBatchOf } from '@/tests/builders/multiSend'
 import { faker } from '@faker-js/faker'
 import { delay, http, HttpResponse } from 'msw'
-import { encodeMultiSendData } from '@safe-global/protocol-kit'
-import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
-import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
-import { Interface } from 'ethers'
+import { type MetaTransactionData } from '@safe-global/types-kit'
 import { GATEWAY_URL } from '@/config/gateway'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { encodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
@@ -36,8 +34,6 @@ const SPACE_ID = faker.string.uuid()
 const CHAIN_ID = '11155111'
 const SAFE = fakerChecksummedAddress()
 const GUARD = getPolicyGuardAddress(CHAIN_ID) ?? ''
-const MULTI_SEND =
-  getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ''
 const SIGNED_IN = Date.now() + 60_000
 
 const ruleFor = (recipient: string): PolicyConfiguration => ({
@@ -50,15 +46,6 @@ const ruleFor = (recipient: string): PolicyConfiguration => ({
 
 const STORED = [ruleFor(fakerChecksummedAddress()), ruleFor(fakerChecksummedAddress())]
 const STORED_ROOT = getConfigurationRoot(STORED)
-
-const batchOf = (calls: MetaTransactionData[]): MetaTransactionData => ({
-  to: MULTI_SEND,
-  value: '0',
-  data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
-    encodeMultiSendData(calls.map((call) => ({ ...call, operation: OperationType.Call }))),
-  ]),
-  operation: OperationType.DelegateCall,
-})
 
 const requestOf = (root: string): MetaTransactionData => createRequestConfigurationTx(GUARD, root)
 
@@ -117,7 +104,7 @@ describe('PolicyGuardRules', () => {
   it('lists the stored rules under the request when the batch first withdraws the root it requests', async () => {
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
 
-    renderRules(batchOf(createRequestConfigurationTxs(GUARD, [STORED_ROOT], [STORED_ROOT])))
+    renderRules(multiSendBatchOf(CHAIN_ID, createRequestConfigurationTxs(GUARD, [STORED_ROOT], [STORED_ROOT])))
     const [, request] = await screen.findAllByTestId('action-item')
     fireEvent.click(request)
 
@@ -199,7 +186,7 @@ describe('PolicyGuardRules', () => {
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
     respondForRoot(otherRoot, 200, { root: otherRoot, configurations: other })
 
-    renderRules(batchOf(createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
+    renderRules(multiSendBatchOf(CHAIN_ID, createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
     const actions = await screen.findAllByTestId('action-item')
     actions.forEach((action) => fireEvent.click(action))
 
@@ -212,7 +199,7 @@ describe('PolicyGuardRules', () => {
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
     respondForRoot(otherRoot, 404, { message: 'Not found' })
 
-    renderRules(batchOf(createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
+    renderRules(multiSendBatchOf(CHAIN_ID, createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
     const actions = await screen.findAllByTestId('action-item')
     actions.forEach((action) => fireEvent.click(action))
 
@@ -234,7 +221,7 @@ describe('PolicyGuardRules', () => {
   it('lists the rules from the calldata, without a warning, when the transaction is a first setup', () => {
     const setup = createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations: STORED })
 
-    renderRules(batchOf(setup))
+    renderRules(multiSendBatchOf(CHAIN_ID, setup))
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
     expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(STORED.length)
@@ -252,7 +239,7 @@ describe('PolicyGuardRules', () => {
 
 describe('RequestedConfigurations', () => {
   const transfer: MetaTransactionData = { to: fakerChecksummedAddress(), value: '0', data: '0x' }
-  const mixedBatch = batchOf([requestOf(STORED_ROOT), transfer])
+  const mixedBatch = multiSendBatchOf(CHAIN_ID, [requestOf(STORED_ROOT), transfer])
   const renderRequested = (transaction: MetaTransactionData, options: RenderOptions = {}) =>
     renderRules(transaction, { ...options, Component: RequestedConfigurations })
 
@@ -293,7 +280,7 @@ describe('RequestedConfigurations', () => {
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
     respondForRoot(missingRoot, 404, { message: 'Not found' })
 
-    renderRequested(batchOf([requestOf(STORED_ROOT), requestOf(missingRoot), transfer]))
+    renderRequested(multiSendBatchOf(CHAIN_ID, [requestOf(STORED_ROOT), requestOf(missingRoot), transfer]))
 
     expect(await screen.findByTestId('policy-configurations-review')).toBeInTheDocument()
     expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
@@ -310,7 +297,7 @@ describe('RequestedConfigurations', () => {
   it('renders nothing, and asks CGW nothing, for a batch without a request', () => {
     const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
 
-    const { container } = renderRequested(batchOf([transfer, transfer]))
+    const { container } = renderRequested(multiSendBatchOf(CHAIN_ID, [transfer, transfer]))
 
     expect(container).toBeEmptyDOMElement()
     expect(requests.count).toBe(0)

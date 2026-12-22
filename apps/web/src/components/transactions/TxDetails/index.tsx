@@ -49,7 +49,7 @@ import { useIsSafenetChecksEnabled } from '@/features/safenet-checks/public/hook
 import TxNote from '@/features/tx-notes/public/components/TxNote'
 import SafenetDetailsCard from '@/features/safenet-checks/public/components/SafenetDetailsCard'
 import HnSecuritySection from '@/features/hypernative/public/components/HnSecuritySection'
-import { useIsPolicySetupTransaction } from '@/features/policy-guard/public/hooks/usePolicyGuardTransaction'
+import { useIsPolicySetupTransaction } from '@/features/policy-guard/public/hooks/useIsPolicySetupTransaction'
 import { toMetaTransactionData } from '@/features/policy-guard/public/services/transactionCalls'
 import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
 import RequestedConfigurations from '@/features/spaces/public/components/RequestedConfigurations'

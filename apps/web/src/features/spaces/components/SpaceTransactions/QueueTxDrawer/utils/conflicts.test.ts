@@ -147,8 +147,8 @@ describe('getAlerts', () => {
     ])
   })
 
-  it('warns once about the configurations of a contract call or a batch that the drawer cannot show', () => {
-    const missing = [
+  describe('configurations the drawer cannot show', () => {
+    const MISSING = [
       {
         id: CONFIGURATION_UNAVAILABLE_TITLE,
         title: CONFIGURATION_UNAVAILABLE_TITLE,
@@ -164,28 +164,40 @@ describe('getAlerts', () => {
       policyConfigurations: { state },
     })
 
-    expect(
-      getAlerts({
-        warnings: [],
-        typeSection: { kind: TypeSectionKind.CONTRACT_CALL, rows: [], policyConfigurations: { state: 'unavailable' } },
-      }),
-    ).toEqual(missing)
-    expect(
-      getAlerts({
-        warnings: [],
-        typeSection: {
-          kind: TypeSectionKind.BATCH,
-          summary: '3 actions',
-          rows: [],
-          actions: { state: 'ready', items: [action('unavailable'), action('loading'), action('unavailable')] },
-        },
-      }),
-    ).toEqual(missing)
-    expect(
-      getAlerts({
-        warnings: [],
-        typeSection: { kind: TypeSectionKind.CONTRACT_CALL, rows: [], policyConfigurations: { state: 'loading' } },
-      }),
-    ).toEqual([])
+    it('warns about the configurations of a contract call', () => {
+      expect(
+        getAlerts({
+          warnings: [],
+          typeSection: {
+            kind: TypeSectionKind.CONTRACT_CALL,
+            rows: [],
+            policyConfigurations: { state: 'unavailable' },
+          },
+        }),
+      ).toEqual(MISSING)
+    })
+
+    it('warns once about a batch with several requests it cannot show', () => {
+      expect(
+        getAlerts({
+          warnings: [],
+          typeSection: {
+            kind: TypeSectionKind.BATCH,
+            summary: '3 actions',
+            rows: [],
+            actions: { state: 'ready', items: [action('unavailable'), action('loading'), action('unavailable')] },
+          },
+        }),
+      ).toEqual(MISSING)
+    })
+
+    it('does not warn while the configurations load', () => {
+      expect(
+        getAlerts({
+          warnings: [],
+          typeSection: { kind: TypeSectionKind.CONTRACT_CALL, rows: [], policyConfigurations: { state: 'loading' } },
+        }),
+      ).toEqual([])
+    })
   })
 })

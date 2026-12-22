@@ -95,17 +95,26 @@ describe('usePolicyConfigurations', () => {
     expect(configurationsOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'loading' })
   })
 
-  it('marks the configurations of a request unavailable when CGW has none or ones of another root', () => {
-    expect(configurationsOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'unavailable' })
-
-    mockStored.configurations = [{ ...CONFIGURATION, data: '0x01' }]
+  it('marks the configurations of a request unavailable when CGW has none', () => {
     expect(configurationsOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'unavailable' })
   })
 
-  it('gives no configurations to a call that sets none, to an unknown contract, or while the chain has the allowlist off', () => {
+  it('marks the configurations of a request unavailable when CGW has ones of another root', () => {
+    mockStored.configurations = [{ ...CONFIGURATION, data: '0x01' }]
+
+    expect(configurationsOf(createRequestConfigurationTx(GUARD, ROOT))).toEqual({ state: 'unavailable' })
+  })
+
+  it('gives no configurations to a call that sets none', () => {
     expect(configurationsOf(createInvalidateRootTx(GUARD, ROOT))).toBeUndefined()
-    expect(configurationsOf(createApplyConfigurationTx(fakerChecksummedAddress(), [CONFIGURATION]))).toBeUndefined()
-    expect(configurationsOf(createApplyConfigurationTx(GUARD, [CONFIGURATION]), false)).toBeUndefined()
     expect(mockLookup).toHaveBeenLastCalledWith({ chainId: CHAIN_ID, safeAddress: SAFE }, undefined)
+  })
+
+  it('gives no configurations to a call to an unknown contract', () => {
+    expect(configurationsOf(createApplyConfigurationTx(fakerChecksummedAddress(), [CONFIGURATION]))).toBeUndefined()
+  })
+
+  it('gives no configurations while the chain has the allowlist off', () => {
+    expect(configurationsOf(createApplyConfigurationTx(GUARD, [CONFIGURATION]), false)).toBeUndefined()
   })
 })

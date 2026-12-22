@@ -371,7 +371,7 @@ describe('AllowlistTransactionCalls', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     expect(document.body).not.toHaveTextContent(POLICY_GUARD_NAME)
-    expect(screen.queryByTestId('rule-allowed-recipients')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
   })
 
   it('should, when a delegate call goes to our guard, not name it the policy guard nor list rules', () => {
