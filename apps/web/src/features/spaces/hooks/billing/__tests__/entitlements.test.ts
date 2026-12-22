@@ -74,15 +74,17 @@ describe('isSponsoringWithheld', () => {
     expect(isSponsoringWithheld(false, meter)).toBe(false)
   })
 
-  it('withholds sponsoring from a trial with a zero quota', () => {
-    expect(isSponsoringWithheld(true, { used: 0, quota: 0 })).toBe(true)
+  it.each([
+    ['a zero quota', { used: 0, quota: 0 }],
+    ['no meter', null],
+  ])('withholds sponsoring from a trial with %s', (_, meter) => {
+    expect(isSponsoringWithheld(true, meter)).toBe(true)
   })
 
   it.each([
     ['an unused quota', { used: 0, quota: 50 }],
     ['a fully used quota', { used: 50, quota: 50 }],
     ['no cap', { used: 3, quota: null }],
-    ['no meter', null],
   ])('does not withhold sponsoring from a trial with %s', (_, meter) => {
     expect(isSponsoringWithheld(true, meter)).toBe(false)
   })

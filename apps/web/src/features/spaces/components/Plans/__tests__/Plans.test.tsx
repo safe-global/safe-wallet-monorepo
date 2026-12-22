@@ -385,12 +385,15 @@ describe('Plans', () => {
     expect(screen.getAllByTestId('meter-left')[0]).not.toHaveClass('text-destructive')
   })
 
-  it('says sponsored transactions start with the paid plan on a trial, without flagging the meter as spent', () => {
+  it.each([
+    ['grants none', { used: 0, quota: 0 }],
+    ['has no known meter', null],
+  ])('says sponsored transactions start with the paid plan on a trial that %s', (_, sponsoredTxs) => {
     render(
       <Plans
         plan={trialing(14)}
         safeAccounts={meters.safeAccounts}
-        sponsoredTxs={{ used: 0, quota: 0 }}
+        sponsoredTxs={sponsoredTxs}
         tiers={buildPlanTiers([])}
       />,
     )
