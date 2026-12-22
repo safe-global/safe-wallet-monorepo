@@ -235,9 +235,15 @@ export const AppsV1View = ({
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button variant="ghost" size="sm" onClick={addCustom} data-testid="add-custom-app">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={addCustom}
+            aria-label={COPY.addCustom}
+            data-testid="add-custom-app"
+          >
             <Plus />
-            {COPY.addCustom}
+            {COPY.customApp}
           </Button>
         </div>
 

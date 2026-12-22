@@ -25,6 +25,7 @@ export const APPS_V1_COPY = {
     body: 'Add any app that supports the Safe Apps SDK by its URL.',
   },
   addCustom: 'Add custom app',
+  customApp: 'Custom app',
   searchLabel: 'Search apps',
   searchPlaceholder: 'Search apps',
   batch: {
