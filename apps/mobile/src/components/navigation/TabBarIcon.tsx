@@ -1,5 +1,6 @@
 import type { ColorValue } from 'react-native'
-import { SafeFontIcon, IconProps } from '@/src/components/SafeFontIcon/SafeFontIcon'
+import type { IconProps } from '@/src/components/SafeFontIcon/SafeFontIcon'
+import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
 
 type TabBarIconProps = Omit<IconProps, 'color'> & {
   // The tab bar passes a ColorValue; SafeFontIcon resolves only string colors and theme tokens.

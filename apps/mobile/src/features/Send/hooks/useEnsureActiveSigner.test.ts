@@ -1,8 +1,8 @@
 import { renderHook, act } from '@testing-library/react-native'
 import { useAppSelector } from '@/src/store/hooks'
 import { setActiveSigner } from '@/src/store/activeSignerSlice'
-import { Signer } from '@/src/store/signersSlice'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Signer } from '@/src/store/signersSlice'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useEnsureActiveSigner } from './useEnsureActiveSigner'
 
 const mockDispatch = jest.fn()

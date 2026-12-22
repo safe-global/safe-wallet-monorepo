@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { renderHook as nativeRenderHook, act } from '@testing-library/react-native'
 import { renderHook, createTestStore } from '@/src/tests/test-utils'
 import { faker } from '@faker-js/faker'

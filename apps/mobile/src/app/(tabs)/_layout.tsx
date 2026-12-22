@@ -18,7 +18,7 @@ function TabBarBackground() {
   // but the tab navigator's internal view hierarchy prevents the ref from capturing screen
   // content. See https://github.com/expo/expo/issues/44165
   if (isAndroid) {
-    return <View style={StyleSheet.absoluteFill} backgroundColor={'$backgroundSheet'} opacity={0.98} />
+    return <View style={StyleSheet.absoluteFill} backgroundColor="$backgroundSheet" opacity={0.98} />
   }
 
   return <BlurView intensity={80} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
@@ -64,7 +64,7 @@ export default function TabLayout() {
               </Pressable>
             )
           },
-          tabBarIcon: ({ color }) => <TabBarIcon name={'home'} color={color} />,
+          tabBarIcon: ({ color }) => <TabBarIcon name="home" color={color} />,
         }}
       />
 
@@ -84,7 +84,7 @@ export default function TabLayout() {
               </Pressable>
             )
           },
-          tabBarIcon: ({ color }) => <TabBarIcon name={'transactions'} color={color} />,
+          tabBarIcon: ({ color }) => <TabBarIcon name="transactions" color={color} />,
         }}
       />
 
@@ -101,7 +101,7 @@ export default function TabLayout() {
               </Pressable>
             )
           },
-          tabBarIcon: ({ color }) => <TabBarIcon name={'wallet'} color={color} />,
+          tabBarIcon: ({ color }) => <TabBarIcon name="wallet" color={color} />,
         }}
       />
     </Tabs>

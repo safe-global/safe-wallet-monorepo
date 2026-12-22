@@ -10,7 +10,9 @@ export const basicTypesTestContract = '0x11AB70A4564C62F567B92868Cb5e69b50c5434a
 async function assertForkContract(env, address) {
   const provider = localProvider(env.SAFE_RPC_URL)
   try {
-    if ((await provider.getCode(address)) === '0x') throw new Error(`The fork has no contract at ${address}`)
+    if ((await provider.getCode(address)) === '0x') {
+      throw new Error(`The fork has no contract at ${address}`)
+    }
   } finally {
     provider.destroy()
   }

@@ -51,8 +51,8 @@ jest.mock('../../../hooks/useHeldRequests', () => ({ useHeldRequests: jest.fn() 
 
 const CHAIN_ID = '11155111'
 const CHAIN_WITHOUT_GUARD = '999999'
-const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
-const GUARD_600 = '0x46d22E0B3DC367b48bc2d64B789ae154b3177a57'
+const POLICY_GUARD_DELAY_5MIN_EXPIRY_7D = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
+const POLICY_GUARD_DELAY_10MIN_EXPIRY_7D = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
 const CONFIGURED_GUARD: string = jest
   .requireActual('@/features/policy-guard/public/services/policyEngineDeployments')
   .getPolicyGuardAddress(CHAIN_ID)
@@ -98,7 +98,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('should, when the guard still holds the root of an identical request, withdraw it before requesting it again', async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     const { result, rerender } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
     await waitFor(() => expect(result.current.root).toBeDefined())
     const root = result.current.root as string
@@ -106,11 +106,11 @@ describe('useBuildAllowlistTransaction', () => {
     jest.mocked(useHeldRequests).mockReturnValue({ roots: [root] })
     rerender()
 
-    expect(useHeldRequests).toHaveBeenLastCalledWith(CHAIN_ID, SAFE, GUARD_180)
+    expect(useHeldRequests).toHaveBeenLastCalledWith(CHAIN_ID, SAFE, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D)
     await waitFor(() => expect(result.current.txs).toHaveLength(2))
     expect(sentBatch()).toEqual([
-      createInvalidateRootTx(GUARD_180, root),
-      createRequestConfigurationTx(GUARD_180, root),
+      createInvalidateRootTx(POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, root),
+      createRequestConfigurationTx(POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, root),
     ])
     expect(result.current.txs).toEqual(sentBatch())
   })
@@ -124,7 +124,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('should, when the requests that the guard holds cannot be read, set the read error and no transaction', () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     jest.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
@@ -134,7 +134,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('should, when the requests that the guard holds are loading, set neither a transaction nor an error', () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     jest.mocked(useHeldRequests).mockReturnValue({})
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
@@ -178,7 +178,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('should, when the guard is already known, return the exit clean-up and the allowlist configurations', async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(result.current.configurations).toBeDefined())
@@ -189,11 +189,11 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('sets a single call to the guard when it is already known', async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(sentTargets()).toEqual([GUARD_180])
+    expect(sentTargets()).toEqual([POLICY_GUARD_DELAY_5MIN_EXPIRY_7D])
   })
 
   it('rebuilds when the guard state changes from none to known', async () => {
@@ -202,15 +202,15 @@ describe('useBuildAllowlistTransaction', () => {
     await waitFor(() => expect(txSetCount()).toBe(1))
     expect(sentTargets()).toEqual([CONFIGURED_GUARD, SAFE, SAFE, SAFE])
 
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     rerender()
 
     await waitFor(() => expect(txSetCount()).toBe(2))
-    expect(sentTargets()).toEqual([GUARD_180])
+    expect(sentTargets()).toEqual([POLICY_GUARD_DELAY_5MIN_EXPIRY_7D])
   })
 
   it('does not rebuild when the rules are re-created with the same values', async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     const { rerender } = renderHook(() => useBuildAllowlistTransaction(structuredClone(erc20Rules)), { wrapper })
     await waitFor(() => expect(txSetCount()).toBe(1))
 
@@ -220,14 +220,14 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('keeps the transaction while the guard is re-read after a new Safe transaction', async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     const { result, rerender } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
     await waitFor(() => expect(txSetCount()).toBe(1))
     setSafeTx.mockClear()
 
     mockGuard({ isLoading: true })
     rerender()
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     rerender()
 
     expect(setSafeTx).not.toHaveBeenCalled()
@@ -235,7 +235,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it("should, when the Safe changes while its guard is read, drop the transaction and not build on the previous Safe's guard", async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     const { result, rerender } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
     await waitFor(() => expect(txSetCount()).toBe(1))
     setSafeTx.mockClear()
@@ -290,7 +290,7 @@ describe('useBuildAllowlistTransaction', () => {
     ['no Safe is in scope', undefined],
   ])('should, when %s, build nothing and set no error', (_, safeScope) => {
     ;(useSafeScope as jest.Mock).mockReturnValue(safeScope)
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
 
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
@@ -315,7 +315,7 @@ describe('useBuildAllowlistTransaction', () => {
       tokenAddress: checksumAddress(`0x${(index + 1).toString(16).padStart(40, '0')}`),
       recipients: [RECIPIENT],
     }))
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     renderHook(() => useBuildAllowlistTransaction(manyTokens), { wrapper })
 
     expect(setSafeTxError).toHaveBeenCalledWith(new Error(REMOVAL_TOO_LARGE_ERROR))
@@ -323,7 +323,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('sets the error when creating the transaction fails', async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     ;(createMultiSendCallOnlyTx as jest.Mock).mockRejectedValue(new Error('sdk failed'))
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
@@ -340,7 +340,7 @@ describe('useBuildAllowlistTransaction', () => {
 
     const knownTx = { data: { to: 'known' } }
     ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue(knownTx)
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     rerender()
 
     expect(setSafeTx).toHaveBeenNthCalledWith(1, undefined)
@@ -355,7 +355,7 @@ describe('useBuildAllowlistTransaction', () => {
     ;(createMultiSendCallOnlyTx as jest.Mock)
       .mockReturnValueOnce(new Promise((resolve) => (finishEarlier = resolve)))
       .mockReturnValueOnce(new Promise((resolve) => (finishNewer = resolve)))
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     const { result, rerender } = renderHook(({ rules }) => useBuildAllowlistTransaction(rules), {
       wrapper,
       initialProps: { rules: erc20Rules },
@@ -371,7 +371,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('clears the transaction when the guard read then fails', async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     const { rerender } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
     setSafeTx.mockClear()
@@ -388,7 +388,7 @@ describe('useBuildAllowlistTransaction', () => {
     const { rerender } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
     setSafeTxError.mockClear()
 
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     rerender()
 
     expect(setSafeTxError).toHaveBeenCalledWith(undefined)
@@ -397,20 +397,23 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('builds a single call to the installed guard, when the Safe is on a guard of another delay', async () => {
-    mockGuard({ state: { status: 'known', guardAddress: GUARD_600 } })
+    mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D } })
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
     expect(setSafeTxError).not.toHaveBeenCalledWith(expect.any(Error))
-    expect(sentBatch()).toEqual([expect.objectContaining({ to: GUARD_600 })])
+    expect(sentBatch()).toEqual([expect.objectContaining({ to: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D })])
   })
 
   it('finishes a partial setup on the installed guard', async () => {
-    mockGuard({ state: { status: 'partial', missingSlot: 'module', guardAddress: GUARD_600 } })
+    mockGuard({ state: { status: 'partial', missingSlot: 'module', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D } })
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(sentBatch()).toEqual([expect.objectContaining({ to: GUARD_600 }), expect.objectContaining({ to: SAFE })])
+    expect(sentBatch()).toEqual([
+      expect.objectContaining({ to: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D }),
+      expect.objectContaining({ to: SAFE }),
+    ])
   })
 
   describe('when the configured delay has no deployment on the chain', () => {
@@ -425,7 +428,7 @@ describe('useBuildAllowlistTransaction', () => {
     })
 
     it('still builds for a Safe on an installed guard', async () => {
-      mockGuard({ state: { status: 'known', guardAddress: GUARD_600 } })
+      mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D } })
       renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
       await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
@@ -451,13 +454,16 @@ describe('useBuildAllowlistTransaction', () => {
     const changeSet = () => mockServices.buildAllowlistChangeConfigurations(CHAIN_ID, baseline, desired)
 
     it('sets a single request to the installed guard holding only the change set', async () => {
-      mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
-      const { result } = renderHook(() => useBuildAllowlistTransaction(desired, baseline, GUARD_180), { wrapper })
+      mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
+      const { result } = renderHook(
+        () => useBuildAllowlistTransaction(desired, baseline, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D),
+        { wrapper },
+      )
 
       await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
       expect(result.current.configurations).toEqual(changeSet())
       expect(result.current.root).toBe(getConfigurationRoot(changeSet()))
-      expect(sentBatch()).toEqual([expect.objectContaining({ to: GUARD_180 })])
+      expect(sentBatch()).toEqual([expect.objectContaining({ to: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D })])
       const exitTargets = mockServices
         .clearGuardExitConfigurations(SAFE)
         .map(({ target }: { target: string }) => target)
@@ -465,36 +471,39 @@ describe('useBuildAllowlistTransaction', () => {
     })
 
     it.each<[UsePolicyGuardResult['state']]>([
-      [{ status: 'partial', missingSlot: 'module', guardAddress: GUARD_180 }],
+      [{ status: 'partial', missingSlot: 'module', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D }],
       [{ status: 'none' }],
     ])('sets the not-supported error and no transaction for %j', (state) => {
       mockGuard({ state })
-      renderHook(() => useBuildAllowlistTransaction(desired, baseline, GUARD_180), { wrapper })
+      renderHook(() => useBuildAllowlistTransaction(desired, baseline, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D), { wrapper })
 
       expect(setSafeTxError).toHaveBeenCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     })
 
     it('builds on a Safe on a guard of another delay, and sends it to that guard', async () => {
-      mockGuard({ state: { status: 'known', guardAddress: GUARD_600 } })
-      renderHook(() => useBuildAllowlistTransaction(desired, baseline, GUARD_600.toLowerCase()), { wrapper })
+      mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D } })
+      renderHook(
+        () => useBuildAllowlistTransaction(desired, baseline, POLICY_GUARD_DELAY_10MIN_EXPIRY_7D.toLowerCase()),
+        { wrapper },
+      )
 
       await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
       expect(setSafeTxError).not.toHaveBeenCalledWith(expect.any(Error))
-      expect(sentBatch()).toEqual([expect.objectContaining({ to: GUARD_600 })])
+      expect(sentBatch()).toEqual([expect.objectContaining({ to: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D })])
     })
 
     it('sets the not-supported error when the installed guard is not the one holding the allowlist', () => {
-      mockGuard({ state: { status: 'known', guardAddress: GUARD_600 } })
-      renderHook(() => useBuildAllowlistTransaction(desired, baseline, GUARD_180), { wrapper })
+      mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D } })
+      renderHook(() => useBuildAllowlistTransaction(desired, baseline, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D), { wrapper })
 
       expect(setSafeTxError).toHaveBeenCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     })
 
     it('sets the empty error when nothing changes', () => {
-      mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
-      renderHook(() => useBuildAllowlistTransaction(baseline, baseline, GUARD_180), { wrapper })
+      mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
+      renderHook(() => useBuildAllowlistTransaction(baseline, baseline, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D), { wrapper })
 
       expect(setSafeTxError).toHaveBeenCalledWith(new Error(EMPTY_ALLOWLIST_ERROR))
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
@@ -506,8 +515,11 @@ describe('useBuildAllowlistTransaction', () => {
         { tokenAddress: DAI, recipients: [RECIPIENT] },
       ]
       const edited: AllowlistRule[] = [uneven[0], { tokenAddress: DAI, recipients: [RECIPIENT, ADDED] }]
-      mockGuard({ state: { status: 'known', guardAddress: GUARD_180 } })
-      const { result } = renderHook(() => useBuildAllowlistTransaction(edited, uneven, GUARD_180), { wrapper })
+      mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
+      const { result } = renderHook(
+        () => useBuildAllowlistTransaction(edited, uneven, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D),
+        { wrapper },
+      )
 
       await waitFor(() => expect(result.current.configurations).toBeDefined())
       expect(result.current.configurations).toHaveLength(1)

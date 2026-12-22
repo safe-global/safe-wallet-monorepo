@@ -57,7 +57,9 @@ const SignedBadge = ({ time }: { time?: string }): ReactElement => {
       Signed
     </Badge>
   )
-  if (!time) return badge
+  if (!time) {
+    return badge
+  }
 
   return (
     <Tooltip>
@@ -90,13 +92,19 @@ const SignerName = ({ row }: { row: DrawerSignatureRow }): ReactElement => (
 )
 
 const SignerTrailing = ({ row }: { row: DrawerSignatureRow }): ReactNode => {
-  if (row.status === 'signed') return <SignedBadge time={row.time} />
-  if (row.status === 'not-needed') return <span className="sr-only">Not needed</span>
+  if (row.status === 'signed') {
+    return <SignedBadge time={row.time} />
+  }
+  if (row.status === 'not-needed') {
+    return <span className="sr-only">Not needed</span>
+  }
   return row.you ? <DrawerSignaturesBadge tone="warning">Your signature required</DrawerSignaturesBadge> : row.action
 }
 
 const RowContent = ({ row }: { row: DrawerSignatureRow }): ReactElement => {
-  if (row.status === 'created') return <CreatedRowContent row={row} />
+  if (row.status === 'created') {
+    return <CreatedRowContent row={row} />
+  }
 
   return (
     <>

@@ -7,7 +7,7 @@ import type { RenderParty } from '../../components/RowValue/RowValue'
 import type { SwapOrderSectionProps } from '../types'
 
 const SwapOrderSection = ({
-  expired,
+  status,
   rows,
   sections,
   renderParty,
@@ -16,7 +16,7 @@ const SwapOrderSection = ({
   return (
     <PanelSection
       title="Swap order"
-      rightNode={expired ? <span className="text-warning-strong">Expired</span> : 'Open'}
+      rightNode={status.tone === 'warning' ? <span className="text-warning-strong">{status.label}</span> : status.label}
       {...section}
     >
       {renderRows(rows, renderParty)}

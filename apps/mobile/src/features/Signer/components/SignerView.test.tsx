@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'

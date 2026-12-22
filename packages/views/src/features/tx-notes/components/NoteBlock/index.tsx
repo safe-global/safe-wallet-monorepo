@@ -37,8 +37,8 @@ export type NoteBlockViewProps = {
 }
 
 const LABELS = {
-  workspace: { icon: Users, title: 'Workspace note', scope: 'Members only · Off-chain' },
-  hidden: { icon: Users, title: 'Workspace note', scope: 'Off-chain' },
+  workspace: { icon: Users, title: 'Transaction note', scope: 'Members only · Off-chain' },
+  hidden: { icon: Users, title: 'Transaction note', scope: 'Off-chain' },
   public: { icon: Globe, title: 'Public note', scope: 'Visible to anyone' },
 }
 
@@ -61,7 +61,9 @@ const DeleteNote = ({
   onDelete: () => void
 }): ReactElement | null => {
   const msLeft = deleteUntil - now
-  if (msLeft <= 0) return null
+  if (msLeft <= 0) {
+    return null
+  }
 
   return (
     <span data-testid="tx-note-delete" className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">

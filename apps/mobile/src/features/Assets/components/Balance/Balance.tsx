@@ -1,4 +1,3 @@
-import React from 'react'
 import { View } from 'tamagui'
 
 import { Fiat } from '@/src/components/Fiat'

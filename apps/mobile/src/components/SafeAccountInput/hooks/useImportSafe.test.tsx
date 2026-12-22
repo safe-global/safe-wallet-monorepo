@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { renderHook, act, waitFor } from '@testing-library/react-native'
 import { useImportSafe } from './useImportSafe'
 import { createTestStore, type TestStore } from '@/src/tests/test-utils'

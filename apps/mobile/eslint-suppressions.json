@@ -1,4 +1,14 @@
 {
+  ".storybook/preview.tsx": {
+    "@eslint-community/eslint-comments/no-restricted-disable": {
+      "count": 1
+    }
+  },
+  "src/app/import-signers/__tests__/_layout.test.tsx": {
+    "unused-imports/no-unused-vars": {
+      "count": 1
+    }
+  },
   "src/app/import-signers/_layout.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -15,6 +25,9 @@
     }
   },
   "src/components/Camera/QrCamera.tsx": {
+    "@typescript-eslint/no-invalid-void-type": {
+      "count": 4
+    },
     "complexity": {
       "count": 2
     }
@@ -98,6 +111,9 @@
     }
   },
   "src/features/AccountsSheet/AccountItem/utils/editAccountHelpers.ts": {
+    "@typescript-eslint/no-empty-object-type": {
+      "count": 2
+    },
     "complexity": {
       "count": 2
     }
@@ -284,8 +300,23 @@
       "count": 1
     }
   },
+  "src/features/ImportReadOnly/ScanQrAccount.container.test.tsx": {
+    "unused-imports/no-unused-vars": {
+      "count": 1
+    }
+  },
   "src/features/ImportReadOnly/components/ImportAccountFormView.tsx": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/ImportReadOnly/components/ScanQrAccountView.tsx": {
+    "@typescript-eslint/no-invalid-void-type": {
+      "count": 1
+    }
+  },
+  "src/features/ImportReadOnly/hooks/useScan/useScan.test.tsx": {
+    "@typescript-eslint/no-invalid-void-type": {
       "count": 1
     }
   },
@@ -349,6 +380,9 @@
   "src/features/PendingTx/utils.tsx": {
     "complexity": {
       "count": 1
+    },
+    "react-hooks/rules-of-hooks": {
+      "count": 2
     }
   },
   "src/features/SafeShield/components/AnalysisDetails/AnalysisDetails.tsx": {
@@ -401,6 +435,11 @@
       "count": 1
     },
     "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/Send/ScanQrSend.container.test.tsx": {
+    "unused-imports/no-unused-vars": {
       "count": 1
     }
   },
@@ -537,6 +576,11 @@
       "count": 1
     }
   },
+  "src/features/WalletConnect/Wallet/components/__tests__/WalletConnectScan.container.test.tsx": {
+    "unused-imports/no-unused-vars": {
+      "count": 1
+    }
+  },
   "src/features/WalletConnect/Wallet/hooks/useSessionProposalHandler.ts": {
     "complexity": {
       "count": 1
@@ -595,6 +639,16 @@
       "count": 1
     }
   },
+  "src/hooks/useDelegate.test.ts": {
+    "@typescript-eslint/consistent-type-imports": {
+      "count": 1
+    }
+  },
+  "src/hooks/useDelegateCleanup/utils.test.ts": {
+    "@typescript-eslint/consistent-type-imports": {
+      "count": 1
+    }
+  },
   "src/hooks/useDisplayName.ts": {
     "complexity": {
       "count": 1
@@ -631,8 +685,18 @@
       "count": 1
     }
   },
+  "src/platform/crypto-shims.ts": {
+    "@typescript-eslint/ban-ts-comment": {
+      "count": 3
+    }
+  },
   "src/platform/fetch.ts": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/platform/security.ts": {
+    "@typescript-eslint/ban-ts-comment": {
       "count": 1
     }
   },
@@ -651,6 +715,11 @@
       "count": 1
     },
     "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/services/key-storage/device-crypto.test.ts": {
+    "@typescript-eslint/consistent-type-imports": {
       "count": 1
     }
   },
@@ -684,6 +753,16 @@
   },
   "src/services/notifications/NotificationService.ts": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/notifications/__tests__/backend.test.ts": {
+    "@typescript-eslint/consistent-type-imports": {
+      "count": 2
+    }
+  },
+  "src/services/notifications/__tests__/notificationNavigationHandler.test.ts": {
+    "@typescript-eslint/consistent-type-imports": {
       "count": 1
     }
   },
@@ -740,6 +819,11 @@
       "count": 1
     }
   },
+  "src/store/hooks/storeHooks.test.ts": {
+    "react-hooks/rules-of-hooks": {
+      "count": 2
+    }
+  },
   "src/store/middleware/pendingTxs.ts": {
     "max-params": {
       "count": 1
@@ -750,6 +834,11 @@
       "count": 1
     },
     "max-depth": {
+      "count": 1
+    }
+  },
+  "src/store/safesSettingsSlice.ts": {
+    "@typescript-eslint/no-empty-object-type": {
       "count": 1
     }
   },

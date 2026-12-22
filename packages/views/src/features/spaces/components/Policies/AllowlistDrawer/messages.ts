@@ -59,7 +59,9 @@ export const outcomeLine = (
   operation: PendingPolicyOperation,
   changeDelay: string,
 ): string => {
-  if (outcome === 'executed') return EXECUTED_LINE[operation](changeDelay)
+  if (outcome === 'executed') {
+    return EXECUTED_LINE[operation](changeDelay)
+  }
 
   return outcome === 'expired' ? EXPIRED_LINE : 'Close this panel to see the current policies.'
 }

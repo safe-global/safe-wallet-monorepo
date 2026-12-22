@@ -4,14 +4,10 @@ import { selectAllChains } from '@/src/store/chains'
 import { selectDelegates } from '@/src/store/delegatesSlice'
 import { useNotificationCleanup } from '@/src/hooks/useNotificationCleanup'
 import { type Address } from '@/src/types/address'
-import {
-  DelegateCleanupService,
-  DelegateCleanupPhase,
-  DelegateCleanupProgress,
-  DelegateCleanupError,
-  DelegateCleanupErrorType,
-} from '@/src/services/delegate-cleanup'
-import { StandardErrorResult, ErrorType } from '@/src/utils/errors'
+import type { DelegateCleanupProgress, DelegateCleanupError } from '@/src/services/delegate-cleanup'
+import { DelegateCleanupService, DelegateCleanupPhase, DelegateCleanupErrorType } from '@/src/services/delegate-cleanup'
+import type { StandardErrorResult } from '@/src/utils/errors'
+import { ErrorType } from '@/src/utils/errors'
 import { useDelegateMutations } from '@safe-global/utils/hooks/useDelegateMutations'
 import Logger from '@/src/utils/logger'
 import { type DeleteDelegate } from '@/src/hooks/useDelegateCleanup/utils'

@@ -1,6 +1,6 @@
 # Mobile App AI Contributor Guidelines
 
-Mobile-specific guidance for the Expo/React Native app under `apps/mobile/`. For monorepo-wide rules (Turborepo, theme system, Workflow, regression checklist, Security), see the root [AGENTS.md](../../AGENTS.md).
+Mobile-specific guidance for the Expo/React Native app under `apps/mobile/`. For monorepo-wide rules (theme system, Workflow, regression checklist, Security), see the root [AGENTS.md](../../AGENTS.md).
 
 ## Mobile Development (Expo + Tamagui)
 

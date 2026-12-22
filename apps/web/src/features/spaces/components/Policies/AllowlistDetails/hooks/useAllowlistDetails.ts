@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useGetSafeOverviewQuery } from '@/store/api/gateway'
+import useCurrency from '@/hooks/useCurrency'
 import { useIsWalletProposerOfSafe } from '../../hooks/useIsWalletProposerOfSafe'
 import { usePolicyDetailsBase, type PolicyDetailsBase } from '../../hooks/usePolicyDetailsBase'
 import { getAllowlistRowRecipients } from '../../utils/allowlistIslands'
@@ -32,12 +33,18 @@ export const useAllowlistDetails = (policy: ActiveAllowlistPolicy, policies: Pol
   const isProposer = useIsWalletProposerOfSafe(policy.safe, { skip: base.viewer.isSigner })
 
   const uncoveredSpendingLimitCount = useMemo(() => {
-    if (policy.spendingLimitsCovered) return undefined
+    if (policy.spendingLimitsCovered) {
+      return undefined
+    }
 
     let count = 0
     for (const other of policies) {
-      if (!isSpendingLimitPolicy(other) || getPolicyStatus(other) !== 'active') continue
-      if (!isSamePolicySafe(other.safe, { chainId, address: safeAddress })) continue
+      if (!isSpendingLimitPolicy(other) || getPolicyStatus(other) !== 'active') {
+        continue
+      }
+      if (!isSamePolicySafe(other.safe, { chainId, address: safeAddress })) {
+        continue
+      }
       count += other.data.spenders.reduce(
         (sum, { isActive, allowances }) => (isActive === false ? sum : sum + allowances.length),
         0,
@@ -46,8 +53,10 @@ export const useAllowlistDetails = (policy: ActiveAllowlistPolicy, policies: Pol
     return count
   }, [policy.spendingLimitsCovered, policies, chainId, safeAddress])
 
+  const currency = useCurrency()
+  const isReadingSignatures = !!(policy.scheduledChange || policy.awaitingGuardRemoval)
   const { currentData: safeOverview } = useGetSafeOverviewQuery(
-    policy.scheduledChange || policy.awaitingGuardRemoval ? { chainId, safeAddress } : skipToken,
+    isReadingSignatures && currency ? { chainId, safeAddress, currency } : skipToken,
   )
   const signatures = safeOverview
     ? { threshold: safeOverview.threshold, owners: safeOverview.owners.length }

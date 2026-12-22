@@ -35,7 +35,9 @@ export function isApprovedHash(
     const approval: unknown = await new Contract(safeAddress, APPROVED_HASHES_ABI, provider).getFunction(
       'approvedHashes',
     )(owner, hash)
-    if (typeof approval !== 'bigint') throw new Error(`approvedHashes(${owner}, ${hash}) did not return a uint256`)
+    if (typeof approval !== 'bigint') {
+      throw new Error(`approvedHashes(${owner}, ${hash}) did not return a uint256`)
+    }
     return approval === 1n
   })
 }

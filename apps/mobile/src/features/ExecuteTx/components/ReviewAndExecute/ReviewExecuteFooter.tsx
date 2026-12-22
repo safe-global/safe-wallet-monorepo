@@ -1,8 +1,7 @@
-import React from 'react'
 import { View, Text } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { SelectExecutor } from '@/src/components/SelectExecutor'
 import { EstimatedNetworkFee } from '../EstimatedNetworkFee'
 import { Container } from '@/src/components/Container'
@@ -11,7 +10,7 @@ import { SafeSkeleton } from '@/src/components/SafeSkeleton'
 import { getSubmitButtonText } from './helpers'
 import { Alert } from '@/src/components/Alert'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { Signer } from '@/src/store/signersSlice'
+import type { Signer } from '@/src/store/signersSlice'
 import { WalletConnectGate } from '@/src/features/WalletConnect/Signer/components/WalletConnectGate'
 import { FeeLabelWithInfo } from '@/src/features/ConfirmTx/components/TransactionInfo/FeeLabelWithInfo'
 import { FeeRow, FeeAmount, FeeFreeValue } from '@/src/features/ConfirmTx/components/TransactionInfo/FeeRow'
@@ -72,13 +71,7 @@ export function ReviewExecuteFooter({
 
   return (
     <View paddingHorizontal="$4" gap="$3" paddingBottom={insets.bottom ? insets.bottom : '$4'}>
-      <Container
-        backgroundColor="transparent"
-        gap={'$1'}
-        borderWidth={1}
-        paddingVertical={'$3'}
-        borderColor="$borderLight"
-      >
+      <Container backgroundColor="transparent" gap="$1" borderWidth={1} paddingVertical="$3" borderColor="$borderLight">
         <SelectExecutor
           executionMethod={executionMethod}
           address={signerAddress}

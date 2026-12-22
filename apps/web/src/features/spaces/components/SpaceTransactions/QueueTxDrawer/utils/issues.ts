@@ -49,7 +49,9 @@ const WARNING_FINDINGS: Partial<Record<string, Omit<Finding, 'id' | 'title'>>> =
 }
 
 const getDelegateFinding = (txData: TransactionDetails['txData']): Finding | undefined => {
-  if (txData?.operation !== Operation.DELEGATE) return undefined
+  if (txData?.operation !== Operation.DELEGATE) {
+    return undefined
+  }
   return txData.trustedDelegateCallTarget
     ? {
         id: 'delegate',

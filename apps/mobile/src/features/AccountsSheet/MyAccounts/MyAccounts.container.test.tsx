@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@/src/tests/test-utils'
 import { MyAccountsContainer } from './MyAccounts.container'
 import { mockedChains } from '@/src/store/constants'

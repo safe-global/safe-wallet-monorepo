@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit'
+import type { SafesSettingsState } from './safesSettingsSlice'
 import safesSettingsReducer, {
   dismissReadOnlyWarning,
   updateGlobalSettings,
@@ -10,9 +11,8 @@ import safesSettingsReducer, {
   selectReadOnlyWarningDismissed,
   selectChainSettings,
   selectAllSafeSettings,
-  SafesSettingsState,
 } from './safesSettingsSlice'
-import { RootState } from '.'
+import type { RootState } from '.'
 
 describe('safesSettingsSlice', () => {
   const mockSafeAddress = '0x123'

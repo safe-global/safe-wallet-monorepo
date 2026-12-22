@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { View, Text } from 'tamagui'
 import { Pressable } from 'react-native'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'

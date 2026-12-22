@@ -18,11 +18,8 @@ type UseThreatAnalysisHypernativeBatchProps = {
  * Hook for fetching batch threat analysis data from Hypernative API
  * Retrieves existing assessment results for multiple transaction hashes in a single API call
  * Requires an OAuth bearer token for authentication
+ * Set `skip` when Hypernative Guard is not installed.
  *
- * @param safeTxHashes - Transaction hashes
- * @param safeAddress - Safe contract address
- * @param authToken - OAuth bearer token from Hypernative authentication
- * @param skip - Skip the analysis (useful when Hypernative Guard is not installed)
  * @returns Map of safeTxHash to AsyncResult containing threat analysis results with loading and error states
  */
 export function useThreatAnalysisHypernativeBatch({

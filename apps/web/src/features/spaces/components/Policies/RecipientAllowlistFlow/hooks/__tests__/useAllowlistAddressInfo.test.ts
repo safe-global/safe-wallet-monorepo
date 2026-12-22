@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { mockChainId } from '@/tests/mocks/hooks'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import type { TokenOption } from '@/utils/tokenOptions'
 import { useAllowlistAddressInfo } from '../useAllowlistAddressInfo'
@@ -8,10 +8,7 @@ import { useAllowlistAddressInfo } from '../useAllowlistAddressInfo'
 const mockResolveName = jest.fn()
 
 jest.mock('@/hooks/useSpendingLimitTokenOptions')
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
-}))
+jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => mockResolveName,
 }))
@@ -46,7 +43,7 @@ const withOptions = (options: TokenOption[]) => {
 describe('useAllowlistAddressInfo', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: CHAIN_ID })
+    mockChainId(CHAIN_ID)
     mockResolveName.mockReturnValue('')
     withOptions([])
   })
@@ -78,7 +75,7 @@ describe('useAllowlistAddressInfo', () => {
     expect(result.current(address)).toEqual({ name: 'Treasury' })
   })
 
-  it("should, when the named entry has no name, return the address book name on the Safe's chain", () => {
+  it('should, when the named entry has no name, return the address book name on the current chain', () => {
     const address = faker.finance.ethereumAddress()
     mockResolveName.mockReturnValue('Address book name')
 

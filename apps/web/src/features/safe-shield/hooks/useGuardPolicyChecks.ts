@@ -42,16 +42,22 @@ export const useGuardPolicyChecks = (calls: GuardCheckTransaction[] | undefined)
   const isApplicable = isEnabled && isPolicyGuardOnChain(safe.chainId, guard) && !!safeAddress && !!currentCalls?.length
 
   const [verdict] = useAsync<Verdict | undefined>(async () => {
-    if (!isApplicable || !guard || !provider || !checkedCalls?.length) return undefined
+    if (!isApplicable || !guard || !provider || !checkedCalls?.length) {
+      return undefined
+    }
 
     for (const call of checkedCalls) {
       try {
         await provider.call({ from: safeAddress, to: guard, data: encodeGuardCheck(call) })
       } catch (error) {
         const blocked = decodeGuardCheckFailure(extractRevertData(error))
-        if (blocked.status !== 'unknown') return { calls: checkedCalls, blocked }
+        if (blocked.status !== 'unknown') {
+          return { calls: checkedCalls, blocked }
+        }
 
-        if (!isRateLimitError(error)) logError(ErrorCodes._656, error, getRpcErrorContext(provider))
+        if (!isRateLimitError(error)) {
+          logError(ErrorCodes._656, error, getRpcErrorContext(provider))
+        }
         return undefined
       }
     }

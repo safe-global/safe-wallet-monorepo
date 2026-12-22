@@ -24,6 +24,7 @@ import {
   mockNativeTransferDto,
   mockProposerDto,
   mockSpendingLimitDto,
+  mockUsdcMetadata,
 } from '../../mocks/activePolicies'
 import { mockPendingDto } from '../../mocks/pendingPolicies'
 import { MOCK_SAFES, MOCK_TOKENS, mockActivatingPolicy } from '../../../../public/utils/policies'
@@ -104,6 +105,7 @@ const mockQueuedGuardSetup = (
         ['tuple(address recipient, uint8 permission)[]'],
         [[[faker.finance.ethereumAddress(), 2]]],
       ),
+      tokenMetadata: mockUsdcMetadata(),
     },
   ],
   transaction: {
@@ -134,11 +136,13 @@ const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'dela
         ['tuple(address recipient, uint8 permission)[]'],
         [[[faker.finance.ethereumAddress(), 2]]],
       ),
+      tokenMetadata: mockUsdcMetadata(),
     },
   ],
   readyAt: null,
   expiresAt: null,
   createdAt: null,
+  requestedAt: null,
   transaction: {
     safeTxHash: faker.string.hexadecimal({ length: 64 }),
     nonce: 3,
@@ -152,7 +156,9 @@ const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'dela
 /** The rule an applied removal leaves on the Safe's own setGuard. */
 const guardExitOnGrants = (): ActivePolicyDto => {
   const dto = mockGuardExitDto({ safe: MOCK_SAFES.grants })
-  if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
+  if (dto.enforcement.via !== 'guard') {
+    throw new Error('expected a guard policy')
+  }
   return {
     ...dto,
     enforcement: { ...dto.enforcement, access: { ...dto.enforcement.access, target: MOCK_SAFES.grants.address } },
@@ -256,7 +262,9 @@ describe('useSpacePolicies', () => {
 
     const { result } = renderHook(() => useSpacePolicies())
     const [policy] = result.current.policies
-    if (policy.type !== 'spending-limit') throw new Error('expected a spending limit')
+    if (policy.type !== 'spending-limit') {
+      throw new Error('expected a spending limit')
+    }
 
     expect(result.current.isLoading).toBe(false)
     expect(policy.data.spenders[0].allowances[0].token).toEqual(MOCK_TOKENS.usdc)
@@ -405,7 +413,9 @@ describe('useSpacePolicies', () => {
     mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockPendingDto({ confirmations: 1 })] })
     const { result: before } = renderHook(() => useSpacePolicies())
     const [queued] = before.current.policies
-    if (queued.status !== 'pending') throw new Error('expected a queued row')
+    if (queued.status !== 'pending') {
+      throw new Error('expected a queued row')
+    }
     mockUseQueuedTxSignals.mockReturnValue({ ...NO_SIGNALS, confirmations: new Map([[getPendingTxId(queued), 2]]) })
 
     const { result } = renderHook(() => useSpacePolicies())
@@ -542,6 +552,24 @@ describe('useSpacePolicies', () => {
       expect(policy.data.entries[0].token).toEqual(MOCK_TOKENS.usdc)
     })
 
+    it('should, while a guard setup is queued on a Safe without active policies, name its ERC-20 entries with the token metadata of the setup', () => {
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedGuardSetup('in-signing')] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+      const [policy] = result.current.policies.filter(isAllowlistPolicy)
+
+      expect(policy.data.entries[0].token).toEqual(MOCK_TOKENS.usdc)
+    })
+
+    it('should, while a first allowlist request is queued, name its ERC-20 entries with the token metadata of the request', () => {
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+      const [policy] = result.current.policies.filter(isAllowlistPolicy)
+
+      expect(policy.data.entries[0].token).toEqual(MOCK_TOKENS.usdc)
+    })
+
     it('should, while a guard setup is queued, return a pending allowlist row for the next owner to sign', () => {
       const setup = mockQueuedGuardSetup('in-signing')
       mockPendingQuery.mockReturnValue({ ...idle, currentData: [setup] })
@@ -606,7 +634,9 @@ describe('useSpacePolicies', () => {
       mockPendingQuery.mockReturnValue({ ...idle, currentData: [setup] })
       const { result: before } = renderHook(() => useSpacePolicies())
       const [queued] = before.current.policies
-      if (queued.status !== 'pending') throw new Error('expected a queued row')
+      if (queued.status !== 'pending') {
+        throw new Error('expected a queued row')
+      }
       mockUseQueuedTxSignals.mockReturnValue({ ...NO_SIGNALS, failed: new Set([getPendingTxId(queued)]) })
 
       const { result } = renderHook(() => useSpacePolicies())

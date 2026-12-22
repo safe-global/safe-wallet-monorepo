@@ -1,9 +1,9 @@
 import { buildContractSignature, buildSignatureBytes } from '@safe-global/protocol-kit'
 import type { QueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { SigningMethod } from '@safe-global/types-kit'
+import { SigningKey } from 'ethers'
 import { confirmInQueue } from '../../environment/scenarios/gateway.mjs'
 import { waitUntil } from '../../environment/scenarios/indexing.mjs'
-import { openSafe } from '../../environment/scenarios/safe.mjs'
 import { confirmationsOf, transactionsIn } from '../api/transaction-items'
 import type { Journey } from '../fixtures/journey.fixture'
 import type { MetaTransactionData } from '@safe-global/types-kit'
@@ -39,9 +39,9 @@ export async function seedSignedTransaction(
 
 async function confirmAsBob(journey: Journey, safe: SeededSafe, queued: QueuedTransaction): Promise<QueuedTransaction> {
   const { context } = safe
-  const bob = await openSafe(context.env, journey.owners.bob, safe.address)
-  const signature = await bob.safe.signHash(queued.safeTxHash)
-  await confirmInQueue(context, queued.safeTxHash, signature.data)
+  // CGW rejects eth_sign, so Bob signs the safeTxHash (already the EIP-712 digest) without a message prefix
+  const signature = new SigningKey(journey.owners.bob.privateKey).sign(queued.safeTxHash).serialized
+  await confirmInQueue(context, queued.safeTxHash, signature)
   await waitUntil(context.env, `${context.path}/transactions/queued`, (queue: QueuedItemPage) =>
     hasConfirmations(queue, queued.txId, 2),
   )

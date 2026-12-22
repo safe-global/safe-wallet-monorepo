@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { CarouselItem } from './CarouselItem'
 import { getTokenValue, View } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
@@ -32,14 +32,14 @@ export function OnboardingCarousel({ items }: OnboardingCarouselProps) {
       <View
         testID="carrousel"
         flex={1}
-        justifyContent={'space-between'}
+        justifyContent="space-between"
         position="relative"
         marginBottom={insets.bottom}
-        backgroundColor={'white'}
+        backgroundColor="white"
         borderBottomLeftRadius="$6"
         borderBottomRightRadius="$6"
-        paddingBottom={'$4'}
-        paddingTop={'$4'}
+        paddingBottom="$4"
+        paddingTop="$4"
       >
         <View flex={1}>
           <Tabs.Container
@@ -54,7 +54,7 @@ export function OnboardingCarousel({ items }: OnboardingCarouselProps) {
             ))}
           </Tabs.Container>
         </View>
-        <View paddingHorizontal={'$5'}>
+        <View paddingHorizontal="$5">
           <View gap="$1" flexDirection="row" alignItems="center" justifyContent="center" marginBottom="$6">
             {items.map((item) => (
               <CarouselFeedback key={item.name} isActive={activeTab === item.name} />
@@ -63,7 +63,7 @@ export function OnboardingCarousel({ items }: OnboardingCarouselProps) {
           <View style={{ flexDirection: 'column', justifyContent: 'space-between' }}>
             <SafeButton
               onPress={onGetStartedPress}
-              testID={'get-started'}
+              testID="get-started"
               backgroundColor={getTokenValue('$color.textContrastDark')}
               textColor={getTokenValue('$color.textPrimaryDark')}
             >

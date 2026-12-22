@@ -1,5 +1,5 @@
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import React, { useMemo } from 'react'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import { useMemo } from 'react'
 import { View } from 'tamagui'
 import { Logo } from '../Logo'
 import { Badge } from '../Badge'

@@ -40,7 +40,9 @@ export const estimateConfigurationGas = (configurations: PolicyConfiguration[]):
 
 /** Why the gateway would not store `configurations` as one request, if it would not. */
 export const getConfigurationLimitError = (configurations: PolicyConfiguration[]): string | undefined => {
-  if (configurations.length > MAX_POLICY_CONFIGURATIONS) return TOO_MANY_CONFIGURATIONS_ERROR
+  if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
+    return TOO_MANY_CONFIGURATIONS_ERROR
+  }
   if (configurations.some(({ data }) => dataBytes(data) > MAX_CONFIGURATION_DATA_BYTES)) {
     return TOO_MANY_RECIPIENTS_ERROR
   }

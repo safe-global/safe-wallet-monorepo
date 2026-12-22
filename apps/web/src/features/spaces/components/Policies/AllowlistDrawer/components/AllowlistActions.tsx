@@ -56,7 +56,9 @@ const AllowlistActions = ({
 
     // A non-signer can do neither, so only the primary action shows, disabled with the reason.
     case 'manage':
-      if (state.disabled) return <PolicyDrawerActions actionLabel={EDIT_LABEL} hint={state.helper} disabled />
+      if (state.disabled) {
+        return <PolicyDrawerActions actionLabel={EDIT_LABEL} hint={state.helper} disabled />
+      }
 
       return (
         <DrawerFooter>

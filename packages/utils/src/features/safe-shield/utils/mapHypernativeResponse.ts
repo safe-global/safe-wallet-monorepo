@@ -1,5 +1,5 @@
+import type { HypernativeFinding } from '../types/hypernative.type'
 import {
-  HypernativeFinding,
   HypernativeRiskSeverityMap,
   HypernativeRiskTypeMap,
   type HypernativeRisk,
@@ -8,11 +8,11 @@ import {
   HypernativeRiskDescriptionMap,
   type AllowedThreatStatusForHypernative,
 } from '../types/hypernative.type'
-import {
+import type {
   HypernativeAssessmentResponseDto,
   HypernativeAssessmentFailedResponseDto,
-  isHypernativeAssessmentFailedResponse,
 } from '@safe-global/store/hypernative/hypernativeApi.dto'
+import { isHypernativeAssessmentFailedResponse } from '@safe-global/store/hypernative/hypernativeApi.dto'
 import { Severity, StatusGroup, ThreatStatus, type ThreatAnalysisResults, type AnalysisResult } from '../types'
 import { sortBySeverity } from './analysisUtils'
 import { transformThreatAnalysisResponse } from './transformThreatAnalysisResponse'
@@ -22,9 +22,9 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 /**
  * Maps Hypernative assessment response to Safe Shield ThreatAnalysisResults format
  *
- * @param {HypernativeAssessmentResponse | HypernativeAssessmentFailedResponse} response - The Hypernative assessment response
+ * @param response - The Hypernative assessment response
  *
- * @returns {ThreatAnalysisResults} ThreatAnalysisResults in Safe Shield format
+ * @returns ThreatAnalysisResults in Safe Shield format
  */
 export function mapHypernativeResponse(
   response: HypernativeAssessmentResponseDto['data'] | HypernativeAssessmentFailedResponseDto,
@@ -56,9 +56,9 @@ export function mapHypernativeResponse(
 /**
  * Creates an error result when the API returns a failed status
  *
- * @param {HypernativeAssessmentFailedResponse['error']} error - The error object
+ * @param error - The error object
  *
- * @returns {ThreatAnalysisResults} Threat analysis results with a critical error message
+ * @returns Threat analysis results with a critical error message
  */
 function createErrorResult(error: HypernativeAssessmentFailedResponseDto['error']): ThreatAnalysisResults {
   return {
@@ -76,9 +76,9 @@ function createErrorResult(error: HypernativeAssessmentFailedResponseDto['error'
 /**
  * Maps a Hypernative finding group to Safe Shield threat analysis results
  *
- * @param {HypernativeFindingGroup} findings - Hypernative findings object containing status and risks
+ * @param findings - Hypernative findings object containing status and risks
  *
- * @returns {AnalysisResult<AllowedThreatStatusForHypernative>[]} Array of threat analysis results
+ * @returns Array of threat analysis results
  */
 function mapThreatFindings(findings: HypernativeFinding): AnalysisResult<AllowedThreatStatusForHypernative>[] {
   if (findings.risks.length === 0) {
@@ -91,9 +91,9 @@ function mapThreatFindings(findings: HypernativeFinding): AnalysisResult<Allowed
 /**
  * Maps a Hypernative finding group to Safe Shield custom checks analysis results
  *
- * @param {HypernativeFindingGroup} findings - Hypernative findings object containing status and risks
+ * @param findings - Hypernative findings object containing status and risks
  *
- * @returns {AnalysisResult<AllowedThreatStatusForHypernative>[]} Array of custom checks analysis results
+ * @returns Array of custom checks analysis results
  */
 function mapCustomChecksFindings(findings: HypernativeFinding): AnalysisResult<AllowedThreatStatusForHypernative>[] {
   if (findings.risks.length === 0) {
@@ -106,9 +106,9 @@ function mapCustomChecksFindings(findings: HypernativeFinding): AnalysisResult<A
 /**
  * Maps a Hypernative finding group to Safe Shield threat analysis results
  *
- * @param {HypernativeFindingGroup} findings - Hypernative findings object containing status and risks
+ * @param findings - Hypernative findings object containing status and risks
  *
- * @returns {AnalysisResult<AllowedThreatStatusForHypernative>[]} Array of analysis results for a given finding group
+ * @returns Array of analysis results for a given finding group
  */
 function mapFindings(findings: HypernativeFinding): AnalysisResult<AllowedThreatStatusForHypernative>[] {
   const results: AnalysisResult<AllowedThreatStatusForHypernative>[] = findings.risks.map((risk: HypernativeRisk) => {
@@ -138,7 +138,7 @@ function mapFindings(findings: HypernativeFinding): AnalysisResult<AllowedThreat
 /**
  * Creates a success result indicating no threats were detected
  *
- * @returns {AnalysisResult<ThreatStatus.NO_THREAT>[]} Array with a single OK-severity result indicating no threats
+ * @returns Array with a single OK-severity result indicating no threats
  */
 function createNoThreatResult(): AnalysisResult<ThreatStatus.NO_THREAT>[] {
   return [
@@ -154,7 +154,7 @@ function createNoThreatResult(): AnalysisResult<ThreatStatus.NO_THREAT>[] {
 /**
  * Creates a success result indicating no custom checks were detected
  *
- * @returns {AnalysisResult<ThreatStatus.NO_THREAT>[]} Array with a single OK-severity result indicating no custom checks were detected
+ * @returns Array with a single OK-severity result indicating no custom checks were detected
  */
 function createNoCustomChecksResult(): AnalysisResult<ThreatStatus.NO_THREAT>[] {
   return [
@@ -170,9 +170,9 @@ function createNoCustomChecksResult(): AnalysisResult<ThreatStatus.NO_THREAT>[] 
 /**
  * Maps Hypernative balance changes to Safe Shield BalanceChangeDto format
  *
- * @param {HypernativeBalanceChanges} balanceChanges - Balance changes from Hypernative API
+ * @param balanceChanges - Balance changes from Hypernative API
  *
- * @returns {BalanceChangeDto[]} Array of balance change DTOs grouped by token address
+ * @returns Array of balance change DTOs grouped by token address
  */
 function mapBalanceChanges(safeAddress: `0x${string}`, balanceChanges: HypernativeBalanceChanges): BalanceChangeDto[] {
   // Normalize keys to lowercase to handle both checksummed and lowercase addresses from the API

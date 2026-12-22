@@ -84,13 +84,13 @@ describe('SafeScopeProvider', () => {
     expect(mockQuery).toHaveBeenLastCalledWith(expect.any(Symbol), expect.anything())
   })
 
-  it('polls the Safe info by default', () => {
+  it('should, when it mounts with polling on, refetch the Safe info and then poll it', () => {
     renderHook(useProbe, {
       wrapper: wrapperWith({ chainId: safeA.chainId, safeAddress: safeA.address.value }),
     })
     expect(mockQuery).toHaveBeenLastCalledWith(
       { chainId: safeA.chainId, safeAddress: safeA.address.value },
-      { pollingInterval: POLLING_INTERVAL },
+      { pollingInterval: POLLING_INTERVAL, refetchOnMountOrArgChange: true },
     )
   })
 
@@ -109,7 +109,7 @@ describe('SafeScopeProvider', () => {
     })
     expect(mockQuery).toHaveBeenLastCalledWith(
       { chainId: safeA.chainId, safeAddress: safeA.address.value },
-      { pollingInterval: 0 },
+      { pollingInterval: 0, refetchOnMountOrArgChange: false },
     )
   })
 

@@ -1,5 +1,5 @@
 import usePositionsFiatTotal from '../../hooks/usePositionsFiatTotal'
-import React, { useMemo, type ReactElement } from 'react'
+import { useMemo, type ReactElement } from 'react'
 import { AppRoutes } from '@/config/routes'
 import {
   Accordion,
@@ -100,11 +100,15 @@ const PositionsWidget = () => {
     )
   }
 
-  if (error || !data) return null
+  if (error || !data) {
+    return null
+  }
 
   const protocols = data.slice(0, MAX_PROTOCOLS)
 
-  if (protocols.length === 0) return null
+  if (protocols.length === 0) {
+    return null
+  }
 
   return (
     <WidgetCard
