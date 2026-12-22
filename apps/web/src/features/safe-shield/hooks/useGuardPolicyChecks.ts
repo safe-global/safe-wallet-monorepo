@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import chunk from 'lodash/chunk'
 import type { JsonRpcProvider } from 'ethers'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import useAsync from '@safe-global/utils/hooks/useAsync'
@@ -39,6 +40,7 @@ export type GuardPolicyCheck = {
 type Guard = { provider: JsonRpcProvider; safeAddress: string; address: string }
 
 const DEBOUNCE_MS = 500
+const MAX_PARALLEL_CHECKS = 10
 const NOTHING_TO_CHECK: GuardPolicyCheck = { transfers: [], isPending: false }
 
 /** The guard's refusal of the call, or undefined when it lets the call through. Throws when the guard can't be asked. */
@@ -65,11 +67,17 @@ const getRefusedTransfers = async (
   transfers: GuardedTransfer[],
 ): Promise<RefusedTransfer[] | undefined> => {
   try {
-    const refusals = await Promise.all(transfers.map(({ call }) => getRefusal(guard, call)))
-    return transfers.flatMap((transfer, index) => {
-      const refusal = refusals[index]
-      return refusal ? [{ ...transfer, refusal }] : []
-    })
+    const refused: RefusedTransfer[] = []
+    for (const batch of chunk(transfers, MAX_PARALLEL_CHECKS)) {
+      const refusals = await Promise.all(batch.map(({ call }) => getRefusal(guard, call)))
+      refused.push(
+        ...batch.flatMap((transfer, index) => {
+          const refusal = refusals[index]
+          return refusal ? [{ ...transfer, refusal }] : []
+        }),
+      )
+    }
+    return refused
   } catch (error) {
     logCheckError(error, guard.provider)
     return undefined
@@ -88,7 +96,7 @@ const getVerdict = async (guard: Guard, { call, transfers }: GuardedTransaction)
   }
 }
 
-const usePolicyGuard = (): Guard | undefined => {
+const useCallableGuard = (): Guard | undefined => {
   const { safeAddress, safe } = useSafeInfo()
   const provider = useWeb3ReadOnly()
   const isEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
@@ -104,7 +112,7 @@ const usePolicyGuard = (): Guard | undefined => {
 /** Simulates the guard's checkTransaction with the Safe as caller. The verdict is always the one on the given transaction. */
 export const useGuardPolicyChecks = (safeTx: SafeTransaction | undefined): GuardPolicyCheck => {
   const { safe } = useSafeInfo()
-  const guard = usePolicyGuard()
+  const guard = useCallableGuard()
 
   const current = useMemoDeepCompare(
     () => (guard && safeTx ? toGuardedTransaction(safe.chainId, safeTx) : undefined),

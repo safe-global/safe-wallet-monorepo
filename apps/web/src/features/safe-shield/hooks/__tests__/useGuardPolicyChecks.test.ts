@@ -49,7 +49,6 @@ const batchTo = (recipients: string[]) => {
   return nativeTransfer({ to, value: '0', data, operation: 1 })
 }
 
-/** A guard that refuses each call whose calldata holds one of the addresses. */
 const refusingCallsWith = (addresses: string[], error: unknown) =>
   jest.fn(async ({ data }: { data: string }) => {
     if (addresses.some((address) => data.toLowerCase().includes(address.slice(2).toLowerCase()))) {
@@ -158,6 +157,65 @@ describe('useGuardPolicyChecks', () => {
     rerender({ safeTx: nativeTransfer() })
 
     expect(result.current).toMatchObject({ verdict: undefined, isPending: true })
+  })
+
+  it('checks the transaction once a provider that was not ready becomes available', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const safeTx = nativeTransfer()
+    jest.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(undefined)
+    const { result, rerender } = renderHook(() => useGuardPolicyChecks(safeTx))
+    expect(result.current).toEqual(NOTHING_CHECKED)
+
+    mockProvider(jest.fn().mockResolvedValue('0x'))
+    rerender()
+
+    await waitFor(() => expect(result.current.verdict).toEqual({ status: 'allowed' }))
+  })
+
+  it('never shows the verdict of the previous guard after the guard changes', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const safeTx = nativeTransfer()
+    mockProvider(jest.fn().mockResolvedValueOnce('0x').mockRejectedValue(ACCESS_DENIED))
+    const shown: (string | undefined)[] = []
+    const { result, rerender } = renderHook(() => {
+      const check = useGuardPolicyChecks(safeTx)
+      shown.push(check.verdict?.status)
+      return check
+    })
+    await waitFor(() => expect(result.current.verdict).toEqual({ status: 'allowed' }))
+
+    shown.length = 0
+    mockSafe(POLICY_GUARD_DELAY_5MIN_EXPIRY_7D)
+    rerender()
+
+    await waitFor(() => expect(result.current.verdict).toMatchObject({ status: 'blocked' }))
+    expect(shown).not.toContain('allowed')
+  })
+
+  it('checks a large refused batch a few transfers at a time and still names every refused one', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const recipients = Array.from({ length: 25 }, () => fakerChecksummedAddress())
+    let running = 0
+    let mostRunning = 0
+    mockProvider(
+      jest.fn(async () => {
+        running += 1
+        mostRunning = Math.max(mostRunning, running)
+        await Promise.resolve()
+        running -= 1
+        throw ACCESS_DENIED
+      }),
+    )
+    const safeTx = batchTo(recipients)
+
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+
+    await waitFor(() =>
+      expect(result.current.verdict).toMatchObject({
+        refusedTransfers: recipients.map((recipient) => ({ recipient })),
+      }),
+    )
+    expect(mostRunning).toBe(10)
   })
 
   it('names the refused transfers of a batch', async () => {
