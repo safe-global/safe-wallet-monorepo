@@ -50,6 +50,12 @@ type Story = StoryObj<typeof meta>
 /** Business on free access with no payment method: the current card asks for one. */
 export const BusinessTrial: Story = { args: { sponsoredTxs: { used: 0, quota: 0 } } }
 
+/** Free access that keeps the plan's sponsored transactions: the status card counts them. */
+export const TrialWithSponsoredTransactions: Story = {
+  name: 'Trial with sponsored transactions',
+  args: { sponsoredTxs: { used: 4, quota: 50 } },
+}
+
 /** A paid Business plan: the status card offers "Manage plan". */
 export const BusinessActive: Story = {
   args: {
@@ -82,7 +88,7 @@ export const NoPlan: Story = {
 }
 
 /** A member who is not an admin sees the plans without any button. */
-export const MemberReadOnly: Story = { args: { readOnly: true } }
+export const MemberReadOnly: Story = { args: { readOnly: true, sponsoredTxs: { used: 0, quota: 0 } } }
 
 /** The comparison with every section open and the Business column marked current. */
 export const CompareExpanded: Story = {

@@ -63,6 +63,8 @@ const trialing = (daysLeft: number): PlanSummary => ({
 const active: PlanSummary = { name: 'Business', status: 'active', periodEndsAt: '2026-12-06T00:00:00Z', daysLeft: 20 }
 const meters = { safeAccounts: { used: 6, quota: 10 }, sponsoredTxs: { used: 11, quota: 15 } }
 
+const usageCard = (label: string) => screen.getByText(label).closest('[data-slot="card"]') as HTMLElement
+
 describe('Plans', () => {
   it.each([
     [{ used: 6, quota: 10 }, 4],
@@ -397,6 +399,26 @@ describe('Plans', () => {
     expect(screen.queryByTestId('meter-exhausted')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['what is left of its quota', { used: 11, quota: 50 }, '39 / 50'],
+    ['an unlimited quota', { used: 11, quota: null }, 'Unlimited'],
+  ])('shows a trial that keeps its sponsored transactions %s', (_, sponsoredTxs, count) => {
+    render(<PlanStatusCard plan={trialing(14)} safeAccounts={meters.safeAccounts} sponsoredTxs={sponsoredTxs} />)
+
+    expect(usageCard('Sponsored transactions available')).toHaveTextContent(count)
+    expect(screen.queryByTestId('meter-notice')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('meter-exhausted')).not.toBeInTheDocument()
+  })
+
+  it('flags the sponsored transactions of a trial as exhausted once its quota is used up', () => {
+    render(
+      <PlanStatusCard plan={trialing(14)} safeAccounts={meters.safeAccounts} sponsoredTxs={{ used: 50, quota: 50 }} />,
+    )
+
+    expect(screen.getByTestId('meter-exhausted')).toHaveTextContent('0 / 50')
+    expect(screen.queryByTestId('meter-notice')).not.toBeInTheDocument()
+  })
+
   it('shows the locked state and sells an offered plan when the Workspace has none', () => {
     const onSubscribe = jest.fn()
     render(
@@ -411,9 +433,8 @@ describe('Plans', () => {
 
     expect(screen.getByText('No active plan')).toBeInTheDocument()
     expect(screen.getByText(/Your Workspace is locked until you choose a plan/)).toBeInTheDocument()
-    const meter = (label: string) => within(screen.getByText(label).closest('[data-slot="card"]') as HTMLElement)
-    expect(meter('Safe accounts available').getByText('—')).toBeInTheDocument()
-    expect(meter('Sponsored transactions available').getByText('Unlimited')).toBeInTheDocument()
+    expect(within(usageCard('Safe accounts available')).getByText('—')).toBeInTheDocument()
+    expect(within(usageCard('Sponsored transactions available')).getByText('Unlimited')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add payment method|Manage plan/ })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Starter' }))
