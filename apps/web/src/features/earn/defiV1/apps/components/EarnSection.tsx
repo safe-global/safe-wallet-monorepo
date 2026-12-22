@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import SafeAppIconCard from '@safe-global/views/components/safe-apps/SafeAppIconCard'
 import SafeAppsListHeader from '@safe-global/views/components/safe-apps/SafeAppsListHeader'
 import { Badge } from '@safe-global/views/components/ui/badge'
@@ -29,7 +30,9 @@ const EarnCard = ({ item, onDeposit, iconFor }: EarnActions & { item: Opportunit
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate font-medium text-foreground">{item.name}</span>
-              <Badge variant="brand">{COPY.noSafeFee}</Badge>
+              <Badge variant="brand" className={REVEAL_ON_HOVER}>
+                {COPY.noSafeFee}
+              </Badge>
             </span>
             <span className="line-clamp-1 text-sm text-muted-foreground">
               {COPY.summary(formatApy(item.apy), item.exitShort)}
@@ -56,8 +59,9 @@ export const EarnSection = ({
   <section aria-label={COPY.title} data-testid="earn-section">
     <div className="flex items-center justify-between gap-3">
       <SafeAppsListHeader title={COPY.title} amount={total} />
-      <Button variant="ghost" size="sm" onClick={onViewAll} data-testid="earn-view-all">
+      <Button variant="outline" size="sm" onClick={onViewAll} data-testid="earn-view-all">
         {COPY.viewAll}
+        <ChevronRight />
       </Button>
     </div>
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
