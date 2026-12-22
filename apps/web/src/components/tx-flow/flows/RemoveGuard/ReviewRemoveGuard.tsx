@@ -32,7 +32,7 @@ export const ReviewRemoveGuard = ({
 
   return (
     <ReviewTransaction onSubmit={onFormSubmit}>
-      <Typography className="text-[var(--color-primary-light)]">Transaction guard</Typography>
+      <Typography color="supporting">Transaction guard</Typography>
 
       <EthHashInfo address={params.address} showCopyButton hasExplorer shortAddress={false} />
 

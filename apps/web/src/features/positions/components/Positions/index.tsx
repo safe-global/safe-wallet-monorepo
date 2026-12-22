@@ -44,7 +44,7 @@ const Positions = () => {
         />
 
         {isPortfolioDisabled && (
-          <Typography variant="paragraph-mini" className="mt-4 block text-[var(--color-text-secondary)]">
+          <Typography color="subtle" variant="paragraph-mini" className="mt-4 block">
             Position balances are not included in the total asset value.
           </Typography>
         )}

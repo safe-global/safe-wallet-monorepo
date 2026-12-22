@@ -18,4 +18,13 @@ describe('typographyVariants', () => {
       expect(typographyVariants({ variant })).not.toContain('tracking-[-')
     }
   })
+
+  it.each([
+    ['supporting', 'text-[var(--color-primary-light)]'],
+    ['subtle', 'text-[var(--color-text-secondary)]'],
+    ['strong', 'text-[var(--color-text-primary)]'],
+    ['destructive', 'text-destructive'],
+  ] as const)('maps color %s to %s', (color, className) => {
+    expect(typographyVariants({ color }).split(' ')).toContain(className)
+  })
 })

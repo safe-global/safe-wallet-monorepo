@@ -119,7 +119,7 @@ const PositionsWidget = () => {
     >
       {!isPortfolioEndpointEnabled && (
         <div className="mb-2 px-3">
-          <Typography variant="paragraph-mini" className="text-[var(--color-text-secondary)]">
+          <Typography color="subtle" variant="paragraph-mini">
             Position balances are not included in the total asset value.
           </Typography>
         </div>

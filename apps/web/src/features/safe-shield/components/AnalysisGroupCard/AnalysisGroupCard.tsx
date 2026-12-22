@@ -100,7 +100,7 @@ export const AnalysisGroupCard = ({
       >
         <div className="flex flex-row items-center gap-2">
           <SeverityIcon severity={primaryResult.severity} muted={!isHighlighted} />
-          <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+          <Typography color="supporting" variant="paragraph-small">
             {primaryResult.title}
           </Typography>
         </div>

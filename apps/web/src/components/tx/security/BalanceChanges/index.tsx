@@ -132,7 +132,7 @@ const BalanceChangesDisplay = () => {
     return (
       <div className={css.loader}>
         <Spinner className="size-[22px] text-[var(--color-text-secondary)]" />
-        <Typography variant="paragraph-small" className="text-muted-foreground">
+        <Typography color="muted" variant="paragraph-small">
           Calculating...
         </Typography>
       </div>
@@ -140,14 +140,14 @@ const BalanceChangesDisplay = () => {
   }
   if (threatError) {
     return (
-      <Typography variant="paragraph-small" className="text-muted-foreground justify-self-end">
+      <Typography color="muted" variant="paragraph-small" className="justify-self-end">
         Could not calculate balance changes.
       </Typography>
     )
   }
   if (totalBalanceChanges === 0) {
     return (
-      <Typography variant="paragraph-small" className="text-muted-foreground justify-self-end">
+      <Typography color="muted" variant="paragraph-small" className="justify-self-end">
         No balance change detected
       </Typography>
     )

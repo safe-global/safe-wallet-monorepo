@@ -11,7 +11,7 @@ type HnAnalysisGroupCardProps = Omit<AnalysisGroupCardProps, 'footer'> & {
 const ByHypernativeFooter = () => {
   return (
     <div className="flex flex-row items-center gap-1 self-end">
-      <Typography variant="paragraph-mini" className="text-[var(--color-text-secondary)]">
+      <Typography color="subtle" variant="paragraph-mini">
         by
       </Typography>
       <HypernativeLogo fill="var(--color-text-secondary)" className="h-[17px] w-[70px]" />

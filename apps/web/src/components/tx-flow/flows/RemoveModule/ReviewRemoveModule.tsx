@@ -32,7 +32,7 @@ export const ReviewRemoveModule = ({
 
   return (
     <ReviewTransaction onSubmit={onFormSubmit}>
-      <Typography className="text-[var(--color-primary-light)]">Module</Typography>
+      <Typography color="supporting">Module</Typography>
 
       <EthHashInfo address={params.address} showCopyButton hasExplorer shortAddress={false} />
 

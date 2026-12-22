@@ -119,7 +119,7 @@ exports[`./SafeShield.stories BridgeDifferentSetup 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -139,7 +139,7 @@ exports[`./SafeShield.stories BridgeDifferentSetup 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -245,7 +245,7 @@ exports[`./SafeShield.stories BridgeDifferentSetup 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -330,7 +330,7 @@ exports[`./SafeShield.stories BridgeDifferentSetup 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -497,7 +497,7 @@ exports[`./SafeShield.stories BridgeIncompatibleSafe 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -517,7 +517,7 @@ exports[`./SafeShield.stories BridgeIncompatibleSafe 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -623,7 +623,7 @@ exports[`./SafeShield.stories BridgeIncompatibleSafe 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -708,7 +708,7 @@ exports[`./SafeShield.stories BridgeIncompatibleSafe 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -875,7 +875,7 @@ exports[`./SafeShield.stories BridgeMissingOwnership 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -895,7 +895,7 @@ exports[`./SafeShield.stories BridgeMissingOwnership 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -1001,7 +1001,7 @@ exports[`./SafeShield.stories BridgeMissingOwnership 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -1086,7 +1086,7 @@ exports[`./SafeShield.stories BridgeMissingOwnership 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -1253,7 +1253,7 @@ exports[`./SafeShield.stories BridgeUnsupportedNetwork 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -1273,7 +1273,7 @@ exports[`./SafeShield.stories BridgeUnsupportedNetwork 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -1379,7 +1379,7 @@ exports[`./SafeShield.stories BridgeUnsupportedNetwork 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -1464,7 +1464,7 @@ exports[`./SafeShield.stories BridgeUnsupportedNetwork 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -1631,7 +1631,7 @@ exports[`./SafeShield.stories ChecksPassed 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -1651,7 +1651,7 @@ exports[`./SafeShield.stories ChecksPassed 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -1757,7 +1757,7 @@ exports[`./SafeShield.stories ChecksPassed 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -1842,7 +1842,7 @@ exports[`./SafeShield.stories ChecksPassed 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -2096,7 +2096,7 @@ exports[`./SafeShield.stories FailedThreatAnalysis 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -2202,7 +2202,7 @@ exports[`./SafeShield.stories FailedThreatAnalysis 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -2287,7 +2287,7 @@ exports[`./SafeShield.stories FailedThreatAnalysis 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -2454,7 +2454,7 @@ exports[`./SafeShield.stories FreePlan 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -2474,7 +2474,7 @@ exports[`./SafeShield.stories FreePlan 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -2717,7 +2717,7 @@ exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -2823,7 +2823,7 @@ exports[`./SafeShield.stories HypernativeCustomCheckFailed 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -2990,7 +2990,7 @@ exports[`./SafeShield.stories HypernativeGuardActive 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -3096,7 +3096,7 @@ exports[`./SafeShield.stories HypernativeGuardActive 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -3263,7 +3263,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -3287,7 +3287,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                           id="base-ui-_r_s_"
                                         >
                                           <span
-                                            class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                            class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                             data-slot="typography"
                                             data-variant="paragraph-mini"
                                           >
@@ -3319,7 +3319,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                       style="background-color: var(--color-error-background);"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -3342,7 +3342,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                           id="base-ui-_r_10_"
                                         >
                                           <span
-                                            class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                            class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                             data-slot="typography"
                                             data-variant="paragraph-mini"
                                           >
@@ -3374,7 +3374,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                       style="background-color: var(--color-error-background);"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -3397,7 +3397,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                           id="base-ui-_r_14_"
                                         >
                                           <span
-                                            class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                            class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                             data-slot="typography"
                                             data-variant="paragraph-mini"
                                           >
@@ -3429,7 +3429,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                       style="background-color: var(--color-error-background);"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -3445,7 +3445,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -3461,7 +3461,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -3477,7 +3477,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -3586,7 +3586,7 @@ exports[`./SafeShield.stories HypernativeMaliciousThreat 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -3814,7 +3814,7 @@ exports[`./SafeShield.stories HypernativeNotLoggedIn 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -3830,7 +3830,7 @@ exports[`./SafeShield.stories HypernativeNotLoggedIn 1`] = `
                   </div>
                 </div>
                 <span
-                  class="m-0 text-xs leading-4 font-normal w-full text-center flex items-center justify-center gap-1 py-2 text-[var(--color-primary-light)]"
+                  class="m-0 text-xs leading-4 font-normal w-full text-center text-[var(--color-primary-light)] flex items-center justify-center gap-1 py-2"
                   data-slot="typography"
                   data-testid="hypernative-login-line"
                   data-variant="paragraph-mini"
@@ -4161,7 +4161,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -4185,7 +4185,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                           id="base-ui-_r_1b_"
                                         >
                                           <span
-                                            class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                            class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                             data-slot="typography"
                                             data-variant="paragraph-mini"
                                           >
@@ -4217,7 +4217,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                       style="background-color: var(--color-error-background);"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -4240,7 +4240,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                           id="base-ui-_r_1f_"
                                         >
                                           <span
-                                            class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                            class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                             data-slot="typography"
                                             data-variant="paragraph-mini"
                                           >
@@ -4272,7 +4272,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                       style="background-color: var(--color-error-background);"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -4295,7 +4295,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                           id="base-ui-_r_1j_"
                                         >
                                           <span
-                                            class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                            class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                             data-slot="typography"
                                             data-variant="paragraph-mini"
                                           >
@@ -4327,7 +4327,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                       style="background-color: var(--color-error-background);"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -4343,7 +4343,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -4359,7 +4359,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -4375,7 +4375,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -4484,7 +4484,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -4569,7 +4569,7 @@ exports[`./SafeShield.stories MaliciousThreat 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -4736,7 +4736,7 @@ exports[`./SafeShield.stories MastercopyChange 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -4878,7 +4878,7 @@ exports[`./SafeShield.stories MastercopyChange 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -4963,7 +4963,7 @@ exports[`./SafeShield.stories MastercopyChange 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -5130,7 +5130,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -5147,7 +5147,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -5256,7 +5256,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -5341,7 +5341,7 @@ exports[`./SafeShield.stories ModerateThreat 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -5508,7 +5508,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -5614,7 +5614,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -5699,7 +5699,7 @@ exports[`./SafeShield.stories ModulesChange 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -5866,7 +5866,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -5883,7 +5883,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -5992,7 +5992,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -6066,7 +6066,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                 id="base-ui-_r_25_"
                                               >
                                                 <span
-                                                  class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                                  class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                                   data-slot="typography"
                                                   data-variant="paragraph-mini"
                                                 >
@@ -6111,7 +6111,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -6185,7 +6185,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                 id="base-ui-_r_2a_"
                                               >
                                                 <span
-                                                  class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                                  class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                                   data-slot="typography"
                                                   data-variant="paragraph-mini"
                                                 >
@@ -6230,7 +6230,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -6304,7 +6304,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                 id="base-ui-_r_2f_"
                                               >
                                                 <span
-                                                  class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                                  class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                                   data-slot="typography"
                                                   data-variant="paragraph-mini"
                                                 >
@@ -6347,7 +6347,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                 id="base-ui-_r_2j_"
                                               >
                                                 <span
-                                                  class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                                  class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                                   data-slot="typography"
                                                   data-variant="paragraph-mini"
                                                 >
@@ -6392,7 +6392,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -6466,7 +6466,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                 id="base-ui-_r_2o_"
                                               >
                                                 <span
-                                                  class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                                  class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                                   data-slot="typography"
                                                   data-variant="paragraph-mini"
                                                 >
@@ -6509,7 +6509,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                 id="base-ui-_r_2s_"
                                               >
                                                 <span
-                                                  class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                                  class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                                   data-slot="typography"
                                                   data-variant="paragraph-mini"
                                                 >
@@ -6619,7 +6619,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -6690,7 +6690,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                             class="flex flex-col gap-1"
                                           >
                                             <span
-                                              class="m-0 text-xs leading-4 font-normal block mb-1 text-[var(--color-text-primary)]"
+                                              class="m-0 text-xs leading-4 font-normal text-[var(--color-text-primary)] block mb-1"
                                               data-slot="typography"
                                               data-variant="paragraph-mini"
                                             >
@@ -6705,7 +6705,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                 id="base-ui-_r_32_"
                                               >
                                                 <span
-                                                  class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                                  class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                                   data-slot="typography"
                                                   data-variant="paragraph-mini"
                                                 >
@@ -6745,7 +6745,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                             class="flex flex-col gap-1"
                                           >
                                             <span
-                                              class="m-0 text-xs leading-4 font-normal block mb-1 text-[var(--color-text-primary)]"
+                                              class="m-0 text-xs leading-4 font-normal text-[var(--color-text-primary)] block mb-1"
                                               data-slot="typography"
                                               data-variant="paragraph-mini"
                                             >
@@ -6760,7 +6760,7 @@ exports[`./SafeShield.stories MultipleCounterparties 1`] = `
                                                 id="base-ui-_r_36_"
                                               >
                                                 <span
-                                                  class="m-0 text-xs font-normal flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                                                  class="m-0 text-xs font-normal text-[var(--color-primary-light)] flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                                                   data-slot="typography"
                                                   data-variant="paragraph-mini"
                                                 >
@@ -6952,7 +6952,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -7058,7 +7058,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7078,7 +7078,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7098,7 +7098,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7118,7 +7118,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7203,7 +7203,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7237,7 +7237,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7257,7 +7257,7 @@ exports[`./SafeShield.stories MultipleIssues 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7424,7 +7424,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -7444,7 +7444,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -7550,7 +7550,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7635,7 +7635,7 @@ exports[`./SafeShield.stories NewRecipient 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -7802,7 +7802,7 @@ exports[`./SafeShield.stories OverflowFindings 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -7819,7 +7819,7 @@ exports[`./SafeShield.stories OverflowFindings 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -7842,7 +7842,7 @@ exports[`./SafeShield.stories OverflowFindings 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -7859,7 +7859,7 @@ exports[`./SafeShield.stories OverflowFindings 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -7882,7 +7882,7 @@ exports[`./SafeShield.stories OverflowFindings 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -7899,7 +7899,7 @@ exports[`./SafeShield.stories OverflowFindings 1`] = `
                                       style="background-color: transparent;"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-primary-light)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-primary-light)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -8068,7 +8068,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -8174,7 +8174,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -8259,7 +8259,7 @@ exports[`./SafeShield.stories OwnershipChange 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -8426,7 +8426,7 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -8446,7 +8446,7 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -8573,7 +8573,7 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -8658,7 +8658,7 @@ exports[`./SafeShield.stories PolicyGuardPassed 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -8825,7 +8825,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -8845,7 +8845,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -8972,7 +8972,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -9057,7 +9057,7 @@ exports[`./SafeShield.stories PolicyGuardRefused 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -9224,7 +9224,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -9244,7 +9244,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -9350,7 +9350,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -9435,7 +9435,7 @@ exports[`./SafeShield.stories RecurringRecipient 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -9602,7 +9602,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -9662,7 +9662,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                                       class="mt-1 rounded-[4px] bg-[var(--color-background-paper)] px-2 py-1 break-words"
                                     >
                                       <span
-                                        class="m-0 text-xs font-normal leading-[14px] text-[var(--color-text-secondary)]"
+                                        class="m-0 text-xs font-normal text-[var(--color-text-secondary)] leading-[14px]"
                                         data-slot="typography"
                                         data-variant="paragraph-mini"
                                       >
@@ -9771,7 +9771,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -9856,7 +9856,7 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -10023,7 +10023,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -10043,7 +10043,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -10149,7 +10149,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -10234,7 +10234,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -10401,7 +10401,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -10421,7 +10421,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                                 class="flex flex-col gap-4"
                               >
                                 <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                  class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                   data-slot="typography"
                                   data-variant="paragraph-small"
                                 >
@@ -10527,7 +10527,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -10752,7 +10752,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
@@ -10837,7 +10837,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                                   class="flex flex-col gap-4"
                                 >
                                   <span
-                                    class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
+                                    class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] break-words"
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >

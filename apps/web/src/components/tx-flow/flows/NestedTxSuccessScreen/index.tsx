@@ -72,7 +72,7 @@ const NestedTxSuccessScreenContent = ({ txId }: ContentProps) => {
         </Typography>
         <div className="flex w-[70%] flex-col gap-4">
           <div className="flex flex-col items-start gap-2">
-            <Typography variant="paragraph-small" className="text-[var(--color-text-secondary)]">
+            <Typography color="subtle" variant="paragraph-small">
               Parent Safe
             </Typography>
             <EthHashInfo address={cachedPendingTx.signerAddress} name={parentSafeAddress} shortAddress={false} />
@@ -80,14 +80,15 @@ const NestedTxSuccessScreenContent = ({ txId }: ContentProps) => {
           <div className="flex flex-row items-center gap-4 pl-2">
             <ArrowDownIcon className="size-6 text-[var(--color-border-main)]" />
             <Typography
+              color="supporting"
               variant="code"
-              className="rounded-sm bg-[var(--color-background-main)] px-2 py-0.5 font-mono whitespace-nowrap text-[var(--color-primary-light)]"
+              className="rounded-sm bg-[var(--color-background-main)] px-2 py-0.5 font-mono whitespace-nowrap"
             >
               {cachedPendingTx.method}
             </Typography>
           </div>
           <div className="flex flex-col items-start gap-2">
-            <Typography variant="paragraph-small" className="text-[var(--color-text-secondary)]">
+            <Typography color="subtle" variant="paragraph-small">
               Current Safe
             </Typography>
             <EthHashInfo address={cachedPendingTx.safeAddress} name={currentSafeAddress} shortAddress={false} />

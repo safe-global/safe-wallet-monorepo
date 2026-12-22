@@ -37,7 +37,7 @@ const meta = {
     },
     color: {
       control: 'select',
-      options: ['default', 'muted'],
+      options: ['default', 'muted', 'supporting', 'subtle', 'strong', 'destructive', 'success', 'warning'],
     },
   },
 } satisfies Meta<typeof Typography>
@@ -133,10 +133,9 @@ export const Default: Story = {
 }
 
 /**
- * The `color` variant group. `default` inherits the surrounding text color; `muted` de-emphasizes.
+ * The `color` variant group. `default` inherits the surrounding text color; the others set it.
  */
 export const Colors: Story = {
-  tags: ['skip-visual-test'],
   render: () => (
     <div className="space-y-8">
       <div>
@@ -144,6 +143,24 @@ export const Colors: Story = {
       </div>
       <div>
         <Typography color="muted">Muted — text-muted-foreground</Typography>
+      </div>
+      <div>
+        <Typography color="supporting">Supporting — labels, hints and metadata</Typography>
+      </div>
+      <div>
+        <Typography color="subtle">Subtle — a step quieter than supporting</Typography>
+      </div>
+      <div>
+        <Typography color="strong">Strong — primary text color</Typography>
+      </div>
+      <div>
+        <Typography color="destructive">Destructive — errors</Typography>
+      </div>
+      <div>
+        <Typography color="success">Success</Typography>
+      </div>
+      <div>
+        <Typography color="warning">Warning</Typography>
       </div>
     </div>
   ),

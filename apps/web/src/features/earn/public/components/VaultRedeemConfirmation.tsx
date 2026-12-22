@@ -54,7 +54,7 @@ const ConfirmationHeader = ({ txInfo }: { txInfo: VaultRedeemTransactionInfo }) 
         )}
 
         <div className="flex-1">
-          <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+          <Typography color="supporting" variant="paragraph-small">
             {vaultTypeToLabel[txInfo.type]}
           </Typography>
 
@@ -74,7 +74,7 @@ const ConfirmationHeader = ({ txInfo }: { txInfo: VaultRedeemTransactionInfo }) 
 
       <div className="relative flex w-1/2 flex-row flex-wrap items-center rounded bg-[var(--color-border-background)] px-6 py-4">
         <div className="flex-1">
-          <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+          <Typography color="supporting" variant="paragraph-small">
             Current reward
           </Typography>
 

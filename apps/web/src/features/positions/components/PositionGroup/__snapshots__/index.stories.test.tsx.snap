@@ -133,7 +133,7 @@ exports[`./index.stories Default 1`] = `
                               Wrapped Ether
                             </span>
                             <span
-                              class="m-0 text-sm leading-5 font-normal block text-[var(--color-primary-light)]"
+                              class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] block"
                               data-slot="typography"
                               data-variant="paragraph-small"
                             >
@@ -266,7 +266,7 @@ exports[`./index.stories Default 1`] = `
                               USD Coin
                             </span>
                             <span
-                              class="m-0 text-sm leading-5 font-normal block text-[var(--color-primary-light)]"
+                              class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] block"
                               data-slot="typography"
                               data-variant="paragraph-small"
                             >
@@ -399,7 +399,7 @@ exports[`./index.stories Default 1`] = `
                               Dai Stablecoin
                             </span>
                             <span
-                              class="m-0 text-sm leading-5 font-normal block text-[var(--color-primary-light)]"
+                              class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] block"
                               data-slot="typography"
                               data-variant="paragraph-small"
                             >
@@ -532,7 +532,7 @@ exports[`./index.stories Default 1`] = `
                               Unknown Token
                             </span>
                             <span
-                              class="m-0 text-sm leading-5 font-normal block text-[var(--color-primary-light)]"
+                              class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)] block"
                               data-slot="typography"
                               data-variant="paragraph-small"
                             >

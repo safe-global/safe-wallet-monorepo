@@ -102,7 +102,7 @@ export const ChooseOwner = ({
                   'Review the signer you want to replace in the active Safe account, then specify the new signer you want to replace it with:'}
               </Typography>
               <div className="my-6">
-                <Typography variant="paragraph-small" className="block mb-2 text-muted-foreground">
+                <Typography color="muted" variant="paragraph-small" className="block mb-2">
                   Current signer
                 </Typography>
                 <EthHashInfo address={params.removedOwner.address} showCopyButton shortAddress={false} hasExplorer />
@@ -192,7 +192,11 @@ export const ChooseOwner = ({
 
           {/* Outside the threshold block on purpose: Replace signer has no
               threshold selector, so the gate below must never be silent. */}
-          {thresholdError && <Typography className="mb-2 text-destructive">{thresholdError}</Typography>}
+          {thresholdError && (
+            <Typography color="destructive" className="mb-2">
+              {thresholdError}
+            </Typography>
+          )}
 
           <Separator bleed="6" />
 

@@ -15,7 +15,7 @@ const RemainingRelays = ({ relays, tooltip }: { relays?: RelaysRemaining; toolti
 
   return (
     <div className={css.container}>
-      <Typography variant="paragraph-small" className="flex items-center gap-1 text-[var(--color-primary-light)]">
+      <Typography color="supporting" variant="paragraph-small" className="flex items-center gap-1">
         <b>{remaining}</b>
         {` sponsored transaction${maybePlural(remaining)} left today`}
         <Tooltip>

@@ -76,7 +76,7 @@ export const WalletInfo = ({
 
       <div className={css.rowContainer}>
         <div className={css.row}>
-          <Typography variant="paragraph-small" className="text-muted-foreground">
+          <Typography color="muted" variant="paragraph-small">
             Wallet
           </Typography>
           <Typography variant="paragraph-small">{wallet.label}</Typography>
@@ -84,14 +84,14 @@ export const WalletInfo = ({
 
         {showWalletBalance && (
           <div className={css.row}>
-            <Typography variant="paragraph-small" className="text-muted-foreground">
+            <Typography color="muted" variant="paragraph-small">
               Balance
             </Typography>
             <Typography variant="paragraph-small" className="text-right">
               <WalletBalance balance={balance} />
 
               {currentChainId !== chainInfo?.chainId && (
-                <Typography variant="paragraph-small" className="text-muted-foreground">
+                <Typography color="muted" variant="paragraph-small">
                   ({chainInfo?.chainName || 'Unknown chain'})
                 </Typography>
               )}

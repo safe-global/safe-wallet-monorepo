@@ -36,7 +36,7 @@ const NftItem = ({ image, name, description }: { image: string; name: string; de
       </Typography>
 
       {description && (
-        <Typography variant="paragraph-small" className="text-muted-foreground block truncate">
+        <Typography color="muted" variant="paragraph-small" className="block truncate">
           {description}
         </Typography>
       )}
@@ -99,11 +99,7 @@ const SendNftBatch = () => {
             <AddressBookInput name={Field.recipient} canAdd={isAddressValid} />
           </div>
 
-          <Typography
-            data-testid="selected-nfts"
-            variant="paragraph-small"
-            className="text-muted-foreground mb-4 block"
-          >
+          <Typography color="muted" data-testid="selected-nfts" variant="paragraph-small" className="mb-4 block">
             Selected NFTs
           </Typography>
 

@@ -20,7 +20,7 @@ export const MethodDetails = ({ data, addressInfoIndex, hexData }: MethodDetails
   if (!data.parameters?.length) {
     return (
       <>
-        <Typography variant="paragraph-small" className="text-muted-foreground">
+        <Typography color="muted" variant="paragraph-small">
           No parameters
         </Typography>
         {showHexData && <HexEncodedData title="Data" hexData={hexData} />}
@@ -39,7 +39,7 @@ export const MethodDetails = ({ data, addressInfoIndex, hexData }: MethodDetails
         const title = (
           <div className="-mb-1.5">
             <Typography variant="paragraph-small">{param.name}</Typography>{' '}
-            <Typography variant="paragraph-small" className="text-muted-foreground">
+            <Typography color="muted" variant="paragraph-small">
               {param.type}
             </Typography>
           </div>

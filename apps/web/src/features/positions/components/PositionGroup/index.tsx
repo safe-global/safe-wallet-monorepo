@@ -25,7 +25,7 @@ export const PositionGroup = ({ group, isLast = false, protocolIconUrl }: Positi
     {
       id: 'name',
       label: (
-        <Typography variant="paragraph-small-bold" className="text-[var(--color-text-primary)]">
+        <Typography color="strong" variant="paragraph-small-bold">
           {group.name}
         </Typography>
       ),
@@ -52,7 +52,7 @@ export const PositionGroup = ({ group, isLast = false, protocolIconUrl }: Positi
 
             <div>
               <Typography variant="paragraph-small-bold">{position.tokenInfo.name}</Typography>
-              <Typography variant="paragraph-small" className="block text-[var(--color-primary-light)]">
+              <Typography color="supporting" variant="paragraph-small" className="block">
                 {position.tokenInfo.symbol} •&nbsp; {getReadablePositionType(position.position_type)}
               </Typography>
             </div>

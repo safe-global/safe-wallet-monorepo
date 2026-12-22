@@ -37,7 +37,7 @@ const PolicyGuardCheck = ({ blocked, isAllowed, highlightedSeverity }: PolicyGua
       <span className="mt-0.5 flex shrink-0">
         <SeverityIcon severity={severity} muted={isMuted} />
       </span>
-      <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+      <Typography color="supporting" variant="paragraph-small">
         {blocked ? refusalMessage(blocked) : 'Policy checks passed'}
       </Typography>
     </div>

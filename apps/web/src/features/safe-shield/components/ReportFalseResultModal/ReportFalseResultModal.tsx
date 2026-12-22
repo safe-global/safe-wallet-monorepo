@@ -60,7 +60,7 @@ export const ReportFalseResultModal = ({ open, onClose, requestId }: ReportFalse
   return (
     <ModalDialog open={open} onClose={onClose} dialogTitle="Report false result" hideChainIndicator>
       <div className="p-6">
-        <Typography variant="paragraph-small" className="mb-6 block text-[var(--color-text-secondary)]">
+        <Typography color="subtle" variant="paragraph-small" className="mb-6 block">
           Help us improve our security analysis by reporting when a transaction was incorrectly flagged as dangerous.
         </Typography>
 

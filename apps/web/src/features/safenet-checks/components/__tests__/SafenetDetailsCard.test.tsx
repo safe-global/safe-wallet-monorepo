@@ -81,6 +81,8 @@ describe('SafenetDetailsCardView', () => {
     expect(body.indexOf('Unlimited approval')).toBeLessThan(body.indexOf('Unknown spender'))
     expect(screen.getByText('Flagged by 2 sentinels')).toBeInTheDocument()
     expect(screen.getByText('Flagged by 1 sentinel')).toBeInTheDocument()
+    expect(screen.getByText('Unlimited approval')).toHaveClass('text-[var(--color-text-primary)]')
+    expect(screen.getByText('Flagged by 2 sentinels')).toHaveClass('text-muted-foreground')
   })
 
   it.each([
@@ -140,6 +142,7 @@ describe('SafenetDetailsCardView', () => {
     expect(screen.getByTestId('safenet-failure-reason')).toHaveTextContent(
       'Sentinels voted, but the validators did not sign the result in time.',
     )
+    expect(screen.getByTestId('safenet-failure-reason')).toHaveClass('text-[var(--color-primary-light)]')
   })
 
   it('shows an open dispute as under review, not as a failed check', () => {

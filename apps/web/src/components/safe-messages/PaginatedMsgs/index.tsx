@@ -19,7 +19,7 @@ const NoMessages = (): ReactElement => {
     <PagePlaceholder
       img={<NoMessagesIcon />}
       text={
-        <Typography variant="paragraph" className="m-4 max-w-[600px] text-[var(--color-primary-light)]">
+        <Typography color="supporting" variant="paragraph" className="m-4 max-w-[600px]">
           Some applications allow you to interact with them via off-chain contract signatures (&ldquo;messages&ldquo;)
           that you can generate with your Safe account.
         </Typography>

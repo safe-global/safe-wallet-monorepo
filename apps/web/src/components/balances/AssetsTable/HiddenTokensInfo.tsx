@@ -23,12 +23,13 @@ export const HiddenTokensInfo = ({ onOpenManageTokens }: HiddenTokensInfoProps) 
   }
 
   return (
-    <Typography variant="paragraph-mini" className="text-[14px] text-[var(--color-text-secondary)]">
+    <Typography color="subtle" variant="paragraph-mini" className="text-[14px]">
       {parts.join(' and ')}.{' '}
       <Typography
+        color="supporting"
         variant="paragraph-mini"
         onClick={onOpenManageTokens}
-        className="cursor-pointer text-[14px] text-[var(--color-primary-light)] underline"
+        className="cursor-pointer text-[14px] underline"
       >
         Manage Tokens
       </Typography>
