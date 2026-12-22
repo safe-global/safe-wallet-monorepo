@@ -87,7 +87,7 @@ export const selectSponsoredOffer = (
   }
 
   const { pro, chainOptions, daily } = inputs
-  // A Safe on a plan spends only its plan, even once the plan is spent or refused; a trial that withholds sponsoring falls back to the other offers.
+  // A Safe on a plan spends only its plan, even once the plan is spent or refused.
   const isPlanSponsored = chainOptions.includes('SUBSCRIPTION') && pro.isPro && !pro.isSponsoringWithheld
   const offer = isPlanSponsored ? getSubscriptionOffer(inputs) : (getCampaignOffer(inputs) ?? getDailyOffer(inputs))
   const showsProUpsell =
