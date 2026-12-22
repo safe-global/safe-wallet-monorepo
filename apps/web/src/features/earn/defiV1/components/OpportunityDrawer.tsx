@@ -9,6 +9,7 @@ import { DrawerHeader } from '@safe-global/views/components/common/Drawer/compon
 import { DrawerSection } from '@safe-global/views/components/common/Drawer/components/DrawerSection'
 import { DEFI_V1_COPY, formatApy, formatLiveFor, formatMarketUsd, formatUsd, withPlus } from '../copy'
 import type { Holding, Operation, Opportunity } from '../types'
+import { useIsMilestoneOne } from '../context'
 import { ActionPanel, type ActionResult } from './ActionPanel'
 import { SigningBlock } from './SigningBlock'
 import { OpportunityMark, SponsoredBadge, Tag } from './TreasuryTables'
@@ -41,17 +42,8 @@ const Row = ({ label, value, strong }: { label: ReactNode; value: ReactNode; str
   </div>
 )
 
-const TextRow = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-0.5 px-3 py-2.5">
-    <Typography variant="paragraph-mini" color="muted">
-      {label}
-    </Typography>
-    <Typography variant="paragraph-small">{children}</Typography>
-  </div>
-)
-
-const accessLabel = (item: Opportunity) =>
-  [item.access === 'pro' ? DEFI_V1_COPY.proOnly : DEFI_V1_COPY.openToAll, item.kyc && 'KYC once']
+const accessLabel = (item: Opportunity, showKyc: boolean) =>
+  [item.access === 'pro' ? DEFI_V1_COPY.proOnly : DEFI_V1_COPY.openToAll, showKyc && item.kyc && 'KYC once']
     .filter(Boolean)
     .join(' · ')
 
@@ -79,6 +71,7 @@ export const OpportunityDrawer = ({
   onWithdrawn: (result: ActionResult) => void
 }) => {
   const index = opportunity ? list.findIndex((item) => item.id === opportunity.id) : -1
+  const showKyc = !useIsMilestoneOne()
 
   return (
     <Drawer open={opportunity !== null} onClose={onClose} ariaLabel={opportunity?.name} resizable expandable>
@@ -106,12 +99,18 @@ export const OpportunityDrawer = ({
           <DrawerBody>
             <div className="flex flex-col gap-6 pb-6" data-testid="fact-sheet">
               <div className="flex flex-wrap gap-1.5">
+                <Badge variant="mint" data-testid="no-safe-fee">
+                  {COPY.noSafeFeeBadge}
+                </Badge>
                 <Tag>{opportunity.asset}</Tag>
                 {opportunity.chains.map((chain) => (
                   <Tag key={chain}>{chain}</Tag>
                 ))}
                 {opportunity.placement === 'sponsored' && <SponsoredBadge />}
               </div>
+              <Typography variant="paragraph-small" color="muted" className="-mt-3">
+                {opportunity.yieldSource}
+              </Typography>
 
               {canCreate && !locked && (holding || operations[0]) && (
                 <SigningBlock operation={operations[0]} onSetUp={onDeposit} />
@@ -120,8 +119,10 @@ export const OpportunityDrawer = ({
               <DrawerSection title={COPY.overview} collapsible defaultOpen>
                 <Frame>
                   <Row label={COPY.netApy} value={formatApy(opportunity.apy)} strong />
+                  <Row label={COPY.safeFee} value={COPY.noSafeFee} strong />
+                  <Row label={COPY.providerFee(opportunity.runBy)} value={opportunity.protocolFee} />
                   <Row label={COPY.exit} value={opportunity.exitLabel} />
-                  <Row label={COPY.access} value={accessLabel(opportunity)} />
+                  <Row label={COPY.access} value={accessLabel(opportunity, showKyc)} />
                   <Row label={COPY.tvl} value={formatMarketUsd(opportunity.tvl)} />
                   <Row label={COPY.liveFor} value={formatLiveFor(opportunity.liveSince)} />
                 </Frame>
@@ -151,17 +152,6 @@ export const OpportunityDrawer = ({
                 </DrawerSection>
               )}
 
-              <DrawerSection title={COPY.fees} rightNode={opportunity.protocolFee} collapsible defaultOpen>
-                <Frame>
-                  <Row label={COPY.providerFee(opportunity.runBy)} value={opportunity.protocolFee} />
-                  <Row label={COPY.safeFee} value={COPY.noSafeFee} strong />
-                </Frame>
-                <Typography variant="paragraph-mini" color="muted" className="flex items-center gap-1.5">
-                  <Info className="size-3.5 shrink-0" aria-hidden />
-                  {COPY.feeNote}
-                </Typography>
-              </DrawerSection>
-
               <DrawerSection
                 title={COPY.apyBreakdown}
                 rightNode={formatApy(opportunity.apy)}
@@ -179,16 +169,6 @@ export const OpportunityDrawer = ({
                 <Typography variant="paragraph-mini" color="muted">
                   {DEFI_V1_COPY.factSheet.rateNote}
                 </Typography>
-              </DrawerSection>
-
-              <DrawerSection title={COPY.howItWorks} collapsible defaultOpen={false}>
-                <Frame>
-                  <TextRow label={COPY.yieldSource}>{opportunity.yieldSource}</TextRow>
-                  <TextRow label={COPY.operators}>
-                    {opportunity.operators}. {DEFI_V1_COPY.factSheet.thirdParty(opportunity.runBy)}
-                  </TextRow>
-                  <TextRow label={COPY.holds}>{opportunity.holds}</TextRow>
-                </Frame>
               </DrawerSection>
 
               <DrawerSection

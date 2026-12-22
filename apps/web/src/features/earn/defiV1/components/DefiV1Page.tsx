@@ -123,6 +123,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   setBalancesHidden(hideBalances)
   const router = useRouter()
   const isPro = config.plan === 'pro'
+  const hasNested = isPro && config.milestone !== 'm1'
   const isWorkspace = config.scope === 'workspace'
   const locked = (item: Opportunity) => isLocked(item, config.plan)
   const allSafes = safeFilter.length === 0
@@ -138,10 +139,6 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
       )
     : TREASURY_TOTAL
   const summary = summariseTreasury(total, positions)
-  const safesOf = (item: Opportunity) => [
-    ...new Set(positions.filter((position) => position.opportunity.id === item.id).flatMap((p) => p.safe ?? [])),
-  ]
-
   const investedIds = useMemo(() => [...new Set(positions.map((position) => position.opportunity.id))], [positions])
   const holdingOf = (item: Opportunity) => holdingsFor(positions, item.id)
   const visible = useMemo(() => {
@@ -182,7 +179,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
       { key: 'opportunities', title: DEFI_V1_COPY.sections.opportunities, showColumns: true, items: others },
     ].filter((group) => group.items.length > 0)
   }, [listed, groupBy, investedIds, hasInvestments, sort])
-  const heldInOf = (item: Opportunity) => (isPro ? heldIn(operations, item.id) : undefined)
+  const heldInOf = (item: Opportunity) => (hasNested ? heldIn(operations, item.id) : undefined)
   const setupOptions = RANKED.filter((item) => !locked(item))
   const createInvestment = ({ operation, opportunity, amount, safe }: CreatedInvestment) => {
     if (operation) {
@@ -217,7 +214,6 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
     isLocked: locked,
     onSelect: setSelected,
     onDeposit: deposit,
-    safesOf: isWorkspace && safeFilter.length !== 1 ? safesOf : undefined,
     sort,
     onSort: (key: SortKey) => setSort((current) => nextSort(current, key)),
     holdingOf,
@@ -342,7 +338,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
           key={depositFor?.id ?? 'any'}
           opportunity={depositFor}
           options={setupOptions}
-          nested={isPro}
+          nested={hasNested}
           safes={isWorkspace ? (allSafes ? SAFE_NAMES : safeFilter) : undefined}
           onClose={() => setIsMoving(false)}
           onCreate={createInvestment}
@@ -374,8 +370,8 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
         list={listed}
         onNavigate={setSelected}
         locked={selected ? locked(selected) : false}
-        operations={isPro && selected ? operationsFor(operations, selected.id) : []}
-        canCreate={isPro}
+        operations={hasNested && selected ? operationsFor(operations, selected.id) : []}
+        canCreate={hasNested}
         onDeposit={() => openDeposit(selected)}
         holding={selected ? holdingOf(selected) : undefined}
         onClose={() => setSelected(null)}

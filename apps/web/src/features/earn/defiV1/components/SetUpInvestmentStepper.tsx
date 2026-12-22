@@ -21,6 +21,7 @@ import {
   type InvestmentForm,
 } from './InvestmentForm'
 import { OpportunityMark } from './TreasuryTables'
+import { useIsMilestoneOne } from '../context'
 
 const COPY = DEFI_V1_COPY.operations
 
@@ -120,6 +121,7 @@ export const SetUpInvestmentFlow = ({
   tabs?: ReactNode
 }) => {
   const form = useInvestmentForm(opportunity, options, { nested, safes })
+  const isMilestoneOne = useIsMilestoneOne()
   const [current, setCurrent] = useState(0)
   const [reached, setReached] = useState(0)
   const [proposed, setProposed] = useState(false)
@@ -136,7 +138,7 @@ export const SetUpInvestmentFlow = ({
     content: (
       <>
         <AmountFields form={form} cards />
-        {!nested && <ProHint />}
+        {!nested && !isMilestoneOne && <ProHint />}
       </>
     ),
     valid: form.amount > 0,
@@ -258,13 +260,15 @@ export const SetUpInvestmentFlow = ({
           />
         ) : (
           <>
-            <Stepper
-              steps={views.map((item) => item.step)}
-              current={current}
-              reached={reached}
-              labels={views.map((item) => item.summary)}
-              onJump={setCurrent}
-            />
+            {views.length > 2 && (
+              <Stepper
+                steps={views.map((item) => item.step)}
+                current={current}
+                reached={reached}
+                labels={views.map((item) => item.summary)}
+                onJump={setCurrent}
+              />
+            )}
             <div className="flex gap-2">
               {current > 0 && (
                 <Button variant="outline" size="lg" className="flex-1" onClick={() => setCurrent(current - 1)}>
