@@ -24,7 +24,9 @@ export function confirmationsOf(transaction: Transaction): number | undefined {
 /** The delegate that proposed a multisig transaction; anything but a multisig transaction throws, naming what it got. */
 export function proposedByDelegateOf(details: TransactionDetails | null): string | undefined {
   const execution = details?.detailedExecutionInfo
-  if (execution?.type !== 'MULTISIG') throw new Error(`Expected a multisig transaction, got ${execution?.type}`)
+  if (execution?.type !== 'MULTISIG') {
+    throw new Error(`Expected a multisig transaction, got ${execution?.type}`)
+  }
   return execution.proposedByDelegate?.value
 }
 

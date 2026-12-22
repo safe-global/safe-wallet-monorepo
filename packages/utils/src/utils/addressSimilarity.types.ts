@@ -4,7 +4,7 @@
  * anchor types below.
  */
 
-import { Severity } from '../features/safe-shield/types'
+import type { Severity } from '../features/safe-shield/types'
 
 /** Prefix/suffix lengths for the intra-list detector ({@link detectSimilarAddresses}). */
 export interface SimilarityConfig {

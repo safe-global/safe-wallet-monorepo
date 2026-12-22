@@ -1,4 +1,3 @@
-import React from 'react'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { VerifyStatusIcon } from '../VerifyStatusIcon'

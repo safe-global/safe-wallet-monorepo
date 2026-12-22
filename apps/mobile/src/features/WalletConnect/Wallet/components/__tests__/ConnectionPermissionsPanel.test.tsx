@@ -1,4 +1,3 @@
-import React from 'react'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { ConnectionPermissionsPanel } from '../ConnectionPermissionsPanel'
 import type { VerifyVariant } from '../../utils/verifyStatus'

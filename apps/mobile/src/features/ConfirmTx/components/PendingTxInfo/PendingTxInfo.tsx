@@ -1,10 +1,9 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { Container } from '@/src/components/Container'
 import { formatWithSchema } from '@/src/utils/date'
 import { HashDisplay } from '@/src/components/HashDisplay'
 import { Badge } from '@/src/components/Badge'
-import { PendingTx } from '@/src/store/pendingTxsSlice'
+import type { PendingTx } from '@/src/store/pendingTxsSlice'
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
 
 export const PendingTxInfo = ({ createdAt, pendingTx }: { createdAt: number | null; pendingTx: PendingTx }) => {

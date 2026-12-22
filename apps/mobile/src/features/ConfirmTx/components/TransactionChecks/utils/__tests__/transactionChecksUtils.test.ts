@@ -1,9 +1,9 @@
+import type { SecurityState } from '../transactionChecksUtils'
 import {
   getTransactionChecksIcon,
   getTransactionChecksLabel,
   getAlertType,
   shouldShowBottomContent,
-  SecurityState,
 } from '../transactionChecksUtils'
 
 describe('transactionChecksUtils', () => {

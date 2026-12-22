@@ -18,7 +18,9 @@ const SecurityBanner = ({
   onReview: () => void
 }): ReactElement | null => {
   const blocking = issues.filter((issue) => issue.blocking)
-  if (blocking.length === 0) return null
+  if (blocking.length === 0) {
+    return null
+  }
   const [worst] = blocking
   const severity = worst.severity === 'critical' ? 'critical' : 'warning'
   const { icon: Icon, tone } = SEVERITY_STYLES[severity]

@@ -1,4 +1,5 @@
-import { Contract, AbstractProvider } from 'ethers'
+import type { AbstractProvider } from 'ethers'
+import { Contract } from 'ethers'
 import { CANONICAL_MULTICALL_ADDRESSS, MULTICALL_DEPLOYMENTS } from './deployments'
 import { asError } from '../../services/exceptions/utils'
 

@@ -17,6 +17,18 @@ const Logo = ({ src, fallback }: { src?: string; fallback: string }): ReactEleme
   </Avatar>
 )
 
+const TOKEN_PLACEHOLDER = '/images/common/token-placeholder.svg'
+
+/** A token's 20px logo, or the transaction list's token placeholder when it has none or it fails to load */
+export const TokenLogo = ({ src }: { src?: string }): ReactElement => (
+  <Avatar size="xs" className="data-[size=xs]:size-5">
+    {src && <AvatarImage src={src} alt="" />}
+    <AvatarFallback className="bg-transparent" data-testid="token-logo-placeholder">
+      <img src={TOKEN_PLACEHOLDER} alt="" className="size-full" />
+    </AvatarFallback>
+  </Avatar>
+)
+
 type ValueKind = QueueTxValue['kind']
 type RenderValue<K extends ValueKind> = (
   value: Extract<QueueTxValue, { kind: K }>,
@@ -27,9 +39,18 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
   text: (value) => <span className={cn('break-words', value.tone && TONE_CLASSES[value.tone])}>{value.text}</span>,
   mono: (value) => <span className="block break-all font-mono text-xs">{value.text}</span>,
   party: (value, renderParty) => <>{renderParty(value.party, { inline: value.inline, tag: value.tag })}</>,
+  parties: (value, renderParty) => (
+    <span className="flex flex-col gap-2">
+      {value.parties.map((party, index) => (
+        <span key={`${party.address}-${index}`} className="flex w-full min-w-0 justify-end">
+          {renderParty(party)}
+        </span>
+      ))}
+    </span>
+  ),
   token: (value) => (
     <span className="flex min-w-0 items-center justify-end gap-2">
-      <Logo src={value.logoUri} fallback={value.amount.replace(/[^a-z]/gi, '') || '?'} />
+      <TokenLogo src={value.logoUri} />
       <span className="min-w-0 truncate">{value.amount}</span>
       {value.detail && <span className="shrink-0 text-xs text-muted-foreground">{value.detail}</span>}
     </span>
@@ -45,16 +66,18 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
       <Badge variant={value.variant}>{value.text}</Badge>
     </span>
   ),
-  code: (value) => (
-    <span className="flex flex-wrap items-center justify-end gap-1.5">
-      <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{value.method}</code>
-      {value.target && (
-        <>
-          on <span className="break-all">{value.target}</span>
-        </>
-      )}
-    </span>
-  ),
+  code: (value, renderParty) => {
+    const method = <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{value.method}</code>
+    if (!value.target) {
+      return <span className="flex justify-end">{method}</span>
+    }
+    return (
+      <span className="flex min-w-0 flex-col items-end gap-1">
+        <span className="flex h-6 items-center gap-1.5">{method} on</span>
+        {renderParty(value.target)}
+      </span>
+    )
+  },
   unavailable: () => <span className="text-muted-foreground">{NOT_AVAILABLE}</span>,
   loading: () => <Skeleton aria-label="Loading" className="ml-auto h-4 w-24" />,
 }

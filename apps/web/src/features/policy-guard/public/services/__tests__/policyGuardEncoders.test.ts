@@ -18,6 +18,8 @@ import {
   getCallConfigurations,
   getConfigurationRoot,
   getRequestedRoot,
+  getRequestedRoots,
+  hasPolicyGuardCall,
   isRequestedRootMismatch,
 } from '../policyGuardEncoders'
 import { getPolicyGuardAddress } from '../policyEngineDeployments'
@@ -290,6 +292,12 @@ describe('getCallConfigurations', () => {
     expect(getCallConfigurations(request)).toBeUndefined()
   })
 
+  it('should return nothing, when the requested configurations cannot be hashed', () => {
+    const request = createRequestConfigurationTx(guardAddress, getConfigurationRoot(configurations))
+
+    expect(getCallConfigurations(request, [{ ...configurations[0], target: 'not an address' }])).toBeUndefined()
+  })
+
   it('should return nothing, when the call is not a configuring call', () => {
     expect(getCallConfigurations(createSetGuardTx(safeAddress, guardAddress))).toBeUndefined()
     expect(getCallConfigurations({ data: '0x' })).toBeUndefined()
@@ -319,6 +327,66 @@ describe('getRequestedRoot', () => {
     const { data } = createRequestConfigurationTx(guardAddress, getConfigurationRoot(configurations))
 
     expect(getRequestedRoot({ data: data.slice(0, 20) })).toBeUndefined()
+  })
+})
+
+describe('hasPolicyGuardCall', () => {
+  const SEPOLIA = '11155111'
+  const policyGuard = getPolicyGuardAddress(SEPOLIA) ?? ''
+
+  it('returns true when one call of the batch is a call to a known guard', () => {
+    const calls = [createSetGuardTx(safeAddress, policyGuard), createApplyConfigurationTx(policyGuard, configurations)]
+
+    expect(hasPolicyGuardCall(SEPOLIA, calls)).toBe(true)
+  })
+
+  it('returns false when the called contract is not a known guard', () => {
+    const calls = [createApplyConfigurationTx(guardAddress, configurations)]
+
+    expect(hasPolicyGuardCall(SEPOLIA, calls)).toBe(false)
+  })
+
+  it('returns false when a known guard is the target of a delegate call', () => {
+    const call = createApplyConfigurationTx(policyGuard, configurations)
+
+    expect(hasPolicyGuardCall(SEPOLIA, [{ ...call, operation: OperationType.DelegateCall }])).toBe(false)
+  })
+
+  it('returns false when the guard address is known on another chain only', () => {
+    const calls = [createApplyConfigurationTx(policyGuard, configurations)]
+
+    expect(hasPolicyGuardCall('84532', calls)).toBe(false)
+  })
+})
+
+describe('getRequestedRoots', () => {
+  const SEPOLIA = '11155111'
+  const policyGuard = getPolicyGuardAddress(SEPOLIA) ?? ''
+  const root = getConfigurationRoot(configurations)
+
+  it('returns the root once when the batch withdraws it and requests it again', () => {
+    const calls = createRequestConfigurationTxs(policyGuard, [root], [root])
+
+    expect(getRequestedRoots(SEPOLIA, calls)).toEqual([root])
+  })
+
+  it('returns every requested root in call order', () => {
+    const otherRoot = keccak256('0x01')
+    const calls = createRequestConfigurationTxs(policyGuard, [root, otherRoot])
+
+    expect(getRequestedRoots(SEPOLIA, calls)).toEqual([root, otherRoot])
+  })
+
+  it('returns no root when the request goes to a contract that is not a known guard', () => {
+    const calls = [createRequestConfigurationTx(guardAddress, root)]
+
+    expect(getRequestedRoots(SEPOLIA, calls)).toEqual([])
+  })
+
+  it('returns no root when the guard call applies a configuration', () => {
+    const calls = [createApplyConfigurationTx(policyGuard, configurations)]
+
+    expect(getRequestedRoots(SEPOLIA, calls)).toEqual([])
   })
 })
 

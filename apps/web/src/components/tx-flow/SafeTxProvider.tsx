@@ -31,7 +31,9 @@ const SafeTxProvider = ({ children, txId }: { children: ReactNode; txId?: string
 
   // Every flow routes a failed tx build here, so this is the one place it is reported.
   const setSafeTxError = useCallback((error: Error | undefined) => {
-    if (error) logError(Errors._103, error)
+    if (error) {
+      logError(Errors._103, error)
+    }
     setSafeTxErrorState(error)
   }, [])
 
@@ -56,11 +58,19 @@ const SafeTxProvider = ({ children, txId }: { children: ReactNode; txId?: string
 
   // Update the tx when the nonce or safeTxGas change
   useEffect(() => {
-    if (!canEdit) return
-    if (!safeTx?.data) return
-    if (safeTx.data.nonce === finalNonce && safeTx.data.safeTxGas === finalSafeTxGas) return
+    if (!canEdit) {
+      return
+    }
+    if (!safeTx?.data) {
+      return
+    }
+    if (safeTx.data.nonce === finalNonce && safeTx.data.safeTxGas === finalSafeTxGas) {
+      return
+    }
     // An SDK is dropped while it is recreated; building without it fails.
-    if (scope ? !scope.sdk : !safeSDK) return
+    if (scope ? !scope.sdk : !safeSDK) {
+      return
+    }
 
     setSafeTxError(undefined)
 
@@ -68,10 +78,14 @@ const SafeTxProvider = ({ children, txId }: { children: ReactNode; txId?: string
     let isStale = false
     createTx({ ...safeTx.data, safeTxGas: String(finalSafeTxGas) }, finalNonce, scope)
       .then((tx) => {
-        if (!isStale) setSafeTx(tx)
+        if (!isStale) {
+          setSafeTx(tx)
+        }
       })
       .catch((error) => {
-        if (!isStale) setSafeTxError(error)
+        if (!isStale) {
+          setSafeTxError(error)
+        }
       })
     return () => {
       isStale = true

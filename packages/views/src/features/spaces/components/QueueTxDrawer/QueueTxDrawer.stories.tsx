@@ -1,5 +1,5 @@
 import { startTransition, useState, type ReactNode } from 'react'
-import { ArrowUpRight, Code, Layers, Repeat } from 'lucide-react'
+import { ArrowUpRight, Code, GitBranch, Layers, Repeat } from 'lucide-react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { expect, fn, screen, userEvent } from 'storybook/test'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -9,6 +9,7 @@ import QueueTxDrawer, {
   QueueTxDrawerLoading,
   QueueTxDrawerNotFound,
 } from './QueueTxDrawer'
+import type { NestedTxSlot } from './components/NestedTxSection/NestedTxSection'
 import type { QueueTxDrawerModel, SectionsState } from './types'
 import { TypeSectionKind } from './variants/types'
 import {
@@ -17,8 +18,10 @@ import {
   SECURITY_ISSUES,
   DEFAULT_SECTIONS,
   loadingModel,
+  nestedApprovalModel,
   renderStoryMenu,
   renderStoryParty,
+  storyNested,
   storySlots,
   TYPE_SECTIONS,
 } from './storyData'
@@ -27,10 +30,12 @@ const DrawerStory = ({
   model,
   withPrimary = true,
   typeIcon = <ArrowUpRight className="text-destructive" />,
+  nested,
 }: {
   model: QueueTxDrawerModel
   withPrimary?: boolean
   typeIcon?: ReactNode
+  nested?: NestedTxSlot
 }) => {
   const [sections, setSections] = useState<SectionsState>(DEFAULT_SECTIONS)
   return (
@@ -40,6 +45,7 @@ const DrawerStory = ({
         slots={{
           ...storySlots,
           typeIcon,
+          nested,
           primary: withPrimary ? <Button>Sign</Button> : undefined,
           menu: renderStoryMenu(withPrimary ? 'ghost' : 'outline'),
         }}
@@ -111,6 +117,28 @@ export const ContractCall: Story = {
     },
     typeIcon: <Code />,
   },
+}
+
+/** The original transaction reads like the drawer's own Batch section, under its own title */
+export const NestedSafeApproval: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.batch, typeIcon: <GitBranch /> },
+}
+
+export const NestedSafeApprovalContractCall: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.contractCall, typeIcon: <GitBranch /> },
+}
+
+/** A transfer fits in rows, like Summary */
+export const NestedSafeApprovalTransfer: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.transfer, typeIcon: <GitBranch /> },
+}
+
+export const NestedSafeApprovalLoading: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.loading, typeIcon: <GitBranch /> },
+}
+
+export const NestedSafeApprovalError: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.error, typeIcon: <GitBranch /> },
 }
 
 export const Conflicts: Story = { args: { model: conflictsModel, withPrimary: false } }

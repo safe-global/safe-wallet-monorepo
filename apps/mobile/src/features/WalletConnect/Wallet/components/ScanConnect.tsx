@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getTokenValue, Theme, View } from 'tamagui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ShareContainer } from '@/src/features/Share'

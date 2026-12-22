@@ -1,10 +1,10 @@
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { Theme, View } from 'tamagui'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
 import { SettingsInfoType } from '@safe-global/store/gateway/types'
-import { SettingsChangeTransaction, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SettingsChangeTransaction, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 
 type TxSettingsCardProps = {
   txInfo: SettingsChangeTransaction

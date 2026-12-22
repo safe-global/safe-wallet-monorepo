@@ -1,6 +1,6 @@
 import { Logo } from '@/src/components/Logo'
 import { Text, View } from 'tamagui'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
 export const formatCancelTxItems = (chain: Chain) => {
   return [

@@ -1,5 +1,5 @@
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { SafeInfo } from '@/src/types/address'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SafeInfo } from '@/src/types/address'
 
 // Mocked signer address for pending tx tests
 export const mockedPendingTxSignerAddress = '0xC16Db0251654C0a72E91B190d81eAD367d2C6fED'

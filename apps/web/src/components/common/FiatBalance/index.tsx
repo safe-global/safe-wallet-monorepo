@@ -6,7 +6,9 @@ import useCurrency from '@/hooks/useCurrency'
 const FiatBalance = ({ value }: { value: string | number | undefined }) => {
   const currency = useCurrency()
 
-  if (value === undefined || !currency) return null
+  if (value === undefined || !currency) {
+    return null
+  }
 
   return <Typography variant="paragraph-small-medium">{formatCurrency(value, currency)}</Typography>
 }

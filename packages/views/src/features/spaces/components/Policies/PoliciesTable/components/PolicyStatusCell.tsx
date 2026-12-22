@@ -9,7 +9,9 @@ export type PolicyStatusCellProps = {
 }
 
 const PolicyStatusCell = ({ chip, detail }: PolicyStatusCellProps): ReactElement => {
-  if (!detail) return <PolicyStatusChip {...chip} />
+  if (!detail) {
+    return <PolicyStatusChip {...chip} />
+  }
 
   return (
     <Tooltip>

@@ -4,21 +4,25 @@ import { PanelSection } from '../../components/Panel/Panel'
 import { useSectionOpen } from '../../components/Panel/useSectionOpen'
 import { renderRows } from '../../components/RowValue/rows'
 import type { RenderParty } from '../../components/RowValue/RowValue'
-import type { SwapOrderSectionProps } from '../types'
+import type { SectionHeading, SwapOrderSectionProps } from '../types'
+import { sectionHeading } from '../heading'
 
 const SwapOrderSection = ({
-  expired,
+  status,
   rows,
   sections,
   renderParty,
-}: SwapOrderSectionProps & { sections: SectionsState; renderParty: RenderParty }): ReactElement => {
-  const section = useSectionOpen(sections)
+  heading,
+}: SwapOrderSectionProps & {
+  sections: SectionsState
+  renderParty: RenderParty
+  heading?: SectionHeading
+}): ReactElement => {
+  const section = useSectionOpen(sections, heading?.defaultOpen)
+  const statusLabel =
+    status.tone === 'warning' ? <span className="text-warning-strong">{status.label}</span> : status.label
   return (
-    <PanelSection
-      title="Swap order"
-      rightNode={expired ? <span className="text-warning-strong">Expired</span> : 'Open'}
-      {...section}
-    >
+    <PanelSection {...sectionHeading(heading, 'Swap order', statusLabel)} {...section}>
       {renderRows(rows, renderParty)}
     </PanelSection>
   )

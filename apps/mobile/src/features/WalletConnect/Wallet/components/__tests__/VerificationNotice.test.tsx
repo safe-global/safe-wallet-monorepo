@@ -1,4 +1,3 @@
-import React from 'react'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { VerificationNotice } from '../VerificationNotice'
 

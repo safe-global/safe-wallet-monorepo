@@ -4,10 +4,10 @@ import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
 import { TxInfo } from '@/src/components/TxInfo'
 import { getOrderClass } from '@/src/hooks/useTransactionType'
 import { isSwapTransferOrderTxInfo } from '@/src/utils/transaction-guards'
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
-import { TransactionQueuedItem, TransactionItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { TransactionQueuedItem, TransactionItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Container } from '@/src/components/Container'
-import { TxCardPress } from '@/src/components/TxInfo/types'
+import type { TxCardPress } from '@/src/components/TxInfo/types'
 interface TxGroupedCard {
   transactions: (TransactionItem | TransactionQueuedItem)[]
   inQueue?: boolean

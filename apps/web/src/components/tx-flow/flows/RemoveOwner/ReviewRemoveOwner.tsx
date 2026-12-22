@@ -24,7 +24,9 @@ export const ReviewRemoveOwner = ({
   const { removedOwner, threshold } = params
 
   useEffect(() => {
-    if (!safeSDK) return
+    if (!safeSDK) {
+      return
+    }
 
     createRemoveOwnerTx({ ownerAddress: removedOwner.address, threshold }).then(setSafeTx).catch(setSafeTxError)
   }, [removedOwner.address, safeSDK, setSafeTx, setSafeTxError, threshold])

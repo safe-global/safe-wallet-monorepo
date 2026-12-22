@@ -1,5 +1,5 @@
+import type { HypernativeFinding } from '../types/hypernative.type'
 import {
-  HypernativeFinding,
   HypernativeRiskSeverityMap,
   HypernativeRiskTypeMap,
   type HypernativeRisk,
@@ -8,11 +8,11 @@ import {
   HypernativeRiskDescriptionMap,
   type AllowedThreatStatusForHypernative,
 } from '../types/hypernative.type'
-import {
+import type {
   HypernativeAssessmentResponseDto,
   HypernativeAssessmentFailedResponseDto,
-  isHypernativeAssessmentFailedResponse,
 } from '@safe-global/store/hypernative/hypernativeApi.dto'
+import { isHypernativeAssessmentFailedResponse } from '@safe-global/store/hypernative/hypernativeApi.dto'
 import { Severity, StatusGroup, ThreatStatus, type ThreatAnalysisResults, type AnalysisResult } from '../types'
 import { sortBySeverity } from './analysisUtils'
 import { transformThreatAnalysisResponse } from './transformThreatAnalysisResponse'

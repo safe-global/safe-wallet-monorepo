@@ -36,7 +36,9 @@ export const useReportRows = (
   const now = useReportsGetReportV1Query(isNowIncomplete ? { spaceId, period: NOW } : skipToken)
 
   const rows = useMemo((): ReportRow[] => {
-    if (!reports) return []
+    if (!reports) {
+      return []
+    }
     return [reports.now, ...reports.periods].map((summary) => {
       const row = toReportRow(summary)
       return opened.currentData && row.id === opened.currentData.period

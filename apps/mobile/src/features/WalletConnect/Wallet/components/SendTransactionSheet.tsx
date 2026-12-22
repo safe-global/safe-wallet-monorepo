@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import type React from 'react'
+import { useMemo } from 'react'
 import { useAppSelector } from '@/src/store/hooks'
 import { DappIdentity } from './DappIdentity'
 import { verifyStatusToVariant } from '../utils/verifyStatus'

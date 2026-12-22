@@ -19,7 +19,9 @@ jest.mock('@/features/speedup/public/components/SpeedUpMonitor', () => ({
     const { onShow } = props
     const { loaded } = mockMonitor
     useEffect(() => {
-      if (loaded) onShow?.()
+      if (loaded) {
+        onShow?.()
+      }
     }, [onShow, loaded])
     return loaded ? <button aria-label={`Speed up. ${props.hint}`}>Speed up</button> : null
   },

@@ -22,7 +22,7 @@ jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
 }))
 
 const CHAIN_ID = '11155111'
-const POLYGON_AND_SEPOLIA_GUARD = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
+const CHAIN_WITHOUT_POLICY_GUARD = '84532'
 
 const balance = balanceBuilder().build()
 const tokens = [balance]
@@ -163,7 +163,7 @@ describe('useDraftTransferGuardCheck', () => {
   })
 
   it('should, when the scoped Safe has a policy guard of other chains only, not build the draft', async () => {
-    renderDraftInScope(guardedScope({} as Safe, { chainId: '1', guard: POLYGON_AND_SEPOLIA_GUARD }))
+    renderDraftInScope(guardedScope({} as Safe, { chainId: CHAIN_WITHOUT_POLICY_GUARD }))
 
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
 

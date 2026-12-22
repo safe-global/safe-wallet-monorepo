@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import type React from 'react'
+import { useMemo } from 'react'
 import { YStack } from 'tamagui'
 import type { WalletKitTypes } from '@reown/walletkit'
 import { RiskAcknowledgmentCheckbox } from '@/src/components/RiskAcknowledgmentCheckbox'

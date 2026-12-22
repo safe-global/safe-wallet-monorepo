@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View, H5 } from 'tamagui'
 import { Container } from '@/src/components/Container'
 import { TokenIcon } from '@/src/components/TokenIcon'
@@ -55,7 +54,7 @@ export function SwapHeader({
 
         <View
           position="absolute"
-          left={'50%'}
+          left="50%"
           marginLeft={-15}
           top={0}
           bottom={0}

@@ -247,6 +247,21 @@ describe('RowActionsMenu', () => {
     ])
   })
 
+  it('tracks the entry point it is given, such as the drawer', async () => {
+    render(
+      <DeleteTxDialogProvider>
+        <RowActionsMenu tx={tx(7)} canReject entryPoint="queue_drawer" />
+      </DeleteTxDialogProvider>,
+      { routerProps: { query: { spaceId } } },
+    )
+    openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Reject' }))
+
+    expect(workspaceStarts()).toEqual([
+      [SPACE_EVENTS.TRANSACTION_INITIATED, { workspace_id: spaceId, action: 'reject', entry_point: 'queue_drawer' }],
+    ])
+  })
+
   it('tracks rejecting the transaction once as a transaction started from the Workspace', async () => {
     renderMenu(tx(7))
     openMenu()

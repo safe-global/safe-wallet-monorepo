@@ -1,4 +1,3 @@
-import React from 'react'
 import type { SessionTypes } from '@walletconnect/types'
 import { renderWithStore, createTestStore, fireEvent, act } from '@/src/tests/test-utils'
 import { removeSession } from '../../store/walletKitSlice'

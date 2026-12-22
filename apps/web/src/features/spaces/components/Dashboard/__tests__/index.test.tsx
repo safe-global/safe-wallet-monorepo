@@ -29,7 +29,7 @@ jest.mock('@/components/common/CheckWallet', () => ({
 
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
-let mockQuery: Record<string, string> = {}
+const mockQuery: Record<string, string> = {}
 jest.mock('next/router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, pathname: '/spaces', query: mockQuery }),
 }))

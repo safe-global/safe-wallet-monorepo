@@ -39,7 +39,7 @@ export const withChildren: Story = {
   },
   render: (args) => (
     <SafeCard {...args}>
-      <Text marginTop={'$4'}>Hello from children</Text>
+      <Text marginTop="$4">Hello from children</Text>
     </SafeCard>
   ),
 }

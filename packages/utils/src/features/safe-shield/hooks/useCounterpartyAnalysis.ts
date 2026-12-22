@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getAddress, isAddress, JsonRpcProvider } from 'ethers'
+import type { JsonRpcProvider } from 'ethers'
+import { getAddress, isAddress } from 'ethers'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { useSafeShieldAnalyzeCounterpartyV1Mutation } from '@safe-global/store/gateway/AUTO_GENERATED/safe-shield'
 import { useAddressBookCheck } from './address-analysis/address-book-check/useAddressBookCheck'

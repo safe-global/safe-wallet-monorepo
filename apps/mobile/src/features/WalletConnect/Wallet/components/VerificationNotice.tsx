@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Alert, type AlertType } from '@/src/components/Alert'
 import type { VerifyVariant } from '../utils/verifyStatus'
 

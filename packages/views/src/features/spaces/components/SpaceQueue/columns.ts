@@ -33,7 +33,9 @@ const NOTE_COLUMN_MIN_PANEL_WIDTH = 1050
 const NOTE_TEXT_MIN_PANEL_WIDTH = 1880
 
 export const getQueueNoteDisplay = (panelWidth: number): QueueNoteDisplay => {
-  if (panelWidth >= NOTE_TEXT_MIN_PANEL_WIDTH) return 'text'
+  if (panelWidth >= NOTE_TEXT_MIN_PANEL_WIDTH) {
+    return 'text'
+  }
   return panelWidth >= NOTE_COLUMN_MIN_PANEL_WIDTH ? 'icon' : 'inline'
 }
 

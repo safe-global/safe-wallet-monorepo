@@ -58,7 +58,9 @@ const PolicyIntroDialog = ({
   const [isAcknowledged, setIsAcknowledged] = useState(false)
 
   const changeOpen = (next: boolean) => {
-    if (!next) setIsAcknowledged(false)
+    if (!next) {
+      setIsAcknowledged(false)
+    }
     onOpenChange(next)
   }
 

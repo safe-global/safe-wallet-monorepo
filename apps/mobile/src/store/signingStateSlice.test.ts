@@ -5,7 +5,7 @@ import signingStateReducer, {
   clearSigning,
   selectSigningState,
 } from './signingStateSlice'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 
 type SigningStateSlice = ReturnType<typeof signingStateReducer>
 

@@ -33,16 +33,26 @@ export async function alignForkClock(rpc: Rpc, { chainId, forkBlock, forkHash, n
   }
   const anchorNumber = `0x${forkBlock.toString(16)}`
   const anchor = await block(rpc, anchorNumber)
-  if (forkHash && anchor.hash.toLowerCase() !== forkHash.toLowerCase()) throw new Error('Fork block hash mismatch')
-  if (parseInt((await block(rpc, 'latest')).timestamp, 16) >= now) return
+  if (forkHash && anchor.hash.toLowerCase() !== forkHash.toLowerCase()) {
+    throw new Error('Fork block hash mismatch')
+  }
+  if (parseInt((await block(rpc, 'latest')).timestamp, 16) >= now) {
+    return
+  }
   await rpc('evm_setNextBlockTimestamp', [now])
   await rpc('evm_mine', [])
-  if (parseInt((await block(rpc, 'latest')).timestamp, 16) < now) throw new Error('Anvil clock did not advance')
-  if ((await block(rpc, anchorNumber)).hash !== anchor.hash) throw new Error('Clock alignment changed the fork anchor')
+  if (parseInt((await block(rpc, 'latest')).timestamp, 16) < now) {
+    throw new Error('Anvil clock did not advance')
+  }
+  if ((await block(rpc, anchorNumber)).hash !== anchor.hash) {
+    throw new Error('Clock alignment changed the fork anchor')
+  }
 }
 
 export async function disableSystemContracts(rpc: Rpc): Promise<void> {
-  for (const address of SYSTEM_CONTRACTS) await rpc('anvil_setCode', [address, '0x'])
+  for (const address of SYSTEM_CONTRACTS) {
+    await rpc('anvil_setCode', [address, '0x'])
+  }
 }
 
 if (isMain(import.meta.url)) {
@@ -52,7 +62,9 @@ if (isMain(import.meta.url)) {
       result?: unknown
       error?: unknown
     }
-    if (answer.error) throw new Error(`Anvil clock RPC failed: ${method}`)
+    if (answer.error) {
+      throw new Error(`Anvil clock RPC failed: ${method}`)
+    }
     return answer.result
   }
   await alignForkClock(rpc, {

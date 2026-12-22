@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Text, YStack, XStack, type ColorTokens } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import type { IconName } from '@/src/types/iconTypes'

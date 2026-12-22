@@ -43,6 +43,8 @@ export const useAddToAddressBook = (address: string, chainId: string): (() => vo
   const contact = useAddressBookItem(address, chainId)
   const isSettled = !addressBook.isLoading && !addressBook.isError && !addressBook.isUninitialized
 
-  if (!open || !isAdmin || !isSettled || contact) return undefined
+  if (!open || !isAdmin || !isSettled || contact) {
+    return undefined
+  }
   return () => open({ address, chainId })
 }

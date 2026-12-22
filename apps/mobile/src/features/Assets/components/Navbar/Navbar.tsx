@@ -1,4 +1,3 @@
-import React from 'react'
 import { Pressable } from 'react-native'
 import { Circle, Theme, View, XStack, Text, getTokenValue } from 'tamagui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -14,7 +13,7 @@ import { useRouter } from 'expo-router'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { selectContactByAddress } from '@/src/store/addressBookSlice'
 import { selectSafeInfo } from '@/src/store/safesSlice'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { useTheme } from '@/src/theme/hooks/useTheme'
 import { selectChainById } from '@/src/store/chains'
 import usePendingTxs from '@/src/hooks/usePendingTxs'
@@ -95,10 +94,10 @@ export const Navbar = () => {
     <Theme name="navbar">
       <XStack
         paddingTop={getTokenValue('$3') + insets.top}
-        justifyContent={'space-between'}
+        justifyContent="space-between"
         paddingHorizontal={16}
-        alignItems={'center'}
-        paddingBottom={'$2'}
+        alignItems="center"
+        paddingBottom="$2"
         backgroundColor={isDark ? '$background' : '$backgroundFocus'}
       >
         <DropdownLabel

@@ -1,4 +1,3 @@
-import React from 'react'
 import type { DiscoveredDevice } from '@ledgerhq/device-management-kit'
 import { LedgerPairing } from '@/src/features/Ledger/components/LedgerPairing'
 import { getTokenValue, View } from 'tamagui'

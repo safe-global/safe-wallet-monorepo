@@ -15,9 +15,15 @@ export type PolicyDrawerHeaderProps = {
 }
 
 const renderStatus = (status: PolicyDrawerHeaderProps['status']): ReactElement | undefined => {
-  if (status === null) return undefined
-  if (status === undefined) return <Skeleton className="h-6 w-24 rounded-lg" data-testid="policy-status-skeleton" />
-  if (typeof status === 'object') return <AllowlistStatusTags badge={status} />
+  if (status === null) {
+    return undefined
+  }
+  if (status === undefined) {
+    return <Skeleton className="h-6 w-24 rounded-lg" data-testid="policy-status-skeleton" />
+  }
+  if (typeof status === 'object') {
+    return <AllowlistStatusTags badge={status} />
+  }
   return <PolicyStatusChip status={status} />
 }
 

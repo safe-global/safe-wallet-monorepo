@@ -19,8 +19,18 @@
       "count": 1
     }
   },
+  "src/features/positions/__tests__/transformAppBalancesToProtocols.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
   "src/features/positions/utils/getReadablePositionType.ts": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safe-shield/builders/deadlock-analysis.builder.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
@@ -32,16 +42,32 @@
   "src/features/safe-shield/hooks/__tests__/useCounterpartyAnalysis.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 40
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 25
+    }
+  },
+  "src/features/safe-shield/hooks/__tests__/useRecipientAnalysis.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
     }
   },
   "src/features/safe-shield/hooks/__tests__/useThreatAnalysis.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 8
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
     }
   },
   "src/features/safe-shield/hooks/__tests__/useThreatAnalysisHypernativeBatch.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 6
+    }
+  },
+  "src/features/safe-shield/hooks/address-analysis/address-book-check/__tests__/useAddressBookCheck.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
     }
   },
   "src/features/safe-shield/hooks/useCounterpartyAnalysis.ts": {
@@ -80,11 +106,17 @@
   "src/features/safe-shield/utils/__tests__/analysisUtils.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
     }
   },
   "src/features/safe-shield/utils/__tests__/getOverallStatus.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 7
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 67
     }
   },
   "src/features/safe-shield/utils/__tests__/mapConsolidatedAnalysisResults.test.ts": {
@@ -130,6 +162,9 @@
     }
   },
   "src/features/safe-shield/utils/mapVisibleAnalysisResults.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
     "complexity": {
       "count": 1
     }
@@ -137,6 +172,11 @@
   "src/features/safe-shield/utils/mergeAnalysisResults.ts": {
     "complexity": {
       "count": 1
+    }
+  },
+  "src/features/safenet-checks/__tests__/abi.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
     }
   },
   "src/features/safenet-checks/builders/rawLogs.ts": {
@@ -150,12 +190,48 @@
     }
   },
   "src/features/safenet-checks/services/__tests__/rpcEndpoint.ts": {
+    "@typescript-eslint/no-invalid-void-type": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/services/__tests__/safenetReader.integration.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/services/__tests__/safenetReader.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/services/__tests__/verifyAttestation.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
   "src/features/safenet-checks/services/safenetReader.ts": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/utils/__tests__/deriveCheckState.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "src/features/safenet-checks/utils/__tests__/frost.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/features/safenet-checks/utils/__tests__/proposalHash.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
@@ -205,8 +281,26 @@
     }
   },
   "src/services/RelayTxWatcher.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 2
+    },
     "complexity": {
       "count": 1
+    }
+  },
+  "src/services/SimplePoller.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    }
+  },
+  "src/services/SimpleTxWatcher.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    }
+  },
+  "src/services/contracts/__tests__/deployments.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 20
     }
   },
   "src/services/contracts/deployments.ts": {
@@ -244,8 +338,23 @@
       "count": 1
     }
   },
+  "src/services/security/modules/DelegateCallModule/index.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/tests/web3Provider.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
   "src/utils/addressSimilarity.ts": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/utils/multicall/multicall.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },

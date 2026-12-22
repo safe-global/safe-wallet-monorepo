@@ -24,10 +24,14 @@ const RemoveSpendingLimitReview = ({
   const { safe } = useSafeInfo()
 
   useEffect(() => {
-    if (!safe.modules?.length || !safeSDK) return
+    if (!safe.modules?.length || !safeSDK) {
+      return
+    }
 
     const spendingLimitAddress = getDeployedSpendingLimitModuleAddress(chainId, safe.modules)
-    if (!spendingLimitAddress) return
+    if (!spendingLimitAddress) {
+      return
+    }
 
     const spendingLimitInterface = getSpendingLimitInterface()
     const txData = spendingLimitInterface.encodeFunctionData('deleteAllowance', [

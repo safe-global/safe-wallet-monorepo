@@ -20,8 +20,12 @@ export const getPolicyStatusDetail = (policy: Policy, nowMs = Date.now()): strin
     const names = joinNames(tokens.map(({ symbol }) => symbol))
     return blocksAll ? blockedStatusDetail(names) : partiallyBlockedStatusDetail(names)
   }
-  if (policy.status === 'failed') return 'The transaction failed. Nothing changed on this account.'
-  if (policy.status !== 'pending') return undefined
+  if (policy.status === 'failed') {
+    return 'The transaction failed. Nothing changed on this account.'
+  }
+  if (policy.status !== 'pending') {
+    return undefined
+  }
 
   const { confirmationsSubmitted, confirmationsRequired } = policy
 

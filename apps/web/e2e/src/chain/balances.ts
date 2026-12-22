@@ -15,7 +15,9 @@ export function tokenBalanceOf(
 ): Promise<bigint> {
   return readChain(env, async (provider) => {
     const balance: unknown = await new Contract(token, erc20, provider).getFunction('balanceOf')(holder)
-    if (typeof balance !== 'bigint') throw new Error(`balanceOf(${holder}) on ${token} did not return a uint256`)
+    if (typeof balance !== 'bigint') {
+      throw new Error(`balanceOf(${holder}) on ${token} did not return a uint256`)
+    }
     return balance
   })
 }

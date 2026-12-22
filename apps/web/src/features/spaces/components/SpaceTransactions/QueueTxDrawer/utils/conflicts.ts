@@ -27,7 +27,9 @@ export const getConflicts = (args: ConflictArgs): QueueTxConflicts => ({
 const getRunsAfter = ({ entry, all, native, onOpen }: ConflictArgs): QueueTxConflicts['runsAfter'] => {
   const nonce = getNonce(entry.item.transaction)
   const { nextNonce, nextStatus } = entry
-  if (nonce === undefined || nextNonce === undefined || nonce <= nextNonce) return undefined
+  if (nonce === undefined || nextNonce === undefined || nonce <= nextNonce) {
+    return undefined
+  }
   const blockers = atNonce(entry, all, nextNonce)
   const blocker = blockers.find((other) => other.status === nextStatus) ?? blockers[0]
   return {
@@ -44,7 +46,9 @@ const getRunsAfter = ({ entry, all, native, onOpen }: ConflictArgs): QueueTxConf
 const getSameNonce = ({ entry, all, native, onOpen }: ConflictArgs): QueueTxConflicts['sameNonce'] => {
   const tx = entry.item.transaction
   const nonce = getNonce(tx)
-  if (nonce === undefined) return []
+  if (nonce === undefined) {
+    return []
+  }
   return atNonce(entry, all, nonce)
     .filter((other) => other.item.transaction.id !== tx.id)
     .map((other) => {

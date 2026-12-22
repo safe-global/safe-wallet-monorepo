@@ -1,5 +1,6 @@
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import React, { useCallback } from 'react'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type React from 'react'
+import { useCallback } from 'react'
 import { FlashList } from '@shopify/flash-list'
 import { getTokenValue } from 'tamagui'
 import { ContactItem } from './ContactItem'

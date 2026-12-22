@@ -24,9 +24,13 @@ const PROMPT = {
 
 /** "Nov 1, 00:00 UTC": the reset moment of a sponsored-transactions cycle, always in UTC so every member reads the same. */
 export const formatResetsAt = (iso: string | null): string | null => {
-  if (!iso) return null
+  if (!iso) {
+    return null
+  }
   const timestamp = Date.parse(iso)
-  if (Number.isNaN(timestamp)) return null
+  if (Number.isNaN(timestamp)) {
+    return null
+  }
   const formatted = new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -52,11 +56,11 @@ const SponsoredTxsCounter = ({
   resetsAt: string | null
   /** Counts a plan's allowance per cycle instead of the free daily limit. */
   isSubscription: boolean
-  /** Shows the Pro chip instead of the upgrade button; null (plan unknown, or Pro does not apply as in Safe creation) shows neither. */
+  /** Shows the Pro chip instead of the upgrade button; null shows neither (plan unknown, or no upgrade offered there, as in Safe creation and on the confirm screen). */
   isPro: boolean | null
 }): ReactElement => {
   const resets = formatResetsAt(resetsAt)
-  useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, PROMPT, !isPro)
+  useTrackOnce(SAFE_PRO_EVENTS.UPGRADE_PROMPT_VIEWED, PROMPT, isPro === false)
 
   return (
     <div className="flex items-center justify-between gap-3 bg-muted px-4 py-2" data-testid="sponsored-txs-counter">

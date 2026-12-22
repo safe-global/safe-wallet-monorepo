@@ -22,11 +22,15 @@ const ConfirmBatch = (props: ReviewTransactionProps) => {
   const isBatchEmpty = batchTxs.length === 0
 
   useEffect(() => {
-    if (isBatchEmpty) setTxFlow(undefined)
+    if (isBatchEmpty) {
+      setTxFlow(undefined)
+    }
   }, [isBatchEmpty, setTxFlow])
 
   useEffect(() => {
-    if (!safeSDK) return
+    if (!safeSDK) {
+      return
+    }
 
     const calls = batchTxs.map((tx) => tx.txData)
     createMultiSendCallOnlyTx(calls).then(setSafeTx).catch(setSafeTxError)

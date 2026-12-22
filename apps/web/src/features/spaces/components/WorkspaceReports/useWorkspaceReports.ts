@@ -16,8 +16,12 @@ import { useReportExport } from './csv/useReportExport'
 // A report that loaded stays on screen when a refetch fails; only a lapsed subscription replaces it.
 // A Workspace without Safes still shows its past month ends; it is empty only with none.
 const statusOf = (reports: ReportsDto | undefined, error: unknown): ReportsPageProps['status'] => {
-  if (isNoSubscriptionError(error)) return 'locked'
-  if (reports) return reports.now.safeCount === 0 && reports.periods.length === 0 ? 'empty' : 'ready'
+  if (isNoSubscriptionError(error)) {
+    return 'locked'
+  }
+  if (reports) {
+    return reports.now.safeCount === 0 && reports.periods.length === 0 ? 'empty' : 'ready'
+  }
   return error ? toReportsError(error) : 'loading'
 }
 
@@ -52,7 +56,9 @@ const useSpaceNavigation = (spaceId: string) => {
 
 /** The header and summary fields of Now, empty until the reports load. */
 const nowSummaryOf = (reports: ReportsDto | undefined) => {
-  if (!reports) return { currency: '', total: '', totalCopyValue: '', hasLockedMonthEnds: false }
+  if (!reports) {
+    return { currency: '', total: '', totalCopyValue: '', hasLockedMonthEnds: false }
+  }
   const { now } = reports
   return {
     currency: now.fiatCode,

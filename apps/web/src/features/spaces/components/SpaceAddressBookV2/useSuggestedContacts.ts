@@ -31,8 +31,12 @@ export const useSuggestedContacts = (): {
 
   const isRequestsError = hasPrivateBook && requests.isError
   const reload = () => {
-    if (isError) refetch()
-    if (isRequestsError) requests.refetch()
+    if (isError) {
+      refetch()
+    }
+    if (isRequestsError) {
+      requests.refetch()
+    }
   }
 
   return {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
-import { AddressInfo, useSafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import { useSafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { useAppSelector } from '@/src/store/hooks'
 
 import { groupedSigners } from '../constants'
