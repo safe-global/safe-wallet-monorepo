@@ -20,7 +20,7 @@ export type SponsoredOffer =
       option: 'FREE_DAILY_LIMIT'
       disabledReason: null
       relays: RelaysRemaining | undefined
-      /** The Safe is on a plan this chain does not sponsor, or on a trial, so the daily limit does; null while the plan loads or its lookup failed, or where Pro does not apply (Safe creation). */
+      /** The Safe is on a plan this chain does not sponsor, or on a trial that withholds sponsoring, so the daily limit does; null while the plan loads or its lookup failed, or where Pro does not apply (Safe creation). */
       isPro: boolean | null
     }
   | {
@@ -39,7 +39,7 @@ export type GasPaymentInputs = {
   daily: RelaysRemaining | undefined
   pro: Pick<
     SafeSponsoredTxs,
-    'isEnabled' | 'isPro' | 'isTrialing' | 'isLoading' | 'isError' | 'left' | 'meter' | 'spaceId'
+    'isEnabled' | 'isPro' | 'isSponsoringWithheld' | 'isLoading' | 'isError' | 'left' | 'meter' | 'spaceId'
   >
   excluded: ReadonlySet<SponsoredOption>
 }
@@ -87,8 +87,8 @@ export const selectSponsoredOffer = (
   }
 
   const { pro, chainOptions, daily } = inputs
-  // A Safe on a plan spends only its plan, even once the plan is spent or refused; a trial's plan sponsors nothing yet.
-  const isPlanSponsored = chainOptions.includes('SUBSCRIPTION') && pro.isPro && !pro.isTrialing
+  // A Safe on a plan spends only its plan, even once the plan is spent or refused.
+  const isPlanSponsored = chainOptions.includes('SUBSCRIPTION') && pro.isPro && !pro.isSponsoringWithheld
   const offer = isPlanSponsored ? getSubscriptionOffer(inputs) : (getCampaignOffer(inputs) ?? getDailyOffer(inputs))
   const showsProUpsell =
     !offer &&
