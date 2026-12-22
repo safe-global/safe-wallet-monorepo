@@ -2,9 +2,9 @@ import type { ReactElement } from 'react'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import { Button } from '@safe-global/views/components/ui/button'
-import { Card } from '@safe-global/views/components/ui/card'
-import { Typography } from '@safe-global/views/components/ui/typography'
+import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import RowActionsMenuView from '@safe-global/views/features/spaces/components/SpaceQueue/RowActionsMenuView'
+import type { NestedTxSlot } from './components/NestedTxSection/NestedTxSection'
 import PartyIdentity from './components/PartyIdentity/PartyIdentity'
 import PartyInline from './components/PartyInline/PartyInline'
 import type { RenderParty } from './components/RowValue/RowValue'
@@ -302,20 +302,56 @@ export const loadingModel: QueueTxDrawerModel = {
 
 export const EXPANDED_SECTIONS: SectionsState = { mode: 'expanded', version: 0 }
 
-export const storyNestedTx: ReactElement = (
-  <Card variant="outlined" surface="sunken" size="none" radius="lg">
-    <div className="border-b p-4">
-      <Typography variant="h4">Nested transaction</Typography>
-    </div>
-    <div className="flex flex-col gap-3 p-4">
-      <Typography variant="paragraph-small">Send 0.0001 ETH</Typography>
-      <div className="flex items-start justify-between gap-2">
-        <Typography variant="paragraph-small-medium">To</Typography>
-        {renderStoryParty({ address: RECIPIENT })}
-      </div>
-    </div>
-  </Card>
+const storyOpenLink = (
+  <ExternalLink href="#original-transaction" className="text-sm font-medium">
+    Open
+  </ExternalLink>
 )
+
+/** The original transaction of a nested Safe approval, in each state the drawer shows */
+export const storyNested: Record<'batch' | 'contractCall' | 'transfer' | 'loading' | 'error', NestedTxSlot> = {
+  batch: {
+    nested: {
+      state: 'ready',
+      section: {
+        kind: TypeSectionKind.BATCH,
+        summary: '2 actions',
+        rows: [
+          { label: 'Operation', value: { kind: 'badge', text: 'Delegate call', variant: 'outline' } },
+          {
+            label: 'Call',
+            value: {
+              kind: 'code',
+              method: 'multiSend',
+              target: { address: MULTISEND, name: 'Safe: MultiSendCallOnly 1.3.0' },
+            },
+          },
+          { label: 'Total value', value: { kind: 'text', text: '0.00001 ETH' } },
+        ],
+        actions: { state: 'ready', items: batchActions.slice(0, 2) },
+      },
+      rows: [],
+    },
+    openLink: storyOpenLink,
+  },
+  contractCall: {
+    nested: { state: 'ready', section: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL], rows: [] },
+    openLink: storyOpenLink,
+  },
+  transfer: {
+    nested: {
+      state: 'ready',
+      section: { kind: TypeSectionKind.NONE },
+      rows: [
+        { label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } },
+        { label: 'Amount', value: { kind: 'token', amount: '0.0001 ETH' } },
+      ],
+    },
+    openLink: storyOpenLink,
+  },
+  loading: { nested: { state: 'loading' } },
+  error: { nested: { state: 'error' }, openLink: storyOpenLink },
+}
 
 export const nestedApprovalModel: QueueTxDrawerModel = {
   ...baseModel,

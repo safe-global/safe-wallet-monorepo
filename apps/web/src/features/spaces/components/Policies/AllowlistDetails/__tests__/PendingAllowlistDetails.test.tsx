@@ -18,20 +18,28 @@ import {
   mockPendingAllowlistEdit,
 } from '../../../../public/utils/allowlistPolicies'
 import type { PendingAllowlistPolicy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { mockConfigurationRoot } from '../../mocks/configurationRoot'
+import { useIsWalletProposerOfSafe } from '../../hooks/useIsWalletProposerOfSafe'
 import { usePendingTransactionLinks } from '../../hooks/usePendingTransactionLinks'
+import CancelAllowlistFlow from '../../CancelAllowlistFlow'
 import ConfirmAllowlistFlow from '../../ConfirmAllowlistFlow'
-import PendingAllowlistDetails from '../PendingAllowlistDetails'
+import PendingAllowlistDetails, { type PendingAllowlistDetailsProps } from '../PendingAllowlistDetails'
+
+let mockIsSigner = true
 
 jest.mock('../../hooks/usePendingTransactionLinks', () => ({
   usePendingTransactionLinks: jest.fn(),
 }))
 jest.mock('../../hooks/usePolicyDetailsBase', () => ({
   usePolicyDetailsBase: (_: unknown, addresses: string[]) => ({
-    viewer: { isSigner: true },
+    viewer: { isSigner: mockIsSigner },
     safe: { address: '0x8675B754342754A30A2AeF474D114d8460bca19b', name: 'Payroll' },
     names: Object.fromEntries(addresses.map((address) => [address, `Book ${address.slice(-4)}`])),
     onConnectWallet: jest.fn(),
   }),
+}))
+jest.mock('../../hooks/useIsWalletProposerOfSafe', () => ({
+  useIsWalletProposerOfSafe: jest.fn(),
 }))
 jest.mock('@/components/common/ChainIndicator', () => {
   const Mock = () => <img alt="chain" />
@@ -40,6 +48,14 @@ jest.mock('@/components/common/ChainIndicator', () => {
 })
 
 const mockLinks = usePendingTransactionLinks as jest.MockedFunction<typeof usePendingTransactionLinks>
+const mockIsProposer = jest.mocked(useIsWalletProposerOfSafe)
+
+const mockQueuedEditApply = (): PendingAllowlistPolicy =>
+  mockPendingAllowlist({
+    operation: 'update',
+    step: 'apply',
+    root: mockConfigurationRoot(),
+  })
 
 const requestedConfigurations: PolicyConfiguration[] = [
   {
@@ -58,26 +74,34 @@ const serveSafeNonce = (currentNonce: number) =>
     ),
   )
 
-const renderDetails = (isUnlisted = false, policy: PendingAllowlistPolicy = mockPendingAllowlist()) => {
+const renderDetails = (
+  isUnlisted = false,
+  policy: PendingAllowlistPolicy = mockPendingAllowlist(),
+  props: Partial<PendingAllowlistDetailsProps> = {},
+) => {
   const setTxFlow = jest.fn()
+  const onClose = jest.fn()
   const view = renderWithUserEvent(
     <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
       <PendingAllowlistDetails
         policy={policy}
         isUnlisted={isUnlisted}
         requestedConfigurations={requestedConfigurations}
-        onClose={jest.fn()}
+        onClose={onClose}
+        {...props}
       />
     </TxModalContext.Provider>,
   )
 
-  return { ...view, setTxFlow, policy }
+  return { ...view, setTxFlow, onClose, policy }
 }
 
 describe('PendingAllowlistDetails', () => {
   const txSummary = safeTxSummaryBuilder().build()
 
   beforeEach(() => {
+    mockIsSigner = true
+    mockIsProposer.mockReturnValue(undefined)
     mockLinks.mockReturnValue({ viewer: MOCK_VIEWERS.signer, transactionLink: 'https://app.safe.global/tx', txSummary })
   })
 
@@ -212,5 +236,43 @@ describe('PendingAllowlistDetails', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Another transaction used this nonce, so this one can no longer be executed.',
     )
+  })
+
+  describe('cancelling a queued apply', () => {
+    it('should, when the cancel is submitted, close the panel', async () => {
+      const { user, setTxFlow, onClose } = renderDetails(false, mockQueuedEditApply())
+      await user.click(screen.getByRole('button', { name: 'Cancel edit' }))
+      const flow = setTxFlow.mock.calls[0][0] as ReactElement<{ onSubmit: () => void }>
+
+      flow.props.onSubmit()
+
+      expect(flow.type).toBe(CancelAllowlistFlow)
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('should let a proposer who is no signer start the cancel', () => {
+      mockIsSigner = false
+      mockIsProposer.mockReturnValue(true)
+      mockLinks.mockReturnValue({ viewer: { address: MOCK_ADDRESSES.bob, isSigner: false, hasSigned: false } })
+
+      renderDetails(false, mockQueuedEditApply())
+
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
+    })
+
+    it("should, when the Workspace's plan locks the allowlist, disable the cancel and ask for the upgrade", () => {
+      renderDetails(false, mockQueuedEditApply(), { isLocked: true })
+
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to cancel the edit.')).toBeInTheDocument()
+    })
+
+    it('should offer no cancel, when the row has left the list', () => {
+      mockLinks.mockReturnValue({ viewer: MOCK_VIEWERS.signer })
+
+      renderDetails(true, mockQueuedEditApply())
+
+      expect(screen.queryByRole('button', { name: 'Cancel edit' })).not.toBeInTheDocument()
+    })
   })
 })

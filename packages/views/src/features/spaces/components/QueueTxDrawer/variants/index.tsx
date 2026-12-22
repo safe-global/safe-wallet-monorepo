@@ -4,13 +4,18 @@ import type { RenderParty } from '../components/RowValue/RowValue'
 import BatchSection from './BatchSection/BatchSection'
 import ContractCallSection from './ContractCallSection/ContractCallSection'
 import SwapOrderSection from './SwapOrderSection/SwapOrderSection'
-import { TypeSectionKind, type TypeSectionProps } from './types'
+import { TypeSectionKind, type SectionHeading, type TypeSectionProps } from './types'
 
-type Shared = { sections: SectionsState; renderParty: RenderParty }
+type Shared = { sections: SectionsState; renderParty: RenderParty; heading?: SectionHeading }
 
 /** The section of the transaction's type, when its details are a list or a long block */
-export const TypeSection = ({ sections, renderParty, ...props }: TypeSectionProps & Shared): ReactElement | null => {
-  const shared = { sections, renderParty }
+export const TypeSection = ({
+  sections,
+  renderParty,
+  heading,
+  ...props
+}: TypeSectionProps & Shared): ReactElement | null => {
+  const shared = { sections, renderParty, heading }
   switch (props.kind) {
     case TypeSectionKind.NONE:
       return null
