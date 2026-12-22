@@ -303,8 +303,7 @@ describe('AllowlistTransactionCalls', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     const rule = screen.getByTestId('allowlist-rule')
-    expect(rule).toHaveTextContent('Rule 1 of 1')
-    expect(within(rule).getByText('Alice')).toBeInTheDocument()
+    expect(within(rule).getByTestId('allowlist-recipient')).toHaveTextContent('Alice')
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 

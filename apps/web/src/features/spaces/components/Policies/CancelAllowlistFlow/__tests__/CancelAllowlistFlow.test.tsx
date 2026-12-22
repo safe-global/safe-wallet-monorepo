@@ -209,7 +209,7 @@ describe('CancelAllowlistFlow', () => {
       await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
 
       expect(within(calls).getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
-      expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
+      expect(within(calls).getByTestId('allowlist-recipient')).toHaveTextContent(recipient.slice(-4))
     },
   )
 
