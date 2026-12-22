@@ -58,7 +58,6 @@ const READY = {
     }),
   ],
   signerActions: [],
-  everythingElse: [],
   otherConfigurations: [],
   removedConfigurations: [],
 }

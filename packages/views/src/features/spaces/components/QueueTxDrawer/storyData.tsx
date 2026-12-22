@@ -405,7 +405,7 @@ export const POLICY_CONFIGURATIONS: PolicyConfigurations = {
       contractData: contractData(MULTISEND, '0x3D5c4b7e1A2f9E8d6C0b5A4e3F2d1C9b8A7e6D5c'),
     },
   ],
-  everythingElse: [
+  otherConfigurations: [
     {
       id: 'fallback',
       title: 'Block everything else',
@@ -414,7 +414,6 @@ export const POLICY_CONFIGURATIONS: PolicyConfigurations = {
       contractData: contractData(ZERO_ADDRESS, '0x9a8B7c6D5e4F3a2B1c0D9e8F7a6B5c4D3e2F1a0B'),
     },
   ],
-  otherConfigurations: [],
   removedConfigurations: [],
 }
 

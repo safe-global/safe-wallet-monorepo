@@ -555,11 +555,9 @@ describe('ReviewRecipientAllowlist', () => {
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const rules = screen.getAllByTestId('allowlist-rule')
-    const [fallbackRule, tokenRule] = rules.slice(-2)
-    expect(within(tokenRule).queryByText('Any address')).not.toBeInTheDocument()
-    expect(within(tokenRule).getByText(`USDC · ${erc20.selector}`)).toBeInTheDocument()
-    expect(within(fallbackRule).getByText(/^Any address/)).toBeInTheDocument()
+    const tokenRule = screen.getByText(`USDC · ${erc20.selector}`).closest('[data-testid="allowlist-rule"]')
+    expect(tokenRule).not.toHaveTextContent('Any address')
+    expect(screen.getAllByText(/^Any address/)).not.toHaveLength(0)
   })
 
   it('should, when the first setup installs the guard, say every other action is blocked', () => {

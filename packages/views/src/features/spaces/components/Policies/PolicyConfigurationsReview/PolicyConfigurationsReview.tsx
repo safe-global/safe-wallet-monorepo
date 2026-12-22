@@ -9,7 +9,6 @@ import type { ReviewConfiguration, ReviewTokenTransfers } from './types'
 export type PolicyConfigurationsReviewProps = {
   transfers: ReviewTokenTransfers[]
   signerActions: ReviewConfiguration[]
-  everythingElse: ReviewConfiguration[]
   otherConfigurations: ReviewConfiguration[]
   removedConfigurations: ReviewConfiguration[]
 }
@@ -29,25 +28,23 @@ const ConfigurationGroupList = ({
     </PolicyGroup>
   ) : null
 
-/** The configurations of a policy change, grouped by what they mean for the Safe instead of listed in call order. */
+/** The configurations of a policy change, grouped by what they are about instead of listed in call order. */
 const PolicyConfigurationsReview = ({
   transfers,
   signerActions,
-  everythingElse,
   otherConfigurations,
   removedConfigurations,
 }: PolicyConfigurationsReviewProps): ReactElement => (
   <div className="flex flex-col gap-6" data-testid="policy-configurations-review">
     {transfers.length > 0 && (
-      <PolicyGroup title="Allowed transfers">
+      <PolicyGroup title="Transfers">
         {transfers.map(({ id, ...token }) => (
           <TokenTransfersCard key={id} {...token} />
         ))}
       </PolicyGroup>
     )}
 
-    <ConfigurationGroupList title="Still possible for signers" configurations={signerActions} />
-    <ConfigurationGroupList title="Everything else" configurations={everythingElse} />
+    <ConfigurationGroupList title="Signer actions" configurations={signerActions} />
     <ConfigurationGroupList title="Other rules" configurations={otherConfigurations} />
 
     {removedConfigurations.length > 0 && (

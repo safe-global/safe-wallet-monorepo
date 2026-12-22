@@ -44,7 +44,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { transfers: [], signerActions: [], everythingElse: [], otherConfigurations: [], removedConfigurations: [] },
+  args: { transfers: [], signerActions: [], otherConfigurations: [], removedConfigurations: [] },
 } satisfies Meta<typeof PolicyConfigurationsReview>
 
 export default meta
@@ -64,7 +64,7 @@ export const FirstSetup: Story = {
       },
     ],
     signerActions: configurations(SIGNER_ACTIONS, 'added'),
-    everythingElse: configurations(FALLBACK, 'added'),
+    otherConfigurations: configurations(FALLBACK, 'added'),
     removedConfigurations: configurations([['This Safe account', 'None, the rule is deleted']], 'removed'),
   },
 }

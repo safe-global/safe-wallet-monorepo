@@ -98,8 +98,9 @@ const toConfigurationReview = (
 ): ConfigurationReview & { group: ConfigurationGroup } => {
   const change = detected === 'removal' ? 'removed' : 'added'
   const kind = change === 'removed' && isRejectAccess(configuration, safeAddress) ? 'reject' : detected
+  // A removed fallback opens every other call, so it stays in view with the other rules instead of collapsing
   const group = isFallbackAccess(configuration)
-    ? 'everythingElse'
+    ? 'otherConfigurations'
     : (CONFIGURATION_GROUPS[kind] ?? 'otherConfigurations')
   return { group, kind, change, configuration }
 }
@@ -127,7 +128,6 @@ export const toPolicyReview = (
   const review: PolicyReview = {
     transfers: [],
     signerActions: [],
-    everythingElse: [],
     otherConfigurations: [],
     removedConfigurations: [],
   }

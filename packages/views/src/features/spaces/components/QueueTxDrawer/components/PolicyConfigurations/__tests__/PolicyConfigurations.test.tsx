@@ -3,12 +3,12 @@ import PolicyConfigurations from '../PolicyConfigurations'
 import { POLICY_CONFIGURATIONS, renderStoryParty } from '../../../storyData'
 
 describe('PolicyRules', () => {
-  it('groups the configurations by intent and marks what the change adds and removes', () => {
+  it('groups the configurations by what they are about and marks what the change adds and removes', () => {
     render(<PolicyConfigurations configurations={POLICY_CONFIGURATIONS} renderParty={renderStoryParty} />)
 
     expect(
       screen.getAllByTestId('policy-group').map((group) => within(group).getByRole('heading').textContent),
-    ).toEqual(['Allowed transfers', 'Still possible for signers', 'Everything else'])
+    ).toEqual(['Transfers', 'Signer actions', 'Other rules'])
     expect(screen.getByText('Payroll')).toBeVisible()
     expect(screen.getAllByTestId('change-marker-added')).toHaveLength(3)
     expect(screen.getAllByTestId('change-marker-removed')).toHaveLength(1)

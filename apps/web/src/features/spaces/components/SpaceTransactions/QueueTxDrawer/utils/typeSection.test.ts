@@ -871,7 +871,6 @@ describe('getTypeSection', () => {
       state: 'ready',
       transfers: [],
       signerActions: [],
-      everythingElse: [],
       otherConfigurations: [],
       removedConfigurations: [],
     }

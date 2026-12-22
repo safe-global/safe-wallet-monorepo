@@ -118,7 +118,7 @@ describe('toPolicyReview', () => {
     expect(transfers).toEqual([])
   })
 
-  it('lists the fallback access under everything else, whether a change sets or unbinds it', () => {
+  it('lists the fallback access with the other rules, whether a change sets or unbinds it', () => {
     const deny = configuration({
       target: ZERO_ADDRESS,
       selector: NATIVE_TRANSFER_SELECTOR,
@@ -126,7 +126,7 @@ describe('toPolicyReview', () => {
     })
     const removed = { ...unbind(ZERO_ADDRESS, NATIVE_TRANSFER_SELECTOR), operation: OperationType.DelegateCall }
 
-    expect(review([deny, removed]).everythingElse).toEqual([
+    expect(review([deny, removed]).otherConfigurations).toEqual([
       { kind: 'deny', change: 'added', configuration: deny },
       { kind: 'removal', change: 'removed', configuration: removed },
     ])
@@ -152,13 +152,10 @@ describe('toPolicyReview', () => {
     expect(transfers).toEqual([])
   })
 
-  it('lists a deny on one call apart from the fallback', () => {
+  it('lists a deny on one call with the other rules', () => {
     const denied = configuration({ policy: policyOf('DenyPolicy') })
 
-    const { otherConfigurations, everythingElse } = review([denied])
-
-    expect(otherConfigurations).toEqual([{ kind: 'deny', change: 'added', configuration: denied }])
-    expect(everythingElse).toEqual([])
+    expect(review([denied]).otherConfigurations).toEqual([{ kind: 'deny', change: 'added', configuration: denied }])
   })
 
   it('lists a token or native configuration that runs as a delegate call as a configuration, not as a transfer', () => {
@@ -218,7 +215,7 @@ describe('toNamedPolicyReview', () => {
       policy: policyOf('DenyPolicy'),
     })
 
-    const [entry] = named([fallback]).everythingElse
+    const [entry] = named([fallback]).otherConfigurations
 
     expect(entry.description).not.toContain(NATIVE_TRANSFER_SELECTOR)
   })
