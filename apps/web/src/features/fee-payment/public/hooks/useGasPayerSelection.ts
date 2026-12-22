@@ -78,7 +78,7 @@ const toPlanState = ({
     return 'FREE'
   }
   if (isSponsoringWithheld) {
-    return 'PRO_TRIALING'
+    return 'PRO_SPONSORING_WITHHELD'
   }
   return left === 0 ? 'PRO_NO_SPONSORED' : 'PRO_SPONSORED_LEFT'
 }

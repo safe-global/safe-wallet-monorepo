@@ -125,18 +125,21 @@ describe('buildFooter', () => {
     expect(buildFooter({ ...base, chainSponsorsPlans: false })).toEqual({ kind: 'none' })
   })
 
-  it('says a trial sponsors nothing until it is paid', () => {
-    expect(buildFooter({ ...base, planState: 'PRO_TRIALING' })).toEqual({ kind: 'trial' })
+  it('says a trial that withholds sponsoring sponsors nothing until it is paid', () => {
+    expect(buildFooter({ ...base, planState: 'PRO_SPONSORING_WITHHELD' })).toEqual({ kind: 'trial' })
   })
 
-  it("shows the chain's free relays to a trial that can use them", () => {
+  it("shows the chain's free relays to a trial that withholds sponsoring but can use them", () => {
     const offer: SponsoredOffer = {
       option: 'FREE_DAILY_LIMIT',
       disabledReason: null,
       relays: { remaining: 3, limit: 5 },
       isPro: true,
     }
-    expect(buildFooter({ ...base, planState: 'PRO_TRIALING', offer })).toMatchObject({ kind: 'counter', left: 3 })
+    expect(buildFooter({ ...base, planState: 'PRO_SPONSORING_WITHHELD', offer })).toMatchObject({
+      kind: 'counter',
+      left: 3,
+    })
   })
 
   it('upsells a Safe without a plan', () => {

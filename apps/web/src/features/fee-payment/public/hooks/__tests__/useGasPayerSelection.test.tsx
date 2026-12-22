@@ -437,7 +437,7 @@ describe('useGasPayerSelection', () => {
 
       const { result } = renderSelection()
 
-      expect(result.current.planState).toBe('PRO_TRIALING')
+      expect(result.current.planState).toBe('PRO_SPONSORING_WITHHELD')
       expect(result.current.view?.footer).toEqual({ kind: 'trial' })
       expect(result.current.view?.payer).toEqual({
         kind: 'choice',
