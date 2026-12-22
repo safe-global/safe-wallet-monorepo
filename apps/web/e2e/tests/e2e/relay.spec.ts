@@ -81,6 +81,21 @@ test.describe('Execute with the relay', { tag: '@e2e' }, () => {
     })
   }
 
+  test('should say that sponsored transactions start with the paid plan when a Safe in a Workspace on a Business trial without paid features reviews a transfer', async ({
+    safePage,
+    journey,
+  }) => {
+    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1 })
+    const recipient = journey.newAddress()
+    const workspace = await seedBusinessWorkspace(safePage, { Treasury: safe }, { status: 'trialing' })
+
+    const review = new TxReviewPage(safePage)
+    await new SendTokensPage(safePage).reviewTransfer(safe, { recipient, amount: AMOUNT }, workspace.id)
+
+    await expect(review.trialSponsoringNotice).toContainText('Sponsored transactions start with your paid plan')
+    await expect(review.sponsoredTxsCounter).toBeHidden()
+  })
+
   test('should collect the signature of the last signer of a 2/2 Safe before the relayer executes', async ({
     safePage,
     safeApiClient,
