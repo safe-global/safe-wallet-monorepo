@@ -280,7 +280,7 @@ export const getTypeSection = (
   { native, expired, detailsError }: { native?: NativeCurrency; expired: boolean; detailsError: boolean },
 ): TypeSectionProps => {
   const { txInfo } = source.tx
-  if (!hasOwnSection(source.tx)) {
+  if (!hasOwnSection(source.tx, source.chainId)) {
     return { kind: TypeSectionKind.NONE }
   }
   if (isOrderTxInfo(txInfo)) {

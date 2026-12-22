@@ -5,7 +5,15 @@ import {
 } from '@/tests/builders/transactionDetails'
 import { WARNING_LABELS } from '../../utils'
 import { getSecurityIssues, isSecurityOpen } from './issues'
-import { addressInfo, customTxInfo, queuedTx, queueTxEntry, settingsChangeTxInfo } from './test-helpers'
+import {
+  addressInfo,
+  customTxInfo,
+  queuedTx,
+  queueTxEntry,
+  randomAddress,
+  settingsChangeTxInfo,
+  swapOrderTxInfo,
+} from './test-helpers'
 
 describe('getSecurityIssues', () => {
   const entry = queueTxEntry(queuedTx(customTxInfo()))
@@ -64,6 +72,17 @@ describe('getSecurityIssues', () => {
     expect(issues({ entry: settingsEntry })).toEqual([
       expect.objectContaining({ id: 'policy', title: 'Confirmation policy change' }),
     ])
+  })
+
+  it('warns when a swap pays another account, pointing at the recipient', () => {
+    const owner = randomAddress()
+    const swapEntry = (receiver: string | null) =>
+      queueTxEntry(queuedTx(swapOrderTxInfo({ owner, receiver })), { safeAddress: owner })
+
+    expect(issues({ entry: swapEntry(randomAddress()) })).toEqual([
+      expect.objectContaining({ id: 'other-recipient', severity: 'warning', row: 'to', tag: 'Not this Safe' }),
+    ])
+    expect(issues({ entry: swapEntry(null) })).toEqual([])
   })
 
   it('does not warn about a settings change that keeps the confirmation policy', () => {

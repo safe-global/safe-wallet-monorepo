@@ -182,6 +182,16 @@ export const SECURITY_ISSUES = {
     row: 'to',
     tag: 'This Safe',
   },
+  otherRecipient: {
+    id: 'other-recipient',
+    severity: 'warning',
+    blocking: true,
+    title: 'Recipient is another account',
+    description:
+      'What this swap buys goes to another address, not this Safe. Check the recipient to avoid losing funds.',
+    row: 'to',
+    tag: 'Not this Safe',
+  },
   trustedDelegate: {
     id: 'trustedDelegate',
     severity: 'ok',

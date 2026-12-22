@@ -7,6 +7,7 @@ import type {
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { isMultisigDetailedExecutionInfo, isSettingsChangeTxInfo } from '@/utils/transaction-guards'
 import { WARNING_LABELS } from '../../utils'
+import { getSwapRecipient } from './recipient'
 import type { QueueTxEntry } from '../types'
 
 type Finding = Omit<QueueTxSecurityIssue, 'blocking'>
@@ -68,6 +69,15 @@ const getDelegateFinding = (txData: TransactionDetails['txData']): Finding | und
       }
 }
 
+const OTHER_RECIPIENT_FINDING: Finding = {
+  id: 'other-recipient',
+  severity: 'warning',
+  title: 'Recipient is another account',
+  description: 'What this swap buys goes to another address, not this Safe. Check the recipient to avoid losing funds.',
+  row: 'to',
+  tag: 'Not this Safe',
+}
+
 const UNTRUSTED_FINDING: Finding = {
   id: 'untrusted',
   severity: 'critical',
@@ -120,6 +130,10 @@ export const getSecurityIssues = (args: {
     [isUntrusted(args.details, args.isPending), UNTRUSTED_FINDING],
     [isConfirmationPolicyChange(args.entry.item.transaction.txInfo), POLICY_FINDING],
     [args.untrustedFallbackHandler, UNTRUSTED_FALLBACK_HANDLER_FINDING],
+    [
+      getSwapRecipient(args.entry.item.transaction.txInfo, args.entry.safeAddress)?.isSafe === false,
+      OTHER_RECIPIENT_FINDING,
+    ],
   ]
   const delegate = getDelegateFinding(args.details?.txData)
   const findings: Finding[] = [
