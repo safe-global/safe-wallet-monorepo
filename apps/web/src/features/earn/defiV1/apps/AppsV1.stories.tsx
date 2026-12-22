@@ -65,7 +65,7 @@ const withPrototype: Decorator<Args> = (Story, { args }) => (
 
 /**
  * DES-201 prototype: the production Apps page as cards in purpose sections. Deposit, Swap and Bridge go to their
- * pages, a card opens its app, and the info button opens the drawer. One-liners and the ranking are mock data.
+ * pages, a card opens its app, and the Details button opens the drawer. One-liners and the ranking are mock data.
  */
 const meta = {
   title: 'Prototypes/Apps V1',
@@ -93,7 +93,7 @@ export const Cards: Story = {
   },
 }
 
-/** The info button opens the app's drawer instead of the app. */
+/** The Details button opens the app's drawer instead of the app. */
 export const AppInfo: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

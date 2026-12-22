@@ -92,7 +92,7 @@ const NoCustomApps = ({ onAdd }: { onAdd: () => void }) => (
   </div>
 )
 
-/** DES-201 prototype: the Apps page as cards in purpose sections. A card opens its app; the info button opens the drawer. */
+/** DES-201 prototype: the Apps page as cards in purpose sections. A card opens its app; the Details button opens the drawer. */
 export const AppsV1View = ({
   config,
   allApps,
