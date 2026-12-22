@@ -2,7 +2,7 @@ import { Badge } from '@safe-global/views/components/ui/badge'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import type { AppRow, Featured } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
-import { AppIcon, InfoButton } from './AppParts'
+import { AppIcon, InfoButton, REVEAL_ON_HOVER } from './AppParts'
 
 const COPY = APPS_V1_COPY.featured
 
@@ -25,7 +25,7 @@ export const FeaturedApps = ({
           <li key={row.id}>
             <Card radius="xl" size="none">
               <CardContent>
-                <div className="relative flex flex-col gap-3 p-5">
+                <div className="group/row relative flex flex-col gap-3 p-5">
                   <button
                     type="button"
                     onClick={() => onOpen(row)}
@@ -35,13 +35,15 @@ export const FeaturedApps = ({
                   />
                   <span className="flex items-start justify-between gap-3">
                     <AppIcon row={row} size={56} />
-                    <span className="relative flex items-center gap-1">
-                      <Badge variant={source === 'safe' ? 'brand' : 'subtle'}>{COPY.eyebrow[source]}</Badge>
+                    <span className={`relative flex ${REVEAL_ON_HOVER}`}>
                       <InfoButton row={row} onClick={() => onInfo(row)} />
                     </span>
                   </span>
                   <span className="flex flex-col gap-1">
-                    <span className="font-semibold text-foreground">{row.name}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-semibold text-foreground">{row.name}</span>
+                      <Badge variant={source === 'safe' ? 'brand' : 'subtle'}>{COPY.eyebrow[source]}</Badge>
+                    </span>
                     <span className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{row.does}</span>
                   </span>
                 </div>
