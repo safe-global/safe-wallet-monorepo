@@ -18,6 +18,10 @@ export const EARN_SHELF: Opportunity[] = Object.values(EARN_BY_APP)
 /** What a deposit can switch to inside the flow: everything open to every plan. */
 export const EARN_OPTIONS: Opportunity[] = OPPORTUNITIES.filter((item) => item.access === 'all' && !item.kyc)
 
+/** The listed app's name for an Earn opportunity, to reuse its icon. */
+export const appNameFor = (opportunityId: string): string | undefined =>
+  Object.keys(EARN_BY_APP).find((name) => EARN_BY_APP[name] === opportunityId)
+
 /** The Earn opportunity behind a listed app, if Safe offers it natively. */
 export const earnFor = (row: AppRow): Opportunity | undefined => {
   const id = row.app && !row.custom ? EARN_BY_APP[row.name] : undefined

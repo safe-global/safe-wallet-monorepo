@@ -4,11 +4,10 @@ export const APPS_V1_COPY = {
   title: 'Apps',
   earn: {
     title: 'Earn on Safe',
-    subtitle: 'Deposit idle funds without leaving Safe. Same rate as the protocol, no Safe fee.',
-    netApy: 'Net APY',
+    noSafeFee: 'No Safe fee',
+    summary: (apy: string, exit: string) => `${apy} net APY · ${exit} to withdraw`,
     deposit: 'Deposit',
     depositIn: (name: string) => `Deposit in ${name}`,
-    seeAll: 'See all',
     callout: (asset: string) => `Deposit ${asset} natively in Safe`,
     calloutBody: (apy: string, app: string) => `${apy} net APY, the same rate as in ${app}. No Safe fee.`,
   },

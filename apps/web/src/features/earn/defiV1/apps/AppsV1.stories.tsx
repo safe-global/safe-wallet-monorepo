@@ -90,11 +90,11 @@ export const Cards: Story = {
     await canvas.findByTestId('apps-section-grow')
     await canvas.findByTestId('app-tile-1')
     await canvas.findByTestId('native-integrations')
-    await canvas.findByTestId('earn-shelf')
+    await canvas.findByTestId('earn-section')
   },
 }
 
-/** The Earn shelf in Grow idle funds opens the deposit flow with that opportunity chosen. */
+/** An Earn card opens the deposit flow with that opportunity chosen. */
 export const DepositFromShelf: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

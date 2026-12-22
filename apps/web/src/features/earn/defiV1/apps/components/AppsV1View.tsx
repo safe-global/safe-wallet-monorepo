@@ -32,12 +32,12 @@ import { APPS_V1_COPY } from '../copy'
 import { DepositDialog } from '../../components/DepositDialog'
 import { SetUpInvestmentFlow } from '../../components/SetUpInvestmentStepper'
 import type { Opportunity } from '../../types'
-import { EARN_OPTIONS, EARN_SHELF } from '../earn'
+import { EARN_OPTIONS, EARN_SHELF, appNameFor } from '../earn'
 import { AppPreviewDrawer } from './AppPreviewDrawer'
 import { AppsGrid } from './AppsGrid'
 import { AppsSearch } from './AppsSearch'
 import { BuiltInCards } from './BuiltInCards'
-import { EarnShelf } from './EarnShelf'
+import { EarnSection } from './EarnSection'
 import { FeaturedApps } from './FeaturedApps'
 import { NativeIntegrations } from './NativeIntegrations'
 import { SellingPoints } from './SellingPoints'
@@ -223,11 +223,10 @@ export const AppsV1View = ({
     setDepositFor(item)
   }
   const isAppsTab = tab === 'apps'
-  const earnLead = (groupKey: string) =>
+  const earnIcon = (item: Opportunity) => allApps.find((app) => app.name === appNameFor(item.id))?.iconUrl
+  const earnBefore = (groupKey: string) =>
     isAppsTab && !query && groupKey === 'grow' ? (
-      <div className="mb-3">
-        <EarnShelf items={EARN_SHELF} onDeposit={deposit} onSeeAll={goToEarn} />
-      </div>
+      <EarnSection items={EARN_SHELF} onDeposit={deposit} iconFor={earnIcon} />
     ) : null
   const isEmptyCustom = tab === 'custom' && customRows.length === 0
 
@@ -287,7 +286,7 @@ export const AppsV1View = ({
             onTogglePin={togglePin}
             onRemoveCustom={requestRemove}
             showHeaders={isAppsTab}
-            leadFor={earnLead}
+            beforeGroup={earnBefore}
           />
         )}
 

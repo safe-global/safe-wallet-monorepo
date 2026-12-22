@@ -1,6 +1,6 @@
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import { toRow } from './catalogue'
-import { EARN_OPTIONS, EARN_SHELF, earnFor } from './earn'
+import { EARN_OPTIONS, EARN_SHELF, appNameFor, earnFor } from './earn'
 
 const app = (name: string) =>
   ({
@@ -30,5 +30,10 @@ describe('earn', () => {
 
   it('only offers opportunities open to every plan without KYC', () => {
     expect(EARN_OPTIONS.every((item) => item.access === 'all' && !item.kyc)).toBe(true)
+  })
+
+  it('names the app behind an opportunity', () => {
+    expect(appNameFor('kiln-eth')).toBe('Kiln')
+    expect(appNameFor('spark-savings')).toBeUndefined()
   })
 })
