@@ -207,19 +207,36 @@ export const isPolicyGuardCall = (chainId: string, call: Pick<MetaTransactionDat
 export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
   calls.some((call) => isPolicyGuardCall(chainId, call))
 
-const isSafeSetupCall = (safeAddress: string, call: MetaTransactionData): boolean =>
-  (call.operation ?? OperationType.Call) === OperationType.Call &&
-  sameAddress(call.to, safeAddress) &&
-  describeSetupCall(call)?.target === 'safe'
+const GUARD_SETTERS = ['setGuard', 'setModuleGuard']
+
+/** Installing any other guard is not a policy setup, so that batch keeps the generic view. */
+const isPolicySetter = (chainId: string, { method, param }: SetupCallDescription): boolean =>
+  !GUARD_SETTERS.includes(method) ||
+  sameAddress(param?.value, ZERO_ADDRESS) ||
+  isPolicyGuardOnChain(chainId, param?.value)
+
+const isSafeSetupCall = (chainId: string, safeAddress: string, call: MetaTransactionData): boolean => {
+  const setup = describeSetupCall(call)
+  return (
+    (call.operation ?? OperationType.Call) === OperationType.Call &&
+    sameAddress(call.to, safeAddress) &&
+    setup?.target === 'safe' &&
+    isPolicySetter(chainId, setup)
+  )
+}
 
 const isGuardConfigurationCall = (chainId: string, call: MetaTransactionData): boolean =>
   isPolicyGuardCall(chainId, call) && describeSetupCall(call)?.target === 'guard'
 
-/** Whether every call configures a known guard or sets a guard or fallback handler on the Safe, and sends no value. */
+/**
+ * Whether every call configures a known guard, or sets a known guard, no guard or a fallback handler on the Safe, and sends no
+ * value.
+ */
 export const isPolicySetupOnly = (chainId: string, safeAddress: string, calls: MetaTransactionData[]): boolean =>
   calls.every(
     (call) =>
-      BigInt(call.value) === 0n && (isGuardConfigurationCall(chainId, call) || isSafeSetupCall(safeAddress, call)),
+      BigInt(call.value) === 0n &&
+      (isGuardConfigurationCall(chainId, call) || isSafeSetupCall(chainId, safeAddress, call)),
   )
 
 const getGuardRoots = (

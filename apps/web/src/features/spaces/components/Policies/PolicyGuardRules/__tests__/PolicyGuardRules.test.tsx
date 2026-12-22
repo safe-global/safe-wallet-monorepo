@@ -22,7 +22,7 @@ import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import PolicyGuardRules, { type PolicyGuardRulesProps } from '../index'
-import UnavailableConfigurationsAlert from '../UnavailableConfigurationsAlert'
+import RequestedConfigurations from '../RequestedConfigurations'
 
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useSafeInfo')
@@ -250,11 +250,11 @@ describe('PolicyGuardRules', () => {
   })
 })
 
-describe('UnavailableConfigurationsAlert', () => {
+describe('RequestedConfigurations', () => {
   const transfer: MetaTransactionData = { to: fakerChecksummedAddress(), value: '0', data: '0x' }
   const mixedBatch = batchOf([requestOf(STORED_ROOT), transfer])
-  const renderAlert = (transaction: MetaTransactionData, options: RenderOptions = {}) =>
-    renderRules(transaction, { ...options, Component: UnavailableConfigurationsAlert })
+  const renderRequested = (transaction: MetaTransactionData, options: RenderOptions = {}) =>
+    renderRules(transaction, { ...options, Component: RequestedConfigurations })
 
   beforeEach(() => {
     mockChainId(CHAIN_ID)
@@ -265,7 +265,7 @@ describe('UnavailableConfigurationsAlert', () => {
   it('warns when a batch that also does something else requests configurations CGW has not stored', async () => {
     respondForRoot(STORED_ROOT, 404, { message: 'Not found' })
 
-    renderAlert(mixedBatch)
+    renderRequested(mixedBatch)
 
     expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
   })
@@ -274,28 +274,45 @@ describe('UnavailableConfigurationsAlert', () => {
     const other = [ruleFor(fakerChecksummedAddress())]
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: other })
 
-    renderAlert(mixedBatch)
+    renderRequested(mixedBatch)
 
     expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
   })
 
-  it('shows nothing when CGW stores the requested configurations', async () => {
-    const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+  it('shows the stored configurations, without a warning, when CGW stores the requested ones', async () => {
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
 
-    renderAlert(mixedBatch)
+    renderRequested(mixedBatch)
 
-    await waitFor(() => expect(requests.count).toBe(1))
+    expect(await screen.findByTestId('policy-configurations-review')).toBeInTheDocument()
     expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 
-  it('shows nothing, and asks CGW nothing, for an executed transaction or one without a request', async () => {
-    const requests = respondForRoot(STORED_ROOT, 404, { message: 'Not found' })
+  it('looks up every request, showing the stored configurations of one and warning for the other', async () => {
+    const missingRoot = getConfigurationRoot([ruleFor(fakerChecksummedAddress())])
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+    respondForRoot(missingRoot, 404, { message: 'Not found' })
 
-    renderAlert(mixedBatch, { isExecuted: true })
-    renderAlert(batchOf([transfer, transfer]))
+    renderRequested(batchOf([requestOf(STORED_ROOT), requestOf(missingRoot), transfer]))
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(await screen.findByTestId('policy-configurations-review')).toBeInTheDocument()
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
+  })
+
+  it('shows the stored configurations of an executed transaction', async () => {
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderRequested(mixedBatch, { isExecuted: true })
+
+    expect(await screen.findByTestId('policy-configurations-review')).toBeInTheDocument()
+  })
+
+  it('renders nothing, and asks CGW nothing, for a batch without a request', () => {
+    const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    const { container } = renderRequested(batchOf([transfer, transfer]))
+
+    expect(container).toBeEmptyDOMElement()
     expect(requests.count).toBe(0)
-    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
   })
 })

@@ -2,9 +2,9 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { gatedDynamic } from '@/utils/gatedDynamic'
 import type { PolicyGuardRulesProps } from '../../components/Policies/PolicyGuardRules'
 
-const UnavailableConfigurationsAlert = gatedDynamic<PolicyGuardRulesProps>(
+const RequestedConfigurations = gatedDynamic<PolicyGuardRulesProps>(
   FEATURES.POLICY_RECIPIENT_ALLOWLIST,
-  () => import('../../components/Policies/PolicyGuardRules/UnavailableConfigurationsAlert'),
+  () => import('../../components/Policies/PolicyGuardRules/RequestedConfigurations'),
 )
 
-export default UnavailableConfigurationsAlert
+export default RequestedConfigurations

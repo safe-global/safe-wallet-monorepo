@@ -556,4 +556,20 @@ describe('isPolicySetupOnly', () => {
 
     expect(isPolicySetupOnly(SEPOLIA, safeAddress, [{ ...configure, value: '1' }, ...setters])).toBe(false)
   })
+
+  it.each([
+    ['setGuard', createSetGuardTx],
+    ['setModuleGuard', createSetModuleGuardTx],
+  ])('returns false when %s installs a guard that is not a known policy guard', (_, createSetter) => {
+    const otherGuard = getAddress(faker.finance.ethereumAddress())
+    const [configure] = firstSetup
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [configure, createSetter(safeAddress, otherGuard)])).toBe(false)
+  })
+
+  it('returns true when the setters take the guard off and set a fallback handler back', () => {
+    const fallbackHandler = getAddress(faker.finance.ethereumAddress())
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, createRemoveGuardTxs(safeAddress, fallbackHandler))).toBe(true)
+  })
 })

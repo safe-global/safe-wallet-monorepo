@@ -3,12 +3,13 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import type { ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import { useIsPolicySetupTransaction } from '@/features/policy-guard/public/hooks/usePolicyGuardTransaction'
 import PolicyGuardRules from '@/features/spaces/public/components/PolicyGuardRules'
-import UnavailableConfigurationsAlert from '@/features/spaces/public/components/UnavailableConfigurationsAlert'
+import RequestedConfigurations from '@/features/spaces/public/components/RequestedConfigurations'
 import ConfirmProposedTx from './ConfirmProposedTx'
 
 /**
  * The queue's review: the proposed transaction, then the configurations of a transaction that only sets a policy up, in place of
- * the batch's actions. Any other transaction gets the warning when the configurations it requests from a guard can't be shown.
+ * the batch's actions. Any other transaction gets the configurations it requests from a guard, or the warning when they can't
+ * be shown.
  */
 const ConfirmQueuedTx = ({ children, withMultisend, ...props }: ReviewTransactionProps): ReactElement => {
   const transaction = useContext(SafeTxContext).safeTx?.data
@@ -20,7 +21,7 @@ const ConfirmQueuedTx = ({ children, withMultisend, ...props }: ReviewTransactio
       {isPolicySetupTx ? (
         <PolicyGuardRules transaction={transaction} />
       ) : (
-        <UnavailableConfigurationsAlert transaction={transaction} />
+        <RequestedConfigurations transaction={transaction} />
       )}
     </ConfirmProposedTx>
   )
