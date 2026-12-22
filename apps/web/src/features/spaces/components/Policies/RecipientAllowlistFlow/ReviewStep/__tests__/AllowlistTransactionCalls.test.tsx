@@ -18,7 +18,7 @@ import {
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import * as encoders from '@/features/policy-guard/public/services/policyGuardEncoders'
 import * as useChainsModule from '@/hooks/useChains'
-import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import AllowlistTransactionCalls from '../AllowlistTransactionCalls'
 
 const CHAIN_ID = '11155111'
@@ -34,10 +34,8 @@ const MULTI_SEND =
 
 const mockResolveName = (address: string): string => (address === RECIPIENT ? 'Alice' : '')
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
-}))
+jest.mock('@/hooks/useChainId')
+jest.mock('@/hooks/useSafeInfo')
 jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   __esModule: true,
   default: () => ({ options: [] }),
@@ -82,9 +80,8 @@ const actionLabels = () => screen.getAllByTestId('action-item').map((item) => it
 describe('AllowlistTransactionCalls', () => {
   beforeEach(() => {
     jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
-    jest
-      .mocked(useSafeScope)
-      .mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE } as unknown as ReturnType<typeof useSafeScope>)
+    mockChainId(CHAIN_ID)
+    mockSafeInfo({ address: { value: SAFE } })
   })
 
   it('should, when the setup is a MultiSend that configures immediately, list every call of the setup and its rules', () => {
@@ -323,8 +320,8 @@ describe('AllowlistTransactionCalls', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('should, when no Safe is in scope, render nothing', () => {
-    jest.mocked(useSafeScope).mockReturnValue(undefined)
+  it('should, when no Safe is loaded, render nothing', () => {
+    mockSafeInfo({ address: { value: '' } })
     const safeTx = safeTxOf(encoders.createApplyConfigurationTx(GUARD, [configurationFor([RECIPIENT])]))
 
     const { container } = render(<AllowlistTransactionCalls safeTx={safeTx} />)

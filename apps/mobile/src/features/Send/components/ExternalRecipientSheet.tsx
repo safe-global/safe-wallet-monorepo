@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ConfirmationSheet } from '@/src/components/ConfirmationSheet'

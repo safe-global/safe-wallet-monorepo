@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import { useAppSelector } from '../store/hooks'
-import { selectContactOnActiveSafeChain } from '../store/addressBookSlice'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { selectContactOnActiveSafeChain, selectContactOnChain } from '../store/addressBookSlice'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 export interface UseDisplayNameOptions {
   /**
    * The address value - can be a string or AddressInfo object
    */
   value: string | AddressInfo
+  chainId?: string
 }
 
 export interface UseDisplayNameResult {
@@ -35,7 +36,7 @@ export interface UseDisplayNameResult {
  * 2. CGW provided name (from AddressInfo)
  * 3. null (fallback to address display)
  */
-export const useDisplayName = ({ value }: UseDisplayNameOptions): UseDisplayNameResult => {
+export const useDisplayName = ({ value, chainId }: UseDisplayNameOptions): UseDisplayNameResult => {
   // Extract address string from value (handle both string and AddressInfo)
   const address = useMemo(() => {
     if (typeof value === 'string') {
@@ -44,7 +45,9 @@ export const useDisplayName = ({ value }: UseDisplayNameOptions): UseDisplayName
     return value.value
   }, [value])
 
-  const contact = useAppSelector(selectContactOnActiveSafeChain(address))
+  const contact = useAppSelector(
+    chainId ? selectContactOnChain(address, chainId) : selectContactOnActiveSafeChain(address),
+  )
 
   // Determine the display name with priority and source tracking
   const result = useMemo((): Omit<UseDisplayNameResult, 'address'> => {

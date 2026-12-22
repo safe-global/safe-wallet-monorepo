@@ -50,7 +50,9 @@ export async function seedNotedTransfer(
       workspaceNote: note,
     },
   )) as SpaceProposedTransaction
-  if (!proposed.workspaceNote) throw new Error(`CGW proposed ${hash} without its Workspace note`)
+  if (!proposed.workspaceNote) {
+    throw new Error(`CGW proposed ${hash} without its Workspace note`)
+  }
   await waitForQueued(context.env, context, [hash])
   return { safeTxHash: hash, txId: `multisig_${safe.address}_${hash}` }
 }

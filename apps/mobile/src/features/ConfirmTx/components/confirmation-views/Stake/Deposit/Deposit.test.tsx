@@ -1,7 +1,6 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { StakingDeposit } from './Deposit'
-import {
+import type {
   NativeStakingDepositTransactionInfo,
   MultisigExecutionDetails,
   Operation,

@@ -1,8 +1,7 @@
-import React from 'react'
 import { Text } from 'tamagui'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import type { SafeAppInfo, MultiSendTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 import { Logo } from '@/src/components/Logo'
 
 type TxSafeAppCardProps = {

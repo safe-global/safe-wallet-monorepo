@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
 import { fireEvent, render } from '@/src/tests/test-utils'

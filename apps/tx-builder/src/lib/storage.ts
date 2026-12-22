@@ -1,5 +1,5 @@
 import localforage from 'localforage'
-import { BatchFile } from '../typings/models'
+import type { BatchFile } from '../typings/models'
 import { trackSafeAppEvent } from './analytics'
 import { stringifyReplacer } from './checksum'
 

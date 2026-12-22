@@ -79,7 +79,9 @@ async function dealToken(provider, token, holder, amount) {
       await provider.call({ to: token, data: erc20.encodeFunctionData('balanceOf', [holder]) }),
     )
     // Airdrop-scam tokens report a fixed balanceOf for everyone, so also check the balance is spendable.
-    if (balance === amount && (await canTransfer(provider, token, holder, amount))) return
+    if (balance === amount && (await canTransfer(provider, token, holder, amount))) {
+      return
+    }
     await provider.send('anvil_setStorageAt', [token, key, previous])
   }
   throw new Error(`No balance mapping found for token ${token}`)

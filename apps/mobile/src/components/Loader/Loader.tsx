@@ -1,4 +1,3 @@
-import React from 'react'
 import { getVariable, useTheme, View } from 'tamagui'
 import type { ViewProps } from 'react-native'
 import { CircleSnail, type CircleSnailPropTypes } from 'react-native-progress'

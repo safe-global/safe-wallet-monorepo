@@ -10,7 +10,7 @@ Guidance for shared libraries under `packages/` (`store`, `theme`, `utils`) cons
 yarn workspace @safe-global/<pkg> test|lint|type-check
 ```
 
-To also cover dependents, use the turbo `--filter` command from the root AGENTS.md "Turborepo" section. CI runs only the `utils` suite — `store` and `theme` tests run in **no** CI workflow, so the local run is their only gate.
+To also cover dependents, run the root `yarn test`, `yarn lint` and `yarn type-check`, which run in every workspace. CI runs only the `utils` suite — `store` and `theme` tests run in **no** CI workflow, so the local run is their only gate.
 
 ## Cross-platform constraints
 
@@ -45,4 +45,4 @@ No barrel export — import from sub-paths (`@safe-global/theme/palettes`, `/tok
 
 ## packages/utils integration tests
 
-`yarn workspace @safe-global/utils test:integration` runs `*.integration.test.ts` against a **live Safenet devnet** (`SAFENET_IT_RPC`); default and turbo runs exclude it. Run it only when asked, and never name an ordinary unit test `*.integration.test.ts`.
+`yarn workspace @safe-global/utils test:integration` runs `*.integration.test.ts` against a **live Safenet devnet** (`SAFENET_IT_RPC`); the default `test` run excludes it. Run it only when asked, and never name an ordinary unit test `*.integration.test.ts`.

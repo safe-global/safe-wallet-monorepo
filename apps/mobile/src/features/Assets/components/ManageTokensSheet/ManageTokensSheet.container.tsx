@@ -1,4 +1,3 @@
-import React from 'react'
 import { SafeBottomSheet } from '@/src/components/SafeBottomSheet'
 import { ManageTokensSheet } from './ManageTokensSheet'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'

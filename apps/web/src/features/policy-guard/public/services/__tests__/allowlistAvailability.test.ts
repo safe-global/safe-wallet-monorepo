@@ -15,7 +15,9 @@ const loadWithDelay = (delay: string): typeof AllowlistAvailability & typeof Pol
     modules = { ...require('../allowlistAvailability'), ...require('../policyEngineDeployments') }
   })
   delete process.env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS
-  if (!modules) throw new Error('allowlistAvailability did not load')
+  if (!modules) {
+    throw new Error('allowlistAvailability did not load')
+  }
   return modules
 }
 
@@ -29,7 +31,7 @@ describe('isAllowlistEnabled', () => {
       .with({ chainId: '1', features: [FEATURES.POLICY_RECIPIENT_ALLOWLIST] })
       .build()
 
-    const { isAllowlistEnabled: isEnabledWithDelay, getPolicyGuardAddress } = loadWithDelay('300')
+    const { isAllowlistEnabled: isEnabledWithDelay, getPolicyGuardAddress } = loadWithDelay('180')
 
     expect(getPolicyGuardAddress('1')).toBeUndefined()
     expect(isEnabledWithDelay(ethereum)).toBe(true)

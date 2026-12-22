@@ -27,4 +27,18 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-export const Expired: Story = { args: { expired: true } }
+export const PartlyFilled: Story = {
+  args: {
+    status: { label: 'Partly filled' },
+    rows: swap.rows.flatMap((row) =>
+      row.label === 'Filled'
+        ? [
+            { label: 'Filled', value: { kind: 'text', text: '0.5 WETH → 1,520 USDC' } },
+            { label: 'Surplus', value: { kind: 'text', text: '20 USDC' } },
+          ]
+        : [row],
+    ),
+  },
+}
+
+export const Expired: Story = { args: { status: { label: 'Expired', tone: 'warning' } } }

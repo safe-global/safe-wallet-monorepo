@@ -9,7 +9,9 @@ import UnavailableSafesAlert from './UnavailableSafesAlert'
 const SpaceQueueLoadStatus = ({ spaceId }: { spaceId: string }): ReactElement | null => {
   const { queue, isStale, isFetching, refetch } = useSpaceQueue(spaceId)
 
-  if (!queue || queue.unavailableSafes.length === 0) return null
+  if (!queue || queue.unavailableSafes.length === 0) {
+    return null
+  }
 
   return (
     <UnavailableSafesAlert

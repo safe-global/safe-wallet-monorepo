@@ -418,6 +418,25 @@ describe('useGasPayerSelection', () => {
       })
     })
 
+    it('says a trial sponsors nothing until it is paid, and lets the user pick who pays', () => {
+      mockUseSafeSponsoredTxs.mockReturnValue({
+        isPro: true,
+        isTrialing: true,
+        left: 0,
+        meter: { quota: 0, resetsAt: null },
+      })
+
+      const { result } = renderSelection()
+
+      expect(result.current.planState).toBe('PRO_TRIALING')
+      expect(result.current.view?.footer).toEqual({ kind: 'trial' })
+      expect(result.current.view?.payer).toEqual({
+        kind: 'choice',
+        value: 'WALLET',
+        options: ['PAY_FROM_SAFE', 'WALLET'],
+      })
+    })
+
     it('is empty where the chain sponsors no plans, whatever the Safe', () => {
       gasPaymentOptions = ['PAY_FROM_SAFE', 'FREE_DAILY_LIMIT']
       mockUseSafeSponsoredTxs.mockReturnValue({ isPro: true, left: 10, meter: { quota: 50, resetsAt: null } })

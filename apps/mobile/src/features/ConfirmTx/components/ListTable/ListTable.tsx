@@ -1,5 +1,5 @@
 import { Container } from '@/src/components/Container'
-import React from 'react'
+import type React from 'react'
 import { Text, View } from 'tamagui'
 
 type BaseItem = {
@@ -41,7 +41,7 @@ export const ListTable = ({ items, children, padding = '$4', gap = '$5', testID 
             alignItems={item.alignItems || 'center'}
             flexDirection={item.direction || 'row'}
             justifyContent="space-between"
-            gap={'$2'}
+            gap="$2"
             flexWrap="wrap"
             testID={testID}
             collapsable={false}

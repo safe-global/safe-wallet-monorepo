@@ -21,6 +21,8 @@ export function randomAddressUnlike(anchors, createAddress = () => Wallet.create
   for (;;) {
     const address = createAddress()
     const { prefix, suffix } = affixes(address)
-    if (taken.every((anchor) => anchor.prefix !== prefix && anchor.suffix !== suffix)) return address
+    if (taken.every((anchor) => anchor.prefix !== prefix && anchor.suffix !== suffix)) {
+      return address
+    }
   }
 }

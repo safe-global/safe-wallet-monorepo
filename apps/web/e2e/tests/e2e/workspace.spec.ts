@@ -5,7 +5,7 @@ import { WorkspacePage } from '../../src/pages/workspace.page'
 import { seedQueuedTransfer, seedSafe } from '../../src/seed/safe'
 import { seedBusinessWorkspace } from '../../src/seed/workspace'
 
-const FIAT_TOTAL = /^\$[ \s]*[\d,]+\.\d{2}$/
+const FIAT_TOTAL = /^\$[\u200A\s]*[\d,]+\.\d{2}$/
 const BUSINESS_SEATS = 20
 
 const searchParam = (name: string) => (url: URL) => url.searchParams.get(name)

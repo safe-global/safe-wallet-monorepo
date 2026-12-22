@@ -1,6 +1,6 @@
 import type { TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { ReactElement } from 'react'
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import EthHashInfo from '@/components/common/EthHashInfo'
 import TokenIcon from '@/components/common/TokenIcon'
@@ -41,7 +41,9 @@ export const SpendingLimits = ({ txData, type, resetsSpent = false }: SpendingLi
     [tokenAddress, tokens, txData?.tokenInfoIndex],
   )
 
-  if (!txData) return null
+  if (!txData) {
+    return null
+  }
 
   return (
     <div className="flex flex-col gap-2">

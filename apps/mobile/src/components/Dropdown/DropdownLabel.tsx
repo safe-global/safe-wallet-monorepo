@@ -1,5 +1,6 @@
-import React from 'react'
-import { GetThemeValueForKey, Text, View } from 'tamagui'
+import type React from 'react'
+import type { GetThemeValueForKey } from 'tamagui'
+import { Text, View } from 'tamagui'
 import { Pressable } from 'react-native-gesture-handler'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 
@@ -34,7 +35,7 @@ export const DropdownLabel = ({
       <View flexDirection="row" columnGap="$2" justifyContent="space-between" alignItems="center">
         {leftNode}
 
-        <View justifyContent={'center'}>
+        <View justifyContent="center">
           <View flexDirection="row" alignItems="center" columnGap="$1">
             <Text fontSize={labelProps.fontSize} fontWeight={labelProps.fontWeight} numberOfLines={1} maxWidth={170}>
               {label}

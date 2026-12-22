@@ -1,9 +1,13 @@
-import React, { useMemo } from 'react'
+import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
+import { useMemo } from 'react'
 import { YStack, Text } from 'tamagui'
 import { ListTable } from '../../ListTable'
-import { MultisigExecutionDetails, SwapTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type {
+  MultisigExecutionDetails,
+  SwapTransactionInfo,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { formatUnits } from 'ethers'
-import { EthAddress } from '@/src/components/EthAddress'
+import { HashDisplay } from '@/src/components/HashDisplay'
 import { type ListTableItem } from '../../ListTable'
 import { LifiSwapHeader } from './LifiSwapHeader'
 import { ParametersButton } from '@/src/components/ParametersButton'
@@ -17,6 +21,7 @@ interface LifiSwapTransactionProps {
 }
 
 export function LifiSwapTransaction({ txId, executionInfo, txInfo }: LifiSwapTransactionProps) {
+  const { chainId } = useDefinedActiveSafe()
   const lifiSwapItems = useMemo(() => {
     const items: ListTableItem[] = []
 
@@ -37,13 +42,9 @@ export function LifiSwapTransaction({ txId, executionInfo, txInfo }: LifiSwapTra
     // Receiver
     items.push({
       label: 'Receiver',
-      render: () => (
-        <EthAddress
-          address={txInfo.recipient.value as `0x${string}`}
-          copy
-          copyProps={{ color: '$textSecondaryLight' }}
-        />
-      ),
+      direction: 'column',
+      alignItems: 'flex-start',
+      render: () => <HashDisplay value={txInfo.recipient} chainId={chainId} showFullAddress />,
     })
 
     // Fees
@@ -65,7 +66,7 @@ export function LifiSwapTransaction({ txId, executionInfo, txInfo }: LifiSwapTra
     })
 
     return items
-  }, [txInfo])
+  }, [txInfo, chainId])
 
   return (
     <YStack gap="$4">

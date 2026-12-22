@@ -1,4 +1,5 @@
-import { JsonRpcProvider, id, AbiCoder, Network, Interface } from 'ethers'
+import type { JsonRpcProvider } from 'ethers'
+import { id, AbiCoder, Network, Interface } from 'ethers'
 import { MULTICALL_ABI } from '../utils/multicall'
 import { sameAddress } from '../utils/addresses'
 

@@ -102,18 +102,24 @@ const SearchPicker = ({
 
   const pick = (item: SearchPickerItem) => {
     onToggle(item)
-    if (multiple && item !== extraItem) return
+    if (multiple && item !== extraItem) {
+      return
+    }
     // A typed option, or a single pick, is done once picked, so the field is ready for the next search
     onQueryChange('')
     setActiveIndex(-1)
-    if (!multiple) setIsOpen(false)
+    if (!multiple) {
+      setIsOpen(false)
+    }
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     switch (event.key) {
       case 'ArrowDown':
       case 'ArrowUp': {
-        if (options.length === 0) return
+        if (options.length === 0) {
+          return
+        }
         event.preventDefault()
         setIsOpen(true)
         const step = event.key === 'ArrowDown' ? 1 : -1
@@ -122,14 +128,18 @@ const SearchPicker = ({
       }
       case 'Enter': {
         const target = activeOption ?? options[0]
-        if (!isListOpen || !target) return
+        if (!isListOpen || !target) {
+          return
+        }
         event.preventDefault()
         pick(target)
         return
       }
       case 'Escape': {
         // Stops here, or the enclosing tx modal closes too; with the list shut it falls through
-        if (!isListOpen) return
+        if (!isListOpen) {
+          return
+        }
         event.preventDefault()
         event.stopPropagation()
         setIsOpen(false)

@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { bluetoothService, type BluetoothPermissionResult } from '@/src/services/bluetooth/bluetooth.service'
-import { RESULTS, PermissionStatus } from 'react-native-permissions'
+import type { PermissionStatus } from 'react-native-permissions'
+import { RESULTS } from 'react-native-permissions'
 import logger from '@/src/utils/logger'
 
 export interface BluetoothStatus {

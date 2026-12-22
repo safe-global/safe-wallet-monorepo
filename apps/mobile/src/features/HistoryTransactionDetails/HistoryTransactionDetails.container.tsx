@@ -1,4 +1,3 @@
-import React from 'react'
 import { getTokenValue, ScrollView, View } from 'tamagui'
 import { Stack, useLocalSearchParams } from 'expo-router'
 

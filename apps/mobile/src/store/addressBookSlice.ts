@@ -1,7 +1,8 @@
-import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { PayloadAction } from '@reduxjs/toolkit'
+import { createSelector, createSlice } from '@reduxjs/toolkit'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-import { RootState } from '.'
+import type { RootState } from '.'
 
 export type Contact = Omit<AddressInfo, 'name'> & {
   name: string
@@ -110,6 +111,12 @@ export const selectContactByAddress = (address: string) =>
 // A contact saved without networks applies to every network.
 export const isContactOnChain = (contact: Contact, chainId: string | undefined): boolean =>
   contact.chainIds.length === 0 || (!!chainId && contact.chainIds.includes(chainId))
+
+export const selectContactOnChain = (address: string, chainId: string) =>
+  createSelector(selectAddressBookState, (addressBook): Contact | null => {
+    const contact = addressBook.contacts[address]
+    return contact && isContactOnChain(contact, chainId) ? contact : null
+  })
 
 export const selectContactOnActiveSafeChain = (address: string) =>
   createSelector(

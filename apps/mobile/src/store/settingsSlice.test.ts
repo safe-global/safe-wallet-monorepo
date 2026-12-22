@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit'
+import type { SettingsState } from './settingsSlice'
 import settingsReducer, {
   selectHideDust,
   setHideDust,
@@ -7,7 +8,6 @@ import settingsReducer, {
   selectPreferFiatInput,
   setPreferFiatInput,
   TOKEN_LISTS,
-  SettingsState,
 } from './settingsSlice'
 import type { RootState } from '.'
 

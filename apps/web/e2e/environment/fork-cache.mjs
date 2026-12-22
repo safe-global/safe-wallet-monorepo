@@ -22,10 +22,14 @@ export function mergeForkCaches([first, ...rest]) {
   }
   // Each run reads fresh random owners and Safe addresses; their empty accounts would only grow the file.
   for (const [address, account] of Object.entries(merged.accounts)) {
-    if (isEmptyAccount(account) && !merged.storage[address]) delete merged.accounts[address]
+    if (isEmptyAccount(account) && !merged.storage[address]) {
+      delete merged.accounts[address]
+    }
   }
   // The stack removes the code of these contracts at start (mocks/align-fork-clock.ts), so nothing reads their storage.
-  for (const address of SYSTEM_CONTRACTS) delete merged.storage[address]
+  for (const address of SYSTEM_CONTRACTS) {
+    delete merged.storage[address]
+  }
   return merged
 }
 

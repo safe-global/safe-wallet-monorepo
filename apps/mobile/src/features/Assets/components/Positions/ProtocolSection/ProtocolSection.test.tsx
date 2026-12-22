@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { ProtocolSection } from './ProtocolSection'
 import type { Protocol } from '@safe-global/store/gateway/AUTO_GENERATED/positions'

@@ -8,7 +8,7 @@
 - **No hooks, store access, SDK calls or analytics.** Production files must not import anything that holds them. Data and callbacks come in through props.
 - Inside the package, import other package files as `@safe-global/views/…`.
 - No barrel files and no value re-exports (`export … from`): import each name from the file that declares it. ESLint enforces this (`config/eslint/no-reexport.mjs`).
-- Assets the views render (SVGs, CSS modules) live in the package (`src/assets/`, next to the view). An SVG that the app also serves by URL stays in `apps/web/public` as well.
+- Assets the views import (SVGs, CSS modules) live in the package (`src/assets/`, next to the view). A view may instead reference an image `apps/web/public` already serves, by its URL (`/images/...`); then the app copy is the only one, so don't add a package copy.
 - shadcn primitives are managed with the shadcn CLI from `apps/web` (`components.json` points at this package); read `src/components/ui/README.md` before editing them by hand.
 
 ## Checks

@@ -1,14 +1,11 @@
-import {
-  type AnalysisResult,
-  type GroupedAnalysisResults,
-  ThreatStatus,
+import type {
   MasterCopyChangeThreatAnalysisResult,
   ThreatAnalysisResult,
   ThreatAnalysisResults,
   ContractAnalysisResults,
   RecipientAnalysisResults,
-  StatusGroup,
 } from '../types'
+import { type AnalysisResult, type GroupedAnalysisResults, ThreatStatus, StatusGroup } from '../types'
 import { getPrimaryResult, sortBySeverity } from './analysisUtils'
 import { mapConsolidatedAnalysisResults } from './mapConsolidatedAnalysisResults'
 
@@ -37,7 +34,9 @@ export const mapVisibleAnalysisResults = (
     const results: AnalysisResult[] = []
 
     for (const [groupKey, groupResults] of Object.entries(addressResults[0])) {
-      if (!Array.isArray(groupResults)) continue
+      if (!Array.isArray(groupResults)) {
+        continue
+      }
 
       if (expandedGroups.includes(groupKey as StatusGroup)) {
         results.push(...sortBySeverity(groupResults as AnalysisResult[]))

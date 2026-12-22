@@ -2,8 +2,8 @@ import React, { useCallback } from 'react'
 import { Theme, View } from 'tamagui'
 import { TxInfo } from '@/src/components/TxInfo'
 import { Alert } from '@/src/components/Alert'
-import { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { TxCardPress } from '@/src/components/TxInfo/types'
+import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TxCardPress } from '@/src/components/TxInfo/types'
 import { TouchableOpacity } from 'react-native'
 import { useTheme } from '@/src/theme/hooks/useTheme'
 
@@ -30,7 +30,7 @@ function TxConflictingComponent({ transactions, inQueue, onPress }: TxConflictin
   return (
     <View
       backgroundColor={isDark ? '$backgroundPaper' : '$background'}
-      borderColor={'$warning'}
+      borderColor="$warning"
       borderWidth={2}
       padding="$2"
       borderRadius={8}

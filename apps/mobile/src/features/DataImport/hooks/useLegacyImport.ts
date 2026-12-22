@@ -2,15 +2,14 @@ import { useState, useCallback } from 'react'
 import * as DocumentPicker from 'expo-document-picker'
 import { File } from 'expo-file-system'
 import Logger from '@/src/utils/logger'
+import type { SecuredDataFile, SerializedDataFile } from '@/src/utils/legacyData'
 import {
   decodeLegacyData,
-  SecuredDataFile,
-  SerializedDataFile,
   LegacyDataPasswordError,
   LegacyDataFormatError,
   LegacyDataCorruptedError,
 } from '@/src/utils/legacyData'
-import { NotImportedKey } from '../helpers/transforms'
+import type { NotImportedKey } from '../helpers/transforms'
 
 export function useLegacyImport() {
   const [fileName, setFileName] = useState<string | null>(null)

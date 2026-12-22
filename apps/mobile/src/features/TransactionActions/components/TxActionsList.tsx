@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { Text, View, YStack } from 'tamagui'
-import { TransactionDetails, MultiSend, NativeToken } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { ActionValueDecoded, AddressInfoIndex } from '@safe-global/store/gateway/types'
+import type { TransactionDetails, MultiSend, NativeToken } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { ActionValueDecoded, AddressInfoIndex } from '@safe-global/store/gateway/types'
 import { formatVisualAmount, shortenAddress } from '@safe-global/utils/utils/formatters'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { router } from 'expo-router'
@@ -59,13 +59,13 @@ const TxActionItem = ({ action, index, addressInfoIndex, txData, safeAddress, de
 
   return (
     <>
-      <View alignItems="center" flexDirection="row" justifyContent="space-between" gap={'$2'} flexWrap="wrap">
-        <View flexDirection="row" alignItems="center" gap={'$2'} maxWidth="80%">
+      <View alignItems="center" flexDirection="row" justifyContent="space-between" gap="$2" flexWrap="wrap">
+        <View flexDirection="row" alignItems="center" gap="$2" maxWidth="80%">
           <SafeFontIcon name="transaction-contract" color="$colorSecondary" size={18} />
           <Text>{index + 1}</Text>
 
           {transferTokenInfo?.tokenInfo?.symbol ? (
-            <View flexDirection="row" alignItems="center" gap={'$2'}>
+            <View flexDirection="row" alignItems="center" gap="$2">
               <Text fontSize="$4" flex={1} numberOfLines={1} ellipsizeMode="tail">
                 Send {formatVisualAmount(transferTokenInfo.transferValue, transferTokenInfo?.tokenInfo?.decimals, 6)}{' '}
                 {transferTokenInfo.tokenInfo.symbol} to

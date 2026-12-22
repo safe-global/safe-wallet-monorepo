@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { selectContactOnActiveSafeChain, selectTotalContactCount } from '../addressBookSlice'
-import { RootState } from '../index'
+import type { RootState } from '../index'
 
 describe('addressBookSlice selectors', () => {
   describe('selectTotalContactCount', () => {

@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View, Theme } from 'tamagui'
 import { Severity } from '@safe-global/utils/features/safe-shield/types'
 import { getSafeShieldHeadlineVariants } from './variants'

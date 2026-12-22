@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { getHeaderTitle } from './header'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { generateAddress } from '@safe-global/test'
 
 const createBaseTxDetails = (txInfo: TransactionDetails['txInfo']): TransactionDetails =>

@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/src/tests/test-utils'
 import { useDisplayName } from '../useDisplayName'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { TestStoreState } from '@/src/tests/test-utils'
 
 const ACTIVE_CHAIN_ID = '1'
@@ -59,6 +59,19 @@ describe('useDisplayName', () => {
 
     expect(result.current.displayName).toBeNull()
     expect(result.current.nameSource).toBeNull()
+  })
+
+  it('should use the given chain instead of the chain of the active Safe', () => {
+    const { result } = renderHook(
+      () => ({
+        onGivenChain: useDisplayName({ value: testAddress, chainId: '100' }),
+        onActiveChain: useDisplayName({ value: testAddress, chainId: ACTIVE_CHAIN_ID }),
+      }),
+      storeWithContact('Alice Wallet', ['100']),
+    )
+
+    expect(result.current.onGivenChain.displayName).toBe('Alice Wallet')
+    expect(result.current.onActiveChain.displayName).toBeNull()
   })
 
   it('should use CGW name when no address book entry exists', () => {

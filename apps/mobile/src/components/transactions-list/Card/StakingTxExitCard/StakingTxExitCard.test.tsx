@@ -1,7 +1,6 @@
-import React from 'react'
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { StakingTxExitCard } from './StakingTxExitCard'
-import { NativeStakingValidatorsExitTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { NativeStakingValidatorsExitTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 const mockInfo: NativeStakingValidatorsExitTransactionInfo = {
   type: 'NativeStakingValidatorsExit',

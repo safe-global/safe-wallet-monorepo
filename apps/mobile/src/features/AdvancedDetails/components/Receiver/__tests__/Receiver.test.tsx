@@ -1,8 +1,7 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { Receiver } from '../Receiver'
 import { faker } from '@faker-js/faker'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useAppSelector } from '@/src/store/hooks'
 import type { RootState } from '@/src/store'
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native'
 import { Text, View, getTokenValue } from 'tamagui'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -19,7 +19,7 @@ import { useExternalRecipientParam } from './hooks/useExternalRecipientParam'
 import { useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { selectChainById } from '@/src/store/chains'
-import { IconName } from '@/src/types/iconTypes'
+import type { IconName } from '@/src/types/iconTypes'
 
 function IconRow({
   icon,

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { StakingExit } from './Exit'
-import {
+import type {
   NativeStakingWithdrawTransactionInfo,
   MultisigExecutionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

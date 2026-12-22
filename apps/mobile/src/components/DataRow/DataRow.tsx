@@ -1,5 +1,6 @@
-import React from 'react'
-import { XStack, Text, Theme, XStackProps } from 'tamagui'
+import type React from 'react'
+import type { XStackProps } from 'tamagui'
+import { XStack, Text, Theme } from 'tamagui'
 
 type Props = {
   children: string
@@ -23,7 +24,7 @@ export const DataRow: React.FC<XStackProps> & {
 }
 
 const Label = ({ children }: Props) => (
-  <Theme name={'label'}>
+  <Theme name="label">
     <Text fontWeight="bold">{children}</Text>
   </Theme>
 )

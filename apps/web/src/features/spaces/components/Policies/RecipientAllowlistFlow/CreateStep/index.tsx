@@ -84,7 +84,9 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
       ? findEditableAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
       : undefined
   useEffect(() => {
-    if (existingAllowlist) onEditAllowlist?.(existingAllowlist)
+    if (existingAllowlist) {
+      onEditAllowlist?.(existingAllowlist)
+    }
   }, [existingAllowlist, onEditAllowlist])
 
   const selectedSafe = findSafeAccount(accounts, scopeKey)
@@ -152,7 +154,9 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             value={scopeKey}
             onChange={(id) => {
               const next = parseSafeScopeKey(id)
-              if (next) setScope(next.chainId, next.safeAddress)
+              if (next) {
+                setScope(next.chainId, next.safeAddress)
+              }
             }}
             isLoading={isLoading}
             isError={isError}

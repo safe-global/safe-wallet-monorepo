@@ -20,7 +20,9 @@ const isSafeExecution = (payload) =>
   payload.gas <= 60_000_000
 
 function stateOverride(address, { storage = {}, balance, code }) {
-  if (!isAddress(address)) throw new Error('Invalid override address')
+  if (!isAddress(address)) {
+    throw new Error('Invalid override address')
+  }
   if (Object.entries(storage).some(([key, value]) => !isHexString(key, 32) || !isHexString(value, 32))) {
     throw new Error('Invalid storage override')
   }
@@ -55,7 +57,9 @@ async function readJsonBody(request) {
   let size = 0
   for await (const chunk of request) {
     size += chunk.length
-    if (size > 1_000_000) throw new Error('Simulation request is too large')
+    if (size > 1_000_000) {
+      throw new Error('Simulation request is too large')
+    }
     chunks.push(chunk)
   }
   return JSON.parse(Buffer.concat(chunks).toString())
@@ -68,11 +72,17 @@ async function ethCall(rpc, params) {
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params }),
     signal: AbortSignal.timeout(30_000),
   })
-  if (!response.ok) throw new Error(`Anvil answered ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`Anvil answered ${response.status}`)
+  }
   const result = await response.json()
   const reverted = result.error?.code === 3
-  if (result.error && !reverted) throw new Error(`Anvil eth_call failed: ${result.error.message}`)
-  if (!reverted && !isHexString(result.result)) throw new Error('Anvil eth_call returned no result')
+  if (result.error && !reverted) {
+    throw new Error(`Anvil eth_call failed: ${result.error.message}`)
+  }
+  if (!reverted && !isHexString(result.result)) {
+    throw new Error('Anvil eth_call returned no result')
+  }
   return { reverted, result }
 }
 
@@ -80,7 +90,9 @@ async function ethCall(rpc, params) {
 function simulationResponse({ reverted, result }, { to, input }) {
   const id = `anvil-${randomUUID()}`
   const status = !reverted && result.result !== `0x${'0'.repeat(64)}`
-  if (status) return { simulation: { id, status }, transaction: { status, call_trace: [] } }
+  if (status) {
+    return { simulation: { id, status }, transaction: { status, call_trace: [] } }
+  }
   const error = result.error?.message || 'Safe execution returned false'
   return {
     simulation: { id, status },
@@ -96,8 +108,12 @@ export function forkRpcUrls(manifest) {
 
 function allowOrigin(request, response) {
   const { origin } = request.headers
-  if (!origin) return true
-  if (!allowedOrigins.has(origin)) return false
+  if (!origin) {
+    return true
+  }
+  if (!allowedOrigins.has(origin)) {
+    return false
+  }
   response.setHeader('Access-Control-Allow-Origin', origin)
   response.setHeader('Vary', 'Origin')
   return true
@@ -109,11 +125,17 @@ export function createSimulationServer(rpcUrls) {
   )
   return createServer(async (request, response) => {
     response.setHeader('Content-Type', 'application/json')
-    if (!allowOrigin(request, response)) return response.writeHead(403).end()
+    if (!allowOrigin(request, response)) {
+      return response.writeHead(403).end()
+    }
     response.setHeader('Access-Control-Allow-Headers', 'content-type')
     response.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-    if (request.method === 'OPTIONS') return response.writeHead(204).end()
-    if (request.method !== 'POST' || request.url !== '/simulate') return response.writeHead(404).end()
+    if (request.method === 'OPTIONS') {
+      return response.writeHead(204).end()
+    }
+    if (request.method !== 'POST' || request.url !== '/simulate') {
+      return response.writeHead(404).end()
+    }
     let payload
     let params
     let rpc
@@ -121,7 +143,9 @@ export function createSimulationServer(rpcUrls) {
       payload = await readJsonBody(request)
       params = simulationParams(payload)
       rpc = rpcs[payload.network_id]
-      if (!rpc) throw new Error(`No fork runs chain ${payload.network_id}`)
+      if (!rpc) {
+        throw new Error(`No fork runs chain ${payload.network_id}`)
+      }
     } catch (error) {
       console.error(`Rejected simulation request: ${error.message}`)
       return response.writeHead(400).end(JSON.stringify({ error: 'Invalid simulation request' }))
@@ -139,5 +163,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const { infrastructure, project } = configuration([])
   const server = createSimulationServer(forkRpcUrls(await readManifest(infrastructure, project)))
   server.listen(4003, '127.0.0.1', () => console.log('Local simulation adapter: http://localhost:4003/simulate'))
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close())
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => server.close())
+  }
 }

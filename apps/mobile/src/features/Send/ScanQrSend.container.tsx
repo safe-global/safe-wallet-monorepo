@@ -1,6 +1,6 @@
-import React, { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Text } from 'tamagui'
-import { Code } from 'react-native-vision-camera'
+import type { Code } from 'react-native-vision-camera'
 import { useFocusEffect } from 'expo-router'
 import { QrCamera, ScanErrorOverlay, useCameraPermissionFlow } from '@/src/components/Camera'
 import { useScannedAddressToSend } from './hooks/useScannedAddressToSend'
