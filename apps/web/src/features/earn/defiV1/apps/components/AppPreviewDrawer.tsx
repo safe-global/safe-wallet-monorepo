@@ -11,6 +11,7 @@ import { DrawerList } from '@safe-global/views/components/common/Drawer/componen
 import { DrawerSection } from '@safe-global/views/components/common/Drawer/components/DrawerSection'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import BookmarkIcon from '@/public/images/apps/bookmark.svg'
 import BookmarkedIcon from '@/public/images/apps/bookmarked.svg'
@@ -20,10 +21,10 @@ import { SAFE_APPS_EVENTS } from '@/services/analytics/events/safeApps'
 import { shareParam, type AppRow } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
 import { AppIcon, NetworkLogos } from './AppParts'
+import { SellingPointsList } from './SellingPoints'
 
 const COPY = APPS_V1_COPY
 const PREVIEW = APPS_V1_COPY.preview
-const users = new Intl.NumberFormat('en-US')
 
 const hostOf = (url: string) => {
   try {
@@ -92,10 +93,16 @@ const PreviewBody = ({
         </span>
       ),
     },
-    { label: PREVIEW.users, content: row.users ? users.format(row.users) : '—' },
     {
       label: PREVIEW.batch,
-      content: app && isOptimizedForBatchTransactions(app) ? PREVIEW.supported : PREVIEW.notSupported,
+      content: (
+        <Tooltip delay={150}>
+          <TooltipTrigger render={<span className="cursor-help underline decoration-dotted underline-offset-4" />}>
+            {app && isOptimizedForBatchTransactions(app) ? PREVIEW.supported : PREVIEW.notSupported}
+          </TooltipTrigger>
+          <TooltipContent className="max-w-64">{COPY.batch.hint}</TooltipContent>
+        </Tooltip>
+      ),
     },
   ]
 
@@ -122,6 +129,10 @@ const PreviewBody = ({
 
       <DrawerSection title={PREVIEW.details}>
         <DrawerList items={details} />
+      </DrawerSection>
+
+      <DrawerSection title={COPY.whySafe}>
+        <SellingPointsList />
       </DrawerSection>
 
       <SupportBlock row={row} />

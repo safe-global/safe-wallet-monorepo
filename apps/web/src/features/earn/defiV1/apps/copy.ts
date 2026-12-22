@@ -1,27 +1,28 @@
 import type { BuiltIn, Job } from './catalogue'
-import type { AppsView } from './context'
 
 export const APPS_V1_COPY = {
   title: 'Apps',
   tabs: { apps: 'Apps', custom: 'My custom apps' },
   sellingPoints: [
-    { key: 'private', text: 'Your address stays off third-party servers' },
-    { key: 'safe', text: 'Protection from malicious apps' },
-    { key: 'direct', text: 'Connect without pairing a wallet' },
+    { key: 'private', title: 'No third-party servers', text: 'Your address stays off the app’s servers.' },
+    { key: 'safe', title: 'Malicious app protection', text: 'You review every transaction before it’s signed.' },
+    { key: 'direct', title: 'No wallet pairing', text: 'Apps open already connected to your Safe.' },
   ],
+  whySafe: 'Why open apps in Safe',
   featured: { title: 'Featured', eyebrow: { safe: 'Built by Safe', partner: 'Partner' } },
-  open: 'Open',
+  open: (name: string) => `Open ${name}`,
+  info: (name: string) => `About ${name}`,
   noCustom: {
     title: 'No custom apps yet',
     body: 'Add any app that supports the Safe Apps SDK by its URL.',
   },
   addCustom: 'Add custom app',
-  new: 'New',
   searchLabel: 'Search apps',
   searchPlaceholder: 'Search apps',
-  allPurposes: 'All',
-  purposesLabel: 'Show apps for',
-  batch: 'Batch transactions',
+  batch: {
+    label: 'Batch',
+    hint: 'Batch transactions: several actions go out as one transaction, so owners sign once.',
+  },
   jobs: {
     grow: 'Grow idle funds',
     trade: 'Trade and move',
@@ -31,9 +32,6 @@ export const APPS_V1_COPY = {
     more: 'More apps',
   } satisfies Record<Job, string>,
   groups: { pinned: 'Bookmarked', custom: 'Custom apps' },
-  view: { grid: 'Card view', table: 'List view' } satisfies Record<AppsView, string>,
-  columns: { app: 'App', does: 'What it does', networks: 'Networks', users: 'Users' },
-  usersHint: 'Relative use in the last 90 days',
   badges: { safe: 'Safe', custom: 'Custom' },
   builtIn: {
     badge: { treasury: 'Earn on Safe', swap: 'Swap on Safe', bridge: 'Bridge on Safe' },
@@ -43,7 +41,6 @@ export const APPS_V1_COPY = {
   preview: {
     details: 'Details',
     networks: 'Networks',
-    users: 'Users, last 90 days',
     batch: 'Batch transactions',
     supported: 'Supported',
     notSupported: 'Not supported',
@@ -70,6 +67,4 @@ export const APPS_V1_COPY = {
   },
   pin: (name: string) => `Bookmark ${name}`,
   unpin: (name: string) => `Remove ${name} from bookmarks`,
-  noMatches: 'No apps match these filters',
-  tableLabel: 'Apps',
 }

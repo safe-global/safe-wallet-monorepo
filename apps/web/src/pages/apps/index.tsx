@@ -34,15 +34,8 @@ const SafeApps = () => {
     togglePin,
     removeCustomApp,
   } = useSafeApps()
-  const {
-    filteredApps,
-    query,
-    setQuery,
-    setSelectedCategories,
-    setOptimizedWithBatchFilter,
-    optimizedWithBatchFilter,
-    selectedCategories,
-  } = useSafeAppsFilters(remoteSafeApps)
+  const { filteredApps, query, setQuery, setSelectedCategories, setOptimizedWithBatchFilter, selectedCategories } =
+    useSafeAppsFilters(remoteSafeApps)
   const isFiltered = filteredApps.length !== remoteSafeApps.length
   const isSafeAppsEnabled = useHasFeature(FEATURES.SAFE_APPS)
 
@@ -81,15 +74,12 @@ const SafeApps = () => {
         <main>
           <Suspense>
             <AppsV1View
-              key={appsV1.view}
               config={appsV1}
               allApps={remoteSafeApps}
               filteredApps={filteredApps}
               customApps={[...customSafeApps, ...(appsV1.customApps ?? [])]}
               query={query}
               onQuery={onChangeQuery}
-              batchOnly={optimizedWithBatchFilter}
-              onBatchOnly={setOptimizedWithBatchFilter}
               pinnedIds={pinnedSafeAppIds}
               onTogglePin={(appId) => togglePin(appId, SAFE_APPS_LABELS.apps_all)}
               onAddCustom={addCustomApp}

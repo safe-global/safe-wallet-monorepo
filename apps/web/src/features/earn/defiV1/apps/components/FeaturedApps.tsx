@@ -2,11 +2,19 @@ import { Badge } from '@safe-global/views/components/ui/badge'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import type { AppRow, Featured } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
-import { AppIcon } from './AppParts'
+import { AppIcon, InfoButton } from './AppParts'
 
 const COPY = APPS_V1_COPY.featured
 
-export const FeaturedApps = ({ items, onSelect }: { items: Featured[]; onSelect: (row: AppRow) => void }) => {
+export const FeaturedApps = ({
+  items,
+  onOpen,
+  onInfo,
+}: {
+  items: Featured[]
+  onOpen: (row: AppRow) => void
+  onInfo: (row: AppRow) => void
+}) => {
   if (items.length === 0) {
     return null
   }
@@ -17,21 +25,26 @@ export const FeaturedApps = ({ items, onSelect }: { items: Featured[]; onSelect:
           <li key={row.id}>
             <Card radius="xl" size="none">
               <CardContent>
-                <button
-                  type="button"
-                  onClick={() => onSelect(row)}
-                  className="flex w-full cursor-pointer flex-col gap-3 rounded-xl p-5 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
-                  data-testid={`featured-${row.id}`}
-                >
+                <div className="relative flex flex-col gap-3 p-5">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(row)}
+                    aria-label={APPS_V1_COPY.open(row.name)}
+                    data-testid={`featured-${row.id}`}
+                    className="absolute inset-0 cursor-pointer rounded-xl outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+                  />
                   <span className="flex items-start justify-between gap-3">
                     <AppIcon row={row} size={56} />
-                    <Badge variant={source === 'safe' ? 'brand' : 'subtle'}>{COPY.eyebrow[source]}</Badge>
+                    <span className="relative flex items-center gap-1">
+                      <Badge variant={source === 'safe' ? 'brand' : 'subtle'}>{COPY.eyebrow[source]}</Badge>
+                      <InfoButton row={row} onClick={() => onInfo(row)} />
+                    </span>
                   </span>
                   <span className="flex flex-col gap-1">
                     <span className="font-semibold text-foreground">{row.name}</span>
                     <span className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{row.does}</span>
                   </span>
-                </button>
+                </div>
               </CardContent>
             </Card>
           </li>

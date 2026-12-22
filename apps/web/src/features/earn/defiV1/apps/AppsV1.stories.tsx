@@ -7,9 +7,9 @@ import { safeAppsHandlers } from '@/stories/mocks/handlers'
 import SafeApps from '@/pages/apps'
 import { jobOf, type Job } from './catalogue'
 import { DefiV1Context } from '../context'
-import { AppsV1Context, type AppsView } from './context'
+import { AppsV1Context } from './context'
 
-type Args = { view: AppsView; noSafe: boolean }
+type Args = { noSafe: boolean }
 
 const MOCK_TAGS: Record<Job, string[]> = {
   grow: ['DeFi', 'Yield'],
@@ -57,15 +57,15 @@ const sharedParameters = {
 
 const withPrototype: Decorator<Args> = (Story, { args }) => (
   <DefiV1Context.Provider value={{ framing: 'treasury', nudge: 'off', plan: 'free', scope: 'safe' }}>
-    <AppsV1Context.Provider value={{ view: args.view, customApps: [CUSTOM_APP], noSafe: args.noSafe }}>
+    <AppsV1Context.Provider value={{ customApps: [CUSTOM_APP], noSafe: args.noSafe }}>
       <Story />
     </AppsV1Context.Provider>
   </DefiV1Context.Provider>
 )
 
 /**
- * DES-201 prototype: the production Apps page as cards. Deposit, Swap and Bridge and the featured apps sit on
- * top, apps open in a drawer, and custom apps get their own tab. Popularity numbers and one-liners are mock data.
+ * DES-201 prototype: the production Apps page as cards in purpose sections. Deposit, Swap and Bridge go to their
+ * pages, a card opens its app, and the info button opens the drawer. One-liners and the ranking are mock data.
  */
 const meta = {
   title: 'Prototypes/Apps V1',
@@ -75,8 +75,7 @@ const meta = {
     msw: { handlers: [...safeAppsHandlers(SAFE_APPS), ...setup.parameters.msw.handlers] },
   },
   decorators: [setup.decorator, withPrototype],
-  args: { view: 'grid', noSafe: false },
-  argTypes: { view: { control: 'inline-radio', options: ['grid', 'table'] } },
+  args: { noSafe: false },
   render: () => <SafeApps />,
 } satisfies Meta<Args>
 
@@ -88,44 +87,27 @@ export const Cards: Story = {
     const canvas = within(canvasElement)
     await canvas.findByTestId('app-card-built-in-treasury')
     await canvas.findByTestId('featured-24')
+    await canvas.findByTestId('apps-section-grow')
     await canvas.findByTestId('app-tile-1')
   },
 }
 
-/** Picking a purpose narrows the list to that section and hides the shortcuts and Featured. */
-export const FilteredByPurpose: Story = {
+/** The info button opens the app's drawer instead of the app. */
+export const AppInfo: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByTestId('purpose-grow'))
-    await waitFor(() => expect(canvas.queryByTestId('featured-apps')).toBeNull())
-    await canvas.findByTestId('app-tile-1')
-    await expect(canvas.queryByTestId('app-tile--1')).toBeNull()
+    await userEvent.click(await canvas.findByTestId('info-1'))
+    await within(canvasElement.ownerDocument.body).findByTestId('app-why-safe')
   },
 }
 
-/** Swap opens on its own, with no tabs to switch to Deposit or Bridge. */
-export const SwapDialog: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByTestId('app-card-built-in-swap'))
-    const dialog = await within(canvasElement.ownerDocument.body).findByTestId('quick-action-dialog')
-    await expect(dialog).toBeVisible()
-    await expect(within(dialog).queryByRole('tablist')).toBeNull()
-  },
-}
-
-export const Table: Story = {
-  args: { view: 'table' },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Grow idle funds')
-  },
-}
-
+/** Custom apps are a plain list: no search, shortcuts or sections. */
 export const CustomAppsTab: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByTestId('apps-tab-custom'))
     await canvas.findByTestId('app-tile--1')
+    await waitFor(() => expect(canvas.queryByTestId('apps-search')).toBeNull())
   },
 }
 

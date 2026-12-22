@@ -1,5 +1,4 @@
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
-import { isOptimizedForBatchTransactions } from '@/components/safe-apps/utils'
 
 export type Job = 'grow' | 'trade' | 'pay' | 'govern' | 'build' | 'more'
 export type BuiltIn = 'treasury' | 'swap' | 'bridge'
@@ -127,35 +126,6 @@ export const toRow = (app: SafeApp, custom = false): AppRow => {
     app,
     custom,
   }
-}
-
-const matchesQuery = (row: AppRow, query: string) =>
-  !query || `${row.name} ${row.does}`.toLowerCase().includes(query.trim().toLowerCase())
-
-/** Remote apps arrive already searched and batch-filtered; custom apps get those checks here, and both get the purpose. */
-export const buildRows = ({
-  filteredApps,
-  customApps,
-  query,
-  purpose,
-  batchOnly,
-}: {
-  filteredApps: SafeApp[]
-  customApps: SafeApp[]
-  query: string
-  purpose: Job | null
-  batchOnly: boolean
-}): AppRow[] => {
-  const custom = customApps
-    .filter((app) => !batchOnly || isOptimizedForBatchTransactions(app))
-    .map((app) => toRow(app, true))
-    .filter((row) => matchesQuery(row, query))
-  return [...filteredApps.map((app) => toRow(app)), ...custom].filter((row) => !purpose || row.job === purpose)
-}
-
-export const purposesOf = (apps: SafeApp[]): Job[] => {
-  const jobs = new Set(apps.map(jobOf))
-  return JOB_ORDER.filter((job) => jobs.has(job))
 }
 
 const byRank = (a: AppRow, b: AppRow) => (b.users ?? 0) - (a.users ?? 0) || a.name.localeCompare(b.name)

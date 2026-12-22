@@ -1778,11 +1778,6 @@
       "count": 1
     }
   },
-  "src/features/earn/defiV1/apps/components/AppPreviewDrawer.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/features/earn/defiV1/apps/components/AppsV1View.tsx": {
     "complexity": {
       "count": 1

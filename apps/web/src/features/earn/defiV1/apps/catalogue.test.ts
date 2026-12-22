@@ -1,15 +1,5 @@
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
-import {
-  buildRows,
-  findShared,
-  groupApps,
-  jobOf,
-  pickFeatured,
-  purposesOf,
-  shareParam,
-  toRow,
-  type AppRow,
-} from './catalogue'
+import { findShared, groupApps, jobOf, pickFeatured, shareParam, toRow, type AppRow } from './catalogue'
 
 const app = (id: number, name: string, overrides: Partial<SafeApp> = {}): SafeApp =>
   ({
@@ -33,15 +23,10 @@ const BUILDER = app(24, 'Transaction Builder')
 const UNKNOWN = app(99, 'Mystery app', { chainIds: ['100'] })
 const CUSTOM = app(-1, 'My app')
 
-const rows = (overrides: Partial<Parameters<typeof buildRows>[0]> = {}) =>
-  buildRows({
-    filteredApps: [AAVE, COW, BUILDER, UNKNOWN],
-    customApps: [CUSTOM],
-    query: '',
-    purpose: null,
-    batchOnly: false,
-    ...overrides,
-  })
+const rows = (filteredApps: SafeApp[] = [AAVE, COW, BUILDER, UNKNOWN], customApps: SafeApp[] = [CUSTOM]) => [
+  ...filteredApps.map((item) => toRow(item)),
+  ...customApps.map((item) => toRow(item, true)),
+]
 
 const group = (list: AppRow[], pinned: number[] = []) =>
   groupApps(list, {
@@ -60,32 +45,6 @@ describe('jobOf', () => {
   })
 })
 
-describe('buildRows', () => {
-  it('lists remote apps, then custom apps', () => {
-    expect(names(rows())).toEqual(['Aave v3', 'CowSwap', 'Transaction Builder', 'Mystery app', 'My app'])
-  })
-
-  it('searches custom apps by name and description', () => {
-    expect(names(rows({ filteredApps: [], query: 'my' }))).toEqual(['My app'])
-    expect(names(rows({ filteredApps: [], query: 'swap' }))).toEqual([])
-  })
-
-  it('hides custom apps that miss the batch filter', () => {
-    expect(names(rows({ filteredApps: [COW], batchOnly: true }))).toEqual(['CowSwap'])
-  })
-
-  it('keeps only apps for the chosen purpose', () => {
-    expect(names(rows({ purpose: 'grow' }))).toEqual(['Aave v3'])
-    expect(names(rows({ purpose: 'more' }))).toEqual(['Mystery app', 'My app'])
-  })
-})
-
-describe('purposesOf', () => {
-  it('lists the purposes that have apps, in page order', () => {
-    expect(purposesOf([BUILDER, AAVE, UNKNOWN])).toEqual(['grow', 'build', 'more'])
-  })
-})
-
 describe('groupApps', () => {
   it('groups apps by job and puts custom apps last', () => {
     const groups = group(rows())
@@ -95,7 +54,7 @@ describe('groupApps', () => {
   })
 
   it('orders apps by users within a group', () => {
-    const groups = group(rows({ filteredApps: [BUILDER, app(36, 'Drain Account')] }))
+    const groups = group(rows([BUILDER, app(36, 'Drain Account')]))
     expect(names(groups.find((item) => item.key === 'build')?.rows ?? [])).toEqual([
       'Transaction Builder',
       'Drain Account',

@@ -26,33 +26,25 @@ import { useSafeLinkQuery } from '@/hooks/useSafeLinkQuery'
 import { trackSafeAppEvent } from '@/services/analytics'
 import { SAFE_APPS_EVENTS, SAFE_APPS_LABELS } from '@/services/analytics/events/safeApps'
 import { SafeAppLaunchLocation } from '@/services/analytics/mixpanel-events'
-import {
-  buildRows,
-  findShared,
-  groupApps,
-  pickFeatured,
-  purposesOf,
-  toRow,
-  type AppGroup,
-  type AppRow,
-  type BuiltIn,
-  type Job,
-} from '../catalogue'
-import type { AppsV1Config, AppsView } from '../context'
+import { findShared, groupApps, pickFeatured, toRow, type AppGroup, type AppRow, type BuiltIn } from '../catalogue'
+import type { AppsV1Config } from '../context'
 import { APPS_V1_COPY } from '../copy'
 import { AppPreviewDrawer } from './AppPreviewDrawer'
 import { AppsGrid } from './AppsGrid'
-import { AppsTable } from './AppsTable'
-import { AppsToolbar } from './AppsToolbar'
+import { AppsSearch } from './AppsSearch'
 import { BuiltInCards } from './BuiltInCards'
 import { FeaturedApps } from './FeaturedApps'
-import { QuickActionDialog } from './QuickActionDialog'
 import { SellingPoints } from './SellingPoints'
 
 type Tab = 'apps' | 'custom'
 
 const COPY = APPS_V1_COPY
 const DEMO_CHAIN_ID = '1'
+const BUILT_IN_ROUTES: Record<BuiltIn, string> = {
+  treasury: AppRoutes.earn,
+  swap: AppRoutes.swap,
+  bridge: AppRoutes.bridge,
+}
 
 const RemoveCustomAppDialog = ({
   app,
@@ -99,7 +91,7 @@ const NoCustomApps = ({ onAdd }: { onAdd: () => void }) => (
   </div>
 )
 
-/** DES-201 prototype: the Apps page as cards, with Safe's own actions and featured apps on top and previews in a drawer. */
+/** DES-201 prototype: the Apps page as cards in purpose sections. A card opens its app; the info button opens the drawer. */
 export const AppsV1View = ({
   config,
   allApps,
@@ -107,8 +99,6 @@ export const AppsV1View = ({
   customApps,
   query,
   onQuery,
-  batchOnly,
-  onBatchOnly,
   pinnedIds,
   onTogglePin,
   onAddCustom,
@@ -120,8 +110,6 @@ export const AppsV1View = ({
   customApps: SafeApp[]
   query: string
   onQuery: (value: string) => void
-  batchOnly: boolean
-  onBatchOnly: (value: boolean) => void
   pinnedIds: Set<number>
   onTogglePin: (appId: number) => void
   onAddCustom: (app: SafeApp) => void
@@ -134,21 +122,15 @@ export const AppsV1View = ({
   const { configs } = useChains()
   const [previewRow, setPreviewRow] = useState<AppRow | null>(null)
   const [tab, setTab] = useState<Tab>('apps')
-  const [purpose, setPurpose] = useState<Job | null>(null)
-  const [view, setView] = useState<AppsView>(config.view)
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [removing, setRemoving] = useState<SafeApp | null>(null)
-  const [quickAction, setQuickAction] = useState<BuiltIn | null>(null)
   const sharedHandled = useRef(false)
   const hasSafe = !config.noSafe && Boolean(router.query.safe)
   const sharedParam = typeof router.query.app === 'string' ? router.query.app : undefined
 
-  const purposes = useMemo(() => purposesOf(allApps), [allApps])
   const featured = useMemo(() => pickFeatured(allApps), [allApps])
-  const allRows = useMemo(
-    () => [...allApps.map((app) => toRow(app)), ...customApps.map((app) => toRow(app, true))],
-    [allApps, customApps],
-  )
+  const customRows = useMemo(() => customApps.map((app) => toRow(app, true)), [customApps])
+  const allRows = useMemo(() => [...allApps.map((app) => toRow(app)), ...customRows], [allApps, customRows])
 
   const chainName = useCallback(
     (id: string) => configs.find((item) => item.chainId === id)?.chainName ?? `Chain ${id}`,
@@ -158,15 +140,13 @@ export const AppsV1View = ({
 
   const groups = useMemo((): AppGroup[] => {
     if (tab === 'custom') {
-      const rows = buildRows({ filteredApps: [], customApps, query, purpose: null, batchOnly })
-      return rows.length > 0 ? [{ key: 'custom', title: COPY.groups.custom, rows }] : []
+      return customRows.length > 0 ? [{ key: 'custom', title: COPY.groups.custom, rows: customRows }] : []
     }
-    return groupApps(buildRows({ filteredApps, customApps: [], query, purpose, batchOnly }), {
-      pinnedIds,
-      jobTitle: (job) => COPY.jobs[job],
-      titles: COPY.groups,
-    })
-  }, [tab, filteredApps, customApps, query, purpose, batchOnly, pinnedIds])
+    return groupApps(
+      filteredApps.map((app) => toRow(app)),
+      { pinnedIds, jobTitle: (job) => COPY.jobs[job], titles: COPY.groups },
+    )
+  }, [tab, filteredApps, customRows, pinnedIds])
 
   useEffect(() => {
     if (sharedHandled.current || !sharedParam) {
@@ -200,15 +180,11 @@ export const AppsV1View = ({
 
   const previewList = useMemo(() => groups.flatMap((group) => group.rows).filter((row) => row.app), [groups])
 
-  const openBuiltIn = (row: AppRow) => row.builtIn && setQuickAction(row.builtIn)
-
-  const onSelect = (row: AppRow) => (row.app ? setPreviewRow(row) : openBuiltIn(row))
-
   const onOpen = (row: AppRow) => {
-    if (!row.app) {
-      return openBuiltIn(row)
+    if (row.builtIn) {
+      return router.push({ pathname: BUILT_IN_ROUTES[row.builtIn], query: safeLinkQuery })
     }
-    if (!hasSafe) {
+    if (!row.app || !hasSafe) {
       return setPreviewRow(row)
     }
     launch(row.app)
@@ -234,71 +210,60 @@ export const AppsV1View = ({
       closePreview()
     }
   }
-  const showFeatured = tab === 'apps' && !query && !purpose && !batchOnly
+  const isAppsTab = tab === 'apps'
+  const isEmptyCustom = tab === 'custom' && customRows.length === 0
 
   return (
     <div className="flex flex-col gap-6 pt-5" data-testid="apps-v1">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-4">
         <Typography as="h1" variant="h3">
           {COPY.title}
         </Typography>
         <SellingPoints />
       </div>
 
-      <div className="flex flex-col gap-4">
-        <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-          <TabsList variant="underline">
-            <TabsTrigger value="apps" data-testid="apps-tab-apps">
-              {COPY.tabs.apps}
-            </TabsTrigger>
-            <TabsTrigger value="custom" data-testid="apps-tab-custom">
-              {COPY.tabs.custom}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center justify-between gap-3">
+          <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+            <TabsList variant="underline">
+              <TabsTrigger value="apps" data-testid="apps-tab-apps">
+                {COPY.tabs.apps}
+              </TabsTrigger>
+              <TabsTrigger value="custom" data-testid="apps-tab-custom">
+                {COPY.tabs.custom}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Button variant="ghost" size="sm" onClick={addCustom} data-testid="add-custom-app">
+            <Plus />
+            {COPY.addCustom}
+          </Button>
+        </div>
 
-        {tab === 'apps' && <BuiltInCards onOpen={onSelect} />}
+        {isAppsTab && (
+          <>
+            <BuiltInCards onOpen={onOpen} />
+            <AppsSearch onChange={onQuery} />
+            {!query && <FeaturedApps items={featured} onOpen={onOpen} onInfo={setPreviewRow} />}
+          </>
+        )}
 
-        <AppsToolbar
-          onQuery={onQuery}
-          purposes={purposes}
-          purpose={purpose}
-          onPurpose={setPurpose}
-          batchOnly={batchOnly}
-          onBatchOnly={onBatchOnly}
-          view={view}
-          onView={setView}
-          onNew={addCustom}
-          showFilters={tab === 'apps'}
-        />
-
-        {showFeatured && <FeaturedApps items={featured} onSelect={onSelect} />}
-
-        {tab === 'custom' && customApps.length === 0 ? (
+        {isEmptyCustom ? (
           <NoCustomApps onAdd={addCustom} />
-        ) : view === 'table' ? (
-          <AppsTable
-            groups={groups}
-            isPinned={isPinned}
-            onSelect={onSelect}
-            onOpen={onOpen}
-            onTogglePin={togglePin}
-            onRemoveCustom={requestRemove}
-            chainName={chainName}
-          />
         ) : (
           <AppsGrid
             groups={groups}
             isPinned={isPinned}
-            onSelect={onSelect}
+            onInfo={setPreviewRow}
             onOpen={onOpen}
             onTogglePin={togglePin}
             onRemoveCustom={requestRemove}
-            showHeaders={tab === 'apps'}
+            chainName={chainName}
+            showHeaders={isAppsTab}
           />
         )}
 
-        {query && groups.length === 0 && <SafeAppsZeroResultsPlaceholder searchQuery={query} />}
+        {isAppsTab && query && groups.length === 0 && <SafeAppsZeroResultsPlaceholder searchQuery={query} />}
       </div>
 
       <AppPreviewDrawer
@@ -315,12 +280,6 @@ export const AppsV1View = ({
         onCreateSafe={createSafe}
         onTryDemo={previewRow?.chainIds.includes(DEMO_CHAIN_ID) ? tryDemo : undefined}
         onRemove={requestRemove && ((row) => row.app && requestRemove(row.app))}
-      />
-
-      <QuickActionDialog
-        action={quickAction}
-        onClose={() => setQuickAction(null)}
-        onViewTreasury={() => router.push({ pathname: AppRoutes.earn, query: safeLinkQuery })}
       />
 
       <RemoveCustomAppDialog app={removing} onCancel={() => setRemoving(null)} onConfirm={confirmRemove} />
