@@ -80,7 +80,7 @@ jest.mock('@/services/analytics/events/overview', () => ({
 }))
 jest.mock('@/services/analytics/mixpanel-events', () => ({
   ...jest.requireActual('@/services/analytics/mixpanel-events'),
-  MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', ENTRY_POINT: 'entryPoint' },
+  MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', LOCATION: 'location', ENTRY_POINT: 'entryPoint' },
 }))
 
 jest.mock('@safe-global/views/components/ui/tooltip', () => ({
@@ -155,7 +155,10 @@ describe('SafeSidebarContent Developer action (real NavItem)', () => {
     expect(screen.getByTestId('feature-flag-editor-dialog')).toBeInTheDocument()
     expect(mockPush).not.toHaveBeenCalled()
     // Proves the click ran through the real NavItem handler rather than a bare onSelect prop.
-    expect(mockTrackEvent).toHaveBeenCalledWith({ action: 'Sidebar clicked' }, { sidebarElement: 'Feature flags' })
+    expect(mockTrackEvent).toHaveBeenCalledWith(
+      { action: 'Sidebar clicked', label: 'safe: Feature flags' },
+      { sidebarElement: 'Feature flags', location: 'safe' },
+    )
   })
 
   it('keeps regular nav items as links so the action item is genuinely the odd one out', () => {

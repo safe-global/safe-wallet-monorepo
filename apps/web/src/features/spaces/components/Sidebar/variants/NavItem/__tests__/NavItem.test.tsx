@@ -18,7 +18,12 @@ jest.mock('@/services/analytics/events/overview', () => ({
 }))
 jest.mock('@/services/analytics/mixpanel-events', () => ({
   ...jest.requireActual('@/services/analytics/mixpanel-events'),
-  MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', ENTRY_POINT: 'entryPoint' },
+  MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', LOCATION: 'location', ENTRY_POINT: 'entryPoint' },
+}))
+
+const mockUseCurrentSpaceId = jest.fn<string | null, []>(() => null)
+jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
 const mockTrackPlanSelectionStarted = jest.fn()
@@ -141,6 +146,7 @@ describe('NavItem', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUseCurrentSpaceId.mockReturnValue(null)
     mockSidebarState.state = 'expanded'
     mockSidebarState.isMobile = false
     mockSidebarState.isTablet = false
@@ -354,6 +360,34 @@ describe('NavItem', () => {
       )
     })
 
+    it('tracks a Workspace sidebar click with its item, location and Workspace', () => {
+      mockUseCurrentSpaceId.mockReturnValue('42')
+      render(<NavItem item={baseItem} isSpacesVariant />)
+
+      fireEvent.click(screen.getByRole('link'))
+
+      expect(mockTrackEvent.mock.calls).toEqual([
+        [
+          { action: 'Sidebar clicked', label: 'workspace: Home' },
+          { sidebarElement: 'Home', location: 'workspace', workspace_id: '42' },
+        ],
+      ])
+    })
+
+    it('tracks a Safe sidebar click with its item and location, also when a Workspace is in the URL', () => {
+      mockUseCurrentSpaceId.mockReturnValue('42')
+      render(<NavItem item={baseItem} />)
+
+      fireEvent.click(screen.getByRole('link'))
+
+      expect(mockTrackEvent.mock.calls).toEqual([
+        [
+          { action: 'Sidebar clicked', label: 'safe: Home' },
+          { sidebarElement: 'Home', location: 'safe' },
+        ],
+      ])
+    })
+
     it('does not fire tracking events when item is disabled', () => {
       render(<NavItem item={{ ...baseItem, disabled: true }} />)
       fireEvent.click(screen.getByRole('button'))
@@ -450,7 +484,10 @@ describe('NavItem', () => {
 
       fireEvent.click(screen.getByTestId('sidebar-list-item'))
 
-      expect(mockTrackEvent).toHaveBeenCalledWith({ action: 'Sidebar clicked' }, { sidebarElement: 'Feature flags' })
+      expect(mockTrackEvent).toHaveBeenCalledWith(
+        { action: 'Sidebar clicked', label: 'safe: Feature flags' },
+        { sidebarElement: 'Feature flags', location: 'safe' },
+      )
     })
 
     it('does not call onSelect when disabled', () => {

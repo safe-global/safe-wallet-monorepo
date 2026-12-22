@@ -18,7 +18,7 @@ jest.mock('@/services/analytics/events/overview', () => ({
 }))
 jest.mock('@/services/analytics/mixpanel-events', () => ({
   ...jest.requireActual('@/services/analytics/mixpanel-events'),
-  MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement' },
+  MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', LOCATION: 'location' },
 }))
 
 jest.mock('@/store', () => ({
@@ -188,8 +188,9 @@ jest.mock('next/router', () => ({
   useRouter: () => ({ pathname: mockPathname }),
 }))
 
+const mockWhatsNewButton = jest.fn((_props: object) => <button data-testid="list-item-whats-new" />)
 jest.mock('../../WhatsNewButton/WhatsNewButton', () => ({
-  WhatsNewButton: () => <button data-testid="list-item-whats-new" />,
+  WhatsNewButton: (props: object) => mockWhatsNewButton(props),
 }))
 
 describe('SidebarCommonFooter', () => {
@@ -385,14 +386,30 @@ describe('SidebarCommonFooter', () => {
     })
   })
 
-  it('fires HELP_CENTER tracking event when clicking the Help button', () => {
-    render(<SidebarCommonFooter />)
+  it.each([
+    ['workspace', false, { location: 'workspace', workspace_id: 'space-uuid' }],
+    ['safe', true, { location: 'safe' }],
+  ])("gives What's New the location of the %s sidebar", (_, isSafeSidebar, locationParams) => {
+    mockSpaceId = 'space-uuid'
+
+    render(<SidebarCommonFooter isSafeSidebar={isSafeSidebar} />)
+
+    expect(mockWhatsNewButton).toHaveBeenLastCalledWith({ locationParams })
+  })
+
+  it.each([
+    ['workspace', false, { location: 'workspace', workspace_id: 'space-uuid' }],
+    ['safe', true, { location: 'safe' }],
+  ])('tracks a click on Help in the %s sidebar', (_, isSafeSidebar, locationParams) => {
+    mockSpaceId = 'space-uuid'
+    render(<SidebarCommonFooter isSafeSidebar={isSafeSidebar} />)
+
     fireEvent.click(screen.getByTestId('list-item-need-help'))
 
-    expect(mockTrackEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'Open Help Center' }),
-      expect.objectContaining({ sidebarElement: 'Help Center' }),
-    )
+    expect(mockTrackEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'Open Help Center' }), {
+      sidebarElement: 'Help Center',
+      ...locationParams,
+    })
   })
 
   it('renders footer and help entry', () => {

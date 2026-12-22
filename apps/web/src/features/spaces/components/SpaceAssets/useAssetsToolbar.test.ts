@@ -32,9 +32,10 @@ const givenChains = (...featuresPerChain: FEATURES[][]) =>
     ),
   })
 
-const renderToolbar = (tokenList?: TOKEN_LISTS, chainIds = ['1']) =>
+const renderToolbar = (tokenList?: TOKEN_LISTS, chainIds = ['1'], spaceId = faker.string.uuid()) =>
   renderHook(() => useAssetsToolbar([{ address: faker.finance.ethereumAddress(), chainIds }], NO_FILTERS, jest.fn()), {
     initialReduxState: { settings: { ...initialSettings, tokenList } } as never,
+    routerProps: { query: { spaceId } },
   })
 
 beforeEach(() => {
@@ -106,14 +107,25 @@ describe('useAssetsToolbar spam filter', () => {
     expect(getStoreInstance().getState().settings.tokenList).toBe(TOKEN_LISTS.TRUSTED)
   })
 
-  it('tracks each click on the switch with the event the Safe Assets page sends, named after the state left', () => {
+  it('tracks each click on the switch as a Workspace one, with the GA action named after the state left', () => {
+    const spaceId = faker.string.uuid()
     givenChains(SPAM_FILTER)
-    const { result } = renderToolbar(TOKEN_LISTS.TRUSTED)
+    const { result } = renderToolbar(TOKEN_LISTS.TRUSTED, ['1'], spaceId)
 
     act(() => result.current.tokens?.allTokens?.onToggleShowAll(true))
     act(() => result.current.tokens?.allTokens?.onToggleShowAll(false))
 
-    expect(mockTrackEvent.mock.calls).toEqual([[ASSETS_EVENTS.SHOW_DEFAULT_TOKENS], [ASSETS_EVENTS.SHOW_ALL_TOKENS]])
+    const workspaceParams = { Location: 'workspace', workspace_id: spaceId }
+    expect(mockTrackEvent.mock.calls).toEqual([
+      [
+        { ...ASSETS_EVENTS.SHOW_DEFAULT_TOKENS, label: 'workspace_assets' },
+        { ...workspaceParams, 'Show All Tokens': true },
+      ],
+      [
+        { ...ASSETS_EVENTS.SHOW_ALL_TOKENS, label: 'workspace_assets' },
+        { ...workspaceParams, 'Show All Tokens': false },
+      ],
+    ])
   })
 
   it('shows the switch when only some networks of the Workspace can leave spam tokens out', () => {

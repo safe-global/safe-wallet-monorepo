@@ -8,6 +8,7 @@ import { NavItem } from '../NavItem/NavItem'
 
 interface SidebarDeveloperItemProps {
   config: SidebarDeveloperItemConfig
+  isSpacesVariant?: boolean
   isLoading?: boolean
 }
 
@@ -15,7 +16,11 @@ interface SidebarDeveloperItemProps {
  * Renders one developer entry. Each entry gets its own component so its `useItemState` hook runs at a
  * component's top level — that is what keeps entries independent instead of sharing one group-wide state.
  */
-export const SidebarDeveloperItem = ({ config, isLoading = false }: SidebarDeveloperItemProps): ReactElement => {
+export const SidebarDeveloperItem = ({
+  config,
+  isSpacesVariant = false,
+  isLoading = false,
+}: SidebarDeveloperItemProps): ReactElement => {
   const { badge, onSelect, dialog } = config.useItemState()
 
   const item: ResolvedSidebarActionItem = {
@@ -30,7 +35,7 @@ export const SidebarDeveloperItem = ({ config, isLoading = false }: SidebarDevel
   }
 
   return (
-    <NavItem item={item} isLoading={isLoading}>
+    <NavItem item={item} isSpacesVariant={isSpacesVariant} isLoading={isLoading}>
       {dialog}
     </NavItem>
   )

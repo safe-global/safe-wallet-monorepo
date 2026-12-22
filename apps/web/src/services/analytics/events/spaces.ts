@@ -309,6 +309,14 @@ export const SPACE_EVENTS = {
     action: 'Activity log filtered',
     category: SPACE_CATEGORY,
   },
+  ASSETS_PAGE_VIEWED: {
+    action: 'Workspace assets page viewed',
+    category: SPACE_CATEGORY,
+  },
+  ASSETS_POSITIONS_TAB_OPENED: {
+    action: 'Workspace assets positions tab opened',
+    category: SPACE_CATEGORY,
+  },
   TRANSACTIONS_PAGE_VIEWED: {
     action: 'Transactions page viewed',
     category: SPACE_CATEGORY,

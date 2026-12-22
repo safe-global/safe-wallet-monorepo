@@ -13,6 +13,7 @@ import { SidebarDeveloperItem } from './SidebarDeveloperItem'
 import { itemVariants } from '@safe-global/views/features/spaces/components/Sidebar/constants'
 
 interface SidebarDeveloperGroupProps {
+  isSpacesVariant?: boolean
   isLoading?: boolean
 }
 
@@ -20,7 +21,10 @@ interface SidebarDeveloperGroupProps {
  * The dev-only Developer group, rendered identically by both sidebar variants. It owns the production
  * guard so no caller can leak the group, and each entry resolves its own state.
  */
-export const SidebarDeveloperGroup = ({ isLoading = false }: SidebarDeveloperGroupProps): ReactElement | null => {
+export const SidebarDeveloperGroup = ({
+  isSpacesVariant = false,
+  isLoading = false,
+}: SidebarDeveloperGroupProps): ReactElement | null => {
   if (process.env.NEXT_PUBLIC_IS_PRODUCTION === 'true') {
     return null
   }
@@ -36,7 +40,12 @@ export const SidebarDeveloperGroup = ({ isLoading = false }: SidebarDeveloperGro
         <SidebarGroupContent>
           <SidebarMenu className="gap-0">
             {sidebarDeveloperGroup.items.map((config) => (
-              <SidebarDeveloperItem key={config.id} config={config} isLoading={isLoading} />
+              <SidebarDeveloperItem
+                key={config.id}
+                config={config}
+                isSpacesVariant={isSpacesVariant}
+                isLoading={isLoading}
+              />
             ))}
           </SidebarMenu>
         </SidebarGroupContent>

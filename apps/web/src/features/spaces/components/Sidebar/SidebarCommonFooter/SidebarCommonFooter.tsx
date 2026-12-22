@@ -10,7 +10,8 @@ import { icons } from '../config'
 import css from '../styles.module.css'
 import { IS_PRODUCTION } from '@/config/constants'
 import { OVERVIEW_EVENTS } from '@/services/analytics/events/overview'
-import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
+import { MixpanelEventParams, TrackingLocation } from '@/services/analytics/mixpanel-events'
+import { getLocationParams } from '@/services/analytics/getLocationParams'
 import Track from '@/components/common/Track'
 import { Switch } from '@safe-global/views/components/ui/switch'
 import { Field, FieldLabel } from '@safe-global/views/components/ui/field'
@@ -51,6 +52,7 @@ export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?:
   const showSafeProBanner = hasSafeProBanner && !isSafeProBannerDismissed
 
   const spaceId = useCurrentSpaceId()
+  const locationParams = getLocationParams(isSafeSidebar ? TrackingLocation.SAFE : TrackingLocation.WORKSPACE, spaceId)
   // Own flag, separate from the 2FA feature itself, so the card can be switched off on its own.
   const isTwoFactorBannerFlagOn = useHasFeature(FEATURES.TWO_FACTOR_AWARENESS_BANNER) === true
   const isOidcAuthEnabled = useHasFeature(FEATURES.OIDC_AUTH) === true
@@ -133,7 +135,7 @@ export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?:
         >
           <Track
             {...OVERVIEW_EVENTS.HELP_CENTER}
-            mixpanelParams={{ [MixpanelEventParams.SIDEBAR_ELEMENT]: 'Help Center' }}
+            mixpanelParams={{ [MixpanelEventParams.SIDEBAR_ELEMENT]: 'Help Center', ...locationParams }}
           >
             <SidebarMenuButton
               className={cn(
@@ -153,7 +155,7 @@ export const SidebarCommonFooter = ({ isSafeSidebar = false }: { isSafeSidebar?:
               </Tooltip>
             </SidebarMenuButton>
           </Track>
-          <WhatsNewButton />
+          <WhatsNewButton locationParams={locationParams} />
           <div className={css.footerHelpStatus}>
             <SidebarIndexingStatus isSafeSidebar={isSafeSidebar} />
           </div>

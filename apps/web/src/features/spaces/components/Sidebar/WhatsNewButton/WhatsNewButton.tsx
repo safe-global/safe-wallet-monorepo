@@ -15,7 +15,11 @@ import { CookieAndTermType, hasConsentFor } from '@/store/cookiesAndTermsSlice'
 import { WhatsNewDrawer } from '../WhatsNewDrawer/WhatsNewDrawer'
 import { WhatsNewCornerCard } from '../WhatsNewCornerCard/WhatsNewCornerCard'
 
-export const WhatsNewButton = (): ReactElement | null => {
+interface WhatsNewButtonProps {
+  locationParams: Record<string, unknown>
+}
+
+export const WhatsNewButton = ({ locationParams }: WhatsNewButtonProps): ReactElement | null => {
   const hasUpdatesConsent = useAppSelector((state) => hasConsentFor(state, CookieAndTermType.UPDATES))
   const [isOpen, setIsOpen] = useState(false)
   const { unreadCount, markAsSeen } = useWhatsNewUpdates()
@@ -35,7 +39,10 @@ export const WhatsNewButton = (): ReactElement | null => {
 
   return (
     <>
-      <Track {...OVERVIEW_EVENTS.WHATS_NEW} mixpanelParams={{ [MixpanelEventParams.SIDEBAR_ELEMENT]: "What's New" }}>
+      <Track
+        {...OVERVIEW_EVENTS.WHATS_NEW}
+        mixpanelParams={{ [MixpanelEventParams.SIDEBAR_ELEMENT]: "What's New", ...locationParams }}
+      >
         <Tooltip>
           <TooltipTrigger
             render={

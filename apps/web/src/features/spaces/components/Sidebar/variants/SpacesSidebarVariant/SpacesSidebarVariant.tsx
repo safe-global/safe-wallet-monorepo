@@ -92,7 +92,7 @@ export const SpacesSidebarVariant = ({
           </SidebarGroup>
         </motion.div>
 
-        <SidebarDeveloperGroup isLoading={isLoading} />
+        <SidebarDeveloperGroup isSpacesVariant isLoading={isLoading} />
       </motion.div>
     </SidebarContent>
   )

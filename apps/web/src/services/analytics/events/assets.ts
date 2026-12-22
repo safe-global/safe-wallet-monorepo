@@ -1,6 +1,12 @@
+import { TrackingLocation } from '@/services/analytics/mixpanel-events'
 import { EventType } from '@/services/analytics/types'
 
 const ASSETS_CATEGORY = 'assets'
+
+export const ASSETS_LABELS: Record<TrackingLocation, string> = {
+  [TrackingLocation.WORKSPACE]: 'workspace_assets',
+  [TrackingLocation.SAFE]: 'safe_assets',
+}
 
 export const ASSETS_EVENTS = {
   CURRENCY_MENU: {

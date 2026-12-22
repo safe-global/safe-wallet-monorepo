@@ -16,6 +16,7 @@ import { SAFENET_EVENTS } from './events/safenet'
 import { HYPERNATIVE_EVENTS } from './events/hypernative'
 import { TX_EVENTS } from './events/transactions'
 import { SPACE_EVENTS } from './events/spaces'
+import { ASSETS_EVENTS } from './events/assets'
 import { POLICY_EVENTS } from './events/policies'
 import { SAFE_PRO_EVENTS } from './events/safe-pro'
 import { ADDRESS_POISONING_EVENTS } from './events/addressPoisoning'
@@ -131,6 +132,10 @@ export const GA_TO_MIXPANEL_MAPPING: Record<string, string> = {
   [SPACE_EVENTS.SECURITY_REPORT_OPENED.action]: MixpanelEvent.SECURITY_REPORT_OPENED,
   [SPACE_EVENTS.ACTIVITY_LOG_VIEWED.action]: MixpanelEvent.ACTIVITY_LOG_VIEWED,
   [SPACE_EVENTS.ACTIVITY_LOG_FILTERED.action]: MixpanelEvent.ACTIVITY_LOG_FILTERED,
+  [SPACE_EVENTS.ASSETS_PAGE_VIEWED.action]: MixpanelEvent.WORKSPACE_ASSETS_VIEWED,
+  [SPACE_EVENTS.ASSETS_POSITIONS_TAB_OPENED.action]: MixpanelEvent.WORKSPACE_ASSETS_POSITIONS_TAB_OPENED,
+  [ASSETS_EVENTS.SHOW_ALL_TOKENS.action]: MixpanelEvent.SHOW_ALL_TOKENS_TOGGLED,
+  [ASSETS_EVENTS.SHOW_DEFAULT_TOKENS.action]: MixpanelEvent.SHOW_ALL_TOKENS_TOGGLED,
   [SPACE_EVENTS.TRANSACTIONS_PAGE_VIEWED.action]: MixpanelEvent.WORKSPACE_TRANSACTIONS_VIEWED,
   [SPACE_EVENTS.QUEUE_NOTIFICATION_CLICKED.action]: MixpanelEvent.WORKSPACE_QUEUE_NOTIFICATION_CLICKED,
   [SPACE_EVENTS.QUEUE_DRAWER_VIEWED.action]: MixpanelEvent.WORKSPACE_QUEUE_DRAWER_VIEWED,

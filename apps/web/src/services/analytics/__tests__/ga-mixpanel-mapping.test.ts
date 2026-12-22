@@ -2,6 +2,7 @@ import { GA_TO_MIXPANEL_MAPPING, GA_LABEL_TO_MIXPANEL_PROPERTY } from '../ga-mix
 import { MixpanelEvent } from '../mixpanel-events'
 import { SWAP_EVENTS } from '../events/swaps'
 import { SPACE_EVENTS } from '../events/spaces'
+import { ASSETS_EVENTS } from '../events/assets'
 import { ADDRESS_POISONING_EVENTS } from '../events/addressPoisoning'
 import { SAFENET_EVENTS } from '../events/safenet'
 import { WALLETCONNECT_EVENTS } from '../events/walletconnect'
@@ -25,6 +26,15 @@ describe('GA to Mixpanel Mapping', () => {
       [TX_NOTE_EVENTS.WORKSPACE_NOTE_ADDED.action, 'Workspace Note Added'],
       [TX_NOTE_EVENTS.WORKSPACE_NOTE_VIEWED.action, 'Workspace Note Viewed'],
     ])('forwards the Workspace note event "%s" to Mixpanel as "%s"', (action, mixpanelEvent) => {
+      expect(GA_TO_MIXPANEL_MAPPING[action]).toBe(mixpanelEvent)
+    })
+
+    it.each([
+      [SPACE_EVENTS.ASSETS_PAGE_VIEWED.action, 'Workspace Assets Viewed'],
+      [SPACE_EVENTS.ASSETS_POSITIONS_TAB_OPENED.action, 'Workspace Assets Positions Tab Opened'],
+      [ASSETS_EVENTS.SHOW_ALL_TOKENS.action, 'Show All Tokens Toggled'],
+      [ASSETS_EVENTS.SHOW_DEFAULT_TOKENS.action, 'Show All Tokens Toggled'],
+    ])('forwards the assets event "%s" to Mixpanel as "%s"', (action, mixpanelEvent) => {
       expect(GA_TO_MIXPANEL_MAPPING[action]).toBe(mixpanelEvent)
     })
 

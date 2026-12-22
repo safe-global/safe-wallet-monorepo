@@ -18,6 +18,8 @@ import { DUST_THRESHOLD } from '@/config/constants'
 import useHiddenTokens from '@/hooks/useHiddenTokens'
 import Track from '@/components/common/Track'
 import { ASSETS_EVENTS } from '@/services/analytics/events/assets'
+import { TrackingLocation } from '@/services/analytics/mixpanel-events'
+import { trackShowAllTokens } from '@/services/analytics/trackShowAllTokens'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { cn } from '@safe-global/views/utils/cn'
 
@@ -53,7 +55,6 @@ const MenuToggleRow = ({
   onCheckedChange,
   'data-testid': dataTestId,
   switchTestId,
-  trackProps,
 }: {
   label: string
   infoTooltip?: ReactNode
@@ -61,33 +62,23 @@ const MenuToggleRow = ({
   onCheckedChange: (checked: boolean) => void
   'data-testid'?: string
   switchTestId?: string
-  trackProps?: Omit<React.ComponentProps<typeof Track>, 'children'>
-}) => {
-  const switchControl = (
-    <Switch
-      size="sm"
-      checked={checked}
-      onClick={(event) => event.stopPropagation()}
-      onCheckedChange={onCheckedChange}
-      data-testid={switchTestId}
-    />
-  )
-
-  return (
-    <div
-      role="menuitem"
-      className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={() => onCheckedChange(!checked)}
-      data-testid={dataTestId}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className="text-sm font-medium">{label}</span>
-        {infoTooltip}
-      </div>
-      {trackProps ? <Track {...trackProps}>{switchControl}</Track> : switchControl}
+}) => (
+  <div
+    role="menuitem"
+    className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+    onClick={() => onCheckedChange(!checked)}
+    data-testid={dataTestId}
+  >
+    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      <span className="text-sm font-medium">{label}</span>
+      {infoTooltip}
     </div>
-  )
-}
+    {/* The switch also clicks its hidden input, so both clicks must stop before they reach the row */}
+    <span className="contents" onClick={(event) => event.stopPropagation()}>
+      <Switch size="sm" checked={checked} onCheckedChange={onCheckedChange} data-testid={switchTestId} />
+    </span>
+  </div>
+)
 
 const ManageTokensMenu = ({ onClose, onHideTokens, _hasDefaultTokenlist }: ManageTokensMenuProps): ReactElement => {
   const dispatch = useAppDispatch()
@@ -104,6 +95,7 @@ const ManageTokensMenu = ({ onClose, onHideTokens, _hasDefaultTokenlist }: Manag
 
   const handleToggleShowAllTokens = (checked: boolean) => {
     dispatch(setTokenList(checked ? TOKEN_LISTS.ALL : TOKEN_LISTS.TRUSTED))
+    trackShowAllTokens(checked, TrackingLocation.SAFE, null)
   }
 
   const handleToggleHideDust = (checked: boolean) => {
@@ -141,9 +133,6 @@ const ManageTokensMenu = ({ onClose, onHideTokens, _hasDefaultTokenlist }: Manag
           onCheckedChange={handleToggleShowAllTokens}
           data-testid="show-all-tokens-menu-item"
           switchTestId="show-all-tokens-switch"
-          trackProps={{
-            ...(showAllTokens ? ASSETS_EVENTS.SHOW_ALL_TOKENS : ASSETS_EVENTS.SHOW_DEFAULT_TOKENS),
-          }}
         />
       )}
 
