@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
 import { Badge } from '@safe-global/views/components/ui/badge'
+import ExplorerButton from '@safe-global/views/components/common/ExplorerButton'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { cn } from '@safe-global/views/utils/cn'
 import type { QueueTxParty, QueueTxValue } from '../../types'
@@ -37,7 +38,15 @@ type RenderValue<K extends ValueKind> = (
 
 const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
   text: (value) => <span className={cn('break-words', value.tone && TONE_CLASSES[value.tone])}>{value.text}</span>,
-  mono: (value) => <span className="block break-all font-mono text-xs">{value.text}</span>,
+  mono: (value) =>
+    value.href ? (
+      <span className="flex items-center justify-end gap-1">
+        <span className="font-mono text-xs">{value.text}</span>
+        <ExplorerButton href={value.href} />
+      </span>
+    ) : (
+      <span className="block break-all font-mono text-xs">{value.text}</span>
+    ),
   party: (value, renderParty) => <>{renderParty(value.party, { inline: value.inline, tag: value.tag })}</>,
   parties: (value, renderParty) => (
     <span className="flex flex-col gap-2">

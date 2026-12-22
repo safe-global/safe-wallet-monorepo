@@ -28,7 +28,7 @@ import {
   getSignedOtherOptions,
   getTypeHint,
 } from './utils'
-import { swapOrderTxInfo, twapOrderTxInfo } from './QueueTxDrawer/utils/test-helpers'
+import { orderAppData, swapOrderTxInfo, twapOrderTxInfo } from './QueueTxDrawer/utils/test-helpers'
 
 const SAFE_TO_L2_MIGRATION = checksumAddress(getSafeToL2MigrationDeployment()!.defaultAddress)
 
@@ -738,15 +738,30 @@ describe('getQueueAmount and formatQueueAmount', () => {
 
 describe('order labels', () => {
   it.each([
-    [swapOrderTxInfo({ orderClass: 'market', kind: 'sell' }), 'Market sell order', 'Market order'],
-    [swapOrderTxInfo({ orderClass: 'limit', kind: 'buy' }), 'Limit buy order', 'Limit order'],
-    [swapOrderTxInfo({ orderClass: 'liquidity', kind: 'sell' }), 'Liquidity sell order', 'Liquidity order'],
+    [swapOrderTxInfo({ fullAppData: orderAppData('market'), kind: 'sell' }), 'Market sell order', 'Market order'],
+    [swapOrderTxInfo({ fullAppData: orderAppData('limit'), kind: 'buy' }), 'Limit buy order', 'Limit order'],
+    [
+      swapOrderTxInfo({ fullAppData: orderAppData('liquidity'), kind: 'sell' }),
+      'Liquidity sell order',
+      'Liquidity order',
+    ],
     [twapOrderTxInfo({ kind: 'sell' }), 'TWAP sell order', 'TWAP order'],
-    [swapOrderTxInfo({ orderClass: 'market', kind: 'unknown' }), 'Market order', 'Market order'],
-    [swapOrderTxInfo({ orderClass: 'unknown', kind: 'buy' }), 'Buy order', undefined],
-    [swapOrderTxInfo({ orderClass: 'unknown', kind: 'unknown' }), 'Order', undefined],
+    [swapOrderTxInfo({ fullAppData: orderAppData('market'), kind: 'unknown' }), 'Market order', 'Market order'],
+    [swapOrderTxInfo({ fullAppData: orderAppData('somethingNew'), kind: 'buy' }), 'Buy order', undefined],
   ])('names the order and its class', (info, label, classLabel) => {
     expect(getOrderLabel(info)).toBe(label)
     expect(getOrderClassLabel(info)).toBe(classLabel)
+  })
+
+  it('reads the class from the app data, not the API class, which calls swaps limit orders', () => {
+    expect(
+      getOrderLabel(swapOrderTxInfo({ orderClass: 'limit', fullAppData: orderAppData('market'), kind: 'sell' })),
+    ).toBe('Market sell order')
+  })
+
+  it('treats an order without app data as a market order, like the Safe level', () => {
+    expect(getOrderLabel(swapOrderTxInfo({ orderClass: 'limit', fullAppData: null, kind: 'sell' }))).toBe(
+      'Market sell order',
+    )
   })
 })
