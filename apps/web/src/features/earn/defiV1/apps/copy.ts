@@ -55,6 +55,8 @@ export const APPS_V1_COPY = {
     notSupported: 'Not supported',
     custom: 'Custom app',
     share: 'Copy share link',
+    shareLink: 'Share link',
+    copyLink: 'Copy link',
     copied: 'Link copied',
     openHint: 'Runs inside your Safe. You review every transaction before it’s signed.',
     noSafeHint: 'You need a Safe account to use this app.',

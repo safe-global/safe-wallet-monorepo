@@ -73,6 +73,16 @@ const SupportBlock = ({ row }: { row: AppRow }) => {
   )
 }
 
+const CopyLinkButton = ({ row }: { row: AppRow }) => {
+  const share = useShareAction(row)
+  return (
+    <Button variant="outline" size="2xs" onClick={share.onClick} data-testid="preview-copy-link">
+      {share.icon}
+      {share.copied ? PREVIEW.copied : PREVIEW.copyLink}
+    </Button>
+  )
+}
+
 const PreviewBody = ({
   row,
   chainName,
@@ -102,6 +112,14 @@ const PreviewBody = ({
           </TooltipTrigger>
           <TooltipContent className="max-w-64">{COPY.batch.hint}</TooltipContent>
         </Tooltip>
+      ),
+    },
+    {
+      label: PREVIEW.shareLink,
+      content: (
+        <span className="flex justify-end">
+          <CopyLinkButton row={row} />
+        </span>
       ),
     },
   ]
@@ -144,6 +162,7 @@ const useShareAction = (row: AppRow) => {
   const chain = useCurrentChain()
   const [copied, setCopied] = useState(false)
   return {
+    copied,
     label: copied ? PREVIEW.copied : PREVIEW.share,
     icon: copied ? <Check /> : <Share2 />,
     onClick: () => {
