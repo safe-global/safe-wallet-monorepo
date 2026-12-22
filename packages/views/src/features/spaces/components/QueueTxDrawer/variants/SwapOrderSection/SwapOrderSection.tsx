@@ -22,7 +22,8 @@ const SwapOrderSection = ({
   const statusLabel =
     status.tone === 'warning' ? <span className="text-warning-strong">{status.label}</span> : status.label
   return (
-    <PanelSection {...sectionHeading(heading, 'Swap order', statusLabel)} {...section}>
+    // Status is also a row, so a heading with its own action leaves it out
+    <PanelSection {...sectionHeading(heading, 'Swap order', heading?.action ? undefined : statusLabel)} {...section}>
       {renderRows(rows, renderParty)}
     </PanelSection>
   )

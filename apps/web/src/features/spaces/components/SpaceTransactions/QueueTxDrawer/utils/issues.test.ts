@@ -5,12 +5,11 @@ import {
 } from '@/tests/builders/transactionDetails'
 import { WARNING_LABELS } from '../../utils'
 import { getSecurityIssues, isSecurityOpen } from './issues'
-import { addressInfo, customTxInfo, queuedTx, queueTxEntry, settingsChangeTxInfo } from './test-helpers'
+import { addressInfo, customTxInfo, settingsChangeTxInfo } from './test-helpers'
 
 describe('getSecurityIssues', () => {
-  const entry = queueTxEntry(queuedTx(customTxInfo()))
   const issues = (args: Partial<Parameters<typeof getSecurityIssues>[0]> = {}) =>
-    getSecurityIssues({ entry, warnings: [], ...args })
+    getSecurityIssues({ txInfo: customTxInfo(), warnings: [], ...args })
 
   it('has no issues for a trusted call', () => {
     expect(issues({ details: transactionDetailsBuilder().build() })).toEqual([])
@@ -59,17 +58,13 @@ describe('getSecurityIssues', () => {
     { type: 'REMOVE_OWNER' as const, owner: addressInfo(), threshold: 1 },
     { type: 'CHANGE_THRESHOLD' as const, threshold: 2 },
   ])('warns about a confirmation policy change for $type', (settingsInfo) => {
-    const settingsEntry = queueTxEntry(queuedTx(settingsChangeTxInfo(settingsInfo)))
-
-    expect(issues({ entry: settingsEntry })).toEqual([
+    expect(issues({ txInfo: settingsChangeTxInfo(settingsInfo) })).toEqual([
       expect.objectContaining({ id: 'policy', title: 'Confirmation policy change' }),
     ])
   })
 
   it('does not warn about a settings change that keeps the confirmation policy', () => {
-    expect(
-      issues({ entry: queueTxEntry(queuedTx(settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null }))) }),
-    ).toEqual([])
+    expect(issues({ txInfo: settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null }) })).toEqual([])
   })
 
   it.each([
@@ -120,10 +115,10 @@ describe('getSecurityIssues', () => {
 })
 
 describe('isSecurityOpen', () => {
-  const entry = queueTxEntry(queuedTx(customTxInfo()))
+  const txInfo = customTxInfo()
 
   it('opens Security for a critical finding only', () => {
-    expect(isSecurityOpen(getSecurityIssues({ entry, warnings: [WARNING_LABELS.imitation] }))).toBe(true)
-    expect(isSecurityOpen(getSecurityIssues({ entry, warnings: [WARNING_LABELS.untrustedToken] }))).toBe(false)
+    expect(isSecurityOpen(getSecurityIssues({ txInfo, warnings: [WARNING_LABELS.imitation] }))).toBe(true)
+    expect(isSecurityOpen(getSecurityIssues({ txInfo, warnings: [WARNING_LABELS.untrustedToken] }))).toBe(false)
   })
 })

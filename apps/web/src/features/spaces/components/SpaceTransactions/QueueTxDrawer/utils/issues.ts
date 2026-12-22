@@ -1,4 +1,4 @@
-import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Transaction, TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Operation } from '@safe-global/store/gateway/types'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import type {
@@ -7,7 +7,6 @@ import type {
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { isMultisigDetailedExecutionInfo, isSettingsChangeTxInfo } from '@/utils/transaction-guards'
 import { WARNING_LABELS } from '../../utils'
-import type { QueueTxEntry } from '../types'
 
 type Finding = Omit<QueueTxSecurityIssue, 'blocking'>
 
@@ -105,11 +104,11 @@ const isUntrusted = (details: TransactionDetails | undefined, isPending?: boolea
   return !!execution && !execution.trusted && !isPending
 }
 
-const isConfirmationPolicyChange = (txInfo: QueueTxEntry['item']['transaction']['txInfo']): boolean =>
+const isConfirmationPolicyChange = (txInfo: Transaction['txInfo']): boolean =>
   isSettingsChangeTxInfo(txInfo) && CONFIRMATION_POLICY_CHANGES.includes(txInfo.settingsInfo?.type ?? '')
 
 export const getSecurityIssues = (args: {
-  entry: QueueTxEntry
+  txInfo: Transaction['txInfo']
   warnings: string[]
   details?: TransactionDetails
   untrustedFallbackHandler?: boolean
@@ -118,7 +117,7 @@ export const getSecurityIssues = (args: {
 }): QueueTxSecurityIssue[] => {
   const flagged: Array<[boolean | undefined, Finding]> = [
     [isUntrusted(args.details, args.isPending), UNTRUSTED_FINDING],
-    [isConfirmationPolicyChange(args.entry.item.transaction.txInfo), POLICY_FINDING],
+    [isConfirmationPolicyChange(args.txInfo), POLICY_FINDING],
     [args.untrustedFallbackHandler, UNTRUSTED_FALLBACK_HANDLER_FINDING],
   ]
   const delegate = getDelegateFinding(args.details?.txData)
@@ -135,3 +134,11 @@ export const getSecurityIssues = (args: {
 
 export const isSecurityOpen = (issues: QueueTxSecurityIssue[]): boolean =>
   issues.some((issue) => issue.severity === 'critical')
+
+/** The issues with Security opened when one of them needs a look */
+export const withIssues = (
+  issues: QueueTxSecurityIssue[],
+): { issues: QueueTxSecurityIssue[]; securityOpen: boolean } => ({
+  issues,
+  securityOpen: isSecurityOpen(issues),
+})

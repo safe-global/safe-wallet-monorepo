@@ -1,15 +1,28 @@
-import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Transaction, TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type {
+  QueueTxRow,
+  QueueTxSecurityIssue,
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import {
   TypeSectionKind,
   type QueueTxNested,
+  type TypeSectionProps,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import { AppRoutes } from '@/config/routes'
 import { withSpaceIdInUrl } from '@/hooks/useUrlSpaceId'
+import { isCustomTxInfo, isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { withAddressBookNames } from './addressBookNames'
+import { text } from './format'
+import { getTxHeadline } from './headline'
+import { getSecurityIssues } from './issues'
+import { getDrawerWarnings } from './modelSections'
 import { getFlowRows, getTypeRows } from './summary'
 import { getTypeSection } from './typeSection'
+
+// Selector and four arguments; the rest is one click away through Open
+const MAX_DATA_LENGTH = 266
 
 /** The transaction a nested Safe approval or execution runs, as far as it has loaded */
 export type NestedChild = { state: 'loading' } | { state: 'error' } | { state: 'ready'; details: TransactionDetails }
@@ -29,8 +42,9 @@ export const getNestedTx = (child: NestedChild, context: NestedContext): QueueTx
   }
   const { details } = child
   const { chainId, chain, chains, native, resolveName } = context
+  const tx = toTransaction(details)
   const source: DrawerTxSource = {
-    tx: { id: details.txId, txInfo: details.txInfo, timestamp: 0, txStatus: details.txStatus },
+    tx,
     details,
     detailsLoading: false,
     safeAddress: details.safeAddress,
@@ -42,8 +56,82 @@ export const getNestedTx = (child: NestedChild, context: NestedContext): QueueTx
     getTypeSection(source, { native, expired: false, detailsError: false }),
     resolveName,
   )
-  const rows = section.kind === TypeSectionKind.NONE ? [...getFlowRows(source), ...getTypeRows(source, native)] : []
-  return { state: 'ready', section, rows }
+  // The child has no drawer header, so its title leads, as on the Safe level
+  const lead: QueueTxRow[] = [
+    { id: 'action', label: 'Action', value: text(getTxHeadline(tx, native)) },
+    ...getFlowRows(source),
+  ]
+  if (section.kind === TypeSectionKind.NONE) {
+    return { state: 'ready', section, rows: [...lead, ...getTypeRows(source, native), ...getDataRows(details)] }
+  }
+  return { state: 'ready', section: withRows(section, lead, getDataRows(details)), rows: [] }
+}
+
+/** The child's own nonce and threshold, so a rejection names its nonce and a signer change its current threshold */
+const toTransaction = (details: TransactionDetails): Transaction => {
+  const execution = isMultisigDetailedExecutionInfo(details.detailedExecutionInfo)
+    ? details.detailedExecutionInfo
+    : undefined
+  return {
+    id: details.txId,
+    txInfo: details.txInfo,
+    timestamp: 0,
+    txStatus: details.txStatus,
+    executionInfo: execution && {
+      type: 'MULTISIG',
+      nonce: execution.nonce,
+      confirmationsRequired: execution.confirmationsRequired,
+      confirmationsSubmitted: execution.confirmations.length,
+    },
+  }
+}
+
+/** The raw call data of a call the gateway couldn't decode */
+const getDataRows = (details: TransactionDetails): QueueTxRow[] => {
+  const hex = details.txData?.hexData
+  if (!isCustomTxInfo(details.txInfo) || details.txData?.dataDecoded || !hex || hex === '0x') {
+    return []
+  }
+  return [
+    {
+      label: 'Data',
+      value: { kind: 'mono', text: hex.length > MAX_DATA_LENGTH ? `${hex.slice(0, MAX_DATA_LENGTH)}…` : hex },
+    },
+  ]
+}
+
+const withRows = (
+  section: Exclude<TypeSectionProps, { kind: TypeSectionKind.NONE }>,
+  lead: QueueTxRow[],
+  trail: QueueTxRow[],
+): TypeSectionProps => ({ ...section, rows: [...lead, ...section.rows, ...trail] })
+
+export const getReadyDetails = (child: NestedChild): TransactionDetails | undefined =>
+  child.state === 'ready' ? child.details : undefined
+
+/** The child's findings for the parent's Security section, named as the original transaction's */
+export const getNestedSecurityIssues = (args: {
+  details?: TransactionDetails
+  chain?: Chain
+  chains: Chain[]
+  untrustedFallbackHandler?: boolean
+}): QueueTxSecurityIssue[] => {
+  const { details, chain, chains, untrustedFallbackHandler } = args
+  if (!details) {
+    return []
+  }
+  const tx = toTransaction(details)
+  const warnings = getDrawerWarnings({ tx, safeAddress: details.safeAddress, chain, chains, expired: false })
+  return (
+    getSecurityIssues({ txInfo: tx.txInfo, warnings, details, untrustedFallbackHandler })
+      // The Safe level doesn't flag an untrusted original either, and its rows aren't in Summary
+      .filter((issue) => issue.id !== 'untrusted')
+      .map(({ row: _row, tag: _tag, ...issue }) => ({
+        ...issue,
+        id: `nested-${issue.id}`,
+        title: `${issue.title} in the original transaction`,
+      }))
+  )
 }
 
 /** The approved transaction's own page, or the child Safe's history for an execution */

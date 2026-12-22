@@ -1,7 +1,21 @@
 import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
-import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { getNestedTx, getNestedTxHref } from './nested'
-import { addressInfo, NATIVE, ONE_ETH, transferTxInfo } from './test-helpers'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import {
+  multisigExecutionDetailsBuilder,
+  transactionDataBuilder,
+  transactionDetailsBuilder,
+} from '@/tests/builders/transactionDetails'
+import { getNestedSecurityIssues, getNestedTx, getNestedTxHref } from './nested'
+import {
+  addressInfo,
+  cancellationTxInfo,
+  customTxInfo,
+  NATIVE,
+  ONE_ETH,
+  settingsChangeTxInfo,
+  swapOrderTxInfo,
+  transferTxInfo,
+} from './test-helpers'
 
 const context = { chainId: '1', chains: [], native: NATIVE, resolveName: () => undefined }
 
@@ -23,9 +37,88 @@ describe('getNestedTx', () => {
 
     expect(nested.state === 'ready' && nested.section).toEqual({ kind: TypeSectionKind.NONE })
     const labels = nested.state === 'ready' ? nested.rows.map((row) => row.label) : []
-    expect(labels).toEqual(expect.arrayContaining(['To', 'Amount']))
+    expect(labels).toEqual(['Action', 'To', 'Amount'])
+  })
+
+  it('leads a contract call with its action and the contract it calls', () => {
+    const to = addressInfo('Example NFT')
+    const details = childDetails({ txInfo: customTxInfo({ to, methodName: 'setApprovalForAll' }) })
+
+    expect(sectionLabels(details)).toEqual(expect.arrayContaining(['Action', 'To', 'Method']))
+    expect(sectionLabels(details).slice(0, 2)).toEqual(['Action', 'To'])
+  })
+
+  it("shows the raw data of a call the gateway couldn't decode", () => {
+    const details = childDetails({
+      txInfo: customTxInfo({ methodName: null }),
+      txData: transactionDataBuilder().with({ dataDecoded: null, hexData: '0xdeadbeef', operation: 0 }).build(),
+    })
+
+    expect(JSON.stringify(readySection(details))).toContain('0xdeadbeef')
+    expect(sectionLabels(details)).toContain('Data')
+  })
+
+  it('leads a swap with what it sells and buys', () => {
+    expect(sectionLabels(childDetails({ txInfo: swapOrderTxInfo() })).slice(0, 3)).toEqual(['Action', 'Sell', 'Buy'])
+  })
+
+  it('names a settings change that has no other row, such as removing the guard', () => {
+    const nested = getNestedTx(
+      {
+        state: 'ready',
+        details: childDetails({ txInfo: settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null }) }),
+      },
+      context,
+    )
+
+    expect(nested.state === 'ready' && nested.rows.map((row) => row.label)).toEqual(['Action'])
+  })
+
+  it("names the rejection's own nonce", () => {
+    const details = childDetails({
+      txInfo: cancellationTxInfo(),
+      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ nonce: 42 }).build(),
+    })
+
+    expect(JSON.stringify(getNestedTx({ state: 'ready', details }, context))).toContain('nonce #42')
   })
 })
+
+describe('getNestedSecurityIssues', () => {
+  it("flags the original transaction's confirmation policy change, named as its own", () => {
+    const details = childDetails({
+      txInfo: settingsChangeTxInfo({ type: 'ADD_OWNER', owner: addressInfo(), threshold: 2 }),
+    })
+
+    expect(getNestedSecurityIssues({ details, chains: [] })).toEqual([
+      expect.objectContaining({ id: 'nested-policy', title: 'Confirmation policy change in the original transaction' }),
+    ])
+  })
+
+  it('leaves out "untrusted", which the Safe level does not flag for an original transaction', () => {
+    const details = childDetails({
+      txInfo: customTxInfo(),
+      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ trusted: false }).build(),
+    })
+
+    expect(getNestedSecurityIssues({ details, chains: [] })).toEqual([])
+  })
+})
+
+const childDetails = (overrides: Partial<TransactionDetails>): TransactionDetails =>
+  transactionDetailsBuilder()
+    .with({ txData: transactionDataBuilder().with({ operation: 0 }).build(), ...overrides })
+    .build()
+
+const readySection = (details: TransactionDetails) => {
+  const nested = getNestedTx({ state: 'ready', details }, context)
+  return nested.state === 'ready' ? nested.section : undefined
+}
+
+const sectionLabels = (details: TransactionDetails): string[] => {
+  const section = readySection(details)
+  return section && 'rows' in section ? section.rows.map((row) => row.label) : []
+}
 
 describe('getNestedTxHref', () => {
   it("links an approval to the approved transaction's page", () => {
