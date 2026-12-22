@@ -143,6 +143,29 @@ describe('mapDelayedGuardRequest removals', () => {
   })
 })
 
+describe('mapDelayedGuardRequest recipients', () => {
+  it('should not list the Safe as a recipient of its own reject access', () => {
+    const request = makeRequest()
+    const rejectAccess: PendingPolicyConfigurationDto = {
+      target: request.safe.address,
+      selector: '0x00000000',
+      operation: 0,
+      policy: faker.finance.ethereumAddress(),
+      data: '0x',
+      tokenMetadata: null,
+    }
+
+    const row = mapDelayedGuardRequest(
+      { ...request, configurations: [...(request.configurations ?? []), rejectAccess] },
+      { operation: 'create', nativeToken },
+    )
+
+    const listed = row?.data.entries.flatMap((entry) => entry.recipients.map(({ account }) => account))
+    expect(listed).toContain(nativeRecipient)
+    expect(listed).not.toContain(request.safe.address)
+  })
+})
+
 describe('mapDelayedGuardRequest edits', () => {
   const [kept, revoked] = recipients
   const erc20Config = (entries: Array<[string, number]>): PendingPolicyConfigurationDto => ({

@@ -15,6 +15,7 @@ import {
   type QueuedAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isAllowlistRemoval } from '@/features/policy-guard/public/services/guardExit'
+import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
 import {
   decodeErc20TransferPolicyData,
   ERC20_TRANSFER_SELECTOR,
@@ -36,15 +37,21 @@ type MapOptions = {
 
 /**
  * One entry per token, the way the drawer lists them. Accesses other than token and native transfers are skipped,
- * as are the guard's catch-all rules and unbound token or native rules, which name no recipient.
+ * as are the guard's catch-all rules, unbound token or native rules, which name no recipient, and the Safe's
+ * reject access, which shares the native transfer's empty selector.
  */
 export const toAllowlistData = (
   configurations: readonly PendingPolicyConfigurationDto[],
+  safeAddress: string,
   nativeToken: PolicyTokenInfo,
 ): AllowlistPolicyData => {
   const entries: AllowlistEntry[] = []
 
-  for (const { target, selector, policy, data, tokenMetadata } of configurations) {
+  for (const configuration of configurations) {
+    const { target, selector, policy, data, tokenMetadata } = configuration
+    if (isRejectAccess(configuration, safeAddress)) {
+      continue
+    }
     if (selector.toLowerCase() === ERC20_TRANSFER_SELECTOR && !sameAddress(policy, ZERO_ADDRESS)) {
       const { recipients, revoked } = decodeErc20TransferPolicyData(data)
       if (recipients.length > 0 || revoked.length === 0) {
@@ -80,7 +87,7 @@ export const mapDelayedGuardRequest = (
     safe: dto.safe,
     enforcement: { via: 'guard', guardAddress: dto.guard },
     enabled: true,
-    data: toAllowlistData(dto.configurations, nativeToken),
+    data: toAllowlistData(dto.configurations, dto.safe.address, nativeToken),
     // The wallet's setup sets both guard slots, so the Safe's spending limits follow the allowlist too.
     spendingLimitsCovered: true,
   } as const
