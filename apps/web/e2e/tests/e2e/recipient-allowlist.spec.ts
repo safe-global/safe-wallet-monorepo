@@ -379,7 +379,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await sendTokens.selectToken(SEPOLIA_USDC.symbol)
     await sendTokens.fillTransfer({ recipient: allowed, amount: USDC_TRANSFER })
     await sendTokens.nextButton.click()
-    await expect(safeShield.policyPass).toBeVisible()
+    await expect(safeShield.recipientOnAllowlist).toBeVisible()
     await review.signAndExecute()
     // On a fork whose clock is ahead, the app can miss that the Safe transaction of a token transfer is indexed
     await expect
@@ -396,7 +396,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await sendTokens.selectToken(SEPOLIA_USDC.symbol)
     await sendTokens.fillTransfer({ recipient: notListed, amount: USDC_TRANSFER })
     await sendTokens.nextButton.click()
-    await expect(safeShield.policyRefusal).toBeVisible()
+    await expect(safeShield.recipientNotOnAllowlist).toBeVisible()
     await review.sign()
     await expect(review.errors.filter({ hasText: 'This transaction will most likely fail' })).toBeVisible()
     await review.execute()

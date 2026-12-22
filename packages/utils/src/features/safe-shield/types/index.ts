@@ -25,6 +25,7 @@ export enum StatusGroup {
   CUSTOM_CHECKS = 'CUSTOM_CHECKS', // 10
   DEADLOCK = 'DEADLOCK', // 11
   ADDRESS_POISONING = 'ADDRESS_POISONING', // 12 — client-side look-alike check against trusted anchors
+  RECIPIENT_ALLOWLIST = 'RECIPIENT_ALLOWLIST', // 13 — client-side check against the Safe's policy guard (web only)
 }
 
 export type StatusGroupType<T extends StatusGroup> = {
@@ -64,6 +65,11 @@ export type StatusGroupType<T extends StatusGroup> = {
   [StatusGroup.DEADLOCK]:
     DeadlockStatus.DEADLOCK_DETECTED | DeadlockStatus.NESTED_SAFE_WARNING | CommonSharedStatus.FAILED
   [StatusGroup.ADDRESS_POISONING]: RecipientStatus.RESEMBLES_TRUSTED_ADDRESS
+  [StatusGroup.RECIPIENT_ALLOWLIST]:
+    | RecipientStatus.ON_ALLOWLIST
+    | RecipientStatus.NOT_ON_ALLOWLIST
+    | RecipientStatus.BLOCKED_BY_ALLOWLIST
+    | CommonSharedStatus.FAILED
 }[T]
 
 export enum RecipientStatus {
@@ -75,6 +81,10 @@ export enum RecipientStatus {
   // Client-side address-poisoning check against trusted anchors (no backend counterpart).
   // Any front- or back-end resemblance is treated as a single CRITICAL state.
   RESEMBLES_TRUSTED_ADDRESS = 'RESEMBLES_TRUSTED_ADDRESS',
+  ON_ALLOWLIST = 'ON_ALLOWLIST',
+  NOT_ON_ALLOWLIST = 'NOT_ON_ALLOWLIST',
+  // The recipient may be allowed, but the allowlist refuses the transaction for another reason
+  BLOCKED_BY_ALLOWLIST = 'BLOCKED_BY_ALLOWLIST',
 }
 
 export enum BridgeStatus {
@@ -207,6 +217,7 @@ export type RecipientAnalysisResults = {
     | StatusGroup.RECIPIENT_INTERACTION
     | StatusGroup.BRIDGE
     | StatusGroup.ADDRESS_POISONING
+    | StatusGroup.RECIPIENT_ALLOWLIST
     | StatusGroup.COMMON
   > & {
     isSafe?: boolean
