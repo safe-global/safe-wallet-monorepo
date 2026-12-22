@@ -5,7 +5,7 @@ import { formatDateTime } from '@safe-global/utils/utils/date'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { getMultiSendCalls, getOrderPrice, formatOrderSurplus, getOrderStatus, getTypeSection } from './typeSection'
+import { getMultiSendCalls, getOrderPriceRow, formatOrderSurplus, getOrderStatus, getTypeSection } from './typeSection'
 import {
   addressInfo,
   approveHashTxInfo,
@@ -63,20 +63,20 @@ describe('getMultiSendCalls', () => {
   })
 })
 
-describe('getOrderPrice', () => {
+describe('getOrderPriceRow', () => {
   it('gives the limit price of one buy token in sell tokens, the way the Safe level reads it', () => {
-    expect(getOrderPrice(swapOrderTxInfo())).toEqual({
+    expect(getOrderPriceRow(swapOrderTxInfo())).toEqual({
       label: 'Limit price',
       value: { kind: 'text', text: '1 USDC = 0.00033 WETH', tone: undefined },
     })
   })
 
   it('is undefined when the sell amount is zero', () => {
-    expect(getOrderPrice(swapOrderTxInfo({ sellAmount: '0' }))).toBeUndefined()
+    expect(getOrderPriceRow(swapOrderTxInfo({ sellAmount: '0' }))).toBeUndefined()
   })
 
   it('is undefined when the buy amount is zero', () => {
-    expect(getOrderPrice(swapOrderTxInfo({ buyAmount: '0' }))).toBeUndefined()
+    expect(getOrderPriceRow(swapOrderTxInfo({ buyAmount: '0' }))).toBeUndefined()
   })
 })
 

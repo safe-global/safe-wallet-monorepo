@@ -3,11 +3,13 @@ import {
   transactionDataBuilder,
   transactionDetailsBuilder,
 } from '@/tests/builders/transactionDetails'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { WARNING_LABELS } from '../../utils'
 import { getSecurityIssues, isSecurityOpen } from './issues'
 import {
   addressInfo,
   customTxInfo,
+  lifiSwapTxInfo,
   queuedTx,
   queueTxEntry,
   randomAddress,
@@ -83,6 +85,24 @@ describe('getSecurityIssues', () => {
       expect.objectContaining({ id: 'other-recipient', severity: 'warning', row: 'to', tag: 'Not this Safe' }),
     ])
     expect(issues({ entry: swapEntry(null) })).toEqual([])
+  })
+
+  it('reads a zero or explicit owner receiver as the order paying its owner', () => {
+    const owner = randomAddress()
+    const swapEntry = (receiver: string) =>
+      queueTxEntry(queuedTx(swapOrderTxInfo({ owner, receiver })), { safeAddress: owner })
+
+    expect(issues({ entry: swapEntry(ZERO_ADDRESS) })).toEqual([])
+    expect(issues({ entry: swapEntry(owner) })).toEqual([])
+  })
+
+  it('warns when a LI.FI swap pays an account other than this Safe', () => {
+    const safeAddress = randomAddress()
+    const lifiEntry = (recipient: string) =>
+      queueTxEntry(queuedTx({ ...lifiSwapTxInfo(), recipient: { value: recipient } }), { safeAddress })
+
+    expect(issues({ entry: lifiEntry(randomAddress()) })).toEqual([expect.objectContaining({ id: 'other-recipient' })])
+    expect(issues({ entry: lifiEntry(safeAddress) })).toEqual([])
   })
 
   it('does not warn about a settings change that keeps the confirmation policy', () => {

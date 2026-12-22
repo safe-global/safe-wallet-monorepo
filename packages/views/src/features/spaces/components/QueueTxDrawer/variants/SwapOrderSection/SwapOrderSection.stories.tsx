@@ -29,7 +29,7 @@ export const Default: Story = {}
 
 export const PartlyFilled: Story = {
   args: {
-    status: { label: 'Partly filled' },
+    status: { label: 'Partially filled' },
     rows: swap.rows.flatMap((row) =>
       row.label === 'Filled'
         ? [

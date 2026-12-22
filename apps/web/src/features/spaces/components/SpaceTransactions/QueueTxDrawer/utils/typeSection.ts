@@ -198,7 +198,7 @@ const getOperationRow = (txData?: TransactionData | null): QueueTxRow[] => {
 }
 
 /** "1 USDC = 0.53 DAI" as the Safe level shows it: the limit price, or the execution price once filled */
-export const getOrderPrice = (info: OrderTransactionInfo): QueueTxRow | undefined => {
+export const getOrderPriceRow = (info: OrderTransactionInfo): QueueTxRow | undefined => {
   const isFilled = info.status === 'fulfilled'
   const price = isFilled ? getExecutionPrice(info) : getLimitPrice(info)
   if (!price || !Number.isFinite(price)) {
@@ -295,7 +295,7 @@ const getOrderIdRows = (info: OrderTransactionInfo): QueueTxRow[] =>
     : []
 
 const getSwapRows = (info: OrderTransactionInfo, status: SwapOrderStatus): QueueTxRow[] => {
-  const price = getOrderPrice(info)
+  const price = getOrderPriceRow(info)
   return [
     { label: 'Order', value: text(getOrderLabel(info)) },
     ...(price ? [price] : []),

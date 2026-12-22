@@ -4,6 +4,7 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { getLatestSpendingLimitAddress } from '@/features/spending-limits/public/services/spendingLimitDeployments'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { getSpendingLimitRows, isSpendingLimitCall } from './spendingLimit'
+import { getTypeRows, hasOwnSection } from './summary'
 import { customTxInfo, drawerSource, NATIVE, queuedTx, randomAddress } from './test-helpers'
 
 const CHAIN_ID = '11155111'
@@ -75,6 +76,12 @@ describe('getSpendingLimitRows', () => {
     expect(resets.value).toMatchObject({ text: 'Every 7 minutes' })
   })
 
+  it('shows the reset period as unavailable when the call data has none', () => {
+    const [, , resets] = rows('setAllowance', [BENEFICIARY, USDC.address, '5000000'])
+
+    expect(resets).toEqual({ label: 'Resets', value: { kind: 'unavailable' } })
+  })
+
   it('names the beneficiary and token of a removed limit', () => {
     expect(rows('deleteAllowance', [BENEFICIARY, USDC.address]).map(({ label }) => label)).toEqual([
       'Beneficiary',
@@ -84,5 +91,33 @@ describe('getSpendingLimitRows', () => {
 
   it('shows a loading row until the details arrive', () => {
     expect(rows('setAllowance', [], true)).toEqual([{ label: 'Spending limit', value: expect.anything() }])
+  })
+})
+
+describe('spending limits in Summary', () => {
+  const source = (to: string) => {
+    const txInfo = customTxInfo({ to: { value: to }, methodName: 'setAllowance' })
+    const txData = transactionDataBuilder()
+      .with({
+        dataDecoded: {
+          method: 'setAllowance',
+          parameters: [BENEFICIARY, USDC.address, '5000000', '1440'].map((value) => ({ name: '', type: '', value })),
+        },
+        tokenInfoIndex: { [USDC.address]: USDC },
+      })
+      .build()
+    const details = transactionDetailsBuilder().with({ txData }).build()
+    return drawerSource(queuedTx(txInfo), { chainId: CHAIN_ID, details })
+  }
+
+  it('lists a spending limit in Summary instead of its own contract call section', () => {
+    const { tx } = source(MODULE)
+
+    expect(getTypeRows(source(MODULE), NATIVE).map(({ label }) => label)).toEqual(['Beneficiary', 'Amount', 'Resets'])
+    expect(hasOwnSection(tx, CHAIN_ID)).toBe(false)
+  })
+
+  it('keeps the contract call section for the same method on another contract', () => {
+    expect(hasOwnSection(source(randomAddress()).tx, CHAIN_ID)).toBe(true)
   })
 })

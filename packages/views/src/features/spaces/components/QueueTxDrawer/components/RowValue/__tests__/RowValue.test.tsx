@@ -23,6 +23,26 @@ describe('RowValue', () => {
     })
   })
 
+  describe('mono', () => {
+    it('links the value to the explorer when it has an href', () => {
+      render(
+        <RowValue
+          value={{ kind: 'mono', text: 'abcd1234', href: 'https://explorer.example/abcd1234' }}
+          renderParty={renderParty}
+        />,
+      )
+
+      expect(screen.getByText('abcd1234')).toBeInTheDocument()
+      expect(screen.getByLabelText('View on explorer')).toHaveAttribute('href', 'https://explorer.example/abcd1234')
+    })
+
+    it('shows the value alone without an href', () => {
+      render(<RowValue value={{ kind: 'mono', text: 'abcd1234' }} renderParty={renderParty} />)
+
+      expect(screen.queryByLabelText('View on explorer')).not.toBeInTheDocument()
+    })
+  })
+
   describe('party', () => {
     it('shows a single address through the app', () => {
       const address = fakerChecksummedAddress()

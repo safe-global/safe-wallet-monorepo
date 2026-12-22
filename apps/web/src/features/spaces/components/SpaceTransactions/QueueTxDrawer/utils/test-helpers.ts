@@ -105,7 +105,6 @@ export const detailsWithHexData = (hexData: string, txId?: string) =>
 export const migrateTxInfo = (): CustomTransactionInfo =>
   customTxInfo({ to: { value: checksumAddress(getSafeToL2MigrationDeployment()!.defaultAddress) } })
 
-/** The app data the swap widget writes, which names the order class */
 export const orderAppData = (orderClass: string) => ({ metadata: { orderClass: { orderClass } } })
 
 export const swapOrderTxInfo = (overrides: Partial<SwapOrderTransactionInfo> = {}): SwapOrderTransactionInfo =>

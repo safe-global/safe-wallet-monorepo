@@ -7,7 +7,7 @@ const renderSection = (status: SwapOrderStatus) =>
   render(<SwapOrderSection status={status} rows={[]} sections={EXPANDED_SECTIONS} renderParty={renderStoryParty} />)
 
 describe('SwapOrderSection', () => {
-  it.each(['Open', 'Filled', 'Partly filled', 'Cancelled'])('shows the %s status in its title row', (label) => {
+  it.each(['Open', 'Filled', 'Partially filled', 'Cancelled'])('shows the %s status in its title row', (label) => {
     renderSection({ label })
 
     expect(screen.getByText(label)).toBeVisible()

@@ -10,20 +10,22 @@ import {
   isSupportedSpendingLimitAddress,
 } from '@/utils/transaction-guards'
 import type { DrawerTxSource, NativeCurrency } from '../types'
-import { LOADING, partyValue, text, tokenValue } from './format'
+import { LOADING, partyValue, text, tokenValue, UNAVAILABLE } from './format'
 
-/** A setAllowance or deleteAllowance call on this chain's spending limit module */
 export const isSpendingLimitCall = (txInfo: Transaction['txInfo'], chainId: string): txInfo is CustomTransactionInfo =>
   isCustomTxInfo(txInfo) &&
   isSpendingLimitMethod(txInfo.methodName ?? undefined) &&
   isSupportedSpendingLimitAddress(txInfo, chainId)
 
-const getResetLabel = (minutes: string, chainId: string): string => {
+const getResetValue = (minutes: string | undefined, chainId: string): QueueTxValue => {
+  if (!minutes) {
+    return UNAVAILABLE
+  }
   const option = getResetTimeOptions(chainId).find(({ value }) => Number(value) === Number(minutes))
   if (option) {
-    return option.label
+    return text(option.label)
   }
-  return Number(minutes) === 0 ? 'One time' : `Every ${minutes} minutes`
+  return text(Number(minutes) === 0 ? 'One time' : `Every ${minutes} minutes`)
 }
 
 const getToken = (source: DrawerTxSource, address: string, native?: NativeCurrency) => {
@@ -43,12 +45,16 @@ const getAmountValue = (amount: string, token: Token): QueueTxValue =>
 const getParameters = (source: DrawerTxSource): string[] =>
   (source.details?.txData?.dataDecoded?.parameters ?? []).map(({ value }) => (typeof value === 'string' ? value : ''))
 
-const getAllowanceRows = (amount: string, resetMinutes: string, token: Token, chainId: string): QueueTxRow[] => [
+const getAllowanceRows = (
+  amount: string,
+  resetMinutes: string | undefined,
+  token: Token,
+  chainId: string,
+): QueueTxRow[] => [
   { id: 'amount', label: token ? 'Amount' : 'Raw amount', value: getAmountValue(amount, token) },
-  { label: 'Resets', value: text(getResetLabel(resetMinutes, chainId)) },
+  { label: 'Resets', value: getResetValue(resetMinutes, chainId) },
 ]
 
-/** The spending limit a setAllowance sets, or the one a deleteAllowance removes, as the Safe level shows it */
 export const getSpendingLimitRows = (
   source: DrawerTxSource,
   txInfo: CustomTransactionInfo,

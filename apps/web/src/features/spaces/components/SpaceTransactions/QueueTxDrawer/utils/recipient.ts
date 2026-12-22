@@ -7,7 +7,7 @@ import { toParty } from './format'
 
 type Recipient = { address: string; name?: string | null; isSafe: boolean }
 
-/** Who receives what a swap buys: the order's receiver, or LI.FI's recipient. An unset receiver is the Safe. */
+/** An unset or zero receiver means the order's owner */
 export const getSwapRecipient = (txInfo: Transaction['txInfo'], safeAddress: string): Recipient | undefined => {
   if (isOrderTxInfo(txInfo)) {
     const receiver = !txInfo.receiver || sameAddress(txInfo.receiver, ZERO_ADDRESS) ? txInfo.owner : txInfo.receiver

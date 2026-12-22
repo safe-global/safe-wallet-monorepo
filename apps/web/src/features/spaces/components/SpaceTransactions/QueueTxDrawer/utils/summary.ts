@@ -325,7 +325,6 @@ const getCancellationRows = (nonce: number | undefined): QueueTxRow[] => [
   { label: 'Cost', value: text('Gas only') },
 ]
 
-/** Batch, swap order and contract call details are long, so they get their own section. A spending limit fits in Summary. */
 export const hasOwnSection = (tx: Transaction, chainId: string): boolean => {
   const { txInfo } = tx
   if (isSpendingLimitCall(txInfo, chainId)) {
