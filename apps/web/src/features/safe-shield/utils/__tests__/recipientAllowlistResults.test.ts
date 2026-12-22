@@ -121,6 +121,25 @@ describe('addAllowlistResults', () => {
     ])
   })
 
+  it('lists the blocked recipients of a batch for each reason they are blocked', () => {
+    const notListed = transferTo(fakerChecksummedAddress())
+    const pulled = transferTo(fakerChecksummedAddress(), 'transferFrom')
+    const allowed = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [notListed, pulled, allowed], refusing(notListed, pulled))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        title: 'Not on the recipient allowlist',
+        addresses: [expect.objectContaining({ address: notListed.recipient })],
+      }),
+      expect.objectContaining({
+        title: 'Blocked by the recipient allowlist',
+        addresses: [expect.objectContaining({ address: pulled.recipient })],
+      }),
+    ])
+  })
+
   it('blocks a recipient that gets one allowed and one refused token', () => {
     const recipient = fakerChecksummedAddress()
     const refused = transferTo(recipient)

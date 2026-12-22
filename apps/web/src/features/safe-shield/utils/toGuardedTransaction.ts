@@ -22,9 +22,10 @@ const decodeTokenTransfer = (data: string): Pick<GuardedTransfer, 'recipient' | 
     if (erc20Call?.name === 'transfer') {
       return { recipient: erc20Call.args[0], method: 'transfer' }
     }
-    const nftCall = erc721Interface.parseTransaction({ data })
-    if (nftCall?.name === 'transferFrom' || nftCall?.name === 'safeTransferFrom') {
-      return { recipient: nftCall.args[1], method: nftCall.name }
+    // An ERC-20 transferFrom has the same selector as the ERC-721 one
+    const fromCall = erc721Interface.parseTransaction({ data })
+    if (fromCall?.name === 'transferFrom' || fromCall?.name === 'safeTransferFrom') {
+      return { recipient: fromCall.args[1], method: fromCall.name }
     }
   } catch {
     return undefined

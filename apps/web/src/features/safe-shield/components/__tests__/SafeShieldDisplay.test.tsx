@@ -257,6 +257,34 @@ describe('SafeShieldDisplay', () => {
       expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('2 of 2 checks passed')
     })
 
+    it('should, when the policy guard blocks the transaction before its threat analysis is done, keep analyzing', () => {
+      render(
+        <SafeShieldDisplay
+          recipient={mockRecipient}
+          contract={mockContract}
+          threat={[undefined, undefined, true]}
+          deadlock={emptyDeadlock}
+          isBlockedByPolicyGuard
+        />,
+      )
+
+      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Analyzing...')
+    })
+
+    it('should, when the policy guard blocks the transaction, leave a moderate threat out of the header', () => {
+      render(
+        <SafeShieldDisplay
+          recipient={mockRecipient}
+          contract={mockContract}
+          threat={FullAnalysisBuilder.moderateThreat().build().threat}
+          deadlock={emptyDeadlock}
+          isBlockedByPolicyGuard
+        />,
+      )
+
+      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('2 of 2 checks passed')
+    })
+
     it('should, when the policy guard blocks a malicious transaction, keep the risk in the header', () => {
       render(
         <SafeShieldDisplay

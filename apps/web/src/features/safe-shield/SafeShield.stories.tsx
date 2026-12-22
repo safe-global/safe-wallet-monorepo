@@ -531,6 +531,7 @@ const allowlistArgs = (verdict: GuardVerdict, recipients = [recipientAddress]): 
 
 export const RecipientOnAllowlist: Story = {
   args: allowlistArgs({ status: 'allowed' }),
+  parameters: { docs: { description: { story: 'SafeShieldWidget when the allowlist allows the recipient' } } },
 }
 
 export const RecipientNotOnAllowlist: Story = {
@@ -542,6 +543,9 @@ export const RecipientNotOnAllowlist: Story = {
     },
     [recipientAddress, secondRecipientAddress],
   ),
+  parameters: {
+    docs: { description: { story: 'SafeShieldWidget when a batch pays one recipient that is not on the allowlist' } },
+  },
 }
 
 export const GasRefundBlockedByAllowlist: Story = {
@@ -550,8 +554,14 @@ export const GasRefundBlockedByAllowlist: Story = {
     refusal: { status: 'unsupported', reason: 'NonZeroGasPrice' },
     refusedTransfers: [],
   }),
+  parameters: {
+    docs: {
+      description: { story: 'SafeShieldWidget when the allowlist blocks an allowed recipient because of a gas refund' },
+    },
+  },
 }
 
 export const AllowlistCheckFailed: Story = {
   args: allowlistArgs({ status: 'failed' }),
+  parameters: { docs: { description: { story: 'SafeShieldWidget when the allowlist could not be checked' } } },
 }
