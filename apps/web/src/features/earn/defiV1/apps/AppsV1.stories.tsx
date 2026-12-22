@@ -98,7 +98,7 @@ export const AppInfo: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByTestId('info-1'))
-    await within(canvasElement.ownerDocument.body).findByText('Why open apps in Safe')
+    await within(canvasElement.ownerDocument.body).findByTestId('app-why-safe')
   },
 }
 

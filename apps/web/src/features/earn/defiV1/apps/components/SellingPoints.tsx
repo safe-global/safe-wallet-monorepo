@@ -1,5 +1,7 @@
+import { Fragment } from 'react'
 import { EyeOff, Link2, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
+import { Separator } from '@safe-global/views/components/ui/separator'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { APPS_V1_COPY } from '../copy'
 
@@ -34,6 +36,28 @@ export const SellingPoints = () => (
             </CardContent>
           </Card>
         </li>
+      )
+    })}
+  </ul>
+)
+
+export const SellingPointsList = () => (
+  <ul className="flex w-full flex-col gap-3 rounded-lg bg-muted p-3" data-testid="app-why-safe">
+    {APPS_V1_COPY.sellingPoints.map(({ key, title, text }, index) => {
+      const Icon = ICONS[key]
+      return (
+        <Fragment key={key}>
+          {index > 0 && <Separator />}
+          <li className="flex items-start gap-3">
+            <Icon className="mt-0.5 size-4 shrink-0 text-badge-dot-success" aria-hidden />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <Typography variant="paragraph-small-medium">{title}</Typography>
+              <Typography variant="paragraph-small" color="muted">
+                {text}
+              </Typography>
+            </span>
+          </li>
+        </Fragment>
       )
     })}
   </ul>

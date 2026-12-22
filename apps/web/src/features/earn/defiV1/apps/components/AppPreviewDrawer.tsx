@@ -21,10 +21,10 @@ import { SAFE_APPS_EVENTS } from '@/services/analytics/events/safeApps'
 import { shareParam, type AppRow } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
 import { AppIcon, NetworkLogos } from './AppParts'
+import { SellingPointsList } from './SellingPoints'
 
 const COPY = APPS_V1_COPY
 const PREVIEW = APPS_V1_COPY.preview
-const WHY_SAFE = APPS_V1_COPY.sellingPoints.map(({ title, text }) => ({ label: title, content: text }))
 
 const hostOf = (url: string) => {
   try {
@@ -131,8 +131,8 @@ const PreviewBody = ({
         <DrawerList items={details} />
       </DrawerSection>
 
-      <DrawerSection title={COPY.whySafe} collapsible defaultOpen={false}>
-        <DrawerList items={WHY_SAFE} mobileStack />
+      <DrawerSection title={COPY.whySafe} collapsible>
+        <SellingPointsList />
       </DrawerSection>
 
       <SupportBlock row={row} />
