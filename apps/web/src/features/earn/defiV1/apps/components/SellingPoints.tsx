@@ -1,4 +1,5 @@
 import { EyeOff, Link2, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { APPS_V1_COPY } from '../copy'
 
@@ -13,16 +14,25 @@ export const SellingPoints = () => (
     {APPS_V1_COPY.sellingPoints.map(({ key, title, text }) => {
       const Icon = ICONS[key]
       return (
-        <li key={key} className="flex items-start gap-3 rounded-xl bg-muted p-4">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success-tint" aria-hidden>
-            <Icon className="size-4 text-badge-dot-success" />
-          </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <Typography variant="paragraph-small-medium">{title}</Typography>
-            <Typography variant="paragraph-small" color="muted">
-              {text}
-            </Typography>
-          </span>
+        <li key={key} className="flex">
+          <Card radius="xl" size="none" className="w-full">
+            <CardContent>
+              <div className="flex items-start gap-3 p-4">
+                <span
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success-tint"
+                  aria-hidden
+                >
+                  <Icon className="size-4 text-badge-dot-success" />
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <Typography variant="paragraph-small-medium">{title}</Typography>
+                  <Typography variant="paragraph-small" color="muted">
+                    {text}
+                  </Typography>
+                </span>
+              </div>
+            </CardContent>
+          </Card>
         </li>
       )
     })}

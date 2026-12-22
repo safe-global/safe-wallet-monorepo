@@ -34,6 +34,7 @@ import { AppsGrid } from './AppsGrid'
 import { AppsSearch } from './AppsSearch'
 import { BuiltInCards } from './BuiltInCards'
 import { FeaturedApps } from './FeaturedApps'
+import { NativeIntegrations } from './NativeIntegrations'
 import { SellingPoints } from './SellingPoints'
 
 type Tab = 'apps' | 'custom'
@@ -242,8 +243,12 @@ export const AppsV1View = ({
 
         {isAppsTab && (
           <>
-            <BuiltInCards onOpen={onOpen} />
-            <AppsSearch onChange={onQuery} />
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="min-w-60 flex-1">
+                <AppsSearch onChange={onQuery} />
+              </div>
+              <BuiltInCards onOpen={onOpen} />
+            </div>
             {!query && <FeaturedApps items={featured} onOpen={onOpen} onInfo={setPreviewRow} />}
           </>
         )}
@@ -258,12 +263,13 @@ export const AppsV1View = ({
             onOpen={onOpen}
             onTogglePin={togglePin}
             onRemoveCustom={requestRemove}
-            chainName={chainName}
             showHeaders={isAppsTab}
           />
         )}
 
         {isAppsTab && query && groups.length === 0 && <SafeAppsZeroResultsPlaceholder searchQuery={query} />}
+
+        {isAppsTab && !query && <NativeIntegrations />}
       </div>
 
       <AppPreviewDrawer

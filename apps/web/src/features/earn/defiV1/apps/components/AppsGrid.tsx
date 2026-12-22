@@ -6,14 +6,14 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import type { AppGroup, AppRow } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
-import { AppBadge, AppIcon, BatchLabel, InfoButton, NetworkLogos, PinButton } from './AppParts'
+import { AppBadge, AppIcon, BatchLabel, InfoButton, PinButton, REVEAL_ON_HOVER } from './AppParts'
+import { cn } from '@safe-global/views/utils/cn'
 
 type TileActions = {
   onInfo: (row: AppRow) => void
   onOpen: (row: AppRow) => void
   onTogglePin: (row: AppRow) => void
   onRemoveCustom?: (app: SafeApp) => void
-  chainName: (chainId: string) => string
 }
 
 const KeepAction = ({
@@ -46,7 +46,7 @@ const AppTile = ({ row, pinned, ...actions }: TileActions & { row: AppRow; pinne
   <li data-testid={`app-tile-${row.id}`}>
     <Card radius="xl" size="none">
       <CardContent>
-        <div className="group/row relative flex items-start gap-3 p-4">
+        <div className="group/row relative flex items-center gap-3 p-4">
           <button
             type="button"
             onClick={() => actions.onOpen(row)}
@@ -55,20 +55,17 @@ const AppTile = ({ row, pinned, ...actions }: TileActions & { row: AppRow; pinne
             className="absolute inset-0 cursor-pointer rounded-xl outline-none hover:bg-foreground/[0.03] focus-visible:ring-[3px] focus-visible:ring-ring/50"
           />
           <AppIcon row={row} size={48} />
-          <span className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 flex-col">
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium text-foreground">{row.name}</span>
                 <AppBadge row={row} />
+                <BatchLabel row={row} />
               </span>
               <span className="line-clamp-1 text-sm text-muted-foreground">{row.does}</span>
             </span>
-            <span className="relative flex w-fit items-center gap-2">
-              <NetworkLogos chainIds={row.chainIds} chainName={actions.chainName} />
-              <BatchLabel row={row} />
-            </span>
           </span>
-          <span className="relative flex shrink-0 items-center gap-1">
+          <span className={cn('relative flex shrink-0 items-center gap-1', REVEAL_ON_HOVER)}>
             <KeepAction
               row={row}
               pinned={pinned}

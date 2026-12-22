@@ -89,6 +89,7 @@ export const Cards: Story = {
     await canvas.findByTestId('featured-24')
     await canvas.findByTestId('apps-section-grow')
     await canvas.findByTestId('app-tile-1')
+    await canvas.findByTestId('native-integrations')
   },
 }
 

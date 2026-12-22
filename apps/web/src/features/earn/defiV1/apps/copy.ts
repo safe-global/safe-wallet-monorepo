@@ -9,6 +9,14 @@ export const APPS_V1_COPY = {
     { key: 'direct', title: 'No wallet pairing', text: 'Apps open already connected to your Safe.' },
   ],
   whySafe: 'Why open apps in Safe',
+  integrations: {
+    title: 'Use Safe from your own tools',
+    items: [
+      { key: 'cli', title: 'Safe CLI', text: 'Create and sign transactions from your terminal.' },
+      { key: 'agents', title: 'Agent skills', text: 'Let AI agents prepare transactions. Owners still sign.' },
+    ],
+    learnMore: 'Learn more',
+  },
   featured: { title: 'Featured', eyebrow: { safe: 'Built by Safe', partner: 'Partner' } },
   open: (name: string) => `Open ${name}`,
   info: (name: string) => `About ${name}`,

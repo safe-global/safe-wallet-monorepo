@@ -15,6 +15,9 @@ import { APPS_V1_COPY } from '../copy'
 const BUILT_IN_ICONS: Record<BuiltIn, LucideIcon> = { treasury: Sprout, swap: Repeat2, bridge: Orbit }
 const MAX_LOGOS = 4
 
+export const REVEAL_ON_HOVER =
+  'opacity-0 transition-opacity group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100 pointer-coarse:opacity-100'
+
 export const AppIcon = ({ row, size = 32 }: { row: AppRow; size?: number }) => {
   if (!row.builtIn) {
     return <SafeAppIconCard src={row.app?.iconUrl} alt="" width={size} height={size} />
@@ -97,7 +100,7 @@ export const BatchLabel = ({ row }: { row: AppRow }) => {
   }
   return (
     <Tooltip delay={150}>
-      <TooltipTrigger render={<Badge variant="subtle" data-testid={`batch-${row.id}`} />}>
+      <TooltipTrigger render={<Badge variant="subtle" className="relative" data-testid={`batch-${row.id}`} />}>
         <Layers />
         {APPS_V1_COPY.batch.label}
       </TooltipTrigger>
