@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { Info, Layers, Orbit, Repeat2, Sprout, type LucideIcon } from 'lucide-react'
+import { Info, Orbit, Repeat2, Sprout, type LucideIcon } from 'lucide-react'
 import SafeAppIconCard from '@safe-global/views/components/safe-apps/SafeAppIconCard'
 import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
 import { Badge } from '@safe-global/views/components/ui/badge'
@@ -8,7 +8,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/comp
 import { cn } from '@safe-global/views/utils/cn'
 import BookmarkIcon from '@/public/images/apps/bookmark.svg'
 import BookmarkedIcon from '@/public/images/apps/bookmarked.svg'
-import { isOptimizedForBatchTransactions } from '@/components/safe-apps/utils'
 import type { AppRow, BuiltIn } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
 
@@ -93,21 +92,6 @@ export const PinButton = ({ row, pinned, onToggle }: { row: AppRow; pinned: bool
     </Button>
   </span>
 )
-
-export const BatchLabel = ({ row }: { row: AppRow }) => {
-  if (!row.app || !isOptimizedForBatchTransactions(row.app)) {
-    return null
-  }
-  return (
-    <Tooltip delay={150}>
-      <TooltipTrigger render={<Badge variant="subtle" className="relative" data-testid={`batch-${row.id}`} />}>
-        <Layers />
-        {APPS_V1_COPY.batch.label}
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64">{APPS_V1_COPY.batch.hint}</TooltipContent>
-    </Tooltip>
-  )
-}
 
 export const InfoButton = ({ row, onClick }: { row: AppRow; onClick: () => void }) => (
   <Button

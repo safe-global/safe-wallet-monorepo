@@ -6,7 +6,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import type { AppGroup, AppRow } from '../catalogue'
 import { APPS_V1_COPY } from '../copy'
-import { AppBadge, AppIcon, BatchLabel, InfoButton, PinButton, REVEAL_ON_HOVER } from './AppParts'
+import { AppBadge, AppIcon, InfoButton, PinButton, REVEAL_ON_HOVER } from './AppParts'
 import { cn } from '@safe-global/views/utils/cn'
 
 type TileActions = {
@@ -60,7 +60,6 @@ const AppTile = ({ row, pinned, ...actions }: TileActions & { row: AppRow; pinne
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium text-foreground">{row.name}</span>
                 <AppBadge row={row} />
-                <BatchLabel row={row} />
               </span>
               <span className="line-clamp-1 text-sm text-muted-foreground">{row.does}</span>
             </span>

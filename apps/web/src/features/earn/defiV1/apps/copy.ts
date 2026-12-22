@@ -29,7 +29,6 @@ export const APPS_V1_COPY = {
   searchLabel: 'Search apps',
   searchPlaceholder: 'Search apps',
   batch: {
-    label: 'Batch',
     hint: 'Batch transactions: several actions go out as one transaction, so owners sign once.',
   },
   jobs: {
