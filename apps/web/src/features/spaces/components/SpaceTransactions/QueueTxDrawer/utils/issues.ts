@@ -7,6 +7,8 @@ import type {
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { isMultisigDetailedExecutionInfo, isSettingsChangeTxInfo } from '@/utils/transaction-guards'
 import { WARNING_LABELS } from '../../utils'
+import { isTrustedDelegateTarget } from './delegate'
+import { getMultiSendCalls } from './typeSection'
 
 type Finding = Omit<QueueTxSecurityIssue, 'blocking'>
 
@@ -67,6 +69,24 @@ const getDelegateFinding = (txData: TransactionDetails['txData']): Finding | und
       }
 }
 
+/** Delegate calls inside a batch, which the batch's own trusted MultiSend call doesn't cover */
+const getBatchDelegateFinding = (txData: TransactionDetails['txData'], chainId: string): Finding | undefined => {
+  const actions = (getMultiSendCalls(txData) ?? []).flatMap((call, index) =>
+    call.operation === Operation.DELEGATE && !isTrustedDelegateTarget(call.to, chainId) ? [index + 1] : [],
+  )
+  if (actions.length === 0) {
+    return undefined
+  }
+  const which = actions.length === 1 ? `Action ${actions[0]}` : `Actions ${actions.join(', ')}`
+  return {
+    id: 'batch-delegate',
+    severity: 'warning',
+    title: 'Unexpected delegate call',
+    description: `${which} ${actions.length === 1 ? 'calls' : 'call'} a smart contract that will be able to modify your Safe account.`,
+    link: { href: HelpCenterArticle.UNEXPECTED_DELEGATE_CALL, label: 'Learn more' },
+  }
+}
+
 const UNTRUSTED_FINDING: Finding = {
   id: 'untrusted',
   severity: 'critical',
@@ -109,6 +129,7 @@ const isConfirmationPolicyChange = (txInfo: Transaction['txInfo']): boolean =>
 
 export const getSecurityIssues = (args: {
   txInfo: Transaction['txInfo']
+  chainId: string
   warnings: string[]
   details?: TransactionDetails
   untrustedFallbackHandler?: boolean
@@ -120,10 +141,13 @@ export const getSecurityIssues = (args: {
     [isConfirmationPolicyChange(args.txInfo), POLICY_FINDING],
     [args.untrustedFallbackHandler, UNTRUSTED_FALLBACK_HANDLER_FINDING],
   ]
-  const delegate = getDelegateFinding(args.details?.txData)
+  const delegates = [
+    getDelegateFinding(args.details?.txData),
+    getBatchDelegateFinding(args.details?.txData, args.chainId),
+  ]
   const findings: Finding[] = [
     ...getWarningFindings(args.warnings),
-    ...(delegate ? [delegate] : []),
+    ...delegates.filter((finding) => finding !== undefined),
     ...flagged.flatMap(([isFlagged, finding]) => (isFlagged ? [finding] : [])),
   ]
 

@@ -170,9 +170,14 @@ describe('getFlowRows', () => {
   it.each([
     ['settings change', settingsChangeTxInfo({ type: 'CHANGE_THRESHOLD', threshold: 2 })],
     ['rejection', cancellationTxInfo()],
-    ['migration', migrateTxInfo()],
   ])('has no rows for a %s, which acts on this Safe', (_, txInfo) => {
     expect(flow(txInfo)).toEqual([])
+  })
+
+  it('names the contract a migration calls', () => {
+    const txInfo = migrateTxInfo()
+
+    expect(flow(txInfo)).toEqual([expect.objectContaining({ id: 'to', label: 'To' })])
   })
 
   it('names only the recipient of an outgoing transfer', () => {
@@ -473,9 +478,12 @@ describe('getTypeRows', () => {
     ['swap order', swapOrderTxInfo()],
     ['TWAP order', twapOrderTxInfo()],
     ['creation', creationTxInfo],
-    ['migration', migrateTxInfo()],
   ])('has no rows for a %s, which has its own section or nothing to show', (_, txInfo) => {
     expect(rows(queuedTx(txInfo))).toEqual([])
+  })
+
+  it('says what a migration does', () => {
+    expect(rows(queuedTx(migrateTxInfo()))).toEqual([expect.objectContaining({ label: 'Effect' })])
   })
 })
 
@@ -485,6 +493,7 @@ describe('hasOwnSection', () => {
     ['swap order', swapOrderTxInfo()],
     ['TWAP order', twapOrderTxInfo()],
     ['contract call', customTxInfo({ methodName: 'approve' })],
+    ['migration, whose call the Safe level shows too', migrateTxInfo()],
   ])('is true for a %s', (_, txInfo) => {
     expect(hasOwnSection(queuedTx(txInfo))).toBe(true)
   })
@@ -493,7 +502,6 @@ describe('hasOwnSection', () => {
     ['rejection', cancellationTxInfo()],
     ['nested approveHash', approveHashTxInfo()],
     ['nested execTransaction', execTransactionTxInfo()],
-    ['migration', migrateTxInfo()],
     ['transfer', transferTxInfo({ type: 'NATIVE_COIN', value: '1' })],
     ['LI.FI swap', lifiSwapTxInfo()],
     ['settings change', settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null })],

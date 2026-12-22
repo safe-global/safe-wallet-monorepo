@@ -61,10 +61,11 @@ export const getNestedTx = (child: NestedChild, context: NestedContext): QueueTx
     { id: 'action', label: 'Action', value: text(getTxHeadline(tx, native)) },
     ...getFlowRows(source),
   ]
+  const rows = [...lead, ...getTypeRows(source, native)]
   if (section.kind === TypeSectionKind.NONE) {
-    return { state: 'ready', section, rows: [...lead, ...getTypeRows(source, native), ...getDataRows(details)] }
+    return { state: 'ready', section, rows: [...rows, ...getDataRows(details)] }
   }
-  return { state: 'ready', section: withRows(section, lead, getDataRows(details)), rows: [] }
+  return { state: 'ready', section: withRows(section, rows, getDataRows(details)), rows: [] }
 }
 
 /** The child's own nonce and threshold, so a rejection names its nonce and a signer change its current threshold */
@@ -112,18 +113,19 @@ export const getReadyDetails = (child: NestedChild): TransactionDetails | undefi
 /** The child's findings for the parent's Security section, named as the original transaction's */
 export const getNestedSecurityIssues = (args: {
   details?: TransactionDetails
+  chainId: string
   chain?: Chain
   chains: Chain[]
   untrustedFallbackHandler?: boolean
 }): QueueTxSecurityIssue[] => {
-  const { details, chain, chains, untrustedFallbackHandler } = args
+  const { details, chainId, chain, chains, untrustedFallbackHandler } = args
   if (!details) {
     return []
   }
   const tx = toTransaction(details)
   const warnings = getDrawerWarnings({ tx, safeAddress: details.safeAddress, chain, chains, expired: false })
   return (
-    getSecurityIssues({ txInfo: tx.txInfo, warnings, details, untrustedFallbackHandler })
+    getSecurityIssues({ txInfo: tx.txInfo, chainId, warnings, details, untrustedFallbackHandler })
       // The Safe level doesn't flag an untrusted original either, and its rows aren't in Summary
       .filter((issue) => issue.id !== 'untrusted')
       .map(({ row: _row, tag: _tag, ...issue }) => ({

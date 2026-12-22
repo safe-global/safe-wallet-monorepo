@@ -10,6 +10,7 @@ import {
   addressInfo,
   cancellationTxInfo,
   customTxInfo,
+  migrateTxInfo,
   NATIVE,
   ONE_ETH,
   settingsChangeTxInfo,
@@ -74,6 +75,12 @@ describe('getNestedTx', () => {
     expect(nested.state === 'ready' && nested.rows.map((row) => row.label)).toEqual(['Action'])
   })
 
+  it('shows what a migration does and the call it makes', () => {
+    const details = childDetails({ txInfo: { ...migrateTxInfo(), methodName: 'migrateToL2' } })
+
+    expect(sectionLabels(details)).toEqual(expect.arrayContaining(['Action', 'To', 'Effect', 'Method']))
+  })
+
   it("names the rejection's own nonce", () => {
     const details = childDetails({
       txInfo: cancellationTxInfo(),
@@ -90,7 +97,7 @@ describe('getNestedSecurityIssues', () => {
       txInfo: settingsChangeTxInfo({ type: 'ADD_OWNER', owner: addressInfo(), threshold: 2 }),
     })
 
-    expect(getNestedSecurityIssues({ details, chains: [] })).toEqual([
+    expect(getNestedSecurityIssues({ details, chainId: '1', chains: [] })).toEqual([
       expect.objectContaining({ id: 'nested-policy', title: 'Confirmation policy change in the original transaction' }),
     ])
   })
@@ -101,7 +108,7 @@ describe('getNestedSecurityIssues', () => {
       detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ trusted: false }).build(),
     })
 
-    expect(getNestedSecurityIssues({ details, chains: [] })).toEqual([])
+    expect(getNestedSecurityIssues({ details, chainId: '1', chains: [] })).toEqual([])
   })
 })
 

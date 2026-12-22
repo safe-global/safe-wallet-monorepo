@@ -157,6 +157,6 @@ export const useNestedTx = (args: {
   })
   // An execution's call data holds no approved hash, so it links to the child Safe
   const openLink = getOpenLink({ chain, txData, approvedHash: approved.approvedHash, spaceId })
-  const issues = getNestedSecurityIssues({ details: childDetails, chain, chains, untrustedFallbackHandler })
+  const issues = getNestedSecurityIssues({ details: childDetails, chainId, chain, chains, untrustedFallbackHandler })
   return { slot: { nested, openLink }, issues }
 }

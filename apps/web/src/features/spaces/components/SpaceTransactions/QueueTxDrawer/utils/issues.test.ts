@@ -5,11 +5,43 @@ import {
 } from '@/tests/builders/transactionDetails'
 import { WARNING_LABELS } from '../../utils'
 import { getSecurityIssues, isSecurityOpen } from './issues'
-import { addressInfo, customTxInfo, settingsChangeTxInfo } from './test-helpers'
+import { addressInfo, customTxInfo, randomAddress, settingsChangeTxInfo } from './test-helpers'
 
 describe('getSecurityIssues', () => {
+  it('warns about delegate calls inside a batch, naming the actions', () => {
+    const delegate = { operation: 1 as const, value: '0', to: randomAddress(), data: '0x12345678' }
+    const txData = transactionDataBuilder()
+      .with({
+        operation: 1,
+        trustedDelegateCallTarget: true,
+        dataDecoded: {
+          method: 'multiSend',
+          parameters: [
+            {
+              name: 'transactions',
+              type: 'bytes',
+              value: '0x',
+              valueDecoded: [delegate, { ...delegate, operation: 0 as const }, delegate],
+            },
+          ],
+        },
+      })
+      .build()
+    const details = transactionDetailsBuilder()
+      .with({ txData, detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ trusted: true }).build() })
+      .build()
+
+    expect(issues({ details })).toContainEqual(
+      expect.objectContaining({
+        id: 'batch-delegate',
+        title: 'Unexpected delegate call',
+        description: 'Actions 1, 3 call a smart contract that will be able to modify your Safe account.',
+      }),
+    )
+  })
+
   const issues = (args: Partial<Parameters<typeof getSecurityIssues>[0]> = {}) =>
-    getSecurityIssues({ txInfo: customTxInfo(), warnings: [], ...args })
+    getSecurityIssues({ txInfo: customTxInfo(), chainId: '1', warnings: [], ...args })
 
   it('has no issues for a trusted call', () => {
     expect(issues({ details: transactionDetailsBuilder().build() })).toEqual([])
@@ -118,7 +150,9 @@ describe('isSecurityOpen', () => {
   const txInfo = customTxInfo()
 
   it('opens Security for a critical finding only', () => {
-    expect(isSecurityOpen(getSecurityIssues({ txInfo, warnings: [WARNING_LABELS.imitation] }))).toBe(true)
-    expect(isSecurityOpen(getSecurityIssues({ txInfo, warnings: [WARNING_LABELS.untrustedToken] }))).toBe(false)
+    expect(isSecurityOpen(getSecurityIssues({ txInfo, chainId: '1', warnings: [WARNING_LABELS.imitation] }))).toBe(true)
+    expect(isSecurityOpen(getSecurityIssues({ txInfo, chainId: '1', warnings: [WARNING_LABELS.untrustedToken] }))).toBe(
+      false,
+    )
   })
 })
