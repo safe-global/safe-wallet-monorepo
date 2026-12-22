@@ -669,7 +669,7 @@ describe('txSender', () => {
   describe('dispatchTxExecution', () => {
     it('should execute a tx', async () => {
       const simpleTxWatcherInstance = SimpleTxWatcher.getInstance()
-      let watchTxHashSpy = jest.spyOn(simpleTxWatcherInstance, 'watchTxHash')
+      const watchTxHashSpy = jest.spyOn(simpleTxWatcherInstance, 'watchTxHash')
       watchTxHashSpy.mockImplementation(() => Promise.resolve({ status: 1 } as TransactionReceipt))
 
       const txId = 'tx_id_123'
@@ -743,7 +743,7 @@ describe('txSender', () => {
 
     it('should revert a tx', async () => {
       const simpleTxWatcherInstance = SimpleTxWatcher.getInstance()
-      let watchTxHashSpy = jest.spyOn(simpleTxWatcherInstance, 'watchTxHash')
+      const watchTxHashSpy = jest.spyOn(simpleTxWatcherInstance, 'watchTxHash')
       watchTxHashSpy.mockImplementation(() => Promise.resolve({ status: 0 } as TransactionReceipt))
       const txId = 'tx_id_123'
 

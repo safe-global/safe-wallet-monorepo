@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { ChevronDown, Lock } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Alert, AlertDescription, AlertSeverityIcon } from '@safe-global/views/components/ui/alert'
 import {
   DropdownMenu,
@@ -54,12 +54,18 @@ const gasTokenLockTooltip = (
   sponsorKind: SponsorKind,
   token?: GasTokenOption,
 ): string | undefined => {
-  if (reason === 'SET_AT_SIGNING') return SET_AT_SIGNING_TOOLTIP
-  if (reason === 'SPONSORED')
+  if (reason === 'SET_AT_SIGNING') {
+    return SET_AT_SIGNING_TOOLTIP
+  }
+  if (reason === 'SPONSORED') {
     return sponsorKind === 'free' ? 'Covered by a sponsored transaction.' : 'Covered by your Pro plan.'
-  if (reason === 'ONLY_TOKEN') return `${token?.symbol} is the only token in this Safe account that can pay fees.`
-  if (reason === 'GAS_TOKENS_UNAVAILABLE')
+  }
+  if (reason === 'ONLY_TOKEN') {
+    return `${token?.symbol} is the only token in this Safe account that can pay fees.`
+  }
+  if (reason === 'GAS_TOKENS_UNAVAILABLE') {
     return `The other tokens that can pay fees couldn't be loaded. This Safe account pays them in ${token?.symbol}.`
+  }
   return undefined
 }
 
@@ -122,17 +128,10 @@ const PayerChoice = ({
 const LOCKED_PILL_CLASS = cn(css.paymentSourceSelector, css.gasTokenSelectorLocked, css.payerPill)
 
 const LockedPill = ({ children, tooltip }: { children: ReactNode; tooltip?: string }): ReactElement => {
-  const content = (
-    <>
-      {children}
-      <Lock className={css.lockIcon} />
-    </>
-  )
-
   if (!tooltip) {
     return (
       <div className={LOCKED_PILL_CLASS} style={{ width: 'auto' }} data-testid="fee-payer-locked">
-        {content}
+        {children}
       </div>
     )
   }
@@ -142,7 +141,7 @@ const LockedPill = ({ children, tooltip }: { children: ReactNode; tooltip?: stri
       <TooltipTrigger
         render={<div className={LOCKED_PILL_CLASS} style={{ width: 'auto' }} data-testid="fee-payer-locked" />}
       >
-        {content}
+        {children}
       </TooltipTrigger>
       <TooltipContent side="top">{tooltip}</TooltipContent>
     </Tooltip>
@@ -205,20 +204,24 @@ const FeeValue = ({
   sponsored?: boolean
   sponsorKind?: SponsorKind
 }): ReactElement => {
-  if (fee.loading) return <Skeleton className="h-4 min-w-[7em]" />
-  if (fee.error)
+  if (fee.loading) {
+    return <Skeleton className="h-4 min-w-[7em]" />
+  }
+  if (fee.error) {
     return (
       <Typography variant="paragraph-small" className="text-[var(--color-warning-main)]">
         Cannot estimate
       </Typography>
     )
-  if (fee.note)
+  }
+  if (fee.note) {
     return (
       <Typography variant="paragraph-small" color="muted">
         {fee.note}
       </Typography>
     )
-  if (sponsored)
+  }
+  if (sponsored) {
     return (
       <span className={css.feeAmount}>
         <Typography variant="paragraph-small" color="muted" className="line-through">
@@ -227,6 +230,7 @@ const FeeValue = ({
         {sponsorKind === 'plan' && <ProBadge />}
       </span>
     )
+  }
   return (
     <span className={css.feeValue}>
       <Typography variant="paragraph-small">
@@ -247,11 +251,11 @@ const FeeRow = ({ children, testId }: { children: ReactNode; testId: string }): 
   </div>
 )
 
-/** The free plan's strip; the app passes the upgrade button, which carries the link and tracking. */
-export const ProUpsell = ({ upgradeButton }: { upgradeButton: ReactNode }): ReactElement => (
+/** The free plan's strip; the app passes the upgrade action, which carries the link and tracking. */
+export const ProUpsell = ({ upgradeAction }: { upgradeAction: ReactNode }): ReactElement => (
   <div className={css.upsell} data-testid="fee-payer-upsell">
     <Typography variant="paragraph-small">Don&apos;t pay gas fees. Get sponsored transactions with Pro.</Typography>
-    {upgradeButton}
+    {upgradeAction}
   </div>
 )
 

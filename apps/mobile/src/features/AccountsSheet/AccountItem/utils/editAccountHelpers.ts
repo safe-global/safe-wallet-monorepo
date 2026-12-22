@@ -1,8 +1,9 @@
-import { Address } from '@/src/types/address'
-import { AppDispatch } from '@/src/store'
+import type { Address } from '@/src/types/address'
+import type { AppDispatch } from '@/src/store'
 import { removeSigner } from '@/src/store/signersSlice'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
-import { removeSafe, SafesSliceItem } from '@/src/store/safesSlice'
+import type { SafesSliceItem } from '@/src/store/safesSlice'
+import { removeSafe } from '@/src/store/safesSlice'
 import { setEditMode } from '@/src/store/myAccountsSlice'
 import {
   BiometryInvalidationError,
@@ -14,8 +15,9 @@ import {
 import Logger from '@/src/utils/logger'
 import { resetNavigation, type ResettableNavigation } from '@/src/navigation/resetNavigation'
 import { Alert } from 'react-native'
-import { StandardErrorResult, ErrorType, createErrorResult, createSuccessResult } from '@/src/utils/errors'
-import { Signer } from '@/src/store/signersSlice'
+import type { StandardErrorResult } from '@/src/utils/errors'
+import { ErrorType, createErrorResult, createSuccessResult } from '@/src/utils/errors'
+import type { Signer } from '@/src/store/signersSlice'
 
 interface SafesCollection extends Record<string, SafesSliceItem> {}
 

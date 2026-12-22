@@ -1,4 +1,3 @@
-import React from 'react'
 import { ScrollView } from 'react-native'
 import { Text, View, useTheme } from 'tamagui'
 import { router, useLocalSearchParams } from 'expo-router'

@@ -70,7 +70,9 @@ const guardAllowingOnly = (transfer: TokenTransferParams) => {
   })
   return {
     call: async ({ data }: { data: string }) => {
-      if (data === allowedCheck) return '0x'
+      if (data === allowedCheck) {
+        return '0x'
+      }
       throw refusedByAllowlist
     },
   }

@@ -35,7 +35,9 @@ export const useDraftTransferGuardCheck = (recipients: TokenTransferParams[], to
   )
   const debouncedTransfers = useDebounce(transfers, DRAFT_DEBOUNCE_MS)
   const [draft] = useAsync(() => {
-    if (!debouncedTransfers.length || (scope && !scope.sdk)) return
+    if (!debouncedTransfers.length || (scope && !scope.sdk)) {
+      return
+    }
     return createMultiSendCallOnlyTx(debouncedTransfers, scope).then((tx) => ({ transfers: debouncedTransfers, tx }))
   }, [debouncedTransfers, scope])
 

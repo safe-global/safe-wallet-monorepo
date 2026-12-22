@@ -25,6 +25,7 @@ import { getSummaryStatus } from '../utils/status'
 import { getSummaryRows } from '../utils/summary'
 import { getTechnical } from '../utils/technical'
 import { getTypeSection } from '../utils/typeSection'
+import { withAddressBookNames } from '../utils/addressBookNames'
 import {
   getDrawerWarnings,
   getHeader,
@@ -50,7 +51,9 @@ const useRefetchOnSummaryChange = (txId: string, summaryKey: string, refetch: ()
   useEffect(() => {
     const previous = last.current
     last.current = { txId, summaryKey }
-    if (previous.txId === txId && previous.summaryKey !== summaryKey) void refetch()
+    if (previous.txId === txId && previous.summaryKey !== summaryKey) {
+      void refetch()
+    }
   }, [txId, summaryKey, refetch])
 }
 
@@ -134,7 +137,7 @@ export const useQueueTxDrawerModel = ({
     issues,
     securityOpen: isSecurityOpen(issues),
     note: getNote({ tx, chain, execution: getMultisigExecution(details), resolveName }),
-    typeSection: getTypeSection(source, { native, expired, detailsError }),
+    typeSection: withAddressBookNames(getTypeSection(source, { native, expired, detailsError }), resolveName),
     technical: getTechnical({
       details,
       isLoading: isFetching,

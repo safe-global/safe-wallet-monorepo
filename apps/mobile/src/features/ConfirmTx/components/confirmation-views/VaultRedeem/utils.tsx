@@ -1,8 +1,7 @@
-import React from 'react'
 import { View, Text } from 'tamagui'
-import { VaultRedeemTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { VaultRedeemTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TokenAmount } from '@/src/components/TokenAmount'
-import { ListTableItem } from '../../ListTable'
+import type { ListTableItem } from '../../ListTable'
 import { Image } from 'expo-image'
 
 export const formatVaultRedeemItems = (txInfo: VaultRedeemTransactionInfo): ListTableItem[] => {

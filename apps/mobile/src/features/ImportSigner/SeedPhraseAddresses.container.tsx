@@ -106,8 +106,8 @@ export const SeedPhraseAddressesContainer = () => {
 
   if (isInitialLoading) {
     return (
-      <View flex={1} justifyContent="center" alignItems="center" marginBottom={'$10'}>
-        <LedgerProgress title="Deriving addresses..." description={`Generating addresses from your seed phrase`} />
+      <View flex={1} justifyContent="center" alignItems="center" marginBottom="$10">
+        <LedgerProgress title="Deriving addresses..." description="Generating addresses from your seed phrase" />
       </View>
     )
   }
@@ -151,8 +151,8 @@ export const SeedPhraseAddressesContainer = () => {
     <View>
       <SectionTitle
         title={TITLE}
-        paddingHorizontal={'$0'}
-        description={`Select one or more addresses derived from your seed phrase. Make sure they are signers of the selected Safe account.`}
+        paddingHorizontal="$0"
+        description="Select one or more addresses derived from your seed phrase. Make sure they are signers of the selected Safe account."
       />
 
       {addresses[0] && (

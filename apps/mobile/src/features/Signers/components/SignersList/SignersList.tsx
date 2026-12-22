@@ -1,12 +1,12 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { Loader } from '@/src/components/Loader'
 import { FlatList } from 'react-native'
 import { useCallback } from 'react'
 import { useScrollableHeader } from '@/src/navigation/useScrollableHeader'
 import { NavBarTitle } from '@/src/components/Title'
 import { SignersListHeader } from './SignersListHeader'
-import { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import SignersListItem from './SignersListItem'
 
 export type SignerSection = {

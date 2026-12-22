@@ -31,15 +31,25 @@ export const getDrawerAction = (args: {
 }): DrawerAction => {
   const { tx, status, nextNonce } = args
   const nonce = getNonce(tx)
-  if (args.pending) return { kind: 'pending' }
-  if (args.expired) return { kind: 'expired', hint: EXPIRED_HINT }
-  if (args.nonceTaken && nonce !== undefined) return { kind: 'nonceTaken', nonce }
+  if (args.pending) {
+    return { kind: 'pending' }
+  }
+  if (args.expired) {
+    return { kind: 'expired', hint: EXPIRED_HINT }
+  }
+  if (args.nonceTaken && nonce !== undefined) {
+    return { kind: 'nonceTaken', nonce }
+  }
   const blockedBy = getBlockedBy(status, nonce, nextNonce)
   if (blockedBy !== undefined) {
     return { kind: 'goTo', nonce: blockedBy, hint: getBlockedByHint(blockedBy, args.nextStatus) }
   }
-  if (status === 'blocked') return { kind: 'blocked', hint: BLOCKED_HINT }
-  if (isAwaitingExecution(tx.txStatus)) return { kind: 'execute' }
+  if (status === 'blocked') {
+    return { kind: 'blocked', hint: BLOCKED_HINT }
+  }
+  if (isAwaitingExecution(tx.txStatus)) {
+    return { kind: 'execute' }
+  }
   return { kind: 'sign', hint: getSignHint({ tx, status, nextNonce, signedOther: args.signedOther }) }
 }
 

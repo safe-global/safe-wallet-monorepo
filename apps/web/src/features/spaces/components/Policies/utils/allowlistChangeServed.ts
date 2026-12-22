@@ -17,9 +17,15 @@ export const isAllowlistChangeServed = (held: PendingAllowlistPolicy, policies: 
       isAllowlistPolicy(policy) && policy.status !== 'activating' && isSamePolicySafe(policy.safe, held.safe),
   )
 
-  if (held.appliesOnExecution) return rows.some(isActiveAllowlistPolicy)
-  if (held.step === 'remove-guard') return !rows.some((row) => row.status === 'active' && row.awaitingGuardRemoval)
-  if (held.step === 'apply') return !rows.some((row) => rootOf(row) === held.root)
+  if (held.appliesOnExecution) {
+    return rows.some(isActiveAllowlistPolicy)
+  }
+  if (held.step === 'remove-guard') {
+    return !rows.some((row) => row.status === 'active' && row.awaitingGuardRemoval)
+  }
+  if (held.step === 'apply') {
+    return !rows.some((row) => rootOf(row) === held.root)
+  }
 
   return rows.some((row) => row.status === 'active' && row.scheduledChange?.root === held.root)
 }

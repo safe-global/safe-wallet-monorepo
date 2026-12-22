@@ -27,7 +27,9 @@ export class TxHistoryPage {
     )
     await this.page.goto(`${ROUTES.transactionsHistory}?safe=${safe}`)
     const response = await history
-    if (!response.ok()) throw new Error(`The history request answered ${response.status()}: ${response.url()}`)
+    if (!response.ok()) {
+      throw new Error(`The history request answered ${response.status()}: ${response.url()}`)
+    }
   }
 
   /** Expand the row of `transaction` to its details */

@@ -61,8 +61,11 @@ describe('registerServiceWorker', () => {
     ['dev and E2E builds, which emit no sw.js', 'false'],
     ['a build without the flag', undefined],
   ])('skips registration silently for %s', async (_, flag) => {
-    if (flag === undefined) delete process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED
-    else process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED = flag
+    if (flag === undefined) {
+      delete process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED
+    } else {
+      process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED = flag
+    }
     const register = jest.fn()
     mockServiceWorkerContainer(register)
 

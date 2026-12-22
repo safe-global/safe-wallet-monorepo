@@ -1,4 +1,3 @@
-import React from 'react'
 import { View, Text, YStack, getTokenValue } from 'tamagui'
 import { RefreshControl, ScrollView } from 'react-native'
 import { Pressable } from 'react-native'

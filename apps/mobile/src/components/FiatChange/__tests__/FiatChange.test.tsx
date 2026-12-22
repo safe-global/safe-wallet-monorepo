@@ -1,4 +1,3 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { FiatChange } from '../FiatChange'
 import { type Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'

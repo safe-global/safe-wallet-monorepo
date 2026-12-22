@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useLocalSearchParams, useNavigation } from 'expo-router'
 import { TouchableOpacity } from 'react-native'
 import { useAppSelector } from '@/src/store/hooks'

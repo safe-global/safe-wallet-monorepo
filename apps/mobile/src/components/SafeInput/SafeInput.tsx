@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Text, Theme, View } from 'tamagui'
 import type { GetProps } from 'tamagui'
 import { StyledInput, StyledInputContainer } from './styled'
@@ -46,19 +46,19 @@ export function SafeInput({
   return (
     <Theme name={`input_${getInputThemeName(hasError, success)}`}>
       <StyledInputContainer minHeight={height} testID="safe-input">
-        {left ? <View paddingLeft={'$3'}>{left}</View> : null}
+        {left ? <View paddingLeft="$3">{left}</View> : null}
 
         <StyledInput
           {...props}
           size="$5"
           flex={1}
           autoCapitalize="none"
-          paddingHorizontal={'$3'}
+          paddingHorizontal="$3"
           autoCorrect={false}
           placeholder={placeholder}
           {...(editable === false ? { readOnly: true } : {})}
         />
-        {right ? <View paddingHorizontal={'$3'}>{right}</View> : null}
+        {right ? <View paddingHorizontal="$3">{right}</View> : null}
       </StyledInputContainer>
       {hasError && <ErrorDisplay error={error} />}
     </Theme>

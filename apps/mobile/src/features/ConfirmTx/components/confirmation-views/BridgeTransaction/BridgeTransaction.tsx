@@ -1,13 +1,13 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { YStack, Text, View } from 'tamagui'
 import { ListTable } from '../../ListTable'
-import { BridgeAndSwapTransactionInfo, DataDecoded } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { BridgeAndSwapTransactionInfo, DataDecoded } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectChainById } from '@/src/store/chains'
 import { TokenAmount } from '@/src/components/TokenAmount'
 import { formatUnits } from 'ethers'
-import { EthAddress } from '@/src/components/EthAddress'
+import { HashDisplay } from '@/src/components/HashDisplay'
 import { type ListTableItem } from '../../ListTable'
 import { ChainIndicator } from '@/src/components/ChainIndicator'
 import { ParametersButton } from '@/src/components/ParametersButton'
@@ -121,13 +121,9 @@ export function BridgeTransaction({ txId, txInfo, decodedData }: BridgeTransacti
     // Recipient
     items.push({
       label: 'Recipient',
-      render: () => (
-        <EthAddress
-          address={txInfo.recipient.value as `0x${string}`}
-          copy
-          copyProps={{ color: '$textSecondaryLight' }}
-        />
-      ),
+      direction: 'column',
+      alignItems: 'flex-start',
+      render: () => <HashDisplay value={txInfo.recipient} chainId={txInfo.toChain} showFullAddress />,
     })
 
     // Fees

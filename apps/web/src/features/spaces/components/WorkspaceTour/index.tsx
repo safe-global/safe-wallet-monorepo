@@ -12,10 +12,14 @@ const WorkspaceTour = () => {
   const isShown = useOverlay({ kind: 'guide', isDue: canShowTour && isOpen, onShown: markSeen })
 
   useEffect(() => {
-    if (!canShowTour) close()
+    if (!canShowTour) {
+      close()
+    }
   }, [canShowTour, close])
 
-  if (!isShown) return null
+  if (!isShown) {
+    return null
+  }
 
   return <ActiveWorkspaceTour onClose={close} />
 }

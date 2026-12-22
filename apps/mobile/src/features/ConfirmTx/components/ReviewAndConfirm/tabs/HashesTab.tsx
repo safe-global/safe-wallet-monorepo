@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { Tabs } from 'react-native-collapsible-tab-view'
 import { View, Text } from 'tamagui'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

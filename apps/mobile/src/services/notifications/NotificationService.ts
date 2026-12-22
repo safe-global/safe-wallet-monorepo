@@ -1,18 +1,12 @@
-import notifee, {
-  Event as NotifeeEvent,
-  EventType,
-  EventDetail,
-  AndroidChannel,
-  AuthorizationStatus,
-  AndroidImportance,
-  AndroidVisibility,
-} from '@notifee/react-native'
+import type { Event as NotifeeEvent, EventDetail, AndroidChannel } from '@notifee/react-native'
+import notifee, { EventType, AuthorizationStatus, AndroidImportance, AndroidVisibility } from '@notifee/react-native'
 import { parseNotification } from './notificationParser'
 import type { RemoteMessage } from '@react-native-firebase/messaging'
 import { Linking, Platform, Alert as NativeAlert } from 'react-native'
 import { updatePromptAttempts, updateLastTimePromptAttempted } from '@/src/store/notificationsSlice'
 import { toggleAppNotifications, toggleDeviceNotifications } from '@/src/store/notificationsSlice'
-import { HandleNotificationCallback, LAUNCH_ACTIVITY, PressActionId } from '@/src/store/constants'
+import type { HandleNotificationCallback } from '@/src/store/constants'
+import { LAUNCH_ACTIVITY, PressActionId } from '@/src/store/constants'
 import {
   getMessaging,
   onMessage,

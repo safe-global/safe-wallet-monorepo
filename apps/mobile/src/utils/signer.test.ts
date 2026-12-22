@@ -1,6 +1,6 @@
 import { getSafeSigners } from './signer'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 describe('getSafeSigners', () => {
   const mockSafeInfo: SafeOverview = {

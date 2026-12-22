@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, Button, View } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { WidgetDisplayWrapper } from '../WidgetDisplayWrapper'

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useTransactionData } from '@/src/features/ConfirmTx/hooks/useTransactionData'
 import { useTxSignerState } from '@/src/features/ConfirmTx/hooks/useTxSignerState'
 

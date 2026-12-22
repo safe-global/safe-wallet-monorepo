@@ -50,9 +50,15 @@ const getUnavailableReason = (gate: {
   isOwner: boolean
   isNestedOwner: ReturnType<typeof useIsNestedSafeOwner>
 }): string | undefined => {
-  if (!gate.chain || !isTxSimulationEnabled(gate.chain)) return 'Not supported on this network'
-  if (!gate.hasSigner) return 'Connect a signer wallet'
-  if (!gate.isOwner && !gate.isNestedOwner) return 'Only signers can simulate'
+  if (!gate.chain || !isTxSimulationEnabled(gate.chain)) {
+    return 'Not supported on this network'
+  }
+  if (!gate.hasSigner) {
+    return 'Connect a signer wallet'
+  }
+  if (!gate.isOwner && !gate.isNestedOwner) {
+    return 'Only signers can simulate'
+  }
   return undefined
 }
 
@@ -63,11 +69,17 @@ const getRunState = (args: {
   onSimulate?: () => void
 }): DrawerSimulationState => {
   const { simulation, hasProFeatures, hasOwnTenderly, onSimulate } = args
-  if (!hasProFeatures && !hasOwnTenderly) return { kind: 'setup' }
+  if (!hasProFeatures && !hasOwnTenderly) {
+    return { kind: 'setup' }
+  }
 
   const status = getSimulationStatus(simulation)
-  if (status.isLoading) return { kind: 'running' }
-  if (status.isError) return { kind: 'error', ownTenderly: hasOwnTenderly }
+  if (status.isLoading) {
+    return { kind: 'running' }
+  }
+  if (status.isError) {
+    return { kind: 'error', ownTenderly: hasOwnTenderly }
+  }
   if (status.isFinished) {
     return {
       kind: 'done',
@@ -117,9 +129,15 @@ export const useDrawerSimulation = (details?: TransactionDetails): DrawerSimulat
   )
 
   const unavailableReason = getUnavailableReason({ chain, hasSigner: !!signer, isOwner, isNestedOwner })
-  if (unavailableReason) return { kind: 'unavailable', reason: unavailableReason }
-  if (safeTxError) return { kind: 'error', ownTenderly: hasOwnTenderly }
-  if (!details || !executionOwner || isProAccessLoading) return { kind: 'loading' }
+  if (unavailableReason) {
+    return { kind: 'unavailable', reason: unavailableReason }
+  }
+  if (safeTxError) {
+    return { kind: 'error', ownTenderly: hasOwnTenderly }
+  }
+  if (!details || !executionOwner || isProAccessLoading) {
+    return { kind: 'loading' }
+  }
 
   return getRunState({
     simulation,

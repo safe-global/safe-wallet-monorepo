@@ -1,7 +1,7 @@
 import type { UserEvent } from '@testing-library/user-event'
 import { screen } from '../test-utils'
 import { buildBatchFile, renderApp, uploadJson } from '../test/app'
-import { BatchFile } from '../typings/models'
+import type { BatchFile } from '../typings/models'
 
 jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)
 

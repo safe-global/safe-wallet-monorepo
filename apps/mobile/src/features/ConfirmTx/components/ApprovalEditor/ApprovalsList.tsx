@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, Theme, XStack, YStack } from 'tamagui'
 import { TokenType } from '@safe-global/store/gateway/types'
 import {

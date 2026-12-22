@@ -33,7 +33,9 @@ export class TrezorConnectPopup {
         await nextStep.waitFor()
         await this.answerVisibleQuestion()
       } catch (error) {
-        if (!this.popup.isClosed()) throw error
+        if (!this.popup.isClosed()) {
+          throw error
+        }
       }
     }
   }
@@ -44,7 +46,9 @@ export class TrezorConnectPopup {
     } else if (await this.exportedAccounts.isVisible()) {
       await this.close.click()
     } else {
-      if (!(await this.usedBeforeCheckbox.isChecked())) await this.usedBefore.click()
+      if (!(await this.usedBeforeCheckbox.isChecked())) {
+        await this.usedBefore.click()
+      }
       await this.continue.click()
       await this.usedBefore.waitFor({ state: 'hidden' })
     }

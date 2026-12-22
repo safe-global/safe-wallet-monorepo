@@ -1,4 +1,3 @@
-import React from 'react'
 import { useLocalSearchParams, router } from 'expo-router'
 import { Loader } from '@/src/components/Loader'
 import { Text, View } from 'tamagui'

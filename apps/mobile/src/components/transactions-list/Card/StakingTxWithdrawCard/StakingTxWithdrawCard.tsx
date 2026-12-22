@@ -1,8 +1,8 @@
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { TokenAmount } from '@/src/components/TokenAmount'
-import { NativeStakingWithdrawTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { NativeStakingWithdrawTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TokenIcon } from '@/src/components/TokenIcon'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 
 type StakingTxWithdrawCardProps = {
   info: NativeStakingWithdrawTransactionInfo
@@ -12,9 +12,9 @@ type StakingTxWithdrawCardProps = {
 export const StakingTxWithdrawCard = ({ info, onPress, ...rest }: StakingTxWithdrawCardProps) => {
   return (
     <SafeListItem
-      label={`Claim`}
+      label="Claim"
       icon="transaction-stake"
-      type={'Stake'}
+      type="Stake"
       onPress={onPress}
       {...rest}
       rightNode={

@@ -1,9 +1,9 @@
 import { SigningMethod } from '@safe-global/types-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { createConnectedWallet } from '@/src/services/web3'
 import { proposeTx } from '@/src/services/tx/tx-sender'
-import { SafeInfo } from '@/src/types/address'
+import type { SafeInfo } from '@/src/types/address'
 import { assertSafeTxHashMatchesReview } from '@/src/services/tx/signingBinding'
 
 export type signTxParams = {

@@ -15,8 +15,12 @@ const useTotalIn = (currency: string): { preview?: string; isPreviewFailed: bool
   const safeItems = useMemo(() => flattenSafeItems(allSafes), [allSafes])
   // The lower-case code the dashboard uses, so the preview reads its cached balances
   const { total, isLoading, isError } = useWorkspaceTotal(safeItems, currency.toLowerCase())
-  if (isSafesError || isError) return { isPreviewFailed: true }
-  if (isSafesLoading || isLoading) return { isPreviewFailed: false }
+  if (isSafesError || isError) {
+    return { isPreviewFailed: true }
+  }
+  if (isSafesLoading || isLoading) {
+    return { isPreviewFailed: false }
+  }
   return { preview: formatCurrencyExact(total, currency), isPreviewFailed: false }
 }
 

@@ -172,7 +172,7 @@ describe('Batching action', () => {
     expect(selectNoteNotBatchedWarnings()).toEqual([
       expect.objectContaining({
         variant: 'warning',
-        message: 'The Workspace note was not added to the batch. Write it when you confirm the batch.',
+        message: 'The transaction note was not added to the batch. Write it when you confirm the batch.',
       }),
     ])
   })

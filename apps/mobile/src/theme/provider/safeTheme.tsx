@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react'
+import type React from 'react'
+import { useEffect } from 'react'
 import { Appearance } from 'react-native'
 import { ThemeProvider } from 'expo-router/react-navigation'
 import { TamaguiProvider } from '@tamagui/core'

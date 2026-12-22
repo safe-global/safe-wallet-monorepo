@@ -1,10 +1,9 @@
-import React from 'react'
-import {
+import type {
   TransactionData,
   Transaction,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { useTransactionType } from '@/src/hooks/useTransactionType'
 import { HistoryTransactionBase } from './HistoryTransactionBase'
 

@@ -1,4 +1,4 @@
-import { Wallet } from 'ethers'
+import type { Wallet } from 'ethers'
 import { SiweMessage } from 'siwe'
 import DeviceInfo from 'react-native-device-info'
 

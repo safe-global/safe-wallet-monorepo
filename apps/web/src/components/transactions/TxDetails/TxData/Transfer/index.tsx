@@ -5,7 +5,6 @@ import NamedAddressInfo from '@/components/common/NamedAddressInfo'
 import { TransferTx } from '@/components/transactions/TxInfo'
 import { isTxQueued } from '@/utils/transaction-guards'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import React from 'react'
 
 import TransferActions from '@/components/transactions/TxDetails/TxData/Transfer/TransferActions'
 import MaliciousTxWarning from '@safe-global/views/components/transactions/MaliciousTxWarning'

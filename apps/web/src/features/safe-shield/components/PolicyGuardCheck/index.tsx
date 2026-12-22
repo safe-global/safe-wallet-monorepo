@@ -25,7 +25,9 @@ type PolicyGuardCheckProps = GuardPolicyCheck & {
 
 /** One Safe Shield check row; renders nothing until the policy guard has given a verdict on the current transaction. */
 const PolicyGuardCheck = ({ blocked, isAllowed, highlightedSeverity }: PolicyGuardCheckProps): ReactElement | null => {
-  if (!blocked && !isAllowed) return null
+  if (!blocked && !isAllowed) {
+    return null
+  }
 
   const severity = blocked ? Severity.CRITICAL : Severity.OK
   const isMuted = !blocked && !!highlightedSeverity && highlightedSeverity !== severity
