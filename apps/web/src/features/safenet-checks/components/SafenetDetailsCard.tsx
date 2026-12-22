@@ -51,8 +51,6 @@ const NEUTRAL_BORDER = 'var(--color-border-main)'
 
 /** Meta lines on white/grey — same token as Receipt grid labels in Transaction details. */
 const META_TEXT_CLASS = 'text-[var(--color-primary-light)]'
-/** Softer than body copy; still readable on paper (lighter than META_TEXT_CLASS in light mode). */
-const META_SOFT_TEXT_CLASS = 'text-muted-foreground'
 
 const BodyText = ({ children }: { children: ReactNode }): ReactElement => (
   <Typography color="strong" variant="paragraph-small">
@@ -112,7 +110,7 @@ const FailureReason = ({
   }
 
   return (
-    <Typography variant="paragraph-small" className={META_TEXT_CLASS} data-testid="safenet-failure-reason">
+    <Typography color="supporting" variant="paragraph-small" data-testid="safenet-failure-reason">
       {explainFailure(snapshot)}
     </Typography>
   )
@@ -168,7 +166,7 @@ const ResultBlock = ({
       <StatusCopy publicStatus={publicStatus} snapshot={snapshot} attestationHref={attestationHref} />
       <FailureReason publicStatus={publicStatus} snapshot={snapshot} />
       {isCheckInFlight(publicStatus) && isQueued && (
-        <Typography variant="paragraph-small" className={META_TEXT_CLASS}>
+        <Typography color="supporting" variant="paragraph-small">
           You can sign now and come back to execute once the check is done.
         </Typography>
       )}
@@ -189,7 +187,7 @@ const FlaggedRuleBlocks = ({ summary }: { summary: RejectionSummary }): ReactEle
           <div key={rule.id} className="flex flex-col gap-1">
             <BodyText>{rule.label}</BodyText>
             <BodyText>{rule.description}</BodyText>
-            <Typography variant="paragraph-small" className={META_SOFT_TEXT_CLASS}>
+            <Typography color="muted" variant="paragraph-small">
               Flagged by {rule.citedBy} {rule.citedBy === 1 ? 'sentinel' : 'sentinels'}
             </Typography>
           </div>
