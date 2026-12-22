@@ -12,6 +12,7 @@ import {
   mockActiveAllowlist,
   mockActivatingAllowlist,
   mockAllowlistAwaitingGuardRemoval,
+  mockAllowlistCancel,
   mockAllowlistChangePending,
   mockAllowlistPolicy,
   mockAllowlistRemovalScheduled,
@@ -26,13 +27,20 @@ import {
   mockPendingAllowlistUpdate,
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
+  withChangeRoot,
 } from '../../../../public/utils/allowlistPolicies'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
-import type { AllowlistScheduledChange } from '@safe-global/views/features/spaces/components/Policies/types'
+import type {
+  AllowlistScheduledChange,
+  PendingAllowlistPolicy,
+  QueuedAllowlistPolicy,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 import { NOT_COVERED_LINE } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { asActivePolicy } from '../../../../public/utils/policies'
-import type { AllowlistDrawerPolicy } from '../resolveState'
-import AllowlistDrawer from '../AllowlistDrawer'
+import type { AllowlistCancelRow } from '../../utils/allowlistCancel'
+import type { AllowlistRow } from '../../utils/allowlistStatus'
+import type { ActiveAllowlistPolicy, AllowlistDrawerPolicy } from '../resolveState'
+import AllowlistDrawer, { type AllowlistDrawerProps } from '../AllowlistDrawer'
 
 jest.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
@@ -83,9 +91,9 @@ const setup = (policy: AllowlistDrawerPolicy, viewer: Viewer = MOCK_VIEWERS.sign
         />,
       )
 
-describe('AllowlistDrawer', () => {
-  beforeEach(() => mockGuardDelay.mockReturnValue(POLICY_GUARD_DELAY_SECONDS))
+beforeEach(() => mockGuardDelay.mockReturnValue(POLICY_GUARD_DELAY_SECONDS))
 
+describe('AllowlistDrawer', () => {
   it('should, when the allowlist is active, show one island per token with the recipients of that token', () => {
     setup(mockActiveAllowlist())
 
@@ -203,6 +211,23 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
     expect(screen.getByText('Upgrade to Business to edit or remove the recipient allowlist.')).toBeInTheDocument()
+  })
+
+  it('should, when the plan of the Workspace does not include policies, give the disabled Remove the look of the disabled Edit', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+        onEdit={jest.fn()}
+        onRemove={jest.fn()}
+        isLocked
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove' }).className).toBe(
+      screen.getByRole('button', { name: 'Edit' }).className,
+    )
   })
 
   it.each([
@@ -766,16 +791,8 @@ describe('AllowlistDrawer', () => {
       expect(screen.queryByText('Upgrade to Business to apply or cancel this change.')).not.toBeInTheDocument()
     })
 
-    it('reports an expired request in red with the edit and expired tags, and offers to discard it', async () => {
-      const onDiscard = jest.fn()
-      const { user } = renderWithUserEvent(
-        <AllowlistDrawer
-          {...SHARED}
-          policy={change('update', -200, -24)}
-          viewer={MOCK_VIEWERS.signer}
-          onDiscard={onDiscard}
-        />,
-      )
+    it('reports an expired request in red with the edit and expired tags, and offers only to discard it', () => {
+      render(<AllowlistDrawer {...SHARED} policy={change('update', -200, -24)} viewer={MOCK_VIEWERS.signer} />)
 
       expect(screen.getByRole('alert')).toHaveTextContent('Your changes expired')
       expect(
@@ -787,19 +804,87 @@ describe('AllowlistDrawer', () => {
       expect(within(request).getByText('Expired')).toBeInTheDocument()
       expect(screen.getByTestId('policy-change-edit')).toHaveTextContent('Edit')
       expect(screen.getByTestId('policy-status-edit-expired')).toHaveTextContent('Expired')
-      expect(screen.getByText('To make these changes, edit the allowlist again.')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /Apply|Review transaction/ })).not.toBeInTheDocument()
+      expect(screen.getByText('To change the rules, edit the allowlist again.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Discard' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Apply|Review|Reject|Cancel/ })).not.toBeInTheDocument()
+    })
+
+    it('should, when the apply of an expired request is still queued, let a signer reject it', async () => {
+      const onReject = jest.fn()
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={change('update', -200, -24)}
+          viewer={MOCK_VIEWERS.signer}
+          related={{ hasQueuedApply: true }}
+          onReject={onReject}
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Reject transaction' }))
+
+      expect(onReject).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('alert')).toHaveTextContent('Your changes expired')
+    })
+
+    it('should, when a first setup expired, say so and how to go on', () => {
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockExpiredRequestAllowlist('create')}
+          viewer={MOCK_VIEWERS.signer}
+          onDiscard={jest.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Your allowlist expired')
+      expect(screen.getByText('To use an allowlist, set it up again.')).toBeInTheDocument()
+    })
+
+    it('should, when a first setup expired, let the viewer discard it', async () => {
+      const onDiscard = jest.fn()
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockExpiredRequestAllowlist('create')}
+          viewer={MOCK_VIEWERS.signer}
+          onDiscard={onDiscard}
+        />,
+      )
 
       await user.click(screen.getByRole('button', { name: 'Discard' }))
 
       expect(onDiscard).toHaveBeenCalledTimes(1)
     })
 
-    it('disables Discard until a discard flow is passed in', () => {
-      render(<AllowlistDrawer {...SHARED} policy={mockExpiredRequestAllowlist()} viewer={MOCK_VIEWERS.signer} />)
+    it('should disable Discard on an expired first setup until a discard is passed in', () => {
+      render(
+        <AllowlistDrawer {...SHARED} policy={mockExpiredRequestAllowlist('create')} viewer={MOCK_VIEWERS.signer} />,
+      )
 
-      expect(screen.getByRole('alert')).toHaveTextContent('Your allowlist expired')
       expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
+    })
+
+    it('should, when the plan of the Workspace does not include policies and a first setup expired, disable Discard and ask for the upgrade', async () => {
+      const onDiscard = jest.fn()
+      const { user } = renderWithUserEvent(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={mockExpiredRequestAllowlist('create')}
+          viewer={MOCK_VIEWERS.signer}
+          onDiscard={onDiscard}
+          isLocked
+        />,
+      )
+
+      const discard = screen.getByRole('button', { name: 'Discard' })
+      expect(discard).toBeDisabled()
+      expect(screen.getByText('Upgrade to Business to discard this request.')).toBeInTheDocument()
+      expect(screen.queryByText('To use an allowlist, set it up again.')).not.toBeInTheDocument()
+
+      await user.click(discard)
+
+      expect(onDiscard).not.toHaveBeenCalled()
     })
 
     it('leaves the Requested row out when the request time is unknown', () => {
@@ -1307,18 +1392,17 @@ describe('AllowlistDrawer', () => {
       )
     })
 
-    it('should offer Discard and no cancel, when the requested change expired', () => {
+    it('should offer no cancel, when the requested change expired', () => {
       render(
         <AllowlistDrawer
           {...SHARED}
           policy={mockExpiredRequestAllowlist('update')}
           viewer={MOCK_VIEWERS.signer}
-          onDiscard={jest.fn()}
           onCancel={jest.fn()}
         />,
       )
 
-      expect(screen.getByRole('button', { name: 'Discard' })).toBeInTheDocument()
+      expect(screen.getByTestId('policy-status-edit-expired')).toHaveTextContent('Expired')
       expect(screen.queryByRole('button', { name: /^Cancel / })).not.toBeInTheDocument()
     })
 
@@ -1404,5 +1488,729 @@ describe('AllowlistDrawer', () => {
 
       expect(screen.queryByRole('button', { name: /^Cancel / })).not.toBeInTheDocument()
     })
+  })
+})
+
+const TRANSACTION_LINK = 'https://app.safe.global/transactions/tx?id=0x7c1d'
+
+const executedCancelOf = (change: AllowlistRow): AllowlistCancelRow => ({
+  ...mockAllowlistCancel(change),
+  status: 'activating',
+})
+
+const queuedApplyAt = (nonce: number, overrides: Partial<QueuedAllowlistPolicy> = {}) =>
+  withChangeRoot(
+    mockPendingAllowlist({ operation: 'update', step: 'apply', expiresAt: undefined, nonce, ...overrides }),
+  )
+
+type WithSharedDefaults<Props> = Omit<Props, keyof typeof SHARED> & Partial<typeof SHARED>
+type QueuedPanelProps = WithSharedDefaults<Extract<AllowlistDrawerProps, { policy: PendingAllowlistPolicy }>>
+type ChangePanelProps = WithSharedDefaults<Extract<AllowlistDrawerProps, { policy: ActiveAllowlistPolicy }>>
+
+const renderQueued = (props: QueuedPanelProps) => renderWithUserEvent(<AllowlistDrawer {...SHARED} {...props} />)
+
+const renderChange = (props: ChangePanelProps) => renderWithUserEvent(<AllowlistDrawer {...SHARED} {...props} />)
+
+describe('AllowlistDrawer on the row of a queued cancel', () => {
+  describe.each([
+    ['an edit', mockAllowlistChangePending(), 'edit', 'policy-change-cancel-edit', 'Cancel edit'],
+    ['a removal', mockAllowlistRemovalScheduled(), 'removal', 'policy-change-cancel-removal', 'Cancel removal'],
+  ])('when the cancel of %s has one of two signatures', (_, change, name, tagId, tag) => {
+    const renderCancel = (onReviewTransaction = jest.fn()) =>
+      renderQueued({
+        policy: mockAllowlistCancel(change, { confirmationsSubmitted: 1, confirmationsRequired: 2 }),
+        viewer: MOCK_VIEWERS.signer,
+        onReviewTransaction,
+      })
+
+    it('should name the change it stops', () => {
+      renderCancel()
+
+      expect(
+        screen.getByText(`The current rules still apply. The ${name} is cancelled once this transaction is executed.`),
+      ).toBeInTheDocument()
+      expect(screen.getByText(`Sign and execute the transaction to cancel the ${name}.`)).toBeInTheDocument()
+      expect(screen.getByTestId(tagId)).toHaveTextContent(tag)
+    })
+
+    it('should show that it waits for signatures', () => {
+      renderCancel()
+
+      expect(screen.getByTestId('policy-status-cancel-pending')).toHaveTextContent('Pending · 1/2')
+      expect(screen.getByText('Pending signatures')).toBeInTheDocument()
+    })
+
+    it('should let a signer review it', async () => {
+      const onReviewTransaction = jest.fn()
+      const { user } = renderCancel(onReviewTransaction)
+
+      await user.click(screen.getByRole('button', { name: 'Review transaction' }))
+
+      expect(onReviewTransaction).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('should offer no cancel of the cancel and no notice, when nothing else is known about its change', () => {
+    renderQueued({
+      policy: mockAllowlistCancel(mockAllowlistChangePending()),
+      viewer: MOCK_VIEWERS.signer,
+      onReviewTransaction: jest.fn(),
+      onCancel: jest.fn(),
+      onReject: jest.fn(),
+    })
+
+    expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('cancel-notice')).not.toBeInTheDocument()
+  })
+
+  it('should offer the transaction link to a signer who has already signed the cancel', () => {
+    renderQueued({
+      policy: mockAllowlistCancel(mockAllowlistChangePending()),
+      viewer: MOCK_VIEWERS.signerWhoSigned,
+      transactionLink: TRANSACTION_LINK,
+    })
+
+    expect(screen.getByRole('button', { name: 'Copy transaction link' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Review transaction' })).not.toBeInTheDocument()
+  })
+
+  it('should ask a viewer without a wallet to connect a signer', async () => {
+    const onConnectWallet = jest.fn()
+    const { user } = renderQueued({
+      policy: mockAllowlistCancel(mockAllowlistChangePending()),
+      viewer: MOCK_VIEWERS.disconnected,
+      onConnectWallet,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Connect wallet' }))
+
+    expect(onConnectWallet).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Connect a signer wallet of Treasury to sign.')).toBeInTheDocument()
+  })
+
+  it('should, when the cancel has every signature and is next in the queue, tell to execute it', () => {
+    renderQueued({
+      policy: mockAllowlistCancel(mockAllowlistChangePending(), {
+        confirmationsSubmitted: 2,
+        confirmationsRequired: 2,
+      }),
+      viewer: MOCK_VIEWERS.signer,
+      onReviewTransaction: jest.fn(),
+      isBehindLowerNonce: false,
+    })
+
+    expect(screen.getByText('Execute the transaction to cancel the edit.')).toBeInTheDocument()
+    expect(screen.getByTestId('policy-status-cancel-ready-to-execute')).toHaveTextContent('Ready to execute')
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+  })
+
+  it('should, when the fully signed cancel waits for a lower nonce, say so and disable Review transaction', () => {
+    renderQueued({
+      policy: mockAllowlistCancel(mockAllowlistChangePending(), {
+        confirmationsSubmitted: 2,
+        confirmationsRequired: 2,
+      }),
+      viewer: MOCK_VIEWERS.signer,
+      onReviewTransaction: jest.fn(),
+      isBehindLowerNonce: true,
+    })
+
+    expect(
+      screen.getByText('First execute the transactions with a lower nonce in the queue of Treasury.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Transactions with a lower nonce must be executed first.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+  })
+
+  it.each([
+    ['an edit', mockAllowlistChangePending(), 'The edit is cancelled. It can take a moment to show here.'],
+    ['a removal', mockAllowlistRemovalScheduled(), 'The removal is cancelled. It can take a moment to show here.'],
+  ])(
+    'should, once the cancel of %s is executed, say the change is cancelled and offer no action',
+    (_, change, line) => {
+      renderQueued({
+        policy: executedCancelOf(change),
+        viewer: MOCK_VIEWERS.signer,
+        transactionLink: TRANSACTION_LINK,
+        onReviewTransaction: jest.fn(),
+      })
+
+      expect(screen.getByText('The transaction was executed.')).toBeInTheDocument()
+      expect(screen.getByText(line)).toBeInTheDocument()
+      expect(screen.getByTestId('policy-status-processing')).toHaveTextContent('Processing')
+      expect(screen.queryByRole('button', { name: /Review transaction|Copy transaction link/ })).not.toBeInTheDocument()
+    },
+  )
+
+  it('should, once the cancel was replaced, report it in red with no action', () => {
+    renderQueued({
+      policy: { ...mockAllowlistCancel(mockAllowlistChangePending()), status: 'failed' },
+      viewer: MOCK_VIEWERS.signer,
+      failureReason: 'replaced',
+      onReviewTransaction: jest.fn(),
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Another transaction used this nonce, so this one can no longer be executed.',
+    )
+    expect(screen.queryByRole('button', { name: 'Review transaction' })).not.toBeInTheDocument()
+  })
+})
+
+describe('AllowlistDrawer on the row of a cancel that competes with the apply', () => {
+  it('should, when the apply is queued at the nonce of the cancel, say that only one of the two can be executed', () => {
+    const apply = queuedApplyAt(43)
+
+    renderQueued({
+      policy: mockAllowlistCancel(apply, { nonce: 43 }),
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancelledChange: apply },
+      onOpenPolicy: jest.fn(),
+      onReviewTransaction: jest.fn(),
+    })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
+      /^Only one of the apply and the cancel can be executed\.$/,
+    )
+    expect(screen.queryByTestId('cancel-notice-link')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+  })
+
+  it('should show no notice, when the apply is queued at another nonce and still waits for signatures', () => {
+    const apply = queuedApplyAt(43, { confirmationsSubmitted: 1, confirmationsRequired: 2 })
+
+    renderQueued({
+      policy: mockAllowlistCancel(apply, { nonce: 44 }),
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancelledChange: apply, isApplyBehindLowerNonce: false },
+    })
+
+    expect(screen.queryByTestId('cancel-notice')).not.toBeInTheDocument()
+  })
+
+  it('should, when the apply has every signature and no lower nonce before it while the cancel waits for signatures, say the apply can still be executed first', () => {
+    const apply = queuedApplyAt(43, { confirmationsSubmitted: 2, confirmationsRequired: 2 })
+
+    renderQueued({
+      policy: mockAllowlistCancel(apply, { nonce: 44, confirmationsSubmitted: 1, confirmationsRequired: 2 }),
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancelledChange: apply, isApplyBehindLowerNonce: false },
+    })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
+      /^The apply can still be executed before this cancel has all its signatures\.$/,
+    )
+  })
+
+  it('should, when that apply also shares the nonce of the cancel, say both', () => {
+    const apply = queuedApplyAt(43, { confirmationsSubmitted: 2, confirmationsRequired: 2 })
+
+    renderQueued({
+      policy: mockAllowlistCancel(apply, { nonce: 43, confirmationsSubmitted: 1, confirmationsRequired: 2 }),
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancelledChange: apply, isApplyBehindLowerNonce: false },
+    })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
+      'Only one of the apply and the cancel can be executed. The apply can still be executed before this cancel has all its signatures.',
+    )
+  })
+})
+
+describe('AllowlistDrawer on the row of a cancel whose change expired', () => {
+  const EXPIRED_EDIT = withChangeRoot(mockExpiredRequestAllowlist('update'))
+  const EXPIRED_NOTICE =
+    'The edit expired and can no longer be applied. Signers can clean up this cancel: delete it, reject it on chain or replace it.'
+
+  it('should say the change expired and let a signer reject the cancel beside its review', async () => {
+    const onReject = jest.fn()
+    const onReviewTransaction = jest.fn()
+    const { user } = renderQueued({
+      policy: mockAllowlistCancel(EXPIRED_EDIT),
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancelledChange: EXPIRED_EDIT },
+      onReject,
+      onReviewTransaction,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Reject transaction' }))
+    await user.click(screen.getByRole('button', { name: 'Review transaction' }))
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(EXPIRED_NOTICE)
+    expect(onReject).toHaveBeenCalledTimes(1)
+    expect(onReviewTransaction).toHaveBeenCalledTimes(1)
+  })
+
+  it('should name the removal, when the expired change is a removal', () => {
+    const removal = withChangeRoot(mockExpiredRequestAllowlist('remove'))
+
+    renderQueued({
+      policy: mockAllowlistCancel(removal),
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancelledChange: removal },
+    })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(/^The removal expired and can no longer be applied\./)
+  })
+
+  it('should still let the fully signed cancel be executed, beside the reject', () => {
+    renderQueued({
+      policy: mockAllowlistCancel(EXPIRED_EDIT, { confirmationsSubmitted: 2, confirmationsRequired: 2 }),
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancelledChange: EXPIRED_EDIT },
+      onReject: jest.fn(),
+      onReviewTransaction: jest.fn(),
+      isBehindLowerNonce: false,
+    })
+
+    expect(screen.getByText('Execute the transaction to cancel the edit.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
+  })
+
+  it('should let a proposer reject the cancel, beside the transaction link', () => {
+    renderQueued({
+      policy: mockAllowlistCancel(EXPIRED_EDIT),
+      viewer: MOCK_VIEWERS.proposer,
+      related: { cancelledChange: EXPIRED_EDIT },
+      transactionLink: TRANSACTION_LINK,
+      onReject: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Copy transaction link' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
+  })
+
+  it('should offer the reject alone to a signer who has signed, while the link of the cancel is not known yet', () => {
+    renderQueued({
+      policy: mockAllowlistCancel(EXPIRED_EDIT),
+      viewer: MOCK_VIEWERS.signerWhoSigned,
+      related: { cancelledChange: EXPIRED_EDIT },
+      onReject: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Copy transaction link' })).not.toBeInTheDocument()
+  })
+
+  it('should disable Reject transaction, when no reject flow is passed in', () => {
+    renderQueued({
+      policy: mockAllowlistCancel(EXPIRED_EDIT),
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancelledChange: EXPIRED_EDIT },
+      onReviewTransaction: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
+  })
+
+  it.each([
+    ['a wallet that is neither a signer nor a proposer', MOCK_VIEWERS.nonSigner],
+    ['a viewer without a wallet', MOCK_VIEWERS.disconnected],
+  ])('should say the change expired but offer no reject to %s', (_, viewer) => {
+    renderQueued({
+      policy: mockAllowlistCancel(EXPIRED_EDIT),
+      viewer,
+      related: { cancelledChange: EXPIRED_EDIT },
+      transactionLink: TRANSACTION_LINK,
+      onReject: jest.fn(),
+    })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(EXPIRED_NOTICE)
+    expect(screen.queryByRole('button', { name: 'Reject transaction' })).not.toBeInTheDocument()
+  })
+})
+
+describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
+  describe('when the change is ready to apply', () => {
+    const renderReadyToApply = (handlers: Pick<ChangePanelProps, 'onApply' | 'onOpenPolicy'> = {}) => {
+      const policy = withChangeRoot(mockReadyToApplyAllowlist('update'))
+
+      return renderChange({
+        policy,
+        viewer: MOCK_VIEWERS.signer,
+        related: { cancel: mockAllowlistCancel(policy) },
+        onApply: jest.fn(),
+        onOpenPolicy: jest.fn(),
+        onCancel: jest.fn(),
+        ...handlers,
+      })
+    }
+
+    it('should still let a signer apply it', async () => {
+      const onApply = jest.fn()
+      const { user } = renderReadyToApply({ onApply })
+
+      await user.click(screen.getByRole('button', { name: 'Review transaction' }))
+
+      expect(onApply).toHaveBeenCalledTimes(1)
+    })
+
+    it('should say that any signer or proposer can apply it and that a cancel is queued', () => {
+      renderReadyToApply()
+
+      expect(screen.getByText('Any signer or proposer can start this transaction.')).toBeInTheDocument()
+      expect(screen.getByTestId('cancel-notice')).toHaveTextContent('A cancel of this edit is queued. View cancel')
+    })
+
+    it('should open the row of the cancel, when View cancel is clicked', async () => {
+      const onOpenPolicy = jest.fn()
+      const { user } = renderReadyToApply({ onOpenPolicy })
+
+      await user.click(screen.getByTestId('cancel-notice-link'))
+
+      expect(onOpenPolicy).toHaveBeenCalledWith(expect.objectContaining({ step: 'cancel' }))
+    })
+
+    it('should offer no second cancel', () => {
+      renderReadyToApply()
+
+      expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
+    })
+  })
+
+  it('should, when no wallet is connected and the change is ready to apply, ask for one to apply it only', () => {
+    const policy = withChangeRoot(mockReadyToApplyAllowlist('update'))
+
+    renderChange({
+      policy,
+      viewer: MOCK_VIEWERS.disconnected,
+      related: { cancel: mockAllowlistCancel(policy) },
+      onOpenPolicy: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Connect wallet' })).toBeEnabled()
+    expect(screen.getByText('Connect a signer or proposer wallet to apply this change.')).toBeInTheDocument()
+    expect(screen.getByTestId('cancel-notice-link')).toHaveTextContent('View cancel')
+  })
+
+  it.each([
+    ['an edit', mockAllowlistChangePending(), 'A cancel of this edit is queued.'],
+    ['a removal', mockAllowlistRemovalScheduled(), 'A cancel of this removal is queued.'],
+  ])('should, while %s waits out the delay, say its cancel is queued and offer no second cancel', (_, change, line) => {
+    const policy = withChangeRoot(change)
+
+    renderChange({
+      policy,
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancel: mockAllowlistCancel(policy) },
+      onOpenPolicy: jest.fn(),
+      onCancel: jest.fn(),
+    })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(line)
+    expect(screen.getByRole('button', { name: /^Apply in / })).toBeDisabled()
+    expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
+  })
+
+  it('should show the notice without a link, when no panel of the cancel can be opened', () => {
+    const policy = withChangeRoot(mockAllowlistChangePending())
+
+    renderChange({ policy, viewer: MOCK_VIEWERS.signer, related: { cancel: mockAllowlistCancel(policy) } })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(/^A cancel of this edit is queued\.$/)
+    expect(screen.queryByTestId('cancel-notice-link')).not.toBeInTheDocument()
+  })
+
+  describe('when the apply is queued at another nonce than the cancel', () => {
+    const APPLY_NONCE = 43
+    const CANCEL_NONCE = 44
+    const renderQueuedApply = (handlers: Pick<QueuedPanelProps, 'onReviewTransaction' | 'onOpenPolicy'> = {}) => {
+      const apply = queuedApplyAt(APPLY_NONCE)
+
+      return renderQueued({
+        policy: apply,
+        viewer: MOCK_VIEWERS.signer,
+        related: { cancel: mockAllowlistCancel(apply, { nonce: CANCEL_NONCE }) },
+        onReviewTransaction: jest.fn(),
+        onOpenPolicy: jest.fn(),
+        onCancel: jest.fn(),
+        ...handlers,
+      })
+    }
+
+    it('should keep the review of the apply', async () => {
+      const onReviewTransaction = jest.fn()
+      const { user } = renderQueuedApply({ onReviewTransaction })
+
+      await user.click(screen.getByRole('button', { name: 'Review transaction' }))
+
+      expect(onReviewTransaction).toHaveBeenCalledTimes(1)
+    })
+
+    it('should say only that a cancel is queued', () => {
+      renderQueuedApply()
+
+      expect(screen.getByTestId('cancel-notice')).toHaveTextContent(/^A cancel of this edit is queued\. View cancel$/)
+    })
+
+    it('should open the row of the cancel, when View cancel is clicked', async () => {
+      const onOpenPolicy = jest.fn()
+      const { user } = renderQueuedApply({ onOpenPolicy })
+
+      await user.click(screen.getByRole('button', { name: 'View cancel' }))
+
+      expect(onOpenPolicy).toHaveBeenCalledWith(expect.objectContaining({ step: 'cancel' }))
+    })
+
+    it('should offer no second cancel', () => {
+      renderQueuedApply()
+
+      expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
+    })
+  })
+
+  it('should, when the apply is queued at the nonce of the cancel, add that only one of the two can be executed', () => {
+    const apply = queuedApplyAt(43)
+
+    renderQueued({
+      policy: apply,
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancel: mockAllowlistCancel(apply, { nonce: 43 }) },
+      onReviewTransaction: jest.fn(),
+      onOpenPolicy: jest.fn(),
+    })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
+      'A cancel of this edit is queued. Only one of the apply and the cancel can be executed. View cancel',
+    )
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+  })
+
+  it('should, when the cancel failed, offer the cancel of a ready change again and show no notice', () => {
+    const policy = withChangeRoot(mockReadyToApplyAllowlist('update'))
+
+    renderChange({
+      policy,
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancel: { ...mockAllowlistCancel(policy), status: 'failed' } },
+      onApply: jest.fn(),
+      onOpenPolicy: jest.fn(),
+      onCancel: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+    expect(screen.queryByTestId('cancel-notice')).not.toBeInTheDocument()
+  })
+})
+
+describe('AllowlistDrawer on the row of a change whose cancel is executed', () => {
+  it('should disable the apply of a ready change and say the cancel is executed', () => {
+    const policy = withChangeRoot(mockReadyToApplyAllowlist('update'))
+
+    renderChange({
+      policy,
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancel: executedCancelOf(policy) },
+      onApply: jest.fn(),
+      onOpenPolicy: jest.fn(),
+      onCancel: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
+      'The cancel of this edit is executed, so it can no longer be applied. It can take a moment to show here. View cancel',
+    )
+    expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Any signer or proposer can/)).not.toBeInTheDocument()
+  })
+
+  it('should disable the review of a queued apply and no longer tell to sign it', () => {
+    const apply = withChangeRoot(mockPendingAllowlist({ operation: 'remove', step: 'apply', expiresAt: undefined }))
+
+    renderQueued({
+      policy: apply,
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancel: executedCancelOf(apply) },
+      onReviewTransaction: jest.fn(),
+      onOpenPolicy: jest.fn(),
+      onCancel: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
+      'The cancel of this removal is executed, so it can no longer be applied. It can take a moment to show here.',
+    )
+    expect(screen.queryByText(/^Sign and execute the transaction/)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
+  })
+})
+
+describe('AllowlistDrawer on an expired change', () => {
+  const QUEUED_APPLY = { hasQueuedApply: true }
+
+  describe.each([
+    ['an edit', 'update', 'Your changes expired', 'To change the rules, edit the allowlist again.'],
+    ['a removal', 'remove', 'Your removal expired', 'To remove the allowlist, request the removal again.'],
+  ] as const)('when %s expired and nothing of it is left in the queue', (_, operation, title, helper) => {
+    const renderExpired = (onDiscard = jest.fn()) =>
+      renderChange({
+        policy: mockExpiredRequestAllowlist(operation),
+        viewer: MOCK_VIEWERS.signer,
+        related: { hasQueuedApply: false },
+        onReject: jest.fn(),
+        onCancel: jest.fn(),
+        onDiscard,
+      })
+
+    it('should show it as expired and say how to go on', () => {
+      renderExpired()
+
+      expect(screen.getByRole('alert')).toHaveTextContent(title)
+      expect(screen.getByTestId('allowlist-status-tags')).toHaveTextContent('Expired')
+      expect(screen.getByText(helper)).toBeInTheDocument()
+    })
+
+    it('should offer no other action than the discard', () => {
+      renderExpired()
+
+      expect(screen.queryByRole('button', { name: /Reject|Cancel|Apply|Review|Connect/ })).not.toBeInTheDocument()
+    })
+
+    it('should let the viewer discard it', async () => {
+      const onDiscard = jest.fn()
+      const { user } = renderExpired(onDiscard)
+
+      await user.click(screen.getByRole('button', { name: 'Discard' }))
+
+      expect(onDiscard).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('should, when its apply is still queued, ask a signer to reject it to clean up the queue', async () => {
+    const onReject = jest.fn()
+    const { user } = renderChange({
+      policy: mockExpiredRequestAllowlist('update'),
+      viewer: MOCK_VIEWERS.signer,
+      related: QUEUED_APPLY,
+      onReject,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Reject transaction' }))
+
+    expect(onReject).toHaveBeenCalledTimes(1)
+    expect(
+      screen.getByText(
+        'The apply transaction is still in the queue and can no longer be executed. Reject it to clean up the queue.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Discard' })).not.toBeInTheDocument()
+  })
+
+  it('should let a proposer reject the queued apply', () => {
+    renderChange({
+      policy: mockExpiredRequestAllowlist('update'),
+      viewer: MOCK_VIEWERS.proposer,
+      related: QUEUED_APPLY,
+      onReject: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
+  })
+
+  it('should, when the plan of the Workspace does not include policies, still let a signer reject the queued apply', () => {
+    renderChange({
+      policy: mockExpiredRequestAllowlist('update'),
+      viewer: MOCK_VIEWERS.signer,
+      related: QUEUED_APPLY,
+      onReject: jest.fn(),
+      isLocked: true,
+    })
+
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
+  })
+
+  it('should, when the plan of the Workspace does not include policies and an apply is queued, still let a signer review it', () => {
+    renderQueued({
+      policy: queuedApplyAt(7),
+      viewer: MOCK_VIEWERS.signer,
+      onReviewTransaction: jest.fn(),
+      isBehindLowerNonce: false,
+      isLocked: true,
+    })
+
+    expect(screen.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+  })
+
+  it('should, when no wallet is connected, ask for one to reject the queued apply', async () => {
+    const onConnectWallet = jest.fn()
+    const { user } = renderChange({
+      policy: mockExpiredRequestAllowlist('update'),
+      viewer: MOCK_VIEWERS.disconnected,
+      related: QUEUED_APPLY,
+      onReject: jest.fn(),
+      onConnectWallet,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Connect wallet' }))
+
+    expect(onConnectWallet).toHaveBeenCalledTimes(1)
+    expect(
+      screen.getByText(
+        'The apply transaction is still in the queue. Connect a signer or proposer wallet to reject it.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reject transaction' })).not.toBeInTheDocument()
+  })
+
+  it('should disable Reject transaction and say who can, when the wallet is neither a signer nor a proposer', () => {
+    renderChange({
+      policy: mockExpiredRequestAllowlist('update'),
+      viewer: MOCK_VIEWERS.nonSigner,
+      related: QUEUED_APPLY,
+      onReject: jest.fn(),
+    })
+
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
+    expect(
+      screen.getByText(
+        'The apply transaction is still in the queue. Only signers and proposers of this Safe account can reject it.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('should disable Reject transaction, when no reject flow is passed in', () => {
+    renderChange({ policy: mockExpiredRequestAllowlist('update'), viewer: MOCK_VIEWERS.signer, related: QUEUED_APPLY })
+
+    expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
+  })
+
+  it('should link to the queued cancel of the expired change, and disable Discard until the cancel is cleaned up', () => {
+    const policy = withChangeRoot(mockExpiredRequestAllowlist('update'))
+
+    renderChange({
+      policy,
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancel: mockAllowlistCancel(policy) },
+      onOpenPolicy: jest.fn(),
+      onDiscard: jest.fn(),
+    })
+
+    expect(screen.getByTestId('cancel-notice')).toHaveTextContent('A cancel of this edit is queued. View cancel')
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
+    expect(
+      screen.getByText('A cancel of this change is still in the queue. Clean it up before you discard the change.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Reject|Apply|Review/ })).not.toBeInTheDocument()
+  })
+
+  it('should, when the plan of the Workspace does not include policies and a cancel of the expired change is queued, keep saying to clean up the cancel', () => {
+    const policy = withChangeRoot(mockExpiredRequestAllowlist('update'))
+
+    renderChange({
+      policy,
+      viewer: MOCK_VIEWERS.signer,
+      related: { cancel: mockAllowlistCancel(policy) },
+      onOpenPolicy: jest.fn(),
+      onDiscard: jest.fn(),
+      isLocked: true,
+    })
+
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
+    expect(
+      screen.getByText('A cancel of this change is still in the queue. Clean it up before you discard the change.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Upgrade to Business to discard this request.')).not.toBeInTheDocument()
   })
 })

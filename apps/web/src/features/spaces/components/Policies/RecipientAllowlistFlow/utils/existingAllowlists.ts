@@ -10,10 +10,9 @@ import type {
 } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import { flattenSafeAccounts, groupSafeAccounts } from '../../SafeAccountSelector/utils'
+import { hasChangeInProgress, type AllowlistRow } from '../../utils/allowlistStatus'
 
-type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
-
-/** The state in which the allowlist's panel offers Edit, as long as no row of a change stands beside it. */
+/** The state in which the allowlist's panel offers Edit, as long as no change is under way beside it. */
 const isEditable = (policy: AllowlistRow): policy is ActiveAllowlistPolicy =>
   policy.status === 'active' &&
   policy.enabled &&
@@ -47,9 +46,11 @@ export const hasAllowlist = (policies: readonly Policy[], safe: PolicySafe): boo
 export const findEditableAllowlist = (
   policies: readonly Policy[],
   safe: PolicySafe,
+  nowMs: number,
 ): ActiveAllowlistPolicy | undefined => {
-  const [allowlist, ...changes] = allowlistsOf(policies, safe)
-  return allowlist && changes.length === 0 && isEditable(allowlist) ? allowlist : undefined
+  const rows = allowlistsOf(policies, safe)
+  const allowlist = rows.find(isEditable)
+  return allowlist && !hasChangeInProgress(rows, allowlist, nowMs) ? allowlist : undefined
 }
 
 type GuardAllowlistPolicy = ActiveAllowlistPolicy & { enforcement: { via: 'guard'; guardAddress: string } }
@@ -75,9 +76,10 @@ export const findPartlyEnabledAllowlist = (
 export const getExistingAllowlistReason = (
   policies: readonly Policy[],
   safe: PolicySafe,
+  nowMs: number,
 ): SafeAccountIneligibility | undefined => {
   const rows = allowlistsOf(policies, safe)
-  if (rows.length === 0 || findEditableAllowlist(policies, safe)) {
+  if (rows.length === 0 || findEditableAllowlist(policies, safe, nowMs)) {
     return undefined
   }
   if (rows.some(isWaitingSetup)) {
@@ -93,13 +95,14 @@ export const getExistingAllowlistReason = (
 export const markExistingAllowlists = (
   entries: readonly SafeAccountEntry[],
   policies: readonly Policy[],
+  nowMs: number,
 ): SafeAccountEntry[] =>
   groupSafeAccounts(
     flattenSafeAccounts([...entries]).map((option) => {
       if (option.ineligibleReason) {
         return option
       }
-      const reason = getExistingAllowlistReason(policies, { chainId: option.chainId, address: option.address })
+      const reason = getExistingAllowlistReason(policies, { chainId: option.chainId, address: option.address }, nowMs)
       return reason ? { ...option, ineligibleReason: reason } : option
     }),
   )

@@ -7,8 +7,11 @@ import {
 } from '../../../../public/utils/policies'
 import {
   mockActiveAllowlist,
+  mockAllowlistCancel,
+  mockAllowlistChangePending,
   mockFullySignedPendingAllowlist,
   mockPendingAllowlist,
+  withChangeRoot,
 } from '../../../../public/utils/allowlistPolicies'
 import type { PendingSpendingLimitPolicy, Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxEvent, txDispatch } from '@/services/tx/txEvents'
@@ -453,5 +456,61 @@ describe('useActivatingPolicies', () => {
       expect(mockGetTransaction).not.toHaveBeenCalled()
       expect(refetch).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('useActivatingPolicies with the queued cancel of an allowlist change', () => {
+  type CancelProps = { pending: QueuedPolicy[]; listed: Policy[] }
+
+  const setupCancel = () => {
+    const live = mockActiveAllowlist()
+    const change = withChangeRoot(mockAllowlistChangePending())
+    const cancel = mockAllowlistCancel(change)
+    const initialProps: CancelProps = { pending: [cancel], listed: [live, change, cancel] }
+    const hook = renderHook(
+      ({ pending, listed }: CancelProps) =>
+        useActivatingPolicies(pending, listed, { refetch: jest.fn(), resetKey: 'space-1', enabled: true }),
+      { initialProps },
+    )
+    return { ...hook, live, change, cancel }
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.useFakeTimers({ advanceTimers: false })
+    mockGetTransaction.mockResolvedValue({ data: { txStatus: 'SUCCESS' } })
+  })
+
+  it('should, when the cancel executed and the row of the change still shows its root, hold the cancel as activating', async () => {
+    const { result, rerender, live, change, cancel } = setupCancel()
+
+    rerender({ pending: [], listed: [live, change] })
+
+    await waitFor(() => expect(result.current.activating).toEqual([{ ...cancel, status: 'activating' }]))
+  })
+
+  it('should, once the row of the cancelled change is gone, release the held cancel and list it as served', async () => {
+    const { result, rerender, live, change, cancel } = setupCancel()
+    rerender({ pending: [], listed: [live, change] })
+    await waitFor(() => expect(result.current.activating).toHaveLength(1))
+
+    rerender({ pending: [], listed: [live] })
+
+    expect(result.current.activating).toEqual([])
+    expect(result.current.served).toEqual(new Set([toQueuedRowKey(cancel)]))
+  })
+
+  it.each([
+    ['it was deleted', { error: { status: 404 } }],
+    ['another transaction replaced it', { data: { txStatus: 'CANCELLED' } }],
+  ])('should, when the cancel left the queue because %s, not hold it', async (_, lookup) => {
+    mockGetTransaction.mockResolvedValue(lookup)
+    const { result, rerender, live, change } = setupCancel()
+
+    rerender({ pending: [], listed: [live, change] })
+    await act(async () => {})
+
+    expect(mockGetTransaction).toHaveBeenCalledTimes(1)
+    expect(result.current.activating).toEqual([])
   })
 })

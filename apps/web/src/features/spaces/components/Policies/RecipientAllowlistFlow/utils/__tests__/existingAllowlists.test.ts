@@ -2,9 +2,11 @@ import type { Policy, PolicySafe } from '@safe-global/views/features/spaces/comp
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import {
+  asAllowlistChangeRow,
   mockActivatingAllowlist,
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
+  mockAllowlistCancel,
   mockAllowlistChangePending,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
@@ -13,6 +15,7 @@ import {
   mockPendingAllowlistUpdate,
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
+  withChangeRoot,
 } from '../../../../../public/utils/allowlistPolicies'
 import { mockActiveSpendingLimit } from '../../../../../public/utils/policies'
 import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -25,6 +28,7 @@ import {
 } from '../existingAllowlists'
 
 const CHAIN_ID = '11155111'
+const DAY_MS = 86_400_000
 const SAFE: PolicySafe = { chainId: CHAIN_ID, address: fakerChecksummedAddress() }
 
 const onSafe = <T extends Policy>(policy: T, safe: PolicySafe = SAFE): T => ({ ...policy, safe })
@@ -36,6 +40,12 @@ const option = (address: string, extra: Partial<SafeAccountOption> = {}): SafeAc
   eligibility: 'signer',
   ...extra,
 })
+
+const liveWithExpiredChange = (operation: 'update' | 'remove') => {
+  const live = onSafe(mockActiveAllowlist())
+
+  return { live, expired: withChangeRoot(asAllowlistChangeRow(live, mockExpiredRequestAllowlist(operation))) }
+}
 
 describe('existingAllowlists', () => {
   describe('hasAllowlist', () => {
@@ -66,20 +76,20 @@ describe('existingAllowlists', () => {
     it('should, when the Safe has a live allowlist, return it', () => {
       const live = onSafe(mockActiveAllowlist())
 
-      expect(findEditableAllowlist([onSafe(mockActiveSpendingLimit()), live], SAFE)).toBe(live)
+      expect(findEditableAllowlist([onSafe(mockActiveSpendingLimit()), live], SAFE, Date.now())).toBe(live)
     })
 
     it('should, when the address case differs, still find the allowlist', () => {
       const live = onSafe(mockActiveAllowlist())
 
-      expect(findEditableAllowlist([live], { ...SAFE, address: SAFE.address.toLowerCase() })).toBe(live)
+      expect(findEditableAllowlist([live], { ...SAFE, address: SAFE.address.toLowerCase() }, Date.now())).toBe(live)
     })
 
     it.each([
       ['another chain', { chainId: '1', address: SAFE.address }],
       ['another Safe', { chainId: CHAIN_ID, address: fakerChecksummedAddress() }],
     ])('should, when the allowlist is on %s, return nothing', (_, safe) => {
-      expect(findEditableAllowlist([onSafe(mockActiveAllowlist(), safe)], SAFE)).toBeUndefined()
+      expect(findEditableAllowlist([onSafe(mockActiveAllowlist(), safe)], SAFE, Date.now())).toBeUndefined()
     })
 
     it.each([
@@ -87,7 +97,7 @@ describe('existingAllowlists', () => {
       ['the removal waits for the guard to come off', mockAllowlistAwaitingGuardRemoval],
       ['it is not enforced', mockUnenforcedAllowlist],
     ])('should, when %s, return nothing', (_, build) => {
-      expect(findEditableAllowlist([onSafe(build())], SAFE)).toBeUndefined()
+      expect(findEditableAllowlist([onSafe(build())], SAFE, Date.now())).toBeUndefined()
     })
 
     it.each([
@@ -97,9 +107,35 @@ describe('existingAllowlists', () => {
     ])(
       'should, when the row of the rules in force has the row of a change beside it, as %s, return nothing',
       (_, build) => {
-        expect(findEditableAllowlist([onSafe(mockActiveAllowlist()), onSafe(build())], SAFE)).toBeUndefined()
+        expect(
+          findEditableAllowlist([onSafe(mockActiveAllowlist()), onSafe(build())], SAFE, Date.now()),
+        ).toBeUndefined()
       },
     )
+
+    it.each(['update', 'remove'] as const)(
+      'should, when the %s beside the rules in force has expired, still return the allowlist',
+      (operation) => {
+        const { live, expired } = liveWithExpiredChange(operation)
+
+        expect(findEditableAllowlist([live, expired], SAFE, Date.now())).toBe(live)
+      },
+    )
+
+    it('should, when the expired change has a cancel queued, still return the allowlist', () => {
+      const { live, expired } = liveWithExpiredChange('remove')
+
+      expect(findEditableAllowlist([live, expired, mockAllowlistCancel(expired)], SAFE, Date.now())).toBe(live)
+    })
+
+    it('should, when the change beside the rules in force expires only later, return nothing until then', () => {
+      const live = onSafe(mockActiveAllowlist())
+      const change = asAllowlistChangeRow(live, mockAllowlistChangePending())
+      const afterExpiry = Date.now() + 9 * DAY_MS
+
+      expect(findEditableAllowlist([live, change], SAFE, Date.now())).toBeUndefined()
+      expect(findEditableAllowlist([live, change], SAFE, afterExpiry)).toBe(live)
+    })
   })
 
   describe('findPartlyEnabledAllowlist', () => {
@@ -136,11 +172,11 @@ describe('existingAllowlists', () => {
 
   describe('getExistingAllowlistReason', () => {
     it('should, when the Safe has no allowlist, give no reason', () => {
-      expect(getExistingAllowlistReason([onSafe(mockActiveSpendingLimit())], SAFE)).toBeUndefined()
+      expect(getExistingAllowlistReason([onSafe(mockActiveSpendingLimit())], SAFE, Date.now())).toBeUndefined()
     })
 
     it('should, when the Safe has a live allowlist the setup can edit, give no reason', () => {
-      expect(getExistingAllowlistReason([onSafe(mockActiveAllowlist())], SAFE)).toBeUndefined()
+      expect(getExistingAllowlistReason([onSafe(mockActiveAllowlist())], SAFE, Date.now())).toBeUndefined()
     })
 
     it.each([
@@ -149,7 +185,7 @@ describe('existingAllowlists', () => {
       ['its first setup waits out the guard delay', mockActivatingAllowlist],
       ['the apply window of its first setup closed', () => mockExpiredRequestAllowlist('create')],
     ])('should, when %s, say an allowlist is waiting to be set up', (_, build) => {
-      expect(getExistingAllowlistReason([onSafe(build())], SAFE)).toBe('allowlist-setup-pending')
+      expect(getExistingAllowlistReason([onSafe(build())], SAFE, Date.now())).toBe('allowlist-setup-pending')
     })
 
     it.each([
@@ -157,29 +193,39 @@ describe('existingAllowlists', () => {
       ['an edit waits out the guard delay', mockAllowlistChangePending],
       ['the removal waits for the guard to come off', mockAllowlistAwaitingGuardRemoval],
     ])('should, when %s, say its allowlist has a change in progress', (_, build) => {
-      expect(getExistingAllowlistReason([onSafe(build())], SAFE)).toBe('allowlist-change-pending')
+      expect(getExistingAllowlistReason([onSafe(build())], SAFE, Date.now())).toBe('allowlist-change-pending')
     })
 
     it('should, when the live allowlist has the row of an edit beside it, say its allowlist has a change in progress', () => {
       expect(
-        getExistingAllowlistReason([onSafe(mockActiveAllowlist()), onSafe(mockPendingAllowlistUpdate())], SAFE),
+        getExistingAllowlistReason(
+          [onSafe(mockActiveAllowlist()), onSafe(mockPendingAllowlistUpdate())],
+          SAFE,
+          Date.now(),
+        ),
       ).toBe('allowlist-change-pending')
+    })
+
+    it('should, when the edit beside the live allowlist has expired, give no reason', () => {
+      const { live, expired } = liveWithExpiredChange('update')
+
+      expect(getExistingAllowlistReason([live, expired], SAFE, Date.now())).toBeUndefined()
     })
 
     it('should, when its first setup failed, give no reason', () => {
       expect(
-        getExistingAllowlistReason([onSafe({ ...mockFailedAllowlist(), operation: 'create' })], SAFE),
+        getExistingAllowlistReason([onSafe({ ...mockFailedAllowlist(), operation: 'create' })], SAFE, Date.now()),
       ).toBeUndefined()
     })
 
     it('should, when its allowlist is not enforced, leave the Safe to the setup', () => {
-      expect(getExistingAllowlistReason([onSafe(mockUnenforcedAllowlist())], SAFE)).toBeUndefined()
+      expect(getExistingAllowlistReason([onSafe(mockUnenforcedAllowlist())], SAFE, Date.now())).toBeUndefined()
     })
 
     it('should, when only another Safe has an allowlist waiting, give no reason', () => {
       const other = { chainId: CHAIN_ID, address: fakerChecksummedAddress() }
 
-      expect(getExistingAllowlistReason([onSafe(mockPendingAllowlist(), other)], SAFE)).toBeUndefined()
+      expect(getExistingAllowlistReason([onSafe(mockPendingAllowlist(), other)], SAFE, Date.now())).toBeUndefined()
     })
   })
 
@@ -188,7 +234,7 @@ describe('existingAllowlists', () => {
       const free = fakerChecksummedAddress()
       const entries = groupSafeAccounts([option(SAFE.address), option(free)])
 
-      const marked = flattenSafeAccounts(markExistingAllowlists(entries, [onSafe(mockPendingAllowlist())]))
+      const marked = flattenSafeAccounts(markExistingAllowlists(entries, [onSafe(mockPendingAllowlist())], Date.now()))
 
       expect(marked.map(({ address, ineligibleReason }) => [address, ineligibleReason])).toEqual([
         [SAFE.address, 'allowlist-setup-pending'],
@@ -196,10 +242,21 @@ describe('existingAllowlists', () => {
       ])
     })
 
+    it('should, when the edit of a Safe has expired, leave the Safe to the setup', () => {
+      const { live, expired } = liveWithExpiredChange('update')
+      const entries = groupSafeAccounts([option(SAFE.address)])
+
+      const [marked] = flattenSafeAccounts(markExistingAllowlists(entries, [live, expired], Date.now()))
+
+      expect(marked.ineligibleReason).toBeUndefined()
+    })
+
     it('should, when a Safe already has another reason, keep it', () => {
       const entries = groupSafeAccounts([option(SAFE.address, { ineligibleReason: 'unsupported-safe-version' })])
 
-      const [marked] = flattenSafeAccounts(markExistingAllowlists(entries, [onSafe(mockPendingAllowlist())]))
+      const [marked] = flattenSafeAccounts(
+        markExistingAllowlists(entries, [onSafe(mockPendingAllowlist())], Date.now()),
+      )
 
       expect(marked.ineligibleReason).toBe('unsupported-safe-version')
     })

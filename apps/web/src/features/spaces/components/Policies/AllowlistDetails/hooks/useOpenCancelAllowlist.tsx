@@ -1,5 +1,6 @@
 import { useContext } from 'react'
 import { TxModalContext } from '@/components/tx-flow'
+import type { SubmitCallback } from '@/components/tx-flow/TxFlow'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import CancelAllowlistFlow from '../../CancelAllowlistFlow'
 import type { AllowlistRow } from '../../utils/allowlistStatus'
@@ -9,7 +10,7 @@ import { getCancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
 export const useOpenCancelAllowlist = (
   policy: AllowlistRow,
   requestedConfigurations: PolicyConfiguration[] | undefined,
-  onClose: () => void,
+  onSubmit: SubmitCallback | undefined,
 ): (() => void) | undefined => {
   const { setTxFlow } = useContext(TxModalContext)
   const cancelRequest = getCancelAllowlistRequest(policy, requestedConfigurations)
@@ -19,7 +20,6 @@ export const useOpenCancelAllowlist = (
     return undefined
   }
 
-  // A signed or proposed cancel has no row of its own yet, so the panel closes rather than offer it again.
   return () =>
     setTxFlow(
       <CancelAllowlistFlow
@@ -27,7 +27,7 @@ export const useOpenCancelAllowlist = (
         safeAddress={safe.address}
         guardAddress={enforcement.guardAddress}
         {...cancelRequest}
-        onSubmit={onClose}
+        onSubmit={onSubmit}
       />,
     )
 }

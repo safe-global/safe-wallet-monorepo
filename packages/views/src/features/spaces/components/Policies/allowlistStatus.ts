@@ -25,17 +25,21 @@ export type AllowlistState =
   | 'guard-removal-pending'
   | 'guard-removal-ready-to-execute'
   | 'partly-enforced'
+  | 'cancel-pending'
+  | 'cancel-ready-to-execute'
   | 'unenforced'
   | 'failed'
 
 /** The change the allowlist is in: the first of the two tags of its status. */
-export type AllowlistChange = 'setup' | 'edit' | 'removal' | 'guard-removal'
+export type AllowlistChange = 'setup' | 'edit' | 'removal' | 'guard-removal' | 'cancel-edit' | 'cancel-removal'
 
 export const ALLOWLIST_CHANGE_LABEL: Record<AllowlistChange, string> = {
   setup: 'Setup',
   edit: 'Edit',
   removal: 'Removal',
   'guard-removal': 'Guard removal',
+  'cancel-edit': 'Cancel edit',
+  'cancel-removal': 'Cancel removal',
 }
 
 type AllowlistStatusCopy = {
@@ -76,6 +80,8 @@ export const ALLOWLIST_STATUS: Record<AllowlistState, AllowlistStatusCopy> = {
   'guard-removal-pending': PENDING,
   'guard-removal-ready-to-execute': READY_TO_EXECUTE,
   'partly-enforced': { label: 'Partly enforced', variant: 'warning' },
+  'cancel-pending': PENDING,
+  'cancel-ready-to-execute': READY_TO_EXECUTE,
   unenforced: { label: 'Not enforced', variant: 'secondary' },
   failed: { label: 'Failed', variant: 'destructive' },
 }
@@ -103,6 +109,13 @@ export const awaitingSignaturesTooltip = ({ signed, required }: AllowlistSignatu
   `Waiting for signatures: ${signed} of ${required}.`
 
 export const AWAITING_EXECUTION_TOOLTIP = 'All signatures are in. Waiting for execution.'
+
+export const cancelAwaitingSignaturesTooltip = ({ signed, required }: AllowlistSignatures): string =>
+  `Cancel waiting for signatures: ${signed} of ${required}.`
+
+export const CANCEL_AWAITING_EXECUTION_TOOLTIP = 'Cancel waiting for execution.'
+
+export const CANCEL_PROCESSING_TOOLTIP = 'The cancel is executed. It can take a moment to show here.'
 
 /** Takes unix SECONDS. */
 export const executeByTooltip = (expiresAt: number): string => `Execute it by ${formatUtcDayTime(expiresAt)}.`

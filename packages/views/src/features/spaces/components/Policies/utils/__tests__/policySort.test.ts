@@ -13,7 +13,9 @@ import {
   mockAllowlistAwaitingGuardRemoval,
   mockBlockedSpendingLimit,
   mockPartiallyBlockedSpendingLimit,
+  mockAllowlistCancel,
   mockAllowlistChangePending,
+  mockAllowlistRemovalScheduled,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
   mockPartlyEnabledAllowlist,
@@ -214,5 +216,47 @@ describe('sortPolicies with allowlist statuses', () => {
     )
 
     expect(sorted).toEqual([processing, activating, awaitingGuardRemoval, pending, activeSpendingLimit])
+  })
+
+  it('should, when sorting by status, put a queued cancel with the rows that need the user, whether it waits for signatures or for execution', () => {
+    const active = mockActiveAllowlist()
+    const expired = mockExpiredRequestAllowlist('update')
+    const inDelay = mockAllowlistChangePending()
+    const cancelPending = mockAllowlistCancel(inDelay)
+    const cancelReady = mockAllowlistCancel(mockAllowlistRemovalScheduled(), { confirmationsSubmitted: 2 })
+    const states: Record<string, AllowlistState> = {
+      [active.id]: 'active',
+      [expired.id]: 'edit-expired',
+      [inDelay.id]: 'edit-in-delay',
+      [cancelPending.id]: 'cancel-pending',
+      [cancelReady.id]: 'cancel-ready-to-execute',
+    }
+
+    const sorted = sortPolicies([active, expired, inDelay, cancelPending, cancelReady], 'status', {
+      ...context,
+      getAllowlistState: (policy) => states[policy.id],
+    })
+
+    expect(sorted).toEqual([cancelPending, cancelReady, inDelay, expired, active])
+  })
+
+  it('should, when sorting by status, put a processing cancel on top, before the rows that need the user', () => {
+    const readyToApply = mockReadyToApplyAllowlist('update')
+    const pending = mockPendingPolicy()
+    const processingCancel: PendingAllowlistPolicy = {
+      ...mockAllowlistCancel(mockAllowlistChangePending()),
+      status: 'activating',
+    }
+    const states: Record<string, AllowlistState> = {
+      [readyToApply.id]: 'edit-ready-to-apply',
+      [processingCancel.id]: 'processing',
+    }
+
+    const sorted = sortPolicies([readyToApply, pending, processingCancel], 'status', {
+      ...context,
+      getAllowlistState: (policy) => states[policy.id],
+    })
+
+    expect(sorted).toEqual([processingCancel, readyToApply, pending])
   })
 })

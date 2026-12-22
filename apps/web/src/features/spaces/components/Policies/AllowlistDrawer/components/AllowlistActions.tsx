@@ -10,13 +10,22 @@ import {
   CANCEL_LABEL,
   CANCEL_LOCKED_HELPER,
   DISCARD_LABEL,
+  DISCARD_LOCKED_HELPER,
   MANAGE_LOCKED_HELPER,
-  NONCE_CHECK_NOTE,
+  QUEUE_CHECK_NOTE,
+  REJECT_TRANSACTION_LABEL,
   REMOVE_GUARD_LABEL,
   REMOVE_GUARD_LOCKED_HELPER,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
-import type { AllowlistDrawerState, CancelAction, ReadyToApplyDrawerState } from '../resolveState'
+import type {
+  AllowlistDrawerState,
+  AllowlistPendingDrawerState,
+  CancelAction,
+  ExpiredRequestDrawerState,
+  ReadyToApplyDrawerState,
+} from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
+import type { PolicyDrawerActionsProps } from '../../components/PolicyDrawerActions/PolicyDrawerActions'
 import CopyTransactionLink from '../../SpendingLimitDrawer/components/CopyTransactionLink/CopyTransactionLink'
 
 export type AllowlistActionsProps = {
@@ -32,6 +41,8 @@ export type AllowlistActionsProps = {
   onApply?: () => void
   /** Drops an expired request; without it the button stays disabled. */
   onDiscard?: () => void
+  /** Opens the reject flow of the single Safe for the transaction to clean up; without it the button stays disabled. */
+  onReject?: () => void
   /** Opens the cancel flow of a requested change; without it the cancel is not offered. */
   onCancel?: () => void
   /** The disabled apply button's label while the delay runs, e.g. `Apply in 23 hours 59 minutes`. */
@@ -39,7 +50,7 @@ export type AllowlistActionsProps = {
   transactionLink?: string
   /** Opens the queued transaction's review; absent until the transaction has loaded. */
   onReviewTransaction?: () => void
-  /** The Workspace's plan does not include policies: no button starts a transaction, and a line asks for the upgrade. */
+  /** The Workspace's plan does not include policies: only Reject, which removes a queued transaction, starts one, and a line asks for the upgrade. */
   isLocked?: boolean
 }
 
@@ -62,23 +73,33 @@ const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: 
 
 type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'>
 
-const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElement => (
-  <DrawerFooter>
-    <div className="flex flex-col gap-2">
-      {isLocked && (
-        <Typography variant="paragraph-mini" color="muted" align="center">
-          {MANAGE_LOCKED_HELPER}
-        </Typography>
-      )}
-      <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
-        {EDIT_LABEL}
-      </Button>
-      <Button variant="secondary" className="w-full" onClick={onRemove} disabled={isLocked || !onRemove}>
-        Remove
-      </Button>
-    </div>
-  </DrawerFooter>
-)
+const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElement => {
+  const isRemoveDisabled = isLocked || !onRemove
+
+  return (
+    <DrawerFooter>
+      <div className="flex flex-col gap-2">
+        {isLocked && (
+          <Typography variant="paragraph-mini" color="muted" align="center">
+            {MANAGE_LOCKED_HELPER}
+          </Typography>
+        )}
+        <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
+          {EDIT_LABEL}
+        </Button>
+        {/* A disabled secondary button still reacts to hover: the default variant gives it the disabled look of Edit. */}
+        <Button
+          variant={isRemoveDisabled ? 'default' : 'secondary'}
+          className="w-full"
+          onClick={onRemove}
+          disabled={isRemoveDisabled}
+        >
+          Remove
+        </Button>
+      </div>
+    </DrawerFooter>
+  )
+}
 
 type ApplyProps = Pick<AllowlistActionsProps, 'onApply' | 'onCancel' | 'isLocked'> & { state: ReadyToApplyDrawerState }
 
@@ -107,6 +128,23 @@ const ApplyActions = ({ state, onApply, onCancel, isLocked }: ApplyProps): React
   </PolicyDrawerActions>
 )
 
+type HandlerActionProps = Pick<PolicyDrawerActionsProps, 'onClick' | 'hint' | 'disabled'> & { label: string }
+
+const HandlerAction = ({ label, onClick, hint, disabled }: HandlerActionProps): ReactElement => (
+  <PolicyDrawerActions actionLabel={label} onClick={onClick} hint={hint} disabled={disabled || !onClick} />
+)
+
+type DiscardProps = Pick<AllowlistActionsProps, 'onDiscard' | 'isLocked'> & { state: ExpiredRequestDrawerState }
+
+const DiscardAction = ({ state, onDiscard, isLocked }: DiscardProps): ReactElement => (
+  <HandlerAction
+    label={DISCARD_LABEL}
+    onClick={onDiscard}
+    hint={isLocked && !state.disabled ? DISCARD_LOCKED_HELPER : state.helper}
+    disabled={state.disabled || isLocked}
+  />
+)
+
 const AllowlistActions = ({
   state,
   onConnectWallet,
@@ -115,6 +153,7 @@ const AllowlistActions = ({
   onRemoveGuard,
   onApply,
   onDiscard,
+  onReject,
   onCancel,
   applyLaterLabel,
   transactionLink,
@@ -135,6 +174,14 @@ const AllowlistActions = ({
       />
     )
   }
+
+  // A queued transaction offers at most one of the two: the cancel of its change, or its own clean-up.
+  const renderSecondAction = (pending: AllowlistPendingDrawerState): ReactElement | undefined =>
+    pending.reject ? (
+      <CancelChangeAction label={REJECT_TRANSACTION_LABEL} onClick={onReject} disabled={!onReject} />
+    ) : (
+      renderCancel(pending.cancel)
+    )
 
   switch (state.action) {
     case 'connect':
@@ -169,12 +216,15 @@ const AllowlistActions = ({
       )
 
     case 'discard':
+      return <DiscardAction state={state} onDiscard={onDiscard} isLocked={isLocked} />
+
+    case 'reject':
       return (
-        <PolicyDrawerActions
-          actionLabel={DISCARD_LABEL}
-          onClick={onDiscard}
+        <HandlerAction
+          label={REJECT_TRANSACTION_LABEL}
+          onClick={onReject}
           hint={state.helper}
-          disabled={!onDiscard}
+          disabled={state.disabled}
         />
       )
 
@@ -194,20 +244,20 @@ const AllowlistActions = ({
           actionLabel="Review transaction"
           onClick={onReviewTransaction}
           hint={state.helper}
-          note={state.nonceUnknown && NONCE_CHECK_NOTE[state.nonceUnknown]}
-          disabled={state.waitsForLowerNonce || !!state.nonceUnknown || !onReviewTransaction}
+          note={state.nonceUnknown && QUEUE_CHECK_NOTE[state.nonceUnknown]}
+          disabled={state.disabled || state.waitsForLowerNonce || !!state.nonceUnknown || !onReviewTransaction}
         >
-          {renderCancel(state.cancel)}
+          {renderSecondAction(state)}
         </PolicyDrawerActions>
       )
 
     case 'copy-link': {
-      const cancel = renderCancel(state.cancel)
+      const second = renderSecondAction(state)
       if (transactionLink) {
-        return <CopyTransactionLink transactionLink={transactionLink}>{cancel}</CopyTransactionLink>
+        return <CopyTransactionLink transactionLink={transactionLink}>{second}</CopyTransactionLink>
       }
 
-      return cancel ? <DrawerFooter>{cancel}</DrawerFooter> : null
+      return second ? <DrawerFooter>{second}</DrawerFooter> : null
     }
 
     case 'none':
