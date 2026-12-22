@@ -385,15 +385,12 @@ describe('Plans', () => {
     expect(screen.getAllByTestId('meter-left')[0]).not.toHaveClass('text-destructive')
   })
 
-  it.each([
-    ['grants none', { used: 0, quota: 0 }],
-    ['has no known meter', null],
-  ])('says sponsored transactions start with the paid plan on a trial that %s', (_, sponsoredTxs) => {
+  it('says sponsored transactions start with the paid plan on a trial that grants none', () => {
     render(
       <Plans
         plan={trialing(14)}
         safeAccounts={meters.safeAccounts}
-        sponsoredTxs={sponsoredTxs}
+        sponsoredTxs={{ used: 0, quota: 0 }}
         tiers={buildPlanTiers([])}
       />,
     )
@@ -411,6 +408,13 @@ describe('Plans', () => {
     expect(usageCard('Sponsored transactions available')).toHaveTextContent(count)
     expect(screen.queryByTestId('meter-notice')).not.toBeInTheDocument()
     expect(screen.queryByTestId('meter-exhausted')).not.toBeInTheDocument()
+  })
+
+  it('shows a dash instead of the paid-plan notice on a trial whose sponsored transactions meter is unknown', () => {
+    render(<PlanStatusCard plan={trialing(14)} safeAccounts={meters.safeAccounts} sponsoredTxs={null} />)
+
+    expect(within(usageCard('Sponsored transactions available')).getByText('—')).toBeInTheDocument()
+    expect(screen.queryByTestId('meter-notice')).not.toBeInTheDocument()
   })
 
   it('flags the sponsored transactions of a trial as exhausted once its quota is used up', () => {
