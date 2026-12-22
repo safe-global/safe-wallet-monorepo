@@ -49,12 +49,15 @@ export type DefiV1Nudge = 'home' | 'assets' | 'off'
 export type DefiV1Plan = 'free' | 'pro'
 /** One Safe, or every Safe in the workspace. */
 export type DefiV1Scope = 'safe' | 'workspace'
+/** Milestone 1 ships browsing and one-off deposits; full is the target design. */
+export type DefiV1Milestone = 'm1' | 'full'
 
 export type DefiV1Config = {
   framing: DefiV1Framing
   nudge: DefiV1Nudge
   plan: DefiV1Plan
   scope: DefiV1Scope
+  milestone?: DefiV1Milestone
 }
 
 export type SortKey = 'name' | 'apy' | 'type' | 'exit' | 'position'

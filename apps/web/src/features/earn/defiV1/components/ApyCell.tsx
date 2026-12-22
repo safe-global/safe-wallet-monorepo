@@ -92,16 +92,8 @@ const ApyBreakdown = ({ opportunity }: { opportunity: Opportunity }) => {
   )
 }
 
-/** Net APY with a sparkle when rewards are included, a week's trend, and the breakdown on hover. */
-export const ApyValue = ({
-  opportunity,
-  size = 'sm',
-  showTrend = true,
-}: {
-  opportunity: Opportunity
-  size?: 'sm' | 'lg'
-  showTrend?: boolean
-}) => (
+/** Net APY with a sparkle when rewards are included, and the breakdown on hover. */
+export const ApyValue = ({ opportunity, size = 'sm' }: { opportunity: Opportunity; size?: 'sm' | 'lg' }) => (
   <HoverCard>
     <HoverCardTrigger
       delay={150}
@@ -128,7 +120,6 @@ export const ApyValue = ({
           />
         )}
       </span>
-      {showTrend && <Sparkline values={apyTrend(opportunity)} />}
     </HoverCardTrigger>
     <HoverCardContent side="bottom" align="start" className="w-72">
       <ApyBreakdown opportunity={opportunity} />

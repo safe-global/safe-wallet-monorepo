@@ -10,7 +10,7 @@ import Earn from '@/pages/earn'
 import { AppRoutes } from '@/config/routes'
 import { EARN_CONSENT_STORAGE_KEY } from '../public/constants'
 import { DefiV1Context } from './context'
-import type { DefiV1Nudge, DefiV1Plan, DefiV1Scope } from './types'
+import type { DefiV1Nudge, DefiV1Plan, DefiV1Milestone, DefiV1Scope } from './types'
 
 type Page = 'home' | 'earn'
 type Args = {
@@ -18,6 +18,7 @@ type Args = {
   nudge: DefiV1Nudge
   plan: DefiV1Plan
   scope: DefiV1Scope
+  milestone: DefiV1Milestone
 }
 
 const setup = createMockStory({
@@ -81,26 +82,29 @@ const withLayout: Decorator<Args> = (Story, context) =>
   (context.args.scope === 'workspace' ? workspaceSetup : setup).decorator(Story, context)
 
 const withPrototype: Decorator<Args> = (Story, { args }) => (
-  <DefiV1Context.Provider value={{ framing: 'treasury', nudge: args.nudge, plan: args.plan, scope: args.scope }}>
+  <DefiV1Context.Provider
+    value={{ framing: 'treasury', nudge: args.nudge, plan: args.plan, scope: args.scope, milestone: args.milestone }}
+  >
     <Story />
   </DefiV1Context.Provider>
 )
 
 /**
- * DES-201 prototype on the production Home and Earn pages, with mock opportunities. Three views to demo:
- * Pro workspace (every Safe), Pro workspace Safe (one Safe in a Pro workspace) and Free Safe.
+ * DES-201 prototype on the production Home and Earn pages, with mock opportunities. Stories show milestone 1
+ * (browse and one-off deposits); Full design keeps the target version for later milestones.
  */
 const meta = {
   title: 'Prototypes/DeFi V1',
   parameters: { layout: 'fullscreen', ...setup.parameters },
   decorators: [withLayout, withPrototype],
   beforeEach: () => localItem(EARN_CONSENT_STORAGE_KEY).set(true),
-  args: { page: 'earn', nudge: 'home', plan: 'free', scope: 'safe' },
+  args: { page: 'earn', nudge: 'home', plan: 'free', scope: 'safe', milestone: 'm1' },
   argTypes: {
     page: { control: 'inline-radio', options: ['home', 'earn'] },
     nudge: { control: 'inline-radio', options: ['home', 'assets', 'off'] },
     plan: { control: 'inline-radio', options: ['free', 'pro'] },
     scope: { control: 'inline-radio', options: ['safe', 'workspace'] },
+    milestone: { control: 'inline-radio', options: ['m1', 'full'] },
   },
   render: ({ page }) => <PrototypePage page={page} />,
 } satisfies Meta<Args>
@@ -142,7 +146,6 @@ export const ProWorkspace: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByTestId('safe-filter')
     await canvas.findByTestId('treasury-summary')
   },
 }
@@ -153,7 +156,7 @@ export const ProWorkspaceSafe: Story = {
   parameters: {
     ...onPage('/earn'),
     ...describe(
-      'Deposits in the Safe sidebar, for a Safe in a Pro workspace. This Safe only, with stat cards and a link back to Treasury. Deposits can run in a nested Safe with its own signers and budget.',
+      'Deposits in the Safe sidebar, for a Safe in a Pro workspace. This Safe only, with stat cards and a link back to Treasury.',
     ),
   },
   play: async ({ canvasElement }) => {
@@ -176,5 +179,20 @@ export const FreeSafe: Story = {
     const canvas = within(canvasElement)
     await canvas.findByTestId('summary-line')
     await expect(canvas.queryByTestId('treasury-summary')).toBeNull()
+  },
+}
+
+export const FullDesign: Story = {
+  name: 'Full design · Pro workspace',
+  args: { plan: 'pro', scope: 'workspace', milestone: 'full' },
+  parameters: {
+    ...workspaceSetup.parameters,
+    msw: { handlers: [spaceWithSafesHandler, ...workspaceSetup.handlers] },
+    ...describe(
+      'The target design for later milestones: nested Safes with their own signers and budget, recurring deposits and KYC-gated opportunities.',
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByTestId('treasury-summary')
   },
 }

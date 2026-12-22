@@ -5,13 +5,15 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@safe-global/views/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { DEFI_V1_COPY, formatApy, formatLiveFor, formatMarketUsd } from '../copy'
+import { useIsMilestoneOne } from '../context'
 import type { Opportunity } from '../types'
 import { OpportunityMark } from './TreasuryTables'
 
 const COPY = DEFI_V1_COPY.compare
 
 type CompareValue = ReactNode | boolean
-type CompareSection = { title: string; rows: { feature: string; value: (item: Opportunity) => CompareValue }[] }
+type CompareRow = { feature: string; value: (item: Opportunity) => CompareValue; fullDesignOnly?: boolean }
+type CompareSection = { title: string; rows: CompareRow[] }
 
 // Mirrors the cells of the plans page feature comparison.
 const CompareCell = ({ value }: { value: CompareValue }) => {
@@ -59,7 +61,7 @@ const SECTIONS: CompareSection[] = [
     title: COPY.access,
     rows: [
       { feature: DEFI_V1_COPY.openToAll, value: (item) => item.access === 'all' && !item.kyc },
-      { feature: COPY.kyc, value: (item) => item.kyc },
+      { feature: COPY.kyc, value: (item) => item.kyc, fullDesignOnly: true },
       { feature: COPY.networks, value: (item) => item.chains.join(', ') },
     ],
   },
@@ -89,81 +91,86 @@ export const CompareDialog = ({
   onClose: () => void
   onDeposit: (item: Opportunity) => void
   onSelect: (item: Opportunity) => void
-}) => (
-  <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-    <DialogContent size="md" data-testid="compare-dialog">
-      <DialogHeader divided="subtle">
-        <DialogTitle>{COPY.title}</DialogTitle>
-      </DialogHeader>
-      <div className="px-4 pb-4">
-        <Table className="table-fixed">
-          <TableHeader>
-            <TableRow className="bg-muted-secondary hover:bg-muted-secondary">
-              <TableHead scope="col" className="h-11 w-[28%] px-4 py-0 align-middle font-semibold">
-                {COPY.feature}
-              </TableHead>
-              {items.map((item) => (
-                <TableHead key={item.id} scope="col" className="h-11 px-4 py-0 align-middle font-semibold">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <OpportunityMark opportunity={item} invested={investedIds.includes(item.id)} />
-                    <span className="truncate">{item.name}</span>
-                    {investedIds.includes(item.id) && (
-                      <Badge variant="mint" size="status" shape="status">
-                        {DEFI_V1_COPY.invested}
-                      </Badge>
-                    )}
-                  </span>
+}) => {
+  const isMilestoneOne = useIsMilestoneOne()
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent size="md" data-testid="compare-dialog">
+        <DialogHeader divided="subtle">
+          <DialogTitle>{COPY.title}</DialogTitle>
+        </DialogHeader>
+        <div className="px-4 pb-4">
+          <Table className="table-fixed">
+            <TableHeader>
+              <TableRow className="bg-muted-secondary hover:bg-muted-secondary">
+                <TableHead scope="col" className="h-11 w-[28%] px-4 py-0 align-middle font-semibold">
+                  {COPY.feature}
                 </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          {SECTIONS.map((section) => (
-            <TableBody key={section.title} className="[&_tr:last-child]:border-b">
-              <TableRow className="bg-muted hover:bg-muted">
-                <TableHead
-                  scope="colgroup"
-                  colSpan={items.length + 1}
-                  className="h-auto px-4 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-                >
-                  {section.title}
-                </TableHead>
-              </TableRow>
-              {section.rows.map((row) => (
-                <TableRow key={row.feature} className="hover:bg-transparent">
-                  <TableHead scope="row" className="h-auto px-4 py-3 font-normal whitespace-normal">
-                    {row.feature}
+                {items.map((item) => (
+                  <TableHead key={item.id} scope="col" className="h-11 px-4 py-0 align-middle font-semibold">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <OpportunityMark opportunity={item} invested={investedIds.includes(item.id)} />
+                      <span className="truncate">{item.name}</span>
+                      {investedIds.includes(item.id) && (
+                        <Badge variant="mint" size="status" shape="status">
+                          {DEFI_V1_COPY.invested}
+                        </Badge>
+                      )}
+                    </span>
                   </TableHead>
-                  {items.map((item) => (
-                    <TableCell key={item.id} className="px-4 py-3 whitespace-normal">
-                      <CompareCell value={row.value(item)} />
-                    </TableCell>
-                  ))}
+                ))}
+              </TableRow>
+            </TableHeader>
+            {SECTIONS.map((section) => (
+              <TableBody key={section.title} className="[&_tr:last-child]:border-b">
+                <TableRow className="bg-muted hover:bg-muted">
+                  <TableHead
+                    scope="colgroup"
+                    colSpan={items.length + 1}
+                    className="h-auto px-4 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+                  >
+                    {section.title}
+                  </TableHead>
                 </TableRow>
-              ))}
+                {section.rows
+                  .filter((row) => !(isMilestoneOne && row.fullDesignOnly))
+                  .map((row) => (
+                    <TableRow key={row.feature} className="hover:bg-transparent">
+                      <TableHead scope="row" className="h-auto px-4 py-3 font-normal whitespace-normal">
+                        {row.feature}
+                      </TableHead>
+                      {items.map((item) => (
+                        <TableCell key={item.id} className="px-4 py-3 whitespace-normal">
+                          <CompareCell value={row.value(item)} />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+              </TableBody>
+            ))}
+            <TableBody>
+              <TableRow className="hover:bg-transparent">
+                <TableCell />
+                {items.map((item) => {
+                  const locked = isLocked(item)
+                  return (
+                    <TableCell key={item.id} className="px-4 py-3">
+                      <Button
+                        variant={locked ? 'outline' : 'default'}
+                        size="sm"
+                        onClick={() => (locked ? onSelect(item) : onDeposit(item))}
+                      >
+                        {locked && <Lock />}
+                        {locked ? DEFI_V1_COPY.proOnly : DEFI_V1_COPY.action.deposit}
+                      </Button>
+                    </TableCell>
+                  )
+                })}
+              </TableRow>
             </TableBody>
-          ))}
-          <TableBody>
-            <TableRow className="hover:bg-transparent">
-              <TableCell />
-              {items.map((item) => {
-                const locked = isLocked(item)
-                return (
-                  <TableCell key={item.id} className="px-4 py-3">
-                    <Button
-                      variant={locked ? 'outline' : 'default'}
-                      size="sm"
-                      onClick={() => (locked ? onSelect(item) : onDeposit(item))}
-                    >
-                      {locked && <Lock />}
-                      {locked ? DEFI_V1_COPY.proOnly : DEFI_V1_COPY.action.deposit}
-                    </Button>
-                  </TableCell>
-                )
-              })}
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
-    </DialogContent>
-  </Dialog>
-)
+          </Table>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

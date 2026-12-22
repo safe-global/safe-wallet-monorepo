@@ -3,18 +3,19 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Clock, Lock, Sprout } from 'lucide-rea
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
+import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import { Checkbox } from '@safe-global/views/components/ui/checkbox'
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@safe-global/views/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { cn } from '@safe-global/views/utils/cn'
-import { DEFI_V1_COPY, formatApy, formatCompactUsd, withPlus } from '../copy'
+import { DEFI_V1_COPY, formatCompactUsd } from '../copy'
 import { CHAIN_IDS } from '../opportunities'
 import { budgetLeft } from '../shelf'
+import { useIsMilestoneOne } from '../context'
 import { ApyValue } from './ApyCell'
 import type { AssetType, Holding, Operation, Opportunity, Sort, SortKey } from '../types'
-import { GroupBand, TableCard } from './GroupedTable'
-import { TransactionsLink } from './TransactionsLink'
 
+const BAND_CELL = 'bg-foreground/[0.03] py-0!'
 const OPS = DEFI_V1_COPY.operations
 const COLUMN_WIDTHS = ['', 'w-36', 'w-32', 'w-28', 'w-24', 'w-32 @6xl:w-44', 'w-36']
 const COLUMN_COUNT = COLUMN_WIDTHS.length
@@ -33,6 +34,36 @@ export type Selection = { selected: string[]; isFull: boolean; onToggle: (id: st
 export type OpportunityGroup = { key: string; title?: string; showColumns?: boolean; items: Opportunity[] }
 
 const BAND_COLUMNS = HEADERS.slice(1, -1).map(({ label }) => label)
+const BAND_LABEL = 'text-xs font-semibold uppercase text-muted-foreground'
+
+const GroupBand = ({ title, count, showColumns }: { title: string; count: number; showColumns?: boolean }) => {
+  const label = (
+    <div className="flex min-h-10 items-center gap-2">
+      <span className={showColumns ? BAND_LABEL : 'text-sm font-medium text-foreground'}>{title}</span>
+      <Badge variant="subtle">{count}</Badge>
+    </div>
+  )
+  if (!showColumns) {
+    return (
+      <TableRow data-no-hover data-no-divider>
+        <TableCell colSpan={COLUMN_COUNT} className={`rounded-lg ${BAND_CELL}`}>
+          {label}
+        </TableCell>
+      </TableRow>
+    )
+  }
+  return (
+    <TableRow data-no-hover data-no-divider>
+      <TableCell className={`rounded-l-lg ${BAND_CELL}`}>{label}</TableCell>
+      {BAND_COLUMNS.map((column) => (
+        <TableCell key={column} className={cn(BAND_LABEL, BAND_CELL)}>
+          {column}
+        </TableCell>
+      ))}
+      <TableCell colSpan={COLUMN_COUNT - BAND_COLUMNS.length - 1} className={`rounded-r-lg ${BAND_CELL}`} />
+    </TableRow>
+  )
+}
 
 const SortIcon = ({ direction }: { direction?: Sort['direction'] }) => {
   const Icon = direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ArrowUpDown
@@ -124,7 +155,7 @@ export const OpportunityMark = ({
   }
   return (
     <Avatar size="sm" className="rounded-md" aria-hidden>
-      {opportunity.logo && <AvatarImage src={opportunity.logo} alt="" className="rounded-md" />}
+      {opportunity.logo && <AvatarImage src={opportunity.logo} alt="" className="rounded-md grayscale" />}
       <AvatarFallback className="rounded-md text-xs font-semibold">{opportunity.mark}</AvatarFallback>
       {invested && <AvatarBadge className="bg-badge-dot-success ring-card" />}
     </Avatar>
@@ -191,19 +222,12 @@ export const alertFor = (holding?: Holding, operation?: Operation): { label: str
   return undefined
 }
 
-const CLASS_VARIANT: Record<AssetType, 'info' | 'mint' | 'outline'> = {
-  tbill: 'info',
-  credit: 'info',
-  lending: 'outline',
-  staking: 'mint',
-}
-
 export const ClassBadge = ({ type }: { type: AssetType }) => {
   const { label, hint } = DEFI_V1_COPY.assetType[type]
   return (
     <Tooltip delay={150}>
       <TooltipTrigger render={<span className="flex w-fit shrink-0" onClick={(event) => event.stopPropagation()} />}>
-        <Badge variant={CLASS_VARIANT[type]} data-testid={`class-${type}`}>
+        <Badge variant="outline" data-testid={`class-${type}`}>
           {label}
         </Badge>
       </TooltipTrigger>
@@ -234,6 +258,7 @@ const NameCell = ({
   selection: Selection
 }) => {
   const alert = alertFor(holding, operation)
+  const showKyc = !useIsMilestoneOne()
   return (
     <div className="flex min-w-0 items-center gap-3">
       <SelectMark opportunity={opportunity} invested={Boolean(holding)} selection={selection} />
@@ -256,7 +281,7 @@ const NameCell = ({
           {[
             opportunity.runBy,
             opportunity.curator,
-            opportunity.kyc && 'KYC',
+            showKyc && opportunity.kyc && 'KYC',
             operation?.recurring &&
               OPS.addsEvery(formatCompactUsd(operation.recurring.amount), OPS.cadence[operation.recurring.frequency]),
           ]
@@ -284,6 +309,7 @@ export const ChainLogo = ({ chain }: { chain: string }) => (
       <AvatarImage
         src={`https://safe-transaction-assets.safe.global/chains/${CHAIN_IDS[chain]}/chain_logo.png`}
         alt=""
+        className="grayscale"
       />
     )}
     <AvatarFallback className="text-[9px]">{chain[0]}</AvatarFallback>
@@ -303,39 +329,12 @@ export const NetworkLogos = ({ chains }: { chains: string[] }) => (
 
 const Empty = () => <span className="text-muted-foreground">—</span>
 
-export const PositionCell = ({ holding, safes }: { holding?: Holding; safes?: string[] }) => {
-  if (!holding) {
-    return <Empty />
-  }
-  return (
-    <span className="flex min-w-0 flex-col gap-0.5 tabular-nums">
-      {holding.invested > 0 && (
-        <span className="flex items-center gap-2">
-          <span className="font-semibold">{formatCompactUsd(holding.invested)}</span>
-          {holding.earned > 0 && (
-            <Tooltip delay={150}>
-              <TooltipTrigger render={<span className="flex" />}>
-                <Badge variant="brand">{withPlus(formatCompactUsd(holding.earned))}</Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                {DEFI_V1_COPY.positions.earnedReturn(formatApy(holding.earned / Math.max(holding.invested, 1)))}
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </span>
-      )}
-      {holding.pending > 0 && (
-        <span className="flex min-w-0 flex-col items-start text-xs text-muted-foreground">
-          <span className="truncate">{DEFI_V1_COPY.positions.pendingAmount(formatCompactUsd(holding.pending))}</span>
-          <TransactionsLink />
-        </span>
-      )}
-      {safes && safes.length > 0 && (
-        <span className="truncate text-xs text-muted-foreground">{DEFI_V1_COPY.workspace.inSafes(safes)}</span>
-      )}
-    </span>
+export const PositionCell = ({ holding }: { holding?: Holding }) =>
+  holding ? (
+    <span className="font-semibold tabular-nums">{formatCompactUsd(holding.invested + holding.pending)}</span>
+  ) : (
+    <Empty />
   )
-}
 
 const stop = (action: () => void) => (event: MouseEvent) => {
   event.stopPropagation()
@@ -348,7 +347,6 @@ const OpportunityRow = ({
   onSelect,
   onDeposit,
   holding,
-  safes,
   heldIn,
   selection,
 }: {
@@ -357,7 +355,6 @@ const OpportunityRow = ({
   onSelect: (item: Opportunity) => void
   onDeposit: (item: Opportunity) => void
   holding?: Holding
-  safes?: string[]
   heldIn?: Operation
   selection: Selection
 }) => {
@@ -384,7 +381,7 @@ const OpportunityRow = ({
         <NetworkLogos chains={opportunity.chains} />
       </TableCell>
       <TableCell>
-        <PositionCell holding={holding} safes={safes} />
+        <PositionCell holding={holding} />
       </TableCell>
       <TableCell className="text-right">
         {locked ? (
@@ -416,13 +413,27 @@ const OpportunityRow = ({
   )
 }
 
+const TableCard = ({ label, children }: { label: string; children: ReactNode }) => (
+  <Card radius="xl" size="none">
+    <CardContent>
+      <Table aria-label={label} variant="panel" className="table-fixed min-w-[992px] [&_td]:px-4 [&_th]:px-4">
+        <colgroup>
+          {COLUMN_WIDTHS.map((width, index) => (
+            <col key={index} className={width || undefined} />
+          ))}
+        </colgroup>
+        {children}
+      </Table>
+    </CardContent>
+  </Card>
+)
+
 export const OpportunitiesTable = ({
   label,
   groups,
   isLocked,
   onSelect,
   onDeposit,
-  safesOf,
   sort,
   onSort,
   holdingOf,
@@ -434,7 +445,6 @@ export const OpportunitiesTable = ({
   isLocked: (item: Opportunity) => boolean
   onSelect: (item: Opportunity) => void
   onDeposit: (item: Opportunity) => void
-  safesOf?: (item: Opportunity) => string[]
   sort: Sort | null
   onSort: (key: SortKey) => void
   holdingOf: (item: Opportunity) => Holding | undefined
@@ -443,7 +453,7 @@ export const OpportunitiesTable = ({
 }) => {
   const isEmpty = groups.every((group) => group.items.length === 0)
   return (
-    <TableCard label={label} widths={COLUMN_WIDTHS} className="min-w-[992px]">
+    <TableCard label={label}>
       <ColumnHeaders
         title={label}
         count={groups.length > 1 && !groups[0].title ? groups[0].items.length : undefined}
@@ -461,12 +471,7 @@ export const OpportunitiesTable = ({
         {groups.map((group) => (
           <Fragment key={group.key}>
             {group.title && (
-              <GroupBand
-                title={group.title}
-                count={group.items.length}
-                columnCount={COLUMN_COUNT}
-                columns={group.showColumns ? BAND_COLUMNS : undefined}
-              />
+              <GroupBand title={group.title} count={group.items.length} showColumns={group.showColumns} />
             )}
             {group.items.map((item) => (
               <OpportunityRow
@@ -476,7 +481,6 @@ export const OpportunitiesTable = ({
                 onSelect={onSelect}
                 onDeposit={onDeposit}
                 holding={holdingOf(item)}
-                safes={safesOf?.(item)}
                 heldIn={heldInOf(item)}
                 selection={selection}
               />

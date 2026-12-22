@@ -26,7 +26,6 @@ const OpportunityCard = ({
   onSelect,
   onDeposit,
   holding,
-  safes,
   heldIn,
 }: {
   opportunity: Opportunity
@@ -34,7 +33,6 @@ const OpportunityCard = ({
   onSelect: (item: Opportunity) => void
   onDeposit: (item: Opportunity) => void
   holding?: Holding
-  safes?: string[]
   heldIn?: Operation
 }) => {
   const alert = alertFor(holding, heldIn)
@@ -90,7 +88,7 @@ const OpportunityCard = ({
       <div className="mt-auto flex items-end justify-between gap-3 border-t border-border pt-3">
         <div className="flex min-w-0 flex-col gap-0.5 text-sm">
           {holding && <span className="text-xs text-muted-foreground">{COLUMNS.position}</span>}
-          {holding && <PositionCell holding={holding} safes={safes} />}
+          {holding && <PositionCell holding={holding} />}
         </div>
         <Button
           variant={holding || locked ? 'outline' : 'default'}
@@ -116,7 +114,6 @@ export const OpportunityCards = ({
   isLocked,
   onSelect,
   onDeposit,
-  safesOf,
   holdingOf,
   heldInOf,
 }: {
@@ -125,7 +122,6 @@ export const OpportunityCards = ({
   isLocked: (item: Opportunity) => boolean
   onSelect: (item: Opportunity) => void
   onDeposit: (item: Opportunity) => void
-  safesOf?: (item: Opportunity) => string[]
   holdingOf: (item: Opportunity) => Holding | undefined
   heldInOf: (item: Opportunity) => Operation | undefined
 }) => {
@@ -154,7 +150,6 @@ export const OpportunityCards = ({
                   onSelect={onSelect}
                   onDeposit={onDeposit}
                   holding={holdingOf(item)}
-                  safes={safesOf?.(item)}
                   heldIn={heldInOf(item)}
                 />
               ))}

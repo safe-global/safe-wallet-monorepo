@@ -13,6 +13,7 @@ import {
 import FilterOptionItem from '@safe-global/views/features/spaces/components/SpaceQueue/QueueFilters/FilterOptionItem'
 import { DEFI_V1_COPY } from '../copy'
 import { activeFilterCount, NO_FILTERS, type ListFilters } from '../shelf'
+import { useIsMilestoneOne } from '../context'
 import type { AssetType } from '../types'
 
 const COPY = DEFI_V1_COPY.toolbar
@@ -61,6 +62,7 @@ const Options = <T extends string>({
 /** The Filter menu, one submenu per filter, matching the pending transactions filters. */
 export const OpportunityFilterMenu = ({ options, filters, onFilters, safes, onSafes }: Props) => {
   const lists: ListKey[] = ['types', 'assets', 'chains']
+  const showKyc = !useIsMilestoneOne()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" data-testid="filter" />}>
@@ -94,11 +96,13 @@ export const OpportunityFilterMenu = ({ options, filters, onFilters, safes, onSa
           checked={filters.sameDay}
           onToggle={() => onFilters({ ...filters, sameDay: !filters.sameDay })}
         />
-        <FilterOptionItem
-          label={COPY.openOnly}
-          checked={filters.openOnly}
-          onToggle={() => onFilters({ ...filters, openOnly: !filters.openOnly })}
-        />
+        {showKyc && (
+          <FilterOptionItem
+            label={COPY.openOnly}
+            checked={filters.openOnly}
+            onToggle={() => onFilters({ ...filters, openOnly: !filters.openOnly })}
+          />
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

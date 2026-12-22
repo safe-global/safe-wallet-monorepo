@@ -5,3 +5,5 @@ import type { DefiV1Config } from './types'
 export const DefiV1Context = createContext<DefiV1Config | null>(null)
 
 export const useDefiV1 = (): DefiV1Config | null => useContext(DefiV1Context)
+
+export const useIsMilestoneOne = (): boolean => useDefiV1()?.milestone === 'm1'
