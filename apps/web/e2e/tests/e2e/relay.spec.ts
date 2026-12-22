@@ -13,8 +13,14 @@ import { seedBusinessWorkspace } from '../../src/seed/workspace'
 const AMOUNT = '0.001'
 // FEATURE_SPONSORED_TRANSACTIONS of the Business plan in the billing mock (environment/infra/mocks/billing-api.ts)
 const BUSINESS_PLAN_RELAYS = 50
-// A trial gets no sponsored transactions until it is paid, and the billing mock defaults to a trial
-const PAID_PLAN = { status: 'active' }
+// A trial gets no sponsored transactions until it is paid, unless its subscription is flagged for paid features
+const SUBSCRIPTIONS_WITH_SPONSORED_TXS = [
+  { plan: 'a paid Business plan', subscription: { status: 'active' } },
+  {
+    plan: 'a Business trial with paid features',
+    subscription: { status: 'trialing', metadata: { FEATURE_PAID_FEATURES_ON_TRIAL: 'true' } },
+  },
+]
 
 /** The account that sent the executed multisig transaction at `nonce`, as CGW reports it */
 async function executorOfNonce(
@@ -50,29 +56,31 @@ test.describe('Execute with the relay', { tag: '@e2e' }, () => {
     expect(await balanceOf(journey.env, owner)).toBe(0n)
   })
 
-  test("should spend one of the Workspace plan's sponsored transactions when a Safe in a Business Workspace relays", async ({
-    safePage,
-    safeApiClient,
-    journey,
-  }) => {
-    const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1 })
-    const recipient = journey.newAddress()
-    const workspace = await seedBusinessWorkspace(safePage, { Treasury: safe }, PAID_PLAN)
+  for (const { plan, subscription } of SUBSCRIPTIONS_WITH_SPONSORED_TXS) {
+    test(`should spend one of the plan's sponsored transactions when a Safe in a Workspace on ${plan} relays`, async ({
+      safePage,
+      safeApiClient,
+      journey,
+    }) => {
+      const safe = await seedSafe(journey, { owners: ['alice'], threshold: 1 })
+      const recipient = journey.newAddress()
+      const workspace = await seedBusinessWorkspace(safePage, { Treasury: safe }, subscription)
 
-    const review = new TxReviewPage(safePage)
-    await new SendTokensPage(safePage).reviewTransfer(safe, { recipient, amount: AMOUNT }, workspace.id)
-    await review.sign()
-    await expect(review.sponsoredTxsCounter).toContainText(
-      `${BUSINESS_PLAN_RELAYS} sponsored transactions left this month`,
-    )
-    await review.executeWithRelay()
-    await review.waitForExecution()
+      const review = new TxReviewPage(safePage)
+      await new SendTokensPage(safePage).reviewTransfer(safe, { recipient, amount: AMOUNT }, workspace.id)
+      await review.sign()
+      await expect(review.sponsoredTxsCounter).toContainText(
+        `${BUSINESS_PLAN_RELAYS} sponsored transactions left this month`,
+      )
+      await review.executeWithRelay()
+      await review.waitForExecution()
 
-    await expect.poll(() => safeApiClient.getNonce(safe.address)).toBe(1)
-    expect(await balanceOf(journey.env, recipient)).toBe(parseEther(AMOUNT))
-    await expect.poll(() => executorOfNonce(safeApiClient, safe.address, 0)).toBe(RELAYER)
-    expect(await sponsoredTransactionsUsed(workspace.session, workspace.id)).toBe(1)
-  })
+      await expect.poll(() => safeApiClient.getNonce(safe.address)).toBe(1)
+      expect(await balanceOf(journey.env, recipient)).toBe(parseEther(AMOUNT))
+      await expect.poll(() => executorOfNonce(safeApiClient, safe.address, 0)).toBe(RELAYER)
+      expect(await sponsoredTransactionsUsed(workspace.session, workspace.id)).toBe(1)
+    })
+  }
 
   test('should collect the signature of the last signer of a 2/2 Safe before the relayer executes', async ({
     safePage,
