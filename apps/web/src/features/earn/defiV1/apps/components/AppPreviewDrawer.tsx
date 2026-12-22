@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AppRoutes } from '@/config/routes'
 import { useCurrentChain } from '@/hooks/useChains'
-import { ArrowUpRight, Check, LifeBuoy, Share2, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, LifeBuoy, Share2, Trash2 } from 'lucide-react'
 import { Drawer } from '@safe-global/views/components/common/Drawer/Drawer'
 import { DrawerActions } from '@safe-global/views/components/common/Drawer/components/DrawerActions'
 import { DrawerBody } from '@safe-global/views/components/common/Drawer/components/DrawerBody'
@@ -73,28 +73,34 @@ const SupportBlock = ({ row }: { row: AppRow }) => {
   )
 }
 
-const CopyLinkButton = ({ row }: { row: AppRow }) => {
-  const share = useShareAction(row)
+const WebsiteLink = ({ url }: { url: string }) => {
+  const [copied, setCopied] = useState(false)
+  const copy = () => {
+    void navigator.clipboard?.writeText(url)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
   return (
-    <Button variant="outline" size="2xs" onClick={share.onClick} data-testid="preview-copy-link">
-      {share.icon}
-      {share.copied ? PREVIEW.copied : PREVIEW.copyLink}
-    </Button>
+    <span className="flex min-w-0 items-center justify-end gap-1">
+      <a href={url} target="_blank" rel="noopener noreferrer" className="truncate hover:underline">
+        {hostOf(url)}
+      </a>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        onClick={copy}
+        aria-label={copied ? PREVIEW.copied : PREVIEW.copyWebsite}
+        data-testid="preview-copy-website"
+      >
+        {copied ? <Check /> : <Copy />}
+      </Button>
+    </span>
   )
 }
 
-const PreviewBody = ({
-  row,
-  chainName,
-  currentChainId,
-}: {
-  row: AppRow
-  chainName: (chainId: string) => string
-  currentChainId: string
-}) => {
+const appDetails = (row: AppRow, chainName: (chainId: string) => string) => {
   const app = row.app
-  const isAvailable = row.chainIds.includes(currentChainId)
-  const details = [
+  return [
     {
       label: PREVIEW.networks,
       content: (
@@ -114,15 +120,21 @@ const PreviewBody = ({
         </Tooltip>
       ),
     },
-    {
-      label: PREVIEW.shareLink,
-      content: (
-        <span className="flex justify-end">
-          <CopyLinkButton row={row} />
-        </span>
-      ),
-    },
+    ...(app?.url ? [{ label: PREVIEW.website, content: <WebsiteLink url={app.url} /> }] : []),
   ]
+}
+
+const PreviewBody = ({
+  row,
+  chainName,
+  currentChainId,
+}: {
+  row: AppRow
+  chainName: (chainId: string) => string
+  currentChainId: string
+}) => {
+  const app = row.app
+  const isAvailable = row.chainIds.includes(currentChainId)
 
   return (
     <div className="flex flex-col gap-6 pb-6" data-testid="app-preview">
@@ -132,7 +144,7 @@ const PreviewBody = ({
         </Badge>
       )}
       <Typography variant="paragraph-small" color="muted">
-        {app?.description || row.does}
+        {row.about ?? (app?.description || row.does)}
       </Typography>
 
       {app && app.tags.length > 0 && (
@@ -146,7 +158,7 @@ const PreviewBody = ({
       )}
 
       <DrawerSection title={PREVIEW.details}>
-        <DrawerList items={details} />
+        <DrawerList items={appDetails(row, chainName)} />
       </DrawerSection>
 
       <DrawerSection title={COPY.whySafe} collapsible>
@@ -162,7 +174,6 @@ const useShareAction = (row: AppRow) => {
   const chain = useCurrentChain()
   const [copied, setCopied] = useState(false)
   return {
-    copied,
     label: copied ? PREVIEW.copied : PREVIEW.share,
     icon: copied ? <Check /> : <Share2 />,
     onClick: () => {
