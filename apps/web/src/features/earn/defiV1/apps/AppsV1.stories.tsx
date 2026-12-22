@@ -91,6 +91,8 @@ export const Cards: Story = {
     await canvas.findByTestId('app-tile-1')
     await canvas.findByTestId('native-integrations')
     await canvas.findByTestId('earn-section')
+    await canvas.findByTestId('earn-card-etherfi')
+    await canvas.findByTestId('earn-view-all')
   },
 }
 

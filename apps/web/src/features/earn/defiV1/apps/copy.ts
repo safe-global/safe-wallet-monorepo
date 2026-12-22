@@ -4,6 +4,7 @@ export const APPS_V1_COPY = {
   title: 'Apps',
   earn: {
     title: 'Earn on Safe',
+    viewAll: 'View all opportunities',
     noSafeFee: 'No Safe fee',
     summary: (apy: string, exit: string) => `${apy} net APY · ${exit} to withdraw`,
     deposit: 'Deposit',

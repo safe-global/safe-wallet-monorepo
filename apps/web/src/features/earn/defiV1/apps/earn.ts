@@ -10,10 +10,15 @@ const EARN_BY_APP: Record<string, string> = {
 
 const byId = (id: string) => OPPORTUNITIES.find((item) => item.id === id)
 
-/** Earn opportunities for protocols that are also listed as apps. */
-export const EARN_SHELF: Opportunity[] = Object.values(EARN_BY_APP)
+const MORE_ON_SHELF = ['spark-savings', 'compound-usdc', 'etherfi']
+
+/** Earn opportunities shown on the Apps page: protocols that are also apps first, then a few more open to everyone. */
+export const EARN_SHELF: Opportunity[] = [...Object.values(EARN_BY_APP), ...MORE_ON_SHELF]
   .map(byId)
   .filter((item): item is Opportunity => Boolean(item))
+
+/** Everything on the Earn page, for the section count. */
+export const EARN_TOTAL = OPPORTUNITIES.length
 
 /** What a deposit can switch to inside the flow: everything open to every plan. */
 export const EARN_OPTIONS: Opportunity[] = OPPORTUNITIES.filter((item) => item.access === 'all' && !item.kyc)

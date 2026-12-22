@@ -15,8 +15,16 @@ const app = (name: string) =>
   }) as unknown as SafeApp
 
 describe('earn', () => {
-  it('lists the Earn opportunities behind Aave, Lido and Kiln', () => {
-    expect(EARN_SHELF.map((item) => item.id)).toEqual(['aave-usdc', 'lido-steth', 'kiln-eth'])
+  it('lists Aave, Lido and Kiln first, then three more open to everyone', () => {
+    expect(EARN_SHELF.map((item) => item.id)).toEqual([
+      'aave-usdc',
+      'lido-steth',
+      'kiln-eth',
+      'spark-savings',
+      'compound-usdc',
+      'etherfi',
+    ])
+    expect(EARN_SHELF.every((item) => item.access === 'all' && !item.kyc)).toBe(true)
   })
 
   it('finds the opportunity for a listed app', () => {

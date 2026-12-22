@@ -47,9 +47,19 @@ const EarnCard = ({ item, onDeposit, iconFor }: EarnActions & { item: Opportunit
 )
 
 /** Safe's own Earn opportunities for protocols that are also listed as apps. */
-export const EarnSection = ({ items, ...actions }: EarnActions & { items: Opportunity[] }) => (
+export const EarnSection = ({
+  items,
+  total,
+  onViewAll,
+  ...actions
+}: EarnActions & { items: Opportunity[]; total: number; onViewAll: () => void }) => (
   <section aria-label={COPY.title} data-testid="earn-section">
-    <SafeAppsListHeader title={COPY.title} amount={items.length} />
+    <div className="flex items-center justify-between gap-3">
+      <SafeAppsListHeader title={COPY.title} amount={total} />
+      <Button variant="ghost" size="sm" onClick={onViewAll} data-testid="earn-view-all">
+        {COPY.viewAll}
+      </Button>
+    </div>
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
       {items.map((item) => (
         <EarnCard key={item.id} item={item} {...actions} />

@@ -32,7 +32,7 @@ import { APPS_V1_COPY } from '../copy'
 import { DepositDialog } from '../../components/DepositDialog'
 import { SetUpInvestmentFlow } from '../../components/SetUpInvestmentStepper'
 import type { Opportunity } from '../../types'
-import { EARN_OPTIONS, EARN_SHELF, appNameFor } from '../earn'
+import { EARN_OPTIONS, EARN_SHELF, EARN_TOTAL, appNameFor } from '../earn'
 import { AppPreviewDrawer } from './AppPreviewDrawer'
 import { AppsGrid } from './AppsGrid'
 import { AppsSearch } from './AppsSearch'
@@ -226,7 +226,7 @@ export const AppsV1View = ({
   const earnIcon = (item: Opportunity) => allApps.find((app) => app.name === appNameFor(item.id))?.iconUrl
   const earnBefore = (groupKey: string) =>
     isAppsTab && !query && groupKey === 'grow' ? (
-      <EarnSection items={EARN_SHELF} onDeposit={deposit} iconFor={earnIcon} />
+      <EarnSection items={EARN_SHELF} total={EARN_TOTAL} onViewAll={goToEarn} onDeposit={deposit} iconFor={earnIcon} />
     ) : null
   const isEmptyCustom = tab === 'custom' && customRows.length === 0
 
