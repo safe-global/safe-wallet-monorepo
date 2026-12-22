@@ -26,6 +26,12 @@ import * as chainHooks from '@/hooks/useChains'
 import * as web3ReadOnly from '@/hooks/wallets/web3ReadOnly'
 import * as trustedTokenBalances from '@/hooks/loadables/useTrustedTokenBalances'
 import * as sharedTxHooks from '@/components/tx/shared/hooks'
+import * as permissions from '@/permissions/hooks/useHasPermission'
+import { Permission } from '@/permissions/config'
+import * as walletHook from '@/hooks/wallets/useWallet'
+import * as spendingLimitsHook from '@/features/spending-limits/public/hooks/useSpendingLimits'
+import { connectedWalletBuilder } from '@/tests/builders/wallet'
+import { spendingLimitStateBuilder } from '@/tests/builders/spendingLimits'
 import * as txSender from '@/services/tx/tx-sender/create'
 import * as safeProAccess from '@/features/spaces/public/hooks/useSafeProAccess'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
@@ -37,8 +43,8 @@ jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ _
 
 const SEPOLIA = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(SEPOLIA) ?? ''
-const PASS = 'Policy checks passed'
-const REFUSAL = "This account's policies will refuse this transaction."
+const PASS = 'This recipient is on the recipient allowlist.'
+const REFUSAL = 'Not on the recipient allowlist'
 const DRAFT_PAUSE_MS = 500
 const GUARD_PAUSE_MS = 500
 const CHECK_TIMEOUT_MS = 5_000
@@ -62,6 +68,11 @@ const refusedByAllowlist = {
     fakerChecksummedAddress(),
   ]),
 }
+
+const RPC_FAILURE = Object.assign(new Error('Too Many Requests'), {
+  code: 'SERVER_ERROR',
+  response: { statusCode: 429 },
+})
 
 const guardAllowingOnly = (transfer: TokenTransferParams) => {
   const allowedCheck = encodeGuardCheck({
@@ -232,4 +243,36 @@ describe('TokenTransferFlow policy guard check', () => {
       expect(wasPassShown()).toBe(false)
     },
   )
+
+  it('should, when the RPC cannot check the allowlist, warn on the form', async () => {
+    jest
+      .spyOn(web3ReadOnly, 'useWeb3ReadOnly')
+      .mockReturnValue({ call: jest.fn().mockRejectedValue(RPC_FAILURE) } as never)
+
+    renderTransferFlow(allowed)
+
+    expect(
+      await safeShield().findByText('Recipient allowlist check failed', undefined, { timeout: CHECK_TIMEOUT_MS }),
+    ).toBeInTheDocument()
+  })
+
+  it('should, when a spending limit pays a recipient that is not on the allowlist, show the refusal on the review', async () => {
+    jest
+      .spyOn(permissions, 'useHasPermission')
+      .mockImplementation((...[permission]) => permission === Permission.CreateSpendingLimitTransaction)
+    const wallet = connectedWalletBuilder().build()
+    const limit = spendingLimitStateBuilder()
+      .with({ beneficiary: wallet.address, token: eth.tokenInfo, amount: eth.balance, spent: '0' })
+      .build()
+    jest.spyOn(walletHook, 'default').mockReturnValue(wallet)
+    jest.spyOn(spendingLimitsHook, 'default').mockReturnValue({ spendingLimits: [limit], loading: false })
+    const { user } = renderTransferFlow({ ...allowed, recipient: fakerChecksummedAddress() })
+    await findRefusal()
+
+    await next(user)
+    await waitForChecks()
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(await findRefusal()).toBeInTheDocument()
+  })
 })

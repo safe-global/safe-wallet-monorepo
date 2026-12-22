@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useRef, type Dispatch, type SetSt
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { useEffectDeepCompare } from '@safe-global/utils/features/safe-shield/hooks/util-hooks/useEffectDeepCompare'
-import type { GuardPolicyCheck } from '../../hooks/useGuardPolicyChecks'
 import type {
   ContractAnalysisResults,
   ThreatAnalysisResults,
@@ -16,7 +15,8 @@ type SafeShieldContextType = {
   setPoisoningAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setSafeTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
   setDraftTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
-  guardCheck: GuardPolicyCheck
+  /** The Safe's policy guard refuses the transaction, so it will revert. */
+  isBlockedByPolicyGuard: boolean
   safeTx?: SafeTransaction
   recipient: AsyncResult<RecipientAnalysisResults>
   contract: AsyncResult<ContractAnalysisResults>

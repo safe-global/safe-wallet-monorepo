@@ -1,7 +1,8 @@
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { SafeShieldProvider } from '../../components/SafeShieldProvider'
 import { useSafeShield, useSafeShieldForAddressPoisoning, useSafeShieldForDraftTx } from '../useSafeShield'
-import { toGuardCheckCalls } from '../../../utils/toGuardCheckCalls'
+import type { GuardedTransfer } from '../../../utils/toGuardedTransaction'
+import type { GuardPolicyCheck } from '../../../hooks/useGuardPolicyChecks'
 import { RecipientStatus, Severity, StatusGroup, ThreatStatus } from '@safe-global/utils/features/safe-shield/types'
 import {
   DeadlockAnalysisBuilder,
@@ -32,9 +33,9 @@ jest.mock('../../../hooks/useRecipientAnalysisWithPoisoning', () => ({
   useRecipientAnalysisWithPoisoning: jest.fn(),
 }))
 
-const mockUseGuardPolicyChecks = jest.fn<{ isAllowed: boolean }, [unknown]>(() => ({ isAllowed: false }))
+const mockUseGuardPolicyChecks = jest.fn<GuardPolicyCheck, [unknown]>()
 jest.mock('../../../hooks/useGuardPolicyChecks', () => ({
-  useGuardPolicyChecks: (calls: unknown) => mockUseGuardPolicyChecks(calls),
+  useGuardPolicyChecks: (safeTx: unknown) => mockUseGuardPolicyChecks(safeTx),
 }))
 
 const mockUseSafeProAccess = jest.fn(() => ({ hasProFeatures: true, isLoading: false }))
@@ -120,6 +121,7 @@ describe('SafeShieldContext', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseRecipientAnalysisWithPoisoning.mockImplementation((recipient: unknown) => recipient)
+    mockUseGuardPolicyChecks.mockReturnValue({ transfers: [], isPending: false })
     mockUseSafeProAccess.mockReturnValue({ hasProFeatures: true, isLoading: false })
   })
 
@@ -135,7 +137,7 @@ describe('SafeShieldContext', () => {
 
       renderHook(() => useSafeShieldForDraftTx(draftTx), { wrapper })
 
-      expect(mockUseGuardPolicyChecks).toHaveBeenLastCalledWith(toGuardCheckCalls(draftTx))
+      expect(mockUseGuardPolicyChecks).toHaveBeenLastCalledWith(draftTx)
     })
 
     it('checks the built transaction instead of the draft', () => {
@@ -148,7 +150,7 @@ describe('SafeShieldContext', () => {
 
       renderHook(() => useSafeShieldForDraftTx(draftTx), { wrapper })
 
-      expect(mockUseGuardPolicyChecks).toHaveBeenLastCalledWith(toGuardCheckCalls(builtTx))
+      expect(mockUseGuardPolicyChecks).toHaveBeenLastCalledWith(builtTx)
     })
 
     it('clears the draft when the flow drops it', () => {
@@ -165,6 +167,68 @@ describe('SafeShieldContext', () => {
       rerender({ tx: undefined })
 
       expect(mockUseGuardPolicyChecks).toHaveBeenLastCalledWith(undefined)
+    })
+  })
+
+  describe('recipient allowlist results', () => {
+    const recipient = getAddress(buildSafeTransaction('0x').data.to)
+    const transfer: GuardedTransfer = {
+      recipient,
+      method: 'native',
+      call: { to: recipient, value: '1', data: '0x', operation: 0 },
+    }
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <SafeTxContext.Provider value={mockSafeTxContextValue}>
+        <SafeShieldProvider>{children}</SafeShieldProvider>
+      </SafeTxContext.Provider>
+    )
+
+    it('adds the result on the allowlist to the recipient analysis', () => {
+      mockUseGuardPolicyChecks.mockReturnValue({
+        verdict: { status: 'allowed' },
+        transfers: [transfer],
+        isPending: false,
+      })
+
+      const { result } = renderHook(() => useSafeShield(), { wrapper })
+
+      expect(result.current.recipient[0]?.[recipient][StatusGroup.RECIPIENT_ALLOWLIST]).toEqual([
+        expect.objectContaining({ type: RecipientStatus.ON_ALLOWLIST }),
+      ])
+    })
+
+    it('keeps the recipient analysis loading while the allowlist is checked', () => {
+      mockUseGuardPolicyChecks.mockReturnValue({ transfers: [transfer], isPending: true })
+
+      const { result } = renderHook(() => useSafeShield(), { wrapper })
+
+      expect(result.current.recipient).toEqual([undefined, undefined, true])
+    })
+
+    it('adds no recipient result for a blocked transaction that transfers nothing', () => {
+      mockUseGuardPolicyChecks.mockReturnValue({
+        verdict: { status: 'blocked', refusal: { status: 'no-policy' }, refusedTransfers: [] },
+        transfers: [],
+        isPending: false,
+      })
+
+      const { result } = renderHook(() => useSafeShield(), { wrapper })
+
+      expect(result.current.recipient[0]).toBeUndefined()
+      expect(result.current.isBlockedByPolicyGuard).toBe(true)
+    })
+
+    it('adds no recipient result without Safe Pro', () => {
+      mockUseSafeProAccess.mockReturnValue({ hasProFeatures: false, isLoading: false })
+      mockUseGuardPolicyChecks.mockReturnValue({
+        verdict: { status: 'failed' },
+        transfers: [transfer],
+        isPending: false,
+      })
+
+      const { result } = renderHook(() => useSafeShield(), { wrapper })
+
+      expect(result.current.recipient).toEqual([undefined, undefined, false])
     })
   })
 
