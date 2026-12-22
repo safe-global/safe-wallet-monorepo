@@ -110,7 +110,7 @@ describe('useSafeSponsoredTxs', () => {
     })
   })
 
-  it('flags a trial, which has nothing to sponsor with', () => {
+  it('withholds sponsoring on a trial whose quota is 0', () => {
     mockUseSpacePlan.mockReturnValue({
       plan: { status: 'trialing' },
       isTrialing: true,
@@ -124,6 +124,23 @@ describe('useSafeSponsoredTxs', () => {
       left: 0,
       canSponsor: false,
     })
+  })
+
+  it.each([
+    { condition: 'has some of its quota left', used: 20, quota: 50, left: 30, canSponsor: true },
+    { condition: 'has used its whole quota', used: 50, quota: 50, left: 0, canSponsor: false },
+    { condition: 'has no cap', used: 20, quota: null, left: null, canSponsor: true },
+  ])('treats a trial that $condition like a paid plan', ({ used, quota, left, canSponsor }) => {
+    mockUseSpacePlan.mockReturnValue({
+      plan: { status: 'trialing' },
+      isTrialing: true,
+      sponsoredTxs: { ...meter, used, quota },
+      isLoading: false,
+    })
+
+    const { result } = renderHook(() => useSafeSponsoredTxs())
+
+    expect(result.current).toMatchObject({ isPro: true, isSponsoringWithheld: false, left, canSponsor })
   })
 
   it('is not Pro for a Safe outside any Workspace, or in one without a live plan', () => {

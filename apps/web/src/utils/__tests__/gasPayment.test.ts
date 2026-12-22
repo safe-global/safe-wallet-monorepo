@@ -88,17 +88,22 @@ describe('selectSponsoredOffer', () => {
       subscriptionOffer,
     ],
     [
+      'the plan without a count to a Safe on a plan that sets no cap',
+      { pro: { ...withPlan, left: null, meter: { ...meter, quota: null } } },
+      { ...subscriptionOffer, left: null, meter: { ...meter, quota: null } },
+    ],
+    [
       'the plan disabled once spent, with daily relays left',
       { pro: { ...withPlan, left: 0 } },
       { ...subscriptionOffer, left: 0, disabledReason: 'LIMIT_REACHED' },
     ],
     [
-      'the campaign to a Safe on a trial, whose plan sponsors nothing yet',
+      'the campaign to a Safe on a trial that withholds sponsoring',
       { pro: { ...withPlan, isSponsoringWithheld: true, left: 0 } },
       campaignOffer,
     ],
     [
-      'the daily limit to a Safe on a trial once the campaign is excluded',
+      'the daily limit to a Safe on a trial that withholds sponsoring once the campaign is excluded',
       { pro: { ...withPlan, isSponsoringWithheld: true, left: 0 }, excluded: new Set(['NO_FEE_CAMPAIGN']) },
       { ...dailyOffer, isPro: true },
     ],

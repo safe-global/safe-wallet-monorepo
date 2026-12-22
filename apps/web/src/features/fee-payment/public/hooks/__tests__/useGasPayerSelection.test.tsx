@@ -404,21 +404,30 @@ describe('useGasPayerSelection', () => {
       expect(result.current.view?.footer).toEqual({ kind: 'upsell' })
     })
 
-    it("is the Workspace's meter for a Pro Safe where the chain sponsors plans", () => {
-      mockUseSafeSponsoredTxs.mockReturnValue({ isPro: true, left: 0, meter: { quota: 50, resetsAt: null } })
+    it.each([
+      { condition: 'has sponsored transactions left', left: 30, planState: 'PRO_SPONSORED_LEFT' },
+      { condition: 'has used them all', left: 0, planState: 'PRO_NO_SPONSORED' },
+    ])("is the Workspace's meter for a plan that sponsors and $condition", ({ left, planState }) => {
+      mockUseSafeSponsoredTxs.mockReturnValue({
+        isPro: true,
+        isSponsoringWithheld: false,
+        left,
+        meter: { quota: 50, resetsAt: null },
+      })
 
       const { result } = renderSelection()
 
+      expect(result.current.planState).toBe(planState)
       expect(result.current.view?.footer).toEqual({
         kind: 'counter',
-        left: 0,
+        left,
         quota: 50,
         resetsAt: null,
         isSubscription: true,
       })
     })
 
-    it('says a trial sponsors nothing until it is paid, and lets the user pick who pays', () => {
+    it('says a trial that withholds sponsoring sponsors nothing until it is paid, and lets the user pick who pays', () => {
       mockUseSafeSponsoredTxs.mockReturnValue({
         isPro: true,
         isSponsoringWithheld: true,
