@@ -17,8 +17,8 @@ const TokenTransfersCard = ({
 }: Omit<ReviewTokenTransfers, 'id'>): ReactElement => (
   <div data-testid="allowlist-rule">
     <TokenRecipientsIsland icon={icon} symbol={symbol} address={address} badge={<ChangeMarker change={change} />}>
-      {recipients.map((recipient) => (
-        <IslandRecipient key={recipient.address} badge={<ChangeMarker change={recipient.change} />}>
+      {recipients.map((recipient, index) => (
+        <IslandRecipient key={`${recipient.address}-${index}`} badge={<ChangeMarker change={recipient.change} />}>
           {recipient.identity}
         </IslandRecipient>
       ))}

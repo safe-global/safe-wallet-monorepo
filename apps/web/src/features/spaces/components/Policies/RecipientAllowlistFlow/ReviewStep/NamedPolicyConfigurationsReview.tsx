@@ -57,8 +57,8 @@ const NamedPolicyConfigurationsReview = ({
           change,
           identity: <AccountIdentity address={address} name={name} showCopyButton />,
         })),
-        contractData: configurations.map((configuration) => (
-          <ConfigurationContractData key={configurationId(configuration)} configuration={configuration} />
+        contractData: configurations.map((configuration, index) => (
+          <ConfigurationContractData key={`${configurationId(configuration)}-${index}`} configuration={configuration} />
         )),
       }))}
       {...mapConfigurationGroups(review, toConfiguration)}

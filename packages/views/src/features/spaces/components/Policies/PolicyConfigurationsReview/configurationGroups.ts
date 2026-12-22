@@ -4,7 +4,7 @@ export type ConfigurationGroup = 'signerActions' | 'everythingElse' | 'otherConf
 /** Each configuration group of `groups`, its configurations mapped with `toConfiguration` */
 export const mapConfigurationGroups = <T, U>(
   { signerActions, everythingElse, otherConfigurations, removedConfigurations }: Record<ConfigurationGroup, T[]>,
-  toConfiguration: (configuration: T) => U,
+  toConfiguration: (configuration: T, index: number) => U,
 ): Record<ConfigurationGroup, U[]> => ({
   signerActions: signerActions.map(toConfiguration),
   everythingElse: everythingElse.map(toConfiguration),

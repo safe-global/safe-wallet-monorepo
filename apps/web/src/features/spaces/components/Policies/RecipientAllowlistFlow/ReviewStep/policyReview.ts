@@ -77,8 +77,13 @@ const toTransferChange = (
   configuration: PolicyConfiguration,
   safeAddress: string,
 ): TransferChange | undefined => {
+  // A transfer is a call: a delegate call runs the target's code as the Safe, so it is listed as a configuration
+  if (configuration.operation !== OperationType.Call) {
+    return undefined
+  }
   if (kind === 'erc20' || kind === 'erc20Revoke') {
-    return { token: configuration.target, isRemoved: false, recipients: erc20Recipients(configuration.data) }
+    const recipients = erc20Recipients(configuration.data)
+    return recipients.length > 0 ? { token: configuration.target, isRemoved: false, recipients } : undefined
   }
   if (kind === 'native') {
     return { token: ZERO_ADDRESS, isRemoved: false, recipients: [{ address: configuration.target, change: 'added' }] }
@@ -209,16 +214,24 @@ export const toNamedPolicyReview = (
     }
   }
 
-  const toConfiguration = ({ kind, change, configuration }: ConfigurationReview): NamedConfiguration => {
-    const target = isFallbackAccess(configuration)
+  const toConfiguration = ({ kind, change, configuration }: ConfigurationReview, index: number): NamedConfiguration => {
+    const isFallback = isFallbackAccess(configuration)
+    const target = isFallback
       ? FALLBACK_TARGET_NAME
       : (getAddressInfo(configuration.target).name ?? shortenAddress(configuration.target))
-    const where =
-      configuration.operation === OperationType.DelegateCall ? `${target} · ${RULE_DELEGATE_CALL_LABEL}` : target
+    // The fallback's empty selector stands for any function, so only its target is named
+    const where = [
+      target,
+      isFallback ? undefined : configuration.selector,
+      configuration.operation === OperationType.DelegateCall ? RULE_DELEGATE_CALL_LABEL : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ')
 
     return {
-      id: configurationId(configuration),
-      title: kind === 'removal' ? target : POLICY_LABELS[kind],
+      // A call can list the same target and selector twice, so the place in its group keeps the id unique
+      id: `${configurationId(configuration)}-${index}`,
+      title: kind === 'removal' ? where : POLICY_LABELS[kind],
       description: CONFIGURATION_DESCRIPTIONS[kind] ?? where,
       change,
       configuration,

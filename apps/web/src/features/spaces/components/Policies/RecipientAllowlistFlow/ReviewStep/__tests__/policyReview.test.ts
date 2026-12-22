@@ -12,8 +12,14 @@ import {
   getPolicyEngineAddress,
   type PolicyEngineContract,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { SET_GUARD_SELECTOR } from '@/features/policy-guard/public/services/guardExit'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
-import { toPolicyReview } from '../policyReview'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import {
+  POLICY_LABELS,
+  RULE_DELEGATE_CALL_LABEL,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { toNamedPolicyReview, toPolicyReview } from '../policyReview'
 
 const CHAIN_ID = '11155111'
 const SAFE = fakerChecksummedAddress()
@@ -153,5 +159,75 @@ describe('toPolicyReview', () => {
 
     expect(otherConfigurations).toEqual([{ kind: 'deny', change: 'added', configuration: denied }])
     expect(everythingElse).toEqual([])
+  })
+
+  it('lists a token or native configuration that runs as a delegate call as a configuration, not as a transfer', () => {
+    const token = configuration({
+      data: encodeErc20TransferPolicyData([ALICE]),
+      operation: OperationType.DelegateCall,
+    })
+    const native = configuration({
+      target: ALICE,
+      selector: NATIVE_TRANSFER_SELECTOR,
+      policy: policyOf('NativeTransferPolicy'),
+      operation: OperationType.DelegateCall,
+    })
+    const removed = { ...unbind(TOKEN, ERC20_TRANSFER_SELECTOR), operation: OperationType.DelegateCall }
+
+    const { transfers, otherConfigurations, removedConfigurations } = review([token, native, removed])
+
+    expect(transfers).toEqual([])
+    expect(otherConfigurations).toEqual([
+      { kind: 'erc20', change: 'added', configuration: token },
+      { kind: 'native', change: 'added', configuration: native },
+    ])
+    expect(removedConfigurations).toEqual([{ kind: 'removal', change: 'removed', configuration: removed }])
+  })
+
+  it('lists a token configuration whose recipients do not decode as a configuration, not as an empty token', () => {
+    const undecodable = configuration({ data: '0x1234' })
+
+    const { transfers, otherConfigurations } = review([undecodable])
+
+    expect(transfers).toEqual([])
+    expect(otherConfigurations).toEqual([{ kind: 'erc20', change: 'added', configuration: undecodable }])
+  })
+})
+
+describe('toNamedPolicyReview', () => {
+  const named = (configurations: PolicyConfiguration[]) =>
+    toNamedPolicyReview(CHAIN_ID, SAFE, configurations, () => ({}))
+
+  it('names the selector and the delegate call of a configuration, also when a change removes it', () => {
+    const allowed = configuration({ policy: policyOf('AllowPolicy'), operation: OperationType.DelegateCall })
+    const removed = { ...unbind(TOKEN, ERC20_TRANSFER_SELECTOR), operation: OperationType.DelegateCall }
+    const where = `${shortenAddress(TOKEN)} · ${ERC20_TRANSFER_SELECTOR} · ${RULE_DELEGATE_CALL_LABEL}`
+
+    const { signerActions, removedConfigurations } = named([allowed, removed])
+
+    expect(signerActions).toEqual([expect.objectContaining({ title: POLICY_LABELS.allowCall, description: where })])
+    expect(removedConfigurations).toEqual([
+      expect.objectContaining({ title: where, description: POLICY_LABELS.removal }),
+    ])
+  })
+
+  it('names the fallback access by its target only, since its empty selector stands for any function', () => {
+    const fallback = configuration({
+      target: ZERO_ADDRESS,
+      selector: NATIVE_TRANSFER_SELECTOR,
+      policy: policyOf('DenyPolicy'),
+    })
+
+    const [entry] = named([fallback]).everythingElse
+
+    expect(entry.description).not.toContain(NATIVE_TRANSFER_SELECTOR)
+  })
+
+  it('gives each configuration its own id when a change lists the same target and selector twice', () => {
+    const first = unbind(SAFE, SET_GUARD_SELECTOR)
+
+    const { removedConfigurations } = named([first, { ...first }])
+
+    expect(new Set(removedConfigurations.map(({ id }) => id)).size).toBe(2)
   })
 })

@@ -23,6 +23,7 @@ import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services
 import { getConfigurationRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { getDefaultFallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
+import { SAFE_SETTER_SELECTORS } from '@/features/policy-guard/public/services/guardExit'
 import { POLICY_GUARD_DELAY_SECONDS } from '@safe-global/utils/features/policy-guard/constants'
 import { mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
 import { groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -459,14 +460,12 @@ describe('ReviewRecipientAllowlist', () => {
     const { setterDeletes } = expandFirstSetupRules()
     setterDeletes.forEach(openContractData)
 
-    expect(setterDeletes.map((rule) => within(rule).getByTestId('rule-configuration').textContent)).toEqual([
-      expect.stringContaining('0xe19a9dd9'),
-      expect.stringContaining('0xe068df37'),
-      expect.stringContaining('0xf08a0323'),
-    ])
-    setterDeletes.forEach((rule) => {
+    expect(setterDeletes.map((rule) => within(rule).getByTestId('rule-configuration').textContent)).toEqual(
+      SAFE_SETTER_SELECTORS.map((selector) => expect.stringContaining(selector)),
+    )
+    setterDeletes.forEach((rule, index) => {
       expect(within(rule).getAllByText(POLICY_LABELS.removal)).not.toHaveLength(0)
-      expect(within(rule).getByText('Treasury')).toBeInTheDocument()
+      expect(within(rule).getByText(`Treasury · ${SAFE_SETTER_SELECTORS[index]}`)).toBeInTheDocument()
       expect(within(rule).getByTestId('rule-configuration')).toHaveTextContent(`target${SAFE}`)
       expect(within(rule).getByTestId('change-marker-removed')).toBeInTheDocument()
     })
@@ -559,7 +558,7 @@ describe('ReviewRecipientAllowlist', () => {
     const rules = screen.getAllByTestId('allowlist-rule')
     const [fallbackRule, tokenRule] = rules.slice(-2)
     expect(within(tokenRule).queryByText('Any address')).not.toBeInTheDocument()
-    expect(within(tokenRule).getByText('USDC')).toBeInTheDocument()
+    expect(within(tokenRule).getByText(`USDC · ${erc20.selector}`)).toBeInTheDocument()
     expect(within(fallbackRule).getByText(/^Any address/)).toBeInTheDocument()
   })
 
