@@ -44,13 +44,13 @@ const meta = {
       </div>
     ),
   ],
-  args: { transfers: [], signerActions: [], everythingElse: [], otherConfigurations: [], housekeeping: [] },
+  args: { transfers: [], signerActions: [], everythingElse: [], otherConfigurations: [], removedConfigurations: [] },
 } satisfies Meta<typeof PolicyConfigurationsReview>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A first setup: every configuration is added, and the setter configurations it clears stay closed under housekeeping. */
+/** A first setup: every configuration is added, and the setter configurations it clears stay closed with the removed configurations. */
 export const FirstSetup: Story = {
   args: {
     transfers: [
@@ -65,7 +65,7 @@ export const FirstSetup: Story = {
     ],
     signerActions: configurations(SIGNER_ACTIONS, 'added'),
     everythingElse: configurations(FALLBACK, 'added'),
-    housekeeping: configurations([['This Safe account', 'None, the rule is deleted']], 'removed'),
+    removedConfigurations: configurations([['This Safe account', 'None, the rule is deleted']], 'removed'),
   },
 }
 
@@ -112,7 +112,7 @@ export const Removal: Story = {
   },
 }
 
-/** A policy the app does not know is listed on its own, never under housekeeping. */
+/** A policy the app does not know is listed on its own, never with the removed configurations. */
 export const UnknownPolicy: Story = {
   args: { otherConfigurations: configurations([['Other policy', '0x5290...9EE7']], 'added') },
 }

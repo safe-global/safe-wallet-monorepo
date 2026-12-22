@@ -873,7 +873,7 @@ describe('getTypeSection', () => {
       signerActions: [],
       everythingElse: [],
       otherConfigurations: [],
-      housekeeping: [],
+      removedConfigurations: [],
     }
     const apply = createApplyConfigurationTx(GUARD, [])
     const request = createRequestConfigurationTx(GUARD, ROOT)

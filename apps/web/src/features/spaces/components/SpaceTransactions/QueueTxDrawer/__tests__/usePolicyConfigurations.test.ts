@@ -60,7 +60,7 @@ const READY = {
   signerActions: [],
   everythingElse: [],
   otherConfigurations: [],
-  housekeeping: [],
+  removedConfigurations: [],
 }
 
 const configurationsOf = (call: MetaTransactionData, isAllowlistEnabled = true) => {

@@ -45,7 +45,7 @@ const CONFIGURATION_GROUPS: Partial<Record<RuleKind, ConfigurationGroup>> = {
   multiSend: 'signerActions',
   reject: 'signerActions',
   allowCall: 'signerActions',
-  removal: 'housekeeping',
+  removal: 'removedConfigurations',
 }
 
 const hasSelector = ({ selector }: PolicyConfiguration, expected: string): boolean =>
@@ -124,7 +124,7 @@ export const toPolicyReview = (
     signerActions: [],
     everythingElse: [],
     otherConfigurations: [],
-    housekeeping: [],
+    removedConfigurations: [],
   }
 
   configurations.forEach((configuration) => {

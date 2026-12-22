@@ -430,7 +430,7 @@ describe('ReviewRecipientAllowlist', () => {
     built({ status: 'none' })
     renderReview()
     fireEvent.click(screen.getAllByTestId('action-item')[0])
-    fireEvent.click(screen.getByTestId('policy-housekeeping'))
+    fireEvent.click(screen.getByTestId('policy-removed-configurations'))
     const [native, token, ...rest] = screen.getAllByTestId('allowlist-rule')
     const defaults = rest.slice(0, -SETTER_DELETES)
     const [reject, callFallback, delegateCallFallback] = defaults.slice(-3)
@@ -455,7 +455,7 @@ describe('ReviewRecipientAllowlist', () => {
     })
   })
 
-  it("should, when a first setup's rules are expanded, keep the deletes of the setGuard, setModuleGuard and setFallbackHandler rules under housekeeping", () => {
+  it("should, when a first setup's rules are expanded, keep the deletes of the setGuard, setModuleGuard and setFallbackHandler rules with the removed configurations", () => {
     const { setterDeletes } = expandFirstSetupRules()
     setterDeletes.forEach(openContractData)
 

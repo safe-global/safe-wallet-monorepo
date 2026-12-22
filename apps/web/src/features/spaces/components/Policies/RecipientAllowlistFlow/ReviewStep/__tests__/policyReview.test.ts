@@ -126,12 +126,12 @@ describe('toPolicyReview', () => {
     ])
   })
 
-  it('keeps the setter configurations that a first setup clears under housekeeping', () => {
+  it('keeps the setter configurations that a first setup clears with the removed configurations', () => {
     const cleared = clearGuardExitConfigurations(SAFE)
 
-    const { housekeeping, signerActions } = review(cleared)
+    const { removedConfigurations, signerActions } = review(cleared)
 
-    expect(housekeeping).toEqual(
+    expect(removedConfigurations).toEqual(
       cleared.map((configuration) => ({ kind: 'removal', change: 'removed', configuration })),
     )
     expect(signerActions).toEqual([])

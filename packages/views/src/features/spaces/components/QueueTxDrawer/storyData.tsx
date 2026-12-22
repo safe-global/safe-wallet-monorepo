@@ -415,7 +415,7 @@ export const POLICY_CONFIGURATIONS: PolicyConfigurations = {
     },
   ],
   otherConfigurations: [],
-  housekeeping: [],
+  removedConfigurations: [],
 }
 
 const methodRow = (method: string): QueueTxRow => ({ label: 'Method', value: { kind: 'code', method } })

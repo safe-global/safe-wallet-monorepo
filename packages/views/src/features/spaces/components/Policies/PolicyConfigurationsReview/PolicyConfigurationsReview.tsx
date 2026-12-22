@@ -11,7 +11,7 @@ export type PolicyConfigurationsReviewProps = {
   signerActions: ReviewConfiguration[]
   everythingElse: ReviewConfiguration[]
   otherConfigurations: ReviewConfiguration[]
-  housekeeping: ReviewConfiguration[]
+  removedConfigurations: ReviewConfiguration[]
 }
 
 const ConfigurationGroupList = ({
@@ -35,7 +35,7 @@ const PolicyConfigurationsReview = ({
   signerActions,
   everythingElse,
   otherConfigurations,
-  housekeeping,
+  removedConfigurations,
 }: PolicyConfigurationsReviewProps): ReactElement => (
   <div className="flex flex-col gap-6" data-testid="policy-configurations-review">
     {transfers.length > 0 && (
@@ -50,18 +50,18 @@ const PolicyConfigurationsReview = ({
     <ConfigurationGroupList title="Everything else" configurations={everythingElse} />
     <ConfigurationGroupList title="Other rules" configurations={otherConfigurations} />
 
-    {housekeeping.length > 0 && (
+    {removedConfigurations.length > 0 && (
       <Collapsible>
         <CollapsibleTrigger
           className="group flex items-center gap-1 text-sm font-medium text-muted-foreground"
-          data-testid="policy-housekeeping"
+          data-testid="policy-removed-configurations"
         >
-          Housekeeping ({housekeeping.length})
+          Removed rules ({removedConfigurations.length})
           <ChevronDown className="size-4 group-data-[panel-open]:rotate-180" aria-hidden />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="flex flex-col gap-2 pt-2">
-            {housekeeping.map(({ id, ...configuration }) => (
+            {removedConfigurations.map(({ id, ...configuration }) => (
               <PolicyConfigurationRow key={id} {...configuration} />
             ))}
           </div>
