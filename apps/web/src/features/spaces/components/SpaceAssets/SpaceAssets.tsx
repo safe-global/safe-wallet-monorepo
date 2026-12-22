@@ -15,8 +15,8 @@ import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import { flattenSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import useChains from '@/hooks/useChains'
 import useCurrency from '@/hooks/useCurrency'
+import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
-import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import { useCurrentSpaceId } from '../../public/hooks/useCurrentSpaceId'
 import { useSpaceSafes } from '../../public/hooks/useSpaceSafes'
 import useStaggeredLimit from '../../hooks/useStaggeredLimit'
@@ -62,13 +62,8 @@ const totalsOf = (summary: { tokens: number; positions: number }, currency: stri
       }
     : { total: '', tokens: '', positions: '', isLoading: true }
 
-const TrackPositionsTab = () => {
-  const spaceId = useCurrentSpaceId()
-  useTrackOnce(SPACE_EVENTS.ASSETS_POSITIONS_TAB_OPENED, { workspace_id: spaceId })
-  return null
-}
-
 const SpaceAssets = (): ReactElement => {
+  const spaceId = useCurrentSpaceId()
   const { allSafes, isLoading, isError, refetch } = useSpaceSafes()
   const currency = useCurrency()
   const { configs } = useChains()
@@ -134,6 +129,13 @@ const SpaceAssets = (): ReactElement => {
   const groups = useMemo(() => groupHoldings(searched.holdings), [searched])
   const summary = summarizeHoldings(searched.holdings)
 
+  const openTab = (nextTab: AssetsTab) => {
+    setTab(nextTab)
+    if (nextTab === 'positions') {
+      trackEvent(SPACE_EVENTS.ASSETS_POSITIONS_TAB_OPENED, { workspace_id: spaceId })
+    }
+  }
+
   const clearAll = () => {
     toolbar.onClear()
     setSearch('')
@@ -195,7 +197,7 @@ const SpaceAssets = (): ReactElement => {
       />
 
       {/* The Transactions page's tabs */}
-      <Tabs value={tab} onValueChange={(value) => setTab(value as AssetsTab)}>
+      <Tabs value={tab} onValueChange={openTab}>
         <TabsList variant="underline" className="mb-4">
           <TabsTrigger value="tokens" className="cursor-pointer">
             Tokens
@@ -229,10 +231,7 @@ const SpaceAssets = (): ReactElement => {
           )}
 
           <TabsContent value="tokens">{tabContent('tokens')}</TabsContent>
-          <TabsContent value="positions">
-            <TrackPositionsTab />
-            {tabContent('positions')}
-          </TabsContent>
+          <TabsContent value="positions">{tabContent('positions')}</TabsContent>
         </div>
       </Tabs>
     </div>

@@ -188,8 +188,9 @@ jest.mock('next/router', () => ({
   useRouter: () => ({ pathname: mockPathname }),
 }))
 
+const mockWhatsNewButton = jest.fn((_props: object) => <button data-testid="list-item-whats-new" />)
 jest.mock('../../WhatsNewButton/WhatsNewButton', () => ({
-  WhatsNewButton: () => <button data-testid="list-item-whats-new" />,
+  WhatsNewButton: (props: object) => mockWhatsNewButton(props),
 }))
 
 describe('SidebarCommonFooter', () => {
@@ -383,6 +384,17 @@ describe('SidebarCommonFooter', () => {
 
       expect(screen.queryByTestId('safe-pro-sidebar-banner')).not.toBeInTheDocument()
     })
+  })
+
+  it.each([
+    ['workspace', false, { location: 'workspace', workspace_id: 'space-uuid' }],
+    ['safe', true, { location: 'safe' }],
+  ])("gives What's New the location of the %s sidebar", (_, isSafeSidebar, locationParams) => {
+    mockSpaceId = 'space-uuid'
+
+    render(<SidebarCommonFooter isSafeSidebar={isSafeSidebar} />)
+
+    expect(mockWhatsNewButton).toHaveBeenLastCalledWith({ locationParams })
   })
 
   it.each([

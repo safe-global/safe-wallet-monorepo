@@ -1,5 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { formatPercentage, shortenAddress } from '@safe-global/utils/utils/formatters'
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
 import { chainBuilder } from '@/tests/builders/chains'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
@@ -7,6 +9,11 @@ import { fireEvent, render, renderWithUserEvent, screen, within } from '@/tests/
 import type { SafeAssets as SafeAssetsResult } from '../../hooks/useSafeAssets'
 import SpaceAssets from './SpaceAssets'
 
+jest.mock('@/services/analytics', () =>
+  (
+    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+  ).createAnalyticsMock(),
+)
 jest.mock('../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: jest.fn() }))
 jest.mock('../../hooks/useSafeAssets', () => ({ __esModule: true, default: jest.fn() }))
 jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn(), useChain: jest.fn() }))
@@ -121,6 +128,23 @@ describe('SpaceAssets', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(refetch).toHaveBeenCalled()
+  })
+
+  it('does not track the Positions tab again when the Safes load after a failed refresh', async () => {
+    givenSpaceSafes({ address: treasury, chainId: '1' })
+    givenAssets({ [`1:${treasury}`]: loaded(token('ETH', '3000')) })
+    const { user, rerender } = renderWithUserEvent(<SpaceAssets />)
+    await user.click(screen.getByRole('tab', { name: 'Positions' }))
+
+    mockUseSpaceSafes.mockReturnValue({ allSafes: [], isLoading: false, isError: true, refetch: jest.fn() })
+    rerender(<SpaceAssets />)
+    givenSpaceSafes({ address: treasury, chainId: '1' })
+    rerender(<SpaceAssets />)
+
+    expect(screen.getByRole('tab', { name: 'Positions', selected: true })).toBeInTheDocument()
+    expect(
+      jest.mocked(trackEvent).mock.calls.filter(([event]) => event === SPACE_EVENTS.ASSETS_POSITIONS_TAB_OPENED),
+    ).toHaveLength(1)
   })
 
   describe('with tokens on several Safes and networks', () => {

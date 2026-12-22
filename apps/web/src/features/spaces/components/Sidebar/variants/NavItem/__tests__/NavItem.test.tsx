@@ -146,6 +146,7 @@ describe('NavItem', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUseCurrentSpaceId.mockReturnValue(null)
     mockSidebarState.state = 'expanded'
     mockSidebarState.isMobile = false
     mockSidebarState.isTablet = false
