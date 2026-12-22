@@ -27,7 +27,7 @@ jest.mock('@/services/analytics/events/overview', () => ({
 }))
 jest.mock('@/services/analytics/mixpanel-events', () => ({
   ...jest.requireActual('@/services/analytics/mixpanel-events'),
-  MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement' },
+  MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', LOCATION: 'location' },
 }))
 
 jest.mock('@/hooks/wallets/useWallet')
@@ -94,10 +94,10 @@ describe('SidebarActionButton', () => {
     fireEvent.click(screen.getByTestId('new-tx-btn'))
 
     expect(mockSetTxFlow).toHaveBeenCalledTimes(1)
-    expect(mockTrackEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ label: 'sidebar' }),
-      expect.objectContaining({ sidebarElement: 'New Transaction' }),
-    )
+    expect(mockTrackEvent).toHaveBeenCalledWith(expect.objectContaining({ label: 'sidebar' }), {
+      sidebarElement: 'New Transaction',
+      location: 'safe',
+    })
   })
 
   it.each<TestRole>(['owner', 'proposer', 'spendingLimitBeneficiary'])('enables the button for a %s', (role) => {

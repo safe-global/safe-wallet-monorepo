@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react'
 import useIsCounterfactualSafe from '@/features/counterfactual/public/hooks/useIsCounterfactualSafe'
 import ActivateAccountButton from '@/features/counterfactual/public/components/ActivateAccountButton'
 import { OVERVIEW_EVENTS } from '@/services/analytics/events/overview'
-import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
+import { MixpanelEventParams, TrackingLocation } from '@/services/analytics/mixpanel-events'
+import { getLocationParams } from '@/services/analytics/getLocationParams'
 import Track from '@/components/common/Track'
 import CheckWallet from '@/components/common/CheckWallet'
 import { TxModalContext } from '@/components/tx-flow'
@@ -24,7 +25,10 @@ export const SidebarActionButton = (): ReactElement => {
         <Track
           {...OVERVIEW_EVENTS.NEW_TRANSACTION}
           label="sidebar"
-          mixpanelParams={{ [MixpanelEventParams.SIDEBAR_ELEMENT]: 'New Transaction' }}
+          mixpanelParams={{
+            [MixpanelEventParams.SIDEBAR_ELEMENT]: 'New Transaction',
+            ...getLocationParams(TrackingLocation.SAFE, null),
+          }}
         >
           <Button
             data-testid="new-tx-btn"

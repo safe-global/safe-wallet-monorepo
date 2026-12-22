@@ -15,6 +15,9 @@ import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import { flattenSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import useChains from '@/hooks/useChains'
 import useCurrency from '@/hooks/useCurrency'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
+import { useTrackOnce } from '@/services/analytics/useTrackOnce'
+import { useCurrentSpaceId } from '../../public/hooks/useCurrentSpaceId'
 import { useSpaceSafes } from '../../public/hooks/useSpaceSafes'
 import useStaggeredLimit from '../../hooks/useStaggeredLimit'
 import SearchTransactions from '../SpaceTransactions/TransactionsToolbar/SearchTransactions'
@@ -58,6 +61,12 @@ const totalsOf = (summary: { tokens: number; positions: number }, currency: stri
         isLoading,
       }
     : { total: '', tokens: '', positions: '', isLoading: true }
+
+const TrackPositionsTab = () => {
+  const spaceId = useCurrentSpaceId()
+  useTrackOnce(SPACE_EVENTS.ASSETS_POSITIONS_TAB_OPENED, { workspace_id: spaceId })
+  return null
+}
 
 const SpaceAssets = (): ReactElement => {
   const { allSafes, isLoading, isError, refetch } = useSpaceSafes()
@@ -220,7 +229,10 @@ const SpaceAssets = (): ReactElement => {
           )}
 
           <TabsContent value="tokens">{tabContent('tokens')}</TabsContent>
-          <TabsContent value="positions">{tabContent('positions')}</TabsContent>
+          <TabsContent value="positions">
+            <TrackPositionsTab />
+            {tabContent('positions')}
+          </TabsContent>
         </div>
       </Tabs>
     </div>

@@ -99,6 +99,9 @@ export enum MixpanelEvent {
   SECURITY_REPORT_OPENED = 'Security Report Opened',
   ACTIVITY_LOG_VIEWED = 'Activity Log Viewed',
   ACTIVITY_LOG_FILTERED = 'Activity Log Filtered',
+  WORKSPACE_ASSETS_VIEWED = 'Workspace Assets Viewed',
+  WORKSPACE_ASSETS_POSITIONS_TAB_OPENED = 'Workspace Assets Positions Tab Opened',
+  SHOW_ALL_TOKENS_TOGGLED = 'Show All Tokens Toggled',
   WORKSPACE_TRANSACTIONS_VIEWED = 'Workspace Transactions Viewed',
   WORKSPACE_QUEUE_NOTIFICATION_CLICKED = 'Workspace Queue Notification Clicked',
   WORKSPACE_QUEUE_DRAWER_VIEWED = 'Workspace Queue Drawer Viewed',
@@ -377,6 +380,12 @@ export enum MixpanelEventParams {
   SAFE_TX_HASH = 'Safe Tx Hash',
   SAFE_APP_AVAILABLE = 'Safe App Available',
   REMEMBER_CHOICE = 'Remember Choice',
+  SHOW_ALL_TOKENS = 'Show All Tokens',
+}
+
+export enum TrackingLocation {
+  WORKSPACE = 'workspace',
+  SAFE = 'safe',
 }
 
 export enum AuthLoginMethod {

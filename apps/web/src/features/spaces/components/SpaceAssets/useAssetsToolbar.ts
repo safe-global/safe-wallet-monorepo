@@ -7,9 +7,10 @@ import { useAppDispatch, useAppSelector } from '@/store'
 import { selectHideDust, selectTokenList, setHideDust, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import { DUST_THRESHOLD } from '@/config/constants'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
-import { trackEvent } from '@/services/analytics'
-import { ASSETS_EVENTS } from '@/services/analytics/events/assets'
+import { TrackingLocation } from '@/services/analytics/mixpanel-events'
+import { trackShowAllTokens } from '@/services/analytics/trackShowAllTokens'
 import { isTrustedTokenList } from '@/utils/tokenList'
+import { useCurrentSpaceId } from '../../public/hooks/useCurrentSpaceId'
 import { useSafeNames } from './useSafeNames'
 import { NO_ASSETS_FILTERS, type AssetsFilters, type AssetsSafe } from './utils'
 
@@ -29,6 +30,7 @@ export const useAssetsToolbar = (
   const tokenList = useAppSelector(selectTokenList)
   const hideDust = useAppSelector(selectHideDust)
   const dispatch = useAppDispatch()
+  const spaceId = useCurrentSpaceId()
 
   return useMemo(() => {
     const safeOptions = safes.map(({ address, chainIds }) => ({
@@ -65,8 +67,7 @@ export const useAssetsToolbar = (
               showAll: tokenList === TOKEN_LISTS.ALL,
               onToggleShowAll: (showAll: boolean) => {
                 dispatch(setTokenList(showAll ? TOKEN_LISTS.ALL : TOKEN_LISTS.TRUSTED))
-                // Sends what the Safe Assets page sends for the same click: the event of the state left
-                trackEvent(showAll ? ASSETS_EVENTS.SHOW_DEFAULT_TOKENS : ASSETS_EVENTS.SHOW_ALL_TOKENS)
+                trackShowAllTokens(showAll, TrackingLocation.WORKSPACE, spaceId)
               },
               learnMoreHref: HelpCenterArticle.SPAM_TOKENS,
             }
@@ -92,5 +93,5 @@ export const useAssetsToolbar = (
       onRemove: (filter) => onChange({ ...filters, [filter]: [] }),
       onClear: () => onChange(NO_ASSETS_FILTERS),
     }
-  }, [safes, filters, onChange, safeNames, configs, tokenList, hideDust, dispatch])
+  }, [safes, filters, onChange, safeNames, configs, tokenList, hideDust, dispatch, spaceId])
 }

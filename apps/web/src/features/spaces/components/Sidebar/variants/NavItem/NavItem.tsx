@@ -8,7 +8,8 @@ import { getSidebarItemTestId } from '../../utils'
 import css from '../../styles.module.css'
 import { trackEvent } from '@/services/analytics'
 import { OVERVIEW_EVENTS } from '@/services/analytics/events/overview'
-import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
+import { MixpanelEventParams, TrackingLocation } from '@/services/analytics/mixpanel-events'
+import { getLocationParams } from '@/services/analytics/getLocationParams'
 import type { AnalyticsEvent } from '@/services/analytics/types'
 import { GA_LABEL_TO_MIXPANEL_PROPERTY } from '@/services/analytics/ga-mixpanel-mapping'
 import { SWAP_EVENTS, SWAP_LABELS } from '@/services/analytics/events/swaps'
@@ -17,6 +18,7 @@ import { STAKE_EVENTS, STAKE_LABELS } from '@/services/analytics/events/stake'
 import { EARN_EVENTS, EARN_LABELS } from '@/services/analytics/events/earn'
 import { AppRoutes } from '@/config/routes'
 import { PlanSelectionEntryPoint } from '@/services/analytics/mixpanel-events'
+import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { trackPlanSelectionStarted } from '../../../../public/services/planSelection'
 
 const customNavEvents: Record<
@@ -52,7 +54,7 @@ const NavItemSkeleton = (): ReactElement => (
 
 interface NavItemProps {
   item: ResolvedSidebarItem | null
-  /** Spaces sidebar: per-label test ids; no tooltip wrapper so disabled state reaches the DOM. */
+  /** Spaces sidebar: per-label test ids, no disabled reason, and clicks tracked as the Workspace's. */
   isSpacesVariant?: boolean
   /** Show skeleton loading state instead of actual item content. */
   isLoading?: boolean
@@ -65,6 +67,7 @@ interface NavItemProps {
 
 export const NavItem = ({ item, isSpacesVariant = false, isLoading = false, children }: NavItemProps): ReactElement => {
   const { state, isMobile, isTablet, setOpenMobile } = useSidebar()
+  const spaceId = useCurrentSpaceId()
 
   if (isLoading || !item) {
     return (
@@ -94,7 +97,11 @@ export const NavItem = ({ item, isSpacesVariant = false, isLoading = false, chil
       }
     }
 
-    trackEvent({ ...OVERVIEW_EVENTS.SIDEBAR_CLICKED }, { [MixpanelEventParams.SIDEBAR_ELEMENT]: item.label })
+    const location = isSpacesVariant ? TrackingLocation.WORKSPACE : TrackingLocation.SAFE
+    trackEvent(
+      { ...OVERVIEW_EVENTS.SIDEBAR_CLICKED, label: `${location}: ${item.label}` },
+      { [MixpanelEventParams.SIDEBAR_ELEMENT]: item.label, ...getLocationParams(location, spaceId) },
+    )
 
     // The drawer only closes for navigation, so the destination isn't hidden behind it. Action
     // items open UI mounted inside the drawer's own subtree, which dismissing would unmount.

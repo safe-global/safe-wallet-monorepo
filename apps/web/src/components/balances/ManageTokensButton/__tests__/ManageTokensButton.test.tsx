@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@/tests/test-utils'
+import { render, renderWithUserEvent, screen, fireEvent, waitFor } from '@/tests/test-utils'
 import ManageTokensButton from '../index'
 import * as analytics from '@/services/analytics'
 import * as analyticsAssets from '@/services/analytics/events/assets'
@@ -10,6 +10,7 @@ import { TOKEN_LISTS } from '@/store/settingsSlice'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 
 jest.mock('@/services/analytics/events/assets', () => ({
+  ...jest.requireActual('@/services/analytics/events/assets'),
   ASSETS_EVENTS: {
     OPEN_TOKEN_LIST_MENU: { action: 'Open token list menu', category: 'assets' },
     SHOW_ALL_TOKENS: { action: 'Show all tokens', category: 'assets' },
@@ -166,5 +167,45 @@ describe('ManageTokensButton', () => {
     fireEvent.click(screen.getByText('Show all tokens'))
 
     expect(mockDispatch).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['the switch', 'show-all-tokens-switch'],
+    ['the row', 'show-all-tokens-menu-item'],
+  ])('tracks a click on %s once, as a Safe one', async (_, testId) => {
+    const { user } = renderWithUserEvent(<ManageTokensButton />)
+    await user.click(screen.getByTestId('manage-tokens-button'))
+    jest.mocked(analytics.trackEvent).mockClear()
+
+    await user.click(await screen.findByTestId(testId))
+
+    expect(jest.mocked(analytics.trackEvent).mock.calls).toEqual([
+      [
+        { ...analyticsAssets.ASSETS_EVENTS.SHOW_DEFAULT_TOKENS, label: 'safe_assets' },
+        { Location: 'safe', 'Show All Tokens': true },
+      ],
+    ])
+  })
+
+  it.each(['show-all-tokens-switch', 'hide-small-balances-switch'])(
+    'changes the setting once for a click on %s',
+    async (testId) => {
+      const { user } = renderWithUserEvent(<ManageTokensButton />)
+      await user.click(screen.getByTestId('manage-tokens-button'))
+
+      await user.click(await screen.findByTestId(testId))
+
+      expect(mockDispatch).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('does not track the "Hide small balances" switch', async () => {
+    const { user } = renderWithUserEvent(<ManageTokensButton />)
+    await user.click(screen.getByTestId('manage-tokens-button'))
+    jest.mocked(analytics.trackEvent).mockClear()
+
+    await user.click(await screen.findByTestId('hide-small-balances-switch'))
+
+    expect(analytics.trackEvent).not.toHaveBeenCalled()
   })
 })
