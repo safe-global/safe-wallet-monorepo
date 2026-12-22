@@ -1,20 +1,20 @@
 import {
   isActiveAllowlistPolicy,
   isAllowlistPolicy,
-  isSamePolicySafe,
   type PendingAllowlistPolicy,
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { AllowlistRow } from './allowlistStatus'
+import { isSameAllowlistGuard } from './mapAllowlists'
 
 const rootOf = (policy: AllowlistRow): string | undefined =>
   policy.status === 'active' ? policy.scheduledChange?.root : policy.root
 
-/** Whether CGW already serves what the executed transaction of `held` changed on its Safe. */
+/** Whether CGW already serves what the executed transaction of `held` changed on its Safe's guard. */
 export const isAllowlistChangeServed = (held: PendingAllowlistPolicy, policies: readonly Policy[]): boolean => {
   const rows = policies.filter(
     (policy): policy is AllowlistRow =>
-      isAllowlistPolicy(policy) && policy.status !== 'activating' && isSamePolicySafe(policy.safe, held.safe),
+      isAllowlistPolicy(policy) && policy.status !== 'activating' && isSameAllowlistGuard(policy, held),
   )
 
   if (held.appliesOnExecution) {

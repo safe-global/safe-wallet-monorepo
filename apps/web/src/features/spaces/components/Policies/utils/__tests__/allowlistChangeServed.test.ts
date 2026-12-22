@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   mockActiveAllowlist,
@@ -7,6 +8,7 @@ import {
 import { isAllowlistChangeServed } from '../allowlistChangeServed'
 
 const ROOT = '0x1111111111111111111111111111111111111111111111111111111111111111'
+const OTHER_ROOT = '0x2222222222222222222222222222222222222222222222222222222222222222'
 
 describe('isAllowlistChangeServed', () => {
   it('should, when an executed setup has no live allowlist yet, say it is not served', () => {
@@ -20,6 +22,32 @@ describe('isAllowlistChangeServed', () => {
     const setup = mockPendingAllowlist({ appliesOnExecution: true, safe: live.safe })
 
     expect(isAllowlistChangeServed(setup, [live])).toBe(true)
+  })
+
+  it('should, when the only live allowlist of the Safe is on another guard, say an executed setup is not served', () => {
+    const live = mockActiveAllowlist()
+    const setup = mockPendingAllowlist({
+      appliesOnExecution: true,
+      safe: live.safe,
+      enforcement: { via: 'guard', guardAddress: faker.finance.ethereumAddress() },
+    })
+
+    expect(isAllowlistChangeServed(setup, [live])).toBe(false)
+  })
+
+  it('should, when another request of the Safe waits in its delay, say an executed request is served only once its own root waits', () => {
+    const live = mockActiveAllowlist()
+    const request = mockPendingAllowlist({ id: 'request', safe: live.safe, step: 'request', root: ROOT })
+    const inDelay = (id: string, root: string): Policy => ({
+      ...live,
+      id,
+      scheduledChange: { operation: 'update', appliesAt: 1_800_000_000, root },
+    })
+    const otherInDelay = inDelay('other', OTHER_ROOT)
+    const ownInDelay = inDelay('request', ROOT)
+
+    expect(isAllowlistChangeServed(request, [live, otherInDelay])).toBe(false)
+    expect(isAllowlistChangeServed(request, [live, otherInDelay, ownInDelay])).toBe(true)
   })
 
   it('should, when the row of an executed request shows no waiting change yet, say it is not served', () => {

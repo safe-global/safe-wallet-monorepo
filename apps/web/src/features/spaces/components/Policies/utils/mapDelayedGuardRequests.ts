@@ -7,10 +7,10 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   isActiveAllowlistPolicy,
-  isSamePolicySafe,
   type AllowlistEntry,
   type AllowlistPolicyData,
   type Policy,
+  type PolicySafe,
   type PolicyTokenInfo,
   type QueuedAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
@@ -24,7 +24,7 @@ import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
 import { entryFor } from './allowlistEntries'
-import { toAllowlistChangeId } from './mapAllowlists'
+import { isSameAllowlistGuard } from './mapAllowlists'
 import { toPolicyToken } from './toPolicyToken'
 
 type MapOptions = {
@@ -62,6 +62,10 @@ export const toAllowlistData = (
   return { entries }
 }
 
+/** The row of one request: each root a guard holds for a Safe has its own. */
+export const toAllowlistRequestId = ({ chainId, address }: PolicySafe, guardAddress: string, root: string): string =>
+  `${chainId}:${address}:${guardAddress.toLowerCase()}:${root}`
+
 /**
  * A delayed allowlist change as the drawer shows it: its `requestConfiguration` or `applyConfiguration` queued, or
  * requested and waiting for, past or out of its apply window. Drafts have no transaction to show.
@@ -75,7 +79,7 @@ export const mapDelayedGuardRequest = (
   }
 
   const base = {
-    id: `${dto.safe.chainId}:${dto.safe.address}:${dto.root}`,
+    id: toAllowlistRequestId(dto.safe, dto.guard, dto.root),
     type: 'allowlist',
     safe: dto.safe,
     enforcement: { via: 'guard', guardAddress: dto.guard },
@@ -149,13 +153,13 @@ export const getApplyAllowlistRequest = (dto: PendingDelayedGuardPoliciesDto): A
     : undefined
 
 export type MergedDelayedGuardRequests = {
-  /** The active rows, each live allowlist followed by the row of the change it waits for, then a first allowlist's rows. */
+  /** The active rows, each live allowlist followed by the rows of the requests to change it, then the other requests. */
   policies: Policy[]
   /** What the apply flow replays, keyed by the row id that offers it. */
   applyRequests: ReadonlyMap<string, ApplyAllowlistFlowData>
 }
 
-// When a Safe has several requests, its change row shows the one closest to running on chain.
+// The requests of one allowlist are listed closest to running on chain first.
 const STATUS_RANK: Record<PendingDelayedGuardPoliciesDto['status'], number> = {
   'application-ready': 5,
   'application-in-signing': 4,
@@ -170,20 +174,21 @@ export const mergeDelayedGuardRequests = (
   active: readonly Policy[],
   resolveNativeToken: (chainId: string) => PolicyTokenInfo,
 ): MergedDelayedGuardRequests => {
-  const changeRows = new Map<string, Policy>()
+  const requestRows = new Map<string, Policy[]>()
   const added: Policy[] = []
   const applyRequests = new Map<string, ApplyAllowlistFlowData>()
 
   for (const dto of [...dtos].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status])) {
-    const allowlist = active.find(
-      (policy): policy is ActiveAllowlistPolicy =>
-        isActiveAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, dto.safe),
-    )
+    const { guard } = dto
+    const allowlist = guard
+      ? active.find(
+          (policy): policy is ActiveAllowlistPolicy =>
+            isActiveAllowlistPolicy(policy) &&
+            isSameAllowlistGuard(policy, { safe: dto.safe, enforcement: { via: 'guard', guardAddress: guard } }),
+        )
+      : undefined
     // An applied removal left no rule in force to change.
     const live = allowlist?.awaitingGuardRemoval ? undefined : allowlist
-    if (live && changeRows.has(live.id)) {
-      continue
-    }
 
     const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
     const nativeToken = resolveNativeToken(dto.safe.chainId)
@@ -201,12 +206,12 @@ export const mergeDelayedGuardRequests = (
         ? { entries: [], baseline: live.data.entries }
         : applyAllowlistRequest(live.data, dto.configurations, nativeToken)
     }
-    let shown: Policy = { ...row, data }
+    const shown: Policy =
+      live && row.status === 'active'
+        ? { ...live, id: row.id, data, scheduledChange: row.scheduledChange }
+        : { ...row, data }
     if (live) {
-      const id = toAllowlistChangeId(live.safe)
-      shown =
-        row.status === 'active' ? { ...live, id, data, scheduledChange: row.scheduledChange } : { ...row, id, data }
-      changeRows.set(live.id, shown)
+      requestRows.set(live.id, [...(requestRows.get(live.id) ?? []), shown])
     } else {
       added.push(shown)
     }
@@ -217,13 +222,7 @@ export const mergeDelayedGuardRequests = (
   }
 
   return {
-    policies: [
-      ...active.flatMap((policy) => {
-        const change = changeRows.get(policy.id)
-        return change ? [policy, change] : [policy]
-      }),
-      ...added,
-    ],
+    policies: [...active.flatMap((policy) => [policy, ...(requestRows.get(policy.id) ?? [])]), ...added],
     applyRequests,
   }
 }

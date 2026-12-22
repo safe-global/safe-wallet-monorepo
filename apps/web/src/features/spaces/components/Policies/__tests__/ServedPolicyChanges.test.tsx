@@ -31,7 +31,7 @@ import {
   waitFor,
   within,
 } from '@/tests/test-utils'
-import { mockErc20TransferDto, mockGuardExitDto, mockSpendingLimitDto } from '../mocks/activePolicies'
+import { mockErc20TransferDto, mockGuardExitDto, mockSpendingLimitDto, onPolicyGuard } from '../mocks/activePolicies'
 import { mockEthMetadata, mockPendingDto, PENDING_MOCK_DELEGATE } from '../mocks/pendingPolicies'
 import {
   buildAllowlistWorkspace,
@@ -100,16 +100,19 @@ const fullySignedTx = ({ safe }: AllowlistWorkspace, nonce = safe.nonce): Pendin
 const randomRoot = () => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 
 const liveAllowlist = (workspace: AllowlistWorkspace): ActivePolicyDto =>
-  mockErc20TransferDto({
-    safe: safeOf(workspace),
-    data: {
-      tokenAddress: fakerChecksummedAddress(),
-      recipients: [{ account: fakerChecksummedAddress(), permission: 'ALWAYS' }],
-    },
-  })
+  onPolicyGuard(
+    mockErc20TransferDto({
+      safe: safeOf(workspace),
+      data: {
+        tokenAddress: fakerChecksummedAddress(),
+        recipients: [{ account: fakerChecksummedAddress(), permission: 'ALWAYS' }],
+      },
+    }),
+    workspace.guardAddress,
+  )
 
 const guardExit = (workspace: AllowlistWorkspace): ActivePolicyDto => {
-  const dto = mockGuardExitDto({ safe: safeOf(workspace) })
+  const dto = onPolicyGuard(mockGuardExitDto({ safe: safeOf(workspace) }), workspace.guardAddress)
   if (dto.enforcement.via !== 'guard') {
     throw new Error('expected a guard policy')
   }

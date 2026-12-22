@@ -19,6 +19,7 @@ import { TxEvent, txDispatch } from '@/services/tx/txEvents'
 import { chainBuilder } from '@/tests/builders/chains'
 import { SPACE_REFRESH_OPTIONS } from '../../../../hooks/refreshOptions'
 import {
+  MOCK_POLICY_GUARD,
   mockErc20TransferDto,
   mockGuardExitDto,
   mockNativeTransferDto,
@@ -27,6 +28,8 @@ import {
   mockUsdcMetadata,
 } from '../../mocks/activePolicies'
 import { mockPendingDto } from '../../mocks/pendingPolicies'
+import { toAllowlistId } from '../../utils/mapAllowlists'
+import { toAllowlistRequestId } from '../../utils/mapDelayedGuardRequests'
 import { MOCK_SAFES, MOCK_TOKENS, mockActivatingPolicy } from '../../../../public/utils/policies'
 import { getPendingTxId } from '../../utils/mapPendingPolicies'
 import type { QueuedTxSignals } from '../useQueuedTxSignals'
@@ -118,13 +121,13 @@ const mockQueuedGuardSetup = (
   },
 })
 
-const ALLOWLIST_ID = `allowlist:${MOCK_SAFES.grants.chainId}:${MOCK_SAFES.grants.address.toLowerCase()}`
+const ALLOWLIST_ID = toAllowlistId(MOCK_SAFES.grants, MOCK_POLICY_GUARD)
 
 const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'delayed-guard-policies' } => ({
   kind: 'delayed-guard-policies',
   status: 'configuration-in-signing',
   safe: MOCK_SAFES.grants,
-  guard: faker.finance.ethereumAddress(),
+  guard: MOCK_POLICY_GUARD,
   root: faker.string.hexadecimal({ length: 64 }),
   configurations: [
     {
@@ -605,13 +608,18 @@ describe('useSpacePolicies', () => {
 
     it('should, when an edit of a live allowlist waits for signatures, show it on a row of its own after the rules in force', () => {
       mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
-      mockPendingQuery.mockReturnValue({ ...idle, currentData: [mockQueuedEditRequest()] })
+      const edit = mockQueuedEditRequest()
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [edit] })
 
       const { result } = renderHook(() => useSpacePolicies())
 
       expect(result.current.policies).toEqual([
         expect.objectContaining({ id: ALLOWLIST_ID, status: 'active' }),
-        expect.objectContaining({ id: `${ALLOWLIST_ID}:change`, status: 'pending', operation: 'update' }),
+        expect.objectContaining({
+          id: toAllowlistRequestId(edit.safe, MOCK_POLICY_GUARD, edit.root),
+          status: 'pending',
+          operation: 'update',
+        }),
       ])
       expect(result.current.policies[0]).not.toHaveProperty('scheduledChange')
     })

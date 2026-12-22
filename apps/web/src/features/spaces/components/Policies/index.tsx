@@ -28,7 +28,7 @@ import { PROPOSER_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/comp
 import AllowlistDetails from './AllowlistDetails'
 import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
-import { toAllowlistChangeId, toAllowlistId } from './utils/mapAllowlists'
+import { isSameAllowlistGuard, toAllowlistChangeId, toAllowlistId } from './utils/mapAllowlists'
 import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
 import { toQueuedRowKey } from './hooks/useActivatingPolicies'
 import ProposerDetails from './ProposerDetails'
@@ -90,19 +90,23 @@ const findReplacement = (
   const isServed = isPendingPolicy(left) && servedRows.has(toQueuedRowKey(left))
 
   if (isAllowlistPolicy(left)) {
-    const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))
+    if (left.enforcement.via !== 'guard') {
+      return undefined
+    }
+    const { guardAddress } = left.enforcement
+    const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe, guardAddress))
     // A request's row comes back in delay or says why it left, unless CGW served it.
     if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) {
       return inForce
     }
     // An applied removal takes the rules in force off the list and leaves the row that removes the guard.
-    if (left.id === toAllowlistId(left.safe)) {
-      return policies.find((policy) => policy.id === toAllowlistChangeId(left.safe))
+    if (left.id === toAllowlistId(left.safe, guardAddress)) {
+      return policies.find((policy) => policy.id === toAllowlistChangeId(left.safe, guardAddress))
     }
     if (!isServed) {
       return undefined
     }
-    return policies.find((policy) => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, left.safe)) ?? null
+    return policies.find((policy) => isAllowlistPolicy(policy) && isSameAllowlistGuard(policy, left)) ?? null
   }
 
   if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') {
