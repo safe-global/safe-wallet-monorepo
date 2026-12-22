@@ -55,7 +55,7 @@ const META_TEXT_CLASS = 'text-[var(--color-primary-light)]'
 const META_SOFT_TEXT_CLASS = 'text-muted-foreground'
 
 const BodyText = ({ children }: { children: ReactNode }): ReactElement => (
-  <Typography variant="paragraph-small" className="text-[var(--color-text-primary)]">
+  <Typography color="strong" variant="paragraph-small">
     {children}
   </Typography>
 )
@@ -135,7 +135,7 @@ const StatusCopy = ({
   }
 
   return (
-    <Typography variant="paragraph-small" className="text-[var(--color-text-primary)]">
+    <Typography color="strong" variant="paragraph-small">
       {copy}
       {' · '}
       <span className={META_TEXT_CLASS}>

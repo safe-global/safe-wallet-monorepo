@@ -23,7 +23,7 @@ export function RemoveRecoveryFlowOverview({ delayModifier }: RecoveryFlowProps)
       </Typography>
 
       <div data-testid="remove-recoverer-section">
-        <Typography variant="paragraph-small" className="mb-2 block text-[var(--color-text-secondary)]">
+        <Typography color="subtle" variant="paragraph-small" className="mb-2 block">
           Removing Recoverer
         </Typography>
 

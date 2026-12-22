@@ -86,7 +86,7 @@ const SafeAppPreviewDrawer = ({ isOpen, safeApp, isBookmarked, onClose, onBookma
             {safeApp?.name}
           </Typography>
 
-          <Typography variant="paragraph-small" className="block mt-4 text-[var(--color-primary-light)]">
+          <Typography color="supporting" variant="paragraph-small" className="block mt-4">
             {safeApp?.description}
           </Typography>
 
@@ -94,7 +94,7 @@ const SafeAppPreviewDrawer = ({ isOpen, safeApp, isBookmarked, onClose, onBookma
           <SafeAppTags tags={safeApp?.tags || []} />
 
           {/* Networks */}
-          <Typography variant="paragraph-small" className="block mt-4 text-[var(--color-text-secondary)]">
+          <Typography color="subtle" variant="paragraph-small" className="block mt-4">
             Available networks
           </Typography>
 

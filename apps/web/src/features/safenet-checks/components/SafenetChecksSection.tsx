@@ -98,8 +98,9 @@ const SectionRow = ({
         <CollapsibleTrigger aria-label="Safenet" className="absolute inset-0 cursor-pointer" />
         <span className="pointer-events-none inline-flex">{icon}</span>
         <Typography
+          color="supporting"
           variant="paragraph-small"
-          className="pointer-events-none text-[var(--color-primary-light)]"
+          className="pointer-events-none"
           data-testid="safenet-section-label"
         >
           Safenet
@@ -130,11 +131,7 @@ const PreCheck = ({ kind }: { kind: PreCheckKind }): ReactElement => (
     <span role="status" aria-live="polite" className="sr-only">
       Safenet checks this transaction after you sign
     </span>
-    <Typography
-      variant="paragraph-small"
-      className="text-[var(--color-primary-light)]"
-      data-testid="safenet-section-label"
-    >
+    <Typography color="supporting" variant="paragraph-small" data-testid="safenet-section-label">
       Safenet
     </Typography>
     <EducationTooltip kind={kind} />

@@ -32,7 +32,7 @@ export const ReviewRemoveModuleGuard = ({
 
   return (
     <ReviewTransaction onSubmit={onFormSubmit}>
-      <Typography className="text-[var(--color-primary-light)]">Module guard</Typography>
+      <Typography color="supporting">Module guard</Typography>
 
       <EthHashInfo address={params.address} showCopyButton hasExplorer shortAddress={false} />
 

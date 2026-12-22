@@ -20,7 +20,7 @@ const AllowedFeaturesList: React.FC<SafeAppsInfoAllowedFeaturesProps> = ({
     <>
       <ShieldIcon className="mx-auto mb-2 size-6 text-[var(--color-primary-main)]" />
 
-      <Typography variant="paragraph-small" className="text-center text-[var(--color-text-secondary)]">
+      <Typography color="subtle" variant="paragraph-small" className="text-center">
         Manage the features Safe Apps can use
       </Typography>
 

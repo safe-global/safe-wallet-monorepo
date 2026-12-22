@@ -63,8 +63,9 @@ export const AnalysisIssuesDisplay = ({ result, issueBackgroundColor }: Analysis
                     <Tooltip closeOnClick={false}>
                       <TooltipTrigger render={<span className="inline-flex" />}>
                         <Typography
+                          color="supporting"
                           variant="paragraph-mini"
-                          className="flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                          className="flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                         >
                           {issue.address}
                         </Typography>
@@ -84,7 +85,7 @@ export const AnalysisIssuesDisplay = ({ result, issueBackgroundColor }: Analysis
                 className="px-2 py-1"
                 style={{ backgroundColor: issue.address ? issueBackgroundColor : 'transparent' }}
               >
-                <Typography variant="paragraph-mini" className="leading-[14px] text-[var(--color-primary-light)]">
+                <Typography color="supporting" variant="paragraph-mini" className="leading-[14px]">
                   {issue.description}
                 </Typography>
               </div>

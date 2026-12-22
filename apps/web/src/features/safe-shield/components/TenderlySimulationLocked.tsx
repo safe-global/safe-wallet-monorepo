@@ -28,7 +28,7 @@ export const TenderlySimulationLocked = (): ReactElement | null => {
           data-testid="set-simulation-link"
           className="inline-flex items-center rounded-2xs bg-[var(--color-border-light)] px-2 py-0.5 no-underline hover:bg-[var(--color-border-main)]"
         >
-          <Typography variant="paragraph-mini" className="text-[var(--color-text-primary)] [letter-spacing:0.4px]">
+          <Typography color="strong" variant="paragraph-mini" className="[letter-spacing:0.4px]">
             Set
           </Typography>
         </NextLink>

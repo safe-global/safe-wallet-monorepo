@@ -9,7 +9,7 @@ const BalanceInfo = () => {
 
   return (
     <div className={css.container}>
-      <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+      <Typography color="supporting" variant="paragraph-small">
         <b>Wallet balance:</b> <WalletBalance balance={balance} />
       </Typography>
     </div>

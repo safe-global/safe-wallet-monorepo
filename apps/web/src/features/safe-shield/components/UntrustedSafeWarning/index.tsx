@@ -52,10 +52,10 @@ const UntrustedSafeWarning = ({ safeAnalysis, onAddToTrustedList }: UntrustedSaf
           <div className="flex flex-row items-start gap-2">
             <SeverityIcon severity={safeAnalysis.severity} />
             <div className="flex flex-1 flex-col gap-2">
-              <Typography variant="paragraph-small-medium" className="text-[var(--color-primary-light)]">
+              <Typography color="supporting" variant="paragraph-small-medium">
                 {safeAnalysis.title}
               </Typography>
-              <Typography variant="paragraph-small" className="text-[var(--color-text-secondary)]">
+              <Typography color="subtle" variant="paragraph-small">
                 {safeAnalysis.description}
               </Typography>
               <Button variant="outline" onClick={handleOpenConfirmDialog} className="mt-2 self-start">

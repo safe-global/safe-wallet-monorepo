@@ -21,7 +21,7 @@ const PositionsEmpty = ({ entryPoint = 'Dashboard' }: PositionsEmptyProps) => {
     <div className="rounded-xl bg-card p-6 text-center">
       <DefiIcon className="mx-auto" />
 
-      <Typography data-testid="no-tx-text" align="center" className="text-[var(--color-primary-light)]">
+      <Typography color="supporting" data-testid="no-tx-text" align="center">
         You have no active DeFi positions yet
       </Typography>
 

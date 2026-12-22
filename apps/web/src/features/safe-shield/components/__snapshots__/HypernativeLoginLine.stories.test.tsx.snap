@@ -11,7 +11,7 @@ exports[`./HypernativeLoginLine.stories LoggedOut 1`] = `
       class="w-80"
     >
       <span
-        class="m-0 text-xs leading-4 font-normal w-full text-center flex items-center justify-center gap-1 py-2 text-[var(--color-primary-light)]"
+        class="m-0 text-xs leading-4 font-normal w-full text-center text-[var(--color-primary-light)] flex items-center justify-center gap-1 py-2"
         data-slot="typography"
         data-testid="hypernative-login-line"
         data-variant="paragraph-mini"
@@ -64,7 +64,7 @@ exports[`./HypernativeLoginLine.stories SessionRejected 1`] = `
       class="w-80"
     >
       <span
-        class="m-0 text-xs leading-4 font-normal w-full text-center flex flex-col items-center gap-1 py-2 text-[var(--color-primary-light)]"
+        class="m-0 text-xs leading-4 font-normal w-full text-center text-[var(--color-primary-light)] flex flex-col items-center gap-1 py-2"
         data-slot="typography"
         data-testid="hypernative-reconnect-line"
         data-variant="paragraph-mini"
@@ -116,7 +116,7 @@ exports[`./HypernativeLoginLine.stories TokenExpired 1`] = `
       class="w-80"
     >
       <span
-        class="m-0 text-xs leading-4 font-normal w-full text-center flex items-center justify-center gap-1 py-2 text-[var(--color-primary-light)]"
+        class="m-0 text-xs leading-4 font-normal w-full text-center text-[var(--color-primary-light)] flex items-center justify-center gap-1 py-2"
         data-slot="typography"
         data-testid="hypernative-login-line"
         data-variant="paragraph-mini"

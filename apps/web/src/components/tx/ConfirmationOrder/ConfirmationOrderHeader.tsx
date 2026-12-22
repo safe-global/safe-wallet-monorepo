@@ -34,7 +34,7 @@ const ConfirmationOrderHeader = ({ blocks, showArrow }: { blocks: [InfoBlock, In
           )}
 
           <div data-testid="block-label" className="flex-1">
-            <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+            <Typography color="supporting" variant="paragraph-small">
               {block.label}
             </Typography>
 

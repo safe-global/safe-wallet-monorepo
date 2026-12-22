@@ -44,7 +44,7 @@ export const AnalysisGroupCardItem = ({
       <div className="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]">
         <div className="border-l-4 p-3" style={{ borderLeftColor: borderColor }}>
           <div className="flex flex-col gap-4">
-            <Typography variant="paragraph-small" className="break-words text-[var(--color-primary-light)]">
+            <Typography color="supporting" variant="paragraph-small" className="break-words">
               {displayDescription}
             </Typography>
 
@@ -58,7 +58,7 @@ export const AnalysisGroupCardItem = ({
                   </div>
                 )}
               >
-                <Typography variant="paragraph-mini" className="leading-[14px] text-[var(--color-text-secondary)]">
+                <Typography color="subtle" variant="paragraph-mini" className="leading-[14px]">
                   {result.error}
                 </Typography>
               </AnalysisDetailsDropdown>

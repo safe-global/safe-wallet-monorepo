@@ -108,7 +108,7 @@ const MsgSigners = ({
             <div className={css.listItemText}>
               <div className="flex flex-row items-center gap-2">
                 <Skeleton className="size-9 rounded-full" />
-                <Typography variant="paragraph-small" className="text-[var(--color-text-secondary)]">
+                <Typography color="subtle" variant="paragraph-small">
                   Confirmation #{idx + 1 + confirmationsSubmitted}
                 </Typography>
               </div>

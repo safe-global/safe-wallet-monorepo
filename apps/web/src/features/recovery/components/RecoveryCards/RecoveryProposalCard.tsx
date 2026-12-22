@@ -92,7 +92,9 @@ export function InternalRecoveryProposalCard({ orientation = 'vertical', onClose
           {title}
         </Typography>
 
-        <Typography className="mb-4 text-[var(--color-primary-light)]">{desc}</Typography>
+        <Typography color="supporting" className="mb-4">
+          {desc}
+        </Typography>
       </div>
 
       <Separator className="mx-[calc(-1*var(--space-4))]" />

@@ -60,9 +60,10 @@ function AllNetworksSection({
     search && !hasMatchesAbove ? (
       // `block`: this variant renders a span, whose padding insets the first and last line box only.
       <Typography
+        color="muted"
         role="status"
         variant="paragraph-small-medium"
-        className="block px-4 py-3 text-center text-muted-foreground"
+        className="block px-4 py-3 text-center"
         data-testid="all-networks-empty"
       >
         No networks match your search
@@ -98,7 +99,7 @@ function AllNetworksSection({
         ) : (
           infoIcon
         )}
-        <Typography variant="paragraph-small-medium" className="text-muted-foreground">
+        <Typography color="muted" variant="paragraph-small-medium">
           {UNAVAILABLE_MESSAGES[unavailableReason]}
         </Typography>
       </div>
@@ -146,7 +147,7 @@ function AllNetworksSection({
           data-testid="all-networks-accordion-trigger"
           className="rounded-lg pl-4 pr-2 py-2 hover:bg-muted/30 text-muted-foreground cursor-pointer"
         >
-          <Typography variant="paragraph-small-medium" className="text-muted-foreground">
+          <Typography color="muted" variant="paragraph-small-medium">
             All networks
           </Typography>
         </AccordionTrigger>
@@ -165,7 +166,7 @@ function AllNetworksSection({
                 >
                   <div className="flex items-center gap-4">
                     <ChainLogo chainId={chainItem.chainId} />
-                    <Typography variant="paragraph-small-medium" className="text-muted-foreground">
+                    <Typography color="muted" variant="paragraph-small-medium">
                       {chainItem.chainName}
                     </Typography>
                   </div>

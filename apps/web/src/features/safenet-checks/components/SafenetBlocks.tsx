@@ -30,7 +30,7 @@ export const SafenetBlock = ({ severity, children }: { severity?: Severity; chil
     <div className="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]">
       <div className="border-l-4 p-3" style={{ borderLeftColor }}>
         <div className="flex flex-col gap-4">
-          <Typography variant="paragraph-small" className="break-words text-[var(--color-primary-light)]">
+          <Typography color="supporting" variant="paragraph-small" className="break-words">
             {children}
           </Typography>
         </div>

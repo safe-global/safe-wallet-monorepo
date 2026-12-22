@@ -86,7 +86,7 @@ const PortfolioRefreshHint = ({
 
   return (
     <div className="flex items-center gap-1">
-      <Typography variant="paragraph-small" className="text-[var(--color-text-secondary)]">
+      <Typography color="subtle" variant="paragraph-small">
         {isFetching ? 'Fetching data' : timeAgo ? <>Updated {timeAgo} ago</> : 'Loading...'}
       </Typography>
       <Tooltip>

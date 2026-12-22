@@ -88,11 +88,7 @@ const TxSummary = ({ item, isConflictGroup, isBulkGroup }: TxSummaryProps): Reac
         </div>
 
         {tx.note && (
-          <Typography
-            variant="paragraph-small"
-            className={classNames('text-[var(--color-text-secondary)]', css.note)}
-            title={tx.note}
-          >
+          <Typography color="subtle" variant="paragraph-small" className={css.note} title={tx.note}>
             {ellipsis(tx.note, 25)}
           </Typography>
         )}

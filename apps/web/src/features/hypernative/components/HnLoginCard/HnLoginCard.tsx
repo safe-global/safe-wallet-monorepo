@@ -48,7 +48,7 @@ export const HnLoginCard = (): ReactElement | null => {
   return (
     <div className="flex flex-row items-center gap-1 py-2 pr-4">
       <HypernativeIcon className="size-4 text-[var(--color-primary-main)]" />
-      <Typography variant="paragraph-small" className="text-[var(--color-text-secondary)]">
+      <Typography color="subtle" variant="paragraph-small">
         Logged in to Hypernative
       </Typography>
     </div>

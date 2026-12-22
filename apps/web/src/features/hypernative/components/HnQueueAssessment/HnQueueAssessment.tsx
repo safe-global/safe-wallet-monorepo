@@ -90,7 +90,7 @@ export const HnQueueAssessment = ({
     return (
       <div className="flex flex-row items-center gap-1">
         <SeverityIcon severity={Severity.ERROR} />
-        <Typography variant="paragraph-mini" className="text-[var(--color-text-secondary)]">
+        <Typography color="subtle" variant="paragraph-mini">
           {getSeverityMessage(Severity.ERROR)}
         </Typography>
       </div>
@@ -110,7 +110,7 @@ export const HnQueueAssessment = ({
           >
             <span className="flex cursor-pointer flex-row items-center gap-1">
               <SeverityIcon severity={severity} />
-              <Typography variant="paragraph-mini" className="text-[var(--color-text-secondary)]">
+              <Typography color="subtle" variant="paragraph-mini">
                 {message}
               </Typography>
             </span>

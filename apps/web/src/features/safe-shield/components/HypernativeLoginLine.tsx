@@ -33,9 +33,10 @@ export const HypernativeLoginLine = ({
   if (isSessionRejected) {
     return (
       <Typography
+        color="supporting"
         variant="paragraph-mini"
         align="center"
-        className="flex flex-col items-center gap-1 py-2 text-[var(--color-primary-light)]"
+        className="flex flex-col items-center gap-1 py-2"
         data-testid="hypernative-reconnect-line"
       >
         {HN_RECONNECT_MESSAGE}
@@ -53,9 +54,10 @@ export const HypernativeLoginLine = ({
 
   return (
     <Typography
+      color="supporting"
       variant="paragraph-mini"
       align="center"
-      className="flex items-center justify-center gap-1 py-2 text-[var(--color-primary-light)]"
+      className="flex items-center justify-center gap-1 py-2"
       data-testid="hypernative-login-line"
     >
       Already using Hypernative?{' '}

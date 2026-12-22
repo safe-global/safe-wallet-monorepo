@@ -189,10 +189,7 @@ export const TenderlySimulation = ({
   const isMuted = !highlightedSeverity || (!isHighlihtedSeverityOK && !isHighlihtedSeverityWarn)
 
   const viewLink = (
-    <Typography
-      variant="paragraph-mini"
-      className="leading-4 text-[var(--color-text-secondary)] underline [letter-spacing:1px]"
-    >
+    <Typography color="subtle" variant="paragraph-mini" className="leading-4 underline [letter-spacing:1px]">
       View
     </Typography>
   )
@@ -210,7 +207,7 @@ export const TenderlySimulation = ({
         ) : (
           <UpdateIcon className="size-4" />
         )}
-        <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+        <Typography color="supporting" variant="paragraph-small">
           {getSimulationHeaderText()}
         </Typography>
         {!isSimulationFinished && !isLoading && !autoRun && (
@@ -226,7 +223,7 @@ export const TenderlySimulation = ({
       </div>
 
       {!isSimulationFinished && autoRun ? (
-        <Typography variant="paragraph-mini" className="text-[var(--color-text-secondary)] [letter-spacing:0.4px]">
+        <Typography color="subtle" variant="paragraph-mini" className="[letter-spacing:0.4px]">
           {isLoading || isNestedLoading ? 'Running...' : ''}
         </Typography>
       ) : !isSimulationFinished ? (
@@ -238,7 +235,7 @@ export const TenderlySimulation = ({
             isLoading ? 'cursor-default hover:bg-[var(--color-border-light)]' : 'cursor-pointer'
           }`}
         >
-          <Typography variant="paragraph-mini" className="text-[var(--color-text-primary)] [letter-spacing:0.4px]">
+          <Typography color="strong" variant="paragraph-mini" className="[letter-spacing:0.4px]">
             {isLoading ? 'Running...' : 'Run'}
           </Typography>
         </button>
@@ -292,7 +289,7 @@ export const TenderlySimulation = ({
                   className="border-l-4 p-3"
                   style={{ borderLeftColor: mainIsSuccess ? SEVERITY_COLORS.OK.main : SEVERITY_COLORS.CRITICAL.main }}
                 >
-                  <Typography variant="paragraph-small" className="mb-2 block text-[var(--color-primary-light)]">
+                  <Typography color="supporting" variant="paragraph-small" className="mb-2 block">
                     {mainSimulationResult}
                   </Typography>
                   {simulation.simulationLink && (
@@ -311,7 +308,7 @@ export const TenderlySimulation = ({
                   className="border-l-4 p-3"
                   style={{ borderLeftColor: nestedIsSuccess ? SEVERITY_COLORS.OK.main : SEVERITY_COLORS.CRITICAL.main }}
                 >
-                  <Typography variant="paragraph-small" className="mb-2 block text-[var(--color-primary-light)]">
+                  <Typography color="supporting" variant="paragraph-small" className="mb-2 block">
                     {nestedSimulationResult}
                   </Typography>
                   {nestedTx.simulation.simulationLink && (

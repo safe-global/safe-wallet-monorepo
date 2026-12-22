@@ -8,7 +8,7 @@ const SafeAppsZeroResultsPlaceholder = ({ searchQuery }: { searchQuery: string }
     <PagePlaceholder
       img={<AddCustomAppIcon />}
       text={
-        <Typography className="m-4 max-w-[600px] text-[var(--color-primary-light)]">
+        <Typography color="supporting" className="m-4 max-w-[600px]">
           No Safe Apps found matching <strong>{searchQuery}</strong>. Connect to dApps that haven&apos;t yet been
           integrated with the {BRAND_NAME} using WalletConnect.
         </Typography>

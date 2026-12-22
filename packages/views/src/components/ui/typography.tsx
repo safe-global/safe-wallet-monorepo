@@ -43,6 +43,11 @@ const typographyVariants = cva('m-0', {
     color: {
       default: '',
       muted: 'text-muted-foreground',
+      // The legacy palette greys: supporting for secondary text, subtle a step quieter.
+      supporting: 'text-[var(--color-primary-light)]',
+      subtle: 'text-[var(--color-text-secondary)]',
+      strong: 'text-[var(--color-text-primary)]',
+      destructive: 'text-destructive',
       success: 'text-badge-dot-success',
       warning: 'text-warning-strong',
     },

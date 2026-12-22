@@ -49,7 +49,7 @@ export const ShowAllAddress = ({ addresses, showImage }: ShowAllAddressProps) =>
               {showImage && <AddressImage logoUrl={item.logoUrl} />}
               <div className="flex flex-col gap-1">
                 {name && (
-                  <Typography variant="paragraph-mini" className="block mb-1 text-[var(--color-text-primary)]">
+                  <Typography color="strong" variant="paragraph-mini" className="block mb-1">
                     {name}
                   </Typography>
                 )}
@@ -57,8 +57,9 @@ export const ShowAllAddress = ({ addresses, showImage }: ShowAllAddressProps) =>
                   <Tooltip closeOnClick={false}>
                     <TooltipTrigger render={<span className="inline-flex" />}>
                       <Typography
+                        color="supporting"
                         variant="paragraph-mini"
-                        className="flex-1 cursor-pointer leading-5 break-all text-[var(--color-primary-light)] transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
+                        className="flex-1 cursor-pointer leading-5 break-all transition-colors hover:text-[var(--color-text-primary)] [overflow-wrap:break-word]"
                       >
                         {item.address}
                       </Typography>

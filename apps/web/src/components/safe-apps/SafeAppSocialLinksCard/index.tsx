@@ -41,7 +41,7 @@ const SafeAppSocialLinksCard = ({ safeApp }: SafeAppSocialLinksCardProps) => {
         </div>
         <div>
           <Typography variant="paragraph-bold">Something wrong with the Safe App?</Typography>
-          <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+          <Typography color="supporting" variant="paragraph-small">
             Get in touch with the team
           </Typography>
         </div>

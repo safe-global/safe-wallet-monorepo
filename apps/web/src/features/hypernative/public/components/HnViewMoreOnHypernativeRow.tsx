@@ -40,7 +40,7 @@ export const HnViewMoreOnHypernativeRow = ({
           </div>
           <div className="flex flex-1 flex-col">
             <Typography variant="paragraph-small">More issues found</Typography>
-            <Typography variant="paragraph-mini" className="text-[var(--color-text-secondary)]">
+            <Typography color="subtle" variant="paragraph-mini">
               View full report on Hypernative
             </Typography>
           </div>

@@ -19,7 +19,7 @@ export const HnInfoCard = ({ hypernativeAuth, showActiveStatus = true }: HnInfoC
     <div className="flex flex-row items-center justify-between px-3 pt-3 pb-4">
       <div className="flex flex-row items-center gap-2">
         <SafeShieldLogo className="size-4 [&_.shield-img]:fill-[var(--color-border-light)]" />
-        <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
+        <Typography color="supporting" variant="paragraph-small">
           Hypernative Guardian is active
         </Typography>
       </div>
