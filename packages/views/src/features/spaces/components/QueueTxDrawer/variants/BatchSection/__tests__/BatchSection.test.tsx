@@ -79,7 +79,7 @@ describe('BatchSection', () => {
       />,
     )
 
-    expect(screen.getByText('address').parentElement).toHaveTextContent('spender address')
+    expect(screen.getByText('address').previousSibling).toHaveTextContent('spender')
   })
 
   it('names the section after a swap or bridge that is a batch', () => {

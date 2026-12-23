@@ -30,7 +30,8 @@ export const renderRows = (
         label={
           row.hint ? (
             <>
-              {row.label} <span className="font-normal text-muted-foreground">{row.hint}</span>
+              {row.label}
+              <span className="ml-1 font-normal text-muted-foreground">{row.hint}</span>
             </>
           ) : (
             row.label
