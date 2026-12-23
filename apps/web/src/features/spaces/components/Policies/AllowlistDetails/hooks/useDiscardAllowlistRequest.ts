@@ -29,6 +29,7 @@ export const useDiscardAllowlistRequest = (policy: ActiveAllowlistPolicy): (() =
     discardedRoot.current = root
     try {
       await deleteRequest({ spaceId, chainId, safeAddress, root }).unwrap()
+      // Tracked here: the change type is not in the DELETE args or response
       trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_REQUEST_DISCARDED, {
         [MixpanelEventParams.CHAIN_ID]: chainId,
         [MixpanelEventParams.CHANGE_TYPE]: ALLOWLIST_CHANGE_TYPE[operation],
