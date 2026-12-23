@@ -36,6 +36,39 @@ export const Open: Story = {
   ),
 }
 
+export const ContentVariants: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-4">
+      {(
+        [
+          ['default', 'none'],
+          ['default', 'compact'],
+          ['default', 'menu'],
+          ['panel', 'default'],
+          ['bordered', 'flush'],
+          ['frameless', 'none'],
+          ['card', 'none'],
+          ['tooltip', 'default'],
+        ] as const
+      ).map(([variant, spacing]) => (
+        <Popover key={`${variant}-${spacing}`}>
+          <PopoverTrigger
+            render={
+              <Button variant="outline">
+                {variant} / {spacing}
+              </Button>
+            }
+          />
+          <PopoverContent variant={variant} spacing={spacing}>
+            <PopoverTitle>Popover title</PopoverTitle>
+            <p>Popover content</p>
+          </PopoverContent>
+        </Popover>
+      ))}
+    </div>
+  ),
+}
+
 export const AllVariants: Story = {
   tags: ['skip-visual-test'],
   render: () => (

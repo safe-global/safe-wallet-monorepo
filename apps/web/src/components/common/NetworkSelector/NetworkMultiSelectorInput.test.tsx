@@ -38,6 +38,7 @@ describe('NetworkMultiSelectorInput', () => {
 
     fireEvent.click(screen.getByRole('combobox'))
     expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveClass('p-1', 'overflow-y-auto')
 
     // base-ui's Popover dismisses on an outside press; fire the full sequence so it triggers
     // regardless of the resolved `outsidePressEvent` mode.

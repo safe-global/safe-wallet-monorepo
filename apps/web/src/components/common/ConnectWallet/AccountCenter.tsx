@@ -34,7 +34,9 @@ const AccountCenter = ({ wallet }: { wallet: ConnectedWallet }) => {
         align="center"
         side="bottom"
         sideOffset={0}
-        className="w-auto overflow-hidden rounded-3xl border-0 p-0 ring-0 shadow-none"
+        variant="frameless"
+        spacing="none"
+        className="w-auto overflow-hidden"
       >
         <div className={css.popoverContainer}>
           <WalletInfo wallet={wallet} handleClose={closeWalletInfo} balance={balance} />

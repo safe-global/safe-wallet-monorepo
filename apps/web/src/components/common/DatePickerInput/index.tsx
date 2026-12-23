@@ -314,7 +314,7 @@ const DatePickerField = ({
         </InputGroup>
 
         {/* Anchored to the field, not the icon button, so the calendar lines up with the input */}
-        <PopoverContent className="w-auto p-0" align="start" anchor={fieldRef}>
+        <PopoverContent spacing="none" className="w-auto" align="start" anchor={fieldRef}>
           <Calendar
             mode="single"
             captionLayout="dropdown"

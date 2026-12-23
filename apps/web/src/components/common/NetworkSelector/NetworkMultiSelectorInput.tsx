@@ -262,7 +262,8 @@ const NetworkMultiSelectorInput = ({
           align="start"
           sideOffset={4}
           initialFocus={inputRef}
-          className="max-h-[300px] w-[var(--anchor-width)] overflow-y-auto p-1"
+          spacing="compact"
+          className="max-h-[300px] w-[var(--anchor-width)] overflow-y-auto"
         >
           <ul id={`${name}-listbox`} role="listbox" aria-multiselectable className="m-0 list-none p-0">
             {visibleOptions.map((chain, index) => {

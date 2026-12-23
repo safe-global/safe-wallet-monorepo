@@ -109,6 +109,7 @@ describe('NestedSafesPopover', () => {
     expect(await screen.findByText('Select Nested Safes')).toBeVisible()
     expect(screen.getByTestId('review-nested-safes-button')).toBeVisible()
     expect(screen.getByTestId('modal-dialog-close-btn')).toBeVisible()
+    expect(screen.getByRole('dialog')).toHaveClass('rounded-3xl', 'p-0', 'gap-0')
     expect(screen.queryByTestId('manage-nested-safes-button')).not.toBeInTheDocument()
   })
 

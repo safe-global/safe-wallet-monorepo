@@ -13,7 +13,7 @@ const mockWallet = {
 // TODO: This test is flaky and randomly fails sometimes
 describe('AccountCenter', () => {
   it('should open and close the account center on click', async () => {
-    const { getByText, getByTestId } = render(<AccountCenter wallet={mockWallet} />)
+    const { getByText, getByTestId, getByRole } = render(<AccountCenter wallet={mockWallet} />)
 
     const openButton = getByTestId('open-account-center')
 
@@ -24,6 +24,7 @@ describe('AccountCenter', () => {
     const disconnectButton = getByText('Disconnect')
 
     expect(disconnectButton).toBeInTheDocument()
+    expect(getByRole('dialog')).toHaveClass('p-0', 'shadow-none', 'ring-0')
 
     act(() => {
       disconnectButton.click()

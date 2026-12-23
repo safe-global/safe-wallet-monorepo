@@ -31,7 +31,7 @@ const BatchTooltip = ({ children }: { children: ReactElement }) => {
       <div ref={anchorRef}>{children}</div>
 
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverContent anchor={anchorRef} side="bottom" align="center" sideOffset={8} className="w-auto p-4">
+        <PopoverContent anchor={anchorRef} side="bottom" align="center" sideOffset={8} className="w-auto">
           <div className="flex flex-col items-center gap-2">
             <CircleCheck className="size-[53px] text-[var(--color-success-main)]" />
             <span className="text-base font-bold whitespace-nowrap">Transaction is added to batch</span>

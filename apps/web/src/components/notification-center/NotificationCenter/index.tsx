@@ -131,7 +131,9 @@ const NotificationCenter = (): ReactElement => {
           anchor={anchorEl}
           side="bottom"
           align="start"
-          className={`${css.popoverContainer} gap-0 p-0`}
+          variant="bordered"
+          spacing="flush"
+          className={css.popoverContainer}
         >
           <div className={css.popoverHeader}>
             {/* flex, so the count centres on the heading's box. As inline boxes the two sat on a
