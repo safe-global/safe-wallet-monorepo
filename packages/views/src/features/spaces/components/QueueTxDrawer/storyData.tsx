@@ -17,7 +17,7 @@ import type {
   QueueTxTechnical,
   SectionsState,
 } from './types'
-import { TypeSectionKind, type BatchAction, type TypeSectionProps } from './variants/types'
+import { TypeSectionKind, type BatchAction, type PolicyConfigurations, type TypeSectionProps } from './variants/types'
 
 const noop = () => {}
 
@@ -368,3 +368,98 @@ export const nestedApprovalModel: QueueTxDrawerModel = {
     ],
   },
 }
+
+const POLICY_GUARD: QueueTxParty = { address: '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488', name: 'SafePolicyGuard' }
+const POLICY_ROOT = '0x6e1c3a0f2d8b54c79e3a1f0d2c4b6a8e9f1d3c5b7a9e0f2d4c6b8a0e2f4d6c8b'
+
+const contractData = (target: string, policy: string): QueueTxRow[] =>
+  [
+    ['target', target],
+    ['selector', '0xa9059cbb'],
+    ['operation', '0'],
+    ['policy', policy],
+    ['data', '0x0000000000000000000000000000000000000000000000000000000000000020'],
+  ].map(([label, text]) => ({ id: `${target}-${label}`, label, value: { kind: 'mono', text } }))
+
+/** The configurations of a policy change: a token allowlist that adds one recipient and drops another, and the fallback */
+export const POLICY_CONFIGURATIONS: PolicyConfigurations = {
+  state: 'ready',
+  transfers: [
+    {
+      id: USDC,
+      address: USDC,
+      symbol: 'USDC',
+      recipients: [
+        { address: RECIPIENT, name: 'Payroll', change: 'added' },
+        { address: OWNER_B, change: 'removed' },
+      ],
+      contractData: contractData(USDC, '0x0Bb4B6a4A3c5aF1D3e1b8E5f0E2C6b9A7d4C3e21'),
+    },
+  ],
+  signerActions: [
+    {
+      id: 'multiSend',
+      title: 'Batched transactions',
+      description: 'MultiSendCallOnly',
+      change: 'added',
+      contractData: contractData(MULTISEND, '0x3D5c4b7e1A2f9E8d6C0b5A4e3F2d1C9b8A7e6D5c'),
+    },
+  ],
+  otherConfigurations: [
+    {
+      id: 'fallback',
+      title: 'Block everything else',
+      description: 'Any address',
+      change: 'added',
+      contractData: contractData(ZERO_ADDRESS, '0x9a8B7c6D5e4F3a2B1c0D9e8F7a6B5c4D3e2F1a0B'),
+    },
+  ],
+}
+
+const methodRow = (method: string): QueueTxRow => ({ label: 'Method', value: { kind: 'code', method } })
+const rootRow: QueueTxRow = { id: 'parameter-0', label: 'configureRoot', value: { kind: 'mono', text: POLICY_ROOT } }
+
+const guardAction = (
+  id: string,
+  method: string,
+  parameters: QueueTxRow[],
+  policyConfigurations?: PolicyConfigurations,
+): BatchAction => ({
+  id,
+  method,
+  call: method,
+  to: POLICY_GUARD,
+  parameters,
+  policyConfigurations,
+})
+
+/** The drawer's sections of the policy guard calls: one call, a request by root and a batch that edits the configurations */
+export const POLICY_SECTIONS = {
+  apply: {
+    kind: TypeSectionKind.CONTRACT_CALL,
+    rows: [methodRow('applyConfiguration')],
+    policyConfigurations: POLICY_CONFIGURATIONS,
+  },
+  request: {
+    kind: TypeSectionKind.CONTRACT_CALL,
+    rows: [methodRow('requestConfiguration'), rootRow],
+    policyConfigurations: POLICY_CONFIGURATIONS,
+  },
+  requestLoading: {
+    kind: TypeSectionKind.CONTRACT_CALL,
+    rows: [methodRow('requestConfiguration'), rootRow],
+    policyConfigurations: { state: 'loading' },
+  },
+  edit: {
+    kind: TypeSectionKind.BATCH,
+    summary: '2 actions',
+    rows: [{ label: 'Call', value: { kind: 'code', method: 'multiSend', target: { address: MULTISEND } } }],
+    actions: {
+      state: 'ready',
+      items: [
+        guardAction('0', 'invalidateRoot', [{ ...rootRow, label: 'root' }]),
+        guardAction('1', 'requestConfiguration', [rootRow], POLICY_CONFIGURATIONS),
+      ],
+    },
+  },
+} satisfies Record<string, TypeSectionProps>

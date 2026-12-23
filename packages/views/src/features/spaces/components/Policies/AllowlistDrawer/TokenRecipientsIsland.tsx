@@ -1,11 +1,16 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Card } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import ShortAddress from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ShortAddress'
 import { cn } from '@safe-global/views/utils/cn'
 
 type TokenRecipientsIslandProps = {
   icon: ReactNode
   symbol: string
+  /** The token's contract, shown short beside the symbol. */
+  address?: string
+  /** The token's contract as the app renders it, on its own line in place of the short address. */
+  addressValue?: ReactNode
   /** What a change does to the token, beside it. */
   badge?: ReactNode
   isRemoved?: boolean
@@ -17,6 +22,8 @@ type TokenRecipientsIslandProps = {
 const TokenRecipientsIsland = ({
   icon,
   symbol,
+  address,
+  addressValue,
   badge,
   isRemoved = false,
   children,
@@ -34,9 +41,15 @@ const TokenRecipientsIsland = ({
           >
             {symbol}
           </Typography>
+          {address && !addressValue && <ShortAddress address={address} />}
         </span>
         {badge}
       </div>
+      {addressValue && (
+        <div className="min-w-0" data-testid="allowlist-token-address">
+          {addressValue}
+        </div>
+      )}
 
       <ul className="flex flex-col gap-3">{children}</ul>
     </div>

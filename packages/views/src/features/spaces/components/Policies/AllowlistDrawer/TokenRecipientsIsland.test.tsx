@@ -19,6 +19,28 @@ describe('TokenRecipientsIsland', () => {
     expect(within(bob).getByText('Removed')).toBeInTheDocument()
   })
 
+  it('should, when given the address of the token, show it short beside the symbol', () => {
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC" address="0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238">
+        <IslandRecipient>Alice</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    expect(screen.getByTestId('allowlist-token')).toHaveTextContent('USDC0x1c7D...7238')
+  })
+
+  it('should, when given the rendered address of the token, show it on its own line instead of the short one', () => {
+    const address = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC" address={address} addressValue={<span>{address}</span>}>
+        <IslandRecipient>Alice</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    expect(screen.getByTestId('allowlist-token')).toHaveTextContent(/^USDC$/)
+    expect(screen.getByTestId('allowlist-token-address')).toHaveTextContent(address)
+  })
+
   it('should, when the token is removed, strike through its symbol and dim its icon', () => {
     render(
       <TokenRecipientsIsland icon={ICON} symbol="USDC" isRemoved>

@@ -11,10 +11,7 @@ import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/comp
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import type { AllowlistEntry } from '@safe-global/views/features/spaces/components/Policies/types'
-import {
-  POLICY_LABELS,
-  RULE_REVOKED_RECIPIENTS_LABEL,
-} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { POLICY_LABELS } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { createAllowlistEntry, type AllowlistFormRecipient, type RecipientAllowlistFlowData } from '../../types'
 import type { PolicyGuardState } from '@/features/policy-guard/public/types'
 import {
@@ -26,6 +23,7 @@ import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services
 import { getConfigurationRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { getDefaultFallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
+import { SAFE_SETTER_SELECTORS } from '@/features/policy-guard/public/services/guardExit'
 import { POLICY_GUARD_DELAY_SECONDS } from '@safe-global/utils/features/policy-guard/constants'
 import { mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
 import { groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -405,7 +403,7 @@ describe('ReviewRecipientAllowlist', () => {
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const tokenRule = screen.getAllByTestId('allowlist-rule')[SETTER_DELETES + 1]
+    const [, tokenRule] = screen.getAllByTestId('allowlist-rule')
     expect(within(tokenRule).getByText('Payroll')).toBeInTheDocument()
   })
 
@@ -419,17 +417,18 @@ describe('ReviewRecipientAllowlist', () => {
     expect(actionLabels()).toEqual(labels.map((label, index) => `${index + 1}${label}`))
   })
 
+  const openContractData = (rule: HTMLElement) => fireEvent.click(within(rule).getByTestId('rule-contract-data'))
+
   const expandFirstSetupRules = () => {
     built({ status: 'none' })
     renderReview()
     fireEvent.click(screen.getAllByTestId('action-item')[0])
-    const rules = screen.getAllByTestId('allowlist-rule')
-    const setterDeletes = rules.slice(0, SETTER_DELETES)
-    const [native, token, ...defaults] = rules.slice(SETTER_DELETES)
+    // The setter deletes lead the signer actions: the setup clears them before it sets anything
+    const [native, token, ...rest] = screen.getAllByTestId('allowlist-rule')
+    const defaults = rest.slice(SETTER_DELETES)
     const [reject, callFallback, delegateCallFallback] = defaults.slice(-3)
     return {
-      rules,
-      setterDeletes,
+      setterDeletes: rest.slice(0, SETTER_DELETES),
       native,
       token,
       batches: defaults.slice(0, -3),
@@ -439,41 +438,61 @@ describe('ReviewRecipientAllowlist', () => {
     }
   }
 
-  it("should, when a first setup's rules are expanded, number every rule the setup sets", () => {
-    const { rules } = expandFirstSetupRules()
+  it("should, when a first setup's rules are expanded, mark every rule the setup sets as added", () => {
+    const { native, token, batches, reject, callFallback, delegateCallFallback } = expandFirstSetupRules()
 
-    const count = setupFor({ status: 'none' }).configurations.length
-    expect(rules.map((rule) => within(rule).getByText(/^Rule \d+ of \d+$/).textContent)).toEqual(
-      Array.from({ length: count }, (_, index) => `Rule ${index + 1} of ${count}`),
-    )
-  })
-
-  it("should, when a first setup's rules are expanded, show the deletes of the setGuard, setModuleGuard and setFallbackHandler rules first", () => {
-    const { setterDeletes } = expandFirstSetupRules()
-
-    expect(setterDeletes.map((rule) => within(rule).getByTestId('tx-hexData').textContent)).toEqual([
-      expect.stringContaining('0xe19a9dd9'),
-      expect.stringContaining('0xe068df37'),
-      expect.stringContaining('0xf08a0323'),
-    ])
-    setterDeletes.forEach((rule) => {
-      expect(within(rule).getByText(POLICY_LABELS.removal)).toBeInTheDocument()
-      expect(within(rule).getByText('This Safe account')).toBeInTheDocument()
+    const added = [native, token, ...batches, reject, callFallback, delegateCallFallback]
+    added.forEach((rule) => {
+      expect(within(rule).getAllByTestId('change-marker-added')).not.toHaveLength(0)
+      expect(within(rule).queryByTestId('change-marker-removed')).not.toBeInTheDocument()
     })
   })
 
-  it("should, when a first setup's rules are expanded, show the native rule as native transfers without a recipient list", () => {
-    const { native } = expandFirstSetupRules()
+  it("should, when a first setup's rules are expanded, list the deletes of the setGuard, setModuleGuard and setFallbackHandler rules as removed signer actions", () => {
+    const { setterDeletes } = expandFirstSetupRules()
+    setterDeletes.forEach(openContractData)
 
-    expect(within(native).getByText('Native transfers')).toBeInTheDocument()
-    expect(within(native).queryByText('Allowed recipients')).not.toBeInTheDocument()
+    expect(setterDeletes.map((rule) => within(rule).getByTestId('rule-configuration').textContent)).toEqual(
+      SAFE_SETTER_SELECTORS.map((selector) => expect.stringContaining(selector)),
+    )
+    setterDeletes.forEach((rule, index) => {
+      expect(within(rule).getAllByText(POLICY_LABELS.removal)).not.toHaveLength(0)
+      expect(within(rule).getByText(`Treasury · ${SAFE_SETTER_SELECTORS[index]}`)).toBeInTheDocument()
+      expect(within(rule).getByTestId('rule-configuration')).toHaveTextContent(`target${SAFE}`)
+      expect(within(rule).getByTestId('change-marker-removed')).toBeInTheDocument()
+    })
   })
 
-  it("should, when a first setup's rules are expanded, show the token rule as a token withdraw allowlist with its recipients", () => {
+  it("should, when a first setup's rules are expanded, show the native rule as the native asset with its recipients", () => {
+    const { native } = expandFirstSetupRules()
+
+    expect(within(native).getByTestId('allowlist-token')).toHaveTextContent(/^ETH/)
+    expect(within(native).getByTestId('allowlist-token')).not.toHaveTextContent('0x')
+    expect(within(native).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
+  })
+
+  it("should, when a first setup's rules are expanded, show the token rule as the token with its full address, with its recipients", () => {
     const { token } = expandFirstSetupRules()
 
-    expect(within(token).getByText('Token withdraw allowlist')).toBeInTheDocument()
-    expect(within(token).getByText('Allowed recipients')).toBeInTheDocument()
+    expect(within(token).getByTestId('allowlist-token')).toHaveTextContent(/^USDC/)
+    expect(within(token).getByTestId('allowlist-token-address')).toHaveTextContent(USDC)
+    expect(within(token).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
+  })
+
+  it("should, when a rule's contract data is opened, list the configuration as the guard stores it, without naming its policy or target", () => {
+    const { token } = expandFirstSetupRules()
+    const [, erc20] = configurations
+
+    openContractData(token)
+
+    const raw = within(token).getByTestId('rule-configuration')
+    expect(raw).toHaveTextContent(`target${erc20.target}`)
+    expect(raw).toHaveTextContent(`selector${erc20.selector}`)
+    expect(raw).toHaveTextContent(`operation${erc20.operation}`)
+    expect(raw).toHaveTextContent(`policy${erc20.policy}`)
+    expect(raw).toHaveTextContent('data0x')
+    expect(within(raw).queryByText('Token withdraw allowlist')).not.toBeInTheDocument()
+    expect(within(raw).queryByText('USDC')).not.toBeInTheDocument()
   })
 
   it("should, when a first setup's rules are expanded, show every MultiSend binding as batched transactions", () => {
@@ -486,8 +505,10 @@ describe('ReviewRecipientAllowlist', () => {
   it("should, when a first setup's rules are expanded, show the reject rule on this Safe account", () => {
     const { reject } = expandFirstSetupRules()
 
+    openContractData(reject)
+
     expect(within(reject).getByText('Reject transactions')).toBeInTheDocument()
-    expect(within(reject).getByText('This Safe account')).toBeInTheDocument()
+    expect(within(reject).getByTestId('rule-configuration')).toHaveTextContent(`target${SAFE}`)
   })
 
   it.each([
@@ -499,7 +520,7 @@ describe('ReviewRecipientAllowlist', () => {
       const rule = expandFirstSetupRules()[fallback]
 
       expect(within(rule).getByText('Block everything else')).toBeInTheDocument()
-      expect(within(rule).getByText('Any address')).toBeInTheDocument()
+      expect(within(rule).getByText(/^Any address/)).toBeInTheDocument()
       expect(within(rule).queryByText('ETH')).not.toBeInTheDocument()
     },
   )
@@ -527,11 +548,9 @@ describe('ReviewRecipientAllowlist', () => {
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const rules = screen.getAllByTestId('allowlist-rule')
-    const [tokenRule, fallbackRule] = [rules[SETTER_DELETES], rules[rules.length - 1]]
-    expect(within(tokenRule).queryByText('Any address')).not.toBeInTheDocument()
-    expect(within(tokenRule).getByText('USDC')).toBeInTheDocument()
-    expect(within(fallbackRule).getByText('Any address')).toBeInTheDocument()
+    const tokenRule = screen.getByText(`USDC · ${erc20.selector}`).closest('[data-testid="allowlist-rule"]')
+    expect(tokenRule).not.toHaveTextContent('Any address')
+    expect(screen.getAllByText(/^Any address/)).not.toHaveLength(0)
   })
 
   it('should, when the first setup installs the guard, say every other action is blocked', () => {
@@ -561,7 +580,7 @@ describe('ReviewRecipientAllowlist', () => {
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const erc20Rule = screen.getAllByTestId('allowlist-rule')[SETTER_DELETES]
+    const [erc20Rule] = screen.getAllByTestId('allowlist-rule')
     expect(erc20Rule).toHaveTextContent(OTHER)
     expect(erc20Rule).not.toHaveTextContent(RECIPIENT)
   })
@@ -578,7 +597,7 @@ describe('ReviewRecipientAllowlist', () => {
 
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
-    const erc20Rule = screen.getAllByTestId('allowlist-rule')[SETTER_DELETES]
+    const [erc20Rule] = screen.getAllByTestId('allowlist-rule')
     expect(erc20Rule).toHaveTextContent(OTHER)
     expect(erc20Rule).not.toHaveTextContent(RECIPIENT)
   })
@@ -816,16 +835,21 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     )
   })
 
-  it('lists the revoked recipients and the deleted rule in the request', () => {
+  it('marks the recipients and the token the request removes, and the recipient it adds', () => {
     renderEdit()
 
     expect(actionLabels()).toEqual(['1SafePolicyGuard: requestConfiguration'])
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
     const rows = screen.getAllByTestId('allowlist-rule')
-    expect(rows).toHaveLength(changeSet.length)
-    expect(rows.filter((row) => within(row).queryByText(RULE_REVOKED_RECIPIENTS_LABEL))).toHaveLength(2)
-    expect(rows.filter((row) => within(row).queryByText(POLICY_LABELS.removal))).toHaveLength(1)
+    const [usdc, dai] = rows
+    expect(rows).toHaveLength(2)
+    expect(within(usdc).getAllByTestId('change-marker-added')).toHaveLength(1)
+    expect(within(usdc).getAllByTestId('change-marker-removed')).toHaveLength(1)
+    expect(within(dai).getByTestId('allowlist-token')).toContainElement(
+      within(dai).getAllByTestId('change-marker-removed')[0],
+    )
+    expect(within(dai).getAllByTestId('change-marker-removed')).toHaveLength(2)
   })
 
   it('hands over only the change set for storing', () => {

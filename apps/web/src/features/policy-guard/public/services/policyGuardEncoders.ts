@@ -1,5 +1,6 @@
 import { AbiCoder, Interface, keccak256, type Result, type TransactionDescription } from 'ethers'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { Safe__factory } from '@safe-global/utils/types/contracts/factories/@safe-global/safe-deployments/dist/assets/v1.5.0/Safe__factory'
 import {
@@ -202,11 +203,44 @@ export const getAppliedRoot = (call: Pick<MetaTransactionData, 'data'>): string 
   return configurations && getConfigurationRoot(configurations)
 }
 
-const isPolicyGuardCall = (chainId: string, call: MetaTransactionData): boolean =>
+/** Whether the call is a plain call to a known policy guard on the chain. */
+export const isPolicyGuardCall = (chainId: string, call: Pick<MetaTransactionData, 'to' | 'operation'>): boolean =>
   (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
 
 export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
   calls.some((call) => isPolicyGuardCall(chainId, call))
+
+const GUARD_SETTERS = ['setGuard', 'setModuleGuard']
+
+/** Installing any other guard is not a policy setup, so that batch keeps the generic view. */
+const isPolicySetter = (chainId: string, { method, param }: SetupCallDescription): boolean =>
+  !GUARD_SETTERS.includes(method) ||
+  sameAddress(param?.value, ZERO_ADDRESS) ||
+  isPolicyGuardOnChain(chainId, param?.value)
+
+const isSafeSetupCall = (chainId: string, safeAddress: string, call: MetaTransactionData): boolean => {
+  const setup = describeSetupCall(call)
+  return (
+    (call.operation ?? OperationType.Call) === OperationType.Call &&
+    sameAddress(call.to, safeAddress) &&
+    setup?.target === 'safe' &&
+    isPolicySetter(chainId, setup)
+  )
+}
+
+const isGuardConfigurationCall = (chainId: string, call: MetaTransactionData): boolean =>
+  isPolicyGuardCall(chainId, call) && describeSetupCall(call)?.target === 'guard'
+
+/**
+ * Whether every call configures a known guard, or sets a known guard, no guard or a fallback handler on the Safe, and sends no
+ * value.
+ */
+export const isPolicySetupOnly = (chainId: string, safeAddress: string, calls: MetaTransactionData[]): boolean =>
+  calls.every(
+    (call) =>
+      BigInt(call.value) === 0n &&
+      (isGuardConfigurationCall(chainId, call) || isSafeSetupCall(chainId, safeAddress, call)),
+  )
 
 const getGuardRoots = (
   getRoot: (call: MetaTransactionData) => string | undefined,

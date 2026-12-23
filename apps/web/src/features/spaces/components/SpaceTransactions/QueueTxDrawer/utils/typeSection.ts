@@ -11,6 +11,7 @@ import {
   type BatchAction,
   type BatchActions,
   type BatchTransfer,
+  type PolicyConfigurations,
   type SwapOrderStatus,
   type TypeSectionProps,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
@@ -33,8 +34,11 @@ import {
 } from '@/utils/transaction-guards'
 import { isList, parseDecodedValue } from '@/components/transactions/TxDetails/TxData/DecodedData/decodedValue'
 import { getOrderSurplus, isOrderPartiallyFilled } from '@/features/swap/public/utils'
+import { getRequestedRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { toMetaTransactionData } from '@/features/policy-guard/public/services/transactionCalls'
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
+import type { GetPolicyConfigurations } from '../hooks/usePolicyConfigurations'
 import { hasOwnSection } from './summary'
 import {
   formatNativeValue,
@@ -154,18 +158,45 @@ const getCallTransfer = (
   return isNativeCall(call) ? getNativeTransfer(call, txData, native) : getTokenTransfer(call, txData)
 }
 
-const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
+/** The configurations of a policy guard call, in place of the argument they decode from; a request keeps its root */
+const withPolicyConfigurations = (
+  call: Parameters<GetPolicyConfigurations>[0],
+  parameters: QueueTxRow[],
+  getPolicyConfigurations?: GetPolicyConfigurations,
+): { parameters: QueueTxRow[]; policyConfigurations?: PolicyConfigurations } => {
+  const policyConfigurations = getPolicyConfigurations?.(call)
+  return {
+    parameters: policyConfigurations?.state === 'ready' && !getRequestedRoot(call) ? [] : parameters,
+    policyConfigurations,
+  }
+}
+
+const toBatchActions = (
+  calls: MultiSend[],
+  txData: TransactionData,
+  native?: NativeCurrency,
+  getPolicyConfigurations?: GetPolicyConfigurations,
+): BatchAction[] =>
   calls.map((call, index) => ({
     id: String(index),
     method: getCallMethod(call),
     call: call.dataDecoded?.method,
     to: toAddressParty(call.to, txData.addressInfoIndex),
     value: isZeroValue(call.value) ? undefined : nativeValue(call.value, native),
-    parameters: toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
     transfer: getCallTransfer(call, txData, native),
+    ...withPolicyConfigurations(
+      { to: call.to, data: call.data ?? '0x', operation: call.operation },
+      toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
+      getPolicyConfigurations,
+    ),
   }))
 
-const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefined, failed: boolean): BatchActions => {
+const getBatchActions = (
+  source: DrawerTxSource,
+  native: NativeCurrency | undefined,
+  failed: boolean,
+  getPolicyConfigurations?: GetPolicyConfigurations,
+): BatchActions => {
   if (source.detailsLoading) {
     return { state: 'loading' }
   }
@@ -174,7 +205,7 @@ const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefi
     return failed ? { state: 'error' } : { state: 'ready', items: [] }
   }
   const calls = getMultiSendCalls(txData)
-  return { state: 'ready', items: calls ? toBatchActions(calls, txData, native) : [] }
+  return { state: 'ready', items: calls ? toBatchActions(calls, txData, native, getPolicyConfigurations) : [] }
 }
 
 const getOperationRow = (txData?: TransactionData | null): QueueTxRow[] => {
@@ -277,7 +308,17 @@ const getSwapRows = (info: OrderTransactionInfo, status: SwapOrderStatus): Queue
 /** The section after Security: Batch, Swap order or Contract call, or none for the types that fit in Summary */
 export const getTypeSection = (
   source: DrawerTxSource,
-  { native, expired, detailsError }: { native?: NativeCurrency; expired: boolean; detailsError: boolean },
+  {
+    native,
+    expired,
+    detailsError,
+    getPolicyConfigurations,
+  }: {
+    native?: NativeCurrency
+    expired: boolean
+    detailsError: boolean
+    getPolicyConfigurations?: GetPolicyConfigurations
+  },
 ): TypeSectionProps => {
   const { txInfo } = source.tx
   if (!hasOwnSection(source.tx)) {
@@ -288,12 +329,12 @@ export const getTypeSection = (
     return { kind: TypeSectionKind.SWAP_ORDER, status, rows: getSwapRows(txInfo, status) }
   }
   if (isMultiSendTxInfo(txInfo)) {
-    return getBatchSection(source, txInfo, native, detailsError)
+    return getBatchSection(source, txInfo, native, detailsError, getPolicyConfigurations)
   }
   if (!isCustomTxInfo(txInfo)) {
     return { kind: TypeSectionKind.NONE }
   }
-  return getContractCallSection(source, txInfo, native)
+  return getContractCallSection(source, txInfo, native, getPolicyConfigurations)
 }
 
 const getBatchSection = (
@@ -301,6 +342,7 @@ const getBatchSection = (
   txInfo: MultiSendTransactionInfo,
   native: NativeCurrency | undefined,
   detailsError: boolean,
+  getPolicyConfigurations?: GetPolicyConfigurations,
 ): TypeSectionProps => ({
   kind: TypeSectionKind.BATCH,
   summary: getActionCount(txInfo.actionCount),
@@ -309,24 +351,36 @@ const getBatchSection = (
     { label: 'Call', value: { kind: 'code', method: 'multiSend', target: toParty(txInfo.to) } },
     { label: 'Total value', value: nativeValue(txInfo.value, native) },
   ],
-  actions: getBatchActions(source, native, detailsError),
+  actions: getBatchActions(source, native, detailsError, getPolicyConfigurations),
 })
+
+/** The decoded arguments of the transaction's one call, and its configurations when it configures a policy guard */
+const getCallArguments = (
+  txData: TransactionData | null | undefined,
+  getPolicyConfigurations?: GetPolicyConfigurations,
+): ReturnType<typeof withPolicyConfigurations> => {
+  const parameters = toParameterRows(txData?.dataDecoded?.parameters, txData?.addressInfoIndex)
+  return txData
+    ? withPolicyConfigurations(toMetaTransactionData(txData), parameters, getPolicyConfigurations)
+    : { parameters }
+}
 
 const getContractCallSection = (
   source: DrawerTxSource,
   txInfo: CustomTransactionInfo,
   native?: NativeCurrency,
+  getPolicyConfigurations?: GetPolicyConfigurations,
 ): TypeSectionProps => {
   const txData = source.details?.txData
+  const { parameters, policyConfigurations } = getCallArguments(txData, getPolicyConfigurations)
   return {
     kind: TypeSectionKind.CONTRACT_CALL,
     rows: [
       ...getOperationRow(txData),
       { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
       ...(isZeroValue(txInfo.value) ? [] : [{ label: 'Value', value: nativeValue(txInfo.value, native) }]),
-      ...(source.detailsLoading
-        ? [{ label: 'Arguments', value: LOADING }]
-        : toParameterRows(txData?.dataDecoded?.parameters, txData?.addressInfoIndex)),
+      ...(source.detailsLoading ? [{ label: 'Arguments', value: LOADING }] : parameters),
     ],
+    policyConfigurations,
   }
 }

@@ -60,7 +60,7 @@ export const playwrightSpecs = {
   'e2e/portfolio.spec.ts': {
     scenarios: ['prepareZerionPortfolioScenario'],
     chains: [1],
-    flags: ['PORTFOLIO_ENDPOINT', 'PORTFOLIO_SUMMARIES'],
+    flags: ['PORTFOLIO_ENDPOINT'],
   },
   'e2e/token-lists.spec.ts': {
     scenarios: ['prepareBalancesEndpointsScenario'],
@@ -114,7 +114,6 @@ export const playwrightSpecs = {
   },
   'smoke/dashboard.spec.ts': {
     scenarios: ['prepareBasicScenario', 'prepareDashboardScenario'],
-    flags: ['PORTFOLIO_SUMMARIES'],
   },
   'smoke/landing.spec.ts': {},
   'smoke/tx-history.spec.ts': {

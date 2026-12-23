@@ -12,12 +12,16 @@ type NamedAddress = { address: string; name?: string }
 
 const NONE: readonly NamedAddress[] = []
 
-/** Names an address in an allowlist rule: a token option, else one of `named`, else the address book on the Safe's chain. */
+/**
+ * Names an address in an allowlist rule: a token option, else one of `named`, else the address book on the Safe's chain.
+ * `skip` leaves the token lists unrequested, for a caller that may have no rule to name.
+ */
 export const useAllowlistAddressInfo = (
   named: readonly NamedAddress[] = NONE,
+  { skip }: { skip?: boolean } = {},
 ): ((address: string) => AllowlistAddressInfo) => {
   const chainId = useChainId()
-  const { options } = useSpendingLimitTokenOptions()
+  const { options } = useSpendingLimitTokenOptions(undefined, { skip })
   const resolveName = useSafeNameResolver()
 
   return useCallback(
