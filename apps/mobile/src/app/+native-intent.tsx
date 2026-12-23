@@ -5,6 +5,8 @@ import { createProtectedRouteAttemptEvent } from '@/src/services/analytics/event
 const protectedRoutes: string[] = [
   'sign-transaction',
   'execute-transaction',
+  'review-and-execute',
+  'how-to-execute-sheet',
   'import-signers',
   'import-data',
   'app-settings',
