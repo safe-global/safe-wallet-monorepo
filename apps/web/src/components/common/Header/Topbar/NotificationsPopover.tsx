@@ -64,7 +64,9 @@ const NotificationsPopover = forwardRef<NotificationsPopoverRef>((_props, ref): 
         side="bottom"
         align="start"
         sideOffset={12}
-        className={cn('w-auto gap-0 p-0', notificationCss.popoverContainer)}
+        variant="bordered"
+        spacing="flush"
+        className={cn('w-auto', notificationCss.popoverContainer)}
       >
         <div className={notificationCss.popoverHeader}>
           <div className="flex items-center">

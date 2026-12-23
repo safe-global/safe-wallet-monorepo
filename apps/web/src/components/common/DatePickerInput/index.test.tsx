@@ -148,6 +148,7 @@ describe('DatePickerInput', () => {
     renderInput()
     await userEvent.click(screen.getByRole('button', { name: /start date/i }))
     expect(await screen.findByRole('grid')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveClass('p-0', 'w-auto')
   })
 
   describe('typing', () => {

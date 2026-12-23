@@ -65,6 +65,7 @@ describe('NotificationsPopover', () => {
     fireEvent.click(screen.getByTestId('open-trigger'))
 
     expect(screen.getByTestId('notifications-title')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveClass('border', 'rounded-3xl', 'gap-0', 'p-0')
     expect(screen.getByTestId('notifications-title')).toHaveTextContent('Notifications')
   })
 

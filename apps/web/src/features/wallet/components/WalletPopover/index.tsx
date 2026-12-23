@@ -36,7 +36,8 @@ const WalletPopover = ({
         side="bottom"
         align="center"
         sideOffset={12}
-        className="w-[300px] rounded-3xl"
+        variant="panel"
+        className="w-[300px]"
       >
         <WalletInfo
           wallet={wallet}

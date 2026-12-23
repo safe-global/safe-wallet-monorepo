@@ -1,5 +1,6 @@
 'use client'
 
+import { cva, type VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 import { usePopupInitialFocus } from '@safe-global/views/hooks/use-popup-initial-focus'
@@ -37,7 +38,32 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
+const popoverContentVariants = cva(
+  'bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ring-foreground/10 flex flex-col gap-4 rounded-lg p-4 text-sm shadow-lg ring-1 duration-100 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2 z-[var(--z-overlay)] w-72 origin-(--transform-origin) outline-hidden',
+  {
+    variants: {
+      variant: {
+        default: '',
+        panel: 'rounded-3xl',
+        bordered: 'rounded-3xl border border-solid border-(--color-border-light)',
+        frameless: 'rounded-3xl border-0 ring-0 shadow-none',
+        card: 'rounded-xl border border-border bg-card shadow-md ring-0',
+        tooltip: 'gap-0 rounded-md bg-foreground px-3 py-1.5 text-xs text-background ring-0 [&_a]:text-background',
+      },
+      spacing: {
+        default: '',
+        none: 'p-0',
+        flush: 'gap-0 p-0',
+        compact: 'p-1',
+        menu: 'gap-1 p-1',
+      },
+    },
+  },
+)
+
 function PopoverContent({
+  variant,
+  spacing,
   className,
   align = 'center',
   alignOffset = 0,
@@ -50,6 +76,7 @@ function PopoverContent({
   initialFocus,
   ...props
 }: PopoverPrimitive.Popup.Props &
+  VariantProps<typeof popoverContentVariants> &
   Pick<
     PopoverPrimitive.Positioner.Props,
     'align' | 'alignOffset' | 'side' | 'sideOffset' | 'anchor' | 'collisionAvoidance'
@@ -85,10 +112,7 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
-          className={cn(
-            'bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ring-foreground/10 flex flex-col gap-4 rounded-lg p-4 text-sm shadow-lg ring-1 duration-100 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2 z-[var(--z-overlay)] w-72 origin-(--transform-origin) outline-hidden',
-            className,
-          )}
+          className={cn(popoverContentVariants({ variant, spacing }), className)}
           {...props}
           ref={popupFocus.ref}
           initialFocus={popupFocus.initialFocus}
