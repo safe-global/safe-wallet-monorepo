@@ -12,6 +12,7 @@ import {
   OPPORTUNITIES,
   TREASURY_TOTAL,
   WORKSPACE_SAFES,
+  safeLabel,
 } from '../opportunities'
 import {
   buildShelf,
@@ -76,12 +77,12 @@ const toPositions = (list: typeof EXISTING_POSITIONS, safe?: string): Position[]
 
 const initialPositions = ({ scope }: DefiV1Config): Position[] => {
   if (scope === 'workspace') {
-    return WORKSPACE_SAFES.flatMap((safe) => toPositions(safe.positions, safe.name))
+    return WORKSPACE_SAFES.flatMap((safe) => toPositions(safe.positions, safe.address))
   }
   return toPositions(EXISTING_POSITIONS)
 }
 
-const SAFE_NAMES = WORKSPACE_SAFES.map((safe) => safe.name)
+const SAFE_ADDRESSES = WORKSPACE_SAFES.map((safe) => safe.address)
 
 const MAX_COMPARE = 3
 const { groups: SHELF_GROUPS, more: MORE } = buildShelf(OPPORTUNITIES)
@@ -130,7 +131,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
     [allPositions, allSafes, safeFilter],
   )
   const total = isWorkspace
-    ? WORKSPACE_SAFES.filter((safe) => allSafes || safeFilter.includes(safe.name)).reduce(
+    ? WORKSPACE_SAFES.filter((safe) => allSafes || safeFilter.includes(safe.address)).reduce(
         (sum, safe) => sum + safe.total,
         0,
       )
@@ -198,7 +199,11 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
     options: {
       ...LIST_OPTIONS,
       safes: isWorkspace
-        ? WORKSPACE_SAFES.map((safe) => ({ value: safe.name, label: safe.name, count: safe.positions.length }))
+        ? WORKSPACE_SAFES.map((safe) => ({
+            value: safe.address,
+            label: safeLabel(safe.address),
+            count: safe.positions.length,
+          }))
         : undefined,
     },
     filters,
@@ -326,7 +331,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
           opportunity={depositFor}
           options={setupOptions}
           nested={hasNested}
-          safes={isWorkspace ? (allSafes ? SAFE_NAMES : safeFilter) : undefined}
+          safes={isWorkspace ? (allSafes ? SAFE_ADDRESSES : safeFilter) : undefined}
           onClose={() => setIsMoving(false)}
           onCreate={createInvestment}
           onView={(item) => {

@@ -21,6 +21,8 @@ import {
   type InvestmentForm,
 } from './InvestmentForm'
 import { OpportunityMark } from './TreasuryTables'
+import Identicon from '@safe-global/views/components/common/Identicon'
+import { safeLabel } from '../opportunities'
 import { OpportunityPicker } from './OpportunityPicker'
 import { useIsMilestoneOne } from '../context'
 
@@ -96,13 +98,41 @@ const ProHint = () => (
   </p>
 )
 
+/** "Deposit", then the picked opportunity's logo, network and net APY as soon as there is one. */
+const DepositHeader = ({
+  investment,
+  badge,
+  action,
+}: {
+  investment?: Opportunity
+  badge?: ReactNode
+  action?: ReactNode
+}) => (
+  <DialogHeader divided="subtle">
+    <div className="flex items-center gap-3">
+      <OpportunityMark opportunity={investment} size="default" />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex items-center gap-2">
+          <DialogTitle>{COPY.choose.title}</DialogTitle>
+          {badge}
+        </div>
+        <div className="flex h-5 min-w-0 items-center gap-1">
+          <DialogDescription className="truncate">
+            {investment
+              ? COPY.flowLead(investment.name, investment.chains[0], formatApy(investment.apy))
+              : COPY.choose.lead}
+          </DialogDescription>
+          {action}
+        </div>
+      </div>
+    </div>
+  </DialogHeader>
+)
+
 /** Step zero when nothing is picked yet, and where Change goes back to. */
 const ChooseOpportunity = ({ form, onContinue }: { form: InvestmentForm; onContinue: () => void }) => (
   <>
-    <DialogHeader divided="subtle">
-      <DialogTitle>{COPY.choose.title}</DialogTitle>
-      <DialogDescription>{COPY.choose.lead}</DialogDescription>
-    </DialogHeader>
+    <DepositHeader investment={form.investment} />
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
       <OpportunityPicker options={form.options} value={form.investment?.id} onChange={form.setPickedId} />
     </div>
@@ -175,7 +205,7 @@ export const SetUpInvestmentFlow = ({
         {!nested && !isMilestoneOne && <ProHint />}
       </>
     ),
-    valid: form.amount > 0,
+    valid: form.amount > 0 && form.hasSource,
   }
   const review: View = {
     step: reviewStep,
@@ -245,31 +275,31 @@ export const SetUpInvestmentFlow = ({
       {proposed ? (
         <DialogTitle className="sr-only">{COPY.proposed}</DialogTitle>
       ) : (
-        <DialogHeader divided="subtle">
-          <div className="flex items-center gap-3">
-            <OpportunityMark opportunity={form.investment ?? undefined} />
-            <div className="flex min-w-0 flex-col">
-              <div className="flex items-center gap-2">
-                <DialogTitle>{COPY.newSafe}</DialogTitle>
-                {form.amount > 0 && (
-                  <Badge variant="brand" className="tabular-nums">
-                    {`${compact(form.amount)} ${investment.asset}`}
-                  </Badge>
-                )}
-              </div>
-              <div className="flex min-w-0 items-center gap-1">
-                <DialogDescription className="truncate">
-                  {COPY.flowLead(investment.name, investment.chains[0], formatApy(investment.apy))}
-                </DialogDescription>
-                {current === 0 && (
-                  <Button variant="ghost" size="sm" onClick={() => setChoosing(true)} data-testid="change-opportunity">
-                    {COPY.choose.change}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-        </DialogHeader>
+        <DepositHeader
+          investment={investment}
+          badge={
+            <>
+              {form.amount > 0 && (
+                <Badge variant="brand" className="tabular-nums" data-testid="deposit-chosen-amount">
+                  {depositSummary(form)}
+                </Badge>
+              )}
+              {form.fromSafe && (
+                <Badge variant="outline" className="max-w-44" data-testid="deposit-chosen-safe">
+                  <Identicon address={form.fromSafe} size={12} />
+                  <span className="truncate">{safeLabel(form.fromSafe)}</span>
+                </Badge>
+              )}
+            </>
+          }
+          action={
+            current === 0 && (
+              <Button variant="ghost" size="2xs" onClick={() => setChoosing(true)} data-testid="change-opportunity">
+                {COPY.choose.change}
+              </Button>
+            )
+          }
+        />
       )}
 
       {proposed ? (

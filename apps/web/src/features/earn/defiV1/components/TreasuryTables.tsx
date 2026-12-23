@@ -139,14 +139,19 @@ export const Tag = ({ children, muted }: { children: ReactNode; muted?: boolean 
 export const OpportunityMark = ({
   opportunity,
   invested = false,
+  size = 'sm',
 }: {
   opportunity?: Opportunity
   invested?: boolean
+  size?: 'sm' | 'default'
 }) => {
   if (!opportunity) {
     return (
       <span
-        className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+        className={cn(
+          'flex shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground',
+          size === 'sm' ? 'size-8' : 'size-10',
+        )}
         aria-hidden
       >
         <Sprout className="size-4" />
@@ -154,7 +159,7 @@ export const OpportunityMark = ({
     )
   }
   return (
-    <Avatar size="sm" className="rounded-md" aria-hidden>
+    <Avatar size={size} className="rounded-md" aria-hidden>
       {opportunity.logo && <AvatarImage src={opportunity.logo} alt="" className="rounded-md" />}
       <AvatarFallback className="rounded-md text-xs font-semibold">{opportunity.mark}</AvatarFallback>
       {invested && <AvatarBadge className="bg-badge-dot-success ring-card" />}
@@ -287,7 +292,7 @@ export const ExitCell = ({ opportunity }: { opportunity: Opportunity }) => (
 )
 
 export const ChainLogo = ({ chain }: { chain: string }) => (
-  <Avatar size="xs" className="size-4 ring-2 ring-card">
+  <Avatar size="xs" className="ring-2 ring-card data-[size=xs]:size-5">
     {CHAIN_IDS[chain] && (
       <AvatarImage
         src={`https://safe-transaction-assets.safe.global/chains/${CHAIN_IDS[chain]}/chain_logo.png`}

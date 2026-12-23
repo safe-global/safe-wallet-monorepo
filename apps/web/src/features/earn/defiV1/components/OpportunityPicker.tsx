@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
+import { Badge } from '@safe-global/views/components/ui/badge'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@safe-global/views/components/ui/input-group'
 import { Field, FieldLabel } from '@safe-global/views/components/ui/field'
 import { RadioGroup, RadioGroupItem } from '@safe-global/views/components/ui/radio-group'
@@ -11,26 +12,25 @@ import { ClassBadge, ExitCell, NetworkLogos, OpportunityMark } from './TreasuryT
 
 const COPY = DEFI_V1_COPY.operations.choose
 
-/** One table row as a radio card: who and what on top, then strategy, exit time and networks. */
+/** The asset only when the name doesn't already say it, e.g. "Kiln native staking". */
+const showsAsset = (option: Opportunity) => !option.name.toLowerCase().includes(option.asset.toLowerCase())
+
+/** One table row as a two-line radio card: name and net APY, then the tags, exit time and networks. */
 const PickerRow = ({ option }: { option: Opportunity }) => (
   <FieldLabel className="group/row cursor-pointer" data-testid={`pick-${option.id}`}>
     <Field orientation="horizontal" className="items-center gap-3">
       <RadioGroupItem value={option.id} aria-label={option.name} />
       <OpportunityMark opportunity={option} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate font-medium text-foreground">{option.name}</span>
-            <span className="truncate text-xs font-normal text-muted-foreground">
-              <span className="font-medium text-foreground">{option.asset}</span> · {option.runBy}
-            </span>
-          </div>
-          <div className="flex shrink-0 flex-col items-end">
-            <span className="font-semibold tabular-nums text-foreground">{formatApy(option.apy)}</span>
-            <span className="text-xs font-normal text-muted-foreground">{COPY.netApy}</span>
-          </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="truncate font-medium text-foreground">{option.name}</span>
+          <span className="shrink-0 text-xs font-normal text-muted-foreground">
+            <span className="text-sm font-semibold tabular-nums text-foreground">{formatApy(option.apy)}</span>{' '}
+            {COPY.netApy}
+          </span>
         </div>
-        <div className="flex items-center gap-3 text-xs font-normal text-muted-foreground">
+        <div className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+          {showsAsset(option) && <Badge variant="outline">{option.asset}</Badge>}
           <ClassBadge type={option.type} />
           <ExitCell opportunity={option} />
           <span className="ml-auto">
@@ -56,7 +56,7 @@ export const OpportunityPicker = ({
   const shown = options.filter((item) => matches(item, search))
   return (
     <div className="flex flex-col gap-3" data-testid="opportunity-picker">
-      <InputGroup variant="search">
+      <InputGroup variant="outline">
         <InputGroupAddon align="inline-start">
           <Search className="size-4" />
         </InputGroupAddon>

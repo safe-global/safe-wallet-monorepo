@@ -129,7 +129,13 @@ export const OpportunityFilterChips = ({ options, filters, onFilters, safes, onS
   const lists: ListKey[] = ['types', 'assets', 'chains']
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="filter-chips">
-      {safes.length > 0 && <FilterChip label={COPY.chip.safes} values={safes} onDelete={() => onSafes([])} />}
+      {safes.length > 0 && (
+        <FilterChip
+          label={COPY.chip.safes}
+          values={safes.map((value) => options.safes?.find((option) => option.value === value)?.label ?? value)}
+          onDelete={() => onSafes([])}
+        />
+      )}
       {lists.map(
         (key) =>
           filters[key].length > 0 && (

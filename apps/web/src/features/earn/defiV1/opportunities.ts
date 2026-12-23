@@ -1,3 +1,4 @@
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import type { Operation, Opportunity } from './types'
 
 const PROTOCOL_ICONS = 'https://protocol-icons.s3.amazonaws.com/icons'
@@ -371,15 +372,22 @@ export const OPERATIONS: Operation[] = [
 ]
 
 export type WorkspaceSafe = {
-  name: string
+  address: string
+  name?: string
   total: number
   positions: { opportunityId: string; principal: number; earned: number }[]
 }
 
 /** Mock workspace: the Safe the stories open on comes first. */
 export const WORKSPACE_SAFES: WorkspaceSafe[] = [
-  { name: 'Main treasury', total: TREASURY_TOTAL, positions: EXISTING_POSITIONS },
   {
+    address: '0x5afe0001000000000000000000000000a1b2c3d4',
+    name: 'Main treasury',
+    total: TREASURY_TOTAL,
+    positions: EXISTING_POSITIONS,
+  },
+  {
+    address: '0x5afe0002000000000000000000000000c7e91f05',
     name: 'Reserves',
     total: 4_200_000,
     positions: [
@@ -388,8 +396,13 @@ export const WORKSPACE_SAFES: WorkspaceSafe[] = [
     ],
   },
   {
-    name: 'Grants',
+    address: '0x5afe00030000000000000000000000003c8d2b6a',
     total: 900_000,
     positions: [{ opportunityId: 'kiln-eth', principal: 250_000, earned: 2_040 }],
   },
 ]
+
+export const workspaceSafe = (address: string) => WORKSPACE_SAFES.find((safe) => safe.address === address)
+
+/** A Safe's name, or its short address when it has none. */
+export const safeLabel = (address: string) => workspaceSafe(address)?.name ?? shortenAddress(address)

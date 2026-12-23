@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
   ArrowRightLeft,
-  CheckCircle2,
   Coins,
   Info,
   type LucideIcon,
@@ -27,14 +26,18 @@ import { RadioGroup, RadioGroupItem } from '@safe-global/views/components/ui/rad
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@safe-global/views/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import { cn } from '@safe-global/views/utils/cn'
+import {
+  DrawerSignatures,
+  type DrawerSignatureRow,
+} from '@safe-global/views/components/common/Drawer/components/DrawerSignatures'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import Identicon from '@safe-global/views/components/common/Identicon'
 import InitialsAvatar from '@/components/common/InitialsAvatar'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { TransactionsLink } from './TransactionsLink'
 import { DEFI_V1_COPY, formatAmount, formatApy } from '../copy'
-import { idleBalance } from '../opportunities'
+import { idleBalance, safeLabel } from '../opportunities'
+import { CopyableAddress, ExpandableAddress, SafeIdentity } from './SafeIdentity'
 import { dedicatedSafeName } from '../shelf'
 import type { Frequency, Operation, Opportunity } from '../types'
 
@@ -50,7 +53,17 @@ export type CreatedInvestment = { operation?: Operation; opportunity: Opportunit
 
 const parseAmount = (value: string) => Number(value.replace(/[^0-9.]/g, '')) || 0
 
-/** `nested` offers a nested Safe with its own signers and budget (Safe Pro); `safes` lets a workspace pick the Safe to deposit from. */
+const reviewStepsFor = (investment: Opportunity | undefined, nestedSafe: string | undefined, amount: number) => {
+  if (!investment) {
+    return []
+  }
+  const deposit = COPY.reviewStep.deposit(formatAmount(amount), investment.asset, investment.name)
+  return nestedSafe
+    ? [COPY.reviewStep.create(nestedSafe), COPY.reviewStep.move(formatAmount(amount), investment.asset), deposit]
+    : [deposit]
+}
+
+/** `nested` offers a nested Safe with its own signers and budget (Safe Pro); `safes` (addresses) lets a workspace pick the Safe to deposit from. */
 export const useInvestmentForm = (
   opportunity: Opportunity | null,
   options: Opportunity[],
@@ -59,9 +72,9 @@ export const useInvestmentForm = (
   const { safe } = useSafeInfo()
   const owners = safe.owners.map((owner) => owner.value)
   const [pickedId, setPickedId] = useState(opportunity?.id ?? '')
-  const [first, setFirst] = useState(() => prefill(opportunity ?? undefined))
+  const [first, setFirst] = useState('')
   const [where, setWhere] = useState<Where>(nested ? 'nested' : 'this')
-  const [fromSafe, setFromSafe] = useState(safes?.[0])
+  const [fromSafe, setFromSafe] = useState(safes?.length === 1 ? safes[0] : undefined)
   const [name, setName] = useState('')
   const [who, setWho] = useState<Who>('any')
   const [picked, setPicked] = useState<string[]>(owners.slice(0, 2))
@@ -73,22 +86,21 @@ export const useInvestmentForm = (
   const pick = (id: string) => {
     const next = options.find((item) => item.id === id)
     if (next && next.asset !== investment?.asset) {
-      setFirst(prefill(next))
+      setFirst('')
     }
     setPickedId(id)
   }
   const safeName = name.trim() || (investment ? dedicatedSafeName(investment) : '')
   const amount = parseAmount(first)
+  const hasSource = !safes || safes.length <= 1 || Boolean(fromSafe)
   const budgetAmount = parseAmount(budget)
   const executors = who === 'any' ? owners : picked
   const scheduleText =
     schedule === 'once' ? COPY.oneTime : COPY.recurring(formatAmount(parseAmount(each)), COPY.frequencies[frequency])
-
   const togglePicked = (address: string) =>
     setPicked((current) =>
       current.includes(address) ? current.filter((item) => item !== address) : [...current, address],
     )
-
   const toOperation = (): Operation | undefined =>
     investment && where === 'nested'
       ? {
@@ -102,25 +114,15 @@ export const useInvestmentForm = (
           recurring: schedule === 'recurring' ? { amount: parseAmount(each), frequency } : undefined,
         }
       : undefined
-
   const toCreated = (): CreatedInvestment | undefined =>
     investment ? { operation: toOperation(), opportunity: investment, amount, safe: fromSafe } : undefined
-
-  const reviewSteps = investment
-    ? [
-        ...(where === 'nested'
-          ? [COPY.reviewStep.create(safeName), COPY.reviewStep.move(formatAmount(amount), investment.asset)]
-          : []),
-        COPY.reviewStep.deposit(formatAmount(amount), investment.asset, investment.name),
-      ]
-    : []
 
   return {
     nested,
     safes,
     fromSafe,
     setFromSafe,
-    reviewSteps,
+    reviewSteps: reviewStepsFor(investment, where === 'nested' ? safeName : undefined, amount),
     safe,
     owners,
     opportunity,
@@ -152,8 +154,9 @@ export const useInvestmentForm = (
     setFrequency,
     scheduleText,
     toCreated,
+    hasSource,
     reset: () => setName(''),
-    isValid: Boolean(investment) && amount > 0 && executors.length > 0 && budgetAmount >= amount,
+    isValid: Boolean(investment) && hasSource && amount > 0 && executors.length > 0 && budgetAmount >= amount,
   }
 }
 
@@ -195,7 +198,7 @@ export const Section = ({
   children,
 }: {
   label?: string
-  hint?: string
+  hint?: ReactNode
   htmlFor?: string
   children: ReactNode
 }) => (
@@ -210,11 +213,6 @@ export const Section = ({
   </div>
 )
 
-const prefill = (opportunity?: Opportunity) => {
-  const { amount } = idleBalance(opportunity?.asset ?? '')
-  return amount > 0 ? String(amount) : ''
-}
-
 const fromHint = (opportunity?: Opportunity) => {
   const asset = opportunity?.asset ?? ''
   const { amount, chain } = idleBalance(asset)
@@ -226,6 +224,7 @@ const AmountInput = ({ form }: { form: InvestmentForm }) => (
     <Input
       id="investment-amount"
       inputMode="decimal"
+      placeholder="0"
       value={form.first}
       onChange={(event) => form.setFirst(event.target.value)}
     />
@@ -234,19 +233,21 @@ const AmountInput = ({ form }: { form: InvestmentForm }) => (
 
 const FromField = ({ form }: { form: InvestmentForm }) =>
   form.safes && form.safes.length > 1 ? (
-    <Section label={SUMMARY.rows.from}>
+    <Section label={COPY.selectSafe} hint={form.fromSafe && <CopyableAddress address={form.fromSafe} />}>
       <Select
-        items={form.safes.map((name) => ({ value: name, label: name }))}
-        value={form.fromSafe}
+        items={form.safes.map((address) => ({ value: address, label: safeLabel(address) }))}
+        value={form.fromSafe ?? null}
         onValueChange={(next) => next && form.setFromSafe(String(next))}
       >
-        <SelectTrigger aria-label={SUMMARY.rows.from} className="w-full" data-testid="deposit-from">
-          <SelectValue />
+        <SelectTrigger aria-label={COPY.selectSafe} className="w-full" data-testid="deposit-from">
+          <SelectValue placeholder={COPY.chooseSafe}>
+            {(address: string | null) => (address ? <SafeIdentity address={address} /> : COPY.chooseSafe)}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {form.safes.map((name) => (
-            <SelectItem key={name} value={name}>
-              {name}
+          {form.safes.map((address) => (
+            <SelectItem key={address} value={address}>
+              <SafeIdentity address={address} />
             </SelectItem>
           ))}
         </SelectContent>
@@ -399,10 +400,10 @@ export const ScheduleFields = ({ form }: { form: InvestmentForm }) => (
   </Section>
 )
 
-const SummaryRow = ({ label, value, onEdit }: { label: string; value: string; onEdit?: () => void }) => (
+const SummaryRow = ({ label, value, onEdit }: { label: string; value: ReactNode; onEdit?: () => void }) => (
   <div className="flex min-h-11 items-center gap-3 border-t border-border px-3 py-1.5 text-sm first:border-t-0">
     <span className="w-28 shrink-0 text-muted-foreground">{label}</span>
-    <span className="min-w-0 flex-1 truncate font-medium">{value}</span>
+    <span className="min-w-0 flex-1 font-medium break-words">{value}</span>
     {onEdit && (
       <Button variant="ghost" size="xs" onClick={onEdit}>
         {COPY.edit}
@@ -411,8 +412,44 @@ const SummaryRow = ({ label, value, onEdit }: { label: string; value: string; on
   </div>
 )
 
+/** The Safe the deposit comes from: the one picked, else the open Safe. */
+const sourceAddress = (form: InvestmentForm) => form.fromSafe ?? form.safe.address.value
+
+/** A deposit straight from the Safe: what, from where, who approves, where withdrawals go. */
+const DirectSetupCard = ({
+  form,
+  deposit,
+  safe,
+  onEdit,
+  signatures,
+}: {
+  form: InvestmentForm
+  deposit: ReactNode
+  safe: ReactNode
+  onEdit?: () => void
+  signatures?: ReactNode
+}) => (
+  <div className="flex flex-col rounded-lg border border-border">
+    {deposit}
+    <SummaryRow label={SUMMARY.rows.safe} value={safe} onEdit={onEdit} />
+    {!signatures && (
+      <SummaryRow label={SUMMARY.rows.approvals} value={SUMMARY.approvals(form.safe.threshold, form.owners.length)} />
+    )}
+    <SummaryRow label={SUMMARY.rows.withdrawals} value={SUMMARY.returnOnly} />
+    {signatures}
+  </div>
+)
+
 /** One row per answer; with onEdit each row links back to its step. */
-const SetupCard = ({ form, onEdit }: { form: InvestmentForm; onEdit?: (step: number) => void }) => {
+const SetupCard = ({
+  form,
+  onEdit,
+  signatures,
+}: {
+  form: InvestmentForm
+  onEdit?: (step: number) => void
+  signatures?: ReactNode
+}) => {
   if (!form.investment) {
     return null
   }
@@ -425,25 +462,20 @@ const SetupCard = ({ form, onEdit }: { form: InvestmentForm; onEdit?: (step: num
       onEdit={edit(0)}
     />
   )
-  const from = form.fromSafe && <SummaryRow label={SUMMARY.rows.from} value={form.fromSafe} onEdit={edit(0)} />
+  const sourceSafe = <SafeIdentity address={sourceAddress(form)} interactive />
+  const from = form.fromSafe && <SummaryRow label={SUMMARY.rows.from} value={sourceSafe} onEdit={edit(0)} />
 
   if (!form.nested) {
-    return (
-      <div className="flex flex-col rounded-lg border border-border">
-        {deposit}
-        {from}
-        <SummaryRow label={SUMMARY.rows.safe} value={SUMMARY.thisSafe(form.safe.threshold, form.owners.length)} />
-      </div>
-    )
+    return <DirectSetupCard form={form} deposit={deposit} safe={sourceSafe} onEdit={edit(0)} signatures={signatures} />
   }
 
   return (
     <div className="flex flex-col rounded-lg border border-border">
       {deposit}
-      {from}
+      {form.where === 'nested' && from}
       <SummaryRow
         label={SUMMARY.rows.safe}
-        value={form.where === 'nested' ? SUMMARY.nested(form.safeName) : COPY.thisSafe}
+        value={form.where === 'nested' ? SUMMARY.nested(form.safeName) : sourceSafe}
         onEdit={edit(1)}
       />
       <SummaryRow
@@ -461,6 +493,7 @@ const SetupCard = ({ form, onEdit }: { form: InvestmentForm; onEdit?: (step: num
         value={form.schedule === 'once' ? COPY.oneTime : form.scheduleText}
         onEdit={edit(3)}
       />
+      {signatures}
     </div>
   )
 }
@@ -498,41 +531,70 @@ export const ReviewSummary = ({ form, onEdit }: { form: InvestmentForm; onEdit?:
     <div className="flex flex-col gap-4" data-testid="investment-review">
       <p className="text-sm text-muted-foreground">{SUMMARY.lead(form.safe.threshold, form.owners.length)}</p>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{SUMMARY.setup}</span>
-        <SetupCard form={form} onEdit={onEdit} />
-      </div>
+      <SetupCard form={form} onEdit={onEdit} />
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{SUMMARY.onApprove(form.safe.threshold, form.owners.length)}</span>
-        <div className="flex flex-col rounded-lg bg-card">
-          <ol className="flex flex-col px-3 pt-3">
-            {outcomes.map(({ icon: Icon, text }, index) => (
-              <li key={text} className="flex gap-3">
-                <div className="flex flex-col items-center">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-background">
-                    <Icon className="size-3.5" aria-hidden />
-                  </span>
-                  {index < outcomes.length - 1 && <span aria-hidden className="w-px flex-1 bg-border" />}
-                </div>
-                <span className="pt-0.5 pb-3 text-sm">{text}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-col gap-2 border-t border-border/60 px-3 py-3 text-xs text-muted-foreground">
-            {form.nested && (
+      {form.nested && (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">{SUMMARY.onApprove(form.safe.threshold, form.owners.length)}</span>
+          <div className="flex flex-col rounded-lg bg-card">
+            <ol className="flex flex-col px-3 pt-3">
+              {outcomes.map(({ icon: Icon, text }, index) => (
+                <li key={text} className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-background">
+                      <Icon className="size-3.5" aria-hidden />
+                    </span>
+                    {index < outcomes.length - 1 && <span aria-hidden className="w-px flex-1 bg-border" />}
+                  </div>
+                  <span className="pt-0.5 pb-3 text-sm">{text}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="flex flex-col gap-2 border-t border-border/60 px-3 py-3 text-xs text-muted-foreground">
+              {form.nested && (
+                <p className="flex items-start gap-2">
+                  <Zap className="size-3.5 shrink-0 translate-y-px text-badge-dot-success" aria-hidden />
+                  {SUMMARY.after(form.who === 'any' ? SUMMARY.anyoneWho : SUMMARY.someWho(count), budget, asset)}
+                </p>
+              )}
               <p className="flex items-start gap-2">
-                <Zap className="size-3.5 shrink-0 translate-y-px text-badge-dot-success" aria-hidden />
-                {SUMMARY.after(form.who === 'any' ? SUMMARY.anyoneWho : SUMMARY.someWho(count), budget, asset)}
+                <ShieldCheck className="size-3.5 shrink-0 translate-y-px" aria-hidden />
+                {isNested ? SUMMARY.nestedRisk(form.safeName) : SUMMARY.thisRisk}
               </p>
-            )}
-            <p className="flex items-start gap-2">
-              <ShieldCheck className="size-3.5 shrink-0 translate-y-px" aria-hidden />
-              {!form.nested ? SUMMARY.returnOnly : isNested ? SUMMARY.nestedRisk(form.safeName) : SUMMARY.thisRisk}
-            </p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
+    </div>
+  )
+}
+
+const SignerIdentity = ({ address }: { address: string }) => (
+  <span className="flex min-w-0 items-center gap-2">
+    <Identicon address={address} size={24} />
+    <ExpandableAddress address={address} className="font-mono text-xs text-muted-foreground" />
+  </span>
+)
+
+/** The drawer's signatures list, as the summary card's last line: you proposed and signed, the rest still need to. */
+const ProposedSignatures = ({ form }: { form: InvestmentForm }) => {
+  const [you, ...others] = form.owners
+  const rows: DrawerSignatureRow[] = [
+    { id: 'created', status: 'created', signer: COPY.you, time: COPY.justNow },
+    ...(you ? [{ id: you, status: 'signed' as const, signer: <SignerIdentity address={you} />, you: true }] : []),
+    ...others.map((address) => ({
+      id: address,
+      status: 'needed' as const,
+      signer: <SignerIdentity address={address} />,
+    })),
+  ]
+  return (
+    <div className="border-t border-border px-3 py-2.5" data-testid="proposed-signatures">
+      <DrawerSignatures
+        labelClassName="mr-1 w-28 shrink-0 font-normal text-muted-foreground"
+        status={<span className="text-sm font-medium">{COPY.signatures(1, form.safe.threshold)}</span>}
+        rows={rows}
+      />
     </div>
   )
 }
@@ -543,7 +605,6 @@ export const ProposedView = ({ form }: { form: InvestmentForm }) => {
   if (!investment) {
     return null
   }
-  const threshold = form.safe.threshold
   return (
     <div className="flex flex-col gap-5" data-testid="investment-proposed">
       <div className="relative -mx-4 -mt-4 flex flex-col items-center gap-4 overflow-hidden px-4 pt-6 pb-6 text-center">
@@ -570,36 +631,7 @@ export const ProposedView = ({ form }: { form: InvestmentForm }) => {
         </div>
       </div>
 
-      <SetupCard form={form} />
-
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-card px-3 py-3">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium">{COPY.signatures(1, threshold)}</span>
-          <span className="text-xs text-muted-foreground">{COPY.moreToApprove(Math.max(threshold - 1, 0))}</span>
-        </div>
-        <div className="flex -space-x-1.5">
-          {form.owners.map((address, index) => (
-            <Tooltip key={address} delay={150}>
-              <TooltipTrigger
-                render={
-                  <span className={cn('relative flex rounded-full ring-2 ring-card', index > 0 && 'opacity-40')} />
-                }
-              >
-                <Identicon address={address} size={24} />
-                {index === 0 && (
-                  <CheckCircle2
-                    className="absolute -right-1 -bottom-1 size-3.5 rounded-full bg-card text-badge-dot-success"
-                    aria-hidden
-                  />
-                )}
-              </TooltipTrigger>
-              <TooltipContent>
-                {shortenAddress(address)} · {index === 0 ? COPY.youSignedShort : COPY.pending}
-              </TooltipContent>
-            </Tooltip>
-          ))}
-        </div>
-      </div>
+      <SetupCard form={form} signatures={<ProposedSignatures form={form} />} />
     </div>
   )
 }
