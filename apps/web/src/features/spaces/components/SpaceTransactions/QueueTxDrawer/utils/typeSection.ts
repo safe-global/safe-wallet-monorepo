@@ -329,7 +329,12 @@ const getFilledValue = (info: OrderTransactionInfo): QueueTxValue => {
   const isBuy = info.kind === 'buy'
   const token = isBuy ? info.buyToken : info.sellToken
   const amount = formatAmount(getFilledAmount(info))
-  return text(`${getFilledPercentage(info)}% · ${amount} ${token.symbol} ${isBuy ? 'bought' : 'sold'}`)
+  const percent = Number(getFilledPercentage(info))
+  return {
+    kind: 'progress',
+    percent: Math.min(Math.max(percent, 0), 100),
+    text: `${percent}% · ${amount} ${token.symbol} ${isBuy ? 'bought' : 'sold'}`,
+  }
 }
 
 const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {

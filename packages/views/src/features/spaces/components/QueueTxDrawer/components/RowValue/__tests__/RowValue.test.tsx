@@ -23,6 +23,17 @@ describe('RowValue', () => {
     })
   })
 
+  describe('progress', () => {
+    it('shows a bar filled to the percentage, then the text', () => {
+      render(
+        <RowValue value={{ kind: 'progress', percent: 25, text: '25% · 2.5 DAI sold' }} renderParty={renderParty} />,
+      )
+
+      expect(screen.getByRole('progressbar', { name: '25% · 2.5 DAI sold' })).toHaveAttribute('aria-valuenow', '25')
+      expect(screen.getByText('25% · 2.5 DAI sold')).toBeInTheDocument()
+    })
+  })
+
   describe('mono', () => {
     it('links the value to the explorer when it has an href', () => {
       render(

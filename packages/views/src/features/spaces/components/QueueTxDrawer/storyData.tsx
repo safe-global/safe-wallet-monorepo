@@ -305,7 +305,7 @@ export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE
       { label: 'Expiry', value: { kind: 'text', text: 'in 3 days (Dec 2, 2026 - 4:00:00 PM)' } },
       { label: 'Status', value: { kind: 'text', text: 'Execution needed' } },
       { label: 'Via', value: { kind: 'text', text: 'CoW Protocol' } },
-      { label: 'Filled', value: { kind: 'text', text: '0% · 0 WETH sold' } },
+      { label: 'Filled', value: { kind: 'progress', percent: 40, text: '40% · 0.4 WETH sold' } },
       { label: 'Order ID', value: { kind: 'mono', text: '5e2c9a1f', href: 'https://explorer.cow.fi' } },
     ],
   },
