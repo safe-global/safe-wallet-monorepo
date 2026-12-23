@@ -3,7 +3,7 @@ tags:
   - walletconnect-dapps
 ---
 # Unverified: synthesise a session_proposal with UNKNOWN verify status → open the
-# permissions/details panel via the domain pill → assert the red banner copy and
+# permissions/details panel via the domain pill → assert the banner copy and
 # the "Only continue if you trust the source." warning line.
 
 - runFlow:
@@ -21,11 +21,18 @@ tags:
       id: 'wc-proposal-connect'
     timeout: 10000
 
+# The sheet itself shows the unverified notice; Connect stays available.
+- assertVisible:
+    id: 'wc-verify-notice-unverified-alert'
+- assertVisible:
+    id: 'wc-proposal-connect'
+    enabled: true
+
 # Open the permissions panel via the domain pill (the URL info affordance).
 - tapOn:
     id: 'wc-proposal-domain'
 
-# The (red) verification banner renders for the unverified variant. These copy
+# The verification banner renders for the unverified variant. These copy
 # lines are individual Text nodes in the panel (not a merged label), so assert
 # them directly to pin the unverified variant — not just that a banner exists.
 - extendedWaitUntil:

@@ -66,7 +66,11 @@ const rejectPendingActionFor = (item: { id: number; kind: string }) =>
 
 const safeAddress = getAddress(faker.finance.ethereumAddress()) as `0x${string}`
 
-const fakeProposal = (id: number): WalletKitTypes.SessionProposal =>
+type Verified = { validation: 'VALID' | 'UNKNOWN' | 'INVALID'; origin?: string; isScam?: boolean }
+
+const VALID: Verified = { validation: 'VALID' }
+
+const fakeProposal = (id: number, verified: Verified = VALID): WalletKitTypes.SessionProposal =>
   ({
     id,
     params: {
@@ -74,19 +78,28 @@ const fakeProposal = (id: number): WalletKitTypes.SessionProposal =>
       requiredNamespaces: { eip155: { chains: ['eip155:1'], methods: [], events: [] } },
       optionalNamespaces: {},
     },
-    verifyContext: { verified: { validation: 'VALID' } },
+    verifyContext: { verified },
   }) as unknown as WalletKitTypes.SessionProposal
 
-const proposalStore = (id: number) =>
+const proposalStore = (id: number, verified: Verified = VALID, nextId?: number) =>
   createTestStore({
     activeSafe: { address: safeAddress, chainId: '1' },
     safes: { [safeAddress]: { '1': {} } },
     [walletKitSliceName]: {
       sessions: {},
-      pending: [{ kind: 'proposal', id, proposal: fakeProposal(id) }],
+      pending: [
+        { kind: 'proposal', id, proposal: fakeProposal(id, verified) },
+        ...(nextId === undefined ? [] : [{ kind: 'proposal', id: nextId, proposal: fakeProposal(nextId, verified) }]),
+      ],
       outstandingRequests: {},
     },
   } as never)
+
+const approvingWalletKit = () =>
+  ({
+    approveSession: jest.fn().mockResolvedValue({ topic: 'topic-1', namespaces: {} }),
+    rejectSession: jest.fn().mockResolvedValue(undefined),
+  }) as unknown as IWalletKit & { approveSession: jest.Mock }
 
 const getPending = (store: ReturnType<typeof createTestStore>) => selectPending(store.getState() as RootState)
 
@@ -180,6 +193,58 @@ describe('RequestSheetHost', () => {
     await waitFor(() => expect(walletKit.approveSession).toHaveBeenCalledTimes(1))
     expect(walletKit.approveSession.mock.calls[0][0].id).toBe(2)
     await waitFor(() => expect(getPending(store)).toHaveLength(0))
+  })
+
+  it('blocks Connect for a dApp flagged as a known scam', () => {
+    const walletKit = approvingWalletKit()
+    const store = proposalStore(11, { validation: 'VALID', isScam: true })
+    const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={walletKit} />, store)
+
+    fireEvent.press(getByTestId('wc-proposal-connect'))
+
+    expect(getByTestId('wc-proposal-connect')).toBeDisabled()
+    expect(walletKit.approveSession).not.toHaveBeenCalled()
+  })
+
+  it('keeps Connect disabled for a mismatched domain until the risk is acknowledged', () => {
+    const store = proposalStore(12, { validation: 'INVALID', origin: 'https://evil.example' })
+    const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={approvingWalletKit()} />, store)
+
+    expect(getByTestId('wc-proposal-connect')).toBeDisabled()
+
+    fireEvent.press(getByTestId('wc-proposal-risk-checkbox'))
+
+    expect(getByTestId('wc-proposal-connect')).toBeEnabled()
+  })
+
+  it('connects to a mismatched domain once the risk is acknowledged', async () => {
+    const walletKit = approvingWalletKit()
+    const store = proposalStore(13, { validation: 'INVALID', origin: 'https://evil.example' })
+    const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={walletKit} />, store)
+
+    fireEvent.press(getByTestId('wc-proposal-risk-checkbox'))
+    fireEvent.press(getByTestId('wc-proposal-connect'))
+
+    await waitFor(() => expect(walletKit.approveSession).toHaveBeenCalledTimes(1))
+  })
+
+  it('does not carry a risk acknowledgement over to the next queued proposal', async () => {
+    const store = proposalStore(14, { validation: 'INVALID', origin: 'https://evil.example' }, 15)
+    const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={approvingWalletKit()} />, store)
+
+    fireEvent.press(getByTestId('wc-proposal-risk-checkbox'))
+    fireEvent.press(getByTestId('wc-proposal-connect'))
+    await waitFor(() => expect(getPending(store)).toHaveLength(1))
+
+    expect(getByTestId('wc-proposal-connect')).toBeDisabled()
+  })
+
+  it('lets the user connect to an unverified domain without an acknowledgement', () => {
+    const store = proposalStore(16, { validation: 'UNKNOWN', origin: 'https://dapp.test' })
+    const { getByTestId, queryByTestId } = renderWithStore(<RequestSheetHost walletKit={fakeWalletKit} />, store)
+
+    expect(getByTestId('wc-proposal-connect')).toBeEnabled()
+    expect(queryByTestId('wc-proposal-risk-checkbox')).toBeNull()
   })
 
   it('does not reject the proposal on dismiss while a connect is in flight', async () => {

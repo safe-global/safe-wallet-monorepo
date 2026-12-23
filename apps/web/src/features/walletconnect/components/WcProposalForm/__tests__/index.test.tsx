@@ -42,6 +42,40 @@ describe('WcProposalForm', () => {
     expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
   })
 
+  it('warns that the domain of an unverified dApp could not be verified', () => {
+    renderForm(sessionProposalBuilder({ name: 'Example dApp', validation: 'UNKNOWN' }))
+
+    expect(
+      screen.getByText('We could not verify the domain of Example dApp. Only connect if you trust it.'),
+    ).toBeInTheDocument()
+  })
+
+  it('allows approving an unverified dApp without a risk acknowledgement', () => {
+    renderForm(sessionProposalBuilder({ validation: 'UNKNOWN' }))
+
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
+  })
+
+  it('shows no verification notice for a verified dApp', () => {
+    renderForm(sessionProposalBuilder({ name: 'Example dApp' }))
+
+    expect(screen.queryByText(/could not verify|does not match|known scam/)).not.toBeInTheDocument()
+  })
+
+  it('requires a risk acknowledgement for a domain that does not match the dApp', () => {
+    renderForm(sessionProposalBuilder({ validation: 'INVALID' }))
+
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
+  })
+
+  it('explains why a scam with a verified domain is blocked', () => {
+    renderForm(sessionProposalBuilder({ name: 'Example dApp', isScam: true }))
+
+    expect(screen.getByText('We prevent connecting to Example dApp as they are a known scam.')).toBeInTheDocument()
+  })
+
   it('offers only closing on a chain the dApp does not support', () => {
     renderForm(sessionProposalBuilder({ chains: ['eip155:137'] }))
 
