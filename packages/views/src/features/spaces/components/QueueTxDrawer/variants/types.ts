@@ -10,6 +10,9 @@ export enum TypeSectionKind {
 
 export type BatchTransfer = { amount: string; symbol: string; logoUri?: string; recipient: QueueTxParty }
 
+/** An ERC-20 approve of a token the gateway knows: how much the spender may move */
+export type BatchApproval = { amount: string; logoUri?: string; spender: QueueTxParty }
+
 export type BatchAction = {
   id: string
   method: string
@@ -22,12 +25,16 @@ export type BatchAction = {
   parameters: QueueTxRow[]
   /** Set when the call is a token or native transfer, so its row can say what it sends and to whom */
   transfer?: BatchTransfer
+  /** Set when the call approves a token, so its row can say who may spend how much */
+  approval?: BatchApproval
 }
 
 /** The decoded calls: loading with the details, failed with them, or ready (empty when they couldn't be decoded) */
 export type BatchActions = { state: 'loading' } | { state: 'error' } | { state: 'ready'; items: BatchAction[] }
 
 export type BatchSectionProps = {
+  /** "Batch" by default; a swap or bridge whose call is a batch names itself */
+  title?: string
   /** "3 actions" in the section's title row */
   summary: string
   rows: QueueTxRow[]
@@ -37,7 +44,8 @@ export type BatchSectionProps = {
 /** The order's status in the section's title row: "Open", "Filled", "Partially filled"…, warning toned when expired */
 export type SwapOrderStatus = { label: string; tone?: 'warning' }
 
-export type SwapOrderSectionProps = { status: SwapOrderStatus; rows: QueueTxRow[] }
+/** `actions` is unset when the order is a single call rather than a batch */
+export type SwapOrderSectionProps = { status: SwapOrderStatus; rows: QueueTxRow[]; actions?: BatchActions }
 
 export type ContractCallSectionProps = { rows: QueueTxRow[] }
 

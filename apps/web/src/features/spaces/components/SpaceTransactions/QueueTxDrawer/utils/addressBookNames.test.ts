@@ -64,6 +64,36 @@ describe('withAddressBookNames', () => {
     expect(withAddressBookNames(loading, () => 'Alice')).toBe(loading)
   })
 
+  it("names the spender of a swap order's approval from the address book", () => {
+    const spender = randomAddress()
+    const approve: BatchAction = {
+      id: '0',
+      method: 'approve',
+      call: 'approve',
+      to: { address: token },
+      parameters: [],
+      approval: { amount: '10 SAFE', spender: { address: spender } },
+    }
+    const swap = (items: BatchAction[]): TypeSectionProps => ({
+      kind: TypeSectionKind.SWAP_ORDER,
+      status: { label: 'Execution needed' },
+      rows: [],
+      actions: { state: 'ready', items },
+    })
+
+    const result = withAddressBookNames(swap([approve]), (address) => (address === spender ? contactName : undefined))
+
+    expect(result).toEqual(
+      swap([{ ...approve, approval: { amount: '10 SAFE', spender: { address: spender, name: contactName } } }]),
+    )
+  })
+
+  it('leaves a swap order without actions as it is', () => {
+    const swap: TypeSectionProps = { kind: TypeSectionKind.SWAP_ORDER, status: { label: 'Open' }, rows: [] }
+
+    expect(withAddressBookNames(swap, () => 'Alice')).toBe(swap)
+  })
+
   it('leaves a section that is not a batch as it is', () => {
     const none: TypeSectionProps = { kind: TypeSectionKind.NONE }
 

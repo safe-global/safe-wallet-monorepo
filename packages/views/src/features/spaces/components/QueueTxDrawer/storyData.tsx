@@ -243,7 +243,20 @@ const usdcApprove = (id: string): BatchAction => ({
     { id: 'parameter-0', label: 'spender', value: { kind: 'party', party: { address: RECIPIENT } } },
     { id: 'parameter-1', label: 'amount', value: { kind: 'mono', text: '1500000000' } },
   ],
+  approval: { amount: '1,500 USDC', spender: { address: RECIPIENT, name: 'CoW Protocol: Vault Relayer' } },
 })
+
+/** An approval then the order: how a swap that needs an allowance reaches the chain */
+export const SWAP_ACTIONS: BatchAction[] = [
+  usdcApprove('0'),
+  {
+    id: '1',
+    method: 'setPreSignature',
+    call: 'setPreSignature',
+    to: { address: RECIPIENT, name: 'CoW Protocol: GPv2Settlement' },
+    parameters: [{ id: 'parameter-0', label: 'signed', value: { kind: 'mono', text: 'true' } }],
+  },
+]
 
 const BATCH_ACTION_KINDS = [nativeTransfer, usdcTransfer, usdcApprove]
 

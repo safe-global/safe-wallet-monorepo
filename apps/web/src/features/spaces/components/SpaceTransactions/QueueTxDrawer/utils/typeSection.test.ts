@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker'
 import type { MultiSend, Transaction, TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
+import { UNLIMITED_APPROVAL_AMOUNT } from '@safe-global/utils/utils/tokens'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
@@ -9,7 +10,9 @@ import { getMultiSendCalls, getOrderPriceRow, formatOrderSurplus, getOrderStatus
 import {
   addressInfo,
   approveHashTxInfo,
+  bridgeTxInfo,
   customTxInfo,
+  lifiSwapTxInfo,
   drawerSource,
   NATIVE,
   queuedTx,
@@ -339,6 +342,115 @@ describe('getTypeSection', () => {
           { label: 'Part duration', value: plain('30 minutes') },
         ]),
       })
+    })
+  })
+
+  describe('swap and bridge actions', () => {
+    const token = fakerChecksummedAddress()
+    const spender = fakerChecksummedAddress()
+    const settlement = fakerChecksummedAddress()
+    const approve = (amount: string): MultiSend => ({
+      operation: 0,
+      value: '0',
+      to: token,
+      data: '0x095ea7b3',
+      dataDecoded: {
+        method: 'approve',
+        parameters: [
+          { name: 'spender', type: 'address', value: spender },
+          { name: 'amount', type: 'uint256', value: amount },
+        ],
+      },
+    })
+    const orderCall: MultiSend = {
+      operation: 0,
+      value: '0',
+      to: settlement,
+      data: '0xec6cb13f',
+      dataDecoded: { method: 'setPreSignature', parameters: [] },
+    }
+    const SAFE_TOKEN = {
+      type: 'ERC20' as const,
+      address: token,
+      decimals: 18,
+      symbol: 'SAFE',
+      name: 'Safe',
+      logoUri: 'safe.png',
+    }
+    const withCalls = (calls: MultiSend[], overrides: Partial<TransactionData> = {}) => ({
+      details: transactionDetailsBuilder()
+        .with({ txData: multiSendData(calls, { tokenInfoIndex: { [token]: SAFE_TOKEN }, ...overrides }) })
+        .build(),
+    })
+    const singleCall = {
+      details: transactionDetailsBuilder()
+        .with({
+          txData: transactionDataBuilder()
+            .with({ dataDecoded: { method: 'setPreSignature', parameters: [] } })
+            .build(),
+        })
+        .build(),
+    }
+
+    it("lists a swap order's approval and order call, with who may spend how much", () => {
+      const result = section(queuedTx(swapOrderTxInfo()), withCalls([approve('10000000000000000000'), orderCall]))
+
+      expect(result).toMatchObject({
+        kind: TypeSectionKind.SWAP_ORDER,
+        actions: {
+          state: 'ready',
+          items: [
+            { method: 'approve', approval: { amount: '10 SAFE', logoUri: 'safe.png', spender: { address: spender } } },
+            { method: 'setPreSignature', call: 'setPreSignature', approval: undefined },
+          ],
+        },
+      })
+    })
+
+    it('calls an approval of the maximum amount unlimited', () => {
+      const result = section(queuedTx(twapOrderTxInfo()), withCalls([approve(UNLIMITED_APPROVAL_AMOUNT.toString())]))
+
+      expect(result).toMatchObject({
+        actions: { items: [{ approval: { amount: 'Unlimited SAFE' } }] },
+      })
+    })
+
+    it("names only the method of an approval of a token the gateway doesn't know", () => {
+      const result = section(queuedTx(swapOrderTxInfo()), withCalls([approve('1')], { tokenInfoIndex: {} }))
+
+      expect(result).toMatchObject({ actions: { items: [{ method: 'approve', approval: undefined }] } })
+    })
+
+    it('lists no actions for an order that is a single call', () => {
+      expect(section(queuedTx(swapOrderTxInfo()), singleCall)).not.toHaveProperty('actions')
+    })
+
+    it("shows the order's actions loading, and failing, with its details", () => {
+      expect(section(queuedTx(swapOrderTxInfo()), { detailsLoading: true })).toMatchObject({
+        actions: { state: 'loading' },
+      })
+      expect(section(queuedTx(swapOrderTxInfo()), { details: undefined }, { detailsError: true })).toMatchObject({
+        actions: { state: 'error' },
+      })
+    })
+
+    it.each([
+      ['LI.FI swap', lifiSwapTxInfo(), 'Swap'],
+      ['bridge', bridgeTxInfo('137'), 'Bridge'],
+    ])('gives a %s that is a batch a section with its actions', (_, txInfo, title) => {
+      const result = section(queuedTx(txInfo), withCalls([approve('5000000000000000000'), orderCall]))
+
+      expect(result).toMatchObject({
+        kind: TypeSectionKind.BATCH,
+        title,
+        summary: '2 actions',
+        rows: [],
+        actions: { state: 'ready', items: [{ approval: { amount: '5 SAFE' } }, { method: 'setPreSignature' }] },
+      })
+    })
+
+    it('gives a LI.FI swap that is a single call no section', () => {
+      expect(section(queuedTx(lifiSwapTxInfo()), singleCall)).toEqual({ kind: TypeSectionKind.NONE })
     })
   })
 
