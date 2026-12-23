@@ -31,3 +31,5 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 export const Unnamed: Story = { args: { name: undefined, onAddToAddressBook: fn() } }
+
+export const ThisSafe: Story = { args: { tag: 'This Safe' } }

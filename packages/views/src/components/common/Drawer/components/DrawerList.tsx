@@ -5,6 +5,8 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 
 export type DrawerListItem = {
   label: string
+  /** Muted text after the label */
+  hint?: string
   content: ReactNode
 }
 
@@ -28,7 +30,10 @@ export const DrawerList = ({
           )}
         >
           <dt className="shrink-0">
-            <Typography variant="paragraph-small-medium">{item.label}</Typography>
+            <Typography variant="paragraph-small-medium">
+              {item.label}
+              {item.hint && <span className="font-normal text-muted-foreground"> {item.hint}</span>}
+            </Typography>
           </dt>
           <dd className={cn('min-w-0', mobileStack && 'max-md:w-full max-md:break-words')}>
             <Typography

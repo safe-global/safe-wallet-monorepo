@@ -26,7 +26,8 @@ export type QueueTxValue =
 export type QueueTxRowId = 'to' | 'amount' | 'nonce'
 
 /** `id` keys the row when two can share a label, such as unnamed arguments */
-export type QueueTxRow = { id?: string; label: string; value: QueueTxValue }
+/** `hint` follows the label in muted text, such as a parameter's type */
+export type QueueTxRow = { id?: string; label: string; hint?: string; value: QueueTxValue }
 
 export type QueueTxAlert = { id: string; tone: 'error' | 'warning' | 'info'; title: string; description?: string }
 

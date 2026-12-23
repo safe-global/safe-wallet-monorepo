@@ -25,7 +25,21 @@ export const renderRows = (
     const issue = row.id ? issues.find((candidate) => !!candidate.tag && candidate.row === row.id) : undefined
     const value = <RowValue value={row.value} renderParty={renderParty} />
     return (
-      <PanelRow key={row.id ?? row.label} label={row.label} stacked={isStacked(row.value)} leading={leading}>
+      <PanelRow
+        key={row.id ?? row.label}
+        label={
+          row.hint ? (
+            <>
+              {row.label}
+              <span className="ml-1 font-normal text-muted-foreground">{row.hint}</span>
+            </>
+          ) : (
+            row.label
+          )
+        }
+        stacked={isStacked(row.value)}
+        leading={leading}
+      >
         {issue ? (
           <span className="flex min-w-0 flex-wrap items-start gap-2">
             {value}

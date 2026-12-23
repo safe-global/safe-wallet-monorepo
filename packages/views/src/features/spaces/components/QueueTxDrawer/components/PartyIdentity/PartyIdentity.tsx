@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { BookUser, Check, Copy, ExternalLink } from 'lucide-react'
+import { Badge } from '@safe-global/views/components/ui/badge'
 import { Button } from '@safe-global/views/components/ui/button'
 import { ICON_STROKE } from '@safe-global/views/components/common/iconStroke'
 import type { QueuePartyActions } from '@safe-global/views/features/spaces/components/SpaceQueue/QueuePartyCard'
@@ -11,6 +12,8 @@ type PartyIdentityProps = Omit<QueuePartyActions, 'safeHref'> & {
   avatar: ReactNode
   /** Beside the name, such as the Safe's network logo */
   badge?: ReactNode
+  /** Says what the address is to this Safe, such as "This Safe" */
+  tag?: string
 }
 
 /** An address in full, right-aligned with its lines sharing one left edge: checking it guards against address poisoning */
@@ -19,6 +22,7 @@ const PartyIdentity = ({
   name,
   avatar,
   badge,
+  tag,
   copied,
   onCopy,
   explorer,
@@ -30,6 +34,7 @@ const PartyIdentity = ({
         <span className="flex shrink-0">{avatar}</span>
         {name && <span className="min-w-0 truncate text-sm">{name}</span>}
         {badge}
+        {tag && <Badge variant="outline">{tag}</Badge>}
         <span className="flex shrink-0 items-center gap-0.5">
           <Button
             variant="ghost-muted"

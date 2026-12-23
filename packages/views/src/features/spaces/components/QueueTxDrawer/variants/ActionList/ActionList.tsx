@@ -82,6 +82,7 @@ const ActionDetails = ({ action, renderParty }: { action: BatchAction; renderPar
         : []),
       ...action.parameters.map((parameter) => ({
         label: parameter.label,
+        hint: parameter.hint,
         content: <RowValue value={parameter.value} renderParty={renderParty} />,
       })),
     ]}

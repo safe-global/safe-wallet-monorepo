@@ -24,6 +24,7 @@ import type {
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { formatDateTime, formatTimeInWords, getPeriod } from '@safe-global/utils/utils/date'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { isUnlimitedApproval } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
 import {
   isAddress,
@@ -78,13 +79,19 @@ const toAddressParty = (address: string, addressInfoIndex?: AddressInfoIndex): Q
 const isAddressList = (value: unknown): value is string[] =>
   isList(value) && value.length > 0 && value.every((item) => typeof item === 'string')
 
-const toParameterValue = (parameter: DataDecodedParameter, addressInfoIndex?: AddressInfoIndex): QueueTxValue => {
+type ParameterContext = { addressInfoIndex?: AddressInfoIndex; safeAddress: string }
+
+const toParameterValue = (
+  parameter: DataDecodedParameter,
+  { addressInfoIndex, safeAddress }: ParameterContext,
+): QueueTxValue => {
   const { type, value } = parameter
   if (!isAddress(type)) {
     return { kind: 'mono', text: formatParameter(value) }
   }
   if (!isArrayParameter(type) && typeof value === 'string') {
-    return { kind: 'party', party: toAddressParty(value, addressInfoIndex) }
+    const tag = sameAddress(value, safeAddress) ? 'This Safe' : undefined
+    return { kind: 'party', party: toAddressParty(value, addressInfoIndex), ...(tag && { tag }) }
   }
   // Some dApps send arrays as strings; a nested list stays text
   const list = parseDecodedValue(value)
@@ -94,15 +101,16 @@ const toParameterValue = (parameter: DataDecodedParameter, addressInfoIndex?: Ad
   return { kind: 'mono', text: formatParameter(value) }
 }
 
-/** The decoded arguments of a call, one row each */
+/** The decoded arguments of a call, one row each, named and typed like the Safe level */
 const toParameterRows = (
-  parameters?: DataDecodedParameter[] | null,
-  addressInfoIndex?: AddressInfoIndex,
+  parameters: DataDecodedParameter[] | null | undefined,
+  context: ParameterContext,
 ): QueueTxRow[] =>
   (parameters ?? []).map((parameter, index) => ({
     id: `parameter-${index}`,
     label: parameter.name || parameter.type,
-    value: toParameterValue(parameter, addressInfoIndex),
+    ...(parameter.name && { hint: parameter.type }),
+    value: toParameterValue(parameter, context),
   }))
 
 const isNativeCall = (call: MultiSend): boolean => !call.data || call.data === '0x'
@@ -197,7 +205,7 @@ const getCallTransfer = (
 const toBatchActions = (
   calls: MultiSend[],
   txData: TransactionData,
-  chainId: string,
+  { chainId, safeAddress }: Pick<DrawerTxSource, 'chainId' | 'safeAddress'>,
   native?: NativeCurrency,
 ): BatchAction[] =>
   calls.map((call, index) => ({
@@ -208,7 +216,7 @@ const toBatchActions = (
     value: isZeroValue(call.value) ? undefined : nativeValue(call.value, native),
     parameters: [
       ...getActionOperationRow(call, chainId),
-      ...toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
+      ...toParameterRows(call.dataDecoded?.parameters, { addressInfoIndex: txData.addressInfoIndex, safeAddress }),
     ],
     transfer: getCallTransfer(call, txData, native),
     approval: getCallApproval(call, txData),
@@ -235,7 +243,7 @@ const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefi
     return failed ? { state: 'error' } : { state: 'ready', items: [] }
   }
   const calls = getMultiSendCalls(txData)
-  return { state: 'ready', items: calls ? toBatchActions(calls, txData, source.chainId, native) : [] }
+  return { state: 'ready', items: calls ? toBatchActions(calls, txData, source, native) : [] }
 }
 
 /** A swap's or bridge's calls when it is a batch, such as an approve then the order; undefined for a single call */
@@ -252,7 +260,7 @@ const getSwapActions = (
     return failed ? { state: 'error' } : undefined
   }
   const calls = getMultiSendCalls(txData)
-  return calls && { state: 'ready', items: toBatchActions(calls, txData, source.chainId, native) }
+  return calls && { state: 'ready', items: toBatchActions(calls, txData, source, native) }
 }
 
 const getOperationRow = (txData?: TransactionData | null): QueueTxRow[] => {
@@ -345,6 +353,8 @@ const getTwapRows = (info: OrderTransactionInfo): QueueTxRow[] => {
   const duration = getPeriod(Number(info.timeBetweenParts))
   return [
     { label: 'Parts', value: text(info.numberOfParts) },
+    { label: 'Sell per part', value: text(formatTokenAmount(info.partSellAmount, info.sellToken)) },
+    { label: 'Buy per part', value: text(`at least ${formatTokenAmount(info.minPartLimit, info.buyToken)}`) },
     ...(duration ? [{ label: 'Part duration', value: text(duration) }] : []),
   ]
 }
@@ -455,7 +465,10 @@ const getContractCallSection = (
       ...(isZeroValue(txInfo.value) ? [] : [{ label: 'Value', value: nativeValue(txInfo.value, native) }]),
       ...(source.detailsLoading
         ? [{ label: 'Arguments', value: LOADING }]
-        : toParameterRows(txData?.dataDecoded?.parameters, txData?.addressInfoIndex)),
+        : toParameterRows(txData?.dataDecoded?.parameters, {
+            addressInfoIndex: txData?.addressInfoIndex,
+            safeAddress: source.safeAddress,
+          })),
     ],
   }
 }
