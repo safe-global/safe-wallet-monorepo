@@ -1,0 +1,230 @@
+import {
+  RecipientAnalysisBuilder,
+  RecipientAnalysisResultBuilder,
+} from '@safe-global/utils/features/safe-shield/builders'
+import {
+  RecipientStatus,
+  Severity,
+  StatusGroup,
+  type RecipientAnalysisResults,
+} from '@safe-global/utils/features/safe-shield/types'
+import { getAddressPoisoningResult, mapVisibleAnalysisResults } from '@safe-global/utils/features/safe-shield/utils'
+import { ErrorType, getErrorInfo } from '@safe-global/utils/features/safe-shield/utils/errors'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
+import type { GuardVerdict } from '../../hooks/useGuardPolicyChecks'
+import type { GuardedTransfer, TransferMethod } from '../toGuardedTransaction'
+import { addAllowlistResults } from '../recipientAllowlistResults'
+
+const ALLOWED: GuardVerdict = { status: 'allowed' }
+const NOT_LISTED = { status: 'no-policy' } as const
+
+const transferTo = (recipient: string, method: TransferMethod = 'transfer'): GuardedTransfer => ({
+  recipient,
+  method,
+  call: { to: fakerChecksummedAddress(), value: '0', data: '0x', operation: 0 },
+})
+
+const refusing = (...transfers: GuardedTransfer[]): GuardVerdict => ({
+  status: 'blocked',
+  refusal: NOT_LISTED,
+  refusedTransfers: transfers.map((transfer) => ({ ...transfer, refusal: NOT_LISTED })),
+})
+
+const refusingAsUnsupported = (reason: string): GuardVerdict => ({
+  status: 'blocked',
+  refusal: { status: 'unsupported', reason },
+  refusedTransfers: [],
+})
+
+const unfamiliar = (address: string): RecipientAnalysisResults => {
+  const [results = {}] = new RecipientAnalysisBuilder()
+    .addAddress(address)
+    .addressBookState([RecipientAnalysisResultBuilder.unknownRecipient().build()])
+    .interactionState([RecipientAnalysisResultBuilder.newRecipient().build()])
+    .activityState([RecipientAnalysisResultBuilder.lowActivity().build()])
+    .done()
+    .build()
+  return results
+}
+
+describe('addAllowlistResults', () => {
+  it('shows only that an allowed recipient is on the allowlist, not that the recipient is unfamiliar', () => {
+    const recipient = fakerChecksummedAddress()
+
+    const results = addAllowlistResults(unfamiliar(recipient), [transferTo(recipient)], ALLOWED)
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({ severity: Severity.OK, title: 'On the recipient allowlist' }),
+    ])
+  })
+
+  it('leads with address poisoning when the look-alike recipient is also not on the allowlist', () => {
+    const recipient = fakerChecksummedAddress()
+    const poisoning = getAddressPoisoningResult({ address: recipient, anchor: fakerChecksummedAddress() })
+    const analysis = { [recipient]: { [StatusGroup.ADDRESS_POISONING]: [poisoning] } }
+    const transfer = transferTo(recipient)
+
+    const results = addAllowlistResults(analysis, [transfer], refusing(transfer))
+
+    expect(mapVisibleAnalysisResults(results).map(({ type }) => type)).toEqual([
+      RecipientStatus.RESEMBLES_TRUSTED_ADDRESS,
+      RecipientStatus.NOT_ON_ALLOWLIST,
+    ])
+  })
+
+  it('keeps address poisoning above the pass of an allowed recipient', () => {
+    const recipient = fakerChecksummedAddress()
+    const poisoning = getAddressPoisoningResult({ address: recipient, anchor: fakerChecksummedAddress() })
+    const analysis = { [recipient]: { [StatusGroup.ADDRESS_POISONING]: [poisoning] } }
+
+    const results = addAllowlistResults(analysis, [transferTo(recipient)], ALLOWED)
+
+    expect(mapVisibleAnalysisResults(results)[0].type).toBe(RecipientStatus.RESEMBLES_TRUSTED_ADDRESS)
+  })
+
+  it('adds its result to the analysis of the same recipient in another letter case', () => {
+    const recipient = fakerChecksummedAddress()
+
+    const results = addAllowlistResults(unfamiliar(recipient.toLowerCase()), [transferTo(recipient)], ALLOWED)
+
+    expect(Object.keys(results)).toEqual([recipient.toLowerCase()])
+  })
+
+  it('reports a recipient that is not on the allowlist as critical', () => {
+    const transfer = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [transfer], refusing(transfer))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        severity: Severity.CRITICAL,
+        title: 'Not on the recipient allowlist',
+        description: 'This recipient is not on the recipient allowlist for this token. The transaction will fail.',
+      }),
+    ])
+  })
+
+  it('lists only the blocked recipients of a batch and says that the whole transaction fails', () => {
+    const allowed = transferTo(fakerChecksummedAddress())
+    const blocked = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [allowed, blocked], refusing(blocked))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        severity: Severity.CRITICAL,
+        title: 'Not on the recipient allowlist',
+        description:
+          '1 of 2 recipients is not on the recipient allowlist for the token they would receive. The whole transaction will fail.',
+        addresses: [expect.objectContaining({ address: blocked.recipient })],
+      }),
+    ])
+  })
+
+  it('lists the blocked recipients of a batch for each reason they are blocked', () => {
+    const notListed = transferTo(fakerChecksummedAddress())
+    const pulled = transferTo(fakerChecksummedAddress(), 'transferFrom')
+    const allowed = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [notListed, pulled, allowed], refusing(notListed, pulled))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        title: 'Not on the recipient allowlist',
+        addresses: [expect.objectContaining({ address: notListed.recipient })],
+      }),
+      expect.objectContaining({
+        title: 'Blocked by the recipient allowlist',
+        addresses: [expect.objectContaining({ address: pulled.recipient })],
+      }),
+    ])
+  })
+
+  it('blocks a recipient that gets one allowed and one refused token', () => {
+    const recipient = fakerChecksummedAddress()
+    const refused = transferTo(recipient)
+
+    const results = addAllowlistResults(undefined, [refused, transferTo(recipient)], refusing(refused))
+
+    expect(mapVisibleAnalysisResults(results).map(({ type }) => type)).toEqual([RecipientStatus.NOT_ON_ALLOWLIST])
+  })
+
+  it.each([
+    [
+      'a gas refund',
+      'NonZeroGasPrice',
+      'This transaction includes a gas refund, which the recipient allowlist does not allow. The transaction will fail.',
+    ],
+    [
+      'a Safe gas limit',
+      'NonZeroSafeTxGas',
+      'This transaction sets a Safe gas limit other than 0, which the recipient allowlist does not allow. The transaction will fail.',
+    ],
+    [
+      'a reason the app does not know',
+      'SomethingElse',
+      'The recipient allowlist does not allow this transaction. The transaction will fail.',
+    ],
+  ])('says why the allowlist blocks a transfer to an allowed recipient: %s', (_label, reason, description) => {
+    const recipient = fakerChecksummedAddress()
+
+    const results = addAllowlistResults(unfamiliar(recipient), [transferTo(recipient)], refusingAsUnsupported(reason))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        severity: Severity.CRITICAL,
+        title: 'Blocked by the recipient allowlist',
+        description,
+      }),
+    ])
+  })
+
+  it.each<TransferMethod>(['transferFrom', 'safeTransferFrom'])('names %s as the reason it is blocked', (method) => {
+    const transfer = transferTo(fakerChecksummedAddress(), method)
+
+    const results = addAllowlistResults(undefined, [transfer], refusing(transfer))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        severity: Severity.CRITICAL,
+        title: 'Blocked by the recipient allowlist',
+        description: `The recipient allowlist does not allow ${method}. The transaction will fail.`,
+      }),
+    ])
+  })
+
+  it('claims nothing about a single recipient when the transfers could not be checked one by one', () => {
+    const recipient = fakerChecksummedAddress()
+    const verdict: GuardVerdict = { status: 'blocked', refusal: NOT_LISTED }
+
+    const results = addAllowlistResults(unfamiliar(recipient), [transferTo(recipient)], verdict)
+
+    const types = mapVisibleAnalysisResults(results).map(({ type }) => type)
+    expect(types[0]).toBe(RecipientStatus.BLOCKED_BY_ALLOWLIST)
+    expect(types).toContain(RecipientStatus.UNKNOWN_RECIPIENT)
+  })
+
+  it('warns when the allowlist could not be checked and keeps the other findings', () => {
+    const recipient = fakerChecksummedAddress()
+
+    const results = addAllowlistResults(unfamiliar(recipient), [transferTo(recipient)], { status: 'failed' })
+
+    const [first, ...others] = mapVisibleAnalysisResults(results)
+    expect(first).toMatchObject({ severity: Severity.WARN, title: 'Recipient allowlist check failed' })
+    expect(others).toHaveLength(3)
+  })
+
+  it('does not count the Safe that a failed recipient analysis is filed under as a recipient', () => {
+    const safeAddress = fakerChecksummedAddress()
+    const analysis = { [safeAddress]: { [StatusGroup.COMMON]: [getErrorInfo(ErrorType.RECIPIENT)] } }
+    const transfer = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(analysis, [transfer], refusing(transfer))
+
+    expect(Object.keys(results)).toEqual([transfer.recipient])
+    expect(mapVisibleAnalysisResults(results).map(({ title }) => title)).toEqual([
+      'Not on the recipient allowlist',
+      'Recipient analysis failed',
+    ])
+  })
+})

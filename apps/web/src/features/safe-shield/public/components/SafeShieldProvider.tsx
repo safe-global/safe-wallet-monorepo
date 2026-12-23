@@ -1,11 +1,11 @@
 import { useCallback, useContext, useState, type ReactNode, useMemo, type Dispatch, type SetStateAction } from 'react'
 import { useRecipientAnalysisWithPoisoning } from '../../hooks/useRecipientAnalysisWithPoisoning'
+import { useRecipientAnalysisWithAllowlist } from '../../hooks/useRecipientAnalysisWithAllowlist'
 import { useCounterpartyAnalysis } from '../../hooks/useCounterpartyAnalysis'
 import { useRecipientAnalysis } from '../../hooks/useRecipientAnalysis'
 import { useThreatAnalysis } from '../../hooks/useThreatAnalysis'
 import useUntrustedSafeAnalysis from '../../hooks/useUntrustedSafeAnalysis'
 import { useGuardPolicyChecks } from '../../hooks/useGuardPolicyChecks'
-import { toGuardCheckCalls } from '../../utils/toGuardCheckCalls'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { SafeShieldContext } from '../hooks/useSafeShield'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -76,12 +76,16 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
   const deadlock = counterpartyAnalysis.deadlock
   const [deadlockResults] = deadlock
 
+  const safeShieldTx = safeTx || safeTxContext.safeTx
+  const guardCheck = useGuardPolicyChecks(safeShieldTx ?? draftTx)
+
   // Add the address-poisoning check to the recipient analysis (create-step recipients + review-step
   // counterparty), plus poisoning-only entries for registered non-recipient addresses.
-  const recipient = useRecipientAnalysisWithPoisoning(
+  const recipientWithPoisoning = useRecipientAnalysisWithPoisoning(
     recipientOnlyAnalysis || counterpartyAnalysis.recipient,
     poisoningAddresses,
   )
+  const recipient = useRecipientAnalysisWithAllowlist(recipientWithPoisoning, hasProFeatures ? guardCheck : undefined)
   const [recipientData] = recipient
 
   // Any address-poisoning look-alike requires explicit risk confirmation
@@ -90,9 +94,7 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
     [recipientData],
   )
   const contract = counterpartyAnalysis.contract
-  const safeShieldTx = safeTx || safeTxContext.safeTx
   const isOffchainMessage = !safeShieldTx && !!safeTxContext.safeMessage
-  const guardCheck = useGuardPolicyChecks(toGuardCheckCalls(safeShieldTx ?? draftTx))
   const safeShieldTxKey = safeShieldTx ? JSON.stringify(safeShieldTx.data).toLowerCase() : undefined
 
   // Safe-level analysis: untrusted Safe check
@@ -125,7 +127,7 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
         setSafeTx,
         safeTx: safeShieldTx,
         setDraftTx,
-        guardCheck,
+        isBlockedByPolicyGuard: guardCheck.verdict?.status === 'blocked',
         recipient,
         contract,
         threat,

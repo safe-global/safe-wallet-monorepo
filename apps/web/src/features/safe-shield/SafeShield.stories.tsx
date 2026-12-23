@@ -7,6 +7,9 @@ import {
 } from '@safe-global/utils/features/safe-shield/builders'
 import { ThreatAnalysisBuilder } from '@safe-global/utils/features/safe-shield/builders/threat-analysis.builder'
 import { faker } from '@faker-js/faker'
+import type { GuardVerdict } from './hooks/useGuardPolicyChecks'
+import type { GuardedTransfer } from './utils/toGuardedTransaction'
+import { addAllowlistResults } from './utils/recipientAllowlistResults'
 import { StoreDecorator } from '@/stories/storeDecorator'
 import { RouterDecorator } from '@/stories/routerDecorator'
 import { Provider } from 'react-redux'
@@ -506,28 +509,59 @@ export const BridgeDifferentSetup: Story = {
   },
 }
 
-export const PolicyGuardPassed: Story = {
-  args: {
-    ...FullAnalysisBuilder.verifiedContract(contractAddress)
-      .recipient(RecipientAnalysisBuilder.knownRecipient(recipientAddress).build())
-      .threat(FullAnalysisBuilder.noThreat().build().threat)
-      .build(),
-    guardCheck: { isAllowed: true },
-  },
+const secondRecipientAddress = faker.finance.ethereumAddress()
+
+const allowlistTransfer = (recipient: string): GuardedTransfer => ({
+  recipient,
+  method: 'transfer',
+  call: { to: contractAddress, value: '0', data: '0x', operation: 0 },
+})
+
+const allowlistArgs = (verdict: GuardVerdict, recipients = [recipientAddress]): Story['args'] => {
+  const analysis = Object.assign(
+    {},
+    ...recipients.map((recipient) => RecipientAnalysisBuilder.knownRecipient(recipient).build()[0]),
+  )
+  return {
+    ...FullAnalysisBuilder.empty().threat(FullAnalysisBuilder.noThreat().build().threat).build(),
+    recipient: [addAllowlistResults(analysis, recipients.map(allowlistTransfer), verdict), undefined, false],
+    isBlockedByPolicyGuard: verdict.status === 'blocked',
+  }
+}
+
+export const RecipientOnAllowlist: Story = {
+  args: allowlistArgs({ status: 'allowed' }),
+  parameters: { docs: { description: { story: 'SafeShieldWidget when the allowlist allows the recipient' } } },
+}
+
+export const RecipientNotOnAllowlist: Story = {
+  args: allowlistArgs(
+    {
+      status: 'blocked',
+      refusal: { status: 'no-policy' },
+      refusedTransfers: [{ ...allowlistTransfer(secondRecipientAddress), refusal: { status: 'no-policy' } }],
+    },
+    [recipientAddress, secondRecipientAddress],
+  ),
   parameters: {
-    docs: { description: { story: "SafeShieldWidget when the account's policy guard lets the transaction through" } },
+    docs: { description: { story: 'SafeShieldWidget when a batch pays one recipient that is not on the allowlist' } },
   },
 }
 
-export const PolicyGuardRefused: Story = {
-  args: {
-    ...FullAnalysisBuilder.verifiedContract(contractAddress)
-      .recipient(RecipientAnalysisBuilder.knownRecipient(recipientAddress).build())
-      .threat(FullAnalysisBuilder.noThreat().build().threat)
-      .build(),
-    guardCheck: { blocked: { status: 'no-policy' }, isAllowed: false },
-  },
+export const GasRefundBlockedByAllowlist: Story = {
+  args: allowlistArgs({
+    status: 'blocked',
+    refusal: { status: 'unsupported', reason: 'NonZeroGasPrice' },
+    refusedTransfers: [],
+  }),
   parameters: {
-    docs: { description: { story: "SafeShieldWidget when the account's policy guard refuses the transaction" } },
+    docs: {
+      description: { story: 'SafeShieldWidget when the allowlist blocks an allowed recipient because of a gas refund' },
+    },
   },
+}
+
+export const AllowlistCheckFailed: Story = {
+  args: allowlistArgs({ status: 'failed' }),
+  parameters: { docs: { description: { story: 'SafeShieldWidget when the allowlist could not be checked' } } },
 }

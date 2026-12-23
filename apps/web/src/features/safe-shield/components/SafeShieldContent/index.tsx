@@ -30,8 +30,6 @@ import { ThreatAnalysis } from '../ThreatAnalysis/ThreatAnalysis'
 import SafenetChecksSection from '@/features/safenet-checks/public/components/SafenetChecksSection'
 import HnInfoCard from '@/features/hypernative/public/components/HnInfoCard'
 import HnCustomChecksCard from '@/features/hypernative/public/components/HnCustomChecksCard'
-import PolicyGuardCheck from '../PolicyGuardCheck'
-import type { GuardPolicyCheck } from '../../hooks/useGuardPolicyChecks'
 
 export const SafeShieldContent = ({
   recipient,
@@ -39,7 +37,7 @@ export const SafeShieldContent = ({
   threat,
   deadlock,
   safeTx,
-  guardCheck,
+  isThreatAnalysisShown = true,
   overallStatus,
   hypernativeAuth,
   showHypernativeInfo = true,
@@ -55,7 +53,7 @@ export const SafeShieldContent = ({
   threat: AsyncResult<ThreatAnalysisResults>
   deadlock: AsyncResult<DeadlockAnalysisResults>
   safeTx?: SafeTransaction
-  guardCheck?: GuardPolicyCheck
+  isThreatAnalysisShown?: boolean
   overallStatus?: { severity: Severity; title: string }
   hypernativeAuth?: HypernativeAuthStatus
   showHypernativeInfo?: boolean
@@ -81,14 +79,10 @@ export const SafeShieldContent = ({
 
   const recipientEmpty = isEmpty(recipientResults)
   const contractEmpty = isEmpty(contractResults)
-  const threatEmpty = !hasThreatCardResults(threatResults)
+  const threatEmpty = !isThreatAnalysisShown || !hasThreatCardResults(threatResults)
   const deadlockEmpty = isEmpty(deadlockResults)
   const analysesEmpty = recipientEmpty && contractEmpty && threatEmpty && deadlockEmpty
-  const showGuardInPro = isSafePro && hasProFeatures
-  const guardRefusal = !showGuardInPro && guardCheck?.blocked
-  const hasGuardVerdict = showGuardInPro && (!!guardCheck?.blocked || !!guardCheck?.isAllowed)
-  const allEmpty =
-    recipientEmpty && contractEmpty && threatEmpty && deadlockEmpty && !safeTx && !guardRefusal && !hasGuardVerdict
+  const allEmpty = analysesEmpty && !safeTx
 
   const revealDelays = getRevealDelays(isSafePro ? PRO_CARD_ORDER : CARD_ORDER, {
     recipient: !recipientEmpty,
@@ -99,7 +93,7 @@ export const SafeShieldContent = ({
     simulation: !!safeTx,
   })
 
-  const hasProContent = !recipientEmpty || !contractEmpty || !deadlockEmpty || !!safeTx || hasGuardVerdict
+  const hasProContent = !recipientEmpty || !contractEmpty || !deadlockEmpty || !!safeTx
 
   const showProSection = isSafePro && shouldShowContent && !isOffchainMessage && (!hasProFeatures || hasProContent)
 
@@ -131,8 +125,6 @@ export const SafeShieldContent = ({
           rounded-b-md (12px) = the parent's rounded-lg (16px) minus the 4px px-1/pb-1 inset, which
           keeps this curve concentric with the outer one. */}
       <div className="relative overflow-hidden rounded-b-md">
-        {guardRefusal && <PolicyGuardCheck blocked={guardRefusal} isAllowed={false} />}
-
         {showHypernativeInfo && (
           <HnInfoCard hypernativeAuth={hypernativeAuth} showActiveStatus={showHypernativeActiveStatus} />
         )}
@@ -161,12 +153,14 @@ export const SafeShieldContent = ({
 
           {!isSafePro && deadlockCard}
 
-          <ThreatAnalysis
-            threat={threat}
-            delay={revealDelays.threat}
-            highlightedSeverity={highlightedSeverity}
-            hypernativeAuth={hypernativeAuth}
-          />
+          {isThreatAnalysisShown && (
+            <ThreatAnalysis
+              threat={threat}
+              delay={revealDelays.threat}
+              highlightedSeverity={highlightedSeverity}
+              hypernativeAuth={hypernativeAuth}
+            />
+          )}
 
           <HnCustomChecksCard
             threat={threat}
@@ -191,10 +185,6 @@ export const SafeShieldContent = ({
           <div className="mt-1 flex flex-col rounded-md bg-muted" data-testid="pro-checks-section">
             <ProChecksRow hasProFeatures={hasProFeatures} />
             <div className="flex flex-col gap-1 px-1 pb-1 [&>*]:rounded-md [&>*]:bg-muted-secondary">
-              {showGuardInPro && guardCheck && (
-                <PolicyGuardCheck {...guardCheck} highlightedSeverity={highlightedSeverity} />
-              )}
-
               {hasProFeatures ? (
                 <AnalysisGroupCard
                   data-testid="recipient-analysis-group-card"

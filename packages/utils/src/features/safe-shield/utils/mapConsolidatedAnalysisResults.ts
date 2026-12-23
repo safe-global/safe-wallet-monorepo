@@ -30,6 +30,17 @@ const getPrimaryGroupResult = (group: StatusGroup, results: AnalysisResult[]): A
   return getPrimaryResult(failedFirst)
 }
 
+/** The allowlist can refuse recipients for different reasons, so each of its worst results stays visible. */
+const getVisibleGroupResults = (group: StatusGroup, results: AnalysisResult[]): AnalysisResult[] => {
+  const primary = getPrimaryGroupResult(group, results)
+  if (!primary) {
+    return []
+  }
+  return group === StatusGroup.RECIPIENT_ALLOWLIST
+    ? results.filter(({ severity }) => severity === primary.severity)
+    : [primary]
+}
+
 /**
  * Consolidates multiple address analysis results by grouping them by status type
  * Generates appropriate multi-recipient descriptions for each group
@@ -115,10 +126,7 @@ export const mapConsolidatedAnalysisResults = (
       }
     }
 
-    const primaryGroupResult = getPrimaryGroupResult(group as StatusGroup, currentGroupResults)
-    if (primaryGroupResult) {
-      results.push(primaryGroupResult)
-    }
+    results.push(...getVisibleGroupResults(group as StatusGroup, currentGroupResults))
   }
 
   return sortBySeverity(results.filter(Boolean))

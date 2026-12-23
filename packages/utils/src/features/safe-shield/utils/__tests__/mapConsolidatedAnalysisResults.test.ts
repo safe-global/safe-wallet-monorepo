@@ -1,7 +1,13 @@
 import { mapConsolidatedAnalysisResults } from '../mapConsolidatedAnalysisResults'
 import { Severity, StatusGroup, RecipientStatus, ContractStatus, CommonSharedStatus } from '../../types'
 import { ErrorType, getErrorInfo } from '../errors'
-import type { GroupedAnalysisResults, RecipientAnalysisResults, ContractAnalysisResults } from '../../types'
+import type {
+  AnalysisResult,
+  GroupedAnalysisResults,
+  RecipientAnalysisResults,
+  ContractAnalysisResults,
+  StatusGroupType,
+} from '../../types'
 import { RecipientAnalysisResultBuilder, ContractAnalysisResultBuilder } from '../../builders'
 import { MAX_ACTIVITY_CHECK_ADDRESSES, SkippedActivityAnalysisResult } from '../../hooks/address-analysis/config'
 import { faker } from '@faker-js/faker'
@@ -566,6 +572,46 @@ describe('mapConsolidatedAnalysisResults', () => {
 
       expect(result).toHaveLength(1)
       expect(result[0].type).toBe(types[0])
+    })
+  })
+
+  describe('recipient allowlist', () => {
+    const allowlistResult = (type: RecipientStatus): GroupedAnalysisResults => ({
+      [StatusGroup.RECIPIENT_ALLOWLIST]: [
+        {
+          type,
+          severity: type === RecipientStatus.ON_ALLOWLIST ? Severity.OK : Severity.CRITICAL,
+          title: faker.lorem.words(),
+          description: faker.lorem.sentence(),
+        } as AnalysisResult<StatusGroupType<StatusGroup.RECIPIENT_ALLOWLIST>>,
+      ],
+    })
+
+    it.each([
+      ['1 of 2 recipients is', [RecipientStatus.NOT_ON_ALLOWLIST, RecipientStatus.ON_ALLOWLIST]],
+      [
+        '2 of 3 recipients are',
+        [RecipientStatus.NOT_ON_ALLOWLIST, RecipientStatus.ON_ALLOWLIST, RecipientStatus.NOT_ON_ALLOWLIST],
+      ],
+      ['All these recipients are', [RecipientStatus.NOT_ON_ALLOWLIST, RecipientStatus.NOT_ON_ALLOWLIST]],
+    ])('counts the recipients that are not on the allowlist: %s', (subject, types) => {
+      const groups = types.map(allowlistResult)
+      const byAddress = Object.fromEntries(groups.map((group) => [faker.finance.ethereumAddress(), group]))
+
+      const [result] = mapConsolidatedAnalysisResults(byAddress, groups)
+
+      expect(result.description).toBe(
+        `${subject} not on the recipient allowlist for the token they would receive. The whole transaction will fail.`,
+      )
+    })
+
+    it('says that all recipients are on the allowlist', () => {
+      const groups = [RecipientStatus.ON_ALLOWLIST, RecipientStatus.ON_ALLOWLIST].map(allowlistResult)
+      const byAddress = Object.fromEntries(groups.map((group) => [faker.finance.ethereumAddress(), group]))
+
+      const [result] = mapConsolidatedAnalysisResults(byAddress, groups)
+
+      expect(result.description).toBe('All these recipients are on the recipient allowlist.')
     })
   })
 })
