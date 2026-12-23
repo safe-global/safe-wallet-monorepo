@@ -4,6 +4,7 @@ import { ENTERPRISE_TIER } from '@safe-global/views/features/spaces/components/P
 import {
   buildPlanTiers,
   claimTiers,
+  defaultTrialSize,
   getBestYearlySaving,
   getFittingSize,
   getPlanSizes,
@@ -25,6 +26,7 @@ import type {
   PlanSeatOption,
   PlanSummary,
   PlanTier,
+  TrialSize,
 } from '@safe-global/views/features/spaces/components/Plans/types'
 
 const offer = (overrides: Partial<PlanOffer> & Pick<PlanOffer, 'paymentLinkId' | 'planName'>): PlanOffer => ({
@@ -619,6 +621,38 @@ describe('trialSizes', () => {
     }
 
     expect(trialSizes([plan])).toEqual([])
+  })
+})
+
+describe('defaultTrialSize', () => {
+  const size = (planName: string, seats: number): TrialSize => ({
+    paymentLinkId: `${planName}_${seats}`,
+    seats,
+    planName,
+    monthlyPrice: 100,
+    currency: 'eur',
+  })
+
+  it('opens on the smallest Business size, not on the smaller Starter', () => {
+    const sizes = [size('Starter', 2), size('Business', 5), size('Business', 10), size('Business', 20)]
+
+    expect(defaultTrialSize(sizes)).toBe(sizes[1])
+  })
+
+  it('opens on the smallest size when no Business size is on offer', () => {
+    const sizes = [size('Starter', 2)]
+
+    expect(defaultTrialSize(sizes)).toBe(sizes[0])
+  })
+
+  it('opens on the smallest Business size when Business offers only larger sizes', () => {
+    const sizes = [size('Business', 10), size('Business', 20)]
+
+    expect(defaultTrialSize(sizes)).toBe(sizes[0])
+  })
+
+  it('has no size to open on when nothing is on offer', () => {
+    expect(defaultTrialSize([])).toBeUndefined()
   })
 })
 

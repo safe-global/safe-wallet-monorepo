@@ -8,7 +8,7 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { TrialPlanCard } from '@safe-global/views/features/spaces/components/Plans/TrialPlanParts'
 import type { TrialSize } from '@safe-global/views/features/spaces/components/Plans/types'
 import { CONTACT_SALES_URL } from '../../../constants'
-import { trialFeaturesOf } from '../../Plans/planTiers'
+import { defaultTrialSize, trialFeaturesOf } from '../../Plans/planTiers'
 import { useStepAdvance } from '../hooks/useStepAdvance'
 import { useTrialSizes } from '../hooks/useTrialSizes'
 import { useWorkspaceDraft } from '../hooks/useWorkspaceDraft'
@@ -71,7 +71,8 @@ const PlanStep = (): ReactElement => {
   const [pickedLinkId, setPickedLinkId] = useState<string>()
 
   const wantedLinkId = pickedLinkId ?? draft.paymentLinkId
-  const size = sizes?.find((candidate) => candidate.paymentLinkId === wantedLinkId) ?? sizes?.[0]
+  const size =
+    sizes?.find((candidate) => candidate.paymentLinkId === wantedLinkId) ?? (sizes && defaultTrialSize(sizes))
   const freeDays = trialPeriodDays === null ? 'Free to start' : `Free for ${trialPeriodDays} days`
   const largestSeats = sizes?.at(-1)?.seats
 
