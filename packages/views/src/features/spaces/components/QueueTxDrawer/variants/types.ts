@@ -38,7 +38,8 @@ export type BatchSectionProps = {
   /** "3 actions" in the section's title row */
   summary: string
   rows: QueueTxRow[]
-  actions: BatchActions
+  /** Unset for a LI.FI swap or bridge that is a single call */
+  actions?: BatchActions
 }
 
 /** The order's status in the section's title row: "Open", "Filled", "Partially filled"…, warning toned when expired */

@@ -114,6 +114,7 @@ const approveThen = (
 
 const COW_RELAYER = `0x${'c9'.repeat(20)}`
 const LIFI_DIAMOND = `0x${'1a'.repeat(20)}`
+const LIFI_EXPLORER = `https://explorer.li.fi/tx/0x${'5e'.repeat(32)}`
 
 const preSign = batchCall(`0x${'90'.repeat(20)}`, 'setPreSignature', [
   { name: 'orderUid', type: 'bytes', value: `0xce50115a${'0'.repeat(104)}` },
@@ -242,6 +243,8 @@ const CASES = {
       toToken: USDC,
       toAmount: units(9.95, 6),
       recipient: { value: SAFE_A },
+      fees: { tokenAddress: DAI.address, integratorFee: units(0.025, 18), lifiFee: '0' },
+      lifiExplorerUrl: LIFI_EXPLORER,
     },
     details: approveThen(
       DAI,
@@ -254,7 +257,14 @@ const CASES = {
     ),
   },
   bridge: {
-    txInfo: { ...bridgeTxInfo('137'), fromToken: USDC, fromAmount: units(5, 6), recipient: { value: SAFE_A } },
+    txInfo: {
+      ...bridgeTxInfo('137'),
+      fromToken: USDC,
+      fromAmount: units(5, 6),
+      recipient: { value: SAFE_A },
+      fees: { tokenAddress: USDC.address, integratorFee: units(0.025, 6), lifiFee: units(0.0125, 6) },
+      explorerUrl: LIFI_EXPLORER,
+    },
     details: approveThen(
       USDC,
       units(5.0375, 6),

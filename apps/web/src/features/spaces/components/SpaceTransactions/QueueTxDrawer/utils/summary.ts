@@ -35,6 +35,7 @@ import {
 import { formatQueueAmount, getNonce, getQueueAmount } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { LOADING, partyValue, text, tokenValue } from './format'
+import { getBridgeSentAmount } from './lifi'
 import { getRecipientRows } from './recipient'
 import { getSpendingLimitRows, isSpendingLimitCall } from './spendingLimit'
 
@@ -262,7 +263,7 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
   }
   if (isBridgeOrderTxInfo(txInfo)) {
     return [
-      { id: 'amount', label: 'Amount', value: tokenValue(txInfo.fromAmount, txInfo.fromToken) },
+      { id: 'amount', label: 'Amount', value: tokenValue(getBridgeSentAmount(txInfo), txInfo.fromToken) },
       { label: 'Recipient', value: partyValue(txInfo.recipient) },
       { label: 'Via', value: text(LIFI) },
     ]
