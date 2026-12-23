@@ -4,6 +4,8 @@ import { CHANGE_BADGE } from '@safe-global/views/features/spaces/components/Poli
 import ShortAddress from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ShortAddress'
 import TokenRecipientsIsland, { IslandRecipient } from './TokenRecipientsIsland'
 
+const USDC_ADDRESS = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'
+
 const icon = <span className="block size-6 rounded-full bg-muted-foreground/20" aria-hidden />
 
 const badge = (change: 'added' | 'removed') => (
@@ -52,6 +54,13 @@ type Story = StoryObj<typeof meta>
 /** A token of the rules in force and the recipients it can be sent to. */
 export const InForce: Story = {}
 
+/** The token's contract under its symbol; the app adds the copy button and the block explorer link. */
+export const WithContractAddress: Story = {
+  args: {
+    addressValue: <ShortAddress address={USDC_ADDRESS} />,
+  },
+}
+
 /** An edit adds one recipient to the token and takes another off it. */
 export const Edited: Story = {
   args: {
@@ -73,6 +82,7 @@ export const Edited: Story = {
 export const Removed: Story = {
   args: {
     badge: badge('removed'),
+    addressValue: <ShortAddress address={USDC_ADDRESS} />,
     isRemoved: true,
     children: (
       <IslandRecipient badge={badge('removed')} isRemoved>
