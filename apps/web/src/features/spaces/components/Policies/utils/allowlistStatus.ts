@@ -21,6 +21,7 @@ import {
   executeByTooltip,
   formatAllowlistStatus,
   inDelayTooltip,
+  missingGuardSlotTooltip,
   readyToApplyTooltip,
   type AllowlistChange,
   type AllowlistSignatures,
@@ -155,7 +156,12 @@ export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): Allo
     return resolveScheduled(policy.scheduledChange, nowMs)
   }
 
-  return policy.enabled ? 'active' : 'unenforced'
+  if (policy.enabled) {
+    return 'active'
+  }
+
+  // In one slot, the guard still checks the transactions that go through that slot
+  return policy.missingGuardSlot ? 'partly-enforced' : 'unenforced'
 }
 
 const isExpiredState = (state: AllowlistState): boolean => state === 'edit-expired' || state === 'removal-expired'
@@ -273,6 +279,21 @@ const getScheduledTooltip = (change: AllowlistScheduledChange, state: AllowlistS
   return inDelayTooltip(change.appliesAt, change.expiresAt, nowMs)
 }
 
+const getActiveTooltip = (
+  policy: Extract<AllowlistRow, { status: 'active' }>,
+  state: AllowlistState,
+  nowMs: number,
+): string | undefined => {
+  if (state === 'guard-removal-pending') {
+    return GUARD_REMOVAL_TOOLTIP
+  }
+  if (state === 'unenforced' || state === 'partly-enforced') {
+    return policy.missingGuardSlot && missingGuardSlotTooltip(policy.missingGuardSlot)
+  }
+
+  return policy.scheduledChange && getScheduledTooltip(policy.scheduledChange, state, nowMs)
+}
+
 const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number): string | undefined => {
   if (isCancelRow(policy)) {
     return getCancelTooltip(policy, state)
@@ -289,11 +310,8 @@ const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number):
   if (policy.status !== 'active') {
     return undefined
   }
-  if (state === 'guard-removal-pending') {
-    return GUARD_REMOVAL_TOOLTIP
-  }
 
-  return policy.scheduledChange && getScheduledTooltip(policy.scheduledChange, state, nowMs)
+  return getActiveTooltip(policy, state, nowMs)
 }
 
 /**

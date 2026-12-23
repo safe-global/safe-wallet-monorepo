@@ -34,9 +34,9 @@ export const resolvePolicyGuardState = ({
     return { status: 'partial', missingSlot, guardAddress: filled[0].address }
   }
 
-  // A request on one guard wouldn't govern the other slot
+  // Another policy guard in the module slot leaves ours out of it, as an empty slot does
   if (!sameAddress(txGuard, moduleGuard)) {
-    return { status: 'unknown', foreignGuards: [slots[1]] }
+    return { status: 'partial', missingSlot: 'module', guardAddress: txGuard }
   }
   return { status: 'known', guardAddress: moduleGuard }
 }

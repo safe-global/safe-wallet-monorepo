@@ -35,7 +35,7 @@ export type AllowlistActionsProps = {
   onEdit?: () => void
   /** Requests the removal; without it the button stays disabled. */
   onRemove?: () => void
-  /** Takes the guard off once a removal is applied; without it the button stays disabled. */
+  /** Opens the guard removal; without it the button stays disabled. */
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
   onApply?: () => void
@@ -69,6 +69,17 @@ const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: 
       hint={isLocked && !cancel.disabled ? CANCEL_LOCKED_HELPER[cancel.change] : cancel.helper}
     />
   )
+}
+
+const renderCancel = (
+  cancel: CancelAction | undefined,
+  props: Omit<CancelProps, 'cancel'>,
+): ReactElement | undefined => {
+  if (!cancel || (cancel.action === 'cancel' && !props.onCancel)) {
+    return undefined
+  }
+
+  return <RequestedChangeCancel cancel={cancel} {...props} />
 }
 
 type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'>
@@ -160,27 +171,14 @@ const AllowlistActions = ({
   onReviewTransaction,
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
-  const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined => {
-    if (!cancel || (cancel.action === 'cancel' && !onCancel)) {
-      return undefined
-    }
-
-    return (
-      <RequestedChangeCancel
-        cancel={cancel}
-        onConnectWallet={onConnectWallet}
-        onCancel={onCancel}
-        isLocked={isLocked}
-      />
-    )
-  }
+  const cancelProps = { onConnectWallet, onCancel, isLocked }
 
   // A queued transaction offers at most one of the two: the cancel of its change, or its own clean-up.
   const renderSecondAction = (pending: AllowlistPendingDrawerState): ReactElement | undefined =>
     pending.reject ? (
       <CancelChangeAction label={REJECT_TRANSACTION_LABEL} onClick={onReject} disabled={!onReject} />
     ) : (
-      renderCancel(pending.cancel)
+      renderCancel(pending.cancel, cancelProps)
     )
 
   switch (state.action) {
@@ -194,6 +192,16 @@ const AllowlistActions = ({
       }
 
       return <ManageActions onEdit={onEdit} onRemove={onRemove} isLocked={isLocked} />
+
+    case 'remove':
+      return (
+        <PolicyDrawerActions
+          actionLabel="Remove"
+          onClick={onRemove}
+          hint={isLocked && !state.disabled ? MANAGE_LOCKED_HELPER : state.helper}
+          disabled={state.disabled || isLocked || !onRemove}
+        />
+      )
 
     case 'remove-guard':
       return (
@@ -224,7 +232,7 @@ const AllowlistActions = ({
     case 'apply-later':
       return (
         <PolicyDrawerActions actionLabel={applyLaterLabel ?? 'Apply'} disabled>
-          {renderCancel(state.cancel)}
+          {renderCancel(state.cancel, cancelProps)}
         </PolicyDrawerActions>
       )
 

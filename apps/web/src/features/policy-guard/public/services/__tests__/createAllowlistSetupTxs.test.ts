@@ -137,65 +137,26 @@ describe('createAllowlistSetupTxs', () => {
     expect(iface.parseTransaction({ data: txs[0].data })?.args[0]).toBe(getConfigurationRoot(configurations))
   })
 
-  it('requests the configuration before setting the missing transaction guard', () => {
-    expect(describeCalls({ status: 'partial', missingSlot: 'transaction', guardAddress })).toEqual([
-      { to: guardAddress, name: 'requestConfiguration' },
-      { to: safeAddress, name: 'setGuard' },
-    ])
+  it.each(['module', 'transaction'] as const)(
+    'should, when only the %s guard slot is missing, throw instead of building a setup',
+    (missingSlot) => {
+      expect(() => build({ status: 'partial', missingSlot, guardAddress })).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+    },
+  )
 
-    const txs = build({ status: 'partial', missingSlot: 'transaction', guardAddress })
-    expect(iface.parseTransaction({ data: txs[0].data })?.args[0]).toBe(getConfigurationRoot(configurations))
-    expect(iface.parseTransaction({ data: txs[1].data })?.args[0]).toBe(guardAddress)
-  })
-
-  it('requests the configuration before setting the missing module guard', () => {
-    expect(describeCalls({ status: 'partial', missingSlot: 'module', guardAddress })).toEqual([
-      { to: guardAddress, name: 'requestConfiguration' },
-      { to: safeAddress, name: 'setModuleGuard' },
-    ])
-
-    const txs = build({ status: 'partial', missingSlot: 'module', guardAddress })
-    expect(iface.parseTransaction({ data: txs[0].data })?.args[0]).toBe(getConfigurationRoot(configurations))
-    expect(iface.parseTransaction({ data: txs[1].data })?.args[0]).toBe(guardAddress)
-  })
-
-  it.each<PolicyGuardState>([
-    { status: 'known', guardAddress },
-    { status: 'partial', missingSlot: 'module', guardAddress },
-  ])('returns only the given configurations and their root for $status, adding no defaults', (guardState) => {
-    const { configurations: requested, root } = setup(guardState)
+  it('returns only the given configurations and their root when both slots are set, adding no defaults', () => {
+    const { configurations: requested, root } = setup({ status: 'known', guardAddress })
 
     expect(requested).toEqual(configurations)
     expect(root).toBe(getConfigurationRoot(configurations))
-  })
-
-  it('targets the installed guard, not the configured one, when finishing a partial setup', () => {
-    const installed = getAddress(faker.finance.ethereumAddress())
-    const guardState: PolicyGuardState = { status: 'partial', missingSlot: 'module', guardAddress: installed }
-    const txs = createAllowlistSetupTxs({
-      chainId,
-      safeAddress,
-      guardAddress: installed,
-      guardState,
-      configurations,
-    }).txs
-
-    expect(txs.map((tx) => ({ to: tx.to, name: iface.parseTransaction({ data: tx.data })?.name }))).toEqual([
-      { to: installed, name: 'requestConfiguration' },
-      { to: safeAddress, name: 'setModuleGuard' },
-    ])
-    expect(iface.parseTransaction({ data: txs[1].data })?.args[0]).toBe(installed)
   })
 
   it('should return no request to store for a first setup, since it configures immediately', () => {
     expect(setup({ status: 'none' }).requests).toEqual([])
   })
 
-  it.each<PolicyGuardState>([
-    { status: 'known', guardAddress },
-    { status: 'partial', missingSlot: 'transaction', guardAddress },
-  ])('should return the requested configurations and their root to store, when the guard is $status', (guardState) => {
-    const { configurations: requested, root, requests } = setup(guardState)
+  it('should return the requested configurations and their root to store, when both slots are set', () => {
+    const { configurations: requested, root, requests } = setup({ status: 'known', guardAddress })
 
     expect(requests).toEqual([{ configurations: requested, root }])
   })

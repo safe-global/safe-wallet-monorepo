@@ -43,6 +43,7 @@ import {
   createRequestConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 import {
   RECIPIENTS_SEARCH_PLACEHOLDER,
   TOKENS_SEARCH_PLACEHOLDER,
@@ -124,13 +125,14 @@ const safeOverviewHandler = http.get(/\/v2\/safes$/, () =>
   ]),
 )
 
-const safeInfoHandler = (version: string, txGuard?: string) =>
+const safeInfoHandler = (version: string, txGuard?: string, fallbackHandler = safeFixtures.efSafe.fallbackHandler) =>
   http.get(/\/v1\/chains\/\d+\/safes\/0x[a-fA-F0-9]+$/, () =>
     HttpResponse.json({
       ...safeFixtures.efSafe,
       chainId: CHAIN_ID,
       version,
       guard: txGuard ? { value: txGuard, name: null, logoUri: null } : null,
+      fallbackHandler,
       threshold: 2,
       owners: OWNERS.map(owner),
     }),
@@ -435,12 +437,6 @@ export const ReviewMissingTransactionGuard: Story = {
   play: Review.play,
 }
 
-/** Only the transaction guard is set: a request plus setModuleGuard. */
-export const ReviewMissingModuleGuard: Story = {
-  parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD }) } },
-  play: Review.play,
-}
-
 /** USDC, USDT and ETH, each with its own recipients: two ERC-20 rules and one native rule per recipient. */
 export const ReviewMixedTokens: Story = {
   play: async ({ canvasElement }) => {
@@ -537,6 +533,27 @@ export const CreateSafeWithAllowlist: Story = {
     await expect(await canvas.findByTestId('safe-account-readonly', {}, LOAD)).toBeVisible()
     const [usdcCard] = await settledTokenCards(canvasElement)
     await expect(within(usdcCard).getByRole('button', { name: 'Allow USDC' })).toBeVisible()
+  },
+}
+
+/** The live allowlist of the Payments Safe with the guard in the transaction slot only, as CGW serves it. */
+const partlyEnabledAllowlistDto: ActivePolicyDto = {
+  ...liveAllowlistDto,
+  enforcement: {
+    via: 'guard',
+    guards: { transactionGuard: { policyContract: POLICY_GUARD, safePolicyGuard: POLICY_GUARD } },
+    access: { target: SEPOLIA_USDC, selector: '0xa9059cbb', operation: 'CALL' },
+  },
+}
+
+/** Only the transaction guard is set: setup is blocked, and the banner offers to remove the allowlist. */
+export const CreateMissingModuleGuard: Story = {
+  parameters: {
+    msw: { handlers: handlers({ txGuard: POLICY_GUARD, policies: { active: [partlyEnabledAllowlistDto] } }) },
+  },
+  play: async ({ canvasElement }) => {
+    await pickSafe(canvasElement)
+    await expect(await within(canvasElement).findByRole('button', { name: 'Remove allowlist' }, LOAD)).toBeVisible()
   },
 }
 
@@ -687,11 +704,26 @@ export const ApplyRemovalReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
+const removeGuardHandlers = (fallbackHandler: string) => [
+  safeInfoHandler('1.5.0', POLICY_GUARD, { value: fallbackHandler, name: null, logoUri: null }),
+  ...guardInstalledHandlers,
+]
+
 /** The last transaction of a removal: both guard slots emptied and the fallback handler set back. */
 export const RemoveGuardReview: Story = {
   render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
-  parameters: { msw: { handlers: guardInstalledHandlers } },
+  parameters: { msw: { handlers: removeGuardHandlers('0x54e86d004d71a8D2112ec75FaCE57D730b0433F3') } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+/** The Safe uses a fallback handler that the allowlist setup did not set, so the review warns that it is replaced. */
+export const RemoveGuardReplacesFallbackHandler: Story = {
+  render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
+  parameters: { msw: { handlers: removeGuardHandlers(TWAP_FALLBACK_HANDLER) } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await within(canvasElement).findByTestId('replaced-fallback-handler-warning')
+  },
 }
 
 const removalConfigurations = buildAllowlistRemovalConfigurations({

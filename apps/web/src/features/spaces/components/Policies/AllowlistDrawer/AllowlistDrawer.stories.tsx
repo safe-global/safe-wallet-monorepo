@@ -9,7 +9,7 @@ import {
   mockAllowlistRemovalScheduled,
   mockCgwAllowlist,
   mockCgwUncoveredAllowlist,
-  mockCgwUnenforcedAllowlist,
+  mockCgwModuleGuardOnlyAllowlist,
   mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
@@ -20,6 +20,7 @@ import {
   mockPendingAllowlistRemoval,
   mockPendingAllowlistUpdate,
   mockProcessingAllowlist,
+  mockUnenforcedAllowlist,
   withChangeRoot,
 } from '../../../public/utils/allowlistPolicies'
 import { createMockStory } from '@/stories/mocks/createMockStory'
@@ -77,12 +78,15 @@ export const ActiveSigner: Story = {}
 
 export const ActiveJustActivated: Story = { args: { justActivated: true } }
 
-export const ActiveSpendingLimitsNotCovered: Story = {
+/** The guard holds only the transaction slot: Remove is the way out. */
+export const PartlyEnabled: Story = { args: { policy: mockCgwUncoveredAllowlist() } }
+
+export const PartlyEnabledSpendingLimitsNotCovered: Story = {
   args: { policy: mockCgwUncoveredAllowlist(), uncoveredSpendingLimitCount: 2 },
 }
 
-export const ActiveOneSpendingLimitNotCovered: Story = {
-  args: { policy: mockCgwUncoveredAllowlist(), uncoveredSpendingLimitCount: 1 },
+export const PartlyEnabledNotASigner: Story = {
+  args: { policy: mockCgwUncoveredAllowlist(), viewer: MOCK_VIEWERS.nonSigner },
 }
 
 export const ActiveNoWallet: Story = { args: { viewer: MOCK_VIEWERS.disconnected } }
@@ -184,7 +188,11 @@ export const PendingExpired: Story = {
 /** A first allowlist waits out the guard's delay; its apply button stays disabled until then. */
 export const Activating: Story = { args: { policy: mockActivatingAllowlist() } }
 
-export const Unenforced: Story = { args: { policy: mockCgwUnenforcedAllowlist() } }
+/** The guard holds only the module slot: Remove guard is the way out. */
+export const PartlyEnabledModuleGuardOnly: Story = { args: { policy: mockCgwModuleGuardOnlyAllowlist() } }
+
+/** No slot holds the guard. */
+export const GuardRemoved: Story = { args: { policy: mockUnenforcedAllowlist() } }
 
 /** An executed edit waits out the delay before a second transaction can apply it. */
 export const ChangePending: Story = { args: { policy: mockAllowlistChangePending() } }

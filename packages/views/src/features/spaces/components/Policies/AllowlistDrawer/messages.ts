@@ -1,6 +1,6 @@
 import { differenceInDays, formatDistanceStrict } from 'date-fns'
 import { IN_UTC, MS_PER_SECOND, formatTimeUntil, formatUtcDate } from '@safe-global/utils/utils/date'
-import type { AllowlistScheduledChange, PendingPolicyOperation } from '../types'
+import type { AllowlistScheduledChange, GuardSlotName, PendingPolicyOperation } from '../types'
 import type { PendingTxOutcome } from '../SpendingLimitDrawer/resolveState'
 import { PENDING_OUTCOME_TITLE } from '../SpendingLimitDrawer/messages'
 
@@ -75,9 +75,27 @@ export const UNENFORCED_BANNER_TITLE = 'Safe policy guard removed'
 
 export const UNENFORCED_BANNER_LINE = 'Allowlist not applied as the guard is removed.'
 
+export const PARTLY_ENABLED_BANNER_TITLE = 'Safe policy guard only partly enabled'
+
+export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist and set it up again.'
+
+export const PARTLY_ENABLED_REMOVE_GUARD_HELPER = 'To fix this, remove the guard and set the allowlist up again.'
+
+export const OWNERS_UNCHECKED_CONSEQUENCE = 'the owners can still send any token to any address'
+
+export const partlyEnabledBannerLine = (missingSlot: GuardSlotName): string =>
+  missingSlot === 'module'
+    ? `Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. ${PARTLY_ENABLED_REMOVE_HELPER}`
+    : `Allowlist not fully applied: the Safe policy guard isn't set as the transaction guard, so ${OWNERS_UNCHECKED_CONSEQUENCE}. ${PARTLY_ENABLED_REMOVE_GUARD_HELPER}`
+
+export const REMOVE_CONNECT_HELPER = 'Connect a signer or proposer wallet to remove this allowlist.'
+
+export const NOT_A_SIGNER_REMOVE_HELPER = 'Only signers and proposers of this Safe account can remove this allowlist.'
+
 export const NOT_COVERED_BADGE = 'Not covered'
 
-export const NOT_COVERED_LINE = 'They can still send any token to any address. Edit the allowlist to include them.'
+export const NOT_COVERED_LINE =
+  'Spenders can still send to any address. When you set the allowlist up again, add the tokens and recipients they use.'
 
 /** A delayed request after `requestConfiguration` executed: waiting out the delay, in its apply window, or past it. */
 export type ApplyStage = 'waiting' | 'ready' | 'expired'

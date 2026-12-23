@@ -1,6 +1,7 @@
 import type {
   AllowlistPolicy,
   AllowlistScheduledChange,
+  GuardSlotName,
   PendingAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import type {
@@ -39,6 +40,12 @@ import {
   REMOVE_GUARD_NOT_A_SIGNER_HELPER,
   UNENFORCED_BANNER_LINE,
   UNENFORCED_BANNER_TITLE,
+  PARTLY_ENABLED_BANNER_TITLE,
+  partlyEnabledBannerLine,
+  PARTLY_ENABLED_REMOVE_HELPER,
+  PARTLY_ENABLED_REMOVE_GUARD_HELPER,
+  REMOVE_CONNECT_HELPER,
+  NOT_A_SIGNER_REMOVE_HELPER,
   CANCEL_BANNER_TITLE,
   CANCEL_CONNECT_HELPER,
   CANCEL_EXECUTE_LINE,
@@ -118,11 +125,20 @@ export type RemoveGuardDrawerState = {
   bannerLine2: string
 }
 
-/** The guard is not in both slots. No flow can put it back yet, so there is nothing to offer. */
-// TODO(WA-3964): add a partly enforced state, with its own copy and a "Turn on guard" action.
+/** The guard is in no slot. No flow can put it back, so there is nothing to offer. */
 export type UnenforcedAllowlistDrawerState = {
   kind: 'unenforced'
   action: 'none'
+  bannerTitle: string
+  bannerLine2: string
+}
+
+/** The guard holds one slot, and the way out is to remove what is there. */
+export type PartlyEnabledAllowlistDrawerState = {
+  kind: 'unenforced'
+  action: 'remove' | 'remove-guard' | 'connect'
+  disabled: boolean
+  helper?: string
   bannerTitle: string
   bannerLine2: string
 }
@@ -155,6 +171,7 @@ export type AllowlistDrawerState =
   | ExpiredRequestDrawerState
   | RemoveGuardDrawerState
   | UnenforcedAllowlistDrawerState
+  | PartlyEnabledAllowlistDrawerState
 
 export type ActiveAllowlistPolicy = AllowlistPolicy & { status: 'active' }
 
@@ -191,6 +208,61 @@ const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
   bannerTitle: UNENFORCED_BANNER_TITLE,
   bannerLine2: UNENFORCED_BANNER_LINE,
 }
+
+type PartlyEnabledExit = {
+  action: 'remove' | 'remove-guard'
+  helper: string
+  connectHelper: string
+  notASignerHelper: string
+}
+
+// In the transaction slot the guard checks the owners, so only a removal request passes; in the module slot it does not.
+const PARTLY_ENABLED_EXIT: Record<GuardSlotName, PartlyEnabledExit> = {
+  module: {
+    action: 'remove',
+    helper: PARTLY_ENABLED_REMOVE_HELPER,
+    connectHelper: REMOVE_CONNECT_HELPER,
+    notASignerHelper: NOT_A_SIGNER_REMOVE_HELPER,
+  },
+  transaction: {
+    action: 'remove-guard',
+    helper: PARTLY_ENABLED_REMOVE_GUARD_HELPER,
+    connectHelper: REMOVE_GUARD_CONNECT_HELPER,
+    notASignerHelper: REMOVE_GUARD_NOT_A_SIGNER_HELPER,
+  },
+}
+
+const resolvePartlyEnabled = (
+  missingSlot: GuardSlotName,
+  viewer: Viewer,
+  isChangeInProgress: boolean,
+): PartlyEnabledAllowlistDrawerState => {
+  const exit = PARTLY_ENABLED_EXIT[missingSlot]
+  const base = {
+    kind: 'unenforced',
+    bannerTitle: PARTLY_ENABLED_BANNER_TITLE,
+    bannerLine2: partlyEnabledBannerLine(missingSlot),
+  } as const
+
+  if (isChangeInProgress) {
+    return { ...base, action: exit.action, disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
+  }
+  if (!viewer.address) {
+    return { ...base, action: 'connect', disabled: false, helper: exit.connectHelper }
+  }
+  if (cannotStartTransaction(viewer)) {
+    return { ...base, action: exit.action, disabled: true, helper: reasonOnceKnown(viewer, exit.notASignerHelper) }
+  }
+
+  return { ...base, action: exit.action, disabled: false, helper: exit.helper }
+}
+
+const resolveUnenforced = (
+  missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
+  viewer: Viewer,
+  isChangeInProgress: boolean,
+): UnenforcedAllowlistDrawerState | PartlyEnabledAllowlistDrawerState =>
+  missingGuardSlot ? resolvePartlyEnabled(missingGuardSlot, viewer, isChangeInProgress) : UNENFORCED_STATE
 
 const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
   const base = {
@@ -424,5 +496,7 @@ export const resolveAllowlistDrawerState = (
     return resolveScheduled(policy.scheduledChange, viewer, nowMs)
   }
 
-  return policy.enabled ? resolveActive(viewer, isChangeInProgress) : UNENFORCED_STATE
+  return policy.enabled
+    ? resolveActive(viewer, isChangeInProgress)
+    : resolveUnenforced(policy.missingGuardSlot, viewer, isChangeInProgress)
 }

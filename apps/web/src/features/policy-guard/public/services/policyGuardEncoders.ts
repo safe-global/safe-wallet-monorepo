@@ -56,7 +56,10 @@ export const createSetFallbackHandlerTx = (safeAddress: string, handler: string)
   data: safeInterface.encodeFunctionData('setFallbackHandler', [handler]),
 })
 
-/** Takes the guard off both slots and sets the fallback handler back, which only an applied removal lets through. */
+/**
+ * Takes the guard off both slots and sets the fallback handler back. A guard in the transaction slot refuses it until
+ * a removal is applied.
+ */
 export const createRemoveGuardTxs = (safeAddress: string, fallbackHandler: string): MetaTransactionData[] => [
   createSetGuardTx(safeAddress, ZERO_ADDRESS),
   createSetModuleGuardTx(safeAddress, ZERO_ADDRESS),

@@ -17,7 +17,7 @@ const isGuardRemoval = (dto: PendingGuardInstallationDto): boolean =>
 
 /**
  * A queued guard removal shows on the row of the applied removal, which keeps its id. Other guard changes do not, nor
- * does one queued while rules are in force: the guard would refuse it.
+ * does a guard removal queued in any other state.
  */
 export const mergeGuardRemovals = (dtos: readonly PendingGuardInstallationDto[], policies: Policy[]): Policy[] =>
   policies.map((policy) => {
