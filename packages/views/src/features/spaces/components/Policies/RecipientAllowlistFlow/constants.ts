@@ -114,6 +114,15 @@ export const POLICY_LABELS = {
   unknown: 'Other policy',
 } as const
 export const REJECT_RULE_DESCRIPTION = 'Lets the signers reject a queued transaction.'
+export const SAFE_SETTER_LABELS = {
+  setGuard: 'Change guard',
+  setModuleGuard: 'Change module guard',
+  setFallbackHandler: 'Change fallback handler',
+} as const
+export const SAFE_SETTER_RULE_DESCRIPTIONS = {
+  added: 'Allowed, so the guard can be taken off',
+  removed: 'Cleared, in case an earlier allowlist allowed it',
+} as const
 export const FALLBACK_TARGET_NAME = 'Any address'
 
 export const REVIEW_FALLBACK_LABEL = 'Every other action'

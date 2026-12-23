@@ -11,7 +11,10 @@ import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/comp
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import type { AllowlistEntry } from '@safe-global/views/features/spaces/components/Policies/types'
-import { POLICY_LABELS } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import {
+  SAFE_SETTER_LABELS,
+  SAFE_SETTER_RULE_DESCRIPTIONS,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { createAllowlistEntry, type AllowlistFormRecipient, type RecipientAllowlistFlowData } from '../../types'
 import type { PolicyGuardState } from '@/features/policy-guard/public/types'
 import {
@@ -463,9 +466,14 @@ describe('ReviewRecipientAllowlist', () => {
     expect(setterDeletes.map((rule) => within(rule).getByTestId('rule-configuration').textContent)).toEqual(
       SAFE_SETTER_SELECTORS.map((selector) => expect.stringContaining(selector)),
     )
+    const titles = [
+      SAFE_SETTER_LABELS.setGuard,
+      SAFE_SETTER_LABELS.setModuleGuard,
+      SAFE_SETTER_LABELS.setFallbackHandler,
+    ]
     setterDeletes.forEach((rule, index) => {
-      expect(within(rule).getAllByText(POLICY_LABELS.removal)).not.toHaveLength(0)
-      expect(within(rule).getByText(`Treasury · ${SAFE_SETTER_SELECTORS[index]}`)).toBeInTheDocument()
+      expect(within(rule).getByText(titles[index])).toBeInTheDocument()
+      expect(within(rule).getByText(SAFE_SETTER_RULE_DESCRIPTIONS.removed)).toBeInTheDocument()
       expect(within(rule).getByTestId('rule-configuration')).toHaveTextContent(`target${SAFE}`)
       expect(within(rule).getByTestId('change-marker-removed')).toBeInTheDocument()
     })
