@@ -74,6 +74,16 @@ describe('ActionCard', () => {
       expect(onClick).toHaveBeenCalledTimes(1)
     })
 
+    it('renders the link action as an anchor carrying the action test id', () => {
+      const action: ActionCardButton = { label: 'Link', href: 'https://example.com' }
+
+      const { getByTestId } = render(
+        <ActionCard severity="info" title="Title" action={action} actionTestId="card-link" />,
+      )
+
+      expect(getByTestId('card-link').tagName).toBe('A')
+    })
+
     it('should handle button with href', () => {
       const action: ActionCardButton = { label: 'Link', href: 'https://example.com' }
       const { getByText } = render(<ActionCard severity="info" title="Title" action={action} />)

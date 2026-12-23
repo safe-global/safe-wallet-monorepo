@@ -74,10 +74,10 @@ export const ModalDialogTitle = ({
         <Button
           data-testid="modal-dialog-close-btn"
           aria-label="close"
-          variant="ghost"
+          variant="ghost-faint"
           size="icon-sm"
           onClick={() => onClose()}
-          className="ml-4 text-[var(--color-border-main)]"
+          className="ml-4"
         >
           <X />
         </Button>

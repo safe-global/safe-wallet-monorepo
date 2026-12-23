@@ -5,7 +5,8 @@ import { spendingLimitStateBuilder } from '@/tests/builders/spendingLimits'
 import { mockSafeInfo } from '@/tests/mocks/hooks'
 import useSpendingLimits from '@/features/spending-limits/public/hooks/useSpendingLimits'
 import { mockRole, type TestRole } from '@/tests/mocks/roles'
-import { render, screen } from '@/tests/test-utils'
+import { fireEvent, render, screen } from '@/tests/test-utils'
+import { TxModalContext, type TxModalContextType } from '@/components/tx-flow'
 import SendButton from '../SendButton'
 
 jest.mock('@/hooks/wallets/useWallet')
@@ -71,5 +72,20 @@ describe('SendButton role gating', () => {
     renderSendButton(spendingLimitsOf(wallet?.address, limit))
 
     expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', disabled)
+  })
+
+  it('opens the transfer flow when an owner clicks Send', () => {
+    mockRole('owner')
+    jest.mocked(useSpendingLimits).mockReturnValue({ spendingLimits: [], loading: false })
+    const setTxFlow = jest.fn()
+    render(
+      <TxModalContext.Provider value={{ setTxFlow } as unknown as TxModalContextType}>
+        <SendButton tokenInfo={sentToken} />
+      </TxModalContext.Provider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    expect(setTxFlow).toHaveBeenCalledTimes(1)
   })
 })

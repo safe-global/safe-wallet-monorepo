@@ -25,6 +25,12 @@ describe('SafeListSortToggle', () => {
     expect(screen.getByTestId('safe-list-sort-toggle')).toHaveTextContent('Last visited')
   })
 
+  it('keeps the classes a caller passes to the trigger', () => {
+    render(<SafeListSortToggle className="shadow-xs" />)
+
+    expect(screen.getByTestId('safe-list-sort-toggle')).toHaveClass('shadow-xs')
+  })
+
   it('labels the manual sort as "Manual"', () => {
     render(<SafeListSortToggle />, {
       initialReduxState: {

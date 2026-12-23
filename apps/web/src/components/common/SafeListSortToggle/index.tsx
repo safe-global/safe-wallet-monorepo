@@ -45,12 +45,9 @@ const SafeListSortToggle = ({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="outline"
+            variant="outline-flat"
             size={size}
-            className={cn(
-              'w-[160px] shrink-0 justify-between gap-1.5 border-border shadow-none text-foreground hover:bg-muted aria-expanded:bg-muted',
-              className,
-            )}
+            className={cn('w-40 shrink-0 justify-between', className)}
             data-testid="safe-list-sort-toggle"
           />
         }

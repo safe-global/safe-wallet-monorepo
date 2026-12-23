@@ -60,11 +60,10 @@ const MultiAccountContextMenu = ({
         <DropdownMenuTrigger
           render={
             <Button
-              variant="ghost"
+              variant="ghost-muted"
               size="icon-sm"
               data-testid="safe-options-btn"
               onClick={(e) => e.stopPropagation()}
-              className="text-muted-foreground"
             />
           }
         >

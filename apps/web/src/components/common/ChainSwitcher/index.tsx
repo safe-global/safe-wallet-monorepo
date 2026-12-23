@@ -36,8 +36,8 @@ const ChainSwitcher = ({
   return (
     <Button
       onClick={handleChainSwitch}
-      variant={primaryCta ? 'default' : 'outline'}
-      className={cn('min-w-[200px]', !primaryCta && 'text-foreground', fullWidth && 'w-full')}
+      variant={primaryCta ? 'default' : 'outline-foreground'}
+      className={cn('min-w-50', fullWidth && 'w-full')}
       size={primaryCta ? 'default' : 'sm'}
       disabled={loading}
     >
