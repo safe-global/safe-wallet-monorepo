@@ -31,7 +31,7 @@ import type {
   AllowlistTxOutcome,
   ApplyStage,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
-import { findCancelledChange, isCancelRow, type AllowlistCancelRow } from './allowlistCancel'
+import { isCancelRow, type AllowlistCancelRow } from './allowlistCancel'
 
 export type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
 
@@ -164,20 +164,25 @@ const isExpiredState = (state: AllowlistState): boolean => state === 'edit-expir
 export const isExpiredChange = (policy: AllowlistRow, nowMs: number): boolean =>
   isExpiredState(resolveAllowlistState(policy, nowMs))
 
-/** Whether another change of the Safe's allowlist is under way; an expired one and its cancel block nothing. */
-export const hasChangeInProgress = (
+/** The rows of the changes to the Safe's allowlist, which stand beside the row of the rules in force. */
+export const changeRowsBeside = (policies: readonly Policy[], inForce: Pick<Policy, 'id' | 'safe'>): AllowlistRow[] =>
+  policies.filter(
+    (other): other is AllowlistRow =>
+      isAllowlistPolicy(other) && other.id !== inForce.id && isSamePolicySafe(other.safe, inForce.safe),
+  )
+
+/** The row of a change or cancel that is under way. An expired change blocks nothing itself, but its queued cancel does. */
+export const findChangeInProgress = (
   policies: readonly Policy[],
   inForce: Pick<Policy, 'id' | 'safe'>,
   nowMs: number,
-): boolean =>
-  policies.some((other) => {
-    if (!isAllowlistPolicy(other) || other.id === inForce.id || !isSamePolicySafe(other.safe, inForce.safe)) {
-      return false
-    }
-    const change = isCancelRow(other) ? findCancelledChange(policies, other) : other
+): AllowlistRow | undefined =>
+  changeRowsBeside(policies, inForce).find((row) =>
+    isCancelRow(row) ? row.status !== 'failed' : !isExpiredChange(row, nowMs),
+  )
 
-    return !change || !isExpiredChange(change, nowMs)
-  })
+export const hasChangeInProgress = (...args: Parameters<typeof findChangeInProgress>): boolean =>
+  findChangeInProgress(...args) !== undefined
 
 /** The change a queued, executing or requested transaction makes; unset while the allowlist is in none. */
 export const resolveAllowlistChange = (policy: AllowlistRow): AllowlistChange | undefined => {

@@ -657,10 +657,18 @@ describe('hasChangeInProgress', () => {
     expect(hasChangeInProgress([inForce, expiredEdit()], inForce, NOW_MS)).toBe(false)
   })
 
-  it('should, when the Safe lists an expired edit and the cancel queued for it, find no change in progress', () => {
+  it('should, when the Safe lists an expired edit and the cancel queued for it, find a change in progress', () => {
     const inForce = mockActiveAllowlist()
     const expired = expiredEdit()
     const policies: Policy[] = [inForce, expired, mockAllowlistCancel(expired)]
+
+    expect(hasChangeInProgress(policies, inForce, NOW_MS)).toBe(true)
+  })
+
+  it('should, when the cancel of an expired edit failed, find no change in progress', () => {
+    const inForce = mockActiveAllowlist()
+    const expired = expiredEdit()
+    const policies: Policy[] = [inForce, expired, { ...mockAllowlistCancel(expired), status: 'failed' }]
 
     expect(hasChangeInProgress(policies, inForce, NOW_MS)).toBe(false)
   })

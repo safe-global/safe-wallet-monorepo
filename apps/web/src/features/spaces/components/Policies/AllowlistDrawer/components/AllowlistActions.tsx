@@ -17,7 +17,11 @@ import {
   REMOVE_GUARD_LABEL,
   REMOVE_GUARD_LOCKED_HELPER,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import ChangeBlockNote, {
+  type ChangeBlockLink,
+} from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBlockNote'
 import type {
+  AllowlistActiveDrawerState,
   AllowlistDrawerState,
   AllowlistPendingDrawerState,
   CancelAction,
@@ -35,6 +39,8 @@ export type AllowlistActionsProps = {
   onEdit?: () => void
   /** Requests the removal; without it the button stays disabled. */
   onRemove?: () => void
+  /** To the queued transaction that keeps the rules in force from being changed. */
+  blockLink?: ChangeBlockLink
   /** Takes the guard off once a removal is applied; without it the button stays disabled. */
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
@@ -71,20 +77,24 @@ const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: 
   )
 }
 
-type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'>
+type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked' | 'blockLink'> & {
+  state: AllowlistActiveDrawerState
+}
 
-const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElement => {
-  const isRemoveDisabled = isLocked || !onRemove
+const ManageActions = ({ state, onEdit, onRemove, isLocked, blockLink }: ManageProps): ReactElement => {
+  const { isBlocked } = state
+  const isHeld = isLocked || isBlocked
+  const isRemoveDisabled = isHeld || !onRemove
 
   return (
-    <DrawerFooter>
+    <DrawerFooter hint={isBlocked && <ChangeBlockNote text={state.helper} link={blockLink} />}>
       <div className="flex flex-col gap-2">
-        {isLocked && (
+        {isLocked && !isBlocked && (
           <Typography variant="paragraph-mini" color="muted" align="center">
             {MANAGE_LOCKED_HELPER}
           </Typography>
         )}
-        <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
+        <Button className="w-full" onClick={onEdit} disabled={isHeld || !onEdit}>
           {EDIT_LABEL}
         </Button>
         {/* A disabled secondary button still reacts to hover: the default variant gives it the disabled look of Edit. */}
@@ -150,6 +160,7 @@ const AllowlistActions = ({
   onConnectWallet,
   onEdit,
   onRemove,
+  blockLink,
   onRemoveGuard,
   onApply,
   onDiscard,
@@ -189,11 +200,13 @@ const AllowlistActions = ({
 
     // A non-signer can do neither, so only the primary action shows, disabled with the reason.
     case 'manage':
-      if (state.disabled) {
+      if (state.disabled && !state.isBlocked) {
         return <PolicyDrawerActions actionLabel={EDIT_LABEL} hint={state.helper} disabled />
       }
 
-      return <ManageActions onEdit={onEdit} onRemove={onRemove} isLocked={isLocked} />
+      return (
+        <ManageActions state={state} onEdit={onEdit} onRemove={onRemove} isLocked={isLocked} blockLink={blockLink} />
+      )
 
     case 'remove-guard':
       return (

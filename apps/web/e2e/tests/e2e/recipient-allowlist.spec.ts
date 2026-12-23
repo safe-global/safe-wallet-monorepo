@@ -456,9 +456,13 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     ).toContainText('Processing')
     await allowlist.openPanel(safe.address)
     await expect(
-      allowlist.disabledPanelAction,
-      'The panel of the rules in force still offers changes while their removal is processed',
-    ).toBeVisible()
+      allowlist.editButton,
+      'The panel of the rules in force still offers an edit while their removal is processed',
+    ).toBeDisabled()
+    await expect(
+      allowlist.removeButton,
+      'The panel of the rules in force still offers a removal while their removal is processed',
+    ).toBeDisabled()
     await allowlist.closePanel()
 
     const readyAt = await waitForConfigurationRequest(env, removal)
@@ -602,9 +606,13 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     ).toContainText('Processing')
     await allowlist.openPanel(safe.address)
     await expect(
-      allowlist.disabledPanelAction,
-      'The panel of the rules in force still offers changes while their removal is processed',
-    ).toBeVisible()
+      allowlist.editButton,
+      'The panel of the rules in force still offers an edit while their removal is processed',
+    ).toBeDisabled()
+    await expect(
+      allowlist.removeButton,
+      'The panel of the rules in force still offers a removal while their removal is processed',
+    ).toBeDisabled()
     await allowlist.closePanel()
     await waitForConfigurationRequest(env, removal)
 

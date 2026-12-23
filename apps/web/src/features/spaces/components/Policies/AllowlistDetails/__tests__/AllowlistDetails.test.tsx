@@ -19,12 +19,14 @@ import {
   withChangeRoot,
 } from '../../../../public/utils/allowlistPolicies'
 import { mockActiveSpendingLimit } from '../../../../public/utils/policies'
+import type { AllowlistChangeBlock } from '../../AllowlistDrawer/resolveState'
 import type { RelatedTransactions } from '../../AllowlistDrawer/relatedTransactions'
 import CancelAllowlistFlow from '../../CancelAllowlistFlow'
 import EditRecipientAllowlistFlow from '../../RecipientAllowlistFlow/EditFlow'
 import RemoveGuardFlow from '../../RemoveGuardFlow'
 import RemoveAllowlistFlow from '../../RemoveAllowlistFlow'
 import { toAllowlistRules } from '../../RecipientAllowlistFlow/utils/allowlistEdit'
+import { useQueuedGuardTransactions } from '../../hooks/useQueuedGuardTransactions'
 import { useQueuedApplyOfExpiredChange } from '../hooks/useQueuedApplyOfExpiredChange'
 import AllowlistDetails, { type AllowlistDetailsProps } from '..'
 
@@ -36,7 +38,7 @@ type MockDrawerProps = {
   onOpenPolicy?: (policy: NonNullable<RelatedTransactions['cancel']>) => void
   onReject?: () => void
   onDiscard?: () => void
-  isChangeInProgress?: boolean
+  changeBlock?: AllowlistChangeBlock
   related?: RelatedTransactions
 }
 
@@ -44,6 +46,7 @@ const mockDrawer = jest.fn()
 
 jest.mock('../hooks/useAllowlistDetails', () => ({ useAllowlistDetails: () => ({}) }))
 jest.mock('../hooks/useQueuedApplyOfExpiredChange', () => ({ useQueuedApplyOfExpiredChange: jest.fn() }))
+jest.mock('../../hooks/useQueuedGuardTransactions', () => ({ useQueuedGuardTransactions: jest.fn() }))
 jest.mock('../../CancelAllowlistFlow', () => ({ __esModule: true, default: () => null }))
 jest.mock('../../RecipientAllowlistFlow/EditFlow', () => ({ __esModule: true, default: () => null }))
 jest.mock('../../RemoveGuardFlow', () => ({ __esModule: true, default: () => null }))
@@ -52,22 +55,12 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
   __esModule: true,
   default: (props: MockDrawerProps) => {
     mockDrawer(props)
-    const {
-      onEdit,
-      onRemove,
-      onRemoveGuard,
-      onCancel,
-      onOpenPolicy,
-      onReject,
-      onDiscard,
-      isChangeInProgress,
-      related,
-    } = props
+    const { onEdit, onRemove, onRemoveGuard, onCancel, onOpenPolicy, onReject, onDiscard, changeBlock, related } = props
     const cancel = related?.cancel
 
     return (
       <>
-        <button type="button" onClick={onEdit} disabled={isChangeInProgress}>
+        <button type="button" onClick={onEdit} disabled={!!changeBlock}>
           Edit
         </button>
         <button type="button" onClick={onRemove}>
@@ -111,6 +104,7 @@ const drawerRelated = (): RelatedTransactions | undefined => mockDrawer.mock.las
 beforeEach(() => {
   mockDrawer.mockClear()
   mockQueuedApply.mockReset()
+  jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [] })
 })
 
 describe('AllowlistDetails', () => {
@@ -196,6 +190,7 @@ describe('AllowlistDetails beside the row of a change', () => {
     ['a change that waits out the delay', [asAllowlistChangeRow(IN_FORCE, mockAllowlistChangePending())]],
     ['a change with a queued cancel', [READY_CHANGE, mockAllowlistCancel(READY_CHANGE)]],
     ['a queued cancel whose change has left the table', [mockAllowlistCancel(READY_CHANGE)]],
+    ['an expired removal with a queued cancel', [EXPIRED_REMOVAL, mockAllowlistCancel(EXPIRED_REMOVAL)]],
   ])('should, when %s is listed beside the rules in force, keep them from being edited', (_, rowsBeside) => {
     renderDetails({ policy: IN_FORCE, policies: [IN_FORCE, ...rowsBeside] })
 
@@ -205,7 +200,7 @@ describe('AllowlistDetails beside the row of a change', () => {
   it.each([
     ['only other policies of the Safe are', [{ ...mockActiveSpendingLimit(), safe: IN_FORCE.safe }]],
     ['an expired edit is', [EXPIRED_EDIT]],
-    ['an expired removal and its queued cancel are', [EXPIRED_REMOVAL, mockAllowlistCancel(EXPIRED_REMOVAL)]],
+    ['an expired removal is', [EXPIRED_REMOVAL]],
   ])('should, when %s listed beside the rules in force, let them be edited', (_, rowsBeside) => {
     renderDetails({ policy: IN_FORCE, policies: [IN_FORCE, ...rowsBeside] })
 
@@ -264,6 +259,7 @@ describe('AllowlistDetails of an expired change', () => {
     nonce: faker.number.int({ min: 1, max: 500 }),
     safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     proposer: fakerChecksummedAddress(),
+    appliedRoots: [],
   })
 
   it.each([

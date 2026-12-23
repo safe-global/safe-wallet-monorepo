@@ -9,10 +9,18 @@ import type {
 import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
 import {
+  createApplyConfigurationTx,
   createInvalidateRootTx,
+  createRequestConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { server } from '@/tests/server'
+import { multisigTransactionBuilder, queuedTransactionItem } from '@/tests/builders/queuedTransaction'
+import {
+  multisigExecutionDetailsBuilder,
+  transactionDataBuilder,
+  transactionDetailsBuilder,
+} from '@/tests/builders/transactionDetails'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { mockErc20TransferDto } from '../mocks/activePolicies'
 import {
@@ -122,6 +130,41 @@ const queuedCancelOf = (
     proposer: null,
   },
 })
+
+const QUEUE_URL = `${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`
+
+const serveEmptyQueue = () => server.use(http.get(QUEUE_URL, () => HttpResponse.json({ results: [] })))
+
+const serveQueuedGuardCall = (
+  { guardAddress }: AllowlistWorkspace,
+  data: string,
+  safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+) => {
+  const transaction = multisigTransactionBuilder()
+    .with({
+      txInfo: {
+        type: 'Custom',
+        to: { value: guardAddress },
+        dataSize: '68',
+        value: '0',
+        isCancellation: false,
+        methodName: null,
+      },
+    })
+    .build()
+  const details = transactionDetailsBuilder()
+    .with({
+      txData: transactionDataBuilder()
+        .with({ to: { value: guardAddress }, hexData: data, operation: 0 })
+        .build(),
+      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ safeTxHash }).build(),
+    })
+    .build()
+  server.use(
+    http.get(QUEUE_URL, () => HttpResponse.json({ results: [queuedTransactionItem(transaction)] })),
+    http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)),
+  )
+}
 
 const removalOf = (workspace: AllowlistWorkspace) => [
   {
@@ -604,5 +647,95 @@ describe('Policies page with the cancel of an allowlist edit in the queue', () =
     const nonce = await screen.findByTestId('nonce-fld', {}, { timeout: 5_000 })
     expect(nonce).toHaveTextContent(String(cancelNonce))
     expect(within(nonce).queryByRole('combobox')).not.toBeInTheDocument()
+  })
+})
+
+describe('Policies page with an allowlist in force and a guard transaction in the queue of its Safe', () => {
+  let workspace: AllowlistWorkspace
+
+  beforeEach(() => {
+    workspace = buildAllowlistWorkspace()
+    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    serveAllowlistRpc(workspace)
+  })
+
+  const expiredEditOf = (configurations = [erc20TransferConfiguration(fakerChecksummedAddress(), [])]) =>
+    delayedGuardRequest(workspace, {
+      status: 'expired',
+      root: getConfigurationRoot(configurations),
+      configurations: configurations.map((configuration) => pendingConfiguration(configuration)),
+      readyAt: nowSeconds() - 8 * DAY,
+      expiresAt: nowSeconds() - DAY,
+    })
+
+  const servePending = (pending: NonNullable<Parameters<typeof serveAllowlistWorkspace>[1]>['pending']) =>
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+      pending,
+    })
+
+  const expectChangesHeld = async (drawer: HTMLElement) => {
+    expect(
+      await within(drawer).findByText('Execute, reject or delete the queued transaction of this allowlist first.'),
+    ).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(within(drawer).getByRole('button', { name: 'Remove' })).toBeDisabled()
+  }
+
+  it('should, when an edit expired with its cancel still queued, start no second edit and lead to the cancel', async () => {
+    const expired = expiredEditOf()
+    const cancel = queuedCancelOf(workspace, expired, workspace.safe.nonce)
+    servePending([expired, cancel])
+    serveQueuedGuardCall(
+      workspace,
+      createInvalidateRootTx(workspace.guardAddress, expired.root).data,
+      cancel.transaction.safeTxHash,
+    )
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+    await expectChangesHeld(drawer)
+    await view.user.click(within(drawer).getByRole('button', { name: 'View transaction' }))
+
+    expect(await screen.findByRole('button', { name: 'Reject transaction' })).toBeInTheDocument()
+  })
+
+  it('should, when an edit expired with its apply still queued, hold Edit and Remove and lead to the expired edit', async () => {
+    const configurations = [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])]
+    servePending([expiredEditOf(configurations)])
+    serveQueuedGuardCall(workspace, createApplyConfigurationTx(workspace.guardAddress, configurations).data)
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+    await expectChangesHeld(drawer)
+    await view.user.click(within(drawer).getByRole('button', { name: 'View transaction' }))
+
+    expect(await screen.findByRole('button', { name: 'Reject transaction' })).toBeInTheDocument()
+  })
+
+  it('should, when no row shows the queued guard transaction, hold Edit and Remove and link to the queue of the Safe', async () => {
+    servePending([])
+    const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    serveQueuedGuardCall(workspace, createRequestConfigurationTx(workspace.guardAddress, root).data)
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+    await expectChangesHeld(drawer)
+
+    expect(within(drawer).getByRole('link', { name: 'View transaction' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/transactions\/queue\?safe=sep(%3A|:)0x/),
+    )
+  })
+
+  it('should, when an edit expired with nothing left in the queue, offer Edit and Remove', async () => {
+    servePending([expiredEditOf()])
+    serveEmptyQueue()
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+
+    await waitFor(() => expect(within(drawer).getByRole('button', { name: 'Edit' })).toBeEnabled())
+    expect(within(drawer).getByRole('button', { name: 'Remove' })).toBeEnabled()
   })
 })

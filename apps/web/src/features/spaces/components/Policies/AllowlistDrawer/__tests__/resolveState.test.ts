@@ -205,17 +205,40 @@ describe('resolveAllowlistDrawerState', () => {
         Date.now(),
         '1 minute',
         undefined,
-        true,
+        { reason: 'requested' },
       )
 
       expect(state).toEqual({
         kind: 'active',
         action: 'manage',
         disabled: true,
+        isBlocked: true,
         helper: "A change to this allowlist is in progress. Wait until it's done to make another.",
       })
     },
   )
+
+  it.each([
+    ['hold the edit from a signer', MOCK_VIEWERS.signer, { disabled: true, isBlocked: true, action: 'manage' }],
+    [
+      'still ask for a wallet when none is connected',
+      MOCK_VIEWERS.disconnected,
+      { disabled: false, action: 'connect' },
+    ],
+  ])('should, while the queue of the Safe is not read yet, %s', (_, viewer, expected) => {
+    const state = resolveAllowlistDrawerState(
+      mockActiveAllowlist(),
+      viewer,
+      'Treasury',
+      undefined,
+      Date.now(),
+      '1 minute',
+      undefined,
+      { reason: 'loading' },
+    )
+
+    expect(state).toMatchObject(expected)
+  })
 
   it('should let anyone execute a fully signed transaction', () => {
     expect(

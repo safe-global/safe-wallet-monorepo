@@ -33,6 +33,7 @@ export class RecipientAllowlistPage {
   readonly reviewTransactionButton: Locator
   /** The panel's action while a requested change waits out the guard's delay, offered disabled */
   readonly disabledPanelAction: Locator
+  readonly editButton: Locator
   /** In the panel of the rules in force: opens the review of the removal request */
   readonly removeButton: Locator
   /** The panel's action once a removal is applied: opens the review of the transaction that takes the guard off */
@@ -54,6 +55,7 @@ export class RecipientAllowlistPage {
     this.panelStatus = this.panel.getByTestId('allowlist-status-tags')
     this.reviewTransactionButton = this.panel.getByRole('button', { name: 'Review transaction' })
     this.disabledPanelAction = this.panel.getByRole('button', { disabled: true })
+    this.editButton = this.panel.getByRole('button', { name: 'Edit', exact: true })
     this.removeButton = this.panel.getByRole('button', { name: 'Remove', exact: true })
     this.removeGuardButton = this.panel.getByRole('button', { name: 'Remove guard', exact: true })
     this.discardButton = this.panel.getByRole('button', { name: 'Discard', exact: true })

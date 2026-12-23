@@ -26,10 +26,6 @@ export const EDIT_CONNECT_HELPER = 'Connect a signer or proposer wallet to edit.
 
 export const NOT_A_SIGNER_EDIT_HELPER = 'Only signers and proposers of this Safe account can edit this allowlist.'
 
-/** On the rules in force, while a change to them is under way and has not expired. */
-export const CHANGE_IN_PROGRESS_HELPER =
-  "A change to this allowlist is in progress. Wait until it's done to make another."
-
 // Every change to the allowlist waits out the guard's delay after execution.
 const EXECUTED_LINE: Record<PendingPolicyOperation, (changeDelay: string) => string> = {
   create: (changeDelay) => `After ${changeDelay}, a second transaction needs to be executed to activate the allowlist.`,
@@ -347,6 +343,15 @@ export const QUEUE_CHECK_NOTE: Record<'loading' | 'failed', string> = {
   loading: "Checking the Safe's queue…",
   failed: "Couldn't check the Safe's queue. Reload to try again.",
 }
+
+/** On the rules in force: why they can't be edited or removed now. */
+export const CHANGE_BLOCK_TEXT: Record<'queued' | 'requested' | 'loading' | 'failed', string> = {
+  queued: 'Execute, reject or delete the queued transaction of this allowlist first.',
+  requested: "A change to this allowlist is in progress. Wait until it's done to make another.",
+  ...QUEUE_CHECK_NOTE,
+}
+
+export const VIEW_TRANSACTION_LABEL = 'View transaction'
 
 /** Above the islands of the panel, one per token with its recipients. */
 export const TOKENS_AND_RECIPIENTS_TITLE = 'Tokens and recipients'

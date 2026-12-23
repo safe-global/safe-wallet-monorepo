@@ -13,7 +13,7 @@ import { flattenSafeAccounts, groupSafeAccounts } from '../../SafeAccountSelecto
 import { hasChangeInProgress, type AllowlistRow } from '../../utils/allowlistStatus'
 
 /** The state in which the allowlist's panel offers Edit, as long as no change is under way beside it. */
-const isEditable = (policy: AllowlistRow): policy is ActiveAllowlistPolicy =>
+export const isEditable = (policy: AllowlistRow): policy is ActiveAllowlistPolicy =>
   policy.status === 'active' &&
   policy.enabled &&
   policy.enforcement.via === 'guard' &&
