@@ -5,6 +5,7 @@ import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import userEvent from '@testing-library/user-event'
 import { multisigTransactionBuilder } from '@/tests/builders/queuedTransaction'
 import { render, screen, waitFor } from '@/tests/test-utils'
+import { orderAppData } from '../QueueTxDrawer/utils/test-helpers'
 import QueueTxDetails from '.'
 
 const address = () => checksumAddress(faker.finance.ethereumAddress())
@@ -128,6 +129,7 @@ describe('QueueTxDetails.Summary tooltip', () => {
       type: 'SwapOrder',
       kind: 'sell',
       orderClass: 'limit',
+      fullAppData: orderAppData('limit'),
       sellAmount: '1000000',
       buyAmount: '1',
       sellToken: token('USDC', 6),

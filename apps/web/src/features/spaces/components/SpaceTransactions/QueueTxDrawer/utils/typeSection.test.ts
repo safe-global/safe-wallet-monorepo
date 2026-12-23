@@ -5,7 +5,7 @@ import { formatDateTime } from '@safe-global/utils/utils/date'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
-import { getMultiSendCalls, getOrderPrice, formatOrderSurplus, getOrderStatus, getTypeSection } from './typeSection'
+import { getMultiSendCalls, getOrderPriceRow, formatOrderSurplus, getOrderStatus, getTypeSection } from './typeSection'
 import {
   addressInfo,
   approveHashTxInfo,
@@ -17,6 +17,7 @@ import {
   swapOrderTxInfo,
   transferTxInfo,
   twapOrderTxInfo,
+  orderAppData,
 } from './test-helpers'
 
 const plain = (text: string) => ({ kind: 'text', text, tone: undefined })
@@ -62,17 +63,20 @@ describe('getMultiSendCalls', () => {
   })
 })
 
-describe('getOrderPrice', () => {
-  it('gives the price of one sell token in buy tokens', () => {
-    expect(getOrderPrice(swapOrderTxInfo())).toBe('1 WETH = 3,000 USDC')
+describe('getOrderPriceRow', () => {
+  it('gives the limit price of one buy token in sell tokens, the way the Safe level reads it', () => {
+    expect(getOrderPriceRow(swapOrderTxInfo())).toEqual({
+      label: 'Limit price',
+      value: { kind: 'text', text: '1 USDC = 0.00033 WETH', tone: undefined },
+    })
   })
 
   it('is undefined when the sell amount is zero', () => {
-    expect(getOrderPrice(swapOrderTxInfo({ sellAmount: '0' }))).toBeUndefined()
+    expect(getOrderPriceRow(swapOrderTxInfo({ sellAmount: '0' }))).toBeUndefined()
   })
 
   it('is undefined when the buy amount is zero', () => {
-    expect(getOrderPrice(swapOrderTxInfo({ buyAmount: '0' }))).toBeUndefined()
+    expect(getOrderPriceRow(swapOrderTxInfo({ buyAmount: '0' }))).toBeUndefined()
   })
 })
 
@@ -91,7 +95,7 @@ describe('getOrderStatus', () => {
   it('says partly filled for an open buy order that bought some of its amount', () => {
     const order = swapOrderTxInfo({ kind: 'buy', status: 'open', executedBuyAmount: '1000000000' })
 
-    expect(getOrderStatus(order, false)).toEqual({ label: 'Partly filled' })
+    expect(getOrderStatus(order, false)).toEqual({ label: 'Partially filled' })
   })
 
   it('says expired in the warning tone when the gateway reports the order expired', () => {
@@ -177,53 +181,112 @@ describe('getTypeSection', () => {
 
   describe('swap orders', () => {
     const filled = { executedSellAmount: '0', executedBuyAmount: '0', executedFee: '0' }
+    const labels = (result: ReturnType<typeof section>) =>
+      result.kind === TypeSectionKind.SWAP_ORDER ? result.rows.map(({ label }) => label) : []
 
-    it('lists the details of an open market sell order', () => {
-      const order = swapOrderTxInfo({ kind: 'sell', orderClass: 'market', status: 'open', ...filled })
+    it('lists the details of a market sell order waiting for execution, as the Safe level does', () => {
+      const order = swapOrderTxInfo({
+        kind: 'sell',
+        fullAppData: orderAppData('market'),
+        status: 'presignaturePending',
+        validUntil: Math.floor(Date.now() / 1000) + 3 * 24 * 60 * 60,
+        ...filled,
+      })
 
       expect(section(queuedTx(order))).toEqual({
         kind: TypeSectionKind.SWAP_ORDER,
-        status: { label: 'Open' },
+        status: { label: 'Execution needed' },
         rows: [
           { label: 'Order', value: plain('Market sell order') },
-          { label: 'Price', value: plain('1 WETH = 3,000 USDC') },
-          { label: 'Expiry', value: plain(formatDateTime(order.validUntil * 1000)) },
-          { label: 'Status', value: plain('Open') },
+          { label: 'Limit price', value: plain('1 USDC = 0.00033 WETH') },
+          {
+            label: 'Expiry',
+            value: plain(`in 3 days (${formatDateTime(order.validUntil * 1000)})`),
+          },
+          { label: 'Status', value: plain('Execution needed') },
           { label: 'Via', value: plain('CoW Protocol') },
-          { label: 'Filled', value: plain('0 WETH → 0 USDC') },
-          { label: 'Total fees', value: plain('0 USDC') },
-          { label: 'Order ID', value: { kind: 'mono', text: order.uid } },
+          {
+            label: 'Order ID',
+            value: { kind: 'mono', text: order.uid.replace('0x', '').slice(0, 8), href: order.explorerUrl },
+          },
         ],
       })
     })
 
-    it('names a limit buy order and its limit price', () => {
-      const result = section(queuedTx(swapOrderTxInfo({ kind: 'buy', orderClass: 'limit' })))
+    it('calls a swap a market order even when the API class says limit', () => {
+      const result = section(queuedTx(swapOrderTxInfo({ orderClass: 'limit', fullAppData: orderAppData('market') })))
 
+      expect(labels(result)).not.toContain('Filled')
       expect(result).toMatchObject({
-        rows: expect.arrayContaining([
-          { label: 'Order', value: plain('Limit buy order') },
-          { label: 'Limit price', value: plain('1 WETH = 3,000 USDC') },
-        ]),
+        rows: expect.arrayContaining([{ label: 'Order', value: plain('Market sell order') }]),
       })
     })
 
-    it('says an order of an unknown class and side is an order of an unknown side', () => {
-      const result = section(queuedTx(swapOrderTxInfo({ orderClass: 'unknown', kind: 'unknown' })))
+    it('shows how much of a limit order has filled, and no fees', () => {
+      const order = swapOrderTxInfo({
+        kind: 'sell',
+        fullAppData: orderAppData('limit'),
+        status: 'open',
+        executedSellAmount: '250000000000000000',
+        executedBuyAmount: '750000000',
+        executedFee: '1000',
+      })
+
+      expect(section(queuedTx(order))).toMatchObject({
+        status: { label: 'Partially filled' },
+        rows: expect.arrayContaining([{ label: 'Filled', value: plain('25% · 0.25 WETH sold') }]),
+      })
+      expect(labels(section(queuedTx(order)))).not.toContain('Total fees')
+    })
+
+    it('counts what a limit buy order has bought', () => {
+      const order = swapOrderTxInfo({
+        kind: 'buy',
+        fullAppData: orderAppData('limit'),
+        executedSellAmount: '0',
+        executedBuyAmount: '0',
+      })
+
+      expect(section(queuedTx(order))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Filled', value: plain('0% · 0 USDC bought') }]),
+      })
+    })
+
+    it('shows the execution price of a filled order', () => {
+      const order = swapOrderTxInfo({
+        status: 'fulfilled',
+        executedSellAmount: '1000000000000000000',
+        executedBuyAmount: '3100000000',
+      })
+
+      expect(section(queuedTx(order))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Execution price', value: plain('1 USDC = 0.00032 WETH') }]),
+      })
+    })
+
+    it('says an order of an unknown side is an order of its class', () => {
+      const result = section(queuedTx(swapOrderTxInfo({ fullAppData: orderAppData('market'), kind: 'unknown' })))
 
       expect(result).toMatchObject({
-        rows: expect.arrayContaining([{ label: 'Order', value: plain('Order') }]),
+        rows: expect.arrayContaining([{ label: 'Order', value: plain('Market order') }]),
       })
     })
 
     it('leaves out the price when an amount is zero', () => {
-      const result = section(queuedTx(swapOrderTxInfo({ buyAmount: '0' })))
+      expect(labels(section(queuedTx(swapOrderTxInfo({ buyAmount: '0' }))))).not.toContain('Limit price')
+    })
 
-      expect(result.kind === TypeSectionKind.SWAP_ORDER && result.rows.map(({ label }) => label)).not.toContain('Price')
+    it('shows only the date of an expiry that has passed', () => {
+      const order = swapOrderTxInfo({ validUntil: Math.floor(Date.now() / 1000) - 60 })
+
+      expect(section(queuedTx(order))).toMatchObject({
+        rows: expect.arrayContaining([{ label: 'Expiry', value: plain(formatDateTime(order.validUntil * 1000)) }]),
+      })
     })
 
     it.each([
-      ['presignaturePending', 'Open'],
+      ['presignaturePending', 'Execution needed'],
+      ['open', 'Open'],
       ['fulfilled', 'Filled'],
       ['cancelled', 'Cancelled'],
       ['unknown', 'Unknown'],
@@ -237,31 +300,11 @@ describe('getTypeSection', () => {
       })
     })
 
-    it('says an open order that sold some is partly filled, as its Filled row shows', () => {
-      const order = swapOrderTxInfo({
-        status: 'open',
-        executedSellAmount: '500000000000000000',
-        executedBuyAmount: '1500000000',
-      })
-
-      expect(section(queuedTx(order))).toMatchObject({
-        status: { label: 'Partly filled' },
-        rows: expect.arrayContaining([
-          { label: 'Status', value: plain('Partly filled') },
-          { label: 'Filled', value: plain('0.5 WETH → 1,500 USDC') },
-          { label: 'Surplus', value: plain('0 USDC') },
-        ]),
-      })
-    })
-
-    it('says the fill and fees are unavailable when the order leaves them out', () => {
+    it('says the fill is unavailable when the order leaves it out', () => {
       const order = twapOrderTxInfo({ executedSellAmount: null, executedBuyAmount: null, executedFee: null })
 
       expect(section(queuedTx(order))).toMatchObject({
-        rows: expect.arrayContaining([
-          { label: 'Filled', value: UNAVAILABLE },
-          { label: 'Total fees', value: UNAVAILABLE },
-        ]),
+        rows: expect.arrayContaining([{ label: 'Filled', value: UNAVAILABLE }]),
       })
     })
 
@@ -275,23 +318,24 @@ describe('getTypeSection', () => {
       })
     })
 
-    it('lists the parts of a TWAP order and no order id', () => {
-      const result = section(queuedTx(twapOrderTxInfo({ kind: 'sell', numberOfParts: '4' })))
+    it('lists the parts of a TWAP order and how long each runs, with no order id', () => {
+      const result = section(queuedTx(twapOrderTxInfo({ kind: 'sell', numberOfParts: '4', timeBetweenParts: 1800 })))
 
-      expect(result.kind === TypeSectionKind.SWAP_ORDER && result.rows.map(({ label }) => label)).toEqual([
+      expect(labels(result)).toEqual([
         'Order',
         'Limit price',
         'Expiry',
         'Status',
         'Parts',
+        'Part duration',
         'Via',
         'Filled',
-        'Total fees',
       ])
       expect(result).toMatchObject({
         rows: expect.arrayContaining([
           { label: 'Order', value: plain('TWAP sell order') },
           { label: 'Parts', value: plain('4') },
+          { label: 'Part duration', value: plain('30 minutes') },
         ]),
       })
     })

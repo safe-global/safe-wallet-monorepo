@@ -140,11 +140,32 @@ describe('getFlowRows', () => {
     expect(flow(twapOrderTxInfo()).map(({ label }) => label)).toEqual(['Sell', 'Buy'])
   })
 
-  it('lists the sell amount and the minimum buy amount of a LI.FI swap', () => {
+  it('lists the sell amount, the minimum buy amount and the recipient of a LI.FI swap', () => {
     expect(flow(lifiSwapTxInfo())).toEqual([
       { label: 'Sell', value: expect.objectContaining({ amount: '2 DAI', detail: undefined }) },
       { label: 'Buy', value: expect.objectContaining({ amount: '1.99 USDC', detail: 'minimum' }) },
+      { id: 'to', label: 'Recipient', value: expect.objectContaining({ tag: undefined }) },
     ])
+  })
+
+  it('tags this Safe as the recipient of a LI.FI swap that pays it', () => {
+    const txInfo = { ...lifiSwapTxInfo(), recipient: { value: SAFE_ADDRESS } }
+
+    expect(flow(txInfo).at(-1)?.value).toMatchObject({ tag: 'This Safe' })
+  })
+
+  it('names the recipient of an order, which is this Safe when the receiver is unset', () => {
+    const owner = randomAddress()
+    const receiver = randomAddress()
+
+    expect(flow(swapOrderTxInfo({ owner, receiver: null })).at(-1)?.value).toMatchObject({
+      party: { address: owner },
+      tag: 'This Safe',
+    })
+    expect(flow(swapOrderTxInfo({ owner, receiver })).at(-1)?.value).toMatchObject({
+      party: { address: receiver },
+      tag: undefined,
+    })
   })
 
   it('names the source and destination networks of a bridge', () => {
@@ -486,7 +507,7 @@ describe('hasOwnSection', () => {
     ['TWAP order', twapOrderTxInfo()],
     ['contract call', customTxInfo({ methodName: 'approve' })],
   ])('is true for a %s', (_, txInfo) => {
-    expect(hasOwnSection(queuedTx(txInfo))).toBe(true)
+    expect(hasOwnSection(queuedTx(txInfo), '1')).toBe(true)
   })
 
   it.each([
@@ -498,6 +519,6 @@ describe('hasOwnSection', () => {
     ['LI.FI swap', lifiSwapTxInfo()],
     ['settings change', settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null })],
   ])('is false for a %s', (_, txInfo) => {
-    expect(hasOwnSection(queuedTx(txInfo))).toBe(false)
+    expect(hasOwnSection(queuedTx(txInfo), '1')).toBe(false)
   })
 })
