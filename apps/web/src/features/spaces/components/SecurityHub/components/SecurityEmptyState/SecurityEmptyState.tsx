@@ -29,7 +29,7 @@ const EmptyCardItem = ({ iconNode, title, description, label, onClick }: EmptyCa
           <img alt="" className="w-[54px] rounded-md" src={iconNode} />
         </div>
       ) : (
-        <div className="flex size-14 items-center justify-center rounded-md bg-green-100">{iconNode}</div>
+        <div className="flex size-14 items-center justify-center rounded-md bg-accent-success/20">{iconNode}</div>
       )}
 
       {label && (
@@ -99,7 +99,7 @@ const SecurityEmptyState = (): ReactElement => {
       <div data-testid="security-empty-state" className="rounded-lg bg-card">
         <WidgetEmptyState
           className="max-w-[360px] mx-auto py-16"
-          icon={<ShieldCheck className="size-6 text-green-500" />}
+          icon={<ShieldCheck className="size-6 text-accent-success" />}
           text="No accounts to check yet"
           subtitle="Add a Safe account to this Workspace to start running security checks and see its health here."
           action={

@@ -50,7 +50,10 @@ const WidgetEmptyState = ({
     <div className={cn('flex flex-1 flex-col items-center gap-4 py-10 justify-center h-fit', className)}>
       <motion.div
         ref={iconRef}
-        className={cn('flex size-14 items-center justify-center rounded-full bg-green-100', iconContainerClassName)}
+        className={cn(
+          'flex size-14 items-center justify-center rounded-full bg-accent-success/20',
+          iconContainerClassName,
+        )}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.4, ease: 'easeOut' }}

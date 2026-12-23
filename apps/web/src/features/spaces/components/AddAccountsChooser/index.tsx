@@ -68,7 +68,7 @@ const AddAccountsChooser = ({
       >
         <Plus
           className={cn('size-4', {
-            'text-green-500': buttonVariant === 'default',
+            'text-badge-dot-success': buttonVariant === 'default',
           })}
         />
         {buttonLabel}

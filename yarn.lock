@@ -14917,6 +14917,7 @@ __metadata:
     "@safe-global/types-kit": "npm:^4.0.1"
     "@safe-global/utils": "workspace:^"
     "@safe-global/views": "workspace:^"
+    "@shadcn/lint": "npm:^0.2.5"
     "@storybook/addon-designs": "npm:^11.1.4"
     "@storybook/addon-docs": "npm:^10.6.6"
     "@storybook/addon-links": "npm:^10.5.0"

@@ -16,7 +16,7 @@ const CopyTransactionLink = ({ transactionLink, children }: CopyTransactionLinkP
   return (
     <DrawerFooter>
       <Button className="w-full" onClick={() => copy(transactionLink)}>
-        {copied && <Check data-icon="inline-start" className="text-green-600" />}
+        {copied && <Check data-icon="inline-start" className="text-accent-success" />}
         {copied ? 'Copied!' : 'Copy transaction link'}
       </Button>
 
