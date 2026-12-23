@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { TxFlow, type SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback, type SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
@@ -22,7 +22,10 @@ const trackGuardRemovalSigned: SubmitCallbackWithData<RemoveGuardFlowProps> = ({
 }
 
 /** Opened from the allowlist panel once a removal is applied. The Safe is fixed, so the flow starts at review. */
-const RemoveGuardFlow = (props: RemoveGuardFlowProps): ReactElement => (
+const RemoveGuardFlow = ({
+  onSubmit,
+  ...props
+}: RemoveGuardFlowProps & { onSubmit?: SubmitCallback }): ReactElement => (
   <SafeScopeProvider initial={{ chainId: props.chainId, safeAddress: props.safeAddress }}>
     <TxFlow<RemoveGuardFlowProps>
       icon={RecipientAllowlistIcon}
@@ -30,7 +33,10 @@ const RemoveGuardFlow = (props: RemoveGuardFlowProps): ReactElement => (
       ReviewTransactionComponent={ReviewRemoveGuard}
       eventCategory={TxFlowType.REMOVE_SPACE_POLICY_GUARD}
       initialData={props}
-      onSubmit={trackGuardRemovalSigned}
+      onSubmit={(args) => {
+        trackGuardRemovalSigned(args)
+        onSubmit?.(args)
+      }}
     />
   </SafeScopeProvider>
 )

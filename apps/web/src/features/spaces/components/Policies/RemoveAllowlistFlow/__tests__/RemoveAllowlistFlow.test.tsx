@@ -88,4 +88,26 @@ describe('RemoveAllowlistFlow', () => {
       [MixpanelEventParams.IS_EXECUTED]: isExecuted,
     })
   })
+
+  it('should, once its transaction is signed, tell the caller which transaction was submitted', () => {
+    const data = flowData()
+    const txId = `multisig_${data.safeAddress}_${hash()}`
+    const onSubmit = jest.fn()
+    render(<RemoveAllowlistFlow {...data} onSubmit={onSubmit} />)
+
+    mockTxFlow.mock.calls[0][0].onSubmit?.({
+      txId,
+      isExecuted: false,
+      data: { ...data, configurationRequests: [{ configurations: [], root: hash() }] },
+    })
+
+    expect(onSubmit).toHaveBeenCalledWith({ txId, isExecuted: false })
+  })
+
+  it('should keep the submit callback out of the data its review reads', () => {
+    const data = flowData()
+    render(<RemoveAllowlistFlow {...data} onSubmit={jest.fn()} />)
+
+    expect(mockTxFlow.mock.calls[0][0].initialData).toEqual(data)
+  })
 })

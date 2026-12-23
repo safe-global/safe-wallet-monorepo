@@ -316,6 +316,25 @@ describe('mapDelayedGuardRequest', () => {
     })
   })
 
+  it.each(['application-in-signing', 'application-ready'] as const)(
+    'should carry the proposer of a queued apply with status %s onto its row',
+    (status) => {
+      const proposer = faker.finance.ethereumAddress()
+      const transaction = {
+        safeTxHash: faker.string.hexadecimal({ length: 64 }),
+        nonce: faker.number.int({ min: 1, max: 500 }),
+        confirmations: 1,
+        confirmationsRequired: 2,
+        proposedAt: 1_800_100_000,
+        proposer,
+      }
+
+      const row = mapDelayedGuardRequest(makeRequest({ status, transaction }), { operation: 'update', nativeToken })
+
+      expect(row).toMatchObject({ step: 'apply', proposer })
+    },
+  )
+
   it('maps a queued request to a pending change, so the next owner can sign it from the panel', () => {
     const transaction = {
       safeTxHash: faker.string.hexadecimal({ length: 64 }),

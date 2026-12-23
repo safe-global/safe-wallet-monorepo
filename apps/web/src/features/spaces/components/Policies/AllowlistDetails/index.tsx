@@ -1,18 +1,22 @@
 import { useContext, useMemo, type ReactElement } from 'react'
-import {
-  isAllowlistPolicy,
-  isSamePolicySafe,
-  type Policy,
-} from '@safe-global/views/features/spaces/components/Policies/types'
+import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import { TxModalContext } from '@/components/tx-flow'
+import type { SubmitCallback } from '@/components/tx-flow/TxFlow'
+import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy } from '../AllowlistDrawer/resolveState'
 import AllowlistDrawer from '../AllowlistDrawer/AllowlistDrawer'
 import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
+import { usePoliciesClock } from '../hooks/usePoliciesClock'
+import { useOpenRejectTransaction } from '../hooks/useOpenRejectTransaction'
+import { findCancelRow } from '../utils/allowlistCancel'
+import { hasChangeInProgress, isExpiredChange } from '../utils/allowlistStatus'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
+import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
+import { useQueuedApplyOfExpiredChange } from './hooks/useQueuedApplyOfExpiredChange'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
@@ -22,8 +26,14 @@ export type AllowlistDetailsProps = {
   justActivated?: boolean
   /** Set once the guard's delay is over: opens the apply flow. */
   onApply?: () => void
-  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started. */
+  /** What CGW stored for the requested change, so the review of its cancel can list the rules of its root. */
+  requestedConfigurations?: PolicyConfiguration[]
+  /** The Workspace's plan does not include policies, so no transaction of the allowlist can be started except a Reject. */
   isLocked?: boolean
+  /** Opens the panel of another row, such as the cancel queued for this row's change. */
+  onOpenPolicy?: (policy: Policy) => void
+  /** A transaction started from the panel was signed, proposed or executed. */
+  onTxSubmit?: SubmitCallback
 }
 
 /** Active allowlists only: pending ones are not wired to CGW yet. */
@@ -33,17 +43,24 @@ const AllowlistDetails = ({
   onClose,
   justActivated,
   onApply,
+  requestedConfigurations,
   isLocked,
+  onOpenPolicy,
+  onTxSubmit,
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
-  const isChangeInProgress = useMemo(
-    () =>
-      policies.some(
-        (other) => isAllowlistPolicy(other) && other.id !== policy.id && isSamePolicySafe(other.safe, policy.safe),
-      ),
-    [policies, policy.id, policy.safe],
-  )
+  const now = usePoliciesClock()
+  const isChangeInProgress = useMemo(() => hasChangeInProgress(policies, policy, now), [policies, policy, now])
+  const cancel = useMemo(() => findCancelRow(policies, policy), [policies, policy])
+  const isExpiredEditOrRemoval = isExpiredChange(policy, now) && policy.scheduledChange?.operation !== 'create'
+  const queuedApply = useQueuedApplyOfExpiredChange(policy, isExpiredEditOrRemoval)
+  const isQueueUnknown = typeof queuedApply === 'string'
+  const onReject = useOpenRejectTransaction(policy.safe, isQueueUnknown ? undefined : queuedApply)
   const onDiscard = useDiscardAllowlistRequest(policy)
+  const related = useMemo(
+    () => ({ cancel, hasQueuedApply: isQueueUnknown ? queuedApply : !!queuedApply }),
+    [cancel, queuedApply, isQueueUnknown],
+  )
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const { chainId, address: safeAddress } = policy.safe
   const { enforcement } = policy
@@ -57,9 +74,12 @@ const AllowlistDetails = ({
               safeAddress={safeAddress}
               guardAddress={enforcement.guardAddress}
               rules={toAllowlistRules(policy.data.entries)}
+              onSubmit={onTxSubmit}
             />,
           )
       : undefined
+
+  const onCancel = useOpenCancelAllowlist(policy, requestedConfigurations, onTxSubmit)
 
   return (
     <AllowlistDrawer
@@ -71,12 +91,16 @@ const AllowlistDetails = ({
       isChangeInProgress={isChangeInProgress}
       isLocked={isLocked}
       onApply={onApply}
-      onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} />)}
-      onRemove={onRemove}
+      onCancel={onCancel}
+      related={related}
+      onOpenPolicy={onOpenPolicy}
+      onReject={onReject}
       onDiscard={onDiscard}
+      onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} onSubmit={onTxSubmit} />)}
+      onRemove={onRemove}
       onRemoveGuard={
         enforcement.via === 'guard'
-          ? () => setTxFlow(<RemoveGuardFlow chainId={chainId} safeAddress={safeAddress} />)
+          ? () => setTxFlow(<RemoveGuardFlow chainId={chainId} safeAddress={safeAddress} onSubmit={onTxSubmit} />)
           : undefined
       }
     />

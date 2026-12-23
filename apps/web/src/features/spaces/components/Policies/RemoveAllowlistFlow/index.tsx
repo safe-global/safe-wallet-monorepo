@@ -1,6 +1,6 @@
 import { useCallback, type ReactElement } from 'react'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { TxFlow, type SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback, type SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
@@ -14,8 +14,14 @@ import type { RemoveAllowlistFlowData } from './types'
 export type { RemoveAllowlistFlowData } from './types'
 
 /** The removal's tx flow, inside the scope that its CGW save reads the Safe from. */
-const RemoveAllowlistTxFlow = ({ data }: { data: RemoveAllowlistFlowData }): ReactElement => {
-  const saveRequests = useSaveRequestsAfterSigning<RemoveAllowlistFlowData>()
+const RemoveAllowlistTxFlow = ({
+  data,
+  onSubmit,
+}: {
+  data: RemoveAllowlistFlowData
+  onSubmit?: SubmitCallback
+}): ReactElement => {
+  const saveRequests = useSaveRequestsAfterSigning<RemoveAllowlistFlowData>(onSubmit)
   const handleSubmit = useCallback<SubmitCallbackWithData<RemoveAllowlistFlowData>>(
     (args) => {
       trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_REMOVAL_SIGNED, {
@@ -41,9 +47,12 @@ const RemoveAllowlistTxFlow = ({ data }: { data: RemoveAllowlistFlowData }): Rea
 }
 
 /** Opened from the allowlist panel's Remove. The Safe is fixed, so the flow starts at review. */
-const RemoveAllowlistFlow = (data: RemoveAllowlistFlowData): ReactElement => (
+const RemoveAllowlistFlow = ({
+  onSubmit,
+  ...data
+}: RemoveAllowlistFlowData & { onSubmit?: SubmitCallback }): ReactElement => (
   <SafeScopeProvider initial={{ chainId: data.chainId, safeAddress: data.safeAddress }}>
-    <RemoveAllowlistTxFlow data={data} />
+    <RemoveAllowlistTxFlow data={data} onSubmit={onSubmit} />
   </SafeScopeProvider>
 )
 

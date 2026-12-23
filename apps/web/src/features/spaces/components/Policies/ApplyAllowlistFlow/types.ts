@@ -9,4 +9,6 @@ export type ApplyAllowlistFlowData = {
   operation: AllowlistScheduledChange['operation']
   /** The pre-image of the requested root, as stored in CGW. */
   configurations: PolicyConfiguration[]
+  /** The nonce of the queued cancel, which the apply takes so that only one of the two can execute. */
+  nonce?: number
 }

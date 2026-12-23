@@ -4,6 +4,7 @@ import { MOCK_ADDRESSES, MOCK_SAFE_NAME, MOCK_SAFES, MOCK_VIEWERS } from '../../
 import {
   mockActivatingAllowlist,
   mockAllowlistAwaitingGuardRemoval,
+  mockAllowlistCancel,
   mockAllowlistChangePending,
   mockAllowlistRemovalScheduled,
   mockCgwAllowlist,
@@ -19,6 +20,7 @@ import {
   mockPendingAllowlistRemoval,
   mockPendingAllowlistUpdate,
   mockProcessingAllowlist,
+  withChangeRoot,
 } from '../../../public/utils/allowlistPolicies'
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import AllowlistDrawer from './AllowlistDrawer'
@@ -30,6 +32,14 @@ const PENDING_ARGS = {
 }
 
 const SIGNATURES = { threshold: 2, owners: 3 }
+
+const CANCEL_ARGS = { transactionLink: PENDING_ARGS.transactionLink, onReviewTransaction: fn() }
+
+const SCHEDULED_EDIT = withChangeRoot(mockAllowlistChangePending())
+const READY_EDIT = withChangeRoot(mockReadyToApplyAllowlist('update'))
+const EXPIRED_EDIT = withChangeRoot(mockExpiredRequestAllowlist('update'))
+const QUEUED_EDIT_APPLY = withChangeRoot(mockPendingAllowlist({ operation: 'update', step: 'apply' }))
+const FULLY_SIGNED_EDIT_APPLY = { ...QUEUED_EDIT_APPLY, confirmationsSubmitted: 2 }
 
 // The drawer derives the explorer link from chain config, so the stories need the chains endpoint.
 const setup = createMockStory({ layout: 'none' })
@@ -51,6 +61,9 @@ const meta = {
     onRemoveGuard: fn(),
     onApply: fn(),
     onDiscard: fn(),
+    onReject: fn(),
+    onOpenPolicy: fn(),
+    onCancel: fn(),
     onConnectWallet: fn(),
     policy: mockCgwAllowlist(),
     viewer: MOCK_VIEWERS.signer,
@@ -179,6 +192,43 @@ export const ChangePending: Story = { args: { policy: mockAllowlistChangePending
 /** An executed removal waits out the delay; the allowlist stays active until it is applied. */
 export const RemovalPending: Story = { args: { policy: mockAllowlistRemovalScheduled() } }
 
+/** With no wallet, the cancel's place offers to connect one. */
+export const ChangePendingNoWallet: Story = {
+  args: { policy: mockAllowlistChangePending(), viewer: MOCK_VIEWERS.disconnected },
+}
+
+export const ChangePendingProposer: Story = {
+  args: { policy: mockAllowlistChangePending(), viewer: MOCK_VIEWERS.proposer },
+}
+
+/** A wallet that is neither a signer nor a proposer can't start the cancel, and the panel says why. */
+export const ChangePendingNotASigner: Story = {
+  args: { policy: mockAllowlistChangePending(), viewer: MOCK_VIEWERS.nonSigner },
+}
+
+/** The plan does not include policies: the cancel is disabled, with the upgrade line next to it. */
+export const ChangePendingLocked: Story = { args: { policy: mockAllowlistChangePending(), isLocked: true } }
+
+export const RemovalPendingLocked: Story = { args: { policy: mockAllowlistRemovalScheduled(), isLocked: true } }
+
+/** The apply of an edit is queued: the change can still be cancelled, at the apply's nonce. */
+export const ApplyQueued: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: mockPendingAllowlist({ operation: 'update', step: 'apply' }),
+    viewer: MOCK_VIEWERS.signer,
+  },
+}
+
+/** A proposer can't sign the queued apply of a removal, but can start its cancel. */
+export const RemovalApplyQueuedProposer: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: mockPendingAllowlist({ operation: 'remove', step: 'apply' }),
+    viewer: MOCK_VIEWERS.proposer,
+  },
+}
+
 /** The removal is applied, so no rule is left: Remove guard takes the guard off and unlocks the Safe. */
 export const AwaitingGuardRemoval: Story = { args: { policy: mockAllowlistAwaitingGuardRemoval() } }
 
@@ -209,6 +259,11 @@ export const ReadyToApplyChange: Story = {
   args: { policy: mockReadyToApplyAllowlist('update'), signatures: SIGNATURES },
 }
 
+/** With no wallet, one line says that connecting one allows both the apply and the cancel. */
+export const ReadyToApplyChangeNoWallet: Story = {
+  args: { policy: mockReadyToApplyAllowlist('update'), signatures: SIGNATURES, viewer: MOCK_VIEWERS.disconnected },
+}
+
 export const ReadyToApplyChangeLocked: Story = {
   args: { policy: mockReadyToApplyAllowlist('update'), signatures: SIGNATURES, isLocked: true },
 }
@@ -216,10 +271,109 @@ export const ReadyToApplyChangeLocked: Story = {
 /** The Safe's setup has not loaded, so the banner cannot count the signatures yet. */
 export const ReadyToApplySignaturesLoading: Story = { args: { policy: mockReadyToApplyAllowlist() } }
 
-/** Nobody applied the request before its window closed. */
+/** Nobody applied the first setup before its window closed: it can only be discarded. Same for an edit or removal. */
 export const ExpiredRequest: Story = { args: { policy: mockExpiredRequestAllowlist() } }
+
+export const ExpiredRequestLocked: Story = { args: { policy: mockExpiredRequestAllowlist(), isLocked: true } }
 
 export const ExpiredRequestChange: Story = { args: { policy: mockExpiredRequestAllowlist('update') } }
 
 /** The removal was not applied in time, so the rules in force stay, none of them marked as removed. */
 export const ExpiredRemoval: Story = { args: { policy: mockExpiredRequestAllowlist('remove') } }
+
+/** The cancel of an edit has a row of its own: it is signed and executed like any queued transaction. */
+export const CancelQueued: Story = {
+  args: { ...CANCEL_ARGS, policy: mockAllowlistCancel(SCHEDULED_EDIT), related: { cancelledChange: SCHEDULED_EDIT } },
+}
+
+export const RemovalCancelQueued: Story = {
+  args: { ...CANCEL_ARGS, policy: mockAllowlistCancel(withChangeRoot(mockAllowlistRemovalScheduled())) },
+}
+
+export const CancelQueuedFullySigned: Story = {
+  args: {
+    ...CANCEL_ARGS,
+    policy: mockAllowlistCancel(READY_EDIT, { confirmationsSubmitted: 2 }),
+    related: { cancelledChange: READY_EDIT },
+    isBehindLowerNonce: false,
+  },
+}
+
+/** Every signature is in, but a transaction with a lower nonce has to execute first, from the Safe's queue. */
+export const CancelQueuedBehindLowerNonce: Story = {
+  args: {
+    ...CANCEL_ARGS,
+    policy: mockAllowlistCancel(READY_EDIT, { confirmationsSubmitted: 2 }),
+    related: { cancelledChange: READY_EDIT },
+    isBehindLowerNonce: true,
+  },
+}
+
+/** The cancel took the nonce of the queued apply, so executing one of them replaces the other. */
+export const CancelQueuedAtApplyNonce: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: mockAllowlistCancel(QUEUED_EDIT_APPLY, { nonce: QUEUED_EDIT_APPLY.nonce }),
+    related: { cancelledChange: QUEUED_EDIT_APPLY },
+  },
+}
+
+/** The apply has every signature and is next in the queue, while the cancel still collects its own. */
+export const CancelQueuedApplyCanRunFirst: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: mockAllowlistCancel(FULLY_SIGNED_EDIT_APPLY),
+    related: { cancelledChange: FULLY_SIGNED_EDIT_APPLY, isApplyBehindLowerNonce: false },
+  },
+}
+
+/** The edit expired before the cancel executed: the cancel stops nothing, so a signer can reject it. */
+export const CancelQueuedOfExpiredChange: Story = {
+  args: { ...CANCEL_ARGS, policy: mockAllowlistCancel(EXPIRED_EDIT), related: { cancelledChange: EXPIRED_EDIT } },
+}
+
+/** The cancel is executed, and CGW still serves the change it stopped. */
+export const CancelExecuted: Story = {
+  args: {
+    ...CANCEL_ARGS,
+    policy: { ...mockAllowlistCancel(READY_EDIT, { confirmationsSubmitted: 2 }), status: 'activating' },
+    related: { cancelledChange: READY_EDIT },
+  },
+}
+
+/** A cancel is queued for the edit: the panel links to its row in place of offering a second cancel. */
+export const ReadyToApplyChangeCancelQueued: Story = {
+  args: { policy: READY_EDIT, signatures: SIGNATURES, related: { cancel: mockAllowlistCancel(READY_EDIT) } },
+}
+
+/** The apply and the cancel of the edit are queued at the same nonce. */
+export const ApplyQueuedCancelQueuedAtSameNonce: Story = {
+  args: {
+    ...PENDING_ARGS,
+    policy: QUEUED_EDIT_APPLY,
+    related: { cancel: mockAllowlistCancel(QUEUED_EDIT_APPLY, { nonce: QUEUED_EDIT_APPLY.nonce }) },
+  },
+}
+
+/** The cancel is executed, so the edit can no longer be applied: the apply is disabled until CGW takes the row away. */
+export const ReadyToApplyChangeCancelExecuted: Story = {
+  args: {
+    policy: READY_EDIT,
+    signatures: SIGNATURES,
+    related: { cancel: { ...mockAllowlistCancel(READY_EDIT, { confirmationsSubmitted: 2 }), status: 'activating' } },
+  },
+}
+
+/** A cancel of the expired edit is still queued: Discard waits until the cancel is cleaned up from its own row. */
+export const ExpiredRequestChangeCancelQueued: Story = {
+  args: { policy: EXPIRED_EDIT, related: { cancel: mockAllowlistCancel(EXPIRED_EDIT) } },
+}
+
+/** The apply of the expired edit is still in the Safe's queue: the reject flow of the Safe cleans it up. */
+export const ExpiredRequestChangeApplyQueued: Story = {
+  args: { policy: EXPIRED_EDIT, related: { hasQueuedApply: true } },
+}
+
+export const ExpiredRequestChangeApplyQueuedNoWallet: Story = {
+  args: { policy: EXPIRED_EDIT, related: { hasQueuedApply: true }, viewer: MOCK_VIEWERS.disconnected },
+}

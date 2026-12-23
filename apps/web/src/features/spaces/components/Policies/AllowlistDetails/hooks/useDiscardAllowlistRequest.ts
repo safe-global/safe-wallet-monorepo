@@ -11,7 +11,7 @@ import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import { ALLOWLIST_CHANGE_TYPE } from '../../utils/allowlistTracking'
 
-/** Deletes the change's stored request in CGW, so the row shows the rules in force again. Unset while it cannot. */
+/** Deletes the stored request of an expired change in CGW, so its row leaves the table. Unset while it cannot. */
 export const useDiscardAllowlistRequest = (policy: ActiveAllowlistPolicy): (() => Promise<void>) | undefined => {
   const spaceId = useCurrentSpaceId()
   const dispatch = useAppDispatch()

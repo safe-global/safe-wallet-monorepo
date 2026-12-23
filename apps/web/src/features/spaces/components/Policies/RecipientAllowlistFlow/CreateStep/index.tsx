@@ -34,6 +34,7 @@ import { allowlistSizeParams } from '../../utils/allowlistTracking'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
+import { usePoliciesClock } from '../../hooks/usePoliciesClock'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
   type GuardStatus,
@@ -78,14 +79,15 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
 
   // A Safe has one allowlist: the setup offers no Safe whose allowlist it can't edit, and edits the one it can
   const spacePolicies = useSpacePolicies()
+  const now = usePoliciesClock()
   const accounts = useMemo(
-    () => (isEditMode ? eligible.accounts : markExistingAllowlists(eligible.accounts, spacePolicies.policies)),
-    [isEditMode, eligible.accounts, spacePolicies.policies],
+    () => (isEditMode ? eligible.accounts : markExistingAllowlists(eligible.accounts, spacePolicies.policies, now)),
+    [isEditMode, eligible.accounts, spacePolicies.policies, now],
   )
   const isLoading = eligible.isLoading || (!isEditMode && spacePolicies.isLoading)
   const existingAllowlist =
     !isEditMode && scope
-      ? findEditableAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
+      ? findEditableAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress }, now)
       : undefined
   useEffect(() => {
     if (existingAllowlist) {

@@ -24,11 +24,11 @@ jest.mock('@/services/analytics', () => ({
 const SPACE_ID = faker.string.uuid()
 const DAY = 86_400
 
-const expiredEdit = (root: string) => {
+const expiredChange = (root: string, operation: 'create' | 'update') => {
   const nowSeconds = Math.floor(Date.now() / 1_000)
   return {
     ...mockActiveAllowlist(),
-    scheduledChange: { operation: 'update', appliesAt: nowSeconds - 8 * DAY, expiresAt: nowSeconds - DAY, root },
+    scheduledChange: { operation, appliesAt: nowSeconds - 8 * DAY, expiresAt: nowSeconds - DAY, root },
   } as const
 }
 
@@ -47,7 +47,7 @@ const answerDelete = (status: number) => {
 }
 
 const renderDiscard = (root: string) =>
-  renderHook(() => useDiscardAllowlistRequest(expiredEdit(root)), {
+  renderHook(() => useDiscardAllowlistRequest(expiredChange(root, 'create')), {
     routerProps: { query: { spaceId: SPACE_ID } },
   })
 
@@ -58,7 +58,7 @@ describe('useDiscardAllowlistRequest', () => {
 
   it('should, when the discard of an edit succeeds, track it once, with its chain, as an edit', async () => {
     answerDelete(204)
-    const policy = expiredEdit(faker.string.hexadecimal({ length: 64, casing: 'lower' }))
+    const policy = expiredChange(faker.string.hexadecimal({ length: 64, casing: 'lower' }), 'update')
     const { result } = renderHook(() => useDiscardAllowlistRequest(policy), {
       routerProps: { query: { spaceId: SPACE_ID } },
     })
