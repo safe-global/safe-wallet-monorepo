@@ -14,7 +14,7 @@ import { POLLING_INTERVAL } from '@/config/constants'
 import { SET_GUARD_SELECTOR } from '@/features/policy-guard/public/services/guardExit'
 import useWallet from '@/hooks/wallets/useWallet'
 import { TxEvent, txDispatch } from '@/services/tx/txEvents'
-import { getStoreInstance } from '@/store'
+import { getStoreInstance, type RootState } from '@/store'
 import { PendingStatus, setPendingTx } from '@/store/pendingTxsSlice'
 import { server } from '@/tests/server'
 import {
@@ -53,6 +53,7 @@ jest.mock('@/hooks/wallets/useWallet', () => ({
   useWalletContext: () => null,
 }))
 
+const PENDING_ENDPOINT = 'spacePoliciesGetPendingPoliciesV1'
 const MINUTE = 60
 const DAY = 86_400
 const nowSeconds = () => Math.floor(Date.now() / 1_000)
@@ -307,6 +308,45 @@ const executeInThisBrowser = (workspace: AllowlistWorkspace, { safeTxHash, nonce
   })
 }
 
+/** What this browser still knows of its executed transactions after a reload. */
+const executedBeforeReload = (
+  workspace: AllowlistWorkspace,
+  transactions: PendingTransactionDto[],
+): Pick<RootState, 'pendingTxs'> => {
+  const safe = safeOf(workspace)
+  return {
+    pendingTxs: Object.fromEntries(
+      transactions.map(({ safeTxHash, nonce }) => [
+        getPendingTxId({ safe, safeTxHash }),
+        { chainId: safe.chainId, safeAddress: safe.address, nonce, status: PendingStatus.INDEXING },
+      ]),
+    ),
+  }
+}
+
+/** Holds the active policies back until the page has the pending ones; call the result to let them through. */
+const holdActivePolicies = (cgw: Cgw): (() => void) => {
+  let release = () => {}
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  server.use(
+    http.get(`${GATEWAY_URL}/v1/spaces/:spaceId/policies/active`, async () => {
+      await released
+      return HttpResponse.json(cgw.active)
+    }),
+  )
+  return release
+}
+
+const waitForPendingPolicies = () =>
+  waitFor(() => {
+    const queries = Object.values(getStoreInstance().getState().api.queries)
+    if (!queries.some((query) => query?.endpointName === PENDING_ENDPOINT && query.status === 'fulfilled')) {
+      throw new Error('the pending policies are not in yet')
+    }
+  })
+
 const proposeInThisBrowser = (workspace: AllowlistWorkspace, { safeTxHash, nonce }: PendingTransactionDto) => {
   const safe = safeOf(workspace)
   const txId = getPendingTxId({ safe, safeTxHash })
@@ -315,13 +355,13 @@ const proposeInThisBrowser = (workspace: AllowlistWorkspace, { safeTxHash, nonce
   })
 }
 
-const renderPage = (workspace: AllowlistWorkspace) => {
+const renderPage = (workspace: AllowlistWorkspace, state: Partial<RootState> = {}) => {
   window.history.replaceState(null, '', `/spaces/policies?spaceId=${workspace.spaceId}`)
   return renderWithUserEvent(
     <TxModalProvider>
       <SpacePoliciesPage spaceId={workspace.spaceId} />
     </TxModalProvider>,
-    { initialReduxState: signedInState(), routerProps: { query: { spaceId: workspace.spaceId } } },
+    { initialReduxState: { ...signedInState(), ...state }, routerProps: { query: { spaceId: workspace.spaceId } } },
   )
 }
 
@@ -455,6 +495,71 @@ describe('Policies page after a policy transaction executes', () => {
         await waitForStatuses(servedStatuses)
       },
     )
+  })
+
+  describe('when the pending policies load before the active ones after a reload', () => {
+    const reloadWithPendingFirst = async (cgw: Cgw, executed: PendingTransactionDto[]) => {
+      servePolicies(workspace, cgw)
+      const releaseActivePolicies = holdActivePolicies(cgw)
+      renderPage(workspace, executedBeforeReload(workspace, executed))
+      await waitForPendingPolicies()
+      releaseActivePolicies()
+      await screen.findAllByTestId('table-row')
+    }
+
+    it('should show one processing row for an executed request', async () => {
+      const request = fullySignedTx(workspace)
+      const cgw: Cgw = {
+        active: [liveAllowlist(workspace)],
+        pending: [queuedRequest(workspace, randomRoot(), request)],
+      }
+
+      await reloadWithPendingFirst(cgw, [request])
+
+      expect(statuses()).toEqual(['Processing', 'Active'])
+    })
+
+    it('should, once CGW serves the executed request, show it in delay', async () => {
+      const root = randomRoot()
+      const request = fullySignedTx(workspace)
+      const cgw: Cgw = { active: [liveAllowlist(workspace)], pending: [queuedRequest(workspace, root, request)] }
+      await reloadWithPendingFirst(cgw, [request])
+
+      cgw.pending = [requestInDelay(workspace, root)]
+      await advanceClock(POLLING_INTERVAL)
+
+      await waitForStatuses(['In delay', 'Active'])
+    })
+
+    it('should show two processing rows for two executed requests of one Safe', async () => {
+      const first = fullySignedTx(workspace)
+      const second = fullySignedTx(workspace, first.nonce + 1)
+      const cgw: Cgw = {
+        active: [],
+        pending: [queuedRequest(workspace, randomRoot(), first), queuedRequest(workspace, randomRoot(), second)],
+      }
+
+      await reloadWithPendingFirst(cgw, [first, second])
+
+      expect(statuses()).toEqual(['Processing', 'Processing'])
+    })
+  })
+
+  it('should, when CGW serves an executed removal while the pending policies still list it, show one processing row beside the guard left to remove', async () => {
+    const apply = fullySignedTx(workspace)
+    const configurations = removalConfigurations(workspace)
+    const cgw: Cgw = {
+      active: [liveAllowlist(workspace)],
+      pending: [queuedApply(workspace, randomRoot(), apply, { configurations })],
+    }
+    servePolicies(workspace, cgw)
+    renderPage(workspace, executedBeforeReload(workspace, [apply]))
+    await screen.findByText('Active')
+
+    cgw.active = [guardExit(workspace)]
+    await advanceClock(POLLING_INTERVAL)
+
+    await waitForStatuses(['Processing', 'Pending'])
   })
 
   it('should, when the apply of an executed edit request is queued, show the apply instead of processing', async () => {

@@ -299,6 +299,35 @@ describe('useActivatingPolicies', () => {
     expect(result.current.activating).toEqual([])
   })
 
+  describe("when an executed allowlist request's row gets another id", () => {
+    const setupRenamedRow = () => {
+      const row = withChangeRoot(mockPendingAllowlist({ operation: 'update', step: 'request' }))
+      const renamed = { ...row, id: `${row.id}:renamed` }
+      const signals = executedSignals(row)
+      const hook = renderHook(
+        ({ pending }: { pending: QueuedPolicy[] }) =>
+          useActivatingPolicies(pending, pending, { refetch: jest.fn(), resetKey: 'space-1', enabled: true, signals }),
+        { initialProps: { pending: [row] as QueuedPolicy[] } },
+      )
+      hook.rerender({ pending: [renamed] })
+      return { ...hook, renamed }
+    }
+
+    it('should hold only the row as it is listed now', () => {
+      const { result, renamed } = setupRenamedRow()
+
+      expect(result.current.activating).toEqual([{ ...renamed, status: 'activating' }])
+    })
+
+    it('should, once the pending policies drop it, hold the row as it was last listed', () => {
+      const { result, rerender, renamed } = setupRenamedRow()
+
+      rerender({ pending: [] })
+
+      expect(result.current.activating).toEqual([{ ...renamed, status: 'activating' }])
+    })
+  })
+
   it('should, when the space changes, clear the held rows', async () => {
     const { result, rerender, initialProps } = setup()
     rerender({ ...initialProps, pending: [] })

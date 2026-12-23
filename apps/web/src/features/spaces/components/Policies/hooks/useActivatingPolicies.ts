@@ -3,6 +3,7 @@ import { useLazyTransactionsGetTransactionByIdV1Query } from '@safe-global/store
 import { TxEvent, txSubscribe } from '@/services/tx/txEvents'
 import type {
   PendingAllowlistPolicy,
+  PendingPolicy,
   PendingSpendingLimitPolicy,
   Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
@@ -22,12 +23,14 @@ type ExecutedRow = { policy: QueuedPolicy; since: number; served: boolean }
 /** The executed rows of one space. */
 type ExecutedRows = { resetKey: string | null; byKey: ReadonlyMap<string, ExecutedRow> }
 
-/** A queued row's transaction: an allowlist row keeps its id across its changes. */
-export const toQueuedRowKey = ({ id, safeTxHash }: Pick<QueuedPolicy, 'id' | 'safeTxHash'>): string =>
-  `${id}:${safeTxHash}`
+/** What a queued row's transaction does: the id of an allowlist row changes with the rules in force on its Safe. */
+export const toQueuedRowKey = (policy: PendingPolicy): string =>
+  policy.type === 'allowlist' ? [policy.safeTxHash, policy.step, policy.root].join(':') : policy.id
 
-const isListed = (policy: QueuedPolicy, pending: QueuedPolicy[]): boolean =>
-  pending.some((next) => toQueuedRowKey(next) === toQueuedRowKey(policy))
+const findListed = (policy: QueuedPolicy, pending: QueuedPolicy[]): QueuedPolicy | undefined =>
+  pending.find((next) => toQueuedRowKey(next) === toQueuedRowKey(policy))
+
+const isListed = (policy: QueuedPolicy, pending: QueuedPolicy[]): boolean => findListed(policy, pending) !== undefined
 
 const isChangeServed = (policy: QueuedPolicy, active: Policy[]): boolean =>
   policy.type === 'allowlist' ? isAllowlistChangeServed(policy, active) : isPendingChangeIndexed(policy, active)
@@ -75,15 +78,18 @@ export const useActivatingPolicies = (
   const [getTransaction] = useLazyTransactionsGetTransactionByIdV1Query()
   const now = usePoliciesClock()
 
-  /** Records rows of the space `forKey` as executed. A row keeps the time it was first recorded, so its hold runs out once. */
+  /** Records rows of the space `forKey` as executed, as last listed. The time first recorded stays, so a hold runs out once. */
   const markExecuted = useCallback((forKey: string | null, rows: QueuedPolicy[]) => {
     setExecuted((current) => {
-      const added = rows.filter((row) => !current.byKey.has(toQueuedRowKey(row)))
-      if (current.resetKey !== forKey || added.length === 0) {
+      const changed = rows.filter((row) => current.byKey.get(toQueuedRowKey(row))?.policy !== row)
+      if (current.resetKey !== forKey || changed.length === 0) {
         return current
       }
       const byKey = new Map(current.byKey)
-      added.forEach((row) => byKey.set(toQueuedRowKey(row), { policy: row, since: Date.now(), served: false }))
+      changed.forEach((row) => {
+        const key = toQueuedRowKey(row)
+        byKey.set(key, { since: Date.now(), served: false, ...byKey.get(key), policy: row })
+      })
       return { resetKey: current.resetKey, byKey }
     })
   }, [])
@@ -188,7 +194,7 @@ export const useActivatingPolicies = (
           ({ policy, since, served }) =>
             !served && now - since < MAX_HOLD_MS && isAwaitingServe(policy, active, pending),
         )
-        .map(({ policy }) => ({ ...policy, status: 'activating' as const })),
+        .map(({ policy }) => ({ ...(findListed(policy, pending) ?? policy), status: 'activating' as const })),
     [executed.byKey, now, active, pending],
   )
   const served = useMemo(

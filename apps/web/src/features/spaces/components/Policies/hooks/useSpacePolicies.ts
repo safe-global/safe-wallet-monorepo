@@ -245,7 +245,7 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     setIsAwaitingServe(activatingRows.length > 0)
   }, [activatingRows])
 
-  // A row keeps its id while its executed transaction is processed, so the held row stands in for it.
+  // A held row has the id of the listed row of its transaction, so it stands in for that row.
   const policies = useMemo(() => {
     const held = new Map<string, Policy>(activatingRows.map((policy) => [policy.id, policy]))
     const listedIds = new Set(listed.map((policy) => policy.id))
