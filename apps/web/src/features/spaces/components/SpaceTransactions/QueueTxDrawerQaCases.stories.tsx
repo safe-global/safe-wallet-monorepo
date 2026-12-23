@@ -159,7 +159,10 @@ const CASES = {
     txInfo: settingsChangeTxInfo({ type: 'ENABLE_MODULE', module: addressInfo() }),
   },
   deleteGuard: {
-    txInfo: settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null }),
+    txInfo: settingsChangeTxInfo({
+      type: 'DELETE_GUARD',
+      guard: { value: `0x${'9a'.repeat(20)}`, name: 'Example guard' },
+    }),
   },
   setFallbackHandlerUnofficial: {
     txInfo: settingsChangeTxInfo({ type: 'SET_FALLBACK_HANDLER', handler: addressInfo() }),

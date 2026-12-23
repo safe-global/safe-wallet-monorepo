@@ -137,7 +137,14 @@ const SettingsChangeTxInfo = ({
       )
     }
     case SettingsInfoType.DELETE_GUARD: {
-      return <InfoDetails title="Delete guard" />
+      const { guard } = settingsInfo
+      return (
+        <InfoDetails title={guard ? 'Delete guard:' : 'Delete guard'}>
+          {guard && (
+            <EthHashInfo address={guard.value} name={guard.name} customAvatar={guard.logoUri} {...addressInfoProps} />
+          )}
+        </InfoDetails>
+      )
     }
     default:
       return <></>

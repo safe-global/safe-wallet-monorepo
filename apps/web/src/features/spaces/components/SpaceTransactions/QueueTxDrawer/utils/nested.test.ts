@@ -64,16 +64,16 @@ describe('getNestedTx', () => {
     expect(sectionLabels(childDetails({ txInfo: swapOrderTxInfo() })).slice(0, 3)).toEqual(['Action', 'Sell', 'Buy'])
   })
 
-  it('names a settings change that has no other row, such as removing the guard', () => {
+  it('names the action and the guard a nested delete guard removes', () => {
     const nested = getNestedTx(
       {
         state: 'ready',
-        details: childDetails({ txInfo: settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: null }) }),
+        details: childDetails({ txInfo: settingsChangeTxInfo({ type: 'DELETE_GUARD', guard: addressInfo() }) }),
       },
       context,
     )
 
-    expect(nested.state === 'ready' && nested.rows.map((row) => row.label)).toEqual(['Action'])
+    expect(nested.state === 'ready' && nested.rows.map((row) => row.label)).toEqual(['Action', 'Guard'])
   })
 
   it('shows what a migration does and the call it makes', () => {

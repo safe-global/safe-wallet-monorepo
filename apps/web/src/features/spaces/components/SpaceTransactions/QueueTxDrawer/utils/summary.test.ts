@@ -327,7 +327,7 @@ describe('getTypeRows', () => {
       const allowanceModule = addressInfo('Allowance')
 
       expect(settingsRows({ type, module: allowanceModule })).toEqual([
-        { label: 'Contract', value: party(allowanceModule.value, 'Allowance') },
+        { label: 'Module', value: party(allowanceModule.value, 'Allowance') },
       ])
     })
 
@@ -335,7 +335,7 @@ describe('getTypeRows', () => {
       const guard = addressInfo('Guard')
 
       expect(settingsRows({ type: 'SET_GUARD', guard })).toEqual([
-        { label: 'Contract', value: party(guard.value, 'Guard') },
+        { label: 'Guard', value: party(guard.value, 'Guard') },
       ])
     })
 
@@ -343,7 +343,7 @@ describe('getTypeRows', () => {
       const moduleGuard = addressInfo('ModGuard')
 
       expect(settingsRows({ type: 'SET_MODULE_GUARD', moduleGuard })).toEqual([
-        { label: 'Contract', value: party(moduleGuard.value, 'ModGuard') },
+        { label: 'Module guard', value: party(moduleGuard.value, 'ModGuard') },
       ])
     })
 
@@ -351,7 +351,7 @@ describe('getTypeRows', () => {
       const handler = addressInfo('Handler')
 
       expect(settingsRows({ type: 'SET_FALLBACK_HANDLER', handler })).toEqual([
-        { label: 'Contract', value: party(handler.value, 'Handler') },
+        { label: 'Fallback handler', value: party(handler.value, 'Handler') },
       ])
     })
 
@@ -359,12 +359,30 @@ describe('getTypeRows', () => {
       const implementation = addressInfo('Safe 1.4.1')
 
       expect(settingsRows({ type: 'CHANGE_MASTER_COPY', implementation })).toEqual([
-        { label: 'Contract', value: party(implementation.value, 'Safe 1.4.1') },
+        { label: 'Implementation', value: party(implementation.value, 'Safe 1.4.1') },
       ])
     })
 
-    it('has no rows for a change the title already says in full', () => {
-      expect(settingsRows({ type: 'DELETE_GUARD', guard: null })).toEqual([])
+    it('names the guard a delete guard transaction removes', () => {
+      const guard = addressInfo('Guard')
+
+      expect(settingsRows({ type: 'DELETE_GUARD', guard })).toEqual([
+        { label: 'Guard', value: party(guard.value, 'Guard') },
+      ])
+    })
+
+    it('names the module guard a delete module guard transaction removes', () => {
+      const moduleGuard = addressInfo('ModGuard')
+
+      expect(settingsRows({ type: 'DELETE_MODULE_GUARD', moduleGuard })).toEqual([
+        { label: 'Module guard', value: party(moduleGuard.value, 'ModGuard') },
+      ])
+    })
+
+    it("says the guard is unavailable when the gateway doesn't send it", () => {
+      expect(settingsRows({ type: 'DELETE_GUARD', guard: null })).toEqual([
+        { label: 'Guard', value: { kind: 'unavailable' } },
+      ])
     })
   })
 
