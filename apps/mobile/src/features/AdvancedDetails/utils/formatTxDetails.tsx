@@ -1,10 +1,10 @@
-import React from 'react'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { ListTableItem } from '@/src/features/ConfirmTx/components/ListTable'
-import { CircleProps, Text, View } from 'tamagui'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { ListTableItem } from '@/src/features/ConfirmTx/components/ListTable'
+import type { CircleProps } from 'tamagui'
+import { Text, View } from 'tamagui'
 import { CopyButton } from '@/src/components/CopyButton'
 import { EthAddress } from '@/src/components/EthAddress'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { Identicon } from '@/src/components/Identicon'
 import { Badge } from '@/src/components/Badge'
 import { shortenText } from '@safe-global/utils/utils/formatters'
@@ -49,7 +49,7 @@ const formatTxDetails = ({ txDetails, viewOnExplorer }: formatTxDetailsProps): L
               </Text>
 
               <View flexDirection="row" alignItems="center" gap="$3">
-                <CopyButton value={txDetails.txData?.to.value || ''} size={16} color={'$textSecondaryLight'} />
+                <CopyButton value={txDetails.txData?.to.value || ''} size={16} color="$textSecondaryLight" />
 
                 <TouchableOpacity onPress={viewOnExplorer} testID="external-link-button">
                   <SafeFontIcon name="external-link" size={16} color="$textSecondaryLight" />
@@ -155,7 +155,7 @@ const formatTxDetails = ({ txDetails, viewOnExplorer }: formatTxDetailsProps): L
           <InfoSheet title="Safe Tx Hash" info={executionInfo.safeTxHash}>
             <View flexDirection="row" alignItems="center" gap="$1">
               <Text>{shortenText(executionInfo.safeTxHash || '', characterDisplayLimit)}</Text>
-              <CopyButton value={executionInfo.safeTxHash || ''} color={'$textSecondaryLight'} text="Hash copied." />
+              <CopyButton value={executionInfo.safeTxHash || ''} color="$textSecondaryLight" text="Hash copied." />
             </View>
           </InfoSheet>
         ),
@@ -171,7 +171,7 @@ const formatTxDetails = ({ txDetails, viewOnExplorer }: formatTxDetailsProps): L
         <InfoSheet title="Transaction Hash" info={txDetails.txHash || ''}>
           <View flexDirection="row" alignItems="center" gap="$1">
             <Text>{shortenText(txDetails.txHash || '', characterDisplayLimit)}</Text>
-            <CopyButton value={txDetails.txHash || ''} color={'$textSecondaryLight'} text="Hash copied." />
+            <CopyButton value={txDetails.txHash || ''} color="$textSecondaryLight" text="Hash copied." />
           </View>
         </InfoSheet>
       ),

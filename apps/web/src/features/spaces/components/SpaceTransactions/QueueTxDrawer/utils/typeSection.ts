@@ -10,23 +10,42 @@ import {
   TypeSectionKind,
   type BatchAction,
   type BatchActions,
+  type BatchTransfer,
+  type SwapOrderStatus,
   type TypeSectionProps,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
-import type { QueueTxRow } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
+import type {
+  QueueTxParty,
+  QueueTxRow,
+  QueueTxValue,
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
 import { safeFormatUnits } from '@safe-global/utils/utils/formatters'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
 import {
+  isAddress,
+  isArrayParameter,
   isCustomTxInfo,
   isMultiSendTxInfo,
   isOrderTxInfo,
   isSwapOrderTxInfo,
   isTwapOrderTxInfo,
 } from '@/utils/transaction-guards'
+import { isList, parseDecodedValue } from '@/components/transactions/TxDetails/TxData/DecodedData/decodedValue'
+import { getOrderSurplus, isOrderPartiallyFilled } from '@/features/swap/public/utils'
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { hasOwnSection } from './summary'
-import { formatTokenAmount, LOADING, nativeValue, text, UNAVAILABLE } from './format'
+import {
+  formatNativeValue,
+  formatTokenAmount,
+  isZeroValue,
+  LOADING,
+  nativeValue,
+  text,
+  toParty,
+  UNAVAILABLE,
+} from './format'
 
 /** A multiSend's calls, from the decoded call data; undefined when the gateway couldn't decode it */
 export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] | undefined => {
@@ -37,43 +56,131 @@ export const getMultiSendCalls = (txData?: TransactionData | null): MultiSend[] 
 const formatParameter = (value: DataDecodedParameter['value']): string =>
   Array.isArray(value) ? `[${value.join(', ')}]` : value
 
+type AddressInfoIndex = TransactionData['addressInfoIndex']
+
+const toAddressParty = (address: string, addressInfoIndex?: AddressInfoIndex): QueueTxParty =>
+  toParty(addressInfoIndex?.[address] ?? { value: address })
+
+const isAddressList = (value: unknown): value is string[] =>
+  isList(value) && value.length > 0 && value.every((item) => typeof item === 'string')
+
+const toParameterValue = (parameter: DataDecodedParameter, addressInfoIndex?: AddressInfoIndex): QueueTxValue => {
+  const { type, value } = parameter
+  if (!isAddress(type)) {
+    return { kind: 'mono', text: formatParameter(value) }
+  }
+  if (!isArrayParameter(type) && typeof value === 'string') {
+    return { kind: 'party', party: toAddressParty(value, addressInfoIndex) }
+  }
+  // Some dApps send arrays as strings; a nested list stays text
+  const list = parseDecodedValue(value)
+  if (isArrayParameter(type) && isAddressList(list)) {
+    return { kind: 'parties', parties: list.map((address) => toAddressParty(address, addressInfoIndex)) }
+  }
+  return { kind: 'mono', text: formatParameter(value) }
+}
+
 /** The decoded arguments of a call, one row each */
-const toParameterRows = (parameters?: DataDecodedParameter[] | null): QueueTxRow[] =>
+const toParameterRows = (
+  parameters?: DataDecodedParameter[] | null,
+  addressInfoIndex?: AddressInfoIndex,
+): QueueTxRow[] =>
   (parameters ?? []).map((parameter, index) => ({
     id: `parameter-${index}`,
     label: parameter.name || parameter.type,
-    value: { kind: 'mono', text: formatParameter(parameter.value) },
+    value: toParameterValue(parameter, addressInfoIndex),
   }))
 
-const getCallMethod = (call: MultiSend): string => {
-  const isTransfer = !call.data || call.data === '0x'
-  return call.dataDecoded?.method ?? (isTransfer ? 'Native transfer' : 'Unknown method')
+const isNativeCall = (call: MultiSend): boolean => !call.data || call.data === '0x'
+
+const getCallMethod = (call: MultiSend): string =>
+  call.dataDecoded?.method ?? (isNativeCall(call) ? 'Native transfer' : 'Unknown method')
+
+const getNativeTransfer = (
+  call: MultiSend,
+  txData: TransactionData,
+  native?: NativeCurrency,
+): BatchTransfer | undefined => {
+  const amount = formatNativeValue(call.value, native)
+  if (!amount || !native) {
+    return undefined
+  }
+  return {
+    amount,
+    symbol: native.symbol,
+    logoUri: native.logoUri ?? undefined,
+    recipient: toAddressParty(call.to, txData.addressInfoIndex),
+  }
 }
 
-const getCallTarget = (call: MultiSend, txData: TransactionData): BatchAction['to'] => {
-  const known = txData.addressInfoIndex?.[call.to]
-  return { address: call.to, name: known?.name ?? undefined, logoUri: known?.logoUri ?? undefined }
+const stringArgument = (parameter: DataDecodedParameter | undefined, type: string): string | undefined =>
+  parameter?.type === type && typeof parameter.value === 'string' ? parameter.value : undefined
+
+/** The recipient and raw amount of a decoded ERC-20 transfer(address,uint256) */
+const getTransferArguments = (call: MultiSend): { recipient: string; value: string } | undefined => {
+  if (call.dataDecoded?.method !== 'transfer') {
+    return undefined
+  }
+  const [first, second] = call.dataDecoded.parameters ?? []
+  const recipient = stringArgument(first, 'address')
+  const value = stringArgument(second, 'uint256')
+  return recipient && value ? { recipient, value } : undefined
+}
+
+const getTokenTransfer = (call: MultiSend, txData: TransactionData): BatchTransfer | undefined => {
+  const args = getTransferArguments(call)
+  const token = txData.tokenInfoIndex?.[call.to]
+  if (!args || token?.type !== 'ERC20') {
+    return undefined
+  }
+  return {
+    amount: formatTokenAmount(args.value, token),
+    symbol: token.symbol,
+    logoUri: token.logoUri ?? undefined,
+    recipient: toAddressParty(args.recipient, txData.addressInfoIndex),
+  }
+}
+
+/** What a call sends and to whom: a native transfer with a value, or an ERC-20 transfer of a token the gateway knows */
+const getCallTransfer = (
+  call: MultiSend,
+  txData: TransactionData,
+  native?: NativeCurrency,
+): BatchTransfer | undefined => {
+  // A delegate call runs the target's code in the Safe's own context, so it is never a plain transfer
+  if (call.operation !== Operation.CALL) {
+    return undefined
+  }
+  return isNativeCall(call) ? getNativeTransfer(call, txData, native) : getTokenTransfer(call, txData)
 }
 
 const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
   calls.map((call, index) => ({
     id: String(index),
     method: getCallMethod(call),
-    to: getCallTarget(call, txData),
-    value: nativeValue(call.value, native),
-    parameters: toParameterRows(call.dataDecoded?.parameters),
+    call: call.dataDecoded?.method,
+    to: toAddressParty(call.to, txData.addressInfoIndex),
+    value: isZeroValue(call.value) ? undefined : nativeValue(call.value, native),
+    parameters: toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
+    transfer: getCallTransfer(call, txData, native),
   }))
 
 const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefined, failed: boolean): BatchActions => {
-  if (source.detailsLoading) return { state: 'loading' }
+  if (source.detailsLoading) {
+    return { state: 'loading' }
+  }
   const txData = source.details?.txData
-  if (!txData) return failed ? { state: 'error' } : { state: 'ready', items: [] }
+  if (!txData) {
+    return failed ? { state: 'error' } : { state: 'ready', items: [] }
+  }
   const calls = getMultiSendCalls(txData)
   return { state: 'ready', items: calls ? toBatchActions(calls, txData, native) : [] }
 }
 
 const getOperationRow = (txData?: TransactionData | null): QueueTxRow[] => {
-  if (txData?.operation !== Operation.DELEGATE) return []
+  if (txData?.operation !== Operation.DELEGATE) {
+    return []
+  }
   return [
     {
       label: 'Operation',
@@ -88,7 +195,9 @@ const getOperationRow = (txData?: TransactionData | null): QueueTxRow[] => {
 export const getOrderPrice = (info: OrderTransactionInfo): string | undefined => {
   const sell = Number(safeFormatUnits(info.sellAmount, info.sellToken.decimals))
   const buy = Number(safeFormatUnits(info.buyAmount, info.buyToken.decimals))
-  if (!sell || !buy || !Number.isFinite(sell) || !Number.isFinite(buy)) return undefined
+  if (!sell || !buy || !Number.isFinite(sell) || !Number.isFinite(buy)) {
+    return undefined
+  }
   return `1 ${info.sellToken.symbol} = ${formatAmount(buy / sell)} ${info.buyToken.symbol}`
 }
 
@@ -101,19 +210,34 @@ const ORDER_STATUSES: Record<OrderTransactionInfo['status'], string> = {
   unknown: 'Unknown',
 }
 
-const hasFilledSome = (info: OrderTransactionInfo): boolean => {
+const isPartlyFilled = (info: OrderTransactionInfo): boolean => {
   try {
-    return BigInt(info.executedSellAmount ?? '0') > 0n
+    return isOrderPartiallyFilled(info)
   } catch {
     return false
   }
 }
 
-/** The order's status, partly filled when an open order has already sold some: it matches the Filled row */
-const getOrderStatus = (info: OrderTransactionInfo): string =>
-  info.status === 'open' && hasFilledSome(info)
+const getOrderStatusLabel = (info: OrderTransactionInfo): string =>
+  info.status === 'open' && isPartlyFilled(info)
     ? 'Partly filled'
     : (ORDER_STATUSES[info.status] ?? ORDER_STATUSES.unknown)
+
+export const getOrderStatus = (info: OrderTransactionInfo, expired: boolean): SwapOrderStatus =>
+  expired || info.status === 'expired' ? { label: 'Expired', tone: 'warning' } : { label: getOrderStatusLabel(info) }
+
+export const formatOrderSurplus = (info: OrderTransactionInfo): string | undefined => {
+  let surplus: ReturnType<typeof getOrderSurplus>
+  try {
+    surplus = getOrderSurplus(info)
+  } catch {
+    return undefined
+  }
+  if (!surplus || !Number.isFinite(surplus.amount)) {
+    return undefined
+  }
+  return `${formatAmount(surplus.amount)} ${surplus.token.symbol}`
+}
 
 /** What the order has filled, from the gateway's executed amounts; unavailable where it leaves them out */
 const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {
@@ -124,10 +248,10 @@ const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {
           `${formatTokenAmount(executedSellAmount, info.sellToken)} → ${formatTokenAmount(executedBuyAmount, info.buyToken)}`,
         )
       : UNAVAILABLE
+  const surplus = formatOrderSurplus(info)
   return [
     { label: 'Filled', value: filled },
-    // Nothing in the order reports its surplus
-    { label: 'Surplus', value: UNAVAILABLE },
+    ...(surplus ? [{ label: 'Surplus', value: text(surplus) }] : []),
     {
       label: 'Total fees',
       value: executedFee != null ? text(formatTokenAmount(executedFee, info.executedFeeToken)) : UNAVAILABLE,
@@ -135,14 +259,14 @@ const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {
   ]
 }
 
-const getSwapRows = (info: OrderTransactionInfo, expired: boolean): QueueTxRow[] => {
+const getSwapRows = (info: OrderTransactionInfo, status: SwapOrderStatus): QueueTxRow[] => {
   const price = getOrderPrice(info)
   const isMarket = isSwapOrderTxInfo(info) && info.orderClass === 'market'
   return [
     { label: 'Order', value: text(getOrderLabel(info)) },
     ...(price ? [{ label: isMarket ? 'Price' : 'Limit price', value: text(price) }] : []),
     { label: 'Expiry', value: text(formatDateTime(info.validUntil * 1000)) },
-    { label: 'Status', value: expired ? text('Expired', 'warning') : text(getOrderStatus(info)) },
+    { label: 'Status', value: text(status.label, status.tone) },
     ...(isTwapOrderTxInfo(info) ? [{ label: 'Parts', value: text(info.numberOfParts) }] : []),
     { label: 'Via', value: text('CoW Protocol') },
     ...getFillRows(info),
@@ -156,12 +280,19 @@ export const getTypeSection = (
   { native, expired, detailsError }: { native?: NativeCurrency; expired: boolean; detailsError: boolean },
 ): TypeSectionProps => {
   const { txInfo } = source.tx
-  if (!hasOwnSection(source.tx)) return { kind: TypeSectionKind.NONE }
-  if (isOrderTxInfo(txInfo)) {
-    return { kind: TypeSectionKind.SWAP_ORDER, expired, rows: getSwapRows(txInfo, expired) }
+  if (!hasOwnSection(source.tx)) {
+    return { kind: TypeSectionKind.NONE }
   }
-  if (isMultiSendTxInfo(txInfo)) return getBatchSection(source, txInfo, native, detailsError)
-  if (!isCustomTxInfo(txInfo)) return { kind: TypeSectionKind.NONE }
+  if (isOrderTxInfo(txInfo)) {
+    const status = getOrderStatus(txInfo, expired)
+    return { kind: TypeSectionKind.SWAP_ORDER, status, rows: getSwapRows(txInfo, status) }
+  }
+  if (isMultiSendTxInfo(txInfo)) {
+    return getBatchSection(source, txInfo, native, detailsError)
+  }
+  if (!isCustomTxInfo(txInfo)) {
+    return { kind: TypeSectionKind.NONE }
+  }
   return getContractCallSection(source, txInfo, native)
 }
 
@@ -175,7 +306,7 @@ const getBatchSection = (
   summary: getActionCount(txInfo.actionCount),
   rows: [
     ...getOperationRow(source.details?.txData),
-    { label: 'Call', value: { kind: 'code', method: 'multiSend', target: txInfo.to.name ?? undefined } },
+    { label: 'Call', value: { kind: 'code', method: 'multiSend', target: toParty(txInfo.to) } },
     { label: 'Total value', value: nativeValue(txInfo.value, native) },
   ],
   actions: getBatchActions(source, native, detailsError),
@@ -185,16 +316,17 @@ const getContractCallSection = (
   source: DrawerTxSource,
   txInfo: CustomTransactionInfo,
   native?: NativeCurrency,
-): TypeSectionProps => ({
-  kind: TypeSectionKind.CONTRACT_CALL,
-  rows: [
-    ...getOperationRow(source.details?.txData),
-    { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
-    { label: 'Value', value: nativeValue(txInfo.value, native) },
-    // The gateway says nothing that tells a verified contract apart; a name can be anyone's
-    { label: 'Contract verification', value: UNAVAILABLE },
-    ...(source.detailsLoading
-      ? [{ label: 'Arguments', value: LOADING }]
-      : toParameterRows(source.details?.txData?.dataDecoded?.parameters)),
-  ],
-})
+): TypeSectionProps => {
+  const txData = source.details?.txData
+  return {
+    kind: TypeSectionKind.CONTRACT_CALL,
+    rows: [
+      ...getOperationRow(txData),
+      { label: 'Method', value: { kind: 'code', method: txInfo.methodName ?? 'Unknown method' } },
+      ...(isZeroValue(txInfo.value) ? [] : [{ label: 'Value', value: nativeValue(txInfo.value, native) }]),
+      ...(source.detailsLoading
+        ? [{ label: 'Arguments', value: LOADING }]
+        : toParameterRows(txData?.dataDecoded?.parameters, txData?.addressInfoIndex)),
+    ],
+  }
+}

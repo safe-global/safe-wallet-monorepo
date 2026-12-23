@@ -28,9 +28,11 @@ import { PROPOSER_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/comp
 import AllowlistDetails from './AllowlistDetails'
 import PendingAllowlistDetails from './AllowlistDetails/PendingAllowlistDetails'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from './ApplyAllowlistFlow'
-import { toAllowlistId } from './utils/mapAllowlists'
+import { toAllowlistChangeId, toAllowlistId } from './utils/mapAllowlists'
 import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
 import { toQueuedRowKey } from './hooks/useActivatingPolicies'
+import { useOpenRowAfterTx } from './hooks/useOpenRowAfterTx'
+import { findCancelRow, findCancelledChange, isCancelRow } from './utils/allowlistCancel'
 import ProposerDetails from './ProposerDetails'
 import ProposerRoleFlow from './ProposerRoleFlow'
 import SpendingLimitDetails from './SpendingLimitDetails'
@@ -88,16 +90,30 @@ const findReplacement = (
   servedRows: ReadonlySet<string>,
 ): Policy | null | undefined => {
   const isServed = isPendingPolicy(left) && servedRows.has(toQueuedRowKey(left))
+  // A served cancel took its change away with it; one that left the queue any other way says so.
+  if (isCancelRow(left)) {
+    return isServed ? null : undefined
+  }
 
   if (isAllowlistPolicy(left)) {
     const inForce = policies.find((policy) => policy.id === toAllowlistId(left.safe))
     // A request's row comes back in delay or says why it left, unless CGW served it.
-    if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) return inForce
-    if (!isServed) return undefined
+    if (inForce && (isServed || !(isPendingPolicy(left) && left.step === 'request'))) {
+      return inForce
+    }
+    // An applied removal takes the rules in force off the list and leaves the row that removes the guard.
+    if (left.id === toAllowlistId(left.safe)) {
+      return policies.find((policy) => policy.id === toAllowlistChangeId(left.safe))
+    }
+    if (!isServed) {
+      return undefined
+    }
     return policies.find((policy) => isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, left.safe)) ?? null
   }
 
-  if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') return undefined
+  if (!isServed || !isSpendingLimitPolicy(left) || left.enforcement.via !== 'module') {
+    return undefined
+  }
   const { moduleAddress } = left.enforcement
   return (
     policies.find(
@@ -164,7 +180,9 @@ const Policies = ({
   }
 
   const closeDetails = useCallback(() => {
-    if (openPolicy) dismissNewAllowlist(openPolicy.id)
+    if (openPolicy) {
+      dismissNewAllowlist(openPolicy.id)
+    }
     setOpenPolicy(null)
   }, [openPolicy, dismissNewAllowlist])
 
@@ -176,7 +194,9 @@ const Policies = ({
   )
   const replacement =
     openPolicy && !listedPolicy ? findReplacement(openPolicy, policies, servedRows ?? NO_SERVED_ROWS) : undefined
-  if (replacement !== undefined) setOpenPolicy(replacement)
+  if (replacement !== undefined) {
+    setOpenPolicy(replacement)
+  }
   const openedPolicy = listedPolicy ?? (openPolicy && isPendingPolicy(openPolicy) ? openPolicy : null)
   const isSpendingLimitLocked = locked?.lockedPolicies.includes('spending-limit')
   const isAllowlistLocked = locked?.lockedPolicies.includes('recipient-allowlist')
@@ -191,7 +211,9 @@ const Policies = ({
 
   const enableSpendingLimitModule = useCallback(
     ({ safe, enforcement, data }: Pick<SpendingLimitPolicy, 'safe' | 'enforcement' | 'data'>) => {
-      if (enforcement.via !== 'module') return
+      if (enforcement.via !== 'module') {
+        return
+      }
       setTxFlow(
         <EnableSpendingLimitModuleFlow
           safe={safe}
@@ -207,11 +229,27 @@ const Policies = ({
     setTxFlow(<ProposerRoleFlow />)
   }, [setTxFlow])
 
-  const startAllowlistFlow = useCallback(() => setTxFlow(<RecipientAllowlistFlow />), [setTxFlow])
+  const openAfterTx = useOpenRowAfterTx(policies, { isOpen: openPolicy !== null, close: closeDetails, open: openRow })
+
+  const startAllowlistFlow = useCallback(
+    () => setTxFlow(<RecipientAllowlistFlow onSubmit={openAfterTx} />),
+    [setTxFlow, openAfterTx],
+  )
 
   const applyAllowlist = (policyId: string): (() => void) | undefined => {
     const request = allowlistApplyRequests?.get(policyId)
-    return request ? () => setTxFlow(<ApplyAllowlistFlow {...request} />) : undefined
+    const cancel = findCancelRow(policies, { id: policyId })
+    // The apply takes the nonce of a queued cancel, so that only one of the two can execute.
+    const nonce = cancel?.status === 'pending' ? cancel.nonce : undefined
+    return request
+      ? () => setTxFlow(<ApplyAllowlistFlow {...request} nonce={nonce} onSubmit={openAfterTx} />)
+      : undefined
+  }
+
+  // A cancel row has no request of its own: it reads the one of the change it stops.
+  const requestedConfigurationsOf = (row: Policy) => {
+    const change = isCancelRow(row) ? findCancelledChange(policies, row) : row
+    return change && allowlistApplyRequests?.get(change.id)?.configurations
   }
 
   const spendingLimitIntro = usePolicyIntro(SPENDING_LIMIT_INTRO_SEEN_KEY, startSpendingLimitFlow)
@@ -235,7 +273,9 @@ const Policies = ({
           return
 
         case 'recipient-allowlist':
-          if (canCreateAllowlist) allowlistIntro.request()
+          if (canCreateAllowlist) {
+            allowlistIntro.request()
+          }
           return
 
         // Not offered yet: ADD_POLICY_OPTIONS leaves it out.
@@ -349,16 +389,23 @@ const Policies = ({
           onClose={closeDetails}
           justActivated={newAllowlistIds.has(openedPolicy.id)}
           onApply={applyAllowlist(openedPolicy.id)}
+          requestedConfigurations={requestedConfigurationsOf(openedPolicy)}
           isLocked={isAllowlistLocked}
+          onOpenPolicy={openRow}
+          onTxSubmit={openAfterTx}
         />
       )}
 
       {openedPolicy && isAllowlistPolicy(openedPolicy) && isPendingPolicy(openedPolicy) && (
         <PendingAllowlistDetails
           policy={openedPolicy}
+          policies={policies}
           isUnlisted={!listedPolicy}
-          requestedConfigurations={allowlistApplyRequests?.get(openedPolicy.id)?.configurations}
+          requestedConfigurations={requestedConfigurationsOf(openedPolicy)}
+          isLocked={isAllowlistLocked}
           onClose={closeDetails}
+          onOpenPolicy={openRow}
+          onTxSubmit={openAfterTx}
         />
       )}
 

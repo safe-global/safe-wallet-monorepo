@@ -1,4 +1,3 @@
-/* eslint-disable */
 /**
  * This script generates the possible names for the SafeFontIcon component
  */

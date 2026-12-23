@@ -5,7 +5,9 @@ import type { JourneyEnvironment } from '../fixtures/journey.fixture'
 export function senderOf(env: JourneyEnvironment, txHash: string): Promise<string> {
   return readChain(env, async (provider) => {
     const transaction = await provider.getTransaction(txHash)
-    if (!transaction) throw new Error(`No transaction ${txHash} on the local fork`)
+    if (!transaction) {
+      throw new Error(`No transaction ${txHash} on the local fork`)
+    }
     return transaction.from.toLowerCase()
   })
 }
@@ -17,7 +19,9 @@ export function gasFeesOf(
 ): Promise<{ maxPriorityFeePerGas: bigint | null; maxFeePerGas: bigint | null }> {
   return readChain(env, async (provider) => {
     const transaction = await provider.getTransaction(txHash)
-    if (!transaction) throw new Error(`No transaction ${txHash} on the local fork`)
+    if (!transaction) {
+      throw new Error(`No transaction ${txHash} on the local fork`)
+    }
     return { maxPriorityFeePerGas: transaction.maxPriorityFeePerGas, maxFeePerGas: transaction.maxFeePerGas }
   })
 }

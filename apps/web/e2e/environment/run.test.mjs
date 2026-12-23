@@ -57,7 +57,7 @@ test('keeps the wallet on local CGW and removes fork provider credentials', () =
   assert.equal(env.NEXT_PUBLIC_IS_PRODUCTION, 'false')
   assert.equal(env.NEXT_PUBLIC_CHECKOUT_RETURN_ORIGIN, '')
   assert.equal(env.NEXT_PUBLIC_POLLING_INTERVAL, '2000')
-  assert.equal(env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS, '180')
+  assert.equal(env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS, '300')
   assert.equal(env.NEXT_PUBLIC_GATEWAY_URL_STAGING, manifest.gatewayUrl)
   assert.equal(env.NEXT_PUBLIC_GATEWAY_URL_PRODUCTION, manifest.gatewayUrl)
   assert.equal(env.VITE_GATEWAY_URL, manifest.gatewayUrl)
@@ -92,8 +92,12 @@ test('cleans a partially started stack and preserves the original failure', asyn
   await assert.rejects(
     checkEnvironment(async (action) => {
       calls.push(action)
-      if (action === 'up') throw failure
-      if (action === 'reset') throw new Error('cleanup failed')
+      if (action === 'up') {
+        throw failure
+      }
+      if (action === 'reset') {
+        throw new Error('cleanup failed')
+      }
     }),
     (error) => error === failure,
   )
@@ -105,7 +109,9 @@ test('runs both backend gates and fails if cleanup fails', async () => {
   await assert.rejects(
     checkEnvironment(async (action) => {
       calls.push(action)
-      if (action === 'reset') throw new Error('cleanup failed')
+      if (action === 'reset') {
+        throw new Error('cleanup failed')
+      }
     }),
     /cleanup failed/,
   )

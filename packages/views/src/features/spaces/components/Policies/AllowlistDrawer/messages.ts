@@ -26,7 +26,7 @@ export const EDIT_CONNECT_HELPER = 'Connect a signer or proposer wallet to edit.
 
 export const NOT_A_SIGNER_EDIT_HELPER = 'Only signers and proposers of this Safe account can edit this allowlist.'
 
-/** On the rules in force, while the row of a change to them stands beside them in the table. */
+/** On the rules in force, while a change to them is under way and has not expired. */
 export const CHANGE_IN_PROGRESS_HELPER =
   "A change to this allowlist is in progress. Wait until it's done to make another."
 
@@ -59,7 +59,9 @@ export const outcomeLine = (
   operation: PendingPolicyOperation,
   changeDelay: string,
 ): string => {
-  if (outcome === 'executed') return EXECUTED_LINE[operation](changeDelay)
+  if (outcome === 'executed') {
+    return EXECUTED_LINE[operation](changeDelay)
+  }
 
   return outcome === 'expired' ? EXPIRED_LINE : 'Close this panel to see the current policies.'
 }
@@ -187,19 +189,52 @@ export const applyBannerLine = (
 
 export const APPLY_SIGNER_HELPER = 'Any signer or proposer can start this transaction.'
 
-export const APPLY_CONNECT_HELPER = 'Connect a signer or proposer wallet to apply the allowlist.'
-
 export const APPLY_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can apply this allowlist.'
 
+/** While a cancel is queued for the change, so the panel offers no second one. */
+export const APPLY_ONLY_CONNECT_HELPER = 'Connect a signer or proposer wallet to apply this change.'
+
+export const APPLY_ONLY_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can apply this change.'
+
+export const APPLY_CONNECT_HELPER: Record<ApplyOperation, string> = {
+  create: 'Connect a signer or proposer wallet to apply the allowlist.',
+  update: 'Connect a signer or proposer wallet to apply or cancel the edit.',
+  remove: 'Connect a signer or proposer wallet to apply or cancel the removal.',
+}
+
+/** One line above both buttons of a change that is ready to apply: its apply and its cancel. */
+export const APPLY_OR_CANCEL_SIGNER_HELPER = 'Any signer or proposer can apply or cancel this change.'
+
+export const APPLY_OR_CANCEL_NOT_A_SIGNER_HELPER =
+  'Only signers and proposers of this Safe account can apply or cancel this change.'
+
+/** Offered on an expired request once nothing of it is left in the queue, so its row does not stay for good. */
 export const DISCARD_LABEL = 'Discard'
+
+/** Discard stays disabled while a cancel of the expired change is queued. */
+export const DISCARD_AFTER_CANCEL_HELPER =
+  'A cancel of this change is still in the queue. Clean it up before you discard the change.'
 
 export const DISCARD_ERROR = "Couldn't discard the request. Try again."
 
-export const EXPIRED_HELPER: Record<ApplyOperation, string> = {
+export const EXPIRED_REQUEST_HELPER: Record<ApplyOperation, string> = {
   create: 'To use an allowlist, set it up again.',
-  update: 'To make these changes, edit the allowlist again.',
-  remove: 'To remove the allowlist, remove it again.',
+  update: 'To change the rules, edit the allowlist again.',
+  remove: 'To remove the allowlist, request the removal again.',
 }
+
+/** Opens the reject flow of the single Safe: replace the transaction, reject it on chain or delete it from the queue. */
+export const REJECT_TRANSACTION_LABEL = 'Reject transaction'
+
+/** The apply of an expired change is still in the Safe's queue. */
+export const EXPIRED_APPLY_QUEUED_HELPER =
+  'The apply transaction is still in the queue and can no longer be executed. Reject it to clean up the queue.'
+
+export const EXPIRED_APPLY_CONNECT_HELPER =
+  'The apply transaction is still in the queue. Connect a signer or proposer wallet to reject it.'
+
+export const EXPIRED_APPLY_NOT_A_SIGNER_HELPER =
+  'The apply transaction is still in the queue. Only signers and proposers of this Safe account can reject it.'
 
 export const GUARD_REMOVAL_BANNER_TITLE = 'Your allowlist is removed'
 
@@ -214,9 +249,81 @@ export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers and proposers of t
 
 export const MANAGE_LOCKED_HELPER = 'Upgrade to Business to edit or remove the recipient allowlist.'
 
-export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this change.'
+export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this allowlist.'
+
+export const APPLY_OR_CANCEL_LOCKED_HELPER = 'Upgrade to Business to apply or cancel this change.'
 
 export const REMOVE_GUARD_LOCKED_HELPER = 'Upgrade to Business to remove the guard.'
+
+export const DISCARD_LOCKED_HELPER = 'Upgrade to Business to discard this request.'
+
+/** A requested change that a cancel (`invalidateRoot`) can stop; a requested setup offers none. */
+export type CancellableChange = 'edit' | 'removal'
+
+export const CANCEL_LABEL: Record<CancellableChange, string> = {
+  edit: 'Cancel edit',
+  removal: 'Cancel removal',
+}
+
+export const CANCEL_CONNECT_HELPER: Record<CancellableChange, string> = {
+  edit: 'Connect a signer or proposer wallet to cancel the edit.',
+  removal: 'Connect a signer or proposer wallet to cancel the removal.',
+}
+
+export const CANCEL_NOT_A_SIGNER_HELPER: Record<CancellableChange, string> = {
+  edit: 'Only signers and proposers of this Safe account can cancel the edit.',
+  removal: 'Only signers and proposers of this Safe account can cancel the removal.',
+}
+
+export const CANCEL_LOCKED_HELPER: Record<CancellableChange, string> = {
+  edit: 'Upgrade to Business to cancel the edit.',
+  removal: 'Upgrade to Business to cancel the removal.',
+}
+
+/** On the panel of a queued cancel: what is in force, and the change the cancel stops. */
+export const CANCEL_BANNER_TITLE: Record<CancellableChange, string> = {
+  edit: 'The current rules still apply. The edit is cancelled once this transaction is executed.',
+  removal: 'The current rules still apply. The removal is cancelled once this transaction is executed.',
+}
+
+export const CANCEL_SIGN_AND_EXECUTE_LINE: Record<CancellableChange, string> = {
+  edit: 'Sign and execute the transaction to cancel the edit.',
+  removal: 'Sign and execute the transaction to cancel the removal.',
+}
+
+export const CANCEL_EXECUTE_LINE: Record<CancellableChange, string> = {
+  edit: 'Execute the transaction to cancel the edit.',
+  removal: 'Execute the transaction to cancel the removal.',
+}
+
+export const CANCEL_EXECUTED_LINE: Record<CancellableChange, string> = {
+  edit: 'The edit is cancelled. It can take a moment to show here.',
+  removal: 'The removal is cancelled. It can take a moment to show here.',
+}
+
+/** On the panel of a change, in place of a second cancel. */
+export const CANCEL_QUEUED_NOTICE: Record<CancellableChange, string> = {
+  edit: 'A cancel of this edit is queued.',
+  removal: 'A cancel of this removal is queued.',
+}
+
+export const CANCEL_LINK_LABEL = 'View cancel'
+
+/** On the panel of a change whose cancel is executed, until CGW serves it. */
+export const CANCEL_EXECUTED_NOTICE: Record<CancellableChange, string> = {
+  edit: 'The cancel of this edit is executed, so it can no longer be applied. It can take a moment to show here.',
+  removal: 'The cancel of this removal is executed, so it can no longer be applied. It can take a moment to show here.',
+}
+
+/** On the panel of a cancel while the apply it competes with is ready to execute. */
+export const APPLY_BEFORE_CANCEL_NOTE = 'The apply can still be executed before this cancel has all its signatures.'
+
+/** On the panel of a cancel whose change has expired. */
+export const CANCEL_OF_EXPIRED_NOTE: Record<CancellableChange, string> = {
+  edit: 'The edit expired and can no longer be applied. Signers can clean up this cancel: delete it, reject it on chain or replace it.',
+  removal:
+    'The removal expired and can no longer be applied. Signers can clean up this cancel: delete it, reject it on chain or replace it.',
+}
 
 const isLastDay = (until: number, nowMs: number): boolean => differenceInDays(until * MS_PER_SECOND, nowMs, IN_UTC) < 1
 
@@ -235,8 +342,8 @@ export const applyInLabel = (appliesAt: number, nowMs: number): string =>
 export const timeLeftLabel = (until: number, nowMs: number): string =>
   `${isLastDay(until, nowMs) ? formatTimeUntil(until, nowMs) : daysLeft(until, nowMs)} left`
 
-/** Under the disabled review button, while it is unknown whether a lower nonce goes first. */
-export const NONCE_CHECK_NOTE: Record<'loading' | 'failed', string> = {
+/** Under a disabled action, while the Safe's queue has not said whether the action is safe. */
+export const QUEUE_CHECK_NOTE: Record<'loading' | 'failed', string> = {
   loading: "Checking the Safe's queue…",
   failed: "Couldn't check the Safe's queue. Reload to try again.",
 }

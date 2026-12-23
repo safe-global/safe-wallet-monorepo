@@ -1,6 +1,7 @@
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { isCancellationTxInfo, isSwapOrderTxInfo } from '@/utils/transaction-guards'
-import ConfirmProposedTx from './ConfirmProposedTx'
+import type ConfirmProposedTx from './ConfirmProposedTx'
+import ConfirmQueuedTx from './ConfirmQueuedTx'
 import { useTransactionType } from '@/hooks/useTransactionType'
 import SwapIcon from '@/public/images/common/swap.svg'
 import { isExecutable, isMultisigExecutionInfo, isSignableBy } from '@/utils/transaction-guards'
@@ -15,7 +16,7 @@ type ConfirmTxFlowProps = {
   ReviewTransactionComponent?: typeof ConfirmProposedTx
 }
 
-const ConfirmTxFlow = ({ txSummary, ReviewTransactionComponent = ConfirmProposedTx }: ConfirmTxFlowProps) => {
+const ConfirmTxFlow = ({ txSummary, ReviewTransactionComponent = ConfirmQueuedTx }: ConfirmTxFlowProps) => {
   const { text } = useTransactionType(txSummary)
   const isSwapOrder = isSwapOrderTxInfo(txSummary.txInfo)
   const isRejection = isCancellationTxInfo(txSummary.txInfo)

@@ -1,20 +1,38 @@
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
-import { act, render, screen, waitFor, within } from '@/tests/test-utils'
+import { act, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
 import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
-import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import {
+  multisigExecutionDetailsBuilder,
+  transactionDataBuilder,
+  transactionDetailsBuilder,
+} from '@/tests/builders/transactionDetails'
 import { PendingStatus } from '@/store/pendingTxsSlice'
 import { Severity, StatusGroup, type ThreatAnalysisResults } from '@safe-global/utils/features/safe-shield/types'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import QueueTxDrawer from '@safe-global/views/features/spaces/components/QueueTxDrawer/QueueTxDrawer'
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import type { SectionsMode } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
+import useTxPreview from '@/components/tx/confirmation-views/useTxPreview'
 import ScopedQueueTxDrawerContent from '../components/ScopedQueueTxDrawerContent'
 import type { QueueTxEntry } from '../types'
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import { addressInfo, customTxInfo, queueTxEntry, txAtNonce } from '../utils/test-helpers'
+import {
+  addressInfo,
+  approveHashHexData,
+  approveHashTxInfo,
+  customTxInfo,
+  detailsWithHexData,
+  execTransactionHexData,
+  execTransactionTxInfo,
+  queueTxEntry,
+  txAtNonce,
+} from '../utils/test-helpers'
+import type { CustomTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 const SAFE_NONCE = 4
 const mockMembers: { active: MemberDto[] } = { active: [] }
@@ -26,12 +44,23 @@ const mockHn = {
 }
 const CHAIN_ID = '1'
 
+jest.mock('@/services/analytics', () =>
+  (
+    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+  ).createAnalyticsMock(),
+)
+const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+
 jest.mock('@/hooks/useSafeInfo', () => ({
   __esModule: true,
   default: () => ({
     safe: { chainId: '1', nonce: 4, version: '1.4.1', owners: [], address: { value: '0x1' } },
     safeLoaded: true,
   }),
+}))
+jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
+  __esModule: true,
+  default: jest.fn(() => [undefined, undefined, false]),
 }))
 jest.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => false }))
 jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
@@ -153,6 +182,17 @@ describe('ScopedQueueTxDrawerContent', () => {
     expect(screen.getAllByText(/^Treasury/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Nonce #4/)).not.toBeInTheDocument()
     expect(within(screen.getByTestId('queue-tx-type-icon')).getByTestId('type-icon')).toBeInTheDocument()
+  })
+
+  it('tracks the transaction as viewed once, with its type', async () => {
+    mockTrackEvent.mockClear()
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    const { rerender } = renderContent(entry, [entry])
+    rerender(content(entry, [entry], 'expanded'))
+    await screen.findByRole('button', { name: 'Primary sign' })
+
+    const views = mockTrackEvent.mock.calls.filter(([event]) => event === SPACE_EVENTS.QUEUE_DRAWER_VIEWED)
+    expect(views).toEqual([[SPACE_EVENTS.QUEUE_DRAWER_VIEWED, expect.objectContaining({ tx_type: 'Custom' })]])
   })
 
   it('offers to sign a transaction the user can sign, without a hint', async () => {
@@ -282,6 +322,18 @@ describe('ScopedQueueTxDrawerContent', () => {
     expect(url.searchParams.get('body')).toContain(`tx=${entry.item.transaction.id}`)
   })
 
+  it('tracks copying the transaction JSON', async () => {
+    mockTrackEvent.mockClear()
+    const entry = entryAt(SAFE_NONCE, { status: 'sign' })
+    serveDetails(entry, {})
+    const { user } = renderWithUserEvent(content(entry, [entry], 'expanded'))
+
+    await user.click(await screen.findByRole('tab', { name: 'JSON' }))
+    await user.click(screen.getByRole('button', { name: 'Copy to clipboard' }))
+
+    expect(mockTrackEvent).toHaveBeenCalledWith(SPACE_EVENTS.QUEUE_DRAWER_DATA_COPIED, expect.anything())
+  })
+
   it('hides "Untrusted transaction" while this browser signs or executes it', async () => {
     const entry = entryAt(SAFE_NONCE, { status: 'sign' })
     serveDetails(entry, { trusted: false })
@@ -303,5 +355,59 @@ describe('ScopedQueueTxDrawerContent', () => {
     await waitFor(() => expect(screen.queryByText("Some details couldn't load")).not.toBeInTheDocument())
     await act(() => Promise.resolve())
     expect(screen.queryByTestId('queue-tx-security-banner')).not.toBeInTheDocument()
+  })
+
+  describe('nested Safe transactions', () => {
+    const nestedEntry = (txInfo: CustomTransactionInfo) =>
+      queueTxEntry(txAtNonce(SAFE_NONCE, { txInfo }), { chainId: CHAIN_ID, nextNonce: SAFE_NONCE, status: 'sign' })
+
+    const serveDetails = (entry: QueueTxEntry, hexData: string) => {
+      const details = detailsWithHexData(hexData, entry.item.transaction.id)
+      server.use(http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)))
+    }
+
+    it('shows the original transaction the hash approves once the details load', async () => {
+      const entry = nestedEntry(approveHashTxInfo())
+      serveDetails(entry, approveHashHexData())
+      renderContent(entry, [entry])
+
+      expect(await screen.findByRole('link', { name: /^Open$/ })).toBeVisible()
+      expect(screen.getByRole('button', { name: /^Original transaction/ })).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('shows the original transaction an execTransaction runs once the details load', async () => {
+      jest
+        .mocked(useTxPreview)
+        .mockReturnValue([
+          { txInfo: customTxInfo({ methodName: 'addOwnerWithThreshold' }), txData: transactionDataBuilder().build() },
+          undefined,
+          false,
+        ])
+      const entry = nestedEntry(execTransactionTxInfo())
+      serveDetails(entry, execTransactionHexData())
+      renderContent(entry, [entry])
+
+      expect(await screen.findByText('addOwnerWithThreshold')).toBeVisible()
+      expect(screen.getByRole('link', { name: /^Open Safe/ })).toBeVisible()
+    })
+
+    it('leaves the original transaction out when the call data is neither an approval nor an execution', async () => {
+      const entry = nestedEntry(approveHashTxInfo())
+      serveDetails(entry, '0xa9059cbb')
+      renderContent(entry, [entry])
+
+      expect(await screen.findByRole('button', { name: /^Original transaction/ })).toBeInTheDocument()
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: /^Original transaction/ })).not.toBeInTheDocument(),
+      )
+    })
+
+    it('leaves the original transaction out when the details failed to load', async () => {
+      const entry = nestedEntry(approveHashTxInfo())
+      renderContent(entry, [entry])
+
+      expect(await screen.findByText("Some details couldn't load")).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Original transaction/ })).not.toBeInTheDocument()
+    })
   })
 })

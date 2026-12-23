@@ -118,16 +118,15 @@ export type AllowlistPolicyData = {
 }
 
 /** An executed change waiting out the guard's delay. `create`: the allowlist is not enforced until then. */
-// Placeholder: CGW has no field for this yet, so the shape follows the design until the API defines it.
 export type AllowlistScheduledChange = {
   operation: 'create' | 'update' | 'remove'
   /** Unix SECONDS `applyConfiguration` is valid from (CGW `readyAt`). */
   appliesAt: number
   /** Unix SECONDS the apply window closes (CGW `expiresAt`); unset when unknown. */
   expiresAt?: number
-  /** Unix SECONDS the wallet first stored the change (CGW `createdAt`); unset for a root requested elsewhere. */
+  /** Unix SECONDS `requestConfiguration` executed on chain (CGW `requestedAt`); unset until it does. */
   requestedAt?: number
-  /** The configuration root the change commits to, which a discard deletes from CGW. */
+  /** The configuration root the change commits to. */
   root?: string
 }
 
@@ -186,7 +185,7 @@ type PendingPolicyBase = PolicyBase & {
   proposedAt: number
 }
 
-export type AllowlistTransactionStep = 'request' | 'apply' | 'remove-guard'
+export type AllowlistTransactionStep = 'request' | 'apply' | 'remove-guard' | 'cancel'
 
 /** A proposer grant is granted off chain and takes effect at once, so it is never pending. */
 export type PendingSpendingLimitPolicy = PendingPolicyBase & { type: 'spending-limit'; data: SpendingLimitPolicyData }
@@ -201,10 +200,12 @@ export type PendingAllowlistPolicy = Omit<PendingPolicyBase, 'status'> & {
   expiresAt?: number
   /** A first setup (`configureImmediately`): its rules apply as it executes, without the guard's delay. */
   appliesOnExecution?: boolean
-  /** What the queued transaction does to a live allowlist: request a change, apply it, or take the guard off. */
+  /** What the queued transaction does to a live allowlist: request a change, apply it, cancel it, or take the guard off. */
   step?: AllowlistTransactionStep
-  /** The configuration root a request or an apply commits to. */
+  /** The configuration root a request or an apply commits to, or a cancel withdraws. */
   root?: string
+  /** Who proposed the queued transaction, as only they can delete it from the queue. */
+  proposer?: string
 }
 export type PendingPolicy = PendingSpendingLimitPolicy | PendingRecoveryPolicy | PendingAllowlistPolicy
 
@@ -242,11 +243,15 @@ export const hasRecoveryData = (policy: Policy): policy is Extract<Policy, { typ
  * Calling it active would tell the user the Safe is protected when it is not.
  */
 export const getPolicyStatus = (policy: Policy): PolicyStatus => {
-  if (isPendingPolicy(policy)) return policy.status
+  if (isPendingPolicy(policy)) {
+    return policy.status
+  }
   if (policy.enabled && policy.type === 'spending-limit' && policy.allowlistBlock) {
     return policy.allowlistBlock.blocksAll ? 'blocked' : 'partially-blocked'
   }
-  if (policy.enabled) return 'active'
+  if (policy.enabled) {
+    return 'active'
+  }
 
   // A proposer grant has no module to switch on, so one that is not in force was never activated.
   return isProposerPolicy(policy) ? 'not-activated' : 'unenforced'

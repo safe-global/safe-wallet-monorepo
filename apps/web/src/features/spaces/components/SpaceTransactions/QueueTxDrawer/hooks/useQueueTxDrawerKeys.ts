@@ -19,9 +19,13 @@ const isShortcutOrHandled = (event: KeyboardEvent): boolean =>
 
 /** A key for the drawer: typed with the focus in it, not into a field, and no browser or system shortcut */
 const isOwnKey = (event: KeyboardEvent): boolean => {
-  if (isShortcutOrHandled(event)) return false
+  if (isShortcutOrHandled(event)) {
+    return false
+  }
   const target = event.target
-  if (!(target instanceof HTMLElement) || !isInDrawer(target)) return false
+  if (!(target instanceof HTMLElement) || !isInDrawer(target)) {
+    return false
+  }
   return !(target.isContentEditable || target.closest(FIELDS)) && !hasOverlay()
 }
 
@@ -30,10 +34,14 @@ export const useQueueTxDrawerKeys = (enabled: boolean, handlers: Handlers): void
   const onKey = useEffectEvent((handler: keyof Handlers) => handlers[handler]())
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled) {
+      return
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       const handler = KEYS[event.key.toLowerCase()]
-      if (!handler || event.shiftKey || !isOwnKey(event)) return
+      if (!handler || event.shiftKey || !isOwnKey(event)) {
+        return
+      }
       event.preventDefault()
       onKey(handler)
     }

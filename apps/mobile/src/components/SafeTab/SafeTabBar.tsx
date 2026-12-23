@@ -1,9 +1,10 @@
-import React from 'react'
-import { TabBarProps } from 'react-native-collapsible-tab-view'
-import { TabName } from 'react-native-collapsible-tab-view/lib/typescript/src/types'
+import type React from 'react'
+import type { TabBarProps } from 'react-native-collapsible-tab-view'
+import type { TabName } from 'react-native-collapsible-tab-view/lib/typescript/src/types'
 import { Pressable } from 'react-native'
 import { View, useTheme } from 'tamagui'
-import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import type { SharedValue } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 
 interface SafeTabBarProps {
   rightNode?: (tabName: string) => React.ReactNode
@@ -80,7 +81,7 @@ export const SafeTabBar = ({
       gap="$6"
       paddingHorizontal="$6"
       flexDirection="row"
-      borderBottomColor={'$borderLight'}
+      borderBottomColor="$borderLight"
       borderBottomWidth={1}
       alignItems="center"
       justifyContent="space-between"

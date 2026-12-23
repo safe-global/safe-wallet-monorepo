@@ -1,4 +1,5 @@
-import { useState, SyntheticEvent } from 'react'
+import type { SyntheticEvent } from 'react'
+import { useState } from 'react'
 import Link from './Link'
 
 type ShowMoreTextProps = {

@@ -7,8 +7,6 @@ import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { TxFlowContext } from '@/components/tx-flow/TxFlowProvider'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { useCurrentChain } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useTrustedTokenBalances } from '@/hooks/loadables/useTrustedTokenBalances'
@@ -29,6 +27,7 @@ import {
   type TotalOutgoingLine,
 } from '../../services/totalOutgoing'
 import type { FeeRow } from '@safe-global/views/features/fee-payment/types'
+import useCurrency from '@/hooks/useCurrency'
 
 export type { TotalOutgoing, TotalOutgoingLine }
 export type { FeeRow } from '@safe-global/views/features/fee-payment/types'
@@ -89,7 +88,7 @@ export const useFeesPreview = ({
   const [trustedBalances] = useTrustedTokenBalances()
   const balances = trustedBalances ?? initialBalancesState
   const balancesLoaded = !!trustedBalances
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   const nativeSymbol = chain?.nativeCurrency.symbol ?? 'ETH'
   const nativeDecimals = chain?.nativeCurrency.decimals ?? 18
@@ -119,7 +118,9 @@ export const useFeesPreview = ({
   )
 
   const lockedCandidate = useMemo<GasTokenCandidate | undefined>(() => {
-    if (!lockedGasToken) return undefined
+    if (!lockedGasToken) {
+      return undefined
+    }
     if (sameAddress(lockedGasToken, ZERO_ADDRESS)) {
       return {
         address: ZERO_ADDRESS,
@@ -156,8 +157,12 @@ export const useFeesPreview = ({
   // between flow steps) where balances haven't repopulated yet, not a real "token unavailable".
   // Same while the gas tokens list is missing: an ERC-20 drops out of candidates without being unavailable.
   useEffect(() => {
-    if (!feeGasToken) return
-    if (candidates.length === 0 || !hasGasTokenList) return
+    if (!feeGasToken) {
+      return
+    }
+    if (candidates.length === 0 || !hasGasTokenList) {
+      return
+    }
     if (!candidates.some((c) => sameAddress(c.address, feeGasToken))) {
       setFeeGasToken(undefined)
     }
@@ -193,12 +198,20 @@ export const useFeesPreview = ({
   //  - preview succeeded and the user hasn't picked anything yet: persist the implicit
   //    default.
   useEffect(() => {
-    if (!isPayFromSafe) return
-    if (isLegacySigned) return
-    if (preview.isLoading || preview.isFetching) return
+    if (!isPayFromSafe) {
+      return
+    }
+    if (isLegacySigned) {
+      return
+    }
+    if (preview.isLoading || preview.isFetching) {
+      return
+    }
 
     if (preview.error || !preview.data) {
-      if (feeGasToken) setFeeGasToken(undefined)
+      if (feeGasToken) {
+        setFeeGasToken(undefined)
+      }
       return
     }
     if (!feeGasToken && defaultAddress) {
@@ -228,7 +241,9 @@ export const useFeesPreview = ({
   // or the underlying safeTx change.
   const previewTxData = preview.data?.txData
   const previewedSafeTx = useMemo<SafeTransaction | undefined>(() => {
-    if (!previewTxData || !safeTx) return undefined
+    if (!previewTxData || !safeTx) {
+      return undefined
+    }
     return {
       data: {
         ...safeTx.data,
@@ -253,6 +268,17 @@ export const useFeesPreview = ({
     selectedGasToken: selectedAddress,
     onGasTokenChange: hasLockedFeeParams || !feePreviewAvailable ? undefined : setFeeGasToken,
     hasLockedFeeParams: hasLockedFeeParams || undefined,
+  }
+
+  // The fiat values wait for the Workspace currency, like every other fiat fetch
+  if (!currency) {
+    return {
+      ...base,
+      canCoverFees: true,
+      gasFee: { label: 'Gas fee', currency: gasSymbol },
+      loading: true,
+      error: false,
+    }
   }
 
   if (hasLockedFeeParams && safeTx) {

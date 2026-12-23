@@ -22,6 +22,8 @@ import { useAllowlistDetails } from '../useAllowlistDetails'
 jest.mock('../../../hooks/usePolicyDetailsBase', () => ({ usePolicyDetailsBase: jest.fn() }))
 jest.mock('../../../hooks/useIsWalletProposerOfSafe', () => ({ useIsWalletProposerOfSafe: jest.fn() }))
 jest.mock('@/store/api/gateway', () => ({ useGetSafeOverviewQuery: jest.fn() }))
+const mockUseCurrency = jest.fn()
+jest.mock('@/hooks/useCurrency', () => ({ __esModule: true, default: () => mockUseCurrency() }))
 
 const mockUseGetSafeOverviewQuery = useGetSafeOverviewQuery as jest.Mock
 
@@ -42,6 +44,7 @@ describe('useAllowlistDetails', () => {
     mockUsePolicyDetailsBase.mockReturnValue(base)
     mockUseIsWalletProposerOfSafe.mockReturnValue(undefined)
     mockUseGetSafeOverviewQuery.mockReturnValue({ currentData: undefined })
+    mockUseCurrency.mockReturnValue('usd')
   })
 
   it('names the distinct recipients of the Safe', () => {
@@ -99,8 +102,18 @@ describe('useAllowlistDetails', () => {
       expect(mockUseGetSafeOverviewQuery).toHaveBeenCalledWith({
         chainId: changing.safe.chainId,
         safeAddress: changing.safe.address,
+        currency: 'usd',
       })
       expect(result.current.signatures).toEqual({ threshold: 2, owners: 2 })
+    })
+
+    it('skips the request until the currency is known', () => {
+      mockUseCurrency.mockReturnValue(undefined)
+
+      const { result } = renderHook(() => useAllowlistDetails(mockAllowlistChangePending(), []))
+
+      expect(mockUseGetSafeOverviewQuery).toHaveBeenCalledWith(skipToken)
+      expect(result.current.signatures).toBeUndefined()
     })
 
     it('skips the request when no change is scheduled', () => {

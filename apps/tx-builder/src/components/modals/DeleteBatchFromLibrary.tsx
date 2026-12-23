@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 
 import styled from 'styled-components'
-import { Batch } from '../../typings/models'
+import type { Batch } from '../../typings/models'
 import GenericModal from '../GenericModal'
 import Text from '../Text'
 import Button from '../Button'
@@ -25,7 +25,7 @@ const DeleteBatchFromLibrary = ({ batch, onClick, onClose }: DeleteBatchFromLibr
           </StyledModalDot>
 
           <StyledModalText>{`${batch.name} batch will be permanently deleted`}</StyledModalText>
-          <StyledModalButtonsWrapper display="flex" alignItems="center" justifyContent="center" maxWidth={'450px'}>
+          <StyledModalButtonsWrapper display="flex" alignItems="center" justifyContent="center" maxWidth="450px">
             <Button variant="bordered" onClick={onClose}>
               Back
             </Button>

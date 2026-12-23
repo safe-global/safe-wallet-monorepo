@@ -26,11 +26,15 @@ const AddToWorkspaceButton = ({ address, name, chainIds, isCompact }: AddToWorks
   const [open, setOpen] = useState(false)
 
   const handleAdd = async (addedName: string) => {
-    if (added) return
+    if (added) {
+      return
+    }
 
     setIsSubmitting(true)
     try {
-      if ((await addOrRequestContact({ address, name: addedName, chainIds })) !== 'added') return
+      if ((await addOrRequestContact({ address, name: addedName, chainIds })) !== 'added') {
+        return
+      }
       trackEvent(SPACE_EVENTS.LOCAL_CONTACT_ADDED, { [MixpanelEventParams.SOURCE]: 'local_contact_row' })
       setAdded(true)
       setOpen(false)

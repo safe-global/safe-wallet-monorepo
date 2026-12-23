@@ -9,8 +9,6 @@ import useAsync from '@safe-global/utils/hooks/useAsync'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
 import { useCurrentChain } from '@/hooks/useChains'
 import useBalances from '@/hooks/useBalances'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 import { getRpcErrorContext } from '@/hooks/wallets/rpcEndpointInfo'
 import { Errors, logError } from '@/services/exceptions'
@@ -19,13 +17,19 @@ import type { FeeRow, HistoryFeesData } from '@safe-global/views/features/fee-pa
 import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 import { RHINESTONE_RELAYER } from '../constants'
 import { isRelayedByRhinestone } from '../../utils/isRelayedByRhinestone'
+import useCurrency from '@/hooks/useCurrency'
 
 export type { HistoryFeesData } from '@safe-global/views/features/fee-payment/types'
 
 const EXECUTION_FEE: FeeRow = { label: 'Execution fee', isFree: true }
 
-const formatFiat = (gasFeeBaseUnits: bigint, decimals: number, fiatConversion: string | undefined, currency: string) =>
-  fiatConversion === undefined
+const formatFiat = (
+  gasFeeBaseUnits: bigint,
+  decimals: number,
+  fiatConversion: string | undefined,
+  currency: string | undefined,
+) =>
+  fiatConversion === undefined || !currency
     ? undefined
     : formatCurrencyMinimal(Number(formatUnits(gasFeeBaseUnits, decimals)) * Number(fiatConversion), currency)
 
@@ -56,7 +60,7 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
   const chain = useCurrentChain()
   const { balances } = useBalances()
   const provider = useWeb3ReadOnly()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   const exec = isMultisigDetailedExecutionInfo(txDetails.detailedExecutionInfo) ? txDetails.detailedExecutionInfo : null
   const isMultisig = !!exec
@@ -96,8 +100,12 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
   // denominated in `gasToken` base units. Falls back to native chain metadata when the gas
   // token is the zero address.
   const safePaidData = useMemo<HistoryFeesData | null>(() => {
-    if (!executedAt || !isMultisig || !isSafePaid) return null
-    if (!payment) return null
+    if (!executedAt || !isMultisig || !isSafePaid) {
+      return null
+    }
+    if (!payment) {
+      return null
+    }
 
     const isNative = sameAddress(gasToken, ZERO_ADDRESS)
     const decimals = isNative ? (chain?.nativeCurrency.decimals ?? 18) : (gasTokenDecimals ?? 18)
@@ -124,14 +132,22 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
   // Only an unknown executor needs the receipt, to look for Rhinestone's log. Deps are primitives
   // so polling balances doesn't trigger a re-fetch.
   const [receipt] = useAsync(async () => {
-    if (!executedAt || !isMultisig) return null
-    if (knownPayer || isSafePaid) return null
-    if (!txHash || !provider) return null
+    if (!executedAt || !isMultisig) {
+      return null
+    }
+    if (knownPayer || isSafePaid) {
+      return null
+    }
+    if (!txHash || !provider) {
+      return null
+    }
     try {
       return await provider.getTransactionReceipt(txHash)
     } catch (e) {
       // A receipt fetch never reverts, so only a transient throttle is expected here.
-      if (!isRateLimitError(e)) logError(Errors._623, e, getRpcErrorContext(provider))
+      if (!isRateLimitError(e)) {
+        logError(Errors._623, e, getRpcErrorContext(provider))
+      }
       throw e
     }
   }, [executedAt, isMultisig, knownPayer, isSafePaid, txHash, provider])
@@ -140,9 +156,13 @@ export const useHistoryFeesBreakdown = (txDetails: TransactionDetails): HistoryF
 
   const executorPaidData = useMemo<HistoryFeesData | null>(() => {
     // No payer without a multisig executor or receipt, so `isMultisig` needs no check of its own.
-    if (!executedAt || isSafePaid || !payer) return null
+    if (!executedAt || isSafePaid || !payer) {
+      return null
+    }
     // CGW defaults `fee` to '0' when the Transaction Service has none.
-    if (!fee || fee === '0') return null
+    if (!fee || fee === '0') {
+      return null
+    }
 
     const decimals = chain?.nativeCurrency.decimals ?? 18
     const symbol = chain?.nativeCurrency.symbol ?? 'ETH'

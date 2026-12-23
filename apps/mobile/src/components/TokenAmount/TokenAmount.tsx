@@ -1,8 +1,9 @@
 import { type ReactElement } from 'react'
 import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
 import { TransferDirection } from '@safe-global/store/gateway/types'
-import { Text, TextProps } from 'tamagui'
-import { TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TextProps } from 'tamagui'
+import { Text } from 'tamagui'
+import type { TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { ellipsis } from '@/src/utils/formatters'
 
 const PRECISION = 20

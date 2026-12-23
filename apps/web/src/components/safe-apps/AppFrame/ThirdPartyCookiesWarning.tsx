@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { X } from 'lucide-react'
 import { Alert, AlertTitle, AlertAction, AlertSeverityIcon } from '@safe-global/views/components/ui/alert'
 import { Button } from '@safe-global/views/components/ui/button'

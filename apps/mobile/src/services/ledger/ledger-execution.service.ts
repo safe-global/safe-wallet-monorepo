@@ -1,5 +1,5 @@
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import { SafeInfo } from '@/src/types/address'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { SafeInfo } from '@/src/types/address'
 import { createWeb3ReadOnly } from '@/src/services/web3'
 import { ledgerDMKService } from './ledger-dmk.service'
 import { ledgerEthereumService } from './ledger-ethereum.service'
@@ -10,7 +10,7 @@ import extractTxInfo from '@/src/services/tx/extractTx'
 import { fetchTransactionDetails } from '../tx/fetchTransactionDetails'
 import { createExistingTx } from '../tx/tx-sender/create'
 import { getSafeSDK } from '@/src/hooks/coreSDK/safeCoreSDK'
-import { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
+import type { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
 
 export interface LedgerExecutionParams {
   chain: Chain

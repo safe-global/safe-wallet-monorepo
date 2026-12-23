@@ -8,10 +8,11 @@ export const ASSETS_COLUMN_WIDTHS: Record<AssetsColumn, number | undefined> = {
   Network: 152,
   Price: 112,
   Balance: 152,
-  Weight: 88,
+  // Fits the share bar beside 100.00%, so it never runs into the balance
+  Weight: 136,
   // Fits a precise nine-figure value, such as $178,580,743.54
   Value: 168,
 }
 
 /** Asset keeps at least 200px */
-export const ASSETS_TABLE_MIN_WIDTH = 'min-w-[872px]'
+export const ASSETS_TABLE_MIN_WIDTH = 'min-w-[920px]'

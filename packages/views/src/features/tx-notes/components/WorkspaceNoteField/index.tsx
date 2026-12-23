@@ -1,16 +1,10 @@
 import type { ChangeEvent, FocusEventHandler, ReactElement } from 'react'
 import Link, { type LinkProps } from 'next/link'
-import { ArrowRight, LockKeyhole, TriangleAlert } from 'lucide-react'
-import { Badge } from '@safe-global/views/components/ui/badge'
-import { Button } from '@safe-global/views/components/ui/button'
+import { TriangleAlert } from 'lucide-react'
+import ProTag, { ProPill } from '@safe-global/views/components/common/ProTag'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { Field } from '@safe-global/views/components/ui/field'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupTextarea,
-} from '@safe-global/views/components/ui/input-group'
+import { InputGroup, InputGroupInput, InputGroupTextarea } from '@safe-global/views/components/ui/input-group'
 import { cn } from '@safe-global/views/utils/cn'
 import TxSectionTitle from '@safe-global/views/components/tx-flow/common/TxSectionTitle'
 
@@ -25,7 +19,8 @@ export type WorkspaceNoteFieldProps = {
   name: string
   maxLength: number
   deleteWindowMinutes: number
-  exploreHref: LinkProps['href']
+  /** Where the PRO tag's "Try for free" goes; without it a Pro-locked field shows the PRO chip, with no offer */
+  upgradeHref?: string
   onUpgradeClick?: () => void
   membersHref: LinkProps['href']
   workspaceName: string
@@ -33,17 +28,25 @@ export type WorkspaceNoteFieldProps = {
   outsideSigners: number
 }
 
-type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 'exploreHref' | 'onUpgradeClick'>
+type LockedProps = Pick<WorkspaceNoteFieldProps, 'workspaceName' | 'planName' | 'upgradeHref' | 'onUpgradeClick'>
 
-const Title = ({ locked = false }: { locked?: boolean }): ReactElement => (
+type UpgradeProps = Pick<WorkspaceNoteFieldProps, 'upgradeHref' | 'onUpgradeClick'>
+
+const ProMarker = ({ upgradeHref, onUpgradeClick }: UpgradeProps): ReactElement =>
+  upgradeHref ? (
+    <ProTag
+      title="Add notes so your team knows what each transaction is for"
+      href={upgradeHref}
+      onUpgradeClick={onUpgradeClick}
+    />
+  ) : (
+    <ProPill />
+  )
+
+const Title = ({ upgrade }: { upgrade?: UpgradeProps }): ReactElement => (
   <TxSectionTitle>
-    Workspace note
-    {locked && (
-      <Badge variant="subtle" size="status" shape="status">
-        <LockKeyhole aria-hidden />
-        Pro
-      </Badge>
-    )}
+    Transaction note
+    {upgrade && <ProMarker {...upgrade} />}
   </TxSectionTitle>
 )
 
@@ -52,18 +55,14 @@ type LockedCopy = {
   /** What the disabled field says, where the note would go */
   line: string
   help: (props: LockedProps) => string
-  oldNotes?: boolean
-  action?: (props: LockedProps) => ReactElement
   pro: boolean
 }
-
-const OLD_NOTES = 'Public notes already written stay readable.'
 
 const LOCKED: Record<Exclude<WorkspaceNoteFieldAccess, 'ready'>, LockedCopy> = {
   // The Safe page asks a signed-out user to sign in to the Workspace of its URL
   signedOut: {
     testId: 'tx-note-signed-out',
-    line: 'Sign in to add a Workspace note',
+    line: 'Sign in to add a transaction note',
     help: ({ workspaceName }) => `Only members of ${workspaceName} can write and read its notes.`,
     pro: false,
   },
@@ -72,35 +71,25 @@ const LOCKED: Record<Exclude<WorkspaceNoteFieldAccess, 'ready'>, LockedCopy> = {
     line: 'Tell your signers why this transaction exists',
     help: ({ workspaceName, planName }) =>
       `Notes are now private and part of Safe Pro. ${workspaceName} is on ${planName}.`,
-    oldNotes: true,
     pro: true,
   },
   noWorkspace: {
     testId: 'tx-note-locked',
     line: 'Tell your signers why this transaction exists',
-    help: () => 'Notes are now private and part of Safe Pro, for Safes in a Workspace.',
-    oldNotes: true,
-    action: ({ exploreHref, onUpgradeClick }) => (
-      <Button size="sm" render={<Link href={exploreHref} />} onClick={onUpgradeClick}>
-        Explore Safe Pro
-        <ArrowRight aria-hidden />
-      </Button>
-    ),
+    help: () => 'Notes are now private and part of Safe Pro, for Safe accounts in a Workspace.',
     pro: true,
   },
 }
 
-/** The field when the proposer cannot write a note: disabled, one line, at most one action */
+/** The field when the proposer cannot write a note: disabled, one line, with the PRO tag when Safe Pro unlocks it */
 const LockedField = ({ copy, ...props }: { copy: LockedCopy } & LockedProps): ReactElement => (
   <div className="flex flex-col gap-2">
-    <Title locked={copy.pro} />
+    <Title upgrade={copy.pro ? props : undefined} />
     <InputGroup data-testid={copy.testId} inputSize="hero">
-      <InputGroupInput disabled aria-label="Workspace note" aria-describedby="tx-note-help" placeholder={copy.line} />
-      {copy.action && <InputGroupAddon align="inline-end">{copy.action(props)}</InputGroupAddon>}
+      <InputGroupInput disabled aria-label="Transaction note" aria-describedby="tx-note-help" placeholder={copy.line} />
     </InputGroup>
     <Typography id="tx-note-help" data-testid="tx-note-alert" variant="paragraph-small" color="muted">
       {copy.help(props)}
-      {copy.oldNotes && <span className="block">{OLD_NOTES}</span>}
     </Typography>
   </div>
 )
@@ -114,7 +103,7 @@ const WorkspaceNoteField = ({
   name,
   maxLength,
   deleteWindowMinutes,
-  exploreHref,
+  upgradeHref,
   onUpgradeClick,
   membersHref,
   workspaceName,
@@ -127,7 +116,7 @@ const WorkspaceNoteField = ({
         copy={LOCKED[access]}
         workspaceName={workspaceName}
         planName={planName}
-        exploreHref={exploreHref}
+        upgradeHref={upgradeHref}
         onUpgradeClick={onUpgradeClick}
       />
     )
@@ -142,7 +131,7 @@ const WorkspaceNoteField = ({
           <InputGroupTextarea
             name={name}
             id="tx-note-input"
-            aria-label="Workspace note"
+            aria-label="Transaction note"
             aria-describedby="tx-note-help"
             placeholder="Optional. For example an invoice number, or who approved this."
             rows={1}

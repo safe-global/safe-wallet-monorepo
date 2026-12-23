@@ -13,6 +13,7 @@ import {
   renderStoryParty,
   SAFE_ADDRESS,
   SECURITY_ISSUES,
+  storyNested,
   storySlots,
   TYPE_SECTIONS,
 } from '../storyData'
@@ -50,9 +51,16 @@ const renderContent = (
 }
 
 const sectionTitles = () =>
-  ['Note', 'Summary', 'Security', 'Batch', 'Swap order', 'Contract call', 'Transaction data'].filter((title) =>
-    screen.queryByRole('button', { name: new RegExp(`^${title}`) }),
-  )
+  [
+    'Note',
+    'Summary',
+    'Security',
+    'Batch',
+    'Swap order',
+    'Contract call',
+    'Original transaction',
+    'Transaction data',
+  ].filter((title) => screen.queryByRole('button', { name: new RegExp(`^${title}`) }))
 
 describe('QueueTxDrawerContent', () => {
   it('shows only the sections a plain transfer has', () => {
@@ -206,10 +214,12 @@ describe('QueueTxDrawerContent', () => {
     expect(onRetry).toHaveBeenCalled()
   })
 
-  it('says Safenet has no data yet, in place of a result', () => {
+  it('shows no Safenet row in the security checks', () => {
     renderContent(baseModel, {}, { mode: 'expanded', version: 1 })
 
-    expect(screen.getByText('Not available yet')).toBeInTheDocument()
+    expect(screen.getByText('Simulation')).toBeInTheDocument()
+    expect(screen.queryByText(/safenet/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Safenet' })).not.toBeInTheDocument()
   })
 
   it('puts the main action first and the menu beside it', () => {
@@ -250,6 +260,16 @@ describe('QueueTxDrawerContent', () => {
     expect(onRetry).toHaveBeenCalled()
   })
 
+  it('shows To in Transaction data with its name, copy button and explorer link, and a zero GasToken as text', () => {
+    renderContent(baseModel, {}, { mode: 'expanded', version: 1 })
+
+    const data = screen.getByRole('tabpanel', { name: 'Data' })
+
+    expect(within(data).getByText('USD Coin')).toBeInTheDocument()
+    expect(within(data).getAllByRole('button', { name: 'Copy address' })).toHaveLength(1)
+    expect(within(data).getAllByRole('link', { name: 'View on Etherscan' })).toHaveLength(1)
+  })
+
   it('shows the security verdict in the Security header', () => {
     renderContent(baseModel, {
       slots: {
@@ -274,6 +294,66 @@ describe('QueueTxDrawerContent', () => {
 
     renderContent({ ...baseModel, typeSection: { ...batch, actions: { state: 'error' } } }, {}, expanded)
     expect(screen.getByText("The actions couldn't load.")).toBeInTheDocument()
+  })
+
+  it('shows a Value row only for the batch actions that send a value', async () => {
+    const to = { address: SAFE_ADDRESS }
+    const items = [
+      { id: '0', method: 'changeMasterCopy', to, parameters: [] },
+      { id: '1', method: 'Native transfer', to, value: { kind: 'text' as const, text: '1 ETH' }, parameters: [] },
+    ]
+    const batch = { kind: TypeSectionKind.BATCH as const, summary: '2 actions', rows: [] }
+    const { user } = renderContent(
+      { ...baseModel, technical: { state: 'loading' }, typeSection: { ...batch, actions: { state: 'ready', items } } },
+      {},
+      { mode: 'expanded', version: 1 },
+    )
+
+    const noValue = screen.getByRole('button', { name: /changeMasterCopy/ })
+    await user.click(noValue)
+    expect(noValue).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByText('Value')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Native transfer/ }))
+    expect(screen.getByText('Value')).toBeInTheDocument()
+    expect(screen.getByText('1 ETH')).toBeInTheDocument()
+  })
+
+  it("shows a nested Safe transaction's original transaction open, after Security", () => {
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested.transfer } })
+
+    expect(sectionTitles()).toEqual(['Summary', 'Security', 'Original transaction', 'Transaction data'])
+    expect(screen.getByText('0.0001 ETH')).toBeVisible()
+    expect(screen.getByRole('link', { name: /Open/ })).toBeInTheDocument()
+  })
+
+  it("shows a batch original transaction with the drawer's Batch section, under its own title", () => {
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested.batch } })
+
+    expect(sectionTitles()).toEqual(['Summary', 'Security', 'Original transaction', 'Transaction data'])
+    expect(screen.queryByRole('button', { name: /^Batch/ })).not.toBeInTheDocument()
+    expect(screen.getByText('2 actions')).toBeVisible()
+    expect(screen.getByText('Delegate call')).toBeVisible()
+    expect(screen.getByText('All actions')).toBeVisible()
+  })
+
+  it.each([
+    ['loading', 'Loading the original transaction'],
+    ['error', "The original transaction couldn't load."],
+  ] as const)('says when the original transaction is %s', (state, text) => {
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested[state] } })
+
+    expect(screen.queryByLabelText(text) ?? screen.getByText(text)).toBeInTheDocument()
+  })
+
+  it('closes the original transaction on "Collapse all"', () => {
+    renderContent(
+      baseModel,
+      { slots: { security: storySlots.security, nested: storyNested.batch } },
+      { mode: 'collapsed', version: 1 },
+    )
+
+    expect(screen.getByRole('button', { name: /^Original transaction/ })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('shows the footer hint', () => {

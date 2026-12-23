@@ -1,7 +1,6 @@
-import React from 'react'
 import { Text, YStack, Image, styled, H2, H5, getTokenValue } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
-import { ColorScheme } from '@/src/types/theme'
+import type { ColorScheme } from '@/src/types/theme'
 import TransferOldAppDark from '@/assets/images/transfer-old-app-dark.png'
 import TransferOldAppLight from '@/assets/images/transfer-old-app-light.png'
 import { GradientText } from '@/src/components/GradientText'
@@ -25,14 +24,14 @@ export const DataTransferView = ({
   onPressStartFresh,
 }: DataTransferViewProps) => {
   return (
-    <YStack flex={1} paddingTop={'$4'} testID="data-transfer-screen">
+    <YStack flex={1} paddingTop="$4" testID="data-transfer-screen">
       {/* Content */}
-      <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginBottom={'$4'}>
+      <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginBottom="$4">
         <YStack gap="$4" alignItems="center">
           {colorScheme === 'dark' ? (
             <GradientText
               colors={[getTokenValue('$color.infoMainDark'), getTokenValue('$color.primaryMainDark')]}
-              fontWeight={'600'}
+              fontWeight="600"
               color="$green9"
               fontSize="$5"
               textAlign="center"
@@ -42,12 +41,12 @@ export const DataTransferView = ({
               Still have the old app?
             </GradientText>
           ) : (
-            <H5 fontWeight={'600'} color="$colorSecondary">
+            <H5 fontWeight="600" color="$colorSecondary">
               Still have the old app?
             </H5>
           )}
 
-          <H2 fontWeight={'600'} textAlign="center">
+          <H2 fontWeight="600" textAlign="center">
             Import old app data
           </H2>
 

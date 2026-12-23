@@ -7,6 +7,8 @@ export const aggregateBalance = (
   testnetChainIds: Set<string>,
 ): number =>
   safes.reduce((total, { chainId, address }) => {
-    if (testnetChainIds.has(chainId)) return total
+    if (testnetChainIds.has(chainId)) {
+      return total
+    }
     return total + Number(summaries.getSummary(chainId, address)?.fiatTotal ?? 0)
   }, 0)

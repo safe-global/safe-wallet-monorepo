@@ -803,7 +803,7 @@
       "key": "SPACE_ASSETS",
       "description": "Token balances and positions across all Safes in a Workspace.",
       "scope": "GLOBAL",
-      "enabled": false,
+      "enabled": true,
       "defaultChains": []
     },
     {
@@ -872,8 +872,8 @@
     {
       "key": "WC_SAFE_APP_SUGGESTION",
       "description": "Suggest a matching Safe App for a WalletConnect connection.",
-      "scope": "PER_CHAIN",
-      "enabled": false,
+      "scope": "GLOBAL",
+      "enabled": true,
       "defaultChains": []
     },
     {
@@ -916,6 +916,13 @@
       "description": "\"Who was paid\" recipient search in the outgoing history filter.",
       "scope": "GLOBAL",
       "enabled": true,
+      "defaultChains": []
+    },
+    {
+      "key": "WORKSPACE_REPORTS",
+      "description": "Month-end balance reports and the currency setting of a Workspace.",
+      "scope": "GLOBAL",
+      "enabled": false,
       "defaultChains": []
     }
   ]

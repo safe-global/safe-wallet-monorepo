@@ -48,6 +48,8 @@ const ALLOWLIST_STATE_ORDER: Record<AllowlistState, number> = {
   'removal-apply-ready-to-execute': 0,
   'guard-removal-pending': 0,
   'guard-removal-ready-to-execute': 0,
+  'cancel-pending': 0,
+  'cancel-ready-to-execute': 0,
   'edit-in-delay': 1,
   'removal-in-delay': 1,
   processing: 1,
@@ -63,8 +65,12 @@ const compareSafes = (a: PolicySafe, b: PolicySafe, getSafeName: PolicySortConte
   const nameA = getSafeName(a)
   const nameB = getSafeName(b)
 
-  if (nameA && nameB) return nameA.localeCompare(nameB)
-  if (nameA || nameB) return nameA ? -1 : 1
+  if (nameA && nameB) {
+    return nameA.localeCompare(nameB)
+  }
+  if (nameA || nameB) {
+    return nameA ? -1 : 1
+  }
   return a.address.toLowerCase().localeCompare(b.address.toLowerCase())
 }
 

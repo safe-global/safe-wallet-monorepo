@@ -1,4 +1,3 @@
-import React from 'react'
 import { renderWithStore, createTestStore, fireEvent } from '@/src/tests/test-utils'
 import { HeaderQrButton } from '../HeaderQrButton'
 

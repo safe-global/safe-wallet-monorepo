@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
-import { HDNodeWallet } from 'ethers'
-import { keyStorageService, walletService, PrivateKeyStorageOptions } from '@/src/services/key-storage'
+import type { HDNodeWallet } from 'ethers'
+import type { PrivateKeyStorageOptions } from '@/src/services/key-storage'
+import { keyStorageService, walletService } from '@/src/services/key-storage'
 import Logger from '@/src/utils/logger'
 
 export const useSign = () => {

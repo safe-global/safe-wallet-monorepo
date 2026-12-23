@@ -18,11 +18,15 @@ const transactionServiceUrl = (env, chainId) =>
 /** The TXS request to wait on before asking CGW for `url`, if the run knows the chain's Transaction Service. */
 export function transactionServiceCheck(env, url) {
   const match = new URL(url).pathname.match(/\/v1\/chains\/(\d+)\/(.+)$/)
-  if (!match) return undefined
+  if (!match) {
+    return undefined
+  }
   const [, chainId, rest] = match
   const route = TRANSACTION_SERVICE_ROUTES.find(({ pattern }) => pattern.test(rest))
   const base = transactionServiceUrl(env, chainId)
-  if (!route || !base) return undefined
+  if (!route || !base) {
+    return undefined
+  }
   return { url: `${base}/v1/${rest.replace(route.pattern, route.path)}`, samePredicate: route.samePredicate }
 }
 
@@ -32,10 +36,14 @@ export async function poll(url, isReady, deadline) {
   while (Date.now() < deadline) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
-      if (await isReady(response)) return undefined
+      if (await isReady(response)) {
+        return undefined
+      }
       last = `status ${response.status}`
     } catch (error) {
-      if (error.name !== 'TimeoutError') throw error
+      if (error.name !== 'TimeoutError') {
+        throw error
+      }
       last = 'request timed out'
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
@@ -54,10 +62,14 @@ export async function waitUntil(env, url, predicate) {
   if (check) {
     const indexed = async (response) => response.ok && (!check.samePredicate || predicate(await response.json()))
     const last = await poll(check.url, indexed, deadline)
-    if (last) throw new Error(`Transaction Service never served ${new URL(check.url).pathname} as expected (${last})`)
+    if (last) {
+      throw new Error(`Transaction Service never served ${new URL(check.url).pathname} as expected (${last})`)
+    }
   }
   const last = await poll(url, matches, deadline)
-  if (last) throw new Error(`${new URL(url).pathname} never matched the scenario (${last})`)
+  if (last) {
+    throw new Error(`${new URL(url).pathname} never matched the scenario (${last})`)
+  }
 }
 
 /** Waits until the CGW queue of the Safe at `context.path` lists every Safe transaction hash. */

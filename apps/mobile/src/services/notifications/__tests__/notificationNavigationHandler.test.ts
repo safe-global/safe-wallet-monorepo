@@ -2,8 +2,8 @@
  * Unit tests for NotificationNavigationHandler
  * This test file is isolated and mocks all dependencies to avoid complex setup issues
  */
-import { NotificationTypeEnum } from '@safe-global/store/gateway/AUTO_GENERATED/notifications'
-import { Address } from '@/src/types/address'
+import type { NotificationTypeEnum } from '@safe-global/store/gateway/AUTO_GENERATED/notifications'
+import type { Address } from '@/src/types/address'
 
 // Define types for test data
 interface MockActiveSafeAction {

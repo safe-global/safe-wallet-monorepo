@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { router } from 'expo-router'
 import { SafeSkeleton } from '@/src/components/SafeSkeleton'

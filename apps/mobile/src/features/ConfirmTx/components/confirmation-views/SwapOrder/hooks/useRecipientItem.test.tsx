@@ -1,6 +1,6 @@
-import React from 'react'
+import type React from 'react'
 import { useRecipientItem } from './useRecipientItem'
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
 
 // Mock the useOpenExplorer hook
 const mockViewOnExplorer = jest.fn()

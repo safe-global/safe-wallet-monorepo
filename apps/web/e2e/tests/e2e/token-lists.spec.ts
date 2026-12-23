@@ -31,14 +31,20 @@ test.describe('Token lists', { tag: '@e2e' }, () => {
 
     await assets.setShowAllTokens(false)
     await expect(assets.tokenRows).toHaveCount(trusted.length)
-    for (const symbol of trusted) await expect(assets.rowForSymbol(symbol)).toBeVisible()
+    for (const symbol of trusted) {
+      await expect(assets.rowForSymbol(symbol)).toBeVisible()
+    }
 
     await assets.setShowAllTokens(true)
     await expect(assets.tokenRows).toHaveCount(all.length)
-    for (const symbol of untrusted) await expect(assets.rowForSymbol(symbol)).toBeVisible()
+    for (const symbol of untrusted) {
+      await expect(assets.rowForSymbol(symbol)).toBeVisible()
+    }
 
     await assets.setShowAllTokens(false)
     await expect(assets.tokenRows).toHaveCount(trusted.length)
-    for (const symbol of untrusted) await expect(assets.rowForSymbol(symbol)).toHaveCount(0)
+    for (const symbol of untrusted) {
+      await expect(assets.rowForSymbol(symbol)).toHaveCount(0)
+    }
   })
 })

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { getAddress, isAddress, JsonRpcProvider, ZeroAddress } from 'ethers'
+import type { JsonRpcProvider } from 'ethers'
+import { getAddress, isAddress, ZeroAddress } from 'ethers'
 import semverSatisfies from 'semver/functions/satisfies'
 import { decodeMultiSendData } from '@safe-global/protocol-kit'
 import { OperationType, type SafeTransaction } from '@safe-global/types-kit'

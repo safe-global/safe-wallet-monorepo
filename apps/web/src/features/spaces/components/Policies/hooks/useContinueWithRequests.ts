@@ -17,7 +17,9 @@ export const useContinueWithRequests = (requests: PolicyConfigurationRequest[] |
   useEffect(() => () => setIsSubmitDisabled(false), [setIsSubmitDisabled])
 
   return useCallback<SubmitCallback>(() => {
-    if (!requests) return
+    if (!requests) {
+      return
+    }
     onNext({ ...data, configurationRequests: requests } satisfies WithConfigurationRequests)
   }, [requests, data, onNext])
 }

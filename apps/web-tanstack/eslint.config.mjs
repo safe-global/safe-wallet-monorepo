@@ -1,44 +1,24 @@
-import tsParser from '@typescript-eslint/parser'
-import typescriptEslint from '@typescript-eslint/eslint-plugin'
-import unusedImports from 'eslint-plugin-unused-imports'
-import noOnlyTests from 'eslint-plugin-no-only-tests'
-import reactHooks from 'eslint-plugin-react-hooks'
-import react from 'eslint-plugin-react'
-import prettier from 'eslint-config-prettier'
-import js from '@eslint/js'
-import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
-import cleanCodeLimits from '../../config/eslint/clean-code-limits.mjs'
+import baseConfig from '../../config/eslint/base.mjs'
 import {
   featurePublicImportExpressionRules,
   featurePublicImportPatterns,
 } from '../../config/eslint/feature-public-imports.mjs'
 
-// Mirrors apps/web/eslint.config.mjs rule-by-rule, minus the framework
-// extends (`next`, `plugin:storybook/recommended`) which aren't applicable
-// to the Vite + TanStack Router target. Kept in sync so reused source under
-// @/* gets the same quality bar in both workspaces.
+// Same rules as apps/web/eslint.config.mjs minus Next and Storybook, for the reused @/* source.
 export default [
   {
     ignores: ['**/node_modules/', '**/dist/'],
   },
-  js.configs.recommended,
-  prettier,
+  ...baseConfig,
   {
     files: ['**/*.{ts,tsx}'],
-    plugins: {
-      '@typescript-eslint': typescriptEslint,
-      'unused-imports': unusedImports,
-      'no-only-tests': noOnlyTests,
-      'react-hooks': reactHooks,
-      react,
-    },
     languageOptions: {
-      parser: tsParser,
       ecmaVersion: 'latest',
       sourceType: 'module',
       parserOptions: {
         ecmaFeatures: { jsx: true },
-        project: ['./tsconfig.json'],
+        // Lints the test setup and the Vite plugin tests too, which tsconfig.json does not include.
+        projectService: { allowDefaultProject: ['jest.setup.ts', 'plugins/*.test.ts'] },
         tsconfigRootDir: import.meta.dirname,
       },
       globals: {
@@ -52,22 +32,9 @@ export default [
       },
     },
     rules: {
-      'no-unused-vars': 'off',
-      'no-undef': 'off',
-      'unused-imports/no-unused-imports': 'error',
-      'unused-imports/no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }],
-      '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/await-thenable': 'error',
-      'no-constant-condition': 'warn',
-      'react-hooks/exhaustive-deps': ['warn', { additionalHooks: 'useAsync' }],
-      'no-only-tests/no-only-tests': 'error',
       'no-restricted-imports': ['error', { patterns: featurePublicImportPatterns }],
       'no-restricted-syntax': ['error', ...featurePublicImportExpressionRules],
-      'object-shorthand': ['error', 'properties'],
-      'jsx-quotes': ['error', 'prefer-double'],
-      'react/jsx-curly-brace-presence': ['error', { props: 'never', children: 'never' }],
     },
   },
-  noExplicitAny,
-  ...cleanCodeLimits,
 ]

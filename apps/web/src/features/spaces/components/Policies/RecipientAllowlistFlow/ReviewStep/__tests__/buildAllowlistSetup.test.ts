@@ -23,7 +23,7 @@ import { buildAllowlistSetup, type AllowlistSetupInput } from '../buildAllowlist
 const SEPOLIA = '11155111'
 const CHAIN_WITHOUT_GUARD = '999999'
 const SAFE = getAddress(faker.finance.ethereumAddress())
-const GUARD_180 = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
+const POLICY_GUARD_DELAY_5MIN_EXPIRY_7D = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
 const rules: AllowlistRule[] = [
   { tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] },
 ]
@@ -31,7 +31,7 @@ const rules: AllowlistRule[] = [
 const input = (overrides: Partial<AllowlistSetupInput>): AllowlistSetupInput => ({
   chainId: SEPOLIA,
   safeAddress: SAFE,
-  guardState: { status: 'known', guardAddress: GUARD_180 },
+  guardState: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
   rules,
   heldRoots: [],
   ...overrides,
@@ -140,8 +140,8 @@ describe('buildAllowlistSetup', () => {
   })
 
   it.each<PolicyGuardState>([
-    { status: 'known', guardAddress: GUARD_180 },
-    { status: 'partial', missingSlot: 'module', guardAddress: GUARD_180 },
+    { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
+    { status: 'partial', missingSlot: 'module', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
   ])(
     'should, when the guard is $status, request the deletes of the three setter rules before the rules of the allowlist',
     (guardState) => {
@@ -161,7 +161,7 @@ describe('buildAllowlistSetup', () => {
   it('should, when the guard holds no request with the same root, only request it', () => {
     const setup = buildAllowlistSetup(input({ heldRoots: [] }))
 
-    expect(setup.txs).toEqual([createRequestConfigurationTx(GUARD_180, setup.root)])
+    expect(setup.txs).toEqual([createRequestConfigurationTx(POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, setup.root)])
   })
 
   it('should, when the guard still holds a request with the same root, withdraw it before requesting it again', () => {
@@ -169,7 +169,10 @@ describe('buildAllowlistSetup', () => {
 
     const setup = buildAllowlistSetup(input({ heldRoots: [root] }))
 
-    expect(setup.txs).toEqual([createInvalidateRootTx(GUARD_180, root), createRequestConfigurationTx(GUARD_180, root)])
+    expect(setup.txs).toEqual([
+      createInvalidateRootTx(POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, root),
+      createRequestConfigurationTx(POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, root),
+    ])
   })
 
   it('should, when an edit targets another guard than the one holding the rules in force, throw the not-supported error', () => {
@@ -180,7 +183,7 @@ describe('buildAllowlistSetup', () => {
 
   it.each([
     ['a first setup', { guardState: { status: 'none' as const } }],
-    ['an edit', { edit: { rulesInForce: rules, guardAddress: GUARD_180 } }],
+    ['an edit', { edit: { rulesInForce: rules, guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } }],
   ])('should, when a rule of %s has the Safe as a recipient, throw the Safe-recipient error', (_, overrides) => {
     const withSafe = [{ tokenAddress: rules[0].tokenAddress, recipients: [SAFE.toLowerCase()] }]
 

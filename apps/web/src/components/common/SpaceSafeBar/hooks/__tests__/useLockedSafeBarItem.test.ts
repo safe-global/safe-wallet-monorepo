@@ -10,6 +10,7 @@ import { server } from '@/tests/server'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { useLockedSafeBarItem } from '../useLockedSafeBarItem'
 
+jest.mock('@/hooks/useCurrency')
 jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn() }))
 
 const chainId = '1'

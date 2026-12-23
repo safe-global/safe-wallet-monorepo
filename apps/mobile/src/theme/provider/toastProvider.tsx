@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Toast, ToastProvider, ToastViewport, useToastState } from '@tamagui/toast'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { YStack } from 'tamagui'

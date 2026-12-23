@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { formatPercentage } from '@safe-global/utils/utils/formatters'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'

@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { NotificationsSettingsView } from '@/src/features/Notifications/components/NotificationsSettingsView'
 import { useNotificationManager } from '@/src/hooks/useNotificationManager'
 import { useAppSelector } from '@/src/store/hooks'

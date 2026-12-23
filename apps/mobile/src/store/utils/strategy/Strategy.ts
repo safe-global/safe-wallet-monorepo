@@ -1,5 +1,5 @@
-import { Action } from '@reduxjs/toolkit'
-import { MiddlewareAPI, Dispatch } from 'redux'
+import type { Action } from '@reduxjs/toolkit'
+import type { MiddlewareAPI, Dispatch } from 'redux'
 
 export interface ActionWithPayload extends Action<string> {
   payload?: unknown

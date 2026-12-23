@@ -25,7 +25,10 @@ import {
   RULE_REVOKED_RECIPIENTS_LABEL,
   RULE_TARGET_LABEL,
   TOKEN_CALLBACK_HANDLER_NAME,
+  UNKNOWN_ROOT_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import ConfigurationUnavailableAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationUnavailableAlert'
+import EthHashInfo from '@/components/common/EthHashInfo'
 import { HexEncodedData } from '@/components/transactions/HexEncodedData'
 import { generateDataRowValue, TxDataRow } from '@/components/transactions/TxDetails/Summary/TxDataRow'
 import MethodCall from '@/components/transactions/TxDetails/TxData/DecodedData/MethodCall'
@@ -36,9 +39,18 @@ import { decodeErc20TransferPolicyData } from '@/features/policy-guard/public/se
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isTokenCallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import { describeSetupCall } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import {
+  describeSetupCall,
+  getCallConfigurations,
+  getInvalidatedRoot,
+  getRequestedRoot,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { useStoredConfigurationRequest } from '../../hooks/useStoredConfigurationRequest'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { getRuleKind, type RuleKind } from './ruleKind'
+
+/** Reads the rules of a request, which its calldata lacks, from CGW by its root; 'quiet' shows no warning when CGW has none. */
+export type RequestLookup = 'warn' | 'quiet'
 
 type AllowlistSetupActionsProps = {
   chainId: string
@@ -46,6 +58,9 @@ type AllowlistSetupActionsProps = {
   calls: MetaTransactionData[]
   getConfigurations: (call: MetaTransactionData) => PolicyConfiguration[] | undefined
   getAddressInfo: (address: string) => AllowlistAddressInfo
+  requestLookup?: RequestLookup
+  /** Names the request that a root belongs to; with it, each `invalidateRoot` call shows its root. */
+  describeRoot?: (root: string) => string | undefined
 }
 
 const nameSetterParam = (
@@ -54,8 +69,12 @@ const nameSetterParam = (
   getAddressInfo: (address: string) => AllowlistAddressInfo,
 ): AllowlistAddressInfo['name'] => {
   // Removing the guard sets the slot to the zero address, which isn't the guard
-  if (sameAddress(value, ZERO_ADDRESS)) return undefined
-  if (name !== 'handler') return isPolicyGuardOnChain(chainId, value) ? POLICY_GUARD_NAME : getAddressInfo(value).name
+  if (sameAddress(value, ZERO_ADDRESS)) {
+    return undefined
+  }
+  if (name !== 'handler') {
+    return isPolicyGuardOnChain(chainId, value) ? POLICY_GUARD_NAME : getAddressInfo(value).name
+  }
   return isTokenCallbackHandler(chainId, value) ? TOKEN_CALLBACK_HANDLER_NAME : getAddressInfo(value).name
 }
 
@@ -195,14 +214,99 @@ const PolicyRuleRows = ({
   </div>
 )
 
-/** The app's Multisend rebuilt so the configuring call lists "Rule N of M", which the generic decoder can't. */
-const AllowlistSetupActions = ({
+type CallActionProps = Omit<AllowlistSetupActionsProps, 'calls'> & {
+  call: MetaTransactionData
+  index: number
+  expanded: boolean
+  onExpandedChange: (expanded: boolean) => void
+}
+
+const CallAction = ({
   chainId,
   safeAddress,
-  calls,
+  call,
+  index,
   getConfigurations,
   getAddressInfo,
-}: AllowlistSetupActionsProps): ReactElement => {
+  requestLookup,
+  describeRoot,
+  expanded,
+  onExpandedChange,
+}: CallActionProps): ReactElement => {
+  const described = describeSetupCall(call)
+  const isCall = (call.operation ?? OperationType.Call) === OperationType.Call
+  const isGuardCall = isCall && described?.target === 'guard' && isPolicyGuardOnChain(chainId, call.to)
+  const isSafeSetter = isCall && described?.target === 'safe' && sameAddress(call.to, safeAddress)
+  const description = isGuardCall || isSafeSetter ? described : undefined
+  const given = isGuardCall ? getConfigurations(call) : undefined
+  const root = isGuardCall && requestLookup && !given ? getRequestedRoot(call) : undefined
+  const stored = useStoredConfigurationRequest({ chainId, safeAddress }, root)
+  const configurations = given ?? (stored.configurations && getCallConfigurations(call, stored.configurations))
+  const isUnavailable = !!root && !stored.isLoading && !configurations
+  const invalidatedRoot = isGuardCall && describeRoot ? getInvalidatedRoot(call) : undefined
+  const method = description?.method ?? call.data.slice(0, 10)
+  const contractName = isGuardCall ? POLICY_GUARD_NAME : getAddressInfo(call.to).name
+
+  return (
+    <>
+      {isUnavailable && requestLookup === 'warn' && (
+        <div className="p-2">
+          <ConfigurationUnavailableAlert />
+        </div>
+      )}
+
+      <ActionRow
+        index={index}
+        label={isGuardCall ? POLICY_GUARD_NAME : undefined}
+        method={method}
+        expanded={expanded}
+        onExpandedChange={onExpandedChange}
+      >
+        <div className="flex flex-col gap-4">
+          <MethodCall contractAddress={call.to} contractName={contractName} method={method} />
+
+          {configurations?.map((configuration, ruleIndex) => (
+            <PolicyRuleRows
+              key={`${ruleIndex}-${configuration.target}-${configuration.selector}-${configuration.operation}`}
+              configuration={configuration}
+              index={ruleIndex}
+              count={configurations.length}
+              kind={getRuleKind(chainId, configuration, safeAddress)}
+              getAddressInfo={getAddressInfo}
+            />
+          ))}
+
+          {invalidatedRoot && (
+            <TxDataRow datatestid="invalidated-root" title={describeRoot?.(invalidatedRoot) ?? UNKNOWN_ROOT_LABEL}>
+              <Typography variant="paragraph-small" as="div">
+                <EthHashInfo
+                  address={invalidatedRoot}
+                  showAvatar={false}
+                  showPrefix={false}
+                  showName={false}
+                  showCopyButton
+                  showAddressTooltip
+                />
+              </Typography>
+            </TxDataRow>
+          )}
+
+          {description?.param && (
+            <TxDataRow title={description.param.name}>
+              <RuleAddress
+                address={description.param.value}
+                info={{ name: nameSetterParam(chainId, description.param, getAddressInfo) }}
+              />
+            </TxDataRow>
+          )}
+        </div>
+      </ActionRow>
+    </>
+  )
+}
+
+/** The app's Multisend rebuilt so the configuring call lists "Rule N of M", which the generic decoder can't. */
+const AllowlistSetupActions = ({ calls, ...callProps }: AllowlistSetupActionsProps): ReactElement => {
   const [openMap, setOpenMap] = useState<Record<number, boolean>>()
 
   return (
@@ -213,51 +317,16 @@ const AllowlistSetupActions = ({
         <CardContent>
           <div className="p-2">
             <div className="flex flex-col divide-y divide-border overflow-hidden rounded-sm">
-              {calls.map((call, index) => {
-                const described = describeSetupCall(call)
-                const isCall = (call.operation ?? OperationType.Call) === OperationType.Call
-                const isGuardCall = isCall && described?.target === 'guard' && isPolicyGuardOnChain(chainId, call.to)
-                const isSafeSetter = isCall && described?.target === 'safe' && sameAddress(call.to, safeAddress)
-                const description = isGuardCall || isSafeSetter ? described : undefined
-                const configurations = isGuardCall ? getConfigurations(call) : undefined
-                const method = description?.method ?? call.data.slice(0, 10)
-                const contractName = isGuardCall ? POLICY_GUARD_NAME : getAddressInfo(call.to).name
-
-                return (
-                  <ActionRow
-                    key={`${index}-${method}`}
-                    index={index}
-                    label={isGuardCall ? POLICY_GUARD_NAME : undefined}
-                    method={method}
-                    expanded={openMap?.[index] ?? false}
-                    onExpandedChange={(expanded) => setOpenMap((prev) => ({ ...prev, [index]: expanded }))}
-                  >
-                    <div className="flex flex-col gap-4">
-                      <MethodCall contractAddress={call.to} contractName={contractName} method={method} />
-
-                      {configurations?.map((configuration, ruleIndex) => (
-                        <PolicyRuleRows
-                          key={`${ruleIndex}-${configuration.target}-${configuration.selector}-${configuration.operation}`}
-                          configuration={configuration}
-                          index={ruleIndex}
-                          count={configurations.length}
-                          kind={getRuleKind(chainId, configuration, safeAddress)}
-                          getAddressInfo={getAddressInfo}
-                        />
-                      ))}
-
-                      {description?.param && (
-                        <TxDataRow title={description.param.name}>
-                          <RuleAddress
-                            address={description.param.value}
-                            info={{ name: nameSetterParam(chainId, description.param, getAddressInfo) }}
-                          />
-                        </TxDataRow>
-                      )}
-                    </div>
-                  </ActionRow>
-                )
-              })}
+              {calls.map((call, index) => (
+                <CallAction
+                  key={index}
+                  {...callProps}
+                  call={call}
+                  index={index}
+                  expanded={openMap?.[index] ?? false}
+                  onExpandedChange={(expanded) => setOpenMap((prev) => ({ ...prev, [index]: expanded }))}
+                />
+              ))}
             </div>
           </div>
         </CardContent>

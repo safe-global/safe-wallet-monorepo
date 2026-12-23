@@ -1,4 +1,3 @@
-import React from 'react'
 import { act } from '@testing-library/react-native'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { setOutstandingRequest } from '@/src/features/WalletConnect/Wallet/store/walletKitSlice'

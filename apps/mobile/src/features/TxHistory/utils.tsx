@@ -1,4 +1,4 @@
-import { HistoryTransactionItems } from '@safe-global/store/gateway/types'
+import type { HistoryTransactionItems } from '@safe-global/store/gateway/types'
 import QuickCrypto from 'react-native-quick-crypto'
 
 export const getTxHash = (item: HistoryTransactionItems): string => {

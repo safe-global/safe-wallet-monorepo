@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { StakingWithdrawRequest } from './WithdrawRequest'
-import {
+import type {
   NativeStakingValidatorsExitTransactionInfo,
   MultisigExecutionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

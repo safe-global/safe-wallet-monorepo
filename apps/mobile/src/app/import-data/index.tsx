@@ -1,4 +1,3 @@
-import React from 'react'
 import { DataTransfer } from '@/src/features/DataImport'
 
 const DataTransferScreen = () => {
