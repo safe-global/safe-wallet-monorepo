@@ -10,7 +10,7 @@ import { short } from '../../environment/scenarios/chain.mjs'
 const FORM_LOAD_TIMEOUT_MS = 30_000
 
 /** The change a row of an allowlist is in, as the tag beside its name says; the row of the rules in force has none */
-export type AllowlistRowChange = 'setup' | 'edit' | 'removal' | 'guard-removal'
+export type AllowlistRowChange = 'setup' | 'edit' | 'removal' | 'guard-removal' | 'cancel-edit' | 'cancel-removal'
 
 export class RecipientAllowlistPage {
   /** The catalogue's tile, shown while the Workspace has no policies */
@@ -41,6 +41,18 @@ export class RecipientAllowlistPage {
   readonly discardButton: Locator
   /** In the panel of a fully signed transaction that waits for a lower nonce: opens the queue of the Safe */
   readonly queueLink: Locator
+  /** In the panel of a requested edit: opens the review of the transaction that cancels it */
+  readonly cancelEditButton: Locator
+  /** In the panel of a requested removal: opens the review of the transaction that cancels it */
+  readonly cancelRemovalButton: Locator
+  /** In the panel of a change whose cancel is queued: opens the panel of the cancel */
+  readonly viewCancelButton: Locator
+  /** In the panel of a queued transaction that can no longer do anything: opens the reject flow of the Safe */
+  readonly rejectTransactionButton: Locator
+  /** The review's summary of a cancel: the change it stops and the rules that stay in force */
+  readonly cancelSummary: Locator
+  /** The calls of a policy guard transaction in the details that the Safe's own queue and history show */
+  readonly safeTransactionCalls: Locator
 
   constructor(private readonly page: Page) {
     this.setPolicyButton = page.getByRole('button', { name: 'Set policy: Recipient allowlist' })
@@ -58,6 +70,12 @@ export class RecipientAllowlistPage {
     this.removeGuardButton = this.panel.getByRole('button', { name: 'Remove guard', exact: true })
     this.discardButton = this.panel.getByRole('button', { name: 'Discard', exact: true })
     this.queueLink = this.panel.getByRole('link', { name: 'Open queue' })
+    this.cancelEditButton = this.panel.getByRole('button', { name: 'Cancel edit', exact: true })
+    this.cancelRemovalButton = this.panel.getByRole('button', { name: 'Cancel removal', exact: true })
+    this.viewCancelButton = this.panel.getByRole('button', { name: 'View cancel', exact: true })
+    this.rejectTransactionButton = this.panel.getByRole('button', { name: 'Reject transaction', exact: true })
+    this.cancelSummary = page.getByTestId('cancel-allowlist-summary')
+    this.safeTransactionCalls = page.getByTestId('tx-policy-guard-rules').getByTestId('action-item')
   }
 
   /** Starts the setup from the catalogue tile, through the intro that opens before every setup */
@@ -139,6 +157,11 @@ export class RecipientAllowlistPage {
   /** The table rows of a change to the Safe's allowlist, such as its setup or an edit, listed beside the rules in force */
   changeRows(safeAddress: string): Locator {
     return this.rowsOf(safeAddress).filter({ has: this.page.getByTestId(/^policy-change-/) })
+  }
+
+  /** The table row of one change to the Safe's allowlist, such as an edit or the cancel of that edit */
+  changeRow(safeAddress: string, change: AllowlistRowChange): Locator {
+    return this.rowsOf(safeAddress).filter({ has: this.page.getByTestId(`policy-change-${change}`) })
   }
 
   /** Opens the panel of the rules in force, or with `change` the panel of the row of that change */

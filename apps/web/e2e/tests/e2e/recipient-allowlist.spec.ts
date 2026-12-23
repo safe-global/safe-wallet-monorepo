@@ -222,7 +222,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
-    await skipDelayUntil(env, safePage, readyAt)
+    await skipDelayUntil(env, safePage, request, readyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()
@@ -324,7 +324,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
-    await skipDelayUntil(env, safePage, readyAt)
+    await skipDelayUntil(env, safePage, request, readyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()
@@ -472,7 +472,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
-    await skipDelayUntil(env, safePage, readyAt)
+    await skipDelayUntil(env, safePage, removal, readyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'removal')
     await allowlist.reviewTransactionButton.click()

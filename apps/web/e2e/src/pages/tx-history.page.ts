@@ -32,6 +32,11 @@ export class TxHistoryPage {
     }
   }
 
+  /** The history row of the Safe transaction that was executed with `nonce` */
+  transactionWithNonce(nonce: number): Locator {
+    return this.transactions.filter({ has: this.page.getByTestId('nonce').getByText(String(nonce), { exact: true }) })
+  }
+
   /** Expand the row of `transaction` to its details */
   async expand(transaction: Locator): Promise<void> {
     await transaction.click()
