@@ -96,7 +96,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
       : undefined
   const partlyEnabledAllowlist =
     !isEditMode && scope
-      ? findPartlyEnabledAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
+      ? findPartlyEnabledAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress }, now)
       : undefined
   useEffect(() => {
     if (existingAllowlist) {

@@ -41,11 +41,16 @@ const option = (address: string, extra: Partial<SafeAccountOption> = {}): SafeAc
   ...extra,
 })
 
-const liveWithExpiredChange = (operation: 'update' | 'remove') => {
-  const live = onSafe(mockActiveAllowlist())
+const withExpiredChange = (live: ReturnType<typeof mockActiveAllowlist>, operation: 'update' | 'remove') => ({
+  live,
+  expired: withChangeRoot(asAllowlistChangeRow(live, mockExpiredRequestAllowlist(operation))),
+})
 
-  return { live, expired: withChangeRoot(asAllowlistChangeRow(live, mockExpiredRequestAllowlist(operation))) }
-}
+const liveWithExpiredChange = (operation: 'update' | 'remove') =>
+  withExpiredChange(onSafe(mockActiveAllowlist()), operation)
+
+const partlyEnabledWithExpiredChange = (missingSlot: 'module' | 'transaction', operation: 'update' | 'remove') =>
+  withExpiredChange(onSafe(mockPartlyEnabledAllowlist(missingSlot)), operation)
 
 describe('existingAllowlists', () => {
   describe('hasAllowlist', () => {
@@ -142,7 +147,9 @@ describe('existingAllowlists', () => {
     it('should, when the guard of the allowlist lacks the module slot, return it', () => {
       const partlyEnabled = onSafe(mockPartlyEnabledAllowlist('module'))
 
-      expect(findPartlyEnabledAllowlist([onSafe(mockActiveSpendingLimit()), partlyEnabled], SAFE)).toBe(partlyEnabled)
+      expect(findPartlyEnabledAllowlist([onSafe(mockActiveSpendingLimit()), partlyEnabled], SAFE, Date.now())).toBe(
+        partlyEnabled,
+      )
     })
 
     it.each([
@@ -154,19 +161,38 @@ describe('existingAllowlists', () => {
         () => ({ ...mockPartlyEnabledAllowlist('module'), awaitingGuardRemoval: true }),
       ],
     ])('should, when %s, return nothing', (_, build) => {
-      expect(findPartlyEnabledAllowlist([onSafe(build())], SAFE)).toBeUndefined()
+      expect(findPartlyEnabledAllowlist([onSafe(build())], SAFE, Date.now())).toBeUndefined()
     })
 
     it('should, when a change of the allowlist is in progress, return nothing', () => {
       const partlyEnabled = onSafe(mockPartlyEnabledAllowlist('module'))
 
-      expect(findPartlyEnabledAllowlist([partlyEnabled, onSafe(mockPendingAllowlistUpdate())], SAFE)).toBeUndefined()
+      expect(
+        findPartlyEnabledAllowlist([partlyEnabled, onSafe(mockPendingAllowlistUpdate())], SAFE, Date.now()),
+      ).toBeUndefined()
+    })
+
+    it.each(['update', 'remove'] as const)(
+      'should, when the %s beside the partly enabled allowlist has expired, still return the allowlist',
+      (operation) => {
+        const { live, expired } = partlyEnabledWithExpiredChange('module', operation)
+
+        expect(findPartlyEnabledAllowlist([live, expired], SAFE, Date.now())).toBe(live)
+      },
+    )
+
+    it('should, when the expired change has a cancel queued, still return the allowlist', () => {
+      const { live, expired } = partlyEnabledWithExpiredChange('module', 'remove')
+
+      expect(findPartlyEnabledAllowlist([live, expired, mockAllowlistCancel(expired)], SAFE, Date.now())).toBe(live)
     })
 
     it('should, when only another Safe has a partly enabled allowlist, return nothing', () => {
       const other = { chainId: CHAIN_ID, address: fakerChecksummedAddress() }
 
-      expect(findPartlyEnabledAllowlist([onSafe(mockPartlyEnabledAllowlist('module'), other)], SAFE)).toBeUndefined()
+      expect(
+        findPartlyEnabledAllowlist([onSafe(mockPartlyEnabledAllowlist('module'), other)], SAFE, Date.now()),
+      ).toBeUndefined()
     })
   })
 
@@ -221,6 +247,31 @@ describe('existingAllowlists', () => {
     it('should, when its allowlist is not enforced, leave the Safe to the setup', () => {
       expect(getExistingAllowlistReason([onSafe(mockUnenforcedAllowlist())], SAFE, Date.now())).toBeUndefined()
     })
+
+    it.each([
+      ['module', 'update'],
+      ['module', 'remove'],
+      ['transaction', 'update'],
+      ['transaction', 'remove'],
+    ] as const)(
+      'should, when the guard lacks the %s slot and the %s has expired, leave the Safe to the setup',
+      (missingSlot, operation) => {
+        const { live, expired } = partlyEnabledWithExpiredChange(missingSlot, operation)
+
+        expect(getExistingAllowlistReason([live, expired], SAFE, Date.now())).toBeUndefined()
+      },
+    )
+
+    it.each(['module', 'transaction'] as const)(
+      'should, when the guard lacks the %s slot and an edit waits for signatures, say its allowlist has a change in progress',
+      (missingSlot) => {
+        const partlyEnabled = onSafe(mockPartlyEnabledAllowlist(missingSlot))
+
+        expect(
+          getExistingAllowlistReason([partlyEnabled, onSafe(mockPendingAllowlistUpdate())], SAFE, Date.now()),
+        ).toBe('allowlist-change-pending')
+      },
+    )
 
     it('should, when only another Safe has an allowlist waiting, give no reason', () => {
       const other = { chainId: CHAIN_ID, address: fakerChecksummedAddress() }

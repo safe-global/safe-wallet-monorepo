@@ -67,9 +67,11 @@ const isPartlyEnabled = (policy: AllowlistRow): policy is GuardAllowlistPolicy =
 export const findPartlyEnabledAllowlist = (
   policies: readonly Policy[],
   safe: PolicySafe,
+  nowMs: number,
 ): GuardAllowlistPolicy | undefined => {
-  const [allowlist, ...changes] = allowlistsOf(policies, safe)
-  return allowlist && changes.length === 0 && isPartlyEnabled(allowlist) ? allowlist : undefined
+  const rows = allowlistsOf(policies, safe)
+  const allowlist = rows.find(isPartlyEnabled)
+  return allowlist && !hasChangeInProgress(rows, allowlist, nowMs) ? allowlist : undefined
 }
 
 /** Why the setup can't take the Safe: it has an allowlist that is not in force yet, or one that can't be edited now. */
@@ -85,10 +87,9 @@ export const getExistingAllowlistReason = (
   if (rows.some(isWaitingSetup)) {
     return 'allowlist-setup-pending'
   }
-  if (rows.every(isUnenforced)) {
-    return undefined
-  }
-  return 'allowlist-change-pending'
+  const unenforced = rows.find(isUnenforced)
+  const changes = rows.filter((row) => !isUnenforced(row))
+  return unenforced && !hasChangeInProgress(changes, unenforced, nowMs) ? undefined : 'allowlist-change-pending'
 }
 
 /** Disables every Safe that already has an allowlist the setup can't open as an edit; a reason it has is kept. */
