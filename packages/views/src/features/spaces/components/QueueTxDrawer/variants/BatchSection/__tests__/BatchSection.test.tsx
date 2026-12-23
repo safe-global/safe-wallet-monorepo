@@ -76,6 +76,22 @@ describe('BatchSection', () => {
     expect(screen.queryByText('Batch')).not.toBeInTheDocument()
   })
 
+  it('shows only its rows when a swap has no actions', () => {
+    render(
+      <BatchSection
+        title="Swap"
+        summary=""
+        rows={[{ label: 'Fees', value: { kind: 'text', text: '0.025 DAI' } }]}
+        sections={EXPANDED_SECTIONS}
+        renderParty={renderStoryParty}
+      />,
+    )
+
+    expect(screen.getByText('0.025 DAI')).toBeInTheDocument()
+    expect(screen.queryByText('All actions')).not.toBeInTheDocument()
+    expect(screen.queryByText(/couldn.t be decoded/)).not.toBeInTheDocument()
+  })
+
   it('keeps the dot between the label and the address of a call without a decoded method', () => {
     renderBatch([{ ...approve, method: 'Unknown method', call: undefined }])
 

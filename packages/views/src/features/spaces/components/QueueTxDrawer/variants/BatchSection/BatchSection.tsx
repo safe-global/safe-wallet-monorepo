@@ -25,7 +25,7 @@ const BatchSection = ({
   return (
     <PanelSection {...sectionHeading(heading, title, summary)} {...section}>
       {renderRows(rows, renderParty)}
-      <ActionList actions={actions} renderParty={renderParty} />
+      {actions && <ActionList actions={actions} renderParty={renderParty} />}
     </PanelSection>
   )
 }

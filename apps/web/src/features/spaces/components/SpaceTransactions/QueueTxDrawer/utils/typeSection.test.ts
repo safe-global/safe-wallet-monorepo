@@ -444,13 +444,16 @@ describe('getTypeSection', () => {
         kind: TypeSectionKind.BATCH,
         title,
         summary: '2 actions',
-        rows: [],
+        rows: expect.arrayContaining([expect.objectContaining({ label: 'Fees' })]),
         actions: { state: 'ready', items: [{ approval: { amount: '5 SAFE' } }, { method: 'setPreSignature' }] },
       })
     })
 
-    it('gives a LI.FI swap that is a single call no section', () => {
-      expect(section(queuedTx(lifiSwapTxInfo()), singleCall)).toEqual({ kind: TypeSectionKind.NONE })
+    it('gives a LI.FI swap that is a single call its details, with no actions', () => {
+      const result = section(queuedTx(lifiSwapTxInfo()), singleCall)
+
+      expect(result).toMatchObject({ kind: TypeSectionKind.BATCH, title: 'Swap', summary: '' })
+      expect(result).not.toHaveProperty('actions')
     })
   })
 
@@ -647,7 +650,7 @@ describe('getTypeSection', () => {
 
       expect(result).toMatchObject({ actions: { state: 'ready' } })
       const items =
-        result.kind === TypeSectionKind.BATCH && result.actions.state === 'ready' ? result.actions.items : []
+        result.kind === TypeSectionKind.BATCH && result.actions?.state === 'ready' ? result.actions.items : []
       expect(items.map((item) => item.call)).toEqual(['approve', undefined, undefined])
     })
 
@@ -664,7 +667,7 @@ describe('getTypeSection', () => {
       const result = section(batchTx(), { details })
 
       const items =
-        result.kind === TypeSectionKind.BATCH && result.actions.state === 'ready' ? result.actions.items : []
+        result.kind === TypeSectionKind.BATCH && result.actions?.state === 'ready' ? result.actions.items : []
       expect(items.map((item) => item.parameters.find((row) => row.label === 'Operation')?.value)).toEqual([
         { kind: 'badge', text: 'Unexpected delegate call', variant: 'warning' },
         { kind: 'badge', text: 'Delegate call', variant: 'outline' },

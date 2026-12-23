@@ -1,8 +1,10 @@
 import type {
+  BridgeAndSwapTransactionInfo,
   CustomTransactionInfo,
   DataDecodedParameter,
   MultiSend,
   MultiSendTransactionInfo,
+  SwapTransactionInfo,
   TransactionData,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Operation, type OrderTransactionInfo } from '@safe-global/store/gateway/types'
@@ -46,6 +48,7 @@ import {
 import { getActionCount, getOrderLabel, isMarketOrder } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { isTrustedDelegateTarget } from './delegate'
+import { getLifiRows } from './lifi'
 import { hasOwnSection } from './summary'
 import {
   formatNativeValue,
@@ -377,7 +380,7 @@ export const getTypeSection = (
 ): TypeSectionProps => {
   const { txInfo } = source.tx
   if (isLifiSwapTxInfo(txInfo) || isBridgeOrderTxInfo(txInfo)) {
-    return getRouteSection(source, isBridgeOrderTxInfo(txInfo) ? 'Bridge' : 'Swap', native, detailsError)
+    return getRouteSection(source, txInfo, native, detailsError)
   }
   if (!hasOwnSection(source.tx, source.chainId)) {
     return { kind: TypeSectionKind.NONE }
@@ -404,24 +407,21 @@ const getOrderSection = (
   return { kind: TypeSectionKind.SWAP_ORDER, status, rows: getSwapRows(txInfo, status), ...(actions && { actions }) }
 }
 
-/** A LI.FI swap or bridge has its details in Summary; its section only lists the calls when it is a batch */
+/** A LI.FI swap's or bridge's price, fees and explorer link, then its calls when it is a batch */
 const getRouteSection = (
   source: DrawerTxSource,
-  title: string,
+  txInfo: SwapTransactionInfo | BridgeAndSwapTransactionInfo,
   native: NativeCurrency | undefined,
   detailsError: boolean,
 ): TypeSectionProps => {
   const actions = getSwapActions(source, native, detailsError)
-  if (!actions) {
-    return { kind: TypeSectionKind.NONE }
-  }
   const count = getMultiSendCalls(source.details?.txData)?.length
   return {
     kind: TypeSectionKind.BATCH,
-    title,
+    title: isBridgeOrderTxInfo(txInfo) ? 'Bridge' : 'Swap',
     summary: count ? getActionCount(count) : '',
-    rows: [],
-    actions,
+    rows: getLifiRows(txInfo),
+    ...(actions && { actions }),
   }
 }
 

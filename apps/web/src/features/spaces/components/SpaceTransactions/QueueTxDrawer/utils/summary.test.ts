@@ -423,6 +423,19 @@ describe('getTypeRows', () => {
     ])
   })
 
+  it('includes the fees in the amount a bridge sends, as its approval does', () => {
+    const txInfo = {
+      ...bridgeTxInfo('10'),
+      fees: { tokenAddress: randomAddress(), integratorFee: '25000', lifiFee: '12500' },
+    }
+
+    expect(rows(queuedTx(txInfo))).toContainEqual({
+      id: 'amount',
+      label: 'Amount',
+      value: expect.objectContaining({ kind: 'token', amount: '5.0375 USDC' }),
+    })
+  })
+
   it('shows the stake amount, Kiln and the validators', () => {
     expect(rows(queuedTx(stakingDepositTxInfo(2)))).toEqual([
       { id: 'amount', label: 'Amount', value: expect.objectContaining({ kind: 'token', amount: '64 ETH' }) },
