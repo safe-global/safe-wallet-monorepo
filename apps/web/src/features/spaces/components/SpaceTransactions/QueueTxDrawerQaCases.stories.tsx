@@ -47,6 +47,8 @@ const OPEN_ID = 'qa-case'
 const NONCE = 42
 const CHILD_SAFE = `0x${'86'.repeat(20)}`
 const CHILD_HASH = `0x${'ab'.repeat(32)}`
+const GRANDCHILD_SAFE = `0x${'4b'.repeat(20)}`
+const GRANDCHILD_HASH = `0x${'cd'.repeat(32)}`
 const OTHER_ACCOUNT = `0x${'68'.repeat(20)}`
 const AAVE_POOL = `0x${'87'.repeat(20)}`
 const CONTRACT = { value: `0x${'1f'.repeat(20)}`, name: 'Example NFT' }
@@ -350,14 +352,27 @@ const CASES = {
 type CaseName = keyof typeof CASES
 
 /** The parent Safe approves the child Safe's transaction, as in QA's nested cases */
-const NESTED_APPROVAL: QaCase = {
-  txInfo: approveHashTxInfo({ value: CHILD_SAFE, name: 'Child Safe' }),
-  details: { txData: { to: { value: CHILD_SAFE }, value: '0', hexData: approveHashHexData(CHILD_HASH) } },
-}
+/** Approves `hash` on `safe`, decoded as the gateway sends it */
+const nestedApproval = (safe: { value: string; name: string }, hash: string): QaCase => ({
+  txInfo: approveHashTxInfo(safe),
+  details: {
+    txData: {
+      to: { value: safe.value },
+      value: '0',
+      hexData: approveHashHexData(hash),
+      ...decoded('approveHash', [{ name: 'hashToApprove', type: 'bytes32', value: hash }]),
+    },
+  },
+})
 
-const story = (opened: QaCase, child?: QaCase): Story => {
+const NESTED_APPROVAL = nestedApproval({ value: CHILD_SAFE, name: 'Child Safe' }, CHILD_HASH)
+
+const story = (opened: QaCase, child?: QaCase, grandchild?: QaCase): Story => {
   const open = queuedItem(OPEN_ID, NONCE, opened.txInfo)
-  const children = child ? [queuedItem(CHILD_HASH, NONCE, child.txInfo)] : []
+  const children = [
+    ...(child ? [queuedItem(CHILD_HASH, NONCE, child.txInfo)] : []),
+    ...(grandchild ? [queuedItem(GRANDCHILD_HASH, NONCE, grandchild.txInfo)] : []),
+  ]
   const setup = createMockStory({
     scenario: 'efSafe',
     wallet: 'owner',
@@ -382,6 +397,7 @@ const story = (opened: QaCase, child?: QaCase): Story => {
   const overrides = {
     [OPEN_ID]: opened.details ?? {},
     ...(child && { [CHILD_HASH]: { ...child.details, safeAddress: CHILD_SAFE } }),
+    ...(grandchild && { [GRANDCHILD_HASH]: { ...grandchild.details, safeAddress: GRANDCHILD_SAFE } }),
   }
   return {
     parameters: {
@@ -453,4 +469,8 @@ export const NestedSpendingLimit: Story = nested('spendingLimit')
 export const NestedMigrateToL2: Story = nested('migrateToL2')
 export const NestedBatchTransfers: Story = nested('batchTransfers')
 export const NestedBatchContractCalls: Story = nested('batchContractCalls')
-export const NestedInsideNested: Story = story(NESTED_APPROVAL, NESTED_APPROVAL)
+export const NestedInsideNested: Story = story(
+  NESTED_APPROVAL,
+  nestedApproval({ value: GRANDCHILD_SAFE, name: 'Grandchild Safe' }, GRANDCHILD_HASH),
+  CASES.tokenTransfer,
+)

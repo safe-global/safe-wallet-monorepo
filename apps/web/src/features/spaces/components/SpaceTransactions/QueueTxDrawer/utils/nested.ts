@@ -3,6 +3,7 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type {
   QueueTxRow,
   QueueTxSecurityIssue,
+  QueueTxValue,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import {
   TypeSectionKind,
@@ -14,7 +15,7 @@ import { withSpaceIdInUrl } from '@/hooks/useUrlSpaceId'
 import { isCustomTxInfo, isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { withAddressBookNames } from './addressBookNames'
-import { text } from './format'
+import { LOADING, text, UNAVAILABLE } from './format'
 import { getTxHeadline } from './headline'
 import { getSecurityIssues } from './issues'
 import { getDrawerWarnings } from './modelSections'
@@ -27,12 +28,16 @@ const MAX_DATA_LENGTH = 266
 /** The transaction a nested Safe approval or execution runs, as far as it has loaded */
 export type NestedChild = { state: 'loading' } | { state: 'error' } | { state: 'ready'; details: TransactionDetails }
 
+/** The transaction the original approves or executes, when the original is itself nested */
+export type NestedInner = { kind: 'approval' | 'execution'; child: NestedChild }
+
 type NestedContext = {
   chainId: string
   chain?: Chain
   chains: Chain[]
   native?: NativeCurrency
   resolveName: (address: string) => string | undefined
+  inner?: NestedInner
 }
 
 /** Maps the original transaction with the drawer's own mappers, so it reads like the drawer's sections */
@@ -41,7 +46,7 @@ export const getNestedTx = (child: NestedChild, context: NestedContext): QueueTx
     return child
   }
   const { details } = child
-  const { chainId, chain, chains, native, resolveName } = context
+  const { chainId, chain, chains, native, resolveName, inner } = context
   const tx = toTransaction(details)
   const source: DrawerTxSource = {
     tx,
@@ -61,7 +66,7 @@ export const getNestedTx = (child: NestedChild, context: NestedContext): QueueTx
     { id: 'action', label: 'Action', value: text(getTxHeadline(tx, native)) },
     ...getFlowRows(source),
   ]
-  const rows = [...lead, ...getTypeRows(source, native)]
+  const rows = [...lead, ...getTypeRows(source, native), ...getInnerRows(inner, native)]
   if (section.kind === TypeSectionKind.NONE) {
     return { state: 'ready', section, rows: [...rows, ...getDataRows(details)] }
   }
@@ -86,6 +91,25 @@ const toTransaction = (details: TransactionDetails): Transaction => {
     },
   }
 }
+
+const getInnerValue = (child: NestedChild, native?: NativeCurrency): QueueTxValue => {
+  if (child.state === 'ready') {
+    return text(getTxHeadline(toTransaction(child.details), native))
+  }
+  return child.state === 'loading' ? LOADING : UNAVAILABLE
+}
+
+/** Names what a nested original approves, one level down; deeper levels are on its own page */
+const getInnerRows = (inner: NestedInner | undefined, native?: NativeCurrency): QueueTxRow[] =>
+  inner
+    ? [
+        {
+          id: 'inner',
+          label: inner.kind === 'execution' ? 'Executes' : 'Approves',
+          value: getInnerValue(inner.child, native),
+        },
+      ]
+    : []
 
 const getDataRows = (details: TransactionDetails): QueueTxRow[] => {
   const hex = details.txData?.hexData

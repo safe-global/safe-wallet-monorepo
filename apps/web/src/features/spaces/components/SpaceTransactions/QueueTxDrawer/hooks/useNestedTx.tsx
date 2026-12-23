@@ -25,6 +25,7 @@ import {
   getNestedTxHref,
   getReadyDetails,
   type NestedChild,
+  type NestedInner,
 } from '../utils/nested'
 
 const LOADING: NestedChild = { state: 'loading' }
@@ -75,11 +76,11 @@ const useExecutedChild = (txData?: TransactionData | null): NestedChild => {
 type NestedKind = 'none' | 'loading' | 'approval' | 'execution'
 
 const getNestedKind = (
-  tx: Transaction,
+  txInfo: Transaction['txInfo'] | undefined,
   details: TransactionDetails | undefined,
   detailsFailed: boolean,
 ): NestedKind => {
-  if (!isNestedConfirmationTxInfo(tx.txInfo) || detailsFailed) {
+  if (!txInfo || !isNestedConfirmationTxInfo(txInfo) || detailsFailed) {
     return 'none'
   }
   if (!details) {
@@ -114,6 +115,30 @@ const getOpenLink = (args: {
   return <OpenLink href={href} label={approvedHash ? 'Open' : 'Open Safe'} />
 }
 
+type Original = { kind: NestedKind; child: NestedChild; approvedHash?: string }
+
+/** The transaction a nested approval or execution runs, found from its call data */
+const useOriginal = (
+  txInfo: Transaction['txInfo'] | undefined,
+  details: TransactionDetails | undefined,
+  detailsFailed: boolean,
+  chainId: string,
+): Original => {
+  const kind = getNestedKind(txInfo, details, detailsFailed)
+  const txData = details?.txData
+  const approved = useApprovedChild(chainId, kind === 'approval' ? txData : undefined)
+  const executed = useExecutedChild(kind === 'execution' ? txData : undefined)
+  return { kind, child: kind === 'approval' ? approved.child : executed, approvedHash: approved.approvedHash }
+}
+
+/** One level further down, when the original is itself a nested approval or execution */
+const toInner = ({ kind, child }: Original): NestedInner | undefined => {
+  if (kind === 'none') {
+    return undefined
+  }
+  return { kind: kind === 'execution' ? 'execution' : 'approval', child: kind === 'loading' ? LOADING : child }
+}
+
 type NestedTx = {
   slot?: NestedTxSlot
   /** The original transaction's findings, for the parent's Security section */
@@ -132,11 +157,9 @@ export const useNestedTx = (args: {
 }): NestedTx => {
   const { tx, details, detailsFailed, chainId, spaceId } = args
   const txData = details?.txData
-  const kind = getNestedKind(tx, details, detailsFailed)
-  const approved = useApprovedChild(chainId, txData)
-  const executed = useExecutedChild(txData)
-  const child = kind === 'approval' ? approved.child : executed
+  const { kind, child, approvedHash } = useOriginal(tx.txInfo, details, detailsFailed, chainId)
   const childDetails = getReadyDetails(child)
+  const inner = useOriginal(childDetails?.txInfo, childDetails, false, chainId)
   const untrustedFallbackHandler = useSetsUntrustedFallbackHandler(childDetails?.txData)
   const { configs: chains } = useChains()
   const chain = useChain(chainId)
@@ -154,9 +177,10 @@ export const useNestedTx = (args: {
     chains,
     native: chain?.nativeCurrency,
     resolveName: (address) => resolveSafeName(address, chainId) || undefined,
+    inner: toInner(inner),
   })
   // An execution's call data holds no approved hash, so it links to the child Safe
-  const openLink = getOpenLink({ chain, txData, approvedHash: approved.approvedHash, spaceId })
+  const openLink = getOpenLink({ chain, txData, approvedHash, spaceId })
   const issues = getNestedSecurityIssues({ details: childDetails, chainId, chain, chains, untrustedFallbackHandler })
   return { slot: { nested, openLink }, issues }
 }
