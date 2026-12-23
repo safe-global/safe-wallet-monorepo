@@ -34,7 +34,7 @@ import {
 } from '@/utils/transaction-guards'
 import { formatQueueAmount, getNonce, getQueueAmount } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
-import { LOADING, partyValue, text, tokenValue } from './format'
+import { LOADING, partyValue, text, tokenValue, UNAVAILABLE } from './format'
 import { getBridgeSentAmount } from './lifi'
 import { getRecipientRows } from './recipient'
 import { getSpendingLimitRows, isSpendingLimitCall } from './spendingLimit'
@@ -198,7 +198,10 @@ const confirmationsRow = (current: number | undefined, next: number): QueueTxRow
 type SettingsInfo = NonNullable<SettingsChangeTransaction['settingsInfo']>
 type SettingsRows<T extends SettingsInfo = SettingsInfo> = (info: T, current?: number) => QueueTxRow[]
 
-const contractRow = (address: AddressInfo): QueueTxRow[] => [{ label: 'Contract', value: partyValue(address) }]
+/** Says what the address is, since the title alone doesn't say which module or guard */
+const addressRow = (label: string, address: AddressInfo | null): QueueTxRow[] => [
+  { label, value: address ? partyValue(address) : UNAVAILABLE },
+]
 
 /** The title already says what changes, so only the addresses and numbers involved */
 const SETTINGS_ROWS: { [K in SettingsInfo['type']]?: SettingsRows<Extract<SettingsInfo, { type: K }>> } = {
@@ -215,12 +218,14 @@ const SETTINGS_ROWS: { [K in SettingsInfo['type']]?: SettingsRows<Extract<Settin
     { label: 'Add', value: partyValue(info.newOwner) },
   ],
   CHANGE_THRESHOLD: (info, current) => [confirmationsRow(current, info.threshold)],
-  ENABLE_MODULE: (info) => contractRow(info.module),
-  DISABLE_MODULE: (info) => contractRow(info.module),
-  SET_GUARD: (info) => contractRow(info.guard),
-  SET_MODULE_GUARD: (info) => contractRow(info.moduleGuard),
-  SET_FALLBACK_HANDLER: (info) => contractRow(info.handler),
-  CHANGE_MASTER_COPY: (info) => contractRow(info.implementation),
+  ENABLE_MODULE: (info) => addressRow('Module', info.module),
+  DISABLE_MODULE: (info) => addressRow('Module', info.module),
+  SET_GUARD: (info) => addressRow('Guard', info.guard),
+  DELETE_GUARD: (info) => addressRow('Guard', info.guard),
+  SET_MODULE_GUARD: (info) => addressRow('Module guard', info.moduleGuard),
+  DELETE_MODULE_GUARD: (info) => addressRow('Module guard', info.moduleGuard),
+  SET_FALLBACK_HANDLER: (info) => addressRow('Fallback handler', info.handler),
+  CHANGE_MASTER_COPY: (info) => addressRow('Implementation', info.implementation),
 }
 
 const getSettingsRows = (tx: Transaction, txInfo: SettingsChangeTransaction): QueueTxRow[] => {
