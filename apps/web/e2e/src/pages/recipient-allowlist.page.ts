@@ -51,6 +51,8 @@ export class RecipientAllowlistPage {
   readonly rejectTransactionButton: Locator
   /** The review's summary of a cancel: the change it stops and the rules that stay in force */
   readonly cancelSummary: Locator
+  /** The calls of a policy guard transaction in the details that the Safe's own queue and history show */
+  readonly safeTransactionCalls: Locator
 
   constructor(private readonly page: Page) {
     this.setPolicyButton = page.getByRole('button', { name: 'Set policy: Recipient allowlist' })
@@ -73,6 +75,7 @@ export class RecipientAllowlistPage {
     this.viewCancelButton = this.panel.getByRole('button', { name: 'View cancel', exact: true })
     this.rejectTransactionButton = this.panel.getByRole('button', { name: 'Reject transaction', exact: true })
     this.cancelSummary = page.getByTestId('cancel-allowlist-summary')
+    this.safeTransactionCalls = page.getByTestId('tx-policy-guard-rules').getByTestId('action-item')
   }
 
   /** Starts the setup from the catalogue tile, through the intro that opens before every setup */

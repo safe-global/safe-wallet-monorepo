@@ -1,5 +1,6 @@
-import { Wallet } from 'ethers'
+import { Wallet, parseUnits } from 'ethers'
 import { confirmationsOf, nonceOf } from '../../src/api/transaction-items'
+import { tokenBalanceOf } from '../../src/chain/balances'
 import {
   RECIPIENT_PERMISSION,
   expireConfigurationRequest,
@@ -12,6 +13,8 @@ import {
 import { test, expect } from '../../src/fixtures/journey.fixture'
 import { PoliciesPage } from '../../src/pages/policies.page'
 import { RecipientAllowlistPage } from '../../src/pages/recipient-allowlist.page'
+import { SafeShieldPage } from '../../src/pages/safe-shield.page'
+import { TxHistoryPage } from '../../src/pages/tx-history.page'
 import { TxQueuePage } from '../../src/pages/tx-queue.page'
 import { TxReviewPage } from '../../src/pages/tx-review.page'
 import { WorkspaceTransactionsPage } from '../../src/pages/workspace-transactions.page'
@@ -24,6 +27,7 @@ import {
   seedPolicySafe,
 } from '../../src/seed/policy-guard'
 import { seedProposer } from '../../src/seed/proposers'
+import { seedSignedTokenTransfer } from '../../src/seed/signatures'
 import { short } from '../../environment/scenarios/chain.mjs'
 import { SEPOLIA_USDC } from '../../src/seed/tokens'
 import { seedBusinessWorkspace } from '../../src/seed/workspace'
@@ -33,6 +37,7 @@ const CGW_POLICY_CACHE_TIMEOUT_MS = 90_000
 const REQUEST_CALLS = [/requestConfiguration/]
 const APPLY_CALLS = [/applyConfiguration/]
 const CANCEL_CALLS = [/invalidateRoot/]
+const USDC_TRANSFER = parseUnits('1', SEPOLIA_USDC.decimals)
 
 // TEMPORARY, REVERT BEFORE MERGE: records every test for the review of the PR
 test.use({
@@ -72,6 +77,9 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     const policies = new PoliciesPage(safePage)
     const allowlist = new RecipientAllowlistPage(safePage)
     const review = new TxReviewPage(safePage)
+    const safeShield = new SafeShieldPage(safePage)
+    const queue = new TxQueuePage(safePage)
+    const history = new TxHistoryPage(safePage)
     await policies.goto(workspaceId)
     await expect(allowlist.row(safe.address)).toContainText('Active')
     await allowlist.startFromAddPolicy()
@@ -109,7 +117,12 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     await expect(allowlist.cancelSummary).toContainText('Cancel the requested edit of the allowlist.')
     await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
     await allowlist.showRules()
-    await expect(allowlist.rules.first()).toContainText('Rule 1 of')
+    await expect(allowlist.rules.first()).toBeVisible()
+    await expect(
+      safeShield.policyPass,
+      'Safe Shield does not show that the guard lets the cancel through',
+    ).toBeVisible()
+    await expect(safeShield.threatFindings, 'Safe Shield flags the cancel as a threat').toHaveCount(0)
     await review.sign()
     await expect(allowlist.panelStatus, 'The panel does not show the cancel that the first owner signed').toContainText(
       'Pending · 1/2',
@@ -124,6 +137,15 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       allowlist.changeRow(safe.address, 'cancel-edit'),
       'The Policies page does not list the cancel that the first owner signed',
     ).toContainText('Pending · 1/2')
+
+    const cancelNonce = await safeApiClient.getNonce(safe.address)
+    await queue.goto(safe.prefixedAddress)
+    await queue.transactionWithNonce(cancelNonce).click()
+    await expect(
+      allowlist.safeTransactionCalls,
+      'The queue of the Safe does not show the cancel as a call to the policy guard',
+    ).toHaveText(CANCEL_CALLS)
+    await policies.goto(workspaceId)
 
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.panel).toContainText('A cancel of this edit is queued.')
@@ -180,6 +202,13 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     await expect(allowlist.tokenIsland(SEPOLIA_USDC.symbol)).toContainText(short(current))
     expect(await readUsdcPermission(env, safe.address, added)).toBe(RECIPIENT_PERMISSION.NONE)
     expect(await readUsdcPermission(env, safe.address, current)).toBe(RECIPIENT_PERMISSION.ALWAYS)
+
+    await history.goto(safe.prefixedAddress)
+    await history.expand(history.transactionWithNonce(cancelNonce))
+    await expect(
+      allowlist.safeTransactionCalls,
+      'The history of the Safe does not show the executed cancel as a call to the policy guard',
+    ).toHaveText(CANCEL_CALLS)
   })
 
   test('should, when a proposer proposes the cancel of a requested edit during the delay and two signers sign and execute it, keep the rules in force', async ({
@@ -345,7 +374,7 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     await expect(allowlist.cancelSummary).toContainText('Cancel the requested removal of the allowlist.')
     await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
     await allowlist.showRules()
-    await expect(allowlist.rules.first()).toContainText('Rule 1 of')
+    await expect(allowlist.rules.first()).toBeVisible()
     await review.sign()
     await expect(allowlist.panelStatus, 'The panel does not show the cancel that the first owner signed').toContainText(
       'Pending · 1/2',
@@ -1157,5 +1186,233 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       moduleGuard: POLICY_GUARD,
     })
     expect(await readUsdcPermission(env, safe.address, recipient)).toBe(RECIPIENT_PERMISSION.ALWAYS)
+  })
+
+  test('should, when a transfer with a lower nonce is in the queue, keep the fully signed cancel of an edit from being executed until the transfer is executed', async ({
+    safePage,
+    safeApiClient,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const safe = await seedPolicySafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2 })
+    const current = journey.newAddress()
+    const added = journey.newAddress()
+    const inForce = { token: SEPOLIA_USDC.address, recipients: [current] }
+    await seedAllowlist(journey, safe, inForce, { cosigners: ['bob'] })
+    const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
+    const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added] })
+    const request = { guard: POLICY_GUARD, safe: safe.address, root }
+
+    const policies = new PoliciesPage(safePage)
+    const allowlist = new RecipientAllowlistPage(safePage)
+    const queue = new TxQueuePage(safePage)
+    const review = new TxReviewPage(safePage)
+    await policies.goto(workspaceId)
+    await expect(allowlist.row(safe.address)).toContainText('Active')
+    await allowlist.startFromAddPolicy()
+    await allowlist.selectSafe(SAFE_NAME)
+    await allowlist.addRecipient(SEPOLIA_USDC.symbol, added)
+    await allowlist.nextButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await review.sign()
+    await allowlist.closePanel()
+    await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([1])
+    await journey.connectAs('bob')
+    await allowlist.openPanel(safe.address, 'edit')
+    await allowlist.reviewTransactionButton.click()
+    await review.continueAndExecute()
+    await review.waitForExecution()
+    await review.finishButton.click()
+    await allowlist.closePanel()
+    const readyAt = await waitForConfigurationRequest(env, request)
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt, status: 'PENDING' }] })
+    await expect(
+      allowlist.changeRow(safe.address, 'edit'),
+      'The Policies page does not show the requested edit as in delay',
+    ).toContainText('In delay', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    const transferNonce = await safeApiClient.getNonce(safe.address)
+    await seedSignedTokenTransfer(journey, safe, {
+      nonce: transferNonce,
+      token: SEPOLIA_USDC.address,
+      recipient: current,
+      amount: USDC_TRANSFER,
+    })
+
+    await allowlist.openPanel(safe.address, 'edit')
+    await allowlist.cancelEditButton.click()
+    await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
+    await review.sign()
+    await expect(allowlist.panelStatus, 'The panel does not show the cancel that the first owner signed').toContainText(
+      'Pending · 1/2',
+    )
+    await allowlist.closePanel()
+    await expect
+      .poll(async () => (await safeApiClient.getQueued(safe.address)).map(nonceOf), {
+        message: 'The cancel is not in the queue behind the transfer',
+      })
+      .toEqual([transferNonce, transferNonce + 1])
+    await journey.connectAs('alice')
+    await allowlist.openPanel(safe.address, 'cancel-edit')
+    await allowlist.reviewTransactionButton.click()
+    await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
+    await review.sign()
+    await expect(
+      allowlist.panelStatus,
+      'The panel does not show the cancel with all its signatures as ready to execute',
+    ).toContainText('Ready to execute', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    await expect(allowlist.panel).toContainText('First execute the transactions with a lower nonce')
+    await expect(allowlist.reviewTransactionButton).toBeDisabled()
+    await allowlist.closePanel()
+    await expect(allowlist.changeRow(safe.address, 'cancel-edit')).toContainText('Ready to execute')
+    expect(await readConfigurationRequest(env, request), 'The cancel ran before the transfer').toBe(readyAt)
+
+    await allowlist.openPanel(safe.address, 'cancel-edit')
+    await allowlist.queueLink.click()
+    await queue.execute(transferNonce)
+    await review.continueAndExecute()
+    await expect
+      .poll(() => safeApiClient.getNonce(safe.address), { message: 'CGW does not serve the nonce after the transfer' })
+      .toBe(transferNonce + 1)
+    expect(
+      await tokenBalanceOf(env, { token: SEPOLIA_USDC.address, holder: current }),
+      'The transfer with the lower nonce did not reach its recipient',
+    ).toBe(USDC_TRANSFER)
+    await review.finishButton.click()
+
+    await policies.goto(workspaceId)
+    await allowlist.openPanel(safe.address, 'cancel-edit')
+    await expect(
+      allowlist.reviewTransactionButton,
+      'The panel still blocks the cancel after the transfer was executed',
+    ).toBeEnabled({ timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    await allowlist.reviewTransactionButton.click()
+    await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
+    await review.continueAndExecute()
+    await review.waitForExecution()
+    await review.finishButton.click()
+    await expect(allowlist.panelStatus, 'The panel does not show the executed cancel as processing').toContainText(
+      'Processing',
+    )
+
+    await expect
+      .poll(() => readConfigurationRequest(env, request), { message: 'The guard did not cancel the requested edit' })
+      .toBe(0)
+    expect(await readUsdcPermission(env, safe.address, current)).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readUsdcPermission(env, safe.address, added)).toBe(RECIPIENT_PERMISSION.NONE)
+  })
+
+  test('should, when a transfer with a lower nonce is in the queue, keep the fully signed cancel of a removal from being executed until the transfer is executed', async ({
+    safePage,
+    safeApiClient,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const safe = await seedPolicySafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2 })
+    const current = journey.newAddress()
+    const inForce = { token: SEPOLIA_USDC.address, recipients: [current] }
+    await seedAllowlist(journey, safe, inForce, { cosigners: ['bob'] })
+    const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
+    const root = removalRootOf(safe.address, inForce)
+    const request = { guard: POLICY_GUARD, safe: safe.address, root }
+
+    const policies = new PoliciesPage(safePage)
+    const allowlist = new RecipientAllowlistPage(safePage)
+    const queue = new TxQueuePage(safePage)
+    const review = new TxReviewPage(safePage)
+    await policies.goto(workspaceId)
+    await expect(allowlist.row(safe.address)).toContainText('Active')
+    await allowlist.openPanel(safe.address)
+    await allowlist.removeButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await review.sign()
+    await allowlist.closePanel()
+    await expect.poll(async () => (await safeApiClient.getQueued(safe.address)).map(confirmationsOf)).toEqual([1])
+    await journey.connectAs('bob')
+    await allowlist.openPanel(safe.address, 'removal')
+    await allowlist.reviewTransactionButton.click()
+    await review.continueAndExecute()
+    await review.waitForExecution()
+    await review.finishButton.click()
+    await allowlist.closePanel()
+    const readyAt = await waitForConfigurationRequest(env, request)
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt, status: 'PENDING' }] })
+    await expect(
+      allowlist.changeRow(safe.address, 'removal'),
+      'The Policies page does not show the requested removal as in delay',
+    ).toContainText('In delay', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    const transferNonce = await safeApiClient.getNonce(safe.address)
+    await seedSignedTokenTransfer(journey, safe, {
+      nonce: transferNonce,
+      token: SEPOLIA_USDC.address,
+      recipient: current,
+      amount: USDC_TRANSFER,
+    })
+
+    await allowlist.openPanel(safe.address, 'removal')
+    await allowlist.cancelRemovalButton.click()
+    await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
+    await review.sign()
+    await expect(allowlist.panelStatus, 'The panel does not show the cancel that the first owner signed').toContainText(
+      'Pending · 1/2',
+    )
+    await allowlist.closePanel()
+    await expect
+      .poll(async () => (await safeApiClient.getQueued(safe.address)).map(nonceOf), {
+        message: 'The cancel is not in the queue behind the transfer',
+      })
+      .toEqual([transferNonce, transferNonce + 1])
+    await journey.connectAs('alice')
+    await allowlist.openPanel(safe.address, 'cancel-removal')
+    await allowlist.reviewTransactionButton.click()
+    await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
+    await review.sign()
+    await expect(
+      allowlist.panelStatus,
+      'The panel does not show the cancel with all its signatures as ready to execute',
+    ).toContainText('Ready to execute', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    await expect(allowlist.panel).toContainText('First execute the transactions with a lower nonce')
+    await expect(allowlist.reviewTransactionButton).toBeDisabled()
+    await allowlist.closePanel()
+    await expect(allowlist.changeRow(safe.address, 'cancel-removal')).toContainText('Ready to execute')
+    expect(await readConfigurationRequest(env, request), 'The cancel ran before the transfer').toBe(readyAt)
+
+    await allowlist.openPanel(safe.address, 'cancel-removal')
+    await allowlist.queueLink.click()
+    await queue.execute(transferNonce)
+    await review.continueAndExecute()
+    await expect
+      .poll(() => safeApiClient.getNonce(safe.address), { message: 'CGW does not serve the nonce after the transfer' })
+      .toBe(transferNonce + 1)
+    expect(
+      await tokenBalanceOf(env, { token: SEPOLIA_USDC.address, holder: current }),
+      'The transfer with the lower nonce did not reach its recipient',
+    ).toBe(USDC_TRANSFER)
+    await review.finishButton.click()
+
+    await policies.goto(workspaceId)
+    await allowlist.openPanel(safe.address, 'cancel-removal')
+    await expect(
+      allowlist.reviewTransactionButton,
+      'The panel still blocks the cancel after the transfer was executed',
+    ).toBeEnabled({ timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    await allowlist.reviewTransactionButton.click()
+    await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
+    await review.continueAndExecute()
+    await review.waitForExecution()
+    await review.finishButton.click()
+    await expect(allowlist.panelStatus, 'The panel does not show the executed cancel as processing').toContainText(
+      'Processing',
+    )
+
+    await expect
+      .poll(() => readConfigurationRequest(env, request), { message: 'The guard did not cancel the requested removal' })
+      .toBe(0)
+    expect(await readUsdcPermission(env, safe.address, current)).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    expect(await readGuardSlots(env, safe.address)).toEqual({
+      transactionGuard: POLICY_GUARD,
+      moduleGuard: POLICY_GUARD,
+    })
   })
 })

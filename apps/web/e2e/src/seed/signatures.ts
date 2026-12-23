@@ -9,6 +9,7 @@ import type { Journey } from '../fixtures/journey.fixture'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 import {
   ethTransfer,
+  seedQueuedTokenTransfer,
   seedQueuedTransaction,
   seedQueuedTransfer,
   seedSafe,
@@ -26,6 +27,15 @@ export async function seedSignedTransfer(
   transfer: { nonce: number; recipient: string; amount: string },
 ): Promise<QueuedTransaction> {
   return confirmAsBob(journey, safe, await seedQueuedTransfer(safe, transfer))
+}
+
+/** Proposes a transfer of `amount` base units of `token` signed by the context signer and Bob, and waits until the CGW queue shows both signatures. */
+export async function seedSignedTokenTransfer(
+  journey: Journey,
+  safe: SeededSafe,
+  transfer: { nonce: number; token: string; recipient: string; amount: bigint },
+): Promise<QueuedTransaction> {
+  return confirmAsBob(journey, safe, await seedQueuedTokenTransfer(safe, transfer))
 }
 
 /** Proposes `transactions` signed by the context signer and Bob, and waits until the CGW queue shows both signatures. */
